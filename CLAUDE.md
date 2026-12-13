@@ -44,3 +44,15 @@ npm run build      # type-check + production build
 ```
 
 Before finishing a change, run `npm test` and `npm run build`. Put new game logic in `src/lib/` with tests, keep pages thin, and update `README.md` when you add or change a mode or mechanic.
+
+## Slash commands
+
+Project commands for Claude Code live in `.claude/commands/`. Each one keeps the existing math behaviour and tests passing and asks instead of inventing rules.
+
+- `/check`: run what CI runs (type check, tests with coverage, build) and report failures without changing anything.
+- `/add-mode <idea>`: add a game mode the way the existing ones are built, with its logic in `src/lib/`, tests and a coverage threshold.
+- `/add-trick <technique>`: add a trick to `src/lib/tricks.ts`, explained from first principles, with tests.
+- `/test-math <module>`: add or strengthen tests for a `src/lib` module without touching app code.
+- `/change-math <rule>`: change a rule on purpose and update the tests that pin it, in the same change.
+- `/review-change [base]`: review a branch against this file and the math tests before a pull request.
+- `/fix-ci [PR or run]`: find why CI failed and fix the cause without weakening any test.
