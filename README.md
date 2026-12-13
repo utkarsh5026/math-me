@@ -51,14 +51,26 @@ Answers advance automatically the moment they're correct (no Enter), so the only
 npm install
 npm run dev      # http://localhost:5173
 npm test         # unit tests: generators, tricks, solver, staircase, XP/levels, freezes
+npm run test:coverage  # same tests plus a coverage report in coverage/
 npm run build    # type-check + production build into dist/
 ```
+
+## Tests
+
+The unit tests in `src/lib/*.test.ts` pin down how the math works today, so a change can't quietly break it:
+
+- **Generators:** every operation at every level gives a whole, non-negative answer that matches the text and fits the answer pad, with operands inside that level's ranges. Exact outputs for a fixed seed are locked in too.
+- **Daily challenge:** the exact set for a known date, 20 distinct problems every day for a year, the same set for everyone on the same day.
+- **Make 24:** the solver agrees with an independent brute force on all 1,820 sets of numbers from 1 to 13, and every solution it shows checks out. The expression checker's precedence, fractions and error messages are covered.
+- **Tricks, Which is bigger?, staircase, review deck, XP and badges:** each rule and threshold as it stands.
+
+If a test fails after a change, either the change broke the math or the rule changed on purpose. In the second case, update the test in the same pull request.
 
 ## CI and deploys
 
 GitHub Actions runs two workflows:
 
-- **CI** (`.github/workflows/ci.yml`): on every pull request, `npm ci`, type check, unit tests and a production build on Node 22, with the npm cache restored between runs.
+- **CI** (`.github/workflows/ci.yml`): on every pull request, `npm ci`, type check, unit tests with coverage and a production build on Node 22, with the npm cache restored between runs. The coverage table shows on the run's summary page, and the full HTML report is attached to the run as an artifact.
 - **Deploy** (`.github/workflows/deploy.yml`): on every push to `main`, runs CI first, then builds with the `/math-me/` base path and publishes `dist/` to GitHub Pages at https://utkarsh5026.github.io/math-me/. A copy of `index.html` is served as `404.html`, so deep links like `/tricks/near-100` load the app on refresh. It can also be run by hand from the Actions tab.
 
 One-time setup: in the repo's **Settings → Pages**, set **Source** to **GitHub Actions**.
