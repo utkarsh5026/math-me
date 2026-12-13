@@ -12,6 +12,7 @@ const Review = lazy(() => import('./pages/Review'))
 const Compare = lazy(() => import('./pages/Compare'))
 const Target = lazy(() => import('./pages/Target'))
 const Memory = lazy(() => import('./pages/Memory'))
+const Slide = lazy(() => import('./pages/Slide'))
 const Stats = lazy(() => import('./pages/Stats'))
 const Trophies = lazy(() => import('./pages/Trophies'))
 import { Icon, type IconName } from './components/icons'
@@ -48,6 +49,7 @@ export default function App() {
             <Route path="/compare" element={<Compare />} />
             <Route path="/target" element={<Target />} />
             <Route path="/memory" element={<Memory />} />
+            <Route path="/slide" element={<Slide />} />
             <Route path="/stats" element={<Stats />} />
             <Route path="/trophies" element={<Trophies />} />
             <Route path="*" element={<Home />} />
