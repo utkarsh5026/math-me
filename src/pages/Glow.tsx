@@ -58,7 +58,7 @@ export default function Glow() {
       const ms = t - (next.startedAt ?? t)
       const atPar = next.presses <= g.par
       const newBest = setBest(bestKey(g.n), next.presses, true)
-      const reward = completeOther('glow', { correct: 1, attempted: 1, durationMs: ms, score: next.presses, xp: xpForSolve(g.n, atPar, newBest), tag: `${g.n}` })
+      const reward = completeOther('glow', { correct: 1, attempted: 1, durationMs: ms, score: next.presses, xp: xpForSolve(g.n, atPar, newBest), tag: `${g.n}`, par: atPar })
       setWon({ ms, reward, newBest }); window.setTimeout(() => sfx.win(), LAND_MS + 150)
       window.setTimeout(() => setCelebrate(true), 1100)
     }

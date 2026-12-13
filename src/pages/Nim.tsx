@@ -93,7 +93,7 @@ function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
     const nextStreak = streak + 1
     const newBest = setBest(bestKey(level), nextStreak)
     const ms = started.current === null ? 0 : performance.now() - started.current
-    const reward = completeOther('nim', { correct: 1, attempted: 1, durationMs: ms, score: nextStreak, xp: xpForWin(level, coached.current), tag: bestKey(level) })
+    const reward = completeOther('nim', { correct: 1, attempted: 1, durationMs: ms, score: nextStreak, xp: xpForWin(level, coached.current), tag: bestKey(level), helped: coached.current })
     onResult(true)
     setWon({ reward, streak: nextStreak, newBest, coached: coached.current })
   }

@@ -1,0 +1,67 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { PUZZLE_MODES, puzzleStats, puzzleTotals, type PuzzleMode } from './puzzleStats'
+import { getData, resetAll, update, type Session } from './storage'
+import { bestKey, BOARDS, LEVELS } from './pour'
+
+const s = (mode: Session['mode'], over: Partial<Session> = {}): Session =>
+  ({ mode, at: '2026-03-01T12:00:00Z', day: '2026-03-01', durationMs: 1000, attempted: 1, correct: 1, score: 1, ...over })
+const stat = (mode: PuzzleMode) => puzzleStats(getData()).find(x => x.mode === mode)!
+
+describe('puzzle stats', () => {
+  beforeEach(() => resetAll())
+
+  it('one row per puzzle, empty when nothing is played', () => {
+    const all = puzzleStats(getData())
+    expect(all.map(x => x.mode)).toEqual([...PUZZLE_MODES])
+    expect(all.every(x => x.solves === 0 && x.notes.length === 0)).toBe(true)
+    expect(stat('glow').par).toEqual({ hit: 0, of: 0 })
+    expect(stat('pour')).toMatchObject({ stars: { got: 0, max: 42 }, proved: 0 })
+    expect(stat('slide').par).toBeUndefined() // Slide has no exact par
+    expect(puzzleTotals(all)).toEqual({ solves: 0, parHit: 0, parOf: 0, proved: 0 })
+  })
+
+  it('ignores Training sessions and given-up games', () => {
+    update(d => { d.sessions = [s('sprint', { correct: 30 }), s('target', { correct: 0 }), s('target')] })
+    expect(stat('target').solves).toBe(1)
+    expect(puzzleTotals(puzzleStats(getData())).solves).toBe(1)
+  })
+
+  it('Slide and Glow: the largest board solved; Glow par counts only solves that recorded it', () => {
+    update(d => { d.sessions = [s('slide', { tag: '3:numbers' }), s('slide', { tag: '4:maths' }), s('glow', { tag: '5' }), s('glow', { tag: '3', par: true }), s('glow', { tag: '4', par: false })] })
+    expect(stat('slide')).toMatchObject({ solves: 2, notes: [{ label: 'Largest board', text: '4×4' }] })
+    expect(stat('glow')).toMatchObject({ solves: 3, par: { hit: 1, of: 2 }, notes: [{ text: '5×5' }] })
+  })
+
+  it('Sum Trail counts trails, and its best run', () => {
+    update(d => { d.sessions = [s('sumtrail', { correct: 4, attempted: 6 }), s('sumtrail', { correct: 7, attempted: 7 }), s('sumtrail', { correct: 0, attempted: 2 })] })
+    expect(stat('sumtrail')).toMatchObject({ solves: 11, notes: [{ label: 'Best run', text: '7 trails' }] })
+    update(d => { d.sessions = [s('sumtrail')] })
+    expect(stat('sumtrail').notes).toEqual([{ label: 'Best run', text: '1 trail' }])
+  })
+
+  it('Pour: stars are the best per board (capped at 3), par leaves proofs out, proofs counted', () => {
+    const [b0, b1] = LEVELS.flatMap(l => BOARDS[l])
+    update(d => {
+      d.best[bestKey(b0)] = 3; d.best[bestKey(b1)] = 2; d.best['pour:1-2-3'] = 3 // not a board in the game
+      d.sessions = [s('pour', { par: true, stars: 3 }), s('pour', { par: false, stars: 2 }), s('pour', { proved: true, stars: 3 }), s('pour', { proved: true, stars: 3 })]
+    })
+    expect(stat('pour')).toMatchObject({ solves: 4, par: { hit: 1, of: 2 }, stars: { got: 5, max: 42 }, proved: 2 })
+    expect(puzzleTotals(puzzleStats(getData()))).toEqual({ solves: 4, parHit: 1, parOf: 2, proved: 2 })
+  })
+
+  it('Nim: wins, the hardest level beaten and the best streak there', () => {
+    update(d => { d.best['nim:Easy'] = 4; d.sessions = [s('nim', { tag: 'nim:Easy' }), s('nim', { tag: 'nim:Easy' })] })
+    expect(stat('nim')).toMatchObject({ solves: 2, notes: [{ label: 'Beaten on', text: 'Easy' }, { label: 'Best streak', text: '4' }] })
+    update(d => { d.sessions.push(s('nim', { tag: 'nim:Hard' })) })
+    expect(stat('nim').notes).toEqual([{ label: 'Beaten on', text: 'Hard' }, { label: 'Best streak', text: '1' }]) // no saved best yet
+  })
+
+  it('Make 24: best streak and fraction traps solved', () => {
+    update(d => { d.sessions = [s('target', { tag: '1,2,3,4' })] })
+    expect(stat('target').notes).toEqual([])
+    update(d => { d.best['target-streak'] = 5; d.sessions = [s('target', { tag: '3,3,8,8' }), s('target', { tag: '1,2,3,4' }), s('target')] })
+    expect(stat('target')).toMatchObject({ solves: 3, notes: [{ label: 'Best streak', text: '5' }, { label: 'Fraction traps', text: '1' }] })
+    update(d => { d.best = {} })
+    expect(stat('target').notes).toEqual([{ label: 'Fraction traps', text: '1' }])
+  })
+})

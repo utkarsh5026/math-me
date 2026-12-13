@@ -16,8 +16,12 @@ const div = (a: Frac, b: Frac): Frac | null => (b[0] === 0 ? null : norm([a[0] *
 
 interface Item { v: Frac; e: string }
 
-/** Returns one solution expression, or null if none exists. */
-export function solve(nums: number[], target = 24): string | null {
+/**
+ * Returns one solution expression, or null if none exists. With
+ * `wholeOnly`, every step must give a whole number (negatives are fine), so
+ * a hand that is solvable but not this way needs a fraction somewhere.
+ */
+export function solve(nums: number[], target = 24, wholeOnly = false): string | null {
   const start: Item[] = nums.map(n => ({ v: [n, 1], e: String(n) }))
   const seen = new Set<string>()
   const rec = (items: Item[]): string | null => {
@@ -38,7 +42,7 @@ export function solve(nums: number[], target = 24): string | null {
         const q = div(a.v, b.v)
         if (q) cands.push({ v: q, e: `${a.e} ÷ ${wrap(b.e)}` })
         for (const c of cands) {
-          if (!c) continue
+          if (!c || (wholeOnly && c.v[1] !== 1)) continue
           const r = rec([...rest, c])
           if (r) return r
         }
@@ -60,6 +64,13 @@ function balancedOuter(e: string) {
   return true
 }
 const stripOuter = (e: string) => (e.startsWith('(') && balancedOuter(e) ? e.slice(1, -1) : e)
+
+/**
+ * A fraction trap: the hand makes the target, but only by passing through a
+ * fraction, as in 8 ÷ (3 − 8 ÷ 3) = 24. Whole-number habits can't find these.
+ */
+export const needsFraction = (nums: number[], target = 24) =>
+  solve(nums, target) !== null && solve(nums, target, true) === null
 
 export function newPuzzle(rng: Rng, max = 9, target = 24): { nums: number[]; solution: string } {
   for (;;) {

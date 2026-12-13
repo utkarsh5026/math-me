@@ -21,6 +21,14 @@ export interface Session {
   /** Free-form detail, e.g. sprint settings, trick id, span reached */
   tag?: string
   bestCombo?: number
+  /** Puzzles with an exact par: whether this solve matched it, unaided. */
+  par?: boolean
+  /** Stars earned on a board (Pour). */
+  stars?: number
+  /** The player correctly called the board impossible. */
+  proved?: boolean
+  /** The player had help (Nim's coach). Unknown on sessions saved before it was recorded. */
+  helped?: boolean
 }
 
 export interface Card {

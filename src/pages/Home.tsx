@@ -2,53 +2,43 @@ import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
 import Mascot from '../components/Mascot'
 import { BtnLink, Pill, Ring } from '../components/ui'
-import { Icon, type IconName } from '../components/icons'
-import { PALETTE, type Tone } from '../components/ui'
+import { Icon } from '../components/icons'
+import { PUZZLES, TRAINING, type Game } from '../components/games'
+import { PALETTE } from '../components/ui'
 import { freezesUsedOnOpen, streak, update, useData } from '../lib/storage'
 import { dayKey, dayNumber } from '../lib/dates'
 import { chestAvailable, levelInfo } from '../lib/game'
 import { sfx } from '../lib/sound'
 import { setThemePref, useTheme } from '../lib/theme'
 
-type Game = { to: string; title: string; sub: string; icon: IconName; tone: Tone }
-
-/** The puzzles: the heart of the app, shown first as big cards. */
-const PUZZLES: Game[] = [
-  { to: '/slide', title: 'Slide', sub: 'Slide the tiles into order', icon: 'tiles', tone: 'violet' },
-  { to: '/glow', title: 'Glow', sub: 'Switch every bulb off', icon: 'lightbulb', tone: 'sun' },
-  { to: '/sumtrail', title: 'Sum Trail', sub: 'Draw a line that adds up', icon: 'trail', tone: 'mint' },
-  { to: '/pour', title: 'Pour', sub: 'Measure with two jugs', icon: 'jug', tone: 'sky' },
-  { to: '/nim', title: 'Nim', sub: 'Take the last candy from Pi', icon: 'gem', tone: 'orange' },
-  { to: '/target', title: 'Make 24', sub: 'Four numbers, one target', icon: 'plus', tone: 'pink' },
-]
-
-/** Training: the mental-math warm-ups, shown below the puzzles. */
-const TRAINING: Game[] = [
-  { to: '/sprint', title: 'Sprint', sub: 'Beat the clock', icon: 'clock', tone: 'sun' },
-  { to: '/survival', title: 'Survival', sub: '3 hearts. How far?', icon: 'heart', tone: 'coral' },
-  { to: '/zen', title: 'Adaptive', sub: 'Grows with you', icon: 'infinity', tone: 'lilac' },
-  { to: '/compare', title: 'Bigger?', sub: 'Quick estimates', icon: 'swap', tone: 'sky' },
-  { to: '/memory', title: 'Memory', sub: 'Digit span', icon: 'grid', tone: 'orange' },
-  { to: '/tricks', title: 'Tricks', sub: '12 shortcuts', icon: 'book', tone: 'lime' },
-]
-
 const stagger = { s: { transition: { staggerChildren: 0.05 } } }
 const rise = { h: { y: 16, opacity: 0 }, s: { y: 0, opacity: 1 } }
 
-function GameCard({ g, big }: { g: Game; big?: boolean }) {
+/**
+ * A game card. `big` is a puzzle card in the 2-column grid; `wide` is a puzzle
+ * card spanning both columns, used for the last card when the count is odd so
+ * the grid always ends flush, however many puzzles there are.
+ */
+function GameCard({ g, big, wide }: { g: Game; big?: boolean; wide?: boolean }) {
   const [face, side, text] = PALETTE[g.tone]
+  const layout = wide ? 'flex h-full items-center gap-4 rounded-3xl p-4'
+    : big ? 'flex h-full flex-col rounded-3xl p-4' : 'flex flex-col items-center rounded-3xl px-2 pt-4 pb-3 text-center'
   return (
-    <motion.div variants={rise} whileHover={{ y: -3, rotate: -1 }} whileTap={{ y: 4, scale: 0.97 }}
-      className="rounded-3xl" style={{ boxShadow: `0 5px 0 ${side}` }}>
-      <Link to={g.to} onClick={() => sfx.tap()} style={{ background: face, color: text }}
-        className={big ? 'flex h-full flex-col rounded-3xl p-4' : 'flex flex-col items-center rounded-3xl px-2 pt-4 pb-3 text-center'}>
-        <Icon name={g.icon} size={big ? 40 : 34} />
-        <span className={`mt-1 font-display font-bold leading-tight ${big ? 'mt-3 text-xl' : 'text-base'}`}>{g.title}</span>
-        <span className={big ? 'mt-0.5 text-sm font-bold opacity-80' : 'text-[11px] font-bold opacity-80'}>{g.sub}</span>
+    <motion.div variants={rise} whileHover={{ y: -3, rotate: wide ? -0.5 : -1 }} whileTap={{ y: 4, scale: 0.97 }}
+      className={`rounded-3xl${wide ? ' col-span-2' : ''}`} style={{ boxShadow: `0 5px 0 ${side}` }}>
+      <Link to={g.to} onClick={() => sfx.tap()} style={{ background: face, color: text }} className={layout}>
+        <Icon name={g.icon} size={big || wide ? 40 : 34} className="shrink-0" />
+        <span className={wide ? 'flex flex-col' : 'contents'}>
+          <span className={`font-display font-bold leading-tight ${big || wide ? 'text-xl' : 'mt-1 text-base'}${big && !wide ? ' mt-3' : ''}`}>{g.title}</span>
+          <span className={big || wide ? 'mt-0.5 text-sm font-bold opacity-80' : 'text-[11px] font-bold opacity-80'}>{g.sub}</span>
+        </span>
       </Link>
     </motion.div>
   )
 }
+
+/** The last card spans both columns when the count is odd. */
+const spansRow = (i: number, count: number) => count % 2 === 1 && i === count - 1
 
 export default function Home() {
   const d = useData()
@@ -110,7 +100,7 @@ export default function Home() {
         </span>
       </div>
       <motion.div initial="h" animate="s" variants={stagger} className="mt-3 grid grid-cols-2 gap-3">
-        {PUZZLES.map(g => <GameCard key={g.to} g={g} big />)}
+        {PUZZLES.map((g, i) => <GameCard key={g.to} g={g} big wide={spansRow(i, PUZZLES.length)} />)}
       </motion.div>
 
       <h2 className="mt-9 font-display text-xl font-bold">Training</h2>

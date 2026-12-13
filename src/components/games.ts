@@ -1,0 +1,26 @@
+import type { IconName } from './icons'
+import type { Tone } from './ui'
+import type { PuzzleMode } from '../lib/puzzleStats'
+
+/** The games on Home, shared with Stats so names, icons and colours match everywhere. */
+export type Game = { to: string; title: string; sub: string; icon: IconName; tone: Tone }
+
+/** The puzzles: the heart of the app, shown first as big cards. */
+export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
+  { mode: 'slide', to: '/slide', title: 'Slide', sub: 'Slide the tiles into order', icon: 'tiles', tone: 'violet' },
+  { mode: 'glow', to: '/glow', title: 'Glow', sub: 'Switch every bulb off', icon: 'lightbulb', tone: 'sun' },
+  { mode: 'sumtrail', to: '/sumtrail', title: 'Sum Trail', sub: 'Draw a line that adds up', icon: 'trail', tone: 'mint' },
+  { mode: 'pour', to: '/pour', title: 'Pour', sub: 'Measure with two jugs', icon: 'jug', tone: 'sky' },
+  { mode: 'nim', to: '/nim', title: 'Nim', sub: 'Take the last candy from Pi', icon: 'gem', tone: 'orange' },
+  { mode: 'target', to: '/target', title: 'Make 24', sub: 'Four numbers, one target', icon: 'plus', tone: 'pink' },
+]
+
+/** Training: the mental-math warm-ups, shown below the puzzles. */
+export const TRAINING: Game[] = [
+  { to: '/sprint', title: 'Sprint', sub: 'Beat the clock', icon: 'clock', tone: 'sun' },
+  { to: '/survival', title: 'Survival', sub: '3 hearts. How far?', icon: 'heart', tone: 'coral' },
+  { to: '/zen', title: 'Adaptive', sub: 'Grows with you', icon: 'infinity', tone: 'lilac' },
+  { to: '/compare', title: 'Bigger?', sub: 'Quick estimates', icon: 'swap', tone: 'sky' },
+  { to: '/memory', title: 'Memory', sub: 'Digit span', icon: 'grid', tone: 'orange' },
+  { to: '/tricks', title: 'Tricks', sub: '12 shortcuts', icon: 'book', tone: 'lime' },
+]

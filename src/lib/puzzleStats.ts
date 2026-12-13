@@ -1,0 +1,87 @@
+import type { Data, Mode, Session } from './storage'
+import { BOARDS as POUR_BOARDS, bestKey as pourKey, LEVELS as POUR_LEVELS } from './pour'
+import { needsFraction } from './target'
+import { bestKey as nimKey, LEVELS as NIM_LEVELS } from './nim'
+
+/**
+ * Progress per puzzle, for the Stats page: how many solves, how often they
+ * matched par, stars and impossible boards proved. Everything is worked out
+ * from the saved sessions and bests, so nothing extra has to be stored.
+ *
+ * Par is only counted where a puzzle has an exact one (Glow, Pour), and only
+ * over solves that recorded it: sessions saved before par was recorded are
+ * left out of the rate rather than counted as misses.
+ */
+
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'target'] as const
+export type PuzzleMode = (typeof PUZZLE_MODES)[number]
+
+export interface PuzzleStat {
+  mode: PuzzleMode
+  /** Boards solved (Sum Trail: trails drawn). */
+  solves: number
+  /** Solves at par, out of solves that recorded par. Only for puzzles with an exact par. */
+  par?: { hit: number; of: number }
+  /** Best stars per board, added up, out of 3 per board. */
+  stars?: { got: number; max: number }
+  /** Correct "Impossible" calls. */
+  proved?: number
+  /** Other facts worth showing, already in words. */
+  notes: { label: string; text: string }[]
+}
+
+const parOf = (ss: Session[]) => {
+  const known = ss.filter(s => s.par !== undefined)
+  return { hit: known.filter(s => s.par).length, of: known.length }
+}
+
+/** The largest n×n board solved, from tags that start with the size ("4", "4:numbers"). */
+const largest = (ss: Session[]) => Math.max(0, ...ss.map(s => Number(s.tag?.split(':')[0]) || 0))
+const sizeNote = (n: number) => (n ? [{ label: 'Largest board', text: `${n}×${n}` }] : [])
+
+export function puzzleStats(d: Data): PuzzleStat[] {
+  const of = (m: Mode) => d.sessions.filter(s => s.mode === m)
+  const solved = (m: Mode) => of(m).filter(s => s.correct > 0)
+  return PUZZLE_MODES.map((mode): PuzzleStat => {
+    const ss = solved(mode)
+    switch (mode) {
+      case 'slide':
+        return { mode, solves: ss.length, notes: sizeNote(largest(ss)) }
+      case 'glow':
+        return { mode, solves: ss.length, par: parOf(ss), notes: sizeNote(largest(ss)) }
+      case 'sumtrail': {
+        const best = Math.max(0, ...ss.map(s => s.correct))
+        return { mode, solves: ss.reduce((a, s) => a + s.correct, 0), notes: best ? [{ label: 'Best run', text: `${best} trail${best > 1 ? 's' : ''}` }] : [] }
+      }
+      case 'pour': {
+        const boards = POUR_LEVELS.flatMap(l => POUR_BOARDS[l])
+        const got = boards.reduce((a, b) => a + Math.min(3, d.best[pourKey(b)] ?? 0), 0)
+        return { mode, solves: ss.length, par: parOf(ss.filter(s => !s.proved)), stars: { got, max: boards.length * 3 }, proved: ss.filter(s => s.proved).length, notes: [] }
+      }
+      case 'nim': {
+        // Wins against Pi; the hardest level beaten and the longest win streak there.
+        const top = [...NIM_LEVELS].reverse().find(l => ss.some(s => s.tag === nimKey(l)))
+        return { mode, solves: ss.length, notes: top ? [{ label: 'Beaten on', text: top }, { label: 'Best streak', text: `${d.best[nimKey(top)] ?? 1}` }] : [] }
+      }
+      case 'target': {
+        const traps = ss.filter(s => s.tag && needsFraction(s.tag.split(',').map(Number))).length
+        const streak = d.best['target-streak'] ?? 0
+        const notes = []
+        if (streak) notes.push({ label: 'Best streak', text: `${streak}` })
+        if (traps) notes.push({ label: 'Fraction traps', text: `${traps}` })
+        return { mode, solves: ss.length, notes }
+      }
+    }
+  })
+}
+
+/** Totals across every puzzle, for the tiles at the top of Stats. */
+export function puzzleTotals(stats: PuzzleStat[]) {
+  const withPar = stats.filter(s => s.par)
+  return {
+    solves: stats.reduce((a, s) => a + s.solves, 0),
+    parHit: withPar.reduce((a, s) => a + s.par!.hit, 0),
+    parOf: withPar.reduce((a, s) => a + s.par!.of, 0),
+    proved: stats.reduce((a, s) => a + (s.proved ?? 0), 0),
+  }
+}
