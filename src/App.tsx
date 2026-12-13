@@ -23,6 +23,7 @@ const Lab = import.meta.env.DEV ? lazy(() => import('./lab/Lab')) : null
 import { Icon, type IconName } from './components/icons'
 import { useIsImmersive } from './lib/immersive'
 import { applyFreezes } from './lib/storage'
+import { startCloud } from './lib/supabase'
 import { sfx } from './lib/sound'
 
 const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
@@ -36,7 +37,7 @@ export default function App() {
   const { pathname } = useLocation()
   const immersive = useIsImmersive()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
-  useEffect(() => { applyFreezes() }, [])
+  useEffect(() => { applyFreezes(); startCloud() }, [])
 
   return (
     <MotionConfig reducedMotion="user">

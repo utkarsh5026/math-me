@@ -2,7 +2,7 @@
 
 A bright, toy-like web app of math puzzles: slide tiles into order, switch off a board of bulbs, draw trails that add up, make 24 from four numbers. Each puzzle is easy to start and built on a real idea (parity, invariants, number sense, logic), so the deeper you go the more structure you find. Boards are always fair: solvable by construction or checked by an exact solver, which also works out **par**, the best possible score to chase. A **Training** section keeps the original mental-math gym (timed sprints, survival runs, adaptive practice, technique lessons, spaced review) for sharpening the arithmetic the puzzles use. Pi, a little pink brain, cheers you on.
 
-It's a pure frontend (Vite + React + TypeScript + Tailwind, with Motion for animation and canvas-confetti for celebrations). Progress lives in `localStorage`, so there's no backend or account, and it deploys to Vercel as a static site.
+It's a pure frontend (Vite + React + TypeScript + Tailwind, with Motion for animation and canvas-confetti for celebrations). Progress lives in `localStorage`, so there's no sign-up and it plays fully offline. An optional cloud backup (Supabase) copies it to a private anonymous account per browser; see [Cloud backup](#cloud-backup). It deploys as a static site.
 
 <p>
 <img src="docs/screenshots/01-home.png" width="200" alt="Home">
@@ -63,7 +63,7 @@ The mental-math gym, lower on Home: warm-ups for the arithmetic the puzzles lean
 | Mode | What it trains | How |
 |---|---|---|
 | **Trophies** | Motivation | Level, title, badges, daily goal setting and the streak-freeze shop. |
-| **Stats** | Feedback | Sprint speed trend, activity calendar, per-operation speed/accuracy, export/import backup. |
+| **Stats** | Feedback | Sprint speed trend, activity calendar, per-operation speed/accuracy, cloud backup status, export/import backup. |
 
 In the Training modes, answers advance automatically the moment they're correct (no Enter), so the only thing that limits speed is how fast you think. On touch devices an on-screen keypad replaces the system keyboard.
 
@@ -93,6 +93,7 @@ The unit tests in `src/lib/*.test.ts` pin down how the math works today, so a ch
 - **Sum Trail:** touching (diagonals included) agrees with a row/column check for every pair of cells, every target is the sum of a real trail and a brute-force search over all trails finds it, refills only change the cleared cells, overshoot and undo while drawing, and the XP per trail.
 - **Pour:** every move matches plain arithmetic for all jug states up to 6 litres, the shortest-path solver matches an independent brute force for every pair of jugs up to 8 litres, what can be made matches the gcd rule for jugs up to 15, and the board list, pars, stars and XP are locked in.
 - **Tricks, Which is bigger?, staircase, review deck, XP and badges:** each rule and threshold as it stands.
+- **Cloud sync:** every merge rule on its own (XP earned on two devices adds up, spending works, the better record wins in the right direction, badges keep the day first earned, review cards keep the later review), laws such as "merging when nothing changed changes nothing", and whole sync rounds against an in-memory server: two devices that played offline end up identical, a device that loses a race to save retries with the other copy, games played during a round aren't lost, and an unchanged round writes nothing.
 
 If a test fails after a change, either the change broke the math or the rule changed on purpose. In the second case, update the test in the same pull request.
 
@@ -115,6 +116,27 @@ Import the repo in Vercel. It detects Vite automatically (build `npm run build`,
 npx vercel --prod
 ```
 
+## Cloud backup
+
+Optional. Without the two environment variables below the app runs exactly as before, fully offline.
+
+**How it works.** Each browser signs in as an anonymous Supabase user the first time (nothing to fill in). A few seconds after progress changes, when the tab comes back, and when the network returns, a sync round runs in the background:
+
+1. Upload games finished since the last round. Games are a log that never changes, so the server keeps one copy of each and ignores repeats.
+2. Download games that *other* devices uploaded since the last round.
+3. Merge the rest of the save (XP, gems, badges, bests, review cards, settings) with the copy in the cloud. Each field has its own rule (`src/lib/sync.ts`): counters add what each side earned since the last copy both agreed on, records keep the better one, sets are unioned. The write says "only if the cloud is still at revision N", so two devices can't overwrite each other.
+4. Apply the result here.
+
+`localStorage` stays the main copy. A failed round changes nothing, and the game never waits on the network.
+
+**Setup.**
+
+1. Create a Supabase project and apply `supabase/migrations/` to it (in the SQL editor, or with `supabase db push`). That creates the `progress` and `sessions` tables, with row-level security so each player can only touch their own rows.
+2. In the dashboard: **Authentication → Sign In / Providers → Allow anonymous sign-ins**: on. Turning on the CAPTCHA option there too is a good idea, so bots can't mint accounts.
+3. Put the project URL and publishable key in `.env` (see `.env.example`). Both are public by design: row-level security, not the key, protects the data. For deploys, add the same two values as **repository variables** (Settings → Secrets and variables → Actions → Variables) for GitHub Pages, and as environment variables in the Vercel project.
+
+It fits the free plan comfortably: a typical round sends a few hundred bytes and downloads only a revision number, unless another device changed something.
+
 ## Code map
 
 - `src/lib/problems.ts`: level-based problem generators (answers always whole and non-negative)
@@ -127,6 +149,10 @@ npx vercel --prod
 - `src/lib/sumtrail.ts`: Sum Trail boards, targets that can always be made, drawing rules and scoring
 - `src/lib/pour.ts`: Pour moves, the shortest-path solver used for par and hints, boards and scoring
 - `src/lib/storage.ts`: localStorage store, streaks, backups
+- `src/lib/sync.ts`: merging two copies of a save, field by field (pure, tested)
+- `src/lib/cloud.ts`: one sync round against any server (tested with an in-memory one)
+- `src/lib/supabase.ts`: the Supabase server, anonymous sign-in, when rounds run, and the status shown on Stats
+- `supabase/migrations/`: the database tables and their row-level security
 - `src/lib/game.ts`: combos, XP, levels, badges, chest, freeze shop
 - `src/lib/play.ts`: finishing a game (record session, queue misses for review, award XP and badges)
 - `src/lib/sound.ts`: Web Audio sound effects (no audio files)
@@ -141,4 +167,4 @@ npx vercel --prod
 See [`ROADMAP.md`](ROADMAP.md) for the plan: finishing the switch to puzzles, a shared puzzle kit, the next puzzles (Nim against Pi, Pancakes, Balance…) and a daily puzzle.
 
 
-Leaderboards and sync (e.g. Supabase auth + a table), PWA/offline install, multiplayer races, fraction/decimal problems, Vedic-style cross-multiplication walkthroughs with step-by-step animations.
+Signing in on more than one device, daily-puzzle result charts, verified puzzle records, PWA/offline install, multiplayer races, fraction/decimal problems, Vedic-style cross-multiplication walkthroughs with step-by-step animations.

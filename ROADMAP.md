@@ -81,6 +81,18 @@ In the order I'd build them. Each line names the idea, where impossible boards c
 | 💭 | **Streaks count puzzles, gently.** Keep freezes; consider "5 of 7 days" so a hard puzzle near midnight isn't a threat. | Streak anxiety pushes players to easy games, which works against real challenge. |
 | 💭 | **Lessons for one-time insights.** Conway's Soldiers, the mutilated chessboard and similar "aha" puzzles become interactive lessons (play, fail, see the proof) next to Tricks. | They're brilliant once, but don't replay as games. |
 
+## Cloud (Supabase, free plan)
+
+The browser's copy stays the main one and the game never waits on the network; the cloud is a backup and a meeting point. Everything here is sized for the free plan (500 MB, 5 GB egress a month).
+
+| | Item | Why |
+|---|---|---|
+| ✅ | **Anonymous accounts and sync.** Every browser gets a private anonymous account; progress and games sync in the background with per-field merge rules (`src/lib/sync.ts`). | Progress survives as a backup, and it's the base for everything below. |
+| ⏳ | **Sign in on another device.** Link an email (one-time code) to the anonymous account, then sign in elsewhere. Needs custom SMTP: Supabase's built-in email only reaches the project's own team. | Sync only pays off across devices once an account can be reached from two. |
+| 💭 | **Daily Puzzle result charts.** After solving, see how many moves everyone took, with par marked; daily totals rolled up by `pg_cron`. | Comparison without leaderboards, as in the two-results note. |
+| 💭 | **Verified puzzle records.** Send the moves, an Edge Function replays them with the same `src/lib` code. | Records nobody can fake; checking a solution is cheap even when finding one isn't. |
+| 💭 | **Difficulty counters.** Attempts, solves, hints and quits per board per day (counters, not events). | Real data for the 70–80% success target and board order. |
+
 ## Not planned, and why
 
 | Idea | Why not (for now) |
@@ -95,7 +107,7 @@ In the order I'd build them. Each line names the idea, where impossible boards c
 | Laser optics and quantum interference | Physics rather than math, and a large build. |
 | RoboZZle-style programming puzzles | Fun for programmers, but steep for "anyone". Maybe later as a level pack idea. |
 | Jelly-style sliding blobs | Depends entirely on hand-made levels; we'd have to design every one ourselves. |
-| Leaderboards, accounts, sync | Needs a backend; the app is deliberately local-only. Revisit after Phase 4. |
+| Public leaderboards | Rank lists push players toward easy, safe play. Result charts (below) give the same pull without it. |
 
 ---
 

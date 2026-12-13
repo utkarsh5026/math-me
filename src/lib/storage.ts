@@ -40,6 +40,8 @@ export interface Data {
   levels: Partial<Record<Op, number>>
   cards: Record<string, Card>
   best: Record<string, number>
+  /** Keys of `best` where a smaller number is the record (moves, time). Sync needs the direction to merge two records. */
+  lowBest: Record<string, true>
   daily: Record<string, number>
   dailyGoal: number
   /** Game layer */
@@ -56,10 +58,11 @@ export interface Data {
 }
 
 const KEY = 'mathme:v1'
-const MAX_SESSIONS = 1000
+/** How many sessions this device keeps. The cloud backup keeps them all. */
+export const MAX_SESSIONS = 1000
 
-const empty = (): Data => ({
-  version: 1, sessions: [], levels: {}, cards: {}, best: {}, daily: {}, dailyGoal: 3,
+export const empty = (): Data => ({
+  version: 1, sessions: [], levels: {}, cards: {}, best: {}, lowBest: {}, daily: {}, dailyGoal: 3,
   xp: 0, gems: 0, badges: {}, freezes: 0, frozenDays: [], chests: [], sound: true,
 })
 
@@ -83,6 +86,12 @@ export function update(fn: (d: Data) => Data | void) {
   data = fn(copy) ?? copy
   try { localStorage.setItem(KEY, JSON.stringify(data)) } catch { /* storage full or disabled: keep in memory */ }
   listeners.forEach(l => l())
+}
+
+/** Runs `fn` after every change to the saved data. Returns an unsubscribe function. */
+export function subscribe(fn: () => void): () => void {
+  listeners.add(fn)
+  return () => { listeners.delete(fn) }
 }
 
 export function useData(): Data {
@@ -127,7 +136,7 @@ export function applyFreezes(today = dayKey()): number {
 export function setBest(key: string, value: number, lowerIsBetter = false): boolean {
   const prev = data.best[key]
   const better = prev === undefined || (lowerIsBetter ? value < prev : value > prev)
-  if (better) update(d => { d.best[key] = value })
+  if (better) update(d => { d.best[key] = value; if (lowerIsBetter) d.lowBest[key] = true })
   return better
 }
 

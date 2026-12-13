@@ -45,6 +45,9 @@ jobs:
           # The site is served from https://<owner>.github.io/<repo>/,
           # so assets and routes need that prefix.
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          # Cloud backup (optional; public values, see README). Unset: offline-only build.
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
 
       - name: Fall back to the app for deep links
         # Pages has no rewrites. Serving index.html as the 404 page lets

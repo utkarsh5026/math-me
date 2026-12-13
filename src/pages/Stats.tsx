@@ -5,6 +5,7 @@ import { OPS } from '../lib/problems'
 import { exportData, importData, resetAll, streak, useData, type OpStat } from '../lib/storage'
 import { formatMs } from '../lib/dates'
 import { setThemePref, useThemePref, type ThemePref } from '../lib/theme'
+import { afterImport, cloudEnabled, resetCloud, useCloudStatus, type CloudStatus } from '../lib/supabase'
 
 const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', survival: 'Survival', zen: 'Adaptive', daily: 'Daily', trick: 'Trick', review: 'Review', compare: 'Compare', target: 'Make 24', memory: 'Digit span', slide: 'Slide', glow: 'Glow', sumtrail: 'Sum Trail', pour: 'Pour' }
 
@@ -49,12 +50,12 @@ export default function Stats() {
     URL.revokeObjectURL(a.href)
   }
   const upload = async (f: File) => {
-    try { importData(await f.text()); alert('Backup restored.') } catch (e) { alert(`Could not import: ${(e as Error).message}`) }
+    try { importData(await f.text()); afterImport(); alert('Backup restored.') } catch (e) { alert(`Could not import: ${(e as Error).message}`) }
   }
 
   return (
     <div>
-      <PageTitle title="Your progress" back={false} sub="Everything is saved in this browser. No account needed." />
+      <PageTitle title="Your progress" back={false} sub={cloudEnabled ? 'Saved in this browser and backed up privately. No sign-up needed.' : 'Everything is saved in this browser. No account needed.'} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Tile label="STREAK" tone="orange">{streak(ss)}d</Tile>
         <Tile label="GAMES" tone="sky">{ss.length}</Tile>
@@ -116,15 +117,46 @@ export default function Stats() {
           options={[{ v: 'system', label: 'System' }, { v: 'light', label: 'Light' }, { v: 'dark', label: 'Dark' }]} />
       </Card>
 
+      {cloudEnabled && <CloudCard />}
+
       <Card className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <div className="font-semibold text-muted">Back up your progress or move it to another device.</div>
         <div className="flex gap-2">
           <Btn tone="white" depth={4} className="text-base" onClick={download}>Export</Btn>
           <Btn tone="white" depth={4} className="text-base" onClick={() => fileRef.current?.click()}>Import</Btn>
           <input ref={fileRef} type="file" accept="application/json" hidden onChange={e => e.target.files?.[0] && upload(e.target.files[0])} />
-          <Btn tone="coral" depth={4} className="text-base" onClick={() => { if (confirm('Erase all progress? This cannot be undone.')) resetAll() }}>Reset</Btn>
+          <Btn tone="coral" depth={4} className="text-base" onClick={() => { if (confirm('Erase all progress? This cannot be undone.')) { resetAll(); resetCloud() } }}>Reset</Btn>
         </div>
       </Card>
     </div>
+  )
+}
+
+const ago = (t: number) => {
+  const m = Math.round((Date.now() - t) / 60000)
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+}
+
+function cloudLine(s: CloudStatus): { dot: string; text: string } {
+  const since = 'last' in s && s.last ? ` Last backup ${ago(s.last)}.` : ''
+  switch (s.kind) {
+    case 'synced': return { dot: 'bg-mint-d', text: `Backed up ${ago(s.last)}.` }
+    case 'syncing': return { dot: 'bg-sky-d animate-pulse', text: `Backing up…${since}` }
+    case 'offline': return { dot: 'bg-lilac-d', text: `Offline. Progress is safe in this browser and backs up when you reconnect.${since}` }
+    case 'error': return { dot: 'bg-bad', text: `Backup paused: ${s.message}. Progress is safe in this browser.${since}` }
+    default: return { dot: 'bg-lilac-d', text: 'Starting…' }
+  }
+}
+
+function CloudCard() {
+  const { dot, text } = cloudLine(useCloudStatus())
+  return (
+    <Card className="mt-4">
+      <h2 className="font-display text-xl font-bold">Cloud backup</h2>
+      <p className="mt-1 flex items-start gap-2 font-semibold text-muted" role="status" aria-live="polite">
+        <span className={`mt-2 h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} aria-hidden />{text}
+      </p>
+      <p className="mt-1 text-sm font-semibold text-muted">Your progress is copied to a private account made just for this browser. Signing in on another device comes next.</p>
+    </Card>
   )
 }
