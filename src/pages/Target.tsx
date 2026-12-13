@@ -116,7 +116,7 @@ export default function Target() {
         </div>
         <AnimatePresence>
           {shown && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} className="mt-4 flex items-center gap-3 rounded-2xl bg-sun/30 p-3 font-bold">
-            <Mascot mood="think" size={56} /><span>One way: <span className="num text-violet-d">{puzzle.solution} = 24</span></span>
+            <Mascot mood="explain" size={56} /><span>One way: <span className="num text-violet-d">{puzzle.solution} = 24</span></span>
           </motion.div>}
         </AnimatePresence>
         <div className="mt-5 flex gap-3">

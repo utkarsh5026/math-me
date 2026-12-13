@@ -112,5 +112,5 @@ In the order I'd build them. Each line names the idea, where impossible boards c
 ## Open questions
 
 - **Name.** Keep "MathMe", or a name that says "puzzles"?
-- **Pi as an opponent.** Nim makes Pi a rival for the first time. Should Pi gloat when it wins, or stay friendly?
+- **Pi as an opponent.** Nim makes Pi a rival for the first time. Should Pi gloat when it wins, or stay friendly? For now Pi looks smug and wears a little crown when it wins, worried when it's in a losing spot, and dizzy when you beat it.
 - **Fixed boards or endless.** Pour uses 14 hand-picked boards. New puzzles could do the same, or generate endless boards by difficulty. Hand-picked teaches better; endless replays longer.

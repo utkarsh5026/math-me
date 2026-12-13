@@ -94,7 +94,7 @@ export default function Memory() {
   })
 
   if (phase === 'done' && out) return (
-    <Celebrate reward={out.reward} mood={out.span >= 7 ? 'cheer' : out.span >= 5 ? 'happy' : 'sad'} kicker={out.record ? 'NEW BEST SPAN!' : `YOUR SPAN · ${dir.toUpperCase()}`}
+    <Celebrate reward={out.reward} mood={out.record ? 'starstruck' : out.span >= 7 ? 'party' : out.span >= 5 ? 'proud' : 'encourage'} kicker={out.record ? 'NEW BEST SPAN!' : `YOUR SPAN · ${dir.toUpperCase()}`}
       headline={`${out.span} digits`} sub="Most adults hold 5 to 9 forwards." onAgain={start}
       tiles={<>
         <PopTile label="SPAN" tone="lilac">{out.span}</PopTile>
@@ -117,7 +117,7 @@ export default function Memory() {
               {pos >= 0 && <motion.div key={pos} initial={{ scale: 0.2, rotate: -30, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} exit={{ scale: 1.6, opacity: 0 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 18 }} className="num text-[9rem] font-bold leading-none" style={{ color: COLORS[pos % COLORS.length] }}>{seq[pos]}</motion.div>}
             </AnimatePresence>
-            {pos < 0 && <Mascot mood="think" size={90} />}
+            {pos < 0 && <Mascot mood="memorize" size={90} />}
           </>
         )}
         {phase === 'recall' && (
@@ -131,7 +131,7 @@ export default function Memory() {
         )}
         {phase === 'feedback' && (
           <motion.div initial={{ scale: 0.5 }} animate={{ scale: 1 }}>
-            <Mascot mood={lastOk ? 'wow' : 'sad'} size={100} />
+            <Mascot mood={lastOk ? 'correct' : 'oops'} rest={lastOk ? 'idle' : 'worried'} size={100} />
             <div className={`font-display text-3xl font-bold ${lastOk ? 'text-mint-d' : 'text-bad'}`}>{lastOk ? 'Got it!' : 'Not quite'}</div>
             {!lastOk && <div className="num mt-1 text-lg font-bold text-muted">it was {dir === 'forward' ? seq : [...seq].reverse().join('')}</div>}
           </motion.div>
@@ -154,7 +154,7 @@ export default function Memory() {
     <div className="mx-auto max-w-xl">
       <PageTitle title="Digit span" sub="Digits flash one at a time. Hold them in mind, then type them back. Each success adds a digit. Two misses in a row ends the run." />
       <Card tone="orange" className="flex items-center gap-4">
-        <Mascot mood="think" size={90} />
+        <Mascot mood="ready" size={90} />
         <div className="flex-1">
           <div className="font-bold opacity-80">Best span</div>
           <div className="num text-4xl font-bold">{d.best['span:forward'] ?? '—'} <span className="text-lg">forward</span> · {d.best['span:backward'] ?? '—'} <span className="text-lg">back</span></div>

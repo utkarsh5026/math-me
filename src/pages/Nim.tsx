@@ -72,7 +72,7 @@ function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
   const [hover, setHover] = useState<{ heap: number; from: number } | null>(null)
   const [popped, setPopped] = useState(-1)
   const [phase, setPhase] = useState<Phase>(tricky ? 'ask' : 'you')
-  const [mood, setMood] = useState<Mood>('happy')
+  const [mood, setMood] = useState<Mood>('idle')
   const [said, setSaid] = useState(tricky ? 'Who should start this one?' : 'Your move. Tap a candy to take it and the ones above it.')
   const [bits, setBits] = useState(false)
   const [coach, setCoach] = useState<[number, number] | null>(null)
@@ -109,17 +109,17 @@ function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
       sfx.take(gone.length); sfx.swish(who === 'pi')
       if (who === 'you') {
         if (isEmpty(left)) {
-          setPhase('won'); setMood('wow'); setSaid('You took the last candy!'); sfx.win()
+          setPhase('won'); setMood('dizzy'); setSaid('You took the last candy!'); sfx.win()
           later(finish, 500)
           later(() => setCelebrate(true), 1300)
           return
         }
-        if (isCold(left)) { setMood('sad'); sfx.gulp() }
+        if (isCold(left)) { setMood('worried'); sfx.gulp() }
         later(() => piTurn(next), 350)
       } else if (isEmpty(left)) {
-        setPhase('lost'); setMood('cheer'); setSaid('Pi took the last candy!'); sfx.piWins(); buzz(60); setBits(true); onResult(false)
-      } else if (isCold(left)) { setPhase('you'); setMood('happy'); setSaid('Your move.') }
-      else { setPhase('you'); setMood('sad'); setSaid('Pi looks worried. Your move.') }
+        setPhase('lost'); setMood('smug'); setSaid('Pi took the last candy!'); sfx.piWins(); buzz(60); setBits(true); onResult(false)
+      } else if (isCold(left)) { setPhase('you'); setMood('idle'); setSaid('Your move.') }
+      else { setPhase('you'); setMood('worried'); setSaid('Pi looks worried. Your move.') }
     }, who === 'pi' ? PI_AIM_MS : 40)
   }
 
@@ -153,7 +153,7 @@ function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
   }
 
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} mood="beaten" party kicker={`${level.toUpperCase()} · DUEL`} headline="You beat Pi!"
+    <Celebrate reward={won.reward} mood="dizzy" party kicker={`${level.toUpperCase()} · DUEL`} headline="You beat Pi!"
       sub={won.newBest ? 'New best streak' : won.coached ? 'Win one without coaching for 20 more XP' : 'A clean win, no coaching'}
       onAgain={onNext} againLabel="Next duel"
       tiles={<>
@@ -173,15 +173,12 @@ function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
   const lit = (heap: number, i: number) => taking
     ? taking.heap === heap && i >= taking.from
     : phase === 'you' && !!hover && hover.heap === heap && i >= hover.from
-  const thinking = phase === 'pi' && !taking
 
   return (
     <Card>
       <LayoutGroup>
         <div className="flex items-center gap-3">
-          <motion.div animate={thinking ? { rotate: [0, -6, 6, 0] } : { rotate: 0 }} transition={{ duration: PI_THINK_MS / 1000, repeat: thinking ? Infinity : 0 }}>
-            <Mascot mood={mood} size={64} />
-          </motion.div>
+          <Mascot mood={mood} size={64} />
           <div className="flex-1 rounded-2xl bg-soft px-3 py-2 font-bold" aria-live="polite">{said}</div>
         </div>
         <div className="mt-3 flex items-center gap-3">

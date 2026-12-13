@@ -53,7 +53,7 @@ export default function Daily() {
   if (phase === 'play') return <Drill key={run} next={next} count={COUNT} onDone={done} status="Daily Mix" avoidRepeat={false} />
   if (phase === 'done' && out) {
     const misses = out.r.answers.filter(a => !a.correct).length
-    return <DrillResults result={out.r} reward={out.reward} onAgain={start} againLabel="Try for a faster time" kicker={out.isNew ? 'NEW BEST TIME!' : `DAILY MIX · ${today}`}
+    return <DrillResults result={out.r} reward={out.reward} onAgain={start} againLabel="Try for a faster time" record={out.isNew} kicker={out.isNew ? 'NEW BEST TIME!' : `DAILY MIX · ${today}`}
       headline={formatMs(out.time)} sub={misses ? `includes +${misses * 5}s for ${misses} miss${misses > 1 ? 'es' : ''}` : 'Flawless, no penalties!'} />
   }
 
@@ -61,7 +61,7 @@ export default function Daily() {
     <div className="mx-auto max-w-md">
       <PageTitle title="Daily Mix" sub={`${COUNT} problems from easy to hard. Everyone gets the same set today. Each miss adds 5 seconds.`} />
       <Card className="flex items-center gap-4">
-        <Mascot mood="happy" size={84} />
+        <Mascot mood="ready" size={84} />
         <div>
           <div className="font-bold text-muted">Your best today</div>
           <div className="num text-4xl font-bold text-violet-d">{best !== undefined ? formatMs(best) : '—'}</div>

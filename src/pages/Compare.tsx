@@ -109,7 +109,7 @@ export default function Compare() {
     const net = score.right - score.wrong
     const slips = log.filter(l => !l.ok)
     return (
-      <Celebrate reward={out.reward} mood={net >= 15 ? 'cheer' : net > 5 ? 'happy' : 'sad'} kicker={out.record ? 'NEW BEST!' : 'NET SCORE'} headline={net}
+      <Celebrate reward={out.reward} mood={out.record ? 'starstruck' : net >= 15 ? 'party' : net > 5 ? 'proud' : 'encourage'} kicker={out.record ? 'NEW BEST!' : 'NET SCORE'} headline={net}
         sub={`best ${getData().best.compare ?? '—'}`} onAgain={start}
         tiles={<>
           <PopTile label="RIGHT" tone="mint">{score.right}</PopTile>

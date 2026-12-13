@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useAnimationControls } from 'motion/react'
 import confetti from 'canvas-confetti'
 import { Btn, Card, PageTitle, PALETTE, Ring, Segmented, type Tone } from '../components/ui'
 import Celebrate, { PopTile } from '../components/Celebrate'
-import Mascot, { type Mood } from '../components/Mascot'
+import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
 import { bestKey, hits, N, pickTarget, randomBoard, refill, step, xpForTrail, type Level, type Seconds } from '../lib/sumtrail'
 import { comboMult, toNextMult, type Reward } from '../lib/game'
@@ -40,7 +40,7 @@ export default function SumTrail() {
 
   if (phase === 'play') return <Board key={run} level={s.level} seconds={s.seconds} onDone={done} />
   if (phase === 'done' && out) return (
-    <Celebrate reward={out.reward} kicker={out.isNew ? 'NEW BEST!' : 'SUM TRAIL'} headline={`${out.r.trails} ${out.r.trails === 1 ? 'trail' : 'trails'}!`}
+    <Celebrate reward={out.reward} mood={out.isNew ? 'starstruck' : 'party'} kicker={out.isNew ? 'NEW BEST!' : 'SUM TRAIL'} headline={`${out.r.trails} ${out.r.trails === 1 ? 'trail' : 'trails'}!`}
       sub={out.isNew ? (out.prev !== undefined ? `Beat your old best of ${out.prev}` : 'First score with these settings') : `Best: ${getData().best[key] ?? out.r.trails}`}
       onAgain={start}
       tiles={<>
@@ -104,7 +104,7 @@ function Board({ level, seconds, onDone }: { level: Level; seconds: Seconds; onD
   const [xp, setXp] = useState(0)
   const [trails, setTrails] = useState(0)
   const [left, setLeft] = useState(seconds * 1000)
-  const [mood, setMood] = useState<Mood>('happy')
+  const [pi, react] = usePi(seconds && left < 10000 ? 'nervous' : 'focus')
   const [burst, setBurst] = useState<number | null>(null)
   const [floaters, setFloaters] = useState<Floater[]>([])
   const [done, setDone] = useState(false)
@@ -161,9 +161,9 @@ function Board({ level, seconds, onDone }: { level: Level; seconds: Seconds; onD
     setRun(r); setXp(st.xp); setTrails(st.trails)
     float(`+${gained}`, comboMult(r) > 1 ? '#d6702e' : '#138a66')
     if (comboMult(r) > comboMult(r - 1)) {
-      sfx.combo(); setBurst(comboMult(r)); setTimeout(() => setBurst(null), 1100); setMood('cheer')
+      sfx.combo(); setBurst(comboMult(r)); setTimeout(() => setBurst(null), 1100); react('cheer')
       confetti({ particleCount: 40 + 20 * comboMult(r), spread: 70, origin: { y: 0.45 }, colors: ['#ffc83d', '#ff8fb8', '#6fd3ff', '#22c493', '#7b61ff'], scalar: 0.9, disableForReducedMotion: true })
-    } else { sfx.correct(r); setMood(cells.length >= 4 ? 'wow' : 'happy') }
+    } else { sfx.correct(r); react(cells.length >= 4 ? 'aha' : 'correct') }
     card.start({ scale: [1, 1.04, 1], transition: { duration: 0.25 } })
     const gone = new Set(cells)
     const nextBoard = refill(Math.random, play.board, cells, level)
@@ -171,14 +171,14 @@ function Board({ level, seconds, onDone }: { level: Level; seconds: Seconds; onD
   }
 
   const overshoot = () => {
-    sfx.wrong(); buzz(); setMood('sad'); setOver(true); breakRun()
+    sfx.wrong(); buzz(); react('oops'); setOver(true); breakRun()
     board.start({ x: [0, -14, 14, -10, 10, -4, 0], transition: { duration: 0.45 } })
-    setTimeout(() => { setOver(false); setChain([]); setTip(null); if (!finished.current) setMood('happy') }, 420)
+    setTimeout(() => { setOver(false); setChain([]); setTip(null) }, 420)
   }
 
   const skip = () => {
     if (over || finished.current) return
-    sfx.tap(); breakRun(); setMood('think'); setChain([]); setTip(null); active.current = null
+    sfx.tap(); breakRun(); react('shrug'); setChain([]); setTip(null); active.current = null
     setPlay(p => ({ ...p, target: pickTarget(Math.random, p.board, level).target }))
   }
 
@@ -264,7 +264,7 @@ function Board({ level, seconds, onDone }: { level: Level; seconds: Seconds; onD
 
       {/* Target card */}
       <div className="relative mt-6">
-        <div className="absolute -top-8 -left-3 z-10"><Mascot mood={mood} size={64} /></div>
+        <div className="absolute -top-8 -left-3 z-10"><Mascot {...pi} combo={mult} size={64} /></div>
         <motion.div animate={card} className="relative flex items-center gap-4 rounded-[28px] bg-card px-5 py-4 shadow-[0_6px_0_var(--color-side)]">
           <Ring value={sum / play.target} size={78} color={ringColor} track="var(--color-line)">
             <span className={`num text-2xl font-bold ${over ? 'text-bad' : ''}`} data-testid="sum">{sum}</span>

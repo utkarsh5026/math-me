@@ -67,7 +67,7 @@ export default function Glow() {
   const best = d.best[bestKey(g.n)]
   const atPar = g.presses <= g.par
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} mood={atPar ? 'cheer' : undefined} kicker={`${g.n}×${g.n} GLOW · LIGHTS DOWN`} headline={atPar ? 'Perfect par!' : 'All dark!'}
+    <Celebrate reward={won.reward} mood={atPar ? 'party' : 'proud'} party kicker={`${g.n}×${g.n} GLOW · LIGHTS DOWN`} headline={atPar ? 'Perfect par!' : 'All dark!'}
       sub={atPar ? `Cleared in the fewest presses possible: ${g.par}.` : `Par was ${g.par}. Can you find the shorter way?`}
       onAgain={() => fresh()} againLabel="Next board"
       tiles={<>

@@ -1,0 +1,218 @@
+/* Pi's moods: body, face and prop animations. Made with Mascot.tsx; each mood is a class m-<mood> on the svg. */
+.pi .bd{transform-origin:52px 92px}
+.pi .sh{transform-origin:52px 99px}
+.pi .bl{transform-origin:52px 56px}
+.pi .lid{transform-origin:52px 45px}
+.pi .pp,.pi .dt,.pi .bulb,.pi .z,.pi .ht,.pi .q,.pi .bang,.pi .spk,.pi .cf,.pi .ring,.pi .talk,.pi .pf,.pi .tk,.pi .ups{transform-box:fill-box;transform-origin:center}
+.pi .fl{transform-box:fill-box;transform-origin:50% 100%}
+
+@keyframes pi-bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+@keyframes pi-blink{0%,90%,100%{transform:scaleY(1)}93%{transform:scaleY(.1)}}
+@keyframes pi-glance{0%,40%,100%{transform:translate(0,0)}46%,60%{transform:translate(-4px,0)}66%,80%{transform:translate(3px,-1px)}}
+@keyframes pi-pop{0%,6%{transform:scale(0);opacity:0}16%{transform:scale(1.25);opacity:1}38%{transform:scale(1);opacity:1}52%,100%{transform:scale(0);opacity:0}}
+@keyframes pi-shj{0%,40%,80%,100%{transform:scale(1)}20%,60%{transform:scale(.7);opacity:.6}}
+
+.pi.m-idle .bd{animation:pi-bob 2.6s ease-in-out infinite}
+.pi.m-idle .bl{animation:pi-blink 4s infinite}
+.pi.m-idle .pu{animation:pi-glance 7s ease-in-out infinite}
+
+@keyframes pi-breathe{0%,100%{transform:translateY(3px) scale(1.02)}50%{transform:translateY(2px) scale(1.045)}}
+@keyframes pi-read{0%,100%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
+.pi.m-focus .bd{animation:pi-breathe 3s ease-in-out infinite}
+.pi.m-focus .pu{animation:pi-read 2.4s ease-in-out infinite}
+
+@keyframes pi-sway{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+@keyframes pi-dot{0%,12%{opacity:0;transform:scale(.3)}26%,82%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+.pi.m-think .bd{animation:pi-sway 3s ease-in-out infinite}
+.pi.m-think .dt{animation:pi-dot 2.1s infinite}
+.pi.m-think .dt2{animation-delay:.25s}.pi.m-think .dt3{animation-delay:.5s}
+
+@keyframes pi-beat{0%,100%{transform:scale(1)}10%{transform:scale(1.015)}}
+@keyframes pi-lock{0%,100%{transform:scale(1)}12%{transform:scale(1.3)}30%{transform:scale(1)}}
+@keyframes pi-tick{0%,100%{opacity:.25}10%{opacity:1}}
+.pi.m-memorize .bd{animation:pi-beat .9s ease-out infinite}
+.pi.m-memorize .pp{animation:pi-lock .9s ease-out infinite}
+.pi.m-memorize .tk{animation:pi-tick .9s infinite}
+
+@keyframes pi-point{0%,100%{transform:rotate(0)}50%{transform:rotate(-8deg)}}
+@keyframes pi-talk{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.35)}}
+@keyframes pi-lean{0%,100%{transform:rotate(2deg) translateY(0)}50%{transform:rotate(4deg) translateY(-3px)}}
+.pi.m-explain .bd{animation:pi-lean 2s ease-in-out infinite}
+.pi.m-explain .pt{transform-origin:84px 58px;animation:pi-point 1s ease-in-out infinite}
+.pi.m-explain .talk{animation:pi-talk .3s ease-in-out infinite}
+
+@keyframes pi-jit{0%{transform:translate(0,0)}25%{transform:translate(-1.5px,.5px)}50%{transform:translate(1.5px,0)}75%{transform:translate(-1px,-.5px)}100%{transform:translate(0,0)}}
+@keyframes pi-dart{0%,42%{transform:translateX(-3.5px)}50%,92%{transform:translateX(3.5px)}100%{transform:translateX(-3.5px)}}
+@keyframes pi-drip{0%{transform:translateY(-4px);opacity:0}20%{opacity:1}100%{transform:translateY(20px);opacity:0}}
+.pi.m-nervous .bd{animation:pi-jit .18s linear infinite}
+.pi.m-nervous .pu{animation:pi-dart .7s ease-in-out infinite}
+.pi.m-nervous .sw{animation:pi-drip 1s ease-in infinite}
+.pi.m-nervous .sw2{animation-delay:.5s}
+
+@keyframes pi-worry{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(2deg) translateY(1px)}}
+@keyframes pi-side{0%,30%{transform:translate(0,0)}40%,68%{transform:translate(-4.5px,1.5px)}78%,100%{transform:translate(0,0)}}
+@keyframes pi-slide{0%,20%{opacity:0;transform:translateY(-3px)}35%{opacity:1}90%{transform:translateY(12px);opacity:1}100%{opacity:0;transform:translateY(12px)}}
+.pi.m-worried .bd{animation:pi-worry 3s ease-in-out infinite}
+.pi.m-worried .pu{animation:pi-side 3s ease-in-out infinite}
+.pi.m-worried .sw{animation:pi-slide 3s ease-in infinite}
+
+@keyframes pi-nod{0%{transform:rotate(0)}70%{transform:rotate(9deg) translateY(3px)}77%{transform:rotate(-3deg) translateY(-3px)}85%,100%{transform:rotate(0)}}
+@keyframes pi-droop{0%{transform:scaleY(.45)}70%{transform:scaleY(1)}77%,100%{transform:scaleY(.4)}}
+@keyframes pi-zz{0%{opacity:0;transform:translate(0,0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(10px,-22px) scale(1.25)}}
+.pi.m-sleepy .bd{animation:pi-nod 4s ease-in infinite}
+.pi.m-sleepy .lid{animation:pi-droop 4s ease-in infinite}
+.pi.m-sleepy .z{animation:pi-zz 3s ease-out infinite}
+.pi.m-sleepy .z2{animation-delay:1s}.pi.m-sleepy .z3{animation-delay:2s}
+
+@keyframes pi-shimmy{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-3px) rotate(-4deg)}75%{transform:translateX(3px) rotate(4deg)}}
+@keyframes pi-crown{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-3px) rotate(5deg)}}
+.pi.m-smug .bd{animation:pi-shimmy .9s ease-in-out infinite}
+.pi.m-smug .crown{transform-origin:52px 12px;animation:pi-crown .45s ease-in-out infinite}
+
+@keyframes pi-dizzy{0%{transform:rotate(0) translateY(0)}10%{transform:rotate(-12deg) translateY(5px)}22%{transform:rotate(7deg) translateY(2px)}34%{transform:rotate(-4deg) translateY(4px)}48%,100%{transform:rotate(0) translateY(3px)}}
+@keyframes pi-flag{0%,100%{transform:skewY(0)}25%{transform:skewY(8deg)}75%{transform:skewY(-6deg)}}
+.pi.m-dizzy .bd{animation:pi-dizzy 2.7s ease-in-out infinite}
+.pi.m-dizzy .flag{transform-origin:92px 37px;animation:pi-flag 1s infinite}
+
+/* Reactions. Each cycle ends with a rest, so a reaction can play once or loop on a results screen. */
+@keyframes pi-greet{0%{transform:translateY(26px) scale(.7)}12%{transform:translateY(-9px) scale(1.05)}20%{transform:translateY(0) scale(1)}100%{transform:translateY(0)}}
+@keyframes pi-wave{0%,20%{transform:rotate(0)}27%{transform:rotate(-28deg)}34%{transform:rotate(14deg)}41%{transform:rotate(-28deg)}48%{transform:rotate(14deg)}55%{transform:rotate(-28deg)}62%,100%{transform:rotate(0)}}
+.pi.m-greet .bd{animation:pi-greet 2.8s cubic-bezier(.3,.8,.4,1) infinite}
+.pi.m-greet .wave{transform-origin:84px 50px;animation:pi-wave 2.8s ease-in-out infinite}
+
+@keyframes pi-ready{0%{transform:scale(1)}14%{transform:translateY(4px) scale(1.08,.86)}28%{transform:translateY(-13px) scale(.95,1.06)}40%{transform:translateY(0) scale(1.04,.96)}50%,100%{transform:translateY(0) scale(1)}}
+@keyframes pi-shr{0%,14%,40%,100%{transform:scale(1)}28%{transform:scale(.72);opacity:.6}}
+.pi.m-ready .bd{animation:pi-ready 2.4s cubic-bezier(.3,.7,.4,1) infinite}
+.pi.m-ready .sh{animation:pi-shr 2.4s infinite}
+
+@keyframes pi-correct{0%{transform:translateY(0) rotate(0)}8%{transform:translateY(-7px)}18%{transform:translateY(2px) rotate(6deg)}28%,100%{transform:translateY(0) rotate(0)}}
+.pi.m-correct .bd{animation:pi-correct 2.2s cubic-bezier(.2,.8,.3,1) infinite}
+
+@keyframes pi-woah{0%{transform:rotate(0) translateX(0)}10%{transform:rotate(-10deg) translateX(-4px)}38%{transform:rotate(-6deg) translateX(-3px)}52%,100%{transform:rotate(0) translateX(0)}}
+@keyframes pi-spd{0%,4%{opacity:0;transform:translateX(10px)}12%{opacity:1}40%,100%{opacity:0;transform:translateX(-16px)}}
+.pi.m-impressed .bd{animation:pi-woah 2.6s cubic-bezier(.2,.8,.3,1) infinite}
+.pi.m-impressed .spd{animation:pi-spd 2.6s ease-out infinite}
+.pi.m-impressed .spk{animation:pi-pop 2.6s infinite}
+
+@keyframes pi-aha{0%{transform:translateY(0) scale(1)}10%{transform:translateY(3px) scale(1.07,.9)}22%{transform:translateY(-14px) scale(.96,1.05)}34%,100%{transform:translateY(0) scale(1)}}
+@keyframes pi-bulb{0%,14%{transform:scale(0) translateY(10px);opacity:0}25%{transform:scale(1.3);opacity:1}33%,76%{transform:scale(1);opacity:1}90%,100%{transform:scale(.6);opacity:0}}
+@keyframes pi-rays{0%,24%{opacity:0}30%,44%{opacity:1}60%,100%{opacity:0}}
+.pi.m-aha .bd{animation:pi-aha 2.8s cubic-bezier(.3,.7,.4,1) infinite}
+.pi.m-aha .bulb{animation:pi-bulb 2.8s infinite}
+.pi.m-aha .rays{animation:pi-rays 2.8s infinite}
+
+@keyframes pi-cheer{0%,100%{transform:translateY(0)}20%{transform:translateY(-22px)}40%{transform:translateY(0) scale(1.05,.95)}60%{transform:translateY(-22px)}80%{transform:translateY(0)}}
+@keyframes pi-flick{0%,100%{transform:scale(1,1)}50%{transform:scale(.88,1.14)}}
+.pi.m-cheer .bd,.pi.m-party .bd{animation:pi-cheer 2.4s ease-in-out infinite}
+.pi.m-cheer .sh,.pi.m-party .sh{animation:pi-shj 2.4s ease-in-out infinite}
+.pi.m-cheer .fl{animation:pi-flick .3s ease-in-out infinite}
+.pi.m-cheer .spk,.pi.m-party .spk{animation:pi-pop 1.2s infinite}
+
+@keyframes pi-oops{0%{transform:translateX(0) scale(1)}5%{transform:translateY(3px) scale(1.08,.86)}11%{transform:translateX(-5px) scale(1.04,.92)}17%{transform:translateX(5px)}23%{transform:translateX(-3px)}29%{transform:translateX(2px)}35%,100%{transform:translateX(0) scale(1)}}
+.pi.m-oops .bd{animation:pi-oops 2.2s ease-out infinite}
+
+@keyframes pi-enc{0%,100%{transform:rotate(0) translateY(0)}15%{transform:rotate(5deg) translateY(2px)}30%{transform:rotate(0)}45%{transform:rotate(5deg) translateY(2px)}60%{transform:rotate(0)}}
+@keyframes pi-heart{0%,8%{opacity:0;transform:translateY(6px) scale(.4)}22%{opacity:1;transform:translateY(0) scale(1.15)}68%{opacity:1;transform:translateY(-12px) scale(1)}84%,100%{opacity:0;transform:translateY(-16px) scale(1)}}
+.pi.m-encourage .bd{animation:pi-enc 2.6s ease-in-out infinite}
+.pi.m-encourage .ht{animation:pi-heart 2.6s ease-out infinite}
+
+@keyframes pi-shrug{0%{transform:rotate(0) translateY(0)}14%{transform:rotate(-5deg) translateY(-4px)}32%{transform:rotate(5deg) translateY(-4px)}46%,100%{transform:rotate(0) translateY(0)}}
+@keyframes pi-arms{0%,100%{transform:translateY(5px);opacity:0}8%,44%{transform:translateY(0);opacity:1}54%{opacity:0;transform:translateY(5px)}}
+@keyframes pi-q{0%,8%{opacity:0;transform:scale(.4) rotate(-20deg)}18%{opacity:1;transform:scale(1.15) rotate(8deg)}44%{opacity:1;transform:scale(1) rotate(0)}58%,100%{opacity:0}}
+.pi.m-shrug .bd{animation:pi-shrug 2.4s ease-in-out infinite}
+.pi.m-shrug .arms{animation:pi-arms 2.4s ease-in-out infinite}
+.pi.m-shrug .q{animation:pi-q 2.4s ease-out infinite}
+
+@keyframes pi-deflate{0%{transform:translateY(0) scale(1)}22%{transform:translateY(5px) scale(1.06,.88)}60%{transform:translateY(5px) scale(1.06,.88)}78%,100%{transform:translateY(1px) scale(1.01,.98)}}
+@keyframes pi-tear{0%,12%{opacity:0;transform:translateY(-2px)}22%{opacity:1}55%{opacity:1;transform:translateY(12px)}60%,100%{opacity:0;transform:translateY(12px)}}
+.pi.m-deflated .bd{animation:pi-deflate 3.4s ease-in-out infinite}
+.pi.m-deflated .tr{animation:pi-tear 3.4s ease-in infinite}
+
+@keyframes pi-proud{0%{transform:scale(1)}18%{transform:scale(1.07) translateY(-2px)}34%{transform:scale(1.07) translateY(-2px) rotate(0)}44%{transform:scale(1.07) translateY(0) rotate(5deg)}56%,88%{transform:scale(1.07) translateY(-2px) rotate(0)}100%{transform:scale(1)}}
+@keyframes pi-ring{0%{opacity:0;transform:scale(.8)}30%{opacity:.7}80%,100%{opacity:0;transform:scale(1.25)}}
+.pi.m-proud .bd{animation:pi-proud 3s ease-out infinite}
+.pi.m-proud .ring{animation:pi-ring 3s ease-out infinite}
+
+@keyframes pi-fall{0%{transform:translateY(-24px) rotate(0);opacity:0}10%{opacity:1}100%{transform:translateY(120px) rotate(400deg);opacity:0}}
+.pi.m-party .cf{animation:pi-fall 2s linear infinite}
+
+@keyframes pi-star{0%{transform:translateY(0) rotate(0)}14%{transform:translateY(4px) scale(1.06,.92)}40%{transform:translateY(-20px) rotate(360deg)}54%{transform:translateY(0) rotate(360deg) scale(1.05,.95)}64%,100%{transform:translateY(0) rotate(360deg)}}
+.pi.m-starstruck .bd{transform-origin:52px 54px;animation:pi-star 2.8s cubic-bezier(.4,0,.3,1) infinite}
+.pi.m-starstruck .spk{animation:pi-pop 2.8s infinite}
+
+@keyframes pi-lvl{0%{transform:scale(1)}26%{transform:scale(1.28) translateY(-5px)}36%{transform:scale(1.2)}76%{transform:scale(1.2)}100%{transform:scale(1)}}
+@keyframes pi-ringOut{0%,14%{opacity:0;transform:scale(.6)}28%{opacity:.9}70%,100%{opacity:0;transform:scale(1.55)}}
+@keyframes pi-up{0%,20%{opacity:0;transform:translateY(10px)}34%{opacity:1}74%,100%{opacity:0;transform:translateY(-20px)}}
+.pi.m-levelup .bd{animation:pi-lvl 3s cubic-bezier(.3,.8,.4,1) infinite}
+.pi.m-levelup .ring{animation:pi-ringOut 3s ease-out infinite}
+.pi.m-levelup .ups{animation:pi-up 3s ease-out infinite}
+
+@keyframes pi-wake{0%,28%{transform:rotate(8deg) translateY(3px)}35%{transform:translateY(-16px) rotate(0) scale(.95,1.07)}45%{transform:translateY(0) scale(1.05,.95)}53%,100%{transform:translateY(0) scale(1)}}
+@keyframes pi-bang{0%,30%{opacity:0;transform:scale(0)}36%{opacity:1;transform:scale(1.35)}52%{opacity:1;transform:scale(1)}60%,100%{opacity:0;transform:scale(1)}}
+@keyframes pi-zwake{0%{opacity:1}28%{opacity:1}31%,100%{opacity:0}}
+.pi.m-wake .bd{animation:pi-wake 3s ease-out infinite}
+.pi.m-wake .bang{animation:pi-bang 3s ease-out infinite}
+.pi.m-wake .z{animation:pi-zwake 3s infinite}
+
+@keyframes pi-phew{0%{transform:translateY(0) scale(1)}20%{transform:translateY(-3px) scale(1.04,1.06)}44%{transform:translateY(4px) scale(1.06,.9)}72%{transform:translateY(4px) scale(1.06,.9)}86%,100%{transform:translateY(0) scale(1)}}
+@keyframes pi-puff{0%,38%{opacity:0;transform:translate(0,0) scale(.4)}48%{opacity:1}80%,100%{opacity:0;transform:translate(-20px,-4px) scale(1.35)}}
+.pi.m-relieved .bd{animation:pi-phew 3.2s ease-in-out infinite}
+.pi.m-relieved .pf{animation:pi-puff 3.2s ease-out infinite}
+
+@keyframes pi-gig{0%{transform:scale(1) rotate(0)}7%{transform:scale(1.12,.88) rotate(-4deg)}14%{transform:scale(.9,1.1) rotate(4deg)}21%{transform:scale(1.08,.92) rotate(-3deg)}28%{transform:scale(.95,1.05) rotate(2deg)}36%,100%{transform:scale(1) rotate(0)}}
+.pi.m-giggle .bd{animation:pi-gig 2s ease-out infinite}
+.pi.m-giggle .spk{animation:pi-pop 2s infinite}
+
+/* Faces that change during a reaction cross-fade in and out on these timings. */
+@keyframes pi-f-correct-0{0%{opacity:0}2.5%{opacity:0}3%{opacity:1}40%{opacity:1}40.5%{opacity:0}100%{opacity:0}}
+.pi.m-correct .fc0{animation:pi-f-correct-0 2.2s infinite}
+@keyframes pi-f-correct-1{0%{opacity:1}3%{opacity:1}3.5%{opacity:0}39.5%{opacity:0}40%{opacity:1}100%{opacity:1}}
+.pi.m-correct .fc1{animation:pi-f-correct-1 2.2s infinite}
+@keyframes pi-f-impressed-0{0%{opacity:1}30%{opacity:1}30.5%{opacity:0}100%{opacity:0}}
+.pi.m-impressed .fc0{animation:pi-f-impressed-0 2.6s infinite}
+@keyframes pi-f-impressed-1{0%{opacity:0}29.5%{opacity:0}30%{opacity:1}100%{opacity:1}}
+.pi.m-impressed .fc1{animation:pi-f-impressed-1 2.6s infinite}
+@keyframes pi-f-aha-0{0%{opacity:1}26%{opacity:1}26.5%{opacity:0}100%{opacity:0}}
+.pi.m-aha .fc0{animation:pi-f-aha-0 2.8s infinite}
+@keyframes pi-f-aha-1{0%{opacity:0}25.5%{opacity:0}26%{opacity:1}100%{opacity:1}}
+.pi.m-aha .fc1{animation:pi-f-aha-1 2.8s infinite}
+@keyframes pi-f-oops-0{0%{opacity:1}45%{opacity:1}45.5%{opacity:0}100%{opacity:0}}
+.pi.m-oops .fc0{animation:pi-f-oops-0 2.2s infinite}
+@keyframes pi-f-oops-1{0%{opacity:0}44.5%{opacity:0}45%{opacity:1}100%{opacity:1}}
+.pi.m-oops .fc1{animation:pi-f-oops-1 2.2s infinite}
+@keyframes pi-f-deflated-0{0%{opacity:1}62%{opacity:1}62.5%{opacity:0}100%{opacity:0}}
+.pi.m-deflated .fc0{animation:pi-f-deflated-0 3.4s infinite}
+@keyframes pi-f-deflated-1{0%{opacity:0}61.5%{opacity:0}62%{opacity:1}100%{opacity:1}}
+.pi.m-deflated .fc1{animation:pi-f-deflated-1 3.4s infinite}
+@keyframes pi-f-greet-0{0%{opacity:1}64%{opacity:1}64.5%{opacity:0}81.5%{opacity:0}82%{opacity:1}100%{opacity:1}}
+.pi.m-greet .fc0{animation:pi-f-greet-0 2.8s infinite}
+@keyframes pi-f-greet-1{0%{opacity:0}63.5%{opacity:0}64%{opacity:1}82%{opacity:1}82.5%{opacity:0}100%{opacity:0}}
+.pi.m-greet .fc1{animation:pi-f-greet-1 2.8s infinite}
+@keyframes pi-f-wake-0{0%{opacity:1}30%{opacity:1}30.5%{opacity:0}100%{opacity:0}}
+.pi.m-wake .fc0{animation:pi-f-wake-0 3s infinite}
+@keyframes pi-f-wake-1{0%{opacity:0}29.5%{opacity:0}30%{opacity:1}56%{opacity:1}56.5%{opacity:0}100%{opacity:0}}
+.pi.m-wake .fc1{animation:pi-f-wake-1 3s infinite}
+@keyframes pi-f-wake-2{0%{opacity:0}55.5%{opacity:0}56%{opacity:1}100%{opacity:1}}
+.pi.m-wake .fc2{animation:pi-f-wake-2 3s infinite}
+@keyframes pi-f-relieved-0{0%{opacity:1}38%{opacity:1}38.5%{opacity:0}100%{opacity:0}}
+.pi.m-relieved .fc0{animation:pi-f-relieved-0 3.2s infinite}
+@keyframes pi-f-relieved-1{0%{opacity:0}37.5%{opacity:0}38%{opacity:1}78%{opacity:1}78.5%{opacity:0}100%{opacity:0}}
+.pi.m-relieved .fc1{animation:pi-f-relieved-1 3.2s infinite}
+@keyframes pi-f-relieved-2{0%{opacity:0}77.5%{opacity:0}78%{opacity:1}100%{opacity:1}}
+.pi.m-relieved .fc2{animation:pi-f-relieved-2 3.2s infinite}
+@keyframes pi-f-giggle-0{0%{opacity:1}55%{opacity:1}55.5%{opacity:0}100%{opacity:0}}
+.pi.m-giggle .fc0{animation:pi-f-giggle-0 2s infinite}
+@keyframes pi-f-giggle-1{0%{opacity:0}54.5%{opacity:0}55%{opacity:1}100%{opacity:1}}
+.pi.m-giggle .fc1{animation:pi-f-giggle-1 2s infinite}
+
+/* Spinning parts (spiral and star eyes, the stars round a dizzy Pi). */
+@keyframes pi-spin{to{transform:rotate(360deg)}}
+.pi .spin{transform-box:fill-box;transform-origin:center;animation:pi-spin 1.6s linear infinite}
+.pi .spin.slow{animation-duration:2.4s}
+.pi .orbit{transform-origin:52px 16px;animation:pi-spin 2.4s linear infinite}
+.pi.tap{cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+/* Reduced motion: nothing moves. Mascot.tsx shows only the reaction's final face. */
+@media (prefers-reduced-motion: reduce) {
+  .pi, .pi * { animation: none !important; }
+}

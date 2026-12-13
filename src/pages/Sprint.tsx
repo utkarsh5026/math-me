@@ -40,7 +40,7 @@ export default function Sprint() {
   if (phase === 'play') return <Drill key={run} next={next} seconds={s.seconds} onDone={done} status={`Level ${s.level}`} />
   if (phase === 'done' && out) {
     const score = out.r.answers.filter(a => a.correct).length
-    return <DrillResults result={out.r} reward={out.reward} onAgain={start} kicker={out.isNew ? 'NEW BEST!' : 'SPRINT SCORE'} headline={score}
+    return <DrillResults result={out.r} reward={out.reward} onAgain={start} record={out.isNew} kicker={out.isNew ? 'NEW BEST!' : 'SPRINT SCORE'} headline={score}
       sub={out.isNew ? (out.prev !== undefined ? `Beat your old best of ${out.prev}` : 'First score with these settings') : `Best: ${getData().best[bestKey] ?? score}`} />
   }
 

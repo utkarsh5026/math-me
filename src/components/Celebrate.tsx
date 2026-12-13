@@ -55,6 +55,7 @@ export function LevelUp({ level, onClose }: { level: number; onClose: () => void
         <motion.div className="absolute -top-40 left-1/2 size-[480px] -translate-x-1/2 opacity-25" animate={{ rotate: 360 }} transition={{ duration: 16, repeat: Infinity, ease: 'linear' }} aria-hidden="true"
           style={{ background: 'repeating-conic-gradient(#ffc83d 0 10deg, transparent 10deg 30deg)' }} />
         <div className="relative">
+          <div className="flex justify-center"><Mascot mood="levelup" loop size={84} /></div>
           <div className="font-display text-xl font-bold tracking-wider text-sun">LEVEL UP!</div>
           <motion.div initial={{ scale: 0 }} animate={{ scale: [0, 1.3, 1] }} transition={{ delay: 0.25, duration: 0.6 }}
             className="mx-auto mt-3 grid size-32 place-items-center rounded-full bg-sun font-display text-6xl font-bold text-[#4a2c00] shadow-[0_6px_0_#d99a00]">{level}</motion.div>
@@ -99,9 +100,9 @@ export function Chest() {
  * The end-of-game screen shared by every mode: mascot, headline, stat tiles,
  * animated XP bar, level-up overlay, new badges and the daily chest.
  */
-export default function Celebrate({ reward, mood = 'cheer', party = mood === 'cheer', kicker, headline, sub, tiles, children, onAgain, againLabel = 'Play again', home = '/' }: {
+export default function Celebrate({ reward, mood = 'party', party = mood === 'party' || mood === 'starstruck' || mood === 'cheer', kicker, headline, sub, tiles, children, onAgain, againLabel = 'Play again', home = '/' }: {
   reward: Reward; mood?: Mood
-  /** Confetti and the win sound. On by default when Pi cheers; beating Pi in a duel shows a dizzy Pi with the party still on. */
+  /** Confetti and the win sound. On by default when Pi parties or is starstruck; beating Pi in a duel shows a dizzy Pi with the party still on. */
   party?: boolean
   kicker: string; headline: ReactNode; sub?: ReactNode; tiles: ReactNode; children?: ReactNode
   onAgain: () => void; againLabel?: string; home?: string
@@ -121,7 +122,7 @@ export default function Celebrate({ reward, mood = 'cheer', party = mood === 'ch
     <div className="mx-auto max-w-md">
       <div className="text-center">
         <motion.div initial={{ scale: 0.3, y: 40 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 14 }} className="inline-block">
-          <Mascot mood={mood} size={120} />
+          <Mascot mood={mood} loop size={120} />
         </motion.div>
         <div className="mt-1 text-sm font-extrabold tracking-widest text-lilac-d">{kicker}</div>
         <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.15, type: 'spring', stiffness: 300, damping: 15 }}
