@@ -26,7 +26,8 @@ When a design choice comes up, ask: *does this make it more fun **and** keep it 
 6. **Never block the player's thinking.** No confirm steps, long transitions or modals in the middle of a puzzle or run. Undo is cheap. The immersive mode (`src/lib/immersive.ts`) hides the tab bar during play; keep it that way.
 7. **Every mode needs juice.** Sound (`sfx` in `src/lib/sound.ts`), haptics (`buzz`), confetti (`Celebrate.tsx`) and Pi's moods (`Mascot.tsx`) are shared. Reuse them in new modes instead of writing one-off versions.
 8. **Respect everyone.** Support light and dark themes (role-named tokens in `src/index.css`, night values under `html.dark`), touch, mouse and keyboard, reduced motion, and the sound toggle. Keep text readable on candy colours (`text-deep`).
-9. **Correct math, always.** Solvers, checkers and par must be exact and tested against brute force on small boards (see `src/lib/glow.ts` and the rational solver in `src/lib/target.ts`; no `eval`). Training problems have whole, non-negative answers unless a mode says otherwise.
+9. **Honest claims.** Say what a puzzle practises (planning, parity, deduction, spatial reasoning), never that the app raises IQ or "trains your brain": controlled studies find puzzle skills carry over to close cousins, not to intelligence in general.
+10. **Correct math, always.** Solvers, checkers and par must be exact and tested against brute force on small boards (see `src/lib/glow.ts` and the rational solver in `src/lib/target.ts`; no `eval`). Training problems have whole, non-negative answers unless a mode says otherwise.
 
 ## Tech and layout
 

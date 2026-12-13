@@ -6,6 +6,11 @@ Each phase leaves the app shippable. Within a phase, items are in the order I'd 
 
 Status: ✅ done · 🔨 in progress · ⏳ next · 💭 later
 
+### Two notes from the research
+
+- **No brain-training claims.** Controlled studies find that puzzle and brain games make you better at that game and close cousins of it, but not smarter in general (Simons et al. 2016; Sala & Gobet 2019; dual n-back in Redick et al. 2013). The one area with solid carry-over is **spatial** skill, which also gives a small, real boost to math (Uttal et al. 2013; Hawes et al. 2022). So MathMe never promises to raise IQ or "train your brain"; it says what a puzzle actually practises. It also gives spatial puzzles (like Roll, below) a real place.
+- **Score two things that trade off.** Following Zachtronics: where it fits, show two results that pull against each other (fewest moves and fastest time, say). Optimising one usually costs the other, so almost every player beats their own or the typical result on one of them, which keeps strong players coming back without leaderboards.
+
 ---
 
 ## Where we are
@@ -43,6 +48,7 @@ Pour built par, stars, hints and the Impossible flow inside its own page. Pull t
 | ⏳ | **`src/lib/puzzle.ts`: scoring.** Stars from moves vs par (3 at par, 2 within a margin, 1 otherwise, hint caps at 2), XP by level, best-per-board storage keys. Tested once. | One rule for "how good was that solve" across every puzzle. |
 | ⏳ | **Board-list screen component.** Learn / Easy / Medium / Hard groups with stars per board, as in Pour. | Every puzzle with fixed boards needs it. |
 | ⏳ | **Impossible button + reveal component.** A wrong claim costs more than a wrong move (principle 3); a right one plays a reveal slot the puzzle fills (Pour's gcd ladder, Glow's unclearable pattern, Make 24's reachable totals). | Spotting impossibility is the app's signature move; it should look and score the same everywhere. |
+| ⏳ | **Two results per solve.** Moves against par *and* time, with your best of each saved per board, in the shared scoring. | The trade-off note above; no backend needed. |
 | ⏳ | **Hint ladder component.** Opens after the first move; three steps: a way of looking, where to look, one move (principle 4). | Pour already proved the pattern. |
 | ⏳ | **Bring Glow and Make 24 onto the kit.** Glow gets stars against its exact par and optional unclearable boards (4×4 and 5×5 have them). Make 24 gets the Impossible answer and fraction-trap hands (16 hands from 1–13 need a fraction; 458 of 1,820 can't make 24). | Both already have the exact solvers; they're missing only the game around them. |
 
@@ -53,13 +59,19 @@ In the order I'd build them. Each line names the idea, where impossible boards c
 | | Puzzle | Player does | Idea to discover | Impossible boards | Par / solver | Size |
 |---|---|---|---|---|---|---|
 | ⏳ 1 | **Nim against Pi** | Take counters from one pile per turn; last counter wins. Levels: one pile take 1–3 → many piles → Wythoff (move a queen toward the corner). | Losing positions: multiples of 4, then XOR = 0, then golden-ratio pairs. | "Can you still win from here?" positions that are already lost against perfect play. | Exact win/lose table (small state space); Pi plays perfectly at Hard, makes mistakes at Easy. | Small |
-| ⏳ 2 | **Pancakes** | Flip the top part of a stack to sort it. | Gap counting: one flip closes at most one gap, so flips ≥ gaps. | None needed; burnt-side variant adds the challenge. | Exact IDA* with the gap bound; instant up to ~12 pancakes. | Small |
-| ⏳ 3 | **Balance** | Weigh coins on a two-pan scale to find the fake within N weighings. | Each weighing has 3 outcomes, so N weighings separate at most 3ᴺ cases. | Too many coins for the weighings allowed (e.g. 10 coins, 2 weighings). | Counting bound + an adversarial checker that picks the fake to be as unhelpful as possible. | Medium |
-| 💭 4 | **Three jugs** (Pour level pack) | Pour with three jugs, or with a fixed total of water. | gcd of three numbers; conservation of total water. | gcd and total-volume traps. | Same BFS, bigger state space. | Small |
-| 💭 5 | **Dollar Game** | Dots on a network hold money (some in debt); tap a dot to give $1 to each neighbour. Clear all debt. | Order of moves doesn't matter; winnability depends on money vs number of loops. | Too little money for the network's loops; proved by a "burning" animation. | Exact (Dhar's burning algorithm). Uses negative numbers, so the mode says so. | Medium |
-| 💭 6 | **Loop** (Slitherlink) | Draw one closed loop; each number says how many of its sides the loop uses. | Inside/outside: crossing the loop always switches sides. | None; every board has one solution. | Generator that guarantees a unique solution. | Medium |
-| 💭 7 | **Wrap** (Slide variant) | Slide rows and columns that wrap around the edges. | On odd-sized grids every move is an even permutation, so half the shuffles are unsolvable. | Odd-permutation boards on odd grids; proved by counting swaps. | Parity check (exact); par is hard, so stars use a bound. | Medium |
-| 💭 8 | **Cut** (Hackenbush) | Cut sticks from a drawing; whatever loses its link to the ground falls. Last to cut wins. | Positions add like numbers, including fractions. | Lost positions, as in Nim. | Exact for small drawings. | Medium |
+| ⏳ 2 | **Dots** (Projective Set) | Cards carry coloured dots; pick any group of cards where every colour appears an even number of times. Race the clock through the deck. | It's XOR again, as in Nim. With 6 colours and 7 cards, 127 possible groups share only 64 odd/even patterns, so two groups match and combining them leaves a valid set: **there is always a set** (pigeonhole). | None: the pigeonhole argument guarantees a set on every deal, which the reveal can show. | Bitmask check over all 127 groups; instant. | Small |
+| ⏳ 3 | **Pancakes** | Flip the top part of a stack to sort it. | Gap counting: one flip closes at most one gap, so flips ≥ gaps. | None needed; burnt-side variant adds the challenge. | Exact IDA* with the gap bound; instant up to ~12 pancakes. | Small |
+| ⏳ 4 | **Balance** | Weigh coins on a two-pan scale to find the fake within N weighings. | Each weighing has 3 outcomes, so N weighings separate at most 3ᴺ cases. | Too many coins for the weighings allowed (e.g. 10 coins, 2 weighings). | Counting bound + an adversarial checker that picks the fake to be as unhelpful as possible. | Medium |
+| ⏳ 5 | **Robots** (sliding robots) | Robots slide in a straight line until they hit a wall or another robot. Get one robot to the target. | Move another robot first to make a wall to stop against. | Targets no sequence can reach, found by the solver. | Exact BFS over robot positions, like Pour. | Medium |
+| ⏳ 6 | **Roll** (rolling die) | Tip a die across a grid, edge over edge, to reach the goal with a chosen face up and turned a chosen way (walls make it harder). | Every roll changes the square's colour (as on a chessboard) *and* gives the die a quarter turn, which flips the parity of its orientation. The two always change together, so only half of all (square, orientation) goals can be reached. (Which face is on top alone is never blocked on an open grid.) Spatial reasoning, the skill with the best evidence of carrying over to math. | Goals whose orientation parity doesn't match the square colour; the reveal colours the board and counts quarter turns. | Exact BFS over (square, orientation): 24 orientations per square. | Medium |
+| 💭 7 | **Three jugs** (Pour level pack) | Pour with three jugs, or with a fixed total of water. | gcd of three numbers; conservation of total water. | gcd and total-volume traps. | Same BFS, bigger state space. | Small |
+| 💭 8 | **Code** (code deduction) | Find a secret 3-digit code (digits 1–5) by asking hidden-rule cards only ✓ or ✗ about your guesses. | Ask the question that cuts the possibilities most; every card is needed, so a rule that others already imply can't be a card's rule. | None; every puzzle has exactly one code. | Exact search over all 125 codes and rule choices. Our own name and cards (the idea comes from a commercial board game). | Medium |
+| 💭 9 | **Dollar Game** | Dots on a network hold money (some in debt); tap a dot to give $1 to each neighbour. Clear all debt. | Order of moves doesn't matter; winnability depends on money vs number of loops. | Too little money for the network's loops; proved by a "burning" animation. | Exact (Dhar's burning algorithm). Uses negative numbers, so the mode says so. | Medium |
+| 💭 10 | **Loop** (Slitherlink) | Draw one closed loop; each number says how many of its sides the loop uses. | Inside/outside: crossing the loop always switches sides. | None; every board has one solution. | Generator that guarantees a unique solution. | Medium |
+| 💭 11 | **Mines** (no-guess, with twists) | Small Minesweeper boards solvable by logic alone, each with a twist ("all mines touch", "no three in a row"). | Two simple rules combine into a surprising proof. | None; generator guarantees no guessing. | Logic solver that also grades difficulty. | Medium |
+| 💭 12 | **Wrap** (Slide variant) | Slide rows and columns that wrap around the edges. | On odd-sized grids every move is an even permutation, so half the shuffles are unsolvable. | Odd-permutation boards on odd grids; proved by counting swaps. | Parity check (exact); par is hard, so stars use a bound. | Medium |
+| 💭 13 | **Cut** (Hackenbush) | Cut sticks from a drawing; whatever loses its link to the ground falls. Last to cut wins. | Positions add like numbers, including fractions. | Lost positions, as in Nim. | Exact for small drawings. | Medium |
+| 💭 14 | **Hex** | Take turns claiming hexagons to connect your two sides. | A draw is impossible; bridge and ladder patterns win. | Lost positions, as in Nim. | Exact on small boards; needs an AI for bigger ones. | Medium |
 
 ## Phase 4: A daily puzzle and habits
 
@@ -77,6 +89,12 @@ In the order I'd build them. Each line names the idea, where impossible boards c
 | Reverse Game of Life | Too far from "anyone can start in seconds". |
 | Knots (tricolouring) | Fascinating, but a large build for a narrow audience. |
 | Fold-and-cut | Very large build (paper folding geometry). |
+| Dual n-back | The research shows it doesn't transfer beyond itself, and it's a drill, not a puzzle. Memory already covers working memory. |
+| Cryptic crossword clues | Language, not math, and English-only. |
+| Attention / inspection games (*Papers, Please*-style) | Not math, and too close to a specific commercial game. |
+| Laser optics and quantum interference | Physics rather than math, and a large build. |
+| RoboZZle-style programming puzzles | Fun for programmers, but steep for "anyone". Maybe later as a level pack idea. |
+| Jelly-style sliding blobs | Depends entirely on hand-made levels; we'd have to design every one ourselves. |
 | Leaderboards, accounts, sync | Needs a backend; the app is deliberately local-only. Revisit after Phase 4. |
 
 ---
