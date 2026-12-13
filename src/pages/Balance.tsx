@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { LayoutGroup, motion } from 'motion/react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { LayoutGroup, motion, type PanInfo } from 'motion/react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { type Mood } from '../components/Mascot'
@@ -78,6 +78,9 @@ function Round({ level, streak, best, onResult, onNext }: {
   const [won, setWon] = useState<null | { reward: Reward; streak: number; newBest: boolean; coached: boolean }>(null)
   const [celebrate, setCelebrate] = useState(false)
 
+  const [sel, setSel] = useState<number | null>(null)
+  const zoneL = useRef<HTMLDivElement>(null), zoneR = useRef<HTMLDivElement>(null), zoneT = useRef<HTMLDivElement>(null)
+  const dragging = useRef(false)
   const coached = useRef(false)
   const started = useRef<number | null>(null)
   const timers = useRef<number[]>([])
@@ -94,25 +97,47 @@ function Round({ level, streak, best, onResult, onNext }: {
   const count = (hs: readonly Hyp[]) => (either ? hs.length : suspectsOf(hs).length)
   const unit = (n: number) => (either ? `${n} ${n === 1 ? 'possibility' : 'possibilities'}` : `${n} ${n === 1 ? 'suspect' : 'suspects'}`)
 
-  const move = (c: number, next: (s: Side | null) => Side | null) => {
+  /** Put a coin on an end of the seesaw, or back in the tray (null). */
+  const put = (c: number, s: Side | null) => {
+    setSel(null)
+    if (phase !== 'weigh' || place[c] === s) return
     started.current ??= performance.now()
     setTilt(0); setChosen(null)
-    setPlace(p => p.map((s, i) => (i === c ? next(s) : s)))
+    setPlace(p => p.map((x, i) => (i === c ? s : x)))
     sfx.clink()
   }
 
-  /** Tray → left end → right end → tray. While naming the fake, a tap picks a coin instead. */
+  /** A tap picks a coin up; then tap an end (or the tray) to put it there. While naming the fake, a tap picks the fake. */
   function tap(c: number) {
+    if (dragging.current) return
     if (accusing) { if (!isSpare(c)) { setPicked(c); sfx.tap() } return }
     if (phase !== 'weigh') return
-    move(c, s => (s === null ? 'L' : s === 'L' ? 'R' : null))
+    setSel(s => (s === c ? null : c)); sfx.tap()
   }
 
-  const clear = () => { if (phase === 'weigh' && place.some(Boolean)) { setTilt(0); setChosen(null); setPlace(Array(total).fill(null)); sfx.retract() } }
+  /** Keyboard: arrow left or right sends the coin to that end, arrow down back to the tray. */
+  function key(c: number, e: KeyboardEvent<HTMLButtonElement>) {
+    const to = e.key === 'ArrowLeft' ? 'L' : e.key === 'ArrowRight' ? 'R' : e.key === 'ArrowDown' ? null : undefined
+    if (to === undefined || phase !== 'weigh') return
+    e.preventDefault(); put(c, to)
+  }
+
+  /** Where a dragged coin was let go: an end, the tray (null), or nowhere (undefined). */
+  function dropAt(x: number, y: number): Side | null | undefined {
+    const hit = (el: HTMLElement | null) => { const b = el?.getBoundingClientRect(); return !!b && x >= b.left - 16 && x <= b.right + 16 && y >= b.top - 16 && y <= b.bottom + 16 }
+    return hit(zoneL.current) ? 'L' : hit(zoneR.current) ? 'R' : hit(zoneT.current) ? null : undefined
+  }
+  const drop = (c: number, info: PanInfo) => {
+    const to = dropAt(info.point.x - window.scrollX, info.point.y - window.scrollY)
+    if (to !== undefined) put(c, to)
+    window.setTimeout(() => { dragging.current = false }, 0)
+  }
+
+  const clear = () => { if (phase === 'weigh' && place.some(Boolean)) { setSel(null); setTilt(0); setChosen(null); setPlace(Array(total).fill(null)); sfx.retract() } }
 
   function weigh() {
     if (!ready) return
-    setPhase('deciding'); setMood('think'); setSaid('Hmm… which way should it go?'); setChosen(null); sfx.creak()
+    setSel(null); setPhase('deciding'); setMood('think'); setSaid('Hmm… which way should it go?'); setChosen(null); sfx.creak()
     later(() => {
       const out = piPick(hyps, place)
       const next = splitOf(hyps, place)[out]
@@ -150,7 +175,7 @@ function Round({ level, streak, best, onResult, onNext }: {
     }
   }
 
-  const startAccuse = () => { if (phase === 'weigh') { setPhase('accuse'); setSaid('Which coin is the fake? Tap it.') } }
+  const startAccuse = () => { if (phase === 'weigh') { setSel(null); setPhase('accuse'); setSaid('Which coin is the fake? Tap it.') } }
 
   /** Hints in steps: first how to look at it, then how many coins, then the weighing itself. */
   function coach() {
@@ -170,7 +195,7 @@ function Round({ level, streak, best, onResult, onNext }: {
       ? "Pi coaches: I'll show whichever path is biggest, and this is your last weighing. So every path has to end with 1 at most."
       : `Pi coaches: I'll show whichever path is biggest. After this you'll have ${left - 1} weighing${left - 1 === 1 ? '' : 's'}, enough to sort out ${unit(capacity(left - 1))}, so keep every path at ${capacity(left - 1)} or fewer.`)
     else if (step === 2) setSaid(`Pi coaches: try ${each} coin${each === 1 ? '' : 's'} on each end${extra}.`)
-    else { setTilt(0); setChosen(null); setPlace(plan); sfx.clink(); setSaid('Pi coaches: like this. Now weigh it.') }
+    else { setSel(null); setTilt(0); setChosen(null); setPlace(plan); sfx.clink(); setSaid('Pi coaches: like this. Now weigh it.') }
   }
 
   if (won && celebrate) return (
@@ -187,25 +212,53 @@ function Round({ level, streak, best, onResult, onNext }: {
   const split = splitOf(hyps, place)
   const most = Math.max(...OUTS.map(o => count(split[o])))
   const whole = Math.max(1, count(hyps))
-  const angle = phase === 'deciding' ? 0 : tilt * -9
+  // Before a weighing the seesaw leans toward the end with more coins (as if every coin were real),
+  // so you can see at a glance whether the two ends match. After a weighing it shows the result.
+  const lean = Math.max(-10, Math.min(10, (L.length - R.length) * 3))
+  const angle = phase === 'deciding' ? 0 : tilt !== 0 ? tilt * -12 : -lean
   const showPaths = phase === 'weigh' || phase === 'deciding' || (phase === 'accuse' && chosen !== null)
+  const tag = (c: number) => (isSpare(c) ? 'R' : `${c + 1}`)
 
+  /** A coin you can tap or drag, in the tray or on the seesaw. */
+  const coin = (c: number, size: number, extra: { label: string; dim?: boolean; up?: boolean; i?: number }) => {
+    const canMove = phase === 'weigh'
+    return (
+      <motion.button key={`${c}-${extra.up ? bounce : 0}`} layoutId={`coin-${c}`} type="button"
+        onClick={e => { e.stopPropagation(); tap(c) }} onKeyDown={e => key(c, e)}
+        disabled={phase === 'deciding' || phase === 'won' || phase === 'lost'}
+        drag={canMove} dragSnapToOrigin dragMomentum={false} dragElastic={1}
+        onDragStart={() => { dragging.current = true; setSel(c) }} onDragEnd={(_, info) => drop(c, info)}
+        whileDrag={{ scale: 1.25, zIndex: 50 }} whileTap={{ scale: 0.92 }}
+        aria-label={`Coin ${tag(c)}${extra.label}`} aria-pressed={canMove ? sel === c : undefined}
+        className={`relative disabled:cursor-default ${canMove ? 'cursor-grab touch-none active:cursor-grabbing' : ''}`}
+        animate={extra.up && phase !== 'deciding' ? { y: [0, -30, 0, -8, 0] } : { y: sel === c ? -6 : 0 }}
+        transition={extra.up ? { duration: 0.7, delay: (extra.i ?? 0) * 0.04 } : { type: 'spring', stiffness: 400, damping: 22 }}>
+        <Critter label={tag(c)} silver={isSpare(c)} size={size} dim={extra.dim}
+          ring={sel === c ? PICK : picked === c ? PICK : reveal?.c === c ? WRONG : undefined} />
+      </motion.button>
+    )
+  }
+
+  const target = sel !== null && phase === 'weigh'
   const end = (side: Side) => {
     const ids = side === 'L' ? L : R
     const up = (side === 'L' && tilt === -1) || (side === 'R' && tilt === 1)
+    const here = target && place[sel] !== side
     return (
-      <div className={`absolute bottom-[14px] flex w-[124px] flex-wrap-reverse justify-center gap-0.5 ${side === 'L' ? 'left-0' : 'right-0'}`}>
-        {ids.map((c, i) => (
-          <motion.button key={`${c}-${up ? bounce : 0}`} layoutId={`coin-${c}`} type="button" onClick={() => tap(c)} disabled={phase !== 'weigh' && phase !== 'accuse'}
-            aria-label={`Coin ${isSpare(c) ? 'R, known real' : c + 1}, on the ${side === 'L' ? 'left' : 'right'} end`} className="disabled:cursor-default"
-            animate={up && phase !== 'deciding' ? { y: [0, -34, 0, -10, 0] } : { y: 0 }}
-            transition={up ? { duration: 0.7, delay: i * 0.04 } : { type: 'spring', stiffness: 400, damping: 22 }}>
-            <Critter label={isSpare(c) ? 'R' : c + 1} silver={isSpare(c)} size={28} ring={picked === c ? PICK : reveal?.c === c ? WRONG : undefined} />
-          </motion.button>
-        ))}
+      <div ref={side === 'L' ? zoneL : zoneR} onClick={() => { if (here) put(sel!, side) }}
+        className={`absolute bottom-[14px] flex min-h-[88px] w-[136px] flex-col rounded-2xl border-2 border-dashed p-1.5 transition-colors ${side === 'L' ? 'left-0' : 'right-0'} ${here ? 'cursor-pointer border-violet bg-violet/10' : 'border-line bg-card/60'}`}>
+        <div className="flex items-baseline justify-between px-1 text-[11px] font-extrabold tracking-wider text-muted">
+          <span>{side === 'L' ? 'LEFT' : 'RIGHT'}</span>
+          <motion.span key={ids.length} initial={{ scale: 1.5 }} animate={{ scale: 1 }} className="num font-display text-lg text-ink">{ids.length}</motion.span>
+        </div>
+        <div className="flex flex-1 flex-wrap-reverse content-start justify-center gap-0.5">
+          {ids.map((c, i) => coin(c, 28, { label: `, on the ${side === 'L' ? 'left' : 'right'} end`, up, i }))}
+          {here && <button type="button" onClick={e => { e.stopPropagation(); put(sel!, side) }} className="self-center rounded-full bg-violet px-2 py-0.5 text-[11px] font-black text-white">Put {tag(sel!)} here</button>}
+        </div>
       </div>
     )
   }
+  const even = L.length === R.length
 
   return (
     <Card>
@@ -222,8 +275,8 @@ function Round({ level, streak, best, onResult, onNext }: {
           <span>Weighings left <b className="num font-display text-lg text-ink">{left}</b></span>
         </div>
 
-        <div className="relative mx-auto mt-3 h-[150px] w-[320px] max-w-full">
-          <motion.div className="absolute bottom-[26px] left-0 h-[120px] w-full" style={{ originY: 1 }}
+        <div className="relative mx-auto mt-3 h-[178px] w-[320px] max-w-full">
+          <motion.div className="absolute bottom-[26px] left-0 h-[150px] w-full" style={{ originY: 1 }}
             animate={phase === 'deciding' ? { rotate: [0, -3, 3, -1, 0] } : { rotate: angle }}
             transition={phase === 'deciding' ? { duration: PI_DECIDE_MS / 1000 } : { type: 'spring', stiffness: 140, damping: 11 }}>
             {end('L')}{end('R')}
@@ -232,10 +285,21 @@ function Round({ level, streak, best, onResult, onNext }: {
           <div className="absolute bottom-0 left-1/2 h-0 w-0 -translate-x-1/2" style={{ borderLeft: '22px solid transparent', borderRight: '22px solid transparent', borderBottom: '30px solid var(--color-violet)' }} />
         </div>
 
-        <div className="mt-1 rounded-2xl bg-soft p-2.5">
+        <div className="mt-2 flex min-h-7 items-center justify-center gap-2 text-sm font-extrabold">
+          {phase === 'weigh' && tilt === 0 && (L.length + R.length === 0
+            ? <span className="text-muted">Drag coins onto the seesaw, or tap a coin and then tap an end.</span>
+            : even
+              ? <span className="rounded-full bg-mint px-3 py-1 text-[#06392b]">{L.length} v {R.length}: ready to weigh</span>
+              : <span className="rounded-full bg-orange px-3 py-1 text-[#5c2400]">{L.length > R.length ? 'Left' : 'Right'} has {Math.abs(L.length - R.length)} more. Make both ends match.</span>)}
+          {phase === 'weigh' && tilt !== 0 && <span className="text-muted">{OUT_TEXT[tilt]} Move coins to set up the next weighing.</span>}
+          {accusing && picked === null && <span className="text-muted">Tap the coin you think is fake.</span>}
+        </div>
+
+        <div ref={zoneT} onClick={() => { if (target && place[sel!] !== null) put(sel!, null) }}
+          className={`mt-2 rounded-2xl border-2 border-dashed p-2.5 transition-colors ${target && place[sel!] !== null ? 'cursor-pointer border-violet bg-violet/10' : 'border-transparent bg-soft'}`}>
           <div className="mb-1.5 flex justify-between px-1 text-xs font-extrabold text-muted">
-            <span>Coin tray</span>
-            {phase === 'weigh' && place.some(Boolean) && <button type="button" className="underline" onClick={clear}>Clear the seesaw</button>}
+            <span>{target && place[sel!] !== null ? `Tap here to put coin ${tag(sel!)} back` : 'Coin tray'}</span>
+            {phase === 'weigh' && place.some(Boolean) && <button type="button" className="underline" onClick={e => { e.stopPropagation(); clear() }}>Clear the seesaw</button>}
           </div>
           <div className="flex flex-wrap justify-center gap-1.5">
             {Array.from({ length: total }, (_, c) => {
@@ -243,25 +307,19 @@ function Round({ level, streak, best, onResult, onNext }: {
               const mark = !isSpare(c) && either && log.length > 0 && (s.heavy !== s.light) ? (s.heavy ? '↑' : '↓') : null
               return place[c] !== null ? <span key={c} className="size-[34px] rounded-full border-2 border-dashed border-line" /> : (
                 <div key={c} className="relative">
-                  <motion.button layoutId={`coin-${c}`} type="button" onClick={() => tap(c)} disabled={phase === 'deciding' || phase === 'won' || phase === 'lost'}
-                    aria-label={`Coin ${isSpare(c) ? 'R, known real' : c + 1}${real ? ', ruled out' : mark === '↑' ? ', could only be heavy' : mark === '↓' ? ', could only be light' : ''}`}
-                    className="disabled:cursor-default" transition={{ type: 'spring', stiffness: 400, damping: 22 }} whileTap={{ scale: 0.9 }}>
-                    <Critter label={isSpare(c) ? 'R' : c + 1} silver={isSpare(c)} dim={real && !accusing}
-                      ring={picked === c ? PICK : reveal?.c === c ? WRONG : undefined} />
-                  </motion.button>
+                  {coin(c, 34, { label: real ? ', ruled out' : mark === '↑' ? ', could only be heavy' : mark === '↓' ? ', could only be light' : '', dim: real && !accusing })}
                   {mark && <span className="pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 text-[11px] font-black text-orange-d">{mark}</span>}
                 </div>
               )
             })}
           </div>
+          {sel !== null && phase === 'weigh' && place[sel] === null && (
+            <div className="mt-2.5 flex justify-center gap-2">
+              <Btn tone="sun" depth={4} className="px-3 py-1.5 text-sm" onClick={() => put(sel, 'L')}>← Left</Btn>
+              <Btn tone="sky" depth={4} className="px-3 py-1.5 text-sm" onClick={() => put(sel, 'R')}>Right →</Btn>
+            </div>
+          )}
         </div>
-
-        <p className="mt-2 min-h-5 text-center text-sm font-bold text-muted">
-          {phase === 'weigh' && !ready && (L.length !== R.length
-            ? `Both ends need the same number of coins (${L.length} vs ${R.length}).`
-            : 'Tap a coin to put it on the seesaw: once for left, twice for right.')}
-          {accusing && picked === null && 'Tap the coin you think is fake.'}
-        </p>
 
         {showPaths && (
           <div className="mt-1">
