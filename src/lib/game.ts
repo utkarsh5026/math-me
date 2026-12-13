@@ -68,7 +68,7 @@ const total = (d: Data, f: (m: Mode) => boolean = () => true) => d.sessions.filt
 /** Correct "Impossible" calls, in any puzzle. */
 export const proofs = (d: Data) => d.sessions.filter(s => s.proved).length
 const atPar = (d: Data, mode: Mode, tag?: string) => d.sessions.some(s => s.mode === mode && s.par && (tag === undefined || s.tag === tag))
-/** Every Pour board that can be done, and every one that can't, finished with 3 stars. */
+/** Every Classic Pour board that can be done, and every one that can't, finished with 3 stars. */
 export const allPourStars = (d: Data) => POUR_LEVELS.every(l => POUR_BOARDS[l].every(b => (d.best[pourKey(b)] ?? 0) >= 3))
 const fractionTrap = (s?: SessionResult) => s?.mode === 'target' && s.correct > 0 && !!s.tag && needsFraction(s.tag.split(',').map(Number))
 
@@ -91,7 +91,7 @@ export const BADGES: Badge[] = [
   { id: 'par-glow', title: 'Lights Out', desc: 'Clear a Glow board at par', icon: 'lightbulb', color: '#ffc83d', check: d => atPar(d, 'glow') },
   { id: 'par-glow5', title: 'Blackout', desc: 'Clear a 5×5 Glow board at par', icon: 'lightbulb', color: '#ffa76b', check: d => atPar(d, 'glow', '5') },
   { id: 'par-pour', title: 'Measured', desc: 'Solve a Pour board at par, no help', icon: 'jug', color: '#6fd3ff', check: d => atPar(d, 'pour') },
-  { id: 'pour-stars', title: 'Full Marks', desc: '3 stars on every Pour board', icon: 'star', color: '#ffc83d', check: allPourStars },
+  { id: 'pour-stars', title: 'Full Marks', desc: '3 stars on every Classic Pour board', icon: 'star', color: '#ffc83d', check: allPourStars },
   { id: 'proved', title: 'Proved It', desc: 'Correctly call a board impossible', icon: 'check', color: '#22c493', check: d => proofs(d) >= 1 },
   { id: 'prover', title: 'Prover', desc: 'Call 10 impossible boards correctly', icon: 'crown', color: '#c9b8ff', check: d => proofs(d) >= 10 },
   { id: 'fraction', title: 'Fraction Trap', desc: 'Make 24 from a hand that needs a fraction', icon: 'plus', color: '#ff8fb8', check: (_, s) => fractionTrap(s) },
