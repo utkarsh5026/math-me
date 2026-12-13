@@ -58,7 +58,7 @@ npm run build    # type-check + production build into dist/
 
 ### Claude Code commands
 
-`.claude/commands/` has slash commands for the common jobs: `/check`, `/add-mode`, `/add-trick`, `/test-math`, `/change-math`, `/review-change` and `/fix-ci`. They are listed with what each does in `CLAUDE.md`.
+`.claude/commands/` has slash commands for the common jobs: `/check`, `/add-mode`, `/prototype-mode`, `/add-trick`, `/test-math`, `/change-math`, `/review-change` and `/fix-ci`. They are listed with what each does in `CLAUDE.md`. `/add-mode` designs a new mode with you first (prototypes in a dev-only lab at `/lab`, plus any new animations and sounds) and only builds it once you approve a direction.
 
 ## Tests
 
@@ -107,6 +107,7 @@ npx vercel --prod
 - `src/components/Drill.tsx`: the shared answer loop (combos, keypad, Pi reactions, miss sheet)
 - `src/components/Celebrate.tsx`: results screen, XP bar, level-up, badges, chest, confetti
 - `src/components/Mascot.tsx`: Pi, drawn in SVG with six moods
+- `src/lab/Lab.tsx`: dev-only prototype lab at `/lab` (`npm run dev` only, not in production builds) where new modes are tried out as `src/lab/<mode>.proto.tsx` before they are built
 
 ## Ideas for later
 

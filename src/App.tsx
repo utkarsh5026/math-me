@@ -15,6 +15,8 @@ const Memory = lazy(() => import('./pages/Memory'))
 const Slide = lazy(() => import('./pages/Slide'))
 const Stats = lazy(() => import('./pages/Stats'))
 const Trophies = lazy(() => import('./pages/Trophies'))
+// Dev-only prototype lab for designing new modes; left out of production builds.
+const Lab = import.meta.env.DEV ? lazy(() => import('./lab/Lab')) : null
 import { Icon, type IconName } from './components/icons'
 import { useIsImmersive } from './lib/immersive'
 import { applyFreezes } from './lib/storage'
@@ -52,6 +54,7 @@ export default function App() {
             <Route path="/slide" element={<Slide />} />
             <Route path="/stats" element={<Stats />} />
             <Route path="/trophies" element={<Trophies />} />
+            {Lab && <Route path="/lab/*" element={<Lab />} />}
             <Route path="*" element={<Home />} />
           </Routes></Suspense>
         </main>
