@@ -10,14 +10,43 @@ import { chestAvailable, levelInfo } from '../lib/game'
 import { sfx } from '../lib/sound'
 import { setThemePref, useTheme } from '../lib/theme'
 
-const GAMES: { to: string; title: string; sub: string; icon: IconName; tone: Tone }[] = [
+type Game = { to: string; title: string; sub: string; icon: IconName; tone: Tone }
+
+/** The puzzles: the heart of the app, shown first as big cards. */
+const PUZZLES: Game[] = [
+  { to: '/slide', title: 'Slide', sub: 'Slide the tiles into order', icon: 'tiles', tone: 'violet' },
+  { to: '/glow', title: 'Glow', sub: 'Switch every bulb off', icon: 'lightbulb', tone: 'sun' },
+  { to: '/sumtrail', title: 'Sum Trail', sub: 'Draw a line that adds up', icon: 'trail', tone: 'mint' },
+  { to: '/target', title: 'Make 24', sub: 'Four numbers, one target', icon: 'plus', tone: 'pink' },
+]
+
+/** Training: the mental-math warm-ups, shown below the puzzles. */
+const TRAINING: Game[] = [
   { to: '/sprint', title: 'Sprint', sub: 'Beat the clock', icon: 'clock', tone: 'sun' },
   { to: '/survival', title: 'Survival', sub: '3 hearts. How far?', icon: 'heart', tone: 'coral' },
   { to: '/zen', title: 'Adaptive', sub: 'Grows with you', icon: 'infinity', tone: 'lilac' },
-  { to: '/target', title: 'Make 24', sub: 'Number puzzle', icon: 'plus', tone: 'pink' },
   { to: '/compare', title: 'Bigger?', sub: 'Quick estimates', icon: 'swap', tone: 'sky' },
   { to: '/memory', title: 'Memory', sub: 'Digit span', icon: 'grid', tone: 'orange' },
+  { to: '/tricks', title: 'Tricks', sub: '12 shortcuts', icon: 'book', tone: 'lime' },
 ]
+
+const stagger = { s: { transition: { staggerChildren: 0.05 } } }
+const rise = { h: { y: 16, opacity: 0 }, s: { y: 0, opacity: 1 } }
+
+function GameCard({ g, big }: { g: Game; big?: boolean }) {
+  const [face, side, text] = PALETTE[g.tone]
+  return (
+    <motion.div variants={rise} whileHover={{ y: -3, rotate: -1 }} whileTap={{ y: 4, scale: 0.97 }}
+      className="rounded-3xl" style={{ boxShadow: `0 5px 0 ${side}` }}>
+      <Link to={g.to} onClick={() => sfx.tap()} style={{ background: face, color: text }}
+        className={big ? 'flex h-full flex-col rounded-3xl p-4' : 'flex flex-col items-center rounded-3xl px-2 pt-4 pb-3 text-center'}>
+        <Icon name={g.icon} size={big ? 40 : 34} />
+        <span className={`mt-1 font-display font-bold leading-tight ${big ? 'mt-3 text-xl' : 'text-base'}`}>{g.title}</span>
+        <span className={big ? 'mt-0.5 text-sm font-bold opacity-80' : 'text-[11px] font-bold opacity-80'}>{g.sub}</span>
+      </Link>
+    </motion.div>
+  )
+}
 
 export default function Home() {
   const d = useData()
@@ -32,7 +61,7 @@ export default function Home() {
   const chest = chestAvailable(d)
 
   const line = freezesUsedOnOpen() ? `Phew! A streak freeze saved your ${st}-day streak.`
-    : played === 0 ? (st ? `Keep your ${st}-day streak alive with one quick game.` : 'A few minutes a day keeps your brain sharp. Ready?')
+    : played === 0 ? (st ? `Keep your ${st}-day streak alive with one puzzle.` : 'Pick a puzzle and see how far you get. Ready?')
     : played < goal ? `${played} of ${goal} games done today. ${goal - played} more completes your goal and opens a chest!`
     : chest ? 'Goal complete! Your chest is waiting at the end of your next game.'
     : 'Daily goal smashed. Anything more is bonus XP!'
@@ -66,20 +95,34 @@ export default function Home() {
         <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 18, delay: 0.1 }}
           className="relative flex-1 rounded-3xl bg-card px-4 py-3.5 shadow-[0_4px_0_var(--color-side)]">
           <span className="absolute top-1/2 -left-2 size-4 -translate-y-1/2 rotate-45 bg-card" aria-hidden="true" />
-          <div className="relative font-display text-xl font-bold leading-tight">{played === 0 ? 'Brain warm-up time!' : played < goal ? 'Nice, keep going!' : 'You did it today!'}</div>
+          <div className="relative font-display text-xl font-bold leading-tight">{played === 0 ? 'Puzzle time!' : played < goal ? 'Nice, keep going!' : 'You did it today!'}</div>
           <div className="relative mt-0.5 font-semibold text-muted">{line}</div>
         </motion.div>
       </div>
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-stretch">
+      <div className="mt-7 flex items-center justify-between gap-3">
+        <h2 className="font-display text-2xl font-bold">Puzzles</h2>
+        <span className="flex items-center gap-2 font-bold text-muted" title="Games played today toward your daily goal">
+          <Ring value={played / goal} size={40} stroke={5} color="#22c493" track="var(--color-line)"><span className="num text-xs font-bold text-ink">{Math.min(played, goal)}/{goal}</span></Ring>
+          <span className="text-sm">today</span>
+        </span>
+      </div>
+      <motion.div initial="h" animate="s" variants={stagger} className="mt-3 grid grid-cols-2 gap-3">
+        {PUZZLES.map(g => <GameCard key={g.to} g={g} big />)}
+      </motion.div>
+
+      <h2 className="mt-9 font-display text-xl font-bold">Training</h2>
+      <p className="font-semibold text-muted">Mental-math warm-ups for the arithmetic the puzzles use.</p>
+
+      <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-stretch">
         <div className="flex items-center gap-4 rounded-3xl bg-violet p-4 text-white shadow-[0_6px_0_#4a2fc4]">
-          <Ring value={played / goal}><span className="num text-xl font-bold">{Math.min(played, goal)}/{goal}</span></Ring>
+          <span className="grid size-12 place-items-center rounded-2xl bg-white/20"><Icon name="calendar" size={26} /></span>
           <div className="flex-1">
-            <div className="font-display text-2xl font-bold">{dailyDone ? 'Daily done!' : 'Daily Mix'}</div>
-            <div className="font-semibold text-[#e4dcff]">{dailyDone ? 'Replay to beat your time' : '20 problems · same for everyone today'}</div>
+            <div className="font-display text-xl font-bold">{dailyDone ? 'Daily Mix done!' : 'Daily Mix'}</div>
+            <div className="text-sm font-semibold text-[#e4dcff]">{dailyDone ? 'Replay to beat your time' : '20 problems · same for everyone today'}</div>
           </div>
         </div>
-        <div className="sm:w-48"><BtnLink to="/daily" tone="mint" className="py-5 text-xl sm:flex sm:h-full sm:items-center sm:justify-center">{dailyDone ? 'REPLAY' : 'PLAY NOW'}</BtnLink></div>
+        <div className="sm:w-40"><BtnLink to="/daily" tone="mint" className="py-4 text-lg sm:flex sm:h-full sm:items-center sm:justify-center">{dailyDone ? 'REPLAY' : 'PLAY'}</BtnLink></div>
       </div>
 
       {due > 0 && (
@@ -90,52 +133,9 @@ export default function Home() {
         </Link>
       )}
 
-      <h2 className="mt-7 font-display text-xl font-bold">More games</h2>
-      <motion.div initial="h" animate="s" variants={{ s: { transition: { staggerChildren: 0.05 } } }} className="mt-3 grid grid-cols-3 gap-3">
-        {GAMES.map(g => {
-          const [face, side, text] = PALETTE[g.tone]
-          return (
-            <motion.div key={g.to} variants={{ h: { y: 16, opacity: 0 }, s: { y: 0, opacity: 1 } }} whileHover={{ y: -3, rotate: -1 }} whileTap={{ y: 4, scale: 0.97 }}
-              className="rounded-3xl" style={{ boxShadow: `0 5px 0 ${side}` }}>
-              <Link to={g.to} onClick={() => sfx.tap()} className="flex flex-col items-center rounded-3xl px-2 pt-4 pb-3 text-center" style={{ background: face, color: text }}>
-                <Icon name={g.icon} size={34} />
-                <span className="mt-1 font-display text-base font-bold leading-tight">{g.title}</span>
-                <span className="text-[11px] font-bold opacity-80">{g.sub}</span>
-              </Link>
-            </motion.div>
-          )
-        })}
+      <motion.div initial="h" animate="s" variants={stagger} className="mt-4 grid grid-cols-3 gap-3">
+        {TRAINING.map(g => <GameCard key={g.to} g={g} />)}
       </motion.div>
-
-      <motion.div whileHover={{ y: -2 }} whileTap={{ y: 4, scale: 0.99 }} className="mt-4 rounded-3xl shadow-[0_5px_0_#4a2fc4]">
-        <Link to="/slide" onClick={() => sfx.tap()} className="flex items-center gap-3 rounded-3xl bg-violet p-4 text-white">
-          <Icon name="tiles" size={30} />
-          <span className="flex-1"><span className="block font-display text-lg font-bold">Slide</span><span className="block text-sm font-bold text-[#e4dcff]">Sliding tiles, with numbers or with sums to work out</span></span>
-          <Icon name="back" className="rotate-180" />
-        </Link>
-      </motion.div>
-
-      <motion.div whileHover={{ y: -2 }} whileTap={{ y: 4, scale: 0.99 }} className="mt-4 rounded-3xl shadow-[0_5px_0_#d99a00]">
-        <Link to="/glow" onClick={() => sfx.tap()} className="flex items-center gap-3 rounded-3xl bg-sun p-4 text-deep">
-          <Icon name="lightbulb" size={30} />
-          <span className="flex-1"><span className="block font-display text-lg font-bold">Glow</span><span className="block text-sm font-bold opacity-80">Flip lights and their neighbours until the board goes dark</span></span>
-          <Icon name="back" className="rotate-180" />
-        </Link>
-      </motion.div>
-
-      <motion.div whileHover={{ y: -2 }} whileTap={{ y: 4, scale: 0.99 }} className="mt-4 rounded-3xl shadow-[0_5px_0_#138a66]">
-        <Link to="/sumtrail" onClick={() => sfx.tap()} className="flex items-center gap-3 rounded-3xl bg-mint p-4 text-[#0b3d2e]">
-          <Icon name="trail" size={30} />
-          <span className="flex-1"><span className="block font-display text-lg font-bold">Sum Trail</span><span className="block text-sm font-bold opacity-80">Draw one line through numbers that make the target</span></span>
-          <Icon name="back" className="rotate-180" />
-        </Link>
-      </motion.div>
-
-      <Link to="/tricks" className="mt-4 flex items-center gap-3 rounded-3xl bg-lime p-4 text-[#244a08] shadow-[0_5px_0_#7cc24a]">
-        <Icon name="book" size={30} />
-        <span className="flex-1"><span className="block font-display text-lg font-bold">Trick Dojo</span><span className="block text-sm font-bold opacity-80">12 shortcuts, each explained from first principles</span></span>
-        <Icon name="back" className="rotate-180" />
-      </Link>
     </div>
   )
 }

@@ -1,34 +1,39 @@
 # CLAUDE.md
 
-Guidance for Claude (and any contributor) working on MathMe.
+Guidance for Claude (and any contributor) working on MathMe, a math puzzle app.
 
 ## The goal of this project
 
-MathMe exists to make mental math **as interactive, animated and fun as possible for anyone**, while keeping it **genuinely challenging**.
+MathMe is a **math puzzle app for anyone**: puzzles you can start in seconds, play with your hands, and that keep getting deeper. Each puzzle is built on a real piece of mathematics (parity, invariants, number theory, logic, graphs, game strategy), and the fun is in *discovering* that structure, not in being told it.
 
-These two halves go together. Neither one wins over the other:
+Puzzles are the heart of the app and fill the Home screen. The original mental-math modes (Sprint, Survival, Adaptive, Daily Mix, Bigger?, Memory, Tricks, Review) stay as a **Training** section: warm-ups that sharpen the arithmetic the puzzles lean on.
 
-- **Maximum fun.** Every screen should feel like a game, not a worksheet. Taps press down, right answers sound and look rewarding, streaks build up visibly and audibly, and Pi (the mascot) reacts. If a feature works but feels flat, it isn't finished.
-- **Real challenge.** The fun comes on top of real mental effort. Never "fix" boredom by making the math easier, giving away answers, or rewarding guessing. Difficulty should rise to meet the player (staircase/adaptive levels, survival ramps, timers) so they stay at the edge of their ability, where they succeed roughly 70–80% of the time.
-- **For anyone.** A first-time player, a child, or someone who "isn't a math person" should be able to start in seconds with no account or setup. Advanced players should still find a ceiling worth chasing. Explanations (like Tricks) teach from first principles: why it works, not only the steps.
+Three things go together, and none wins over the others:
 
-When a design choice comes up, ask: *does this make it more fun **and** keep it at least as hard?* If it trades challenge for fun (or fun for challenge), find another way.
+- **Maximum fun.** Every screen should feel like a toy, not a worksheet. Pieces move with springs, taps press down, a solve looks and sounds rewarding, and Pi (the mascot) reacts. If a puzzle works but feels flat, it isn't finished.
+- **Real challenge.** Fun comes on top of real thinking. Never "fix" boredom by making puzzles easier, giving away moves, or rewarding guessing. Difficulty climbs (bigger boards, tighter par, trickier traps) so players stay at the edge of their ability, where they succeed roughly 70–80% of the time.
+- **For anyone, with a high ceiling.** A first-time player, a child, or someone who "isn't a math person" should understand the rules from one screen and a first easy board, with no account or reading. Strong players should still find a ceiling worth chasing: optimal par, impossible boards to spot, hidden patterns to crack. When a puzzle explains itself, it teaches from first principles: why it works, not only the steps.
+
+When a design choice comes up, ask: *does this make it more fun **and** keep it at least as hard, **and** can a newcomer still start in seconds?* If it trades one of these for another, find another way.
 
 ## Principles for new features and changes
 
-1. **Animate feedback, not decoration.** Motion should tell the player something: correct, wrong, combo growing, level up, time running out. Use `motion/react` springs (see `Btn` in `src/components/ui.tsx`) and keep animations fast so they never slow down answering.
-2. **Reward skill, not luck.** Combos reset on a miss, speed bonuses need correct answers, and misses go to Review. Keep new rewards (XP, gems, badges) tied to accuracy, speed or consistency.
-3. **Never block the player's thinking.** Answers advance automatically the moment they're correct. Don't add confirm steps, long transitions or modals in the middle of a run. The immersive mode (`src/lib/immersive.ts`) hides the tab bar during play; keep it that way.
-4. **Every mode needs juice.** Sound (`sfx` in `src/lib/sound.ts`), haptics (`buzz`), confetti (`Celebrate.tsx`) and Pi's moods (`Mascot.tsx`) are shared. Reuse them in new modes instead of writing one-off versions.
-5. **Respect everyone.** Support light and dark themes (role-named tokens in `src/index.css`, night values under `html.dark`), touch and keyboard, and the sound toggle. Keep text readable on candy colours (`text-deep`).
-6. **Correct math, always.** Generated problems must have whole, non-negative answers unless a mode says otherwise, and any solver or checker must be exact (see the rational solver in `src/lib/target.ts`; no `eval`).
+1. **Every board is fair.** A generated board is either solvable or provably impossible, and the code knows which. Solvable boards come from a construction that guarantees it (like Slide's backward shuffles or Glow's presses on a dark board) or from an exact solver. If a puzzle offers "Impossible" as an answer, the impossibility must follow from something the player can see (an invariant: parity, colour count, gcd, a potential), and the reveal shows that reason.
+2. **Par, not panic.** Puzzles are scored against **par**, the best possible result worked out by an exact solver (fewest moves, presses or pours, as in Glow). Puzzle modes count time up rather than down; countdown timers belong to the Training modes and to opt-in timed variants.
+3. **Reward skill, not luck.** Combos reset on a miss, par bonuses need the optimum, and a wrong "Impossible" costs more than a wrong move so it can't be guessed. Keep new rewards (XP, gems, badges) tied to accuracy, optimality, speed or consistency.
+4. **Let the structure show.** The best moment in a puzzle is seeing *why*: a parity colouring, a gcd, a winning pattern. Animate that reveal after a solve or a failed attempt. Hints, if a puzzle has them, come in steps after the player has tried: first a way of looking at the board, then where to look, and only last a single move.
+5. **Animate feedback, not decoration.** Motion should tell the player something: a move landed, a piece is home, a row is done, par is still in reach, a solve. Use `motion/react` springs (see `Btn` in `src/components/ui.tsx`) and keep in-play animations fast so they never slow the player down.
+6. **Never block the player's thinking.** No confirm steps, long transitions or modals in the middle of a puzzle or run. Undo is cheap. The immersive mode (`src/lib/immersive.ts`) hides the tab bar during play; keep it that way.
+7. **Every mode needs juice.** Sound (`sfx` in `src/lib/sound.ts`), haptics (`buzz`), confetti (`Celebrate.tsx`) and Pi's moods (`Mascot.tsx`) are shared. Reuse them in new modes instead of writing one-off versions.
+8. **Respect everyone.** Support light and dark themes (role-named tokens in `src/index.css`, night values under `html.dark`), touch, mouse and keyboard, reduced motion, and the sound toggle. Keep text readable on candy colours (`text-deep`).
+9. **Correct math, always.** Solvers, checkers and par must be exact and tested against brute force on small boards (see `src/lib/glow.ts` and the rational solver in `src/lib/target.ts`; no `eval`). Training problems have whole, non-negative answers unless a mode says otherwise.
 
 ## Tech and layout
 
 Pure frontend: Vite + React 19 + TypeScript + Tailwind v4, `motion` for animation, `canvas-confetti`, React Router. State lives in `localStorage` (`src/lib/storage.ts`); there's no backend.
 
-- `src/lib/`: game logic with no UI (problem generators, adaptive staircase, SRS, XP/badges, tricks, solvers, sound, theme). Unit-tested in `*.test.ts`.
-- `src/components/`: shared UI. `Drill.tsx` is the common answer loop; `Celebrate.tsx` the results/rewards screen; `ui.tsx` the chunky 3D buttons, cards and palette.
+- `src/lib/`: game logic with no UI (puzzle boards, generators and exact solvers, problem generators, adaptive staircase, SRS, XP/badges, tricks, sound, theme). Unit-tested in `*.test.ts`.
+- `src/components/`: shared UI. `Drill.tsx` is the common answer loop for the Training modes; `Celebrate.tsx` the results/rewards screen; `ui.tsx` the chunky 3D buttons, cards and palette.
 - `src/pages/`: one file per mode or screen.
 - `src/lab/`: dev-only prototype lab (`/lab` under `npm run dev`, left out of production builds). New modes are prototyped here as `<mode>.proto.tsx` before they are built; delete the prototype once the real mode exists.
 
