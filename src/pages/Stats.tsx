@@ -10,7 +10,7 @@ import { PUZZLES } from '../components/games'
 import { Icon } from '../components/icons'
 import { PALETTE } from '../components/ui'
 
-const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', survival: 'Survival', zen: 'Adaptive', daily: 'Daily', trick: 'Trick', review: 'Review', compare: 'Compare', target: 'Make 24', memory: 'Digit span', slide: 'Slide', glow: 'Glow', sumtrail: 'Sum Trail', pour: 'Pour' }
+const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', survival: 'Survival', zen: 'Adaptive', daily: 'Daily', trick: 'Trick', review: 'Review', compare: 'Compare', target: 'Make 24', memory: 'Digit span', slide: 'Slide', glow: 'Glow', sumtrail: 'Sum Trail', pour: 'Pour', nim: 'Nim' }
 
 export default function Stats() {
   const d = useData()
@@ -168,7 +168,7 @@ function PuzzleRow({ p }: { p: PuzzleStat }) {
       </div>
       <div className="text-right">
         <div className="num font-display text-2xl font-bold leading-none">{p.solves}</div>
-        <div className="text-[11px] font-extrabold tracking-wider text-muted">{p.mode === 'sumtrail' ? 'TRAILS' : 'SOLVED'}</div>
+        <div className="text-[11px] font-extrabold tracking-wider text-muted">{p.mode === 'sumtrail' ? 'TRAILS' : p.mode === 'nim' ? 'WINS' : 'SOLVED'}</div>
       </div>
     </li>
   )

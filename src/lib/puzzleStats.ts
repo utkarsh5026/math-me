@@ -1,6 +1,7 @@
 import type { Data, Mode, Session } from './storage'
 import { BOARDS as POUR_BOARDS, bestKey as pourKey, LEVELS as POUR_LEVELS } from './pour'
 import { needsFraction } from './target'
+import { bestKey as nimKey, LEVELS as NIM_LEVELS } from './nim'
 
 /**
  * Progress per puzzle, for the Stats page: how many solves, how often they
@@ -12,7 +13,7 @@ import { needsFraction } from './target'
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'target'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'target'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -56,6 +57,11 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         const boards = POUR_LEVELS.flatMap(l => POUR_BOARDS[l])
         const got = boards.reduce((a, b) => a + Math.min(3, d.best[pourKey(b)] ?? 0), 0)
         return { mode, solves: ss.length, par: parOf(ss.filter(s => !s.proved)), stars: { got, max: boards.length * 3 }, proved: ss.filter(s => s.proved).length, notes: [] }
+      }
+      case 'nim': {
+        // Wins against Pi; the hardest level beaten and the longest win streak there.
+        const top = [...NIM_LEVELS].reverse().find(l => ss.some(s => s.tag === nimKey(l)))
+        return { mode, solves: ss.length, notes: top ? [{ label: 'Beaten on', text: top }, { label: 'Best streak', text: `${d.best[nimKey(top)] ?? 1}` }] : [] }
       }
       case 'target': {
         const traps = ss.filter(s => s.tag && needsFraction(s.tag.split(',').map(Number))).length

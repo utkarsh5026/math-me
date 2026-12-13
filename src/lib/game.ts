@@ -95,6 +95,8 @@ export const BADGES: Badge[] = [
   { id: 'proved', title: 'Proved It', desc: 'Correctly call a board impossible', icon: 'check', color: '#22c493', check: d => proofs(d) >= 1 },
   { id: 'prover', title: 'Prover', desc: 'Call 10 impossible boards correctly', icon: 'crown', color: '#c9b8ff', check: d => proofs(d) >= 10 },
   { id: 'fraction', title: 'Fraction Trap', desc: 'Make 24 from a hand that needs a fraction', icon: 'plus', color: '#ff8fb8', check: (_, s) => fractionTrap(s) },
+  // Hard Pi never slips, so an unaided win there means every move of yours was a winning one.
+  { id: 'nim-hard', title: 'Outplayed', desc: 'Beat Pi at Nim on Hard, no coach', icon: 'gem', color: '#ffa76b', check: d => d.sessions.some(s => s.mode === 'nim' && s.correct > 0 && s.tag === 'nim:Hard' && s.helped === false) },
   { id: 'rich', title: 'Gem Hoarder', desc: 'Hold 200 gems at once', icon: 'gem', color: '#6fd3ff', check: d => d.gems >= 200 },
 ]
 

@@ -45,9 +45,9 @@ describe('player levels and titles', () => {
 
 describe('badges', () => {
   beforeEach(() => resetAll())
-  it('there are 22 with unique ids', () => {
-    expect(BADGES).toHaveLength(22)
-    expect(new Set(BADGES.map(b => b.id)).size).toBe(22)
+  it('there are 23 with unique ids', () => {
+    expect(BADGES).toHaveLength(23)
+    expect(new Set(BADGES.map(b => b.id)).size).toBe(23)
   })
   it('Sharpshooter needs 20+ right with no misses, and not in Digit span, Make 24 or Slide', () => {
     const s = { mode: 'sprint' as const, correct: 20, attempted: 20, bestCombo: 20, fastCount: 0, durationMs: 1 }
@@ -131,6 +131,13 @@ describe('puzzle badges', () => {
     expect(badge('fraction').check(d, { ...s, mode: 'glow', tag: '3,3,8,8' })).toBe(false)
     expect(badge('fraction').check(d, { ...s, tag: undefined })).toBe(false)
     expect(badge('fraction').check(d)).toBe(false)
+  })
+  it('Outplayed needs an unaided Nim win on Hard', () => {
+    expect(has('nim-hard', solve('nim', { tag: 'nim:Hard' }))).toBe(false) // old session: help unknown
+    expect(has('nim-hard', solve('nim', { tag: 'nim:Hard', helped: true }))).toBe(false)
+    expect(has('nim-hard', solve('nim', { tag: 'nim:Medium', helped: false }))).toBe(false)
+    expect(has('nim-hard', solve('nim', { tag: 'nim:Hard', helped: false, correct: 0 }))).toBe(false)
+    expect(has('nim-hard', solve('nim', { tag: 'nim:Hard', helped: false }))).toBe(true)
   })
   it('proofs counts correct Impossible calls in any puzzle', () => {
     update(dd => { dd.sessions = [solve('pour', { proved: true }), solve('glow', { proved: true }), solve('pour')] })

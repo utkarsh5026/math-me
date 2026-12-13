@@ -49,6 +49,13 @@ describe('puzzle stats', () => {
     expect(puzzleTotals(puzzleStats(getData()))).toEqual({ solves: 4, parHit: 1, parOf: 2, proved: 2 })
   })
 
+  it('Nim: wins, the hardest level beaten and the best streak there', () => {
+    update(d => { d.best['nim:Easy'] = 4; d.sessions = [s('nim', { tag: 'nim:Easy' }), s('nim', { tag: 'nim:Easy' })] })
+    expect(stat('nim')).toMatchObject({ solves: 2, notes: [{ label: 'Beaten on', text: 'Easy' }, { label: 'Best streak', text: '4' }] })
+    update(d => { d.sessions.push(s('nim', { tag: 'nim:Hard' })) })
+    expect(stat('nim').notes).toEqual([{ label: 'Beaten on', text: 'Hard' }, { label: 'Best streak', text: '1' }]) // no saved best yet
+  })
+
   it('Make 24: best streak and fraction traps solved', () => {
     update(d => { d.sessions = [s('target', { tag: '1,2,3,4' })] })
     expect(stat('target').notes).toEqual([])

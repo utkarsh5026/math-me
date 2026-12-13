@@ -39,7 +39,7 @@ export function completeDrill(mode: Mode, r: DrillResult, opts: { score?: number
 }
 
 /** For games that are not a drill (the puzzles, Compare, Digit span). Puzzles also pass what the solve proved: par, stars, an impossible board. */
-export function completeOther(mode: Mode, x: { correct: number; attempted: number; durationMs: number; score: number; xp: number; bestCombo?: number; tag?: string } & Pick<Session, 'par' | 'stars' | 'proved'>): Reward {
-  recordSession({ mode, durationMs: x.durationMs, attempted: x.attempted, correct: x.correct, score: x.score, tag: x.tag, bestCombo: x.bestCombo, par: x.par, stars: x.stars, proved: x.proved })
+export function completeOther(mode: Mode, x: { correct: number; attempted: number; durationMs: number; score: number; xp: number; bestCombo?: number; tag?: string } & Pick<Session, 'par' | 'stars' | 'proved' | 'helped'>): Reward {
+  recordSession({ mode, durationMs: x.durationMs, attempted: x.attempted, correct: x.correct, score: x.score, tag: x.tag, bestCombo: x.bestCombo, par: x.par, stars: x.stars, proved: x.proved, helped: x.helped })
   return award(x.xp, { mode, correct: x.correct, attempted: x.attempted, bestCombo: x.bestCombo ?? 0, fastCount: 0, durationMs: x.durationMs, tag: x.tag })
 }

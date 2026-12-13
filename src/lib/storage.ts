@@ -4,7 +4,7 @@ import { dayKey, dayNumberFromKey } from './dates'
 
 /** Everything the app remembers lives in one localStorage record. No account, no server. */
 
-export type Mode = 'sprint' | 'zen' | 'survival' | 'daily' | 'trick' | 'review' | 'compare' | 'target' | 'memory' | 'slide' | 'glow' | 'sumtrail' | 'pour'
+export type Mode = 'sprint' | 'zen' | 'survival' | 'daily' | 'trick' | 'review' | 'compare' | 'target' | 'memory' | 'slide' | 'glow' | 'sumtrail' | 'pour' | 'nim'
 
 export interface OpStat { n: number; correct: number; totalMs: number }
 
@@ -27,6 +27,8 @@ export interface Session {
   stars?: number
   /** The player correctly called the board impossible. */
   proved?: boolean
+  /** The player had help (Nim's coach). Unknown on sessions saved before it was recorded. */
+  helped?: boolean
 }
 
 export interface Card {
