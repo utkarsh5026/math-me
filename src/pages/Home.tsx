@@ -83,7 +83,7 @@ export default function Home() {
       </div>
 
       <div className="mt-5 flex items-center gap-3">
-        <Mascot mood={played >= goal ? 'cheer' : 'happy'} size={104} />
+        <Mascot mood={freezesUsedOnOpen() ? 'relieved' : played >= goal ? 'proud' : 'greet'} size={104} tappable dozes />
         <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 18, delay: 0.1 }}
           className="relative flex-1 rounded-3xl bg-card px-4 py-3.5 shadow-[0_4px_0_var(--color-side)]">
           <span className="absolute top-1/2 -left-2 size-4 -translate-y-1/2 rotate-45 bg-card" aria-hidden="true" />

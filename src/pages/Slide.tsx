@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent, type React
 import { animate, motion } from 'motion/react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
 import Celebrate, { PopTile } from '../components/Celebrate'
-import Mascot, { type Mood } from '../components/Mascot'
+import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
 import { bestKey, doneRows, dragCommits, dragDistance, isSolved, lineToGap, pickSums, shuffle, slide, tileFor, xpForSolve, type Dir, type Size, type TileSet } from '../lib/slide'
 import { setBest, useData } from '../lib/storage'
@@ -54,11 +54,10 @@ export default function Slide() {
   const [won, setWon] = useState<null | { ms: number; reward: Reward; newBest: boolean }>(null)
   const [celebrate, setCelebrate] = useState(false)
   const [fx, setFx] = useState<Fx>({ k: 0, home: [], rows: [], delay: {} })
-  const [mood, setMood] = useState<Mood>('happy')
+  const [pi, react] = usePi('focus')
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [drag, setDrag] = useState<null | { cells: number[]; dx: number; dy: number }>(null)
   const touch = useRef<Touch | null>(null)
-  const moodTimer = useRef(0)
   const solved = won !== null
   const maths = g.set === 'maths'
   // Home pops tell you a tile is in the right cell. On sums that would give the
@@ -67,13 +66,8 @@ export default function Slide() {
   useImmersive(g.startedAt !== null && !celebrate)
 
   const fresh = (n = g.n, set = g.set) => {
-    setG(newGame(n, set)); setWon(null); setCelebrate(false); setPeek(false); setDrag(null); touch.current = null; setMood('happy')
+    setG(newGame(n, set)); setWon(null); setCelebrate(false); setPeek(false); setDrag(null); touch.current = null
   }
-  const moodFor = (m: Mood, ms: number) => {
-    clearTimeout(moodTimer.current); setMood(m)
-    moodTimer.current = window.setTimeout(() => setMood('happy'), ms)
-  }
-  useEffect(() => () => clearTimeout(moodTimer.current), [])
 
   // Tick the clock while playing.
   useEffect(() => {
@@ -109,13 +103,13 @@ export default function Slide() {
       const inPlace = r.board.filter((v, i) => v === i + 1).length
       sfx.plink(Math.round((inPlace / (r.board.length - 1)) * 12))
     }
-    if (newRows.length) { window.setTimeout(() => sfx.combo(), 120); buzz(30); moodFor('wow', 1400) }
+    if (newRows.length) { window.setTimeout(() => sfx.combo(), 120); buzz(30); react('aha') }
 
     if (win) {
       const ms = t - (next.startedAt ?? t)
       const newBest = setBest(bestKey(g.n, g.set), next.moves, true)
       const reward = completeOther('slide', { correct: 1, attempted: 1, durationMs: ms, score: next.moves, xp: xpForSolve(g.n, g.set, newBest), tag: `${g.n}:${g.set}` })
-      setWon({ ms, reward, newBest }); setPeek(false); sfx.win(); clearTimeout(moodTimer.current); setMood('cheer')
+      setWon({ ms, reward, newBest }); setPeek(false); sfx.win(); react('party')
       window.setTimeout(() => setCelebrate(true), 1400) // let the victory wave and the last tile play first
     }
   }
@@ -188,7 +182,7 @@ export default function Slide() {
 
   const best = d.best[bestKey(g.n, g.set)]
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} kicker={`${g.n}×${g.n} ${g.set === 'maths' ? 'MATHS' : 'NUMBERS'} · SOLVED`} headline="Solved!"
+    <Celebrate reward={won.reward} mood={won.newBest ? 'starstruck' : 'party'} kicker={`${g.n}×${g.n} ${g.set === 'maths' ? 'MATHS' : 'NUMBERS'} · SOLVED`} headline="Solved!"
       sub={won.newBest ? 'New best!' : `Your best is ${best} moves`} onAgain={() => fresh()} againLabel="Next puzzle"
       tiles={<>
         <PopTile label="MOVES" tone="sun">{g.moves}</PopTile>
@@ -219,7 +213,7 @@ export default function Slide() {
         <Stat label="BEST" face="#ffa76b" side="#d6702e" ink="#5c2400" text="light-dark(#a4500f, #ffa76b)">{best ?? '–'}</Stat>
       </div>
       <Card className="relative p-4">
-        <div className="pointer-events-none absolute -top-7 -right-2 z-10"><Mascot mood={mood} size={48} /></div>
+        <div className="pointer-events-none absolute -top-7 -right-2 z-10"><Mascot {...pi} size={48} /></div>
         <div role="group" aria-label={`Puzzle board, ${n} by ${n}. Tap or drag a tile in line with the gap, use the arrow keys, or swipe.`}
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}
           className="mx-auto aspect-square w-full max-w-md touch-none select-none rounded-2xl bg-soft p-2 pb-3 shadow-[inset_0_3px_0_var(--color-side)]">

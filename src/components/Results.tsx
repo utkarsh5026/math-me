@@ -9,14 +9,17 @@ import { formatMs } from '../lib/dates'
 import { CountUp } from './ui'
 
 /** Celebrate, filled in for drill-based games: tiles, missed problems, and a tip about the weakest operation. */
-export default function DrillResults({ result, reward, kicker, headline, sub, onAgain, againLabel, extra }: {
+export default function DrillResults({ result, reward, kicker, headline, sub, onAgain, againLabel, extra, record }: {
   result: DrillResult; reward: Reward; kicker: string; headline: ReactNode; sub?: ReactNode; onAgain: () => void; againLabel?: string; extra?: ReactNode
+  /** A new best: Pi is starstruck. */
+  record?: boolean
 }) {
   const s = summarise(result)
   const missed = result.answers.filter(a => !a.correct)
   const ops = Object.entries(s.perOp).filter(([, v]) => v!.n >= 3)
   const weakest = ops.sort(([, a], [, b]) => (a!.correct / a!.n) - (b!.correct / b!.n) || (b!.totalMs / Math.max(1, b!.correct)) - (a!.totalMs / Math.max(1, a!.correct)))[0]
-  const mood = s.n === 0 ? 'think' : s.accuracy >= 0.8 ? 'cheer' : s.accuracy >= 0.5 ? 'happy' : 'sad'
+  // Pi's face scales with how it went: a shrug for no answers, then encourage, proud, party; starstruck for a new best.
+  const mood = s.n === 0 ? 'shrug' : record ? 'starstruck' : s.accuracy >= 0.8 ? 'party' : s.accuracy >= 0.5 ? 'proud' : 'encourage'
 
   return (
     <Celebrate reward={reward} mood={mood} kicker={kicker} headline={headline} sub={sub} onAgain={onAgain} againLabel={againLabel}

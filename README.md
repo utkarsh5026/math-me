@@ -32,6 +32,30 @@ Dark mode follows your device by default. Switch it with the moon/sun button on 
 | **Streaks & freezes** | Freezes (50 gems) are spent automatically to cover missed days. | A single missed day doesn't wipe out weeks of habit. |
 | **Badges** | 23 badges. Puzzle badges reward optimal play and proofs: par in Glow (and on a 5×5 board), par in Pour without help, 3 stars on every Pour board, beating Pi at Nim on Hard without the coach, the first and tenth correct "Impossible", and a Make 24 hand that only works through a fraction (16 of the 1,820 hands from 1–13). Training badges cover combos, speed, perfect runs, tricks and memory; others streaks and gems. | Point you at skills worth trying, and reward the best answer, not the fastest guess. |
 | **Juice** | Spring animations, a 3D keypad, confetti, synthesized sound effects (toggle on Home), haptics on phones, and Pi's reactions. | It should feel fun. |
+| **Pi's moods** | 27 moods, one for each kind of moment (see below). Pi waits in a base mood and plays a short reaction to what just happened. | One face never means two things, so Pi's reaction tells you something. |
+
+## Pi's moods
+
+Pi waits in a **base** mood that loops, and plays a **reaction** once before going back to it. Results screens loop their reaction. With reduced motion Pi doesn't move and shows each reaction's final face.
+
+| Moment | Mood |
+|---|---|
+| Opening Home / a streak freeze saved your streak / daily goal reached | greet / relieved / proud |
+| A minute with no taps on Home, then the next tap | sleepy, then wake |
+| Tapping Pi on Home | giggle |
+| Start screens (Survival, Digit span, Daily, Review with cards due, no badges yet) | ready |
+| Waiting while you solve (drills, Slide, Sum Trail) | focus |
+| Under 10 s left, or one heart left | nervous |
+| Digits about to flash in Digit span | memorize |
+| A right answer / under 1.5 s / combo goes up (flame grows with the combo) | correct / impressed / cheer |
+| A long Sum Trail chain, a finished Slide row, Pour "it can't be done" | aha |
+| A wrong answer / a skip / the run ends on your last heart | oops / shrug / deflated |
+| The miss sheet showing the right answer | encourage (shrug for a skip) |
+| Showing the answer (Target hint, Pour "it can be done") | explain |
+| Nim: Pi's turn / Pi in a losing spot / Pi wins / you win | think / worried / smug / dizzy |
+| Results: 80 % or more, perfect par / 50–80 %, Glow over par / under 50 % / no answers / a new best | party / proud / encourage / shrug / starstruck |
+| The level-up overlay | levelup |
+| Nothing due in Review | sleepy |
 
 ## Modes
 
@@ -143,7 +167,7 @@ npx vercel --prod
 - `src/components/games.ts`: the puzzles and Training modes as listed on Home (shared with Stats)
 - `src/components/Drill.tsx`: the shared answer loop (combos, keypad, Pi reactions, miss sheet)
 - `src/components/Celebrate.tsx`: results screen, XP bar, level-up, badges, chest, confetti
-- `src/components/Mascot.tsx`: Pi, drawn in SVG with six moods
+- `src/components/Mascot.tsx`: Pi, drawn in SVG with 27 moods, and the `usePi` hook (a base mood plus one-shot reactions); the animations are in `src/components/mascot.css`
 - `src/lab/Lab.tsx`: dev-only prototype lab at `/lab` (`npm run dev` only, not in production builds) where new modes are tried out as `src/lab/<mode>.proto.tsx` before they are built
 
 ## Ideas for later

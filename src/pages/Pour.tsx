@@ -225,13 +225,13 @@ function Game({ level, idx, onNext, onRestart, picker }: { level: Level; idx: nu
               className="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-3xl p-5 text-center" style={{ background: 'color-mix(in srgb, var(--color-card) 94%, transparent)' }}>
               <motion.div initial={{ scale: 0.85, y: 20 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 26 }} className="flex flex-col items-center">
                 {end === 'cant' ? <>
-                  <Mascot mood="wow" size={76} />
+                  <Mascot mood="aha" size={76} />
                   <h2 className="mt-1 font-display text-2xl font-bold">Right, it can't be done</h2>
                   <p className="mb-3 max-w-[30ch] font-semibold text-muted">Both jugs come in {gcd(...caps)}-litre steps, so every pour does too. Here is every amount you could ever make:</p>
                   <Ladder caps={caps} target={target} />
                   <Btn onClick={() => setCelebrate(true)} className="mt-4 min-w-48">Collect stars</Btn>
                 </> : <>
-                  <Mascot mood="think" size={76} />
+                  <Mascot mood="explain" size={76} />
                   <h2 className="mt-1 font-display text-2xl font-bold">It can be done</h2>
                   <p className="mb-4 max-w-[30ch] font-semibold text-muted">This one takes {parMoves} moves. Pi can show you the shortest way.</p>
                   <Btn tone="sun" onClick={showMe} className="mb-3 min-w-48">Show me</Btn>

@@ -47,7 +47,7 @@ export default function Survival() {
   if (phase === 'play') return <Drill key={run} next={next} lives={LIVES} onAnswer={onAnswer} onDone={done} status={`Level ${level}`} quitTo="/survival" />
   if (phase === 'done' && out) {
     const score = out.r.answers.filter(a => a.correct).length
-    return <DrillResults result={out.r} reward={out.reward} onAgain={start} againLabel="Try again" kicker={out.isNew ? 'NEW RECORD!' : 'YOU SURVIVED'} headline={score}
+    return <DrillResults result={out.r} reward={out.reward} onAgain={start} againLabel="Try again" record={out.isNew} kicker={out.isNew ? 'NEW RECORD!' : 'YOU SURVIVED'} headline={score}
       sub={`problems · reached level ${1 + Math.floor(score / 5)} · best ${getData().best.survival ?? score}`} />
   }
 
@@ -55,7 +55,7 @@ export default function Survival() {
     <div className="mx-auto max-w-md">
       <PageTitle title="Survival" sub="Three hearts. Problems get harder every 5 you solve. How far can you go?" />
       <Card className="flex items-center gap-4">
-        <Mascot mood="think" size={90} />
+        <Mascot mood="ready" size={90} />
         <div>
           <div className="flex gap-1 text-coral">{[0, 1, 2].map(i => <Icon key={i} name="heart" size={30} fill="currentColor" weight={0} />)}</div>
           <div className="mt-2 font-bold text-muted">Best run</div>

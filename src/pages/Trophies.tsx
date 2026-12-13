@@ -88,7 +88,7 @@ export default function Trophies() {
         <h2 className="font-display text-2xl font-bold">Badges</h2>
         <span className="num font-bold text-muted">{got}/{BADGES.length}</span>
       </div>
-      {got === 0 && <div className="mb-3 flex items-center gap-3 font-bold text-muted"><Mascot mood="happy" size={56} />Finish any game to earn your first badge.</div>}
+      {got === 0 && <div className="mb-3 flex items-center gap-3 font-bold text-muted"><Mascot mood="ready" size={56} />Finish any game to earn your first badge.</div>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <AnimatePresence>
           {BADGES.map((b, i) => {

@@ -6,7 +6,7 @@ import type { Problem } from '../lib/problems'
 import type { Answer, DrillResult } from '../lib/play'
 import { comboMult, toNextMult, xpForAnswer } from '../lib/game'
 import { buzz, sfx } from '../lib/sound'
-import Mascot, { type Mood } from './Mascot'
+import Mascot, { usePi } from './Mascot'
 import { Icon } from './icons'
 
 export type { Answer, DrillResult }
@@ -54,7 +54,9 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
   const [run, setRun] = useState(0)
   const [xp, setXp] = useState(0)
   const [hearts, setHearts] = useState(lives ?? 0)
-  const [mood, setMood] = useState<Mood>('happy')
+  // Pi watches you work, and gets nervous with under 10 s or one heart left.
+  const lastHeart = lives !== undefined && lives > 1 && hearts === 1
+  const [pi, react] = usePi((seconds && left < 10000) || lastHeart ? 'nervous' : 'focus')
   const [floaters, setFloaters] = useState<Floater[]>([])
   const [burst, setBurst] = useState<number | null>(null)
   const [pressed, setPressed] = useState<string | null>(null)
@@ -141,14 +143,14 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
       setBurst(comboMult(newRun))
       setTimeout(() => setBurst(null), 1100)
       confetti({ particleCount: 40 + 20 * comboMult(newRun), spread: 70, origin: { y: 0.45 }, colors: ['#ffc83d', '#ff8fb8', '#6fd3ff', '#22c493', '#7b61ff'], scalar: 0.9, disableForReducedMotion: true })
-      setMood('cheer')
+      react('cheer')
     } else {
       sfx.correct(newRun)
-      setMood(ms < 1500 ? 'wow' : 'happy')
+      react(ms < 1500 ? 'impressed' : 'correct')
     }
     card.start({ scale: [1, 1.04, 1], transition: { duration: 0.25 } })
     advance()
-  }, [problem, advance, card])
+  }, [problem, advance, card, react])
 
   const miss = useCallback((given: string) => {
     if (!problem || reveal || finished.current) return
@@ -157,7 +159,6 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
     props.current.onAnswer?.(a)
     sfx.wrong()
     buzz()
-    setMood('sad')
     live.current.run = 0
     setRun(0)
     setReveal({ given })
@@ -169,12 +170,13 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
       setHearts(h)
       dead = h <= 0
     }
+    react(dead ? 'deflated' : given ? 'oops' : 'shrug')
     setTimeout(() => {
       if (finished.current) return
       if (dead) finish()
-      else { setMood('happy'); advance() }
+      else advance()
     }, REVEAL_MS)
-  }, [problem, reveal, advance, finish, card, lives])
+  }, [problem, reveal, advance, finish, card, lives, react])
 
   const type = useCallback((v: string) => {
     if (reveal || !problem || finished.current) return
@@ -264,7 +266,7 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
 
       {/* Problem card */}
       <div className="relative mt-5">
-        <div className="absolute -top-8 -left-3 z-10"><Mascot mood={mood} size={64} /></div>
+        <div className="absolute -top-8 -left-3 z-10"><Mascot {...pi} combo={mult} size={64} /></div>
         <motion.div animate={card} className="relative rounded-[28px] bg-card px-5 pt-8 pb-6 text-center shadow-[0_6px_0_var(--color-side)]">
           <div className="text-xs font-extrabold tracking-widest text-lilac-d">WHAT IS</div>
           <AnimatePresence mode="popLayout" initial={false}>
@@ -317,7 +319,7 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
           <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 420, damping: 32 }}
             className="fixed inset-x-0 bottom-0 z-30 rounded-t-3xl border-t-[3px] border-coral bg-coral-l px-5 pt-4 pb-6" role="status">
             <div className="mx-auto flex max-w-md items-center gap-3">
-              <Mascot mood="sad" size={54} />
+              <Mascot mood={reveal.given ? 'encourage' : 'shrug'} size={54} />
               <div>
                 <div className="font-display text-2xl font-bold text-bad">{reveal.given ? 'Not quite!' : 'Skipped'}</div>
                 <div className="num text-lg font-semibold text-bad">{problem.text} = {problem.answer}{reveal.given && <span className="text-base opacity-80"> (you said {reveal.given})</span>}</div>

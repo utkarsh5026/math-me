@@ -61,7 +61,7 @@ export default function Review() {
     <div>
       <PageTitle title="Review weak spots" sub="Every problem you miss, or answer slower than 8 seconds, lands here. Spaced repetition brings each one back just before you'd forget it." />
       <Card tone="violet" className="flex items-center gap-4 text-white">
-        <Mascot mood={due.length ? 'think' : 'sleep'} size={90} />
+        <Mascot mood={due.length ? 'ready' : 'sleepy'} size={90} />
         <div className="flex-1">
           <div className="num text-5xl font-bold text-sun">{due.length}</div>
           <div className="font-bold">{due.length ? 'cards due now' : cards.length ? 'Nothing due. Come back tomorrow!' : 'Your deck is empty. Misses from other games appear here.'}</div>
