@@ -37,7 +37,7 @@ Pure frontend: Vite + React 19 + TypeScript + Tailwind v4, `motion` for animatio
 - `src/pages/`: one file per mode or screen.
 - `src/lab/`: dev-only prototype lab (`/lab` under `npm run dev`, left out of production builds). New modes are prototyped here as `<mode>.proto.tsx` before they are built; delete the prototype once the real mode exists.
 
-See `README.md` for the full list of modes and mechanics.
+See `README.md` for the full list of modes and mechanics, and `ROADMAP.md` for what's planned next and in what order. Update `ROADMAP.md` when you finish or change a planned item.
 
 ## Commands
 

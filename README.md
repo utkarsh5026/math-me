@@ -138,4 +138,7 @@ npx vercel --prod
 
 ## Ideas for later
 
+See [`ROADMAP.md`](ROADMAP.md) for the plan: finishing the switch to puzzles, a shared puzzle kit, the next puzzles (Nim against Pi, Pancakes, Balance…) and a daily puzzle.
+
+
 Leaderboards and sync (e.g. Supabase auth + a table), PWA/offline install, multiplayer races, fraction/decimal problems, Vedic-style cross-multiplication walkthroughs with step-by-step animations.
