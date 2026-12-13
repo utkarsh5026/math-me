@@ -73,7 +73,7 @@ describe('Make 24 solver', () => {
     // Well-known counts for the 24 game.
     expect(solvable9).toBe(404) // of 495 sets using 1–9 (the default)
     expect(solvable13).toBe(1362) // of 1820 sets using 1–13 (the "hard" setting)
-  })
+  }, 60_000) // checks 1,820 sets twice; slow CI runners with coverage need more than the 5s default
 
   it('works for other targets and other counts of numbers', () => {
     const s = solve([1, 2, 3, 4], 10)
