@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { AnimatePresence, motion, useAnimationControls } from 'motion/react'
 import confetti from 'canvas-confetti'
 import { Btn, Card, PageTitle, PALETTE, Ring, Segmented, type Tone } from '../components/ui'
+import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
@@ -66,11 +67,10 @@ export default function SumTrail() {
       </Card>
       <div className="mt-3 text-center font-bold text-muted">Best with these settings: <span className="num text-ink">{getData().best[key] ?? '—'}</span></div>
       <Btn tone="mint" onClick={start} className="mt-4 w-full py-4 text-2xl" autoFocus>START</Btn>
-      <Card className="mt-4">
-        <h2 className="font-display text-xl font-bold">How to think about it</h2>
+      <Strategy mode="sumtrail">
         <p className="mt-2 font-semibold leading-relaxed text-body">Start from a big number and ask what it still needs. For 17, a 9 needs 8 more, so look around the 9 for an 8, or for two neighbours like 5 and 3. Working out the gap is quicker than adding up guesses.</p>
         <p className="mt-2 font-semibold leading-relaxed text-body">Long trails pay more, so once you see a short one, try stretching it: swap a 7 for a 4 and a 3 that sit side by side. Every target has at least one trail on the board.</p>
-      </Card>
+      </Strategy>
     </div>
   )
 }

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { animate, motion } from 'motion/react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
+import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
-import { bestKey, doneRows, dragCommits, dragDistance, isSolved, lineToGap, pickSums, shuffle, slide, tileFor, xpForSolve, type Dir, type Size, type TileSet } from '../lib/slide'
-import { setBest, useData } from '../lib/storage'
+import { bestKey, doneRows, dragCommits, dragDistance, isSolved, lineToGap, pickSums, shuffle, slide, SIZES, tileFor, xpForSolve, type Dir, type Size, type TileSet } from '../lib/slide'
+import { markTried, setBest, useData } from '../lib/storage'
+import { loadPref, savePref } from '../lib/onboarding'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
@@ -28,6 +30,9 @@ const FONT: Record<TileSet, Record<number, string>> = {
 /** Space between tiles in px, per board size. */
 const GAP_PX: Record<number, number> = { 3: 10, 4: 8, 5: 6 }
 const SPRING = { type: 'spring', stiffness: 700, damping: 34 } as const
+/** A first visit opens on the gentlest board, 3×3 with plain numbers; after that, the last one you picked. */
+const SIZE_KEY = 'mathme:slide:size', SET_KEY = 'mathme:slide:set'
+const TILE_SETS: readonly TileSet[] = ['numbers', 'maths']
 
 interface Game { n: Size; set: TileSet; board: number[]; sums: string[]; moves: number; startedAt: number | null; cheered: number[] }
 const newGame = (n: Size, set: TileSet): Game => {
@@ -48,7 +53,7 @@ interface Touch { id: number; x0: number; y0: number; pos: number | null; line: 
 
 export default function Slide() {
   const d = useData()
-  const [g, setG] = useState(() => newGame(4, 'maths'))
+  const [g, setG] = useState(() => newGame(loadPref(SIZE_KEY, 3, SIZES), loadPref(SET_KEY, 'numbers', TILE_SETS)))
   const [peek, setPeek] = useState(false)
   const [now, setNow] = useState(0)
   const [won, setWon] = useState<null | { ms: number; reward: Reward; newBest: boolean }>(null)
@@ -66,6 +71,9 @@ export default function Slide() {
   useImmersive(g.startedAt !== null && !celebrate)
 
   const fresh = (n = g.n, set = g.set) => {
+    if (g.moves > 0 && !solved) markTried('slide') // giving up on a shuffle is a try
+    if (n !== g.n) savePref(SIZE_KEY, n)
+    if (set !== g.set) savePref(SET_KEY, set)
     setG(newGame(n, set)); setWon(null); setCelebrate(false); setPeek(false); setDrag(null); touch.current = null
   }
 
@@ -275,11 +283,10 @@ export default function Slide() {
         </div>
         <p className="mt-3 text-center text-sm font-bold text-muted">Tap or drag a tile · arrow keys · swipe the board</p>
       </Card>
-      <Card className="mt-4">
-        <h2 className="font-display text-xl font-bold">How to think about it</h2>
+      <Strategy mode="slide">
         <p className="mt-2 font-semibold leading-relaxed text-body">Solve it a row at a time: finish the top row, then the next, and never undo a finished row. With two rows left, switch to columns, left to right. Each tile's colour shows the row it belongs in.</p>
         <p className="mt-2 font-semibold leading-relaxed text-body">The last tile of a row is the tricky one. Park it under its spot, slide its neighbour out of the way, and bring both in together. Sliding a whole line at once counts one move per tile, so plan before you tap.</p>
-      </Card>
+      </Strategy>
     </div>
   )
 }

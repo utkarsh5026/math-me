@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
+import Strategy from '../components/Strategy'
 import Celebrate, { blast, PopTile } from '../components/Celebrate'
 import Mascot from '../components/Mascot'
 import { Icon } from '../components/icons'
@@ -126,11 +127,10 @@ export default function Target() {
           </>}
         </div>
       </Card>
-      <Card className="mt-4">
-        <h2 className="font-display text-xl font-bold">How to think about it</h2>
+      <Strategy mode="target">
         <p className="mt-2 font-semibold leading-relaxed text-body">Work backwards from 24. It is 3 × 8, 4 × 6, 2 × 12, 25 − 1 or 48 ÷ 2. Look for two numbers that make one of those factors, then check whether the other two make its partner. With 6, 6, 2, 3: 2 + 3 = 5, and 6 × 5 = 30, which is 6 too many, so 6 × (2 + 3) − 6 = 24.</p>
         <p className="mt-2 font-semibold leading-relaxed text-body">Some puzzles need a fraction on the way. 3, 3, 8, 8 has no whole-number route, but 8 ÷ 3 = 8/3, then 3 − 8/3 = 1/3, and 8 ÷ 1/3 = 24. When you're stuck, ask which division could make a small fraction.</p>
-      </Card>
+      </Strategy>
     </div>
   )
 }

@@ -61,6 +61,8 @@ export interface Data {
   /** Days on which the daily-goal chest was opened. */
   chests: string[]
   sound: boolean
+  /** Puzzles the player has had a go at (a restart, a loss, a hint, time spent) without finishing one: opens their strategy card. */
+  tried: Mode[]
 }
 
 const KEY = 'mathme:v1'
@@ -68,7 +70,7 @@ const MAX_SESSIONS = 1000
 
 const empty = (): Data => ({
   version: 1, sessions: [], levels: {}, cards: {}, best: {}, daily: {}, dailyGoal: 3,
-  xp: 0, gems: 0, badges: {}, freezes: 0, frozenDays: [], chests: [], sound: true,
+  xp: 0, gems: 0, badges: {}, freezes: 0, frozenDays: [], chests: [], sound: true, tried: [],
 })
 
 function load(): Data {
@@ -137,6 +139,11 @@ export function setBest(key: string, value: number, lowerIsBetter = false): bool
   const better = prev === undefined || (lowerIsBetter ? value < prev : value > prev)
   if (better) update(d => { d.best[key] = value })
   return better
+}
+
+/** Remember that the player has had a go at a puzzle (see src/lib/onboarding.ts). */
+export function markTried(mode: Mode) {
+  if (!data.tried.includes(mode)) update(d => { d.tried.push(mode) })
 }
 
 export function resetAll() { update(() => empty()) }
