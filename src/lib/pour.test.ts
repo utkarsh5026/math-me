@@ -1,5 +1,5 @@
 import { describe as group, expect, it } from 'vitest'
-import { amounts, BOARDS, bestKey, describe, ENDLESS, ENDLESS_LEVELS, endlessPool, gcd, generate, hasTarget, LEVELS, MOVES, par, solve, starsFor, step, xpForBoard, type Board, type Pair } from './pour'
+import { amounts, bestKey, describe, FULL_MARKS, gcd, generate, hasTarget, LEVELS, MOVES, par, pool, RULES, solve, starsFor, step, threeStars, xpForBoard, type Board, type Pair } from './pour'
 import { seeded } from './rng'
 
 // Independent helpers: the moves written out as plain arithmetic, and a depth-first search that tries every sequence.
@@ -105,38 +105,9 @@ group('pour solver', () => {
 })
 
 group('pour boards', () => {
-  it('every board has jugs of 2 to 13 litres and a target the bigger jug can hold', () => {
-    for (const level of LEVELS) for (const [a, b, t] of BOARDS[level]) {
-      expect(a).toBeGreaterThanOrEqual(2)
-      expect(b).toBeLessThanOrEqual(13)
-      expect(a).toBeLessThan(b)
-      expect(t).toBeGreaterThan(0)
-      expect(t).toBeLessThan(b)
-      expect(t).not.toBe(a)
-    }
-  })
-  it('Learn boards can all be done; Medium and Hard each have one that cannot', () => {
-    const impossible = (l: (typeof LEVELS)[number]) => BOARDS[l].filter(b => par(b) === null)
-    expect(impossible('Learn')).toEqual([])
-    expect(impossible('Easy')).toEqual([])
-    expect(impossible('Medium')).toEqual([[6, 10, 5]])
-    expect(impossible('Hard')).toEqual([[9, 12, 4]])
-  })
-  it('pars of every board, locked in', () => {
-    const pars = Object.fromEntries(LEVELS.map(l => [l, BOARDS[l].map(b => par(b))]))
-    expect(pars).toEqual({ Learn: [2, 4, 6], Easy: [4, 4, 8], Medium: [4, 8, 10, null], Hard: [16, 16, null, 18] })
-  })
-  it('board keys are unique', () => {
-    const keys = LEVELS.flatMap(l => BOARDS[l].map((b: Board) => bestKey(b)))
-    expect(new Set(keys).size).toBe(keys.length)
-    expect(bestKey([3, 5, 4])).toBe('pour:3-5-4')
-  })
-})
-
-group('pour endless boards', () => {
   it('every board in a pool fits its level: jug sizes, a fair target, par in range or provably impossible', () => {
-    for (const level of ENDLESS_LEVELS) {
-      const r = ENDLESS[level], { solvable, impossible } = endlessPool(level)
+    for (const level of LEVELS) {
+      const r = RULES[level], { solvable, impossible } = pool(level)
       for (const [a, b, t] of [...solvable, ...impossible]) {
         expect(b).toBeGreaterThanOrEqual(r.big[0])
         expect(b).toBeLessThanOrEqual(r.big[1])
@@ -161,29 +132,40 @@ group('pour endless boards', () => {
   })
   it('pools hold every candidate that fits, and agree with brute force where it is small enough', () => {
     // Rebuilt here from the gcd rule and the brute-force search, independently of solve().
-    const want = { solvable: [] as Board[], impossible: [] as Board[] }
-    const r = ENDLESS.Easy
-    for (let b = r.big[0]; b <= r.big[1]; b++) for (let a = 2; a < b; a++) for (let t = 1; t < b; t++) {
-      if (t === a) continue
-      if (t % gcd(a, b) !== 0) { want.impossible.push([a, b, t]); continue }
-      const p = bruteMin(a, b, t)!
-      if (p >= r.par[0] && p <= r.par[1]) want.solvable.push([a, b, t])
+    for (const level of ['Learn', 'Easy'] as const) {
+      const want = { solvable: [] as Board[], impossible: [] as Board[] }
+      const r = RULES[level]
+      for (let b = r.big[0]; b <= r.big[1]; b++) for (let a = 2; a < b; a++) for (let t = 1; t < b; t++) {
+        if (t === a) continue
+        if (t % gcd(a, b) !== 0) { if (r.impossible > 0) want.impossible.push([a, b, t]); continue }
+        const p = bruteMin(a, b, t)!
+        if (p >= r.par[0] && p <= r.par[1]) want.solvable.push([a, b, t])
+      }
+      const { solvable, impossible } = pool(level)
+      expect({ solvable, impossible }).toEqual(want)
     }
-    expect(endlessPool('Easy')).toEqual(want)
   })
   it('pool sizes, locked in: plenty of boards at every level', () => {
-    const sizes = Object.fromEntries(ENDLESS_LEVELS.map(l => [l, [endlessPool(l).solvable.length, endlessPool(l).impossible.length]]))
-    expect(sizes).toEqual({ Easy: [44, 38], Medium: [75, 25], Hard: [123, 121] })
+    const sizes = Object.fromEntries(LEVELS.map(l => [l, [pool(l).solvable.length, pool(l).impossible.length]]))
+    expect(sizes).toEqual({ Learn: [13, 0], Easy: [44, 38], Medium: [75, 25], Hard: [123, 121] })
+  })
+  it('Learn is gentle: small jugs, a few moves, and every board can be done', () => {
+    expect(pool('Learn').impossible).toEqual([])
+    for (const b of pool('Learn').solvable) { expect(b[1]).toBeLessThanOrEqual(6); expect(par(b)).toBeLessThanOrEqual(4) }
+    // Room to learn every move: some boards are two moves (fill and pour), some need the sink too.
+    const pars = new Set(pool('Learn').solvable.map(b => par(b)))
+    expect([...pars].sort()).toEqual([2, 4])
   })
   it('levels get harder: higher levels need more moves at best play', () => {
-    const maxPar = (l: (typeof ENDLESS_LEVELS)[number]) => Math.max(...endlessPool(l).solvable.map(b => par(b)!))
-    const minPar = (l: (typeof ENDLESS_LEVELS)[number]) => Math.min(...endlessPool(l).solvable.map(b => par(b)!))
+    const maxPar = (l: (typeof LEVELS)[number]) => Math.max(...pool(l).solvable.map(b => par(b)!))
+    const minPar = (l: (typeof LEVELS)[number]) => Math.min(...pool(l).solvable.map(b => par(b)!))
+    expect(maxPar('Learn')).toBeLessThanOrEqual(minPar('Easy'))
     expect(maxPar('Easy')).toBeLessThan(minPar('Medium'))
     expect(maxPar('Medium')).toBeLessThan(minPar('Hard'))
   })
   it('deals from the pools, the same way for the same seed, never the board just played', () => {
-    for (const level of ENDLESS_LEVELS) {
-      const keys = new Set([...endlessPool(level).solvable, ...endlessPool(level).impossible].map(bestKey))
+    for (const level of LEVELS) {
+      const keys = new Set([...pool(level).solvable, ...pool(level).impossible].map(bestKey))
       const rng = seeded(7)
       let last: Board | undefined
       for (let k = 0; k < 500; k++) {
@@ -196,12 +178,22 @@ group('pour endless boards', () => {
       expect(run(42)).toEqual(run(42))
     }
   })
+  it('threeStars counts different boards of a level with 3 stars, impossible ones included', () => {
+    const hard = pool('Hard'), best: Record<string, number> = {}
+    hard.solvable.slice(0, FULL_MARKS - 1).forEach(b => { best[bestKey(b)] = 3 })
+    best[bestKey(hard.solvable[FULL_MARKS])] = 2 // not 3 stars
+    best['pour:3-5-4'] = 3 // a Learn-sized board, not Hard
+    expect(threeStars(best, 'Hard')).toBe(FULL_MARKS - 1)
+    best[bestKey(hard.impossible[0])] = 3
+    expect(threeStars(best, 'Hard')).toBe(FULL_MARKS)
+    expect(threeStars({}, 'Learn')).toBe(0)
+  })
   it('about the planned share of boards cannot be done, so "Can\'t be done" must be earned, not guessed', () => {
-    for (const level of ENDLESS_LEVELS) {
+    for (const level of LEVELS) {
       const rng = seeded(2026), n = 4000
       let impossible = 0
       for (let k = 0; k < n; k++) if (par(generate(level, rng)) === null) impossible++
-      expect(Math.abs(impossible / n - ENDLESS[level].impossible)).toBeLessThan(0.03)
+      expect(Math.abs(impossible / n - RULES[level].impossible)).toBeLessThan(0.03)
     }
   })
 })

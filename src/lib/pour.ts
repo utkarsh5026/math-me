@@ -71,74 +71,68 @@ export function amounts(a: number, b: number): number[] {
 export const LEVELS = ['Learn', 'Easy', 'Medium', 'Hard'] as const
 export type Level = (typeof LEVELS)[number]
 
-/** Classic is the fixed set of hand-picked boards below; Endless deals a fresh generated board every time. */
-export const PACKS = ['Classic', 'Endless'] as const
-export type Pack = (typeof PACKS)[number]
-
 /**
- * The Classic pack: hand-picked boards. Learn teaches fill, pour and then empty on the classic
- * 3 and 5 litres. Each later level has one board that can't be done.
+ * How boards are dealt at each level. Every board is generated: `big` is the
+ * range of the bigger jug (the smaller is 2 litres or more), and a solvable
+ * board's par must fall in `par`, so a level is set by how many moves best play
+ * takes, not by how big the numbers look. `impossible` is the share of boards
+ * that can't be done.
+ *
+ * Learn is for a first visit: small jugs, two to four moves, never impossible,
+ * so the moves can be learnt before the gcd trap appears. From Medium on, an
+ * impossible board never has one jug a whole multiple of the other (4 and 8
+ * can't make 3 is too easy to see), so the gcd has to be found.
  */
-export const BOARDS: Record<Level, readonly Board[]> = {
-  Learn: [[3, 5, 2], [3, 5, 1], [3, 5, 4]],
-  Easy: [[3, 7, 1], [2, 9, 5], [4, 7, 2]],
-  Medium: [[5, 7, 3], [4, 9, 6], [3, 8, 4], [6, 10, 5]],
-  Hard: [[7, 11, 9], [5, 13, 9], [9, 12, 4], [8, 13, 4]],
-}
-
-export const ENDLESS_LEVELS = ['Easy', 'Medium', 'Hard'] as const
-export type EndlessLevel = (typeof ENDLESS_LEVELS)[number]
-
-/**
- * How Endless boards are dealt at each level. `big` is the range of the bigger
- * jug (the smaller is 2 litres or more). A solvable board's par must fall in
- * `par`, so the level is set by how many moves best play takes, not by how big
- * the numbers look. `impossible` is the share of boards that can't be done.
- * From Medium on, an impossible board never has one jug a whole multiple of the
- * other (4 and 8 can't make 3 is too easy to see), so the gcd has to be found.
- */
-export const ENDLESS: Record<EndlessLevel, { big: readonly [number, number]; par: readonly [number, number]; impossible: number }> = {
+export const RULES: Record<Level, { big: readonly [number, number]; par: readonly [number, number]; impossible: number }> = {
+  Learn: { big: [4, 6], par: [2, 4], impossible: 0 },
   Easy: { big: [4, 9], par: [4, 6], impossible: 0.1 },
   Medium: { big: [7, 11], par: [8, 12], impossible: 0.2 },
   Hard: { big: [9, 15], par: [14, Infinity], impossible: 0.25 },
 }
 
-const pools = new Map<EndlessLevel, { solvable: Board[]; impossible: Board[] }>()
+const pools = new Map<Level, { solvable: Board[]; impossible: Board[]; keys: Set<string> }>()
 
 /**
- * Every board Endless can deal at a level, split into those that can be done
- * (with par in range) and those that can't. Each pool is worked out once by
- * running the exact solver on every candidate (a few hundred boards), so a
- * board's par and whether it can be done are always known, never guessed.
- * A target is never 0, never the size of a jug (one fill would win) and never
- * more than the bigger jug holds (that would be impossible for a dull reason).
+ * Every board a level can deal, split into those that can be done (with par in
+ * range) and those that can't. Each pool is worked out once by running the
+ * exact solver on every candidate (a few hundred boards), so a board's par and
+ * whether it can be done are always known, never guessed. A target is never 0,
+ * never the size of a jug (one fill would win) and never more than the bigger
+ * jug holds (that would be impossible for a dull reason).
  */
-export function endlessPool(level: EndlessLevel): { solvable: Board[]; impossible: Board[] } {
+export function pool(level: Level): { solvable: Board[]; impossible: Board[]; keys: Set<string> } {
   const hit = pools.get(level)
   if (hit) return hit
-  const r = ENDLESS[level], solvable: Board[] = [], impossible: Board[] = []
+  const r = RULES[level], solvable: Board[] = [], impossible: Board[] = []
   for (let b = r.big[0]; b <= r.big[1]; b++) for (let a = 2; a < b; a++) for (let t = 1; t < b; t++) {
     if (t === a) continue
     const p = par([a, b, t])
-    if (p === null) { if (level === 'Easy' || b % a !== 0) impossible.push([a, b, t]) }
+    if (p === null) { if (r.impossible > 0 && (level === 'Easy' || b % a !== 0)) impossible.push([a, b, t]) }
     else if (p >= r.par[0] && p <= r.par[1]) solvable.push([a, b, t])
   }
-  const pool = { solvable, impossible }
-  pools.set(level, pool)
-  return pool
+  const made = { solvable, impossible, keys: new Set([...solvable, ...impossible].map(bestKey)) }
+  pools.set(level, made)
+  return made
 }
 
 /**
- * A fresh Endless board: impossible with the level's chance, otherwise a
- * solvable one whose par is in range. `avoid` (usually the board just played)
- * is never dealt twice in a row.
+ * A fresh board: impossible with the level's chance, otherwise a solvable one
+ * whose par is in range. `avoid` (usually the board just played) is never
+ * dealt twice in a row.
  */
-export function generate(level: EndlessLevel, rng: () => number = Math.random, avoid?: Board): Board {
-  const pool = endlessPool(level)
-  const from = rng() < ENDLESS[level].impossible ? pool.impossible : pool.solvable
+export function generate(level: Level, rng: () => number = Math.random, avoid?: Board): Board {
+  const { solvable, impossible } = pool(level)
+  const from = rng() < RULES[level].impossible ? impossible : solvable
   const choices = avoid ? from.filter(b => bestKey(b) !== bestKey(avoid)) : from
   return choices[Math.floor(rng() * choices.length)]
 }
+
+/** How many different boards a level can deal that have 3 stars in `best`. */
+export const threeStars = (best: Record<string, number>, level: Level) =>
+  [...pool(level).keys].filter(k => (best[k] ?? 0) >= 3).length
+
+/** Full Marks: 3 stars on this many different Hard boards. */
+export const FULL_MARKS = 10
 
 /**
  * Stars for a board: 3 at par, 2 within two moves of par, 1 otherwise. A board

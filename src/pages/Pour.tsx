@@ -5,9 +5,9 @@ import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot from '../components/Mascot'
 import { Icon } from '../components/icons'
-import { amounts, BOARDS, bestKey, describe, ENDLESS, ENDLESS_LEVELS, gcd, generate, hasTarget, LEVELS, PACKS, solve, starsFor, step, xpForBoard, type Board, type EndlessLevel, type Level, type Move, type Pack, type Pair } from '../lib/pour'
+import { amounts, bestKey, describe, gcd, generate, hasTarget, LEVELS, RULES, solve, starsFor, step, xpForBoard, type Board, type Level, type Move, type Pair } from '../lib/pour'
 import { loadPref, savePref } from '../lib/onboarding'
-import { markTried, setBest, useData } from '../lib/storage'
+import { markTried, setBest } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
@@ -22,71 +22,32 @@ import { buzz, sfx } from '../lib/sound'
 type End = null | 'won' | 'cant' | 'can'
 const WATER = 'linear-gradient(#8fe0ff, #2a9fd6)'
 const JUG_HEIGHT = 200
-/** A first visit opens on Classic's Learn boards; after that, the last pack and Endless level picked. */
-const PACK_KEY = 'mathme:pour:pack'
-const ENDLESS_KEY = 'mathme:pour:endless'
+/** A first visit opens on Learn; after that, the last level picked. */
+const LEVEL_KEY = 'mathme:pour:level'
 
 export default function Pour() {
-  const d = useData()
-  const [pack, setPackState] = useState<Pack>(() => loadPref(PACK_KEY, 'Classic', PACKS))
-  const setPack = (p: Pack) => { setPackState(p); savePref(PACK_KEY, p); setRound(r => r + 1) }
-  const [round, setRound] = useState(0)
-
-  // Classic: a level and a board in it.
-  const [level, setLevel] = useState<Level>('Learn')
-  const [idx, setIdx] = useState(0)
-  const nextClassic = () => {
-    if (idx + 1 < BOARDS[level].length) setIdx(idx + 1)
-    else { const l = LEVELS[(LEVELS.indexOf(level) + 1) % LEVELS.length]; setLevel(l); setIdx(0) }
-    setRound(r => r + 1)
-  }
-
-  // Endless: a level, the board being played and how many boards this run has dealt.
-  const [endless, setEndless] = useState(() => {
-    const l = loadPref<EndlessLevel>(ENDLESS_KEY, 'Easy', ENDLESS_LEVELS)
+  // The level, the board being played and how many boards this run has dealt.
+  const [run, setRun] = useState(() => {
+    const l = loadPref<Level>(LEVEL_KEY, 'Learn', LEVELS)
     return { level: l, board: generate(l), n: 1 }
   })
-  const deal = (l: EndlessLevel, fresh: boolean) => {
-    savePref(ENDLESS_KEY, l)
-    setEndless(e => ({ level: l, board: generate(l, Math.random, e.board), n: fresh ? 1 : e.n + 1 }))
+  const [round, setRound] = useState(0)
+  const deal = (l: Level, fresh: boolean) => {
+    savePref(LEVEL_KEY, l)
+    setRun(e => ({ level: l, board: generate(l, Math.random, e.board), n: fresh ? 1 : e.n + 1 }))
     setRound(r => r + 1)
   }
-
-  const header = <div className="mb-3 flex justify-center"><Segmented value={pack} onChange={setPack} options={PACKS.map(p => ({ v: p, label: p }))} /></div>
-  const restart = () => { markTried('pour'); setRound(r => r + 1) }
-
-  if (pack === 'Endless') {
-    const { level: el, board, n } = endless, r = ENDLESS[el]
-    return (
-      <Game key={`endless-${round}`} board={board} level={el} kicker={`ENDLESS · ${el.toUpperCase()} · BOARD ${n}`} onNext={() => deal(el, false)} onRestart={restart}
-        picker={<>
-          {header}
-          <div className="mb-2 flex justify-center"><Segmented value={el} onChange={l => deal(l, true)} options={ENDLESS_LEVELS.map(l => ({ v: l, label: l }))} /></div>
-          <div className="mb-4 flex items-center justify-center gap-3 text-sm font-bold text-muted">
-            <span className="whitespace-nowrap">Par {r.par[1] === Infinity ? `${r.par[0]}+` : `${r.par[0]}–${r.par[1]}`} · some can't be done</span>
-            <Chip on={false} tone="sky" onClick={() => { sfx.tap(); deal(el, false) }}><span className="whitespace-nowrap">New board</span></Chip>
-          </div>
-        </>} />
-    )
-  }
+  const { level, board, n } = run, r = RULES[level]
+  const parText = r.par[1] === Infinity ? `${r.par[0]}+` : `${r.par[0]}–${r.par[1]}`
 
   return (
-    <Game key={`${level}-${idx}-${round}`} board={BOARDS[level][idx]} level={level} kicker={`${level.toUpperCase()} · BOARD ${idx + 1}`} onNext={nextClassic} onRestart={restart}
+    <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => deal(level, false)}
+      onRestart={() => { markTried('pour'); setRound(x => x + 1) }}
       picker={<>
-        {header}
-        <div className="mb-3 flex justify-center"><Segmented value={level} onChange={l => { setLevel(l); setIdx(0) }} options={LEVELS.map(l => ({ v: l, label: l }))} /></div>
-        <div className="mb-4 flex flex-wrap justify-center gap-2">
-          {BOARDS[level].map((b, k) => {
-            const stars = d.best[bestKey(b)] ?? 0
-            return (
-              <Chip key={k} on={k === idx} tone="sky" onClick={() => { setIdx(k); setRound(r => r + 1) }}>
-                <span className="flex flex-col items-center leading-tight">
-                  <span>{b[0]} & {b[1]} → {b[2]}</span>
-                  <span className="text-xs tracking-widest" aria-label={`${stars} of 3 stars`}>{'★'.repeat(stars)}{'☆'.repeat(3 - stars)}</span>
-                </span>
-              </Chip>
-            )
-          })}
+        <div className="mb-2 flex justify-center"><Segmented value={level} onChange={l => deal(l, true)} options={LEVELS.map(l => ({ v: l, label: l }))} /></div>
+        <div className="mb-4 flex items-center justify-center gap-3 text-sm font-bold text-muted">
+          <span className="whitespace-nowrap">Par {parText}{r.impossible > 0 ? " · some can't be done" : ''}</span>
+          <Chip on={false} tone="sky" onClick={() => { sfx.tap(); deal(level, false) }}><span className="whitespace-nowrap">New board</span></Chip>
         </div>
       </>} />
   )

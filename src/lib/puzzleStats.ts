@@ -1,5 +1,5 @@
 import type { Data, Mode, Session } from './storage'
-import { BOARDS as POUR_BOARDS, bestKey as pourKey, LEVELS as POUR_LEVELS } from './pour'
+import { FULL_MARKS, LEVELS as POUR_LEVELS, pool, threeStars } from './pour'
 import { needsFraction } from './target'
 import { bestKey as nimKey, LEVELS as NIM_LEVELS } from './nim'
 import { bestKey as balanceKey, LEVELS as BALANCE_LEVELS } from './balance'
@@ -8,7 +8,7 @@ import { formatMs } from './dates'
 
 /**
  * Progress per puzzle, for the Stats page: how many solves, how often they
- * matched par, stars and impossible boards proved. Everything is worked out
+ * matched par, and impossible boards proved. Everything is worked out
  * from the saved sessions and bests, so nothing extra has to be stored.
  *
  * Par is only counted where a puzzle has an exact one (Glow, Pour), and only
@@ -25,8 +25,6 @@ export interface PuzzleStat {
   solves: number
   /** Solves at par, out of solves that recorded par. Only for puzzles with an exact par. */
   par?: { hit: number; of: number }
-  /** Best stars per board, added up, out of 3 per board. */
-  stars?: { got: number; max: number }
   /** Correct "Impossible" calls. */
   proved?: number
   /** Other facts worth showing, already in words. */
@@ -57,9 +55,14 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         return { mode, solves: ss.reduce((a, s) => a + s.correct, 0), notes: best ? [{ label: 'Best run', text: `${best} trail${best > 1 ? 's' : ''}` }] : [] }
       }
       case 'pour': {
-        const boards = POUR_LEVELS.flatMap(l => POUR_BOARDS[l])
-        const got = boards.reduce((a, b) => a + Math.min(3, d.best[pourKey(b)] ?? 0), 0)
-        return { mode, solves: ss.length, par: parOf(ss.filter(s => !s.proved)), stars: { got, max: boards.length * 3 }, proved: ss.filter(s => s.proved).length, notes: [] }
+        // Boards are generated, so there is no fixed total of stars: count the boards finished with 3.
+        const all = new Set(POUR_LEVELS.flatMap(l => [...pool(l).keys]).filter(k => (d.best[k] ?? 0) >= 3)).size
+        const hard = threeStars(d.best, 'Hard')
+        const notes = [
+          ...(all ? [{ label: '3-star boards', text: `${all}` }] : []),
+          ...(hard ? [{ label: 'Hard 3-star boards', text: `${Math.min(hard, FULL_MARKS)}/${FULL_MARKS}${hard > FULL_MARKS ? ` (${hard})` : ''}` }] : []),
+        ]
+        return { mode, solves: ss.length, par: parOf(ss.filter(s => !s.proved)), proved: ss.filter(s => s.proved).length, notes }
       }
       case 'nim': {
         // Wins against Pi; the hardest level beaten and the longest win streak there.

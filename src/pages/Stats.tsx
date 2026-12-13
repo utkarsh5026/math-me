@@ -147,13 +147,12 @@ export default function Stats() {
   )
 }
 
-/** One puzzle's progress: solves, then the facts that puzzle has (par, stars, proofs, a best). */
+/** One puzzle's progress: solves, then the facts that puzzle has (par, proofs, a best). */
 function PuzzleRow({ p }: { p: PuzzleStat }) {
   const g = PUZZLES.find(x => x.mode === p.mode)!
   const [face, side, text] = PALETTE[g.tone]
   const chips: string[] = []
   if (p.par?.of) chips.push(`${p.par.hit}/${p.par.of} at par`)
-  if (p.stars?.got) chips.push(`★ ${p.stars.got}/${p.stars.max}`)
   if (p.proved) chips.push(`${p.proved} proved`)
   p.notes.forEach(n => chips.push(`${n.label}: ${n.text}`))
   return (

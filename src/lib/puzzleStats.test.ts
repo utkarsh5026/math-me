@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { PUZZLE_MODES, puzzleStats, puzzleTotals, type PuzzleMode } from './puzzleStats'
 import { getData, resetAll, update, type Session } from './storage'
-import { bestKey, BOARDS, LEVELS } from './pour'
+import { bestKey, pool } from './pour'
 
 const s = (mode: Session['mode'], over: Partial<Session> = {}): Session =>
   ({ mode, at: '2026-03-01T12:00:00Z', day: '2026-03-01', durationMs: 1000, attempted: 1, correct: 1, score: 1, ...over })
@@ -15,7 +15,7 @@ describe('puzzle stats', () => {
     expect(all.map(x => x.mode)).toEqual([...PUZZLE_MODES])
     expect(all.every(x => x.solves === 0 && x.notes.length === 0)).toBe(true)
     expect(stat('glow').par).toEqual({ hit: 0, of: 0 })
-    expect(stat('pour')).toMatchObject({ stars: { got: 0, max: 42 }, proved: 0 })
+    expect(stat('pour')).toMatchObject({ proved: 0, notes: [] })
     expect(stat('slide').par).toBeUndefined() // Slide has no exact par
     expect(puzzleTotals(all)).toEqual({ solves: 0, parHit: 0, parOf: 0, proved: 0 })
   })
@@ -39,13 +39,13 @@ describe('puzzle stats', () => {
     expect(stat('sumtrail').notes).toEqual([{ label: 'Best run', text: '1 trail' }])
   })
 
-  it('Pour: stars are the best per board (capped at 3), par leaves proofs out, proofs counted', () => {
-    const [b0, b1] = LEVELS.flatMap(l => BOARDS[l])
+  it('Pour: 3-star boards and Hard progress toward Full Marks, par leaves proofs out, proofs counted', () => {
+    const [h0, h1] = pool('Hard').solvable, [l0] = pool('Learn').solvable
     update(d => {
-      d.best[bestKey(b0)] = 3; d.best[bestKey(b1)] = 2; d.best['pour:1-2-3'] = 3 // not a board in the game
+      d.best[bestKey(h0)] = 3; d.best[bestKey(h1)] = 2; d.best[bestKey(l0)] = 3; d.best['pour:1-2-3'] = 3 // not a board the game deals
       d.sessions = [s('pour', { par: true, stars: 3 }), s('pour', { par: false, stars: 2 }), s('pour', { proved: true, stars: 3 }), s('pour', { proved: true, stars: 3 })]
     })
-    expect(stat('pour')).toMatchObject({ solves: 4, par: { hit: 1, of: 2 }, stars: { got: 5, max: 42 }, proved: 2 })
+    expect(stat('pour')).toMatchObject({ solves: 4, par: { hit: 1, of: 2 }, proved: 2, notes: [{ label: '3-star boards', text: '2' }, { label: 'Hard 3-star boards', text: '1/10' }] })
     expect(puzzleTotals(puzzleStats(getData()))).toEqual({ solves: 4, parHit: 1, parOf: 2, proved: 2 })
   })
 
