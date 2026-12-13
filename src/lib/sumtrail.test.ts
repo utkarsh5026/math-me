@@ -8,16 +8,26 @@ const near = (a: number, b: number) => {
   const [ra, ca] = rc(a), [rb, cb] = rc(b)
   return a !== b && Math.abs(ra - rb) <= 1 && Math.abs(ca - cb) <= 1
 }
-/** Every sum reachable by a trail of minLen..maxLen cells, found by trying every path. */
-function allSums(board: number[], minLen: number, maxLen: number): Set<number> {
-  const out = new Set<number>()
-  const walk = (path: number[], total: number) => {
-    if (path.length >= minLen) out.add(total)
-    if (path.length === maxLen) return
-    for (let j = 0; j < N * N; j++) if (!path.includes(j) && near(path[path.length - 1], j)) walk([...path, j], total + board[j])
+/**
+ * Whether some trail of minLen..maxLen cells adds up to target, found by trying every path.
+ * Every board number is at least 1, so a path whose total already reaches the target can't
+ * grow into it, and the search stops at the first trail that works. (Listing every reachable
+ * sum instead was slow enough under coverage to time the test out on CI.)
+ */
+function canMake(board: number[], target: number, minLen: number, maxLen: number): boolean {
+  const used = Array<boolean>(N * N).fill(false)
+  const walk = (cell: number, len: number, total: number): boolean => {
+    if (len >= minLen && total === target) return true
+    if (len === maxLen || total >= target) return false
+    used[cell] = true
+    for (let j = 0; j < N * N; j++) {
+      if (!used[j] && near(cell, j) && walk(j, len + 1, total + board[j])) { used[cell] = false; return true }
+    }
+    used[cell] = false
+    return false
   }
-  for (let i = 0; i < N * N; i++) walk([i], board[i])
-  return out
+  for (let i = 0; i < N * N; i++) if (walk(i, 1, board[i])) return true
+  return false
 }
 const LEVELS: Level[] = ['small', 'big']
 
@@ -71,7 +81,7 @@ describe('sum trail board', () => {
       expect(trail.length).toBeLessThanOrEqual(hi)
       trail.forEach((c, i) => { if (i) expect(near(trail[i - 1], c)).toBe(true) })
       expect(trail.reduce((s, i) => s + board[i], 0)).toBe(target)
-      expect(allSums(board, 2, hi).has(target)).toBe(true)
+      expect(canMake(board, target, 2, hi)).toBe(true)
       expect(hits(board, trail, target)).toBe(true)
     }
   })
