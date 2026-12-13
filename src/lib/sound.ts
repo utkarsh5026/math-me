@@ -7,11 +7,13 @@ import { getData } from './storage'
 let ctx: AudioContext | null = null
 const ac = () => (ctx ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)())
 
-function tone(freq: number, start: number, dur: number, type: OscillatorType = 'sine', vol = 0.18) {
+/** One note. With `to`, the pitch glides from `freq` to `to` over the note. */
+function tone(freq: number, start: number, dur: number, type: OscillatorType = 'sine', vol = 0.18, to?: number) {
   const c = ac()
   const o = c.createOscillator(), g = c.createGain()
   o.type = type
   o.frequency.setValueAtTime(freq, c.currentTime + start)
+  if (to) o.frequency.exponentialRampToValueAtTime(to, c.currentTime + start + dur)
   g.gain.setValueAtTime(0.0001, c.currentTime + start)
   g.gain.exponentialRampToValueAtTime(vol, c.currentTime + start + 0.01)
   g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + start + dur)
@@ -31,6 +33,10 @@ export const sfx = {
   win() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.09, 0.22, 'triangle', 0.16)) },
   levelUp() { if (!on()) return; [392, 523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, i * 0.07, 0.25, 'triangle', 0.15)) },
   chest() { if (!on()) return; [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.06, 0.3, 'sine', 0.14)) },
+  /** Sum Trail: a soft note each time a number joins the line, a whole tone higher each step. */
+  plink(step = 0) { if (!on()) return; tone(392 * Math.pow(2, (Math.min(step, 12) * 2) / 12), 0, 0.09, 'triangle', 0.1) },
+  /** Sum Trail: the line pulls back when you lift short of the target. */
+  retract() { if (!on()) return; tone(620, 0, 0.14, 'sine', 0.1, 300) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }
