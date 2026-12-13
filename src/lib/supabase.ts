@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { getData, subscribe, update, type Data, type Session } from './storage'
-import { newMeta, syncOnce, type Remote, type SyncMeta } from './cloud'
+import { getData, resetAll, subscribe, update, type Data, type Session } from './storage'
+import { metaFor, newMeta, syncOnce, type Remote, type SyncMeta } from './cloud'
+import { accountOf, isInAppBrowser, redirectError, withoutRedirectError, type Account, type RedirectError } from './account'
 import { sessionKey, type SyncedState } from './sync'
 
 /**
@@ -15,7 +16,9 @@ import { sessionKey, type SyncedState } from './sync'
  *
  * Each browser signs in as an anonymous Supabase user on first run. The
  * account lives in this browser's storage; the tables' row-level security
- * (supabase/migrations) keeps every player's rows private to them.
+ * (supabase/migrations) keeps every player's rows private to them. Signing in
+ * with Google attaches Google to that account (or, on another device, switches
+ * to the account Google already belongs to), so progress follows the player.
  */
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined
@@ -47,6 +50,24 @@ export function useCloudStatus(): CloudStatus {
   return useSyncExternalStore(cb => { statusListeners.add(cb); return () => { statusListeners.delete(cb) } }, () => status)
 }
 
+// ---- Who is signed in ----
+
+let account: Account = { kind: 'none' }
+/** A sign-in that came back with an error, shown on the Stats card until dismissed. */
+let notice: RedirectError | null = null
+const accountListeners = new Set<() => void>()
+let accountSnap: { account: Account; notice: RedirectError | null } = { account, notice }
+function emitAccount() { accountSnap = { account, notice }; accountListeners.forEach(l => l()) }
+
+export function useAccount(): { account: Account; notice: RedirectError | null } {
+  return useSyncExternalStore(cb => { accountListeners.add(cb); return () => { accountListeners.delete(cb) } }, () => accountSnap)
+}
+
+export function dismissNotice() { notice = null; emitAccount() }
+
+/** Google refuses sign-in inside other apps' built-in browsers. */
+export const inAppBrowser = typeof navigator !== 'undefined' && isInAppBrowser(navigator.userAgent)
+
 function loadMeta(): SyncMeta {
   try {
     const raw = localStorage.getItem(META_KEY)
@@ -60,7 +81,19 @@ function saveMeta(m: SyncMeta) {
 
 let clientPromise: Promise<SupabaseClient> | null = null
 function client(): Promise<SupabaseClient> {
-  return (clientPromise ??= import('@supabase/supabase-js').then(({ createClient }) => createClient(URL_!, KEY!)))
+  return (clientPromise ??= import('@supabase/supabase-js').then(({ createClient }) => {
+    // PKCE: Google's answer comes back as a one-time code that only this browser can redeem.
+    const sb = createClient(URL_!, KEY!, { auth: { flowType: 'pkce' } })
+    sb.auth.onAuthStateChange((_event, session) => {
+      const next = accountOf(session?.user)
+      // Only a real switch between two accounts needs a round now; on page load the startup round covers it.
+      const switched = account.kind !== 'none' && next.kind !== 'none' && account.id !== next.id
+      account = next
+      emitAccount()
+      if (switched) requestSync(0)
+    })
+    return sb
+  }))
 }
 
 /** Signs in anonymously the first time; afterwards the saved session is reused. Returns the user id. */
@@ -154,9 +187,9 @@ async function round() {
     if (localStorage.getItem(WIPE_KEY)) {
       await remote.wipe()
       localStorage.removeItem(WIPE_KEY)
-      meta = newMeta(meta?.device ?? crypto.randomUUID())
+      meta = newMeta(meta?.device ?? crypto.randomUUID(), uid)
     }
-    meta = await syncOnce(local, remote, meta ?? loadMeta())
+    meta = await syncOnce(local, remote, metaFor(meta ?? loadMeta(), uid))
     saveMeta(meta)
     setStatus({ kind: 'synced', last: Date.now() })
   } catch (e) {
@@ -186,6 +219,13 @@ export function startCloud() {
   if (!cloudEnabled || started) return
   started = true
   meta = loadMeta()
+  // A sign-in that failed comes back with the reason in the address; show it, then tidy the address.
+  const err = redirectError(location.href)
+  if (err) {
+    notice = err
+    emitAccount()
+    history.replaceState(history.state, '', withoutRedirectError(location.href))
+  }
   subscribe(() => { if (!applying) requestSync() })
   addEventListener('online', () => requestSync(0))
   document.addEventListener('visibilitychange', () => {
@@ -207,5 +247,84 @@ export function afterImport() {
   if (!cloudEnabled || !meta) return
   meta = { ...meta, pushedUpTo: null }
   saveMeta(meta)
+  requestSync(0)
+}
+
+// ---- Google sign-in ----
+
+/**
+ * Supabase's public settings say whether Google sign-in is switched on. If it
+ * isn't, the redirect would strand the player on a bare error page, so check
+ * first and explain on the card instead.
+ */
+async function googleReady(): Promise<boolean> {
+  try {
+    const res = await fetch(`${URL_}/auth/v1/settings`, { headers: { apikey: KEY! } })
+    const settings = await res.json() as { external?: { google?: boolean } }
+    return settings.external?.google === true
+  } catch { return true } // can't tell: let Supabase answer
+}
+
+function notReady() {
+  notice = { code: 'google_off', message: "Google sign-in isn't switched on for MathMe yet. Your progress is still safe here." }
+  emitAccount()
+}
+
+/** Where Google sends the player back to: the Stats page, where they started. */
+const returnTo = () => `${location.origin}${import.meta.env.BASE_URL}stats`
+
+/**
+ * "Continue with Google". With an anonymous account, attach Google to it, so
+ * the progress saved under it stays put. Without one (anonymous sign-in off),
+ * sign in with Google directly. Either way the page goes to Google and back.
+ */
+export async function continueWithGoogle() {
+  notice = null
+  emitAccount()
+  if (!(await googleReady())) return notReady()
+  const sb = await client()
+  const { data } = await sb.auth.getSession()
+  if (!data.session) {
+    try { await signIn(sb) } catch { /* anonymous sign-in is off: sign in with Google directly below */ }
+  }
+  const { data: now } = await sb.auth.getSession()
+  const google = { provider: 'google' as const, options: { redirectTo: returnTo() } }
+  const { error } = now.session?.user.is_anonymous ? await sb.auth.linkIdentity(google) : await sb.auth.signInWithOAuth(google)
+  if (error) { notice = { code: error.code ?? 'error', message: error.message }; emitAccount() }
+}
+
+/**
+ * Sign in to the account that Google already belongs to (after linking said
+ * "this Google account is already in use"). This device's progress is then
+ * added to that account's on the first sync.
+ */
+export async function signInWithGoogle() {
+  notice = null
+  emitAccount()
+  if (!(await googleReady())) return notReady()
+  const sb = await client()
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: returnTo() } })
+  if (error) { notice = { code: error.code ?? 'error', message: error.message }; emitAccount() }
+}
+
+/**
+ * Sign out of Google on this device. Backs up first (and refuses if it can't,
+ * so nothing played here is lost), then clears this device's progress, which
+ * stays safe in the account, and starts over with a fresh anonymous account.
+ * The account itself and other devices are untouched.
+ */
+export async function signOut() {
+  clearTimeout(timer)
+  timer = undefined
+  await running
+  await round()
+  if (status.kind !== 'synced') throw new Error('Could not back up first. Check your connection and try again.')
+  const sb = await client()
+  const { error } = await sb.auth.signOut({ scope: 'local' })
+  if (error) throw new Error(error.message)
+  meta = newMeta(meta?.device ?? crypto.randomUUID())
+  saveMeta(meta)
+  applying = true
+  try { resetAll() } finally { applying = false }
   requestSync(0)
 }

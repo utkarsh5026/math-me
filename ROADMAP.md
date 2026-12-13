@@ -89,7 +89,9 @@ The browser's copy stays the main one and the game never waits on the network; t
 | | Item | Why |
 |---|---|---|
 | ✅ | **Anonymous accounts and sync.** Every browser gets a private anonymous account; progress and games sync in the background with per-field merge rules (`src/lib/sync.ts`). | Progress survives as a backup, and it's the base for everything below. |
-| ⏳ | **Sign in on another device.** Link an email (one-time code) to the anonymous account, then sign in elsewhere. Needs custom SMTP: Supabase's built-in email only reaches the project's own team. | Sync only pays off across devices once an account can be reached from two. |
+| ✅ | **Sign in with Google.** Attaches Google to the anonymous account (same id, so progress stays put); on another device, signing in adds that device's progress to the account. Needs no email sender. | Sync only pays off across devices once an account can be reached from two. |
+| ⏳ | **CAPTCHA on sign-in** (Cloudflare Turnstile). Stops bots minting anonymous accounts; then the per-IP sign-in limit can be raised for classrooms. | Abuse protection before a public launch. |
+| 💭 | **Email sign-in** (one-time code) for players without Google. Needs custom SMTP and a domain: Supabase's built-in email only reaches the project's own team. | Not everyone has, or may use, a Google account. |
 | 💭 | **Daily Puzzle result charts.** After solving, see how many moves everyone took, with par marked; daily totals rolled up by `pg_cron`. | Comparison without leaderboards, as in the two-results note. |
 | 💭 | **Verified puzzle records.** Send the moves, an Edge Function replays them with the same `src/lib` code. | Records nobody can fake; checking a solution is cheap even when finding one isn't. |
 | 💭 | **Difficulty counters.** Attempts, solves, hints and quits per board per day (counters, not events). | Real data for the 70–80% success target and board order. |

@@ -100,7 +100,7 @@ The unit tests in `src/lib/*.test.ts` pin down how the math works today, so a ch
 - **Puzzle stats:** solves, par rate (only over solves that recorded par), stars capped at 3 per board and proofs, per puzzle.
 - **Nim:** a position is lost for the player to move exactly when every 8-4-2-1 column is even, checked against a full search of who wins from every position of 3 heaps up to 7 (and a sample of 4 heaps up to 9), Pi always plays a winning move when it has one and never slips, every normal start can be won by moving first against a Pi that never slips, and the heap sizes, slip chances and XP are locked in.
 - **Tricks, Which is bigger?, staircase, review deck, XP, titles and badges:** each rule and threshold as it stands, including every puzzle badge.
-- **Cloud sync:** every merge rule on its own (XP earned on two devices adds up, spending works, the better record wins in the right direction, badges keep the day first earned, review cards keep the later review), laws such as "merging when nothing changed changes nothing", and whole sync rounds against an in-memory server: two devices that played offline end up identical, a device that loses a race to save retries with the other copy, games played during a round aren't lost, and an unchanged round writes nothing.
+- **Cloud sync:** every merge rule on its own (XP earned on two devices adds up, spending works, the better record wins in the right direction, badges keep the day first earned, review cards keep the later review), laws such as "merging when nothing changed changes nothing", and whole sync rounds against an in-memory server: two devices that played offline end up identical, a device that loses a race to save retries with the other copy, games played during a round aren't lost, and an unchanged round writes nothing. Signing in to another account on a second device adds that device's progress to the account exactly once.
 
 If a test fails after a change, either the change broke the math or the rule changed on purpose. In the second case, update the test in the same pull request.
 
@@ -136,11 +136,14 @@ Optional. Without the two environment variables below the app runs exactly as be
 
 `localStorage` stays the main copy. A failed round changes nothing, and the game never waits on the network.
 
+**Signing in with Google** (Stats → Cloud backup) lets progress follow a player to other devices. On the first device, Google is *attached* to the anonymous account (`linkIdentity`): the account id stays the same, so everything already saved stays put. On another device, signing in switches to that account; the sync state belongs to one account (`metaFor` in `src/lib/cloud.ts`), so it starts over and the first round *adds* that device's own progress to the account's, counting nothing twice. If the Google account already belongs to another MathMe account, the card offers "Sign in and combine". Signing out backs up first, then clears this device and starts a fresh anonymous account. Google refuses sign-in inside other apps' built-in browsers, so there the card asks the player to open MathMe in their normal browser.
+
 **Setup.**
 
 1. Create a Supabase project and apply `supabase/migrations/` to it (in the SQL editor, or with `supabase db push`). That creates the `progress` and `sessions` tables, with row-level security so each player can only touch their own rows.
 2. In the dashboard: **Authentication → Sign In / Providers → Allow anonymous sign-ins**: on. Turning on the CAPTCHA option there too is a good idea, so bots can't mint accounts.
-3. Put the project URL and publishable key in `.env` (see `.env.example`). Both are public by design: row-level security, not the key, protects the data. For deploys, add the same two values as **repository variables** (Settings → Secrets and variables → Actions → Variables) for GitHub Pages, and as environment variables in the Vercel project.
+3. For Google sign-in: create an OAuth client (Web application) in Google Cloud with the authorized redirect URI `https://<project>.supabase.co/auth/v1/callback`, set its consent screen to **In production**, then in Supabase turn on **Authentication → Sign In / Providers → Google** (paste the client ID and secret) and **Allow manual linking**, and list the app's addresses under **Authentication → URL Configuration → Redirect URLs** (for example `http://localhost:5173/**` and your deployed site followed by `/**`). Until Google is on, the button says so instead of leaving the page.
+4. Put the project URL and publishable key in `.env` (see `.env.example`). Both are public by design: row-level security, not the key, protects the data. For deploys, add the same two values as **repository variables** (Settings → Secrets and variables → Actions → Variables) for GitHub Pages, and as environment variables in the Vercel project.
 
 It fits the free plan comfortably: a typical round sends a few hundred bytes and downloads only a revision number, unless another device changed something.
 
@@ -159,7 +162,8 @@ It fits the free plan comfortably: a typical round sends a few hundred bytes and
 - `src/lib/storage.ts`: localStorage store, streaks, backups
 - `src/lib/sync.ts`: merging two copies of a save, field by field (pure, tested)
 - `src/lib/cloud.ts`: one sync round against any server (tested with an in-memory one)
-- `src/lib/supabase.ts`: the Supabase server, anonymous sign-in, when rounds run, and the status shown on Stats
+- `src/lib/account.ts`: who is signed in, sign-in errors that come back in the address, in-app browser detection
+- `src/lib/supabase.ts`: the Supabase server, anonymous and Google sign-in, sign-out, when rounds run, and the status shown on Stats
 - `supabase/migrations/`: the database tables and their row-level security
 - `src/lib/game.ts`: combos, XP, levels, badges, chest, freeze shop
 - `src/lib/puzzleStats.ts`: per-puzzle progress for Stats (solves, par rate, stars, proofs)
@@ -177,4 +181,4 @@ It fits the free plan comfortably: a typical round sends a few hundred bytes and
 See [`ROADMAP.md`](ROADMAP.md) for the plan: a shared puzzle kit, the next puzzles (Nim against Pi, Pancakes, Balance…) and a daily puzzle.
 
 
-Signing in on more than one device, daily-puzzle result charts, verified puzzle records, PWA/offline install, multiplayer races, fraction/decimal problems, Vedic-style cross-multiplication walkthroughs with step-by-step animations.
+Email sign-in for players without Google, daily-puzzle result charts, verified puzzle records, PWA/offline install, multiplayer races, fraction/decimal problems, Vedic-style cross-multiplication walkthroughs with step-by-step animations.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_ATTEMPTS, newMeta, syncOnce, type Local, type Remote, type SyncMeta } from './cloud'
+import { MAX_ATTEMPTS, metaFor, newMeta, syncOnce, type Local, type Remote, type SyncMeta } from './cloud'
 import { empty, type Data, type Session } from './storage'
 import { sessionKey, type SyncedState } from './sync'
 
@@ -209,5 +209,48 @@ describe('syncOnce', () => {
     a.meta = { ...a.meta, pushedUpTo: null }
     await a.sync(server)
     expect(server.games.map(g => g.s.at).sort()).toEqual([T(1), T(5)])
+  })
+})
+
+describe('metaFor: switching accounts', () => {
+  const synced = { ...newMeta('dev', 'U'), rev: 4, base: null, pushedUpTo: '2026-12-01T10:00:00.000Z', cursor: '9' }
+  it('carries on with the same account', () => {
+    expect(metaFor(synced, 'U')).toBe(synced)
+  })
+  it('adopts the account for state saved before sign-in existed', () => {
+    const old = { ...synced, uid: undefined }
+    expect(metaFor(old, 'U')).toEqual({ ...old, uid: 'U' })
+  })
+  it('starts over, keeping the device id, for another account', () => {
+    expect(metaFor(synced, 'G')).toEqual(newMeta('dev', 'G'))
+  })
+
+  it('adds a second device\'s own progress to the account it signs in to, once', async () => {
+    const account = new FakeServer() // the account Google belongs to, already synced from device A
+    const a = new Device('A')
+    a.play(T(1), 100)
+    a.data.badges = { first: '2026-12-01' }
+    await a.sync(account)
+
+    // Device B played on its own anonymous account first.
+    const anon = new FakeServer()
+    const b = new Device('B')
+    b.play(T(2), 40)
+    await b.sync(anon)
+
+    // B signs in with Google: a different account, so its sync state starts over.
+    b.meta = metaFor({ ...b.meta, uid: 'anon-B' }, 'google-A')
+    await b.sync(account)
+    await a.sync(account)
+
+    for (const d of [a, b]) {
+      expect(d.data.xp).toBe(140)
+      expect(d.data.badges).toEqual({ first: '2026-12-01' })
+      expect(d.data.sessions.map(s => s.at)).toEqual([T(1), T(2)])
+    }
+    // Syncing again counts nothing twice.
+    await b.sync(account)
+    await a.sync(account)
+    expect(account.row?.state.xp).toBe(140)
   })
 })

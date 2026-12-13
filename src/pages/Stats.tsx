@@ -5,7 +5,7 @@ import { OPS } from '../lib/problems'
 import { exportData, importData, resetAll, streak, useData, type OpStat } from '../lib/storage'
 import { formatMs } from '../lib/dates'
 import { setThemePref, useThemePref, type ThemePref } from '../lib/theme'
-import { afterImport, cloudEnabled, resetCloud, useCloudStatus, type CloudStatus } from '../lib/supabase'
+import { afterImport, cloudEnabled, continueWithGoogle, dismissNotice, inAppBrowser, resetCloud, signInWithGoogle, signOut, useAccount, useCloudStatus, type CloudStatus } from '../lib/supabase'
 import { puzzleStats, puzzleTotals, type PuzzleStat } from '../lib/puzzleStats'
 import { PUZZLES } from '../components/games'
 import { Icon } from '../components/icons'
@@ -15,6 +15,7 @@ const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', survival: 'Surviv
 
 export default function Stats() {
   const d = useData()
+  const { account } = useAccount()
   const themePref = useThemePref()
   const [view, setView] = useState<'chart' | 'table'>('chart')
   const fileRef = useRef<HTMLInputElement>(null)
@@ -143,7 +144,7 @@ export default function Stats() {
           <Btn tone="white" depth={4} className="text-base" onClick={download}>Export</Btn>
           <Btn tone="white" depth={4} className="text-base" onClick={() => fileRef.current?.click()}>Import</Btn>
           <input ref={fileRef} type="file" accept="application/json" hidden onChange={e => e.target.files?.[0] && upload(e.target.files[0])} />
-          <Btn tone="coral" depth={4} className="text-base" onClick={() => { if (confirm('Erase all progress? This cannot be undone.')) { resetAll(); resetCloud() } }}>Reset</Btn>
+          <Btn tone="coral" depth={4} className="text-base" onClick={() => { if (confirm(account.kind === 'member' ? 'Erase all progress, on every device signed in to this account? This cannot be undone.' : 'Erase all progress? This cannot be undone.')) { resetAll(); resetCloud() } }}>Reset</Btn>
         </div>
       </Card>
     </div>
@@ -168,14 +169,68 @@ function cloudLine(s: CloudStatus): { dot: string; text: string } {
 
 function CloudCard() {
   const { dot, text } = cloudLine(useCloudStatus())
+  const { account, notice } = useAccount()
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  const go = (fn: () => Promise<void>) => async () => {
+    setBusy(true); setProblem(null)
+    try { await fn() } catch (e) { setProblem((e as Error).message) } finally { setBusy(false) }
+  }
+  const taken = notice?.code === 'identity_already_exists'
+
   return (
     <Card className="mt-4">
       <h2 className="font-display text-xl font-bold">Cloud backup</h2>
       <p className="mt-1 flex items-start gap-2 font-semibold text-muted" role="status" aria-live="polite">
         <span className={`mt-2 h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} aria-hidden />{text}
       </p>
-      <p className="mt-1 text-sm font-semibold text-muted">Your progress is copied to a private account made just for this browser. Signing in on another device comes next.</p>
+
+      {account.kind === 'member' ? (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="font-semibold">Signed in as <span className="font-bold">{account.name ?? account.email ?? 'your Google account'}</span>
+            {account.name && account.email && <span className="block text-sm text-muted">{account.email}</span>}
+            <span className="block text-sm text-muted">Your progress follows you to any device you sign in on.</span></p>
+          <Btn tone="white" depth={4} className="text-base" disabled={busy} onClick={go(signOut)}>Sign out</Btn>
+        </div>
+      ) : (
+        <div className="mt-3">
+          {taken ? (
+            <div className="rounded-2xl bg-soft p-3">
+              <p className="font-semibold">That Google account already has MathMe progress.</p>
+              <p className="text-sm font-semibold text-muted">Sign in to it and what you've played here is added to it. Nothing is lost.</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <GoogleBtn label="Sign in and combine" disabled={busy} onClick={go(signInWithGoogle)} />
+                <Btn tone="white" depth={4} className="text-base" onClick={dismissNotice}>Not now</Btn>
+              </div>
+            </div>
+          ) : inAppBrowser ? (
+            <p className="font-semibold text-muted">To sign in, open MathMe in your phone's browser (Chrome or Safari). Google doesn't allow signing in inside other apps.</p>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-muted">Saved to a private account made for this browser. Sign in to keep it and play on other devices. Under 13? Ask a grown-up.</p>
+              <GoogleBtn label="Continue with Google" disabled={busy} onClick={go(continueWithGoogle)} />
+            </div>
+          )}
+          {notice && !taken && <p className="mt-2 text-sm font-semibold text-bad">{notice.code === 'google_off' ? notice.message : `Sign-in didn't finish: ${notice.message}`}</p>}
+        </div>
+      )}
+      {problem && <p className="mt-2 text-sm font-semibold text-bad">{problem}</p>}
     </Card>
+  )
+}
+
+/** Google's sign-in button: their "G" on a plain button, as their branding guidelines ask. */
+function GoogleBtn({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <Btn tone="white" depth={4} className="flex items-center gap-2 text-base" disabled={disabled} onClick={onClick}>
+      <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden>
+        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+      </svg>
+      {label}
+    </Btn>
   )
 }
 

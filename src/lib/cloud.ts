@@ -44,6 +44,8 @@ export interface Local {
 export interface SyncMeta {
   /** Random id of this browser, so it never downloads its own games. */
   device: string
+  /** The account this state belongs to (unset in saves made before sign-in existed). */
+  uid?: string
   /** Revision of the progress row after the last round (0: never synced). */
   rev: number
   /** The progress both sides agreed on after the last round: the base of the next three-way merge. */
@@ -54,7 +56,22 @@ export interface SyncMeta {
   cursor: string | null
 }
 
-export const newMeta = (device: string): SyncMeta => ({ device, rev: 0, base: null, pushedUpTo: null, cursor: null })
+export const newMeta = (device: string, uid?: string): SyncMeta => ({ device, uid, rev: 0, base: null, pushedUpTo: null, cursor: null })
+
+/**
+ * The sync state to use for account `uid`.
+ *
+ * Same account: carry on. Another account (signed in with Google on a second
+ * device, or signed out and back in): start over. With no shared base, the
+ * first round treats this device's progress as new and *adds* it to the
+ * account's, and uploads all of this device's games, so nothing played here is
+ * lost and nothing already in the account is counted twice.
+ */
+export function metaFor(meta: SyncMeta, uid: string): SyncMeta {
+  if (meta.uid === uid) return meta
+  if (meta.uid === undefined) return { ...meta, uid } // from before sign-in existed: it was this account
+  return newMeta(meta.device, uid)
+}
 
 /** How many times step 3 retries when other devices keep writing first. */
 export const MAX_ATTEMPTS = 3
