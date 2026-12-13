@@ -10,6 +10,7 @@ import { dayKey, dayNumber } from '../lib/dates'
 import { chestAvailable, levelInfo } from '../lib/game'
 import { sfx } from '../lib/sound'
 import { setThemePref, useTheme } from '../lib/theme'
+import { newPuzzles, startHere } from '../lib/onboarding'
 
 const stagger = { s: { transition: { staggerChildren: 0.05 } } }
 const rise = { h: { y: 16, opacity: 0 }, s: { y: 0, opacity: 1 } }
@@ -19,19 +20,45 @@ const rise = { h: { y: 16, opacity: 0 }, s: { y: 0, opacity: 1 } }
  * card spanning both columns, used for the last card when the count is odd so
  * the grid always ends flush, however many puzzles there are.
  */
-function GameCard({ g, big, wide }: { g: Game; big?: boolean; wide?: boolean }) {
+function GameCard({ g, big, wide, fresh }: { g: Game; big?: boolean; wide?: boolean; fresh?: boolean }) {
   const [face, side, text] = PALETTE[g.tone]
   const layout = wide ? 'flex h-full items-center gap-4 rounded-3xl p-4'
     : big ? 'flex h-full flex-col rounded-3xl p-4' : 'flex h-full flex-col items-center rounded-3xl px-2 pt-4 pb-3 text-center'
   return (
     <motion.div variants={rise} whileHover={{ y: -3, rotate: wide ? -0.5 : -1 }} whileTap={{ y: 4, scale: 0.97 }}
-      className={`rounded-3xl${wide ? ' col-span-2' : ''}`} style={{ boxShadow: `0 5px 0 ${side}` }}>
-      <Link to={g.to} onClick={() => sfx.tap()} style={{ background: face, color: text }} className={layout}>
+      className={`relative rounded-3xl${wide ? ' col-span-2' : ''}`} style={{ boxShadow: `0 5px 0 ${side}` }}>
+      {fresh && <span className="pointer-events-none absolute top-3 right-3 z-10 rounded-full bg-card px-2 py-0.5 text-[11px] font-extrabold tracking-wider text-violet-d shadow-[0_2px_0_var(--color-side)]">NEW</span>}
+      <Link to={g.to} onClick={() => sfx.tap()} style={{ background: face, color: text }} className={layout} aria-label={fresh ? `${g.title}, new: ${g.sub}` : undefined}>
         <Icon name={g.icon} size={big || wide ? 40 : 34} className="shrink-0" />
         <span className={wide ? 'flex flex-col' : 'contents'}>
           <span className={`font-display font-bold leading-tight ${big || wide ? 'text-xl' : 'mt-1 text-base'}${big && !wide ? ' mt-3' : ''}`}>{g.title}</span>
           <span className={big || wide ? 'mt-0.5 text-sm font-bold opacity-80' : 'text-[11px] font-bold opacity-80'}>{g.sub}</span>
         </span>
+      </Link>
+    </motion.div>
+  )
+}
+
+/**
+ * Shown only to a player who hasn't played any puzzle yet: one clear first
+ * step instead of eight equal choices. It points at a puzzle whose first
+ * boards teach its own moves.
+ */
+function StartHere({ g }: { g: Game }) {
+  const [face, side, text] = PALETTE[g.tone]
+  return (
+    <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 20, delay: 0.2 }}
+      whileHover={{ y: -3 }} whileTap={{ y: 4, scale: 0.98 }} className="mt-6 rounded-3xl" style={{ boxShadow: `0 6px 0 ${side}` }}>
+      <Link to={g.to} onClick={() => sfx.tap()} style={{ background: face, color: text }} className="flex items-center gap-4 rounded-3xl p-4">
+        <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-white/40"><Icon name={g.icon} size={40} /></span>
+        <span className="flex-1">
+          <span className="block text-xs font-extrabold tracking-widest opacity-80">NEW HERE? START WITH</span>
+          <span className="block font-display text-2xl font-bold leading-tight">{g.title}</span>
+          <span className="block text-sm font-bold opacity-80">{g.sub}. The first boards teach you the moves.</span>
+        </span>
+        <motion.span aria-hidden="true" animate={{ x: [0, 6, 0] }} transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}>
+          <Icon name="back" size={28} className="rotate-180" />
+        </motion.span>
       </Link>
     </motion.div>
   )
@@ -51,8 +78,11 @@ export default function Home() {
   const lvl = levelInfo(d.xp)
   const dailyDone = d.daily[today] !== undefined
   const chest = chestAvailable(d)
+  const first = PUZZLES.find(g => g.mode === startHere(d.sessions))
+  const fresh = newPuzzles(d.sessions)
 
   const line = freezesUsedOnOpen() ? `Phew! A streak freeze saved your ${st}-day streak.`
+    : first ? 'Hi, I\'m Pi! Every puzzle here hides a neat idea. Start below and see if you can spot it.'
     : played === 0 ? (st ? `Keep your ${st}-day streak alive with one puzzle.` : 'Pick a puzzle and see how far you get. Ready?')
     : played < goal ? `${played} of ${goal} games done today. ${goal - played} more completes your goal and opens a chest!`
     : chest ? 'Goal complete! Your chest is waiting at the end of your next game.'
@@ -62,8 +92,9 @@ export default function Home() {
     <div>
       <div className="flex items-center justify-between gap-2">
         <div className="flex gap-2">
-          <Pill icon="flame" color="light-dark(#e8590c, #ff8a4c)" title="Day streak">{st}</Pill>
-          <Pill icon="gem" color="light-dark(#4a2fc4, #b3a3ff)" title="Gems">{d.gems}</Pill>
+          {/* Counters start to mean something once they move, so a zero stays hidden. */}
+          {st > 0 && <Pill icon="flame" color="light-dark(#e8590c, #ff8a4c)" title="Day streak">{st}</Pill>}
+          {d.gems > 0 && <Pill icon="gem" color="light-dark(#4a2fc4, #b3a3ff)" title="Gems">{d.gems}</Pill>}
           {d.freezes > 0 && <Pill icon="snow" color="light-dark(#2a9fd6, #6fd3ff)" title="Streak freezes">{d.freezes}</Pill>}
         </div>
         <div className="flex items-center gap-2">
@@ -92,6 +123,8 @@ export default function Home() {
         </motion.div>
       </div>
 
+      {first && <StartHere g={first} />}
+
       <div className="mt-7 flex items-center justify-between gap-3">
         <h2 className="font-display text-2xl font-bold">Puzzles</h2>
         <span className="flex items-center gap-2 font-bold text-muted" title="Games played today toward your daily goal">
@@ -100,7 +133,7 @@ export default function Home() {
         </span>
       </div>
       <motion.div initial="h" animate="s" variants={stagger} className="mt-3 grid grid-cols-2 gap-3">
-        {PUZZLES.map((g, i) => <GameCard key={g.to} g={g} big wide={spansRow(i, PUZZLES.length)} />)}
+        {PUZZLES.map((g, i) => <GameCard key={g.to} g={g} big wide={spansRow(i, PUZZLES.length)} fresh={fresh.has(g.mode)} />)}
       </motion.div>
 
       <h2 className="mt-9 font-display text-xl font-bold">Training</h2>

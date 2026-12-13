@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Btn, Card, Chip, PageTitle, Segmented } from '../components/ui'
+import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot from '../components/Mascot'
 import { Icon } from '../components/icons'
 import { amounts, BOARDS, bestKey, describe, gcd, hasTarget, LEVELS, solve, starsFor, step, xpForBoard, type Level, type Move, type Pair } from '../lib/pour'
-import { setBest, useData } from '../lib/storage'
+import { markTried, setBest, useData } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
@@ -34,7 +35,7 @@ export default function Pour() {
   }
 
   return (
-    <Game key={`${level}-${idx}-${round}`} level={level} idx={idx} onNext={nextBoard} onRestart={() => setRound(r => r + 1)}
+    <Game key={`${level}-${idx}-${round}`} level={level} idx={idx} onNext={nextBoard} onRestart={() => { markTried('pour'); setRound(r => r + 1) }}
       picker={<>
         <div className="mb-3 flex justify-center"><Segmented value={level} onChange={l => { setLevel(l); setIdx(0) }} options={LEVELS.map(l => ({ v: l, label: l }))} /></div>
         <div className="mb-4 flex flex-wrap justify-center gap-2">
@@ -211,7 +212,7 @@ function Game({ level, idx, onNext, onRestart, picker }: { level: Level; idx: nu
           )}
           <div className="flex gap-3">
             {hint < 2
-              ? <Btn tone="white" depth={5} className="flex-1 whitespace-nowrap px-3 text-base" disabled={moves < 1} onClick={() => { setHint(h => h + 1); if (hint === 1) setMsg('Pi points at the next step.') }}>
+              ? <Btn tone="white" depth={5} className="flex-1 whitespace-nowrap px-3 text-base" disabled={moves < 1} onClick={() => { markTried('pour'); setHint(h => h + 1); if (hint === 1) setMsg('Pi points at the next step.') }}>
                   <Icon name="lightbulb" size={18} className="mr-1 inline" />{moves < 1 ? 'Hints after 1 move' : `Hint ${hint + 1}`}
                 </Btn>
               : <HoldBtn onDone={piMove}>Hold: Pi moves (max 2 stars)</HoldBtn>}
@@ -243,11 +244,10 @@ function Game({ level, idx, onNext, onRestart, picker }: { level: Level; idx: nu
         </AnimatePresence>
       </Card>
 
-      <Card className="mt-4">
-        <h2 className="font-display text-xl font-bold">How to think about it</h2>
+      <Strategy mode="pour">
         <p className="mt-2 font-semibold leading-relaxed text-body">Only three things ever happen: a jug becomes full, a jug becomes empty, or water moves until one of those is true. So pick one direction (keep filling the small jug and pouring it into the big one, emptying the big one when it's full) and watch which amounts appear.</p>
         <p className="mt-2 font-semibold leading-relaxed text-body">Every amount you can make is a multiple of the largest number that divides both jugs. With 6 and 10 litres that's 2, so 5 can never appear. When you spot that, press "Can't be done".</p>
-      </Card>
+      </Strategy>
     </div>
   )
 }

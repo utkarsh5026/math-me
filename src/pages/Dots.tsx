@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useAnimate } from 'motion/react'
 import { Btn, Card, PALETTE, PageTitle, Ring } from '../components/ui'
+import Strategy from '../components/Strategy'
 import Celebrate, { Burst, PopTile, blast } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
 import { DOT_COLOURS, DOT_NAMES, Prism, wedgeCentre } from '../components/Prism'
 import { bestKey, coloursOf, deal, hintFor, HINT_MS, isOver, LEVELS, nextHint, SPEC, tap, xpForClear, type Level, type Run } from '../lib/dots'
-import { setBest, useData } from '../lib/storage'
+import { markTried, setBest, useData } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
@@ -65,7 +66,7 @@ export default function Dots() {
     </Celebrate>
   )
 
-  if (run) return <Play key={`${run.level}-${run.deck.join()}`} initial={run} onQuit={() => setRun(null)} onDone={setDone} />
+  if (run) return <Play key={`${run.level}-${run.deck.join()}`} initial={run} onQuit={() => { markTried('dots'); setRun(null) }} onDone={setDone} />
 
   return (
     <div className="mx-auto max-w-md">
@@ -98,11 +99,10 @@ export default function Dots() {
         })}
       </div>
       <Btn tone="mint" onClick={() => start()} className="mt-5 w-full py-4 text-2xl" autoFocus>PLAY</Btn>
-      <Card className="mt-5">
-        <h2 className="font-display text-xl font-bold">How to think about it</h2>
+      <Strategy mode="dots" className="mt-5">
         <p className="mt-2 font-semibold leading-relaxed text-body">Only odd or even matters, so two of a colour cancel. A colour that is on just one card can never pair up, so that card is out. A colour on exactly two cards means take both or neither. Keep cancelling and the group appears.</p>
-        <p className="mt-2 font-semibold leading-relaxed text-body">Tap a card again to take it back (it breaks your combo). Hints cost 5 seconds each. Keys: <b>1</b>–<b>7</b> pick cards, <b>H</b> for a hint.</p>
-      </Card>
+      </Strategy>
+      <p className="mt-3 text-center text-sm font-bold text-muted">Tap a card again to take it back (it breaks your combo). Hints cost 5 seconds each. Keys: <b>1</b>–<b>7</b> pick cards, <b>H</b> for a hint.</p>
     </div>
   )
 }

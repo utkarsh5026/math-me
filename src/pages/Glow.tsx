@@ -1,9 +1,11 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
+import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import { Icon } from '../components/icons'
-import { bestKey, isDark, litCount, par, press, reach, scramble, xpForSolve, type Size } from '../lib/glow'
-import { setBest, useData } from '../lib/storage'
+import { bestKey, isDark, litCount, par, press, reach, scramble, SIZES, xpForSolve, type Size } from '../lib/glow'
+import { markTried, setBest, useData } from '../lib/storage'
+import { loadPref, savePref } from '../lib/onboarding'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
@@ -19,6 +21,8 @@ const newGame = (n: Size): Game => {
 
 /** How long a spark takes to reach a neighbour; the neighbour switches as it lands (matches --glow-land in glow.css). */
 const LAND_MS = 170
+/** A first visit opens on 3×3; after that, the last size you picked. */
+const SIZE_KEY = 'mathme:glow:size'
 
 const pct = (x: number) => `${x * 100}%`
 /** Spark direction class for a neighbour 1 to the right or left (up and down depend on the board size). */
@@ -26,16 +30,18 @@ const DIR: Record<number, string> = { 1: 'R', [-1]: 'L' }
 
 export default function Glow() {
   const d = useData()
-  const [g, setG] = useState(() => newGame(4))
+  const [g, setG] = useState(() => newGame(loadPref(SIZE_KEY, 3, SIZES)))
   const [now, setNow] = useState(0)
   const [won, setWon] = useState<null | { ms: number; reward: Reward; newBest: boolean }>(null)
   const [celebrate, setCelebrate] = useState(false)
   const solved = won !== null
   useImmersive(g.startedAt !== null && !celebrate)
 
-  const fresh = (n = g.n) => { setG(newGame(n)); setWon(null); setCelebrate(false) }
+  // Starting over on a board you've pressed is a try, so the strategy card opens.
+  const tried = () => { if (g.presses > 0 && !solved) markTried('glow') }
+  const fresh = (n = g.n) => { tried(); if (n !== g.n) savePref(SIZE_KEY, n); setG(newGame(n)); setWon(null); setCelebrate(false) }
   const [aim, setAim] = useState<number | null>(null)
-  const restart = () => { sfx.tap(); setG({ ...g, board: g.start, presses: 0, startedAt: null, last: null }) }
+  const restart = () => { sfx.tap(); tried(); setG({ ...g, board: g.start, presses: 0, startedAt: null, last: null }) }
 
   useEffect(() => {
     if (g.startedAt === null || solved) return
@@ -144,11 +150,10 @@ export default function Glow() {
         </div>
         <p className="mt-3 text-center text-sm font-bold text-muted">{overPar ? 'Over par. Restart to try the shorter way.' : 'Each press flips a bulb and the ones wired to it · hover or Tab to see its wires'}</p>
       </Card>
-      <Card className="mt-4">
-        <h2 className="font-display text-xl font-bold">How to think about it</h2>
+      <Strategy mode="glow">
         <p className="mt-2 font-semibold leading-relaxed text-body">Each light only cares whether it has been flipped an odd or even number of times. That's counting mod 2: two flips cancel. So the order you press in never matters, and pressing a cell twice is wasted. A best solution is just a set of cells, each pressed once.</p>
         <p className="mt-2 font-semibold leading-relaxed text-body">Chase the lights down: for every lit cell in a row, press the cell directly below it. That clears the row without touching anything above. Repeat to the bottom. Whatever is left on the last row tells you which top-row cells to press first; then chase again. Par is the fewest presses that can possibly work.</p>
-      </Card>
+      </Strategy>
     </div>
   )
 }

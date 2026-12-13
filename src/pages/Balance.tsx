@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { LayoutGroup, motion, type PanInfo } from 'motion/react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
+import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { type Mood } from '../components/Mascot'
 import {
   accuse, bestKey, canWeigh, capacity, coachPlace, coinCount, LEVEL, LEVELS, OUTS, piPick, sides, splitOf, startHyps, statusOf, suspectsOf, xpForWin,
   type Hyp, type Level, type Out, type Place, type Side,
 } from '../lib/balance'
-import { setBest, useData } from '../lib/storage'
+import { markTried, setBest, useData } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
@@ -45,13 +46,12 @@ export default function Balance() {
         {suspects} coins · {weighs} weighings · {either ? 'heavier or lighter' : 'heavier'}{spare ? ' · plus 1 coin known to be real' : ''}
       </p>
       <Round key={`${level}-${round}`} level={level} streak={streak} best={best}
-        onResult={won => setStreak(s => (won ? s + 1 : 0))} onNext={() => setRound(r => r + 1)} />
+        onResult={won => { setStreak(s => (won ? s + 1 : 0)); if (!won) markTried('balance') }} onNext={() => setRound(r => r + 1)} />
 
-      <Card className="mt-4">
-        <h2 className="font-display text-xl font-bold">How to think about it</h2>
+      <Strategy mode="balance">
         <p className="mt-2 font-semibold leading-relaxed text-body">Every weighing has three results: left down, even, right down. Pi always shows the one that leaves the most possible fakes, so a weighing is only as good as its biggest path.</p>
         <p className="mt-2 font-semibold leading-relaxed text-body">With 2 weighings left you can tell apart at most 3 × 3 = 9 cases, with 3 at most 27. So split the cases as evenly as you can into three paths. That's why 10 coins can't be done in 2 weighings, and why 12 coins that may be heavy or light (24 cases) just fit in 3.</p>
-      </Card>
+      </Strategy>
     </div>
   )
 }

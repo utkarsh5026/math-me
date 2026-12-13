@@ -42,6 +42,19 @@ The app's Home screen said "puzzles", but the reward and progress systems still 
 | ✅ | **Stats for puzzles.** | A Puzzles panel per puzzle (solves or wins, at-par rate, stars, impossibles proved, largest board / best run / hardest Nim level / best streak / fraction traps) and top tiles for solved, at par and proved. Training's charts sit under their own heading. Logic in `src/lib/puzzleStats.ts`, tested. Sessions saved before this change have no par flag and are left out of the par rate. |
 | ✅ | **README screenshots.** | Retaken: Home, Pour, Glow, Slide, Stats and Trophies, plus Home and Stats in dark mode. |
 
+## Beginner experience
+
+From a walk through the app as a first-time player on a phone. A newcomer's first minute is: understand the goal, make a first move, see what it did, feel a win. Each item removes something that stalls one of those steps.
+
+| | Item | Why |
+|---|---|---|
+| ✅ | **Easy first boards.** Slide and Glow open on 3×3 (Slide with plain numbers) and then remember your last choice. | Slide used to open on 4×4 with a sum on every tile: 15 sums and a 15-puzzle at once. |
+| ✅ | **Strategy cards open after a try.** "How to think about it" is locked until a finished game, a restart, a loss, a hint or two minutes on the page (`src/lib/onboarding.ts`, `Strategy.tsx`). | It named each puzzle's key idea before the first move, spoiling the discovery (principle 4). |
+| ✅ | **Start here.** A new player gets one card pointing at Pour; afterwards, unplayed puzzles are marked NEW, and zero streak and gem counters are hidden. | Eight equal choices give a newcomer nothing to choose by. |
+| ⏳ | **Board above the fold on phones.** A compact header and one thin row for moves, time and best. | On a phone the rules and counters push Slide's board and Pour's jugs off the first screen. |
+| ⏳ | **First-move demo.** A one-time ghost finger makes one move on the real board. Prototype in `/lab` first. | Seeing one move teaches the rule faster than a sentence. |
+| ⏳ | **Make 24 hint ladder.** Replace "Show me" (the whole answer) with three steps from the solver's expression tree: a factor pair of 24, the first operation, then the answer. Part of the Phase 2 hint ladder. | A one-tap full answer teaches giving up. |
+
 ## Phase 2: A shared puzzle kit
 
 Pour built par, stars, hints and the Impossible flow inside its own page. Pull the reusable parts out so each new puzzle costs less and they all feel the same.

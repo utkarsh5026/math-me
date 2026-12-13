@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { LayoutGroup, motion } from 'motion/react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
+import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { type Mood } from '../components/Mascot'
 import { bestKey, columns, deal, heapOf, isCold, isEmpty, LEVEL, LEVELS, moundRows, moundSpot, piMove, winningMoves, xpForWin, type Level } from '../lib/nim'
-import { setBest, useData } from '../lib/storage'
+import { markTried, setBest, useData } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
@@ -48,13 +49,12 @@ export default function Nim() {
         <Segmented value={level} onChange={l => { setLevel(l); setStreak(0); next() }} options={LEVELS.map(l => ({ v: l, label: l }))} />
       </div>
       <Duel key={`${level}-${round}`} level={level} tricky={tricky} streak={streak} best={best}
-        onResult={won => setStreak(s => (won ? s + 1 : 0))} onNext={() => next()} onTricky={() => next(true)} />
+        onResult={won => { setStreak(s => (won ? s + 1 : 0)); if (!won) markTried('nim') }} onNext={() => next()} onTricky={() => next(true)} />
 
-      <Card className="mt-4">
-        <h2 className="font-display text-xl font-bold">How to think about it</h2>
+      <Strategy mode="nim">
         <p className="mt-2 font-semibold leading-relaxed text-body">Start small. With two heaps, copying Pi wins: keep the heaps equal and Pi always has to break them. So what is the "equal" for three heaps?</p>
         <p className="mt-2 font-semibold leading-relaxed text-body">Split every heap into 8s, 4s, 2s and 1s, the way you'd write it in binary. Look at the 8-4-2-1 view after Pi moves: Pi always leaves an even number in every column.</p>
-      </Card>
+      </Strategy>
     </div>
   )
 }
