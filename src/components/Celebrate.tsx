@@ -15,6 +15,19 @@ export const blast = (power = 1) => {
   setTimeout(() => confetti({ particleCount: Math.round(60 * power), angle: 120, spread: 60, origin: { x: 1, y: 0.6 }, colors: CONFETTI, disableForReducedMotion: true }), 350)
 }
 
+/**
+ * A small burst of sparks from the middle of its (relatively positioned) parent, for an
+ * in-play "that landed" moment such as two pieces cancelling. Short (under 0.4s); with
+ * reduced motion the sparks only fade where they are.
+ */
+export function Burst({ color, r = 34, n = 8 }: { color: string; r?: number; n?: number }) {
+  return <>{Array.from({ length: n }, (_, i) => {
+    const a = (i * 2 * Math.PI) / n
+    return <motion.span key={i} aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 size-2.5 rounded-full" style={{ background: color, marginLeft: -5, marginTop: -5 }}
+      initial={{ x: 0, y: 0, opacity: 1, scale: 1 }} animate={{ x: Math.cos(a) * r, y: Math.sin(a) * r, opacity: 0, scale: 0.3 }} transition={{ duration: 0.38, ease: 'easeOut' }} />
+  })}</>
+}
+
 export function BadgeIcon({ badge, size = 48, locked = false }: { badge: Badge; size?: number; locked?: boolean }) {
   return (
     <div className="grid shrink-0 place-items-center rounded-2xl" style={{ width: size, height: size, background: locked ? 'var(--color-soft)' : badge.color, boxShadow: `0 4px 0 ${locked ? 'var(--color-side)' : 'rgba(0,0,0,.18)'}` }}>

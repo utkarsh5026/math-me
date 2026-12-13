@@ -3,6 +3,8 @@ import { BOARDS as POUR_BOARDS, bestKey as pourKey, LEVELS as POUR_LEVELS } from
 import { needsFraction } from './target'
 import { bestKey as nimKey, LEVELS as NIM_LEVELS } from './nim'
 import { bestKey as balanceKey, LEVELS as BALANCE_LEVELS } from './balance'
+import { bestKey as dotsKey, LEVELS as DOTS_LEVELS } from './dots'
+import { formatMs } from './dates'
 
 /**
  * Progress per puzzle, for the Stats page: how many solves, how often they
@@ -14,7 +16,7 @@ import { bestKey as balanceKey, LEVELS as BALANCE_LEVELS } from './balance'
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'balance', 'target'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'balance', 'dots', 'target'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -68,6 +70,12 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         // Fakes found against Pi; the hardest level won and the best streak there.
         const top = [...BALANCE_LEVELS].reverse().find(l => ss.some(s => s.tag === balanceKey(l)))
         return { mode, solves: ss.length, notes: top ? [{ label: 'Hardest level', text: top }, { label: 'Best streak', text: `${d.best[balanceKey(top)] ?? 1}` }] : [] }
+      }
+      case 'dots': {
+        // Decks cleared; the hardest level cleared and the best time there (hint seconds included).
+        const top = [...DOTS_LEVELS].reverse().find(l => ss.some(s => s.tag === dotsKey(l)))
+        const best = top && d.best[dotsKey(top)]
+        return { mode, solves: ss.length, notes: top ? [{ label: 'Hardest level', text: top }, ...(best ? [{ label: 'Best time', text: formatMs(best) }] : [])] : [] }
       }
       case 'target': {
         const traps = ss.filter(s => s.tag && needsFraction(s.tag.split(',').map(Number))).length
