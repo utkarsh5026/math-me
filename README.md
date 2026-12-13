@@ -47,6 +47,17 @@ npm test         # unit tests: generators, tricks, solver, staircase, XP/levels,
 npm run build    # type-check + production build into dist/
 ```
 
+## CI and deploys
+
+GitHub Actions runs two workflows:
+
+- **CI** (`.github/workflows/ci.yml`): on every pull request, `npm ci`, type check, unit tests and a production build on Node 22, with the npm cache restored between runs.
+- **Deploy** (`.github/workflows/deploy.yml`): on every push to `main`, runs CI first, then builds with the `/math-me/` base path and publishes `dist/` to GitHub Pages at https://utkarsh5026.github.io/math-me/. A copy of `index.html` is served as `404.html`, so deep links like `/tricks/near-100` load the app on refresh. It can also be run by hand from the Actions tab.
+
+One-time setup: in the repo's **Settings → Pages**, set **Source** to **GitHub Actions**.
+
+The base path only applies on Pages (`BASE_PATH` env var); local dev and Vercel still serve from `/`.
+
 ## Deploy to Vercel
 
 Import the repo in Vercel. It detects Vite automatically (build `npm run build`, output `dist`). `vercel.json` rewrites all paths to `index.html` so client-side routes like `/tricks/near-100` work on refresh. Or from the CLI:
