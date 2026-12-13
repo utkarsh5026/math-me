@@ -45,9 +45,9 @@ describe('player levels and titles', () => {
 
 describe('badges', () => {
   beforeEach(() => resetAll())
-  it('there are 23 with unique ids', () => {
-    expect(BADGES).toHaveLength(23)
-    expect(new Set(BADGES.map(b => b.id)).size).toBe(23)
+  it('there are 24 with unique ids', () => {
+    expect(BADGES).toHaveLength(24)
+    expect(new Set(BADGES.map(b => b.id)).size).toBe(24)
   })
   it('Sharpshooter needs 20+ right with no misses, and not in Digit span, Make 24 or Slide', () => {
     const s = { mode: 'sprint' as const, correct: 20, attempted: 20, bestCombo: 20, fastCount: 0, durationMs: 1 }
@@ -138,6 +138,13 @@ describe('puzzle badges', () => {
     expect(has('nim-hard', solve('nim', { tag: 'nim:Medium', helped: false }))).toBe(false)
     expect(has('nim-hard', solve('nim', { tag: 'nim:Hard', helped: false, correct: 0 }))).toBe(false)
     expect(has('nim-hard', solve('nim', { tag: 'nim:Hard', helped: false }))).toBe(true)
+  })
+  it('Pigeonhole needs a Hard Dots deck cleared with no hints', () => {
+    expect(has('dots-hard', solve('dots', { tag: 'dots:Hard', helped: true }))).toBe(false)
+    expect(has('dots-hard', solve('dots', { tag: 'dots:Medium', helped: false }))).toBe(false)
+    expect(has('dots-hard', solve('dots', { tag: 'dots:Hard', helped: false, correct: 0 }))).toBe(false)
+    expect(has('dots-hard', solve('dots', { tag: 'dots:Hard' }))).toBe(false) // help unknown
+    expect(has('dots-hard', solve('dots', { tag: 'dots:Hard', helped: false }))).toBe(true)
   })
   it('proofs counts correct Impossible calls in any puzzle', () => {
     update(dd => { dd.sessions = [solve('pour', { proved: true }), solve('glow', { proved: true }), solve('pour')] })

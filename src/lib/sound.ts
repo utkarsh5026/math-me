@@ -67,6 +67,12 @@ export const sfx = {
   clunk(even = false) { if (!on()) return; if (even) tone(700, 0, 0.08, 'triangle', 0.07); else tone(170, 0, 0.16, 'sine', 0.14, 85) },
   /** Balance: the coins on the high end bounce up. */
   boing() { if (!on()) return; tone(300, 0, 0.22, 'sine', 0.07, 900) },
+  /** Dots: two of a colour cancel, a bright pop falling an octave, pitched by the colour's slot so a double cancel is a chord. */
+  cancel(colour = 0) { if (!on()) return; const p = Math.pow(2, colour / 12); tone(1320 * p, 0, 0.07, 'sine', 0.09, 660 * p); tone(2640 * p, 0, 0.03, 'triangle', 0.03) },
+  /** Dots: a colour turns odd as a wedge lights up, a soft rising blip with a little bounce. */
+  odd(colour = 0) { if (!on()) return; const p = Math.pow(2, colour / 12); tone(520 * p, 0, 0.05, 'triangle', 0.06, 780 * p); tone(780 * p, 0.07, 0.03, 'triangle', 0.03) },
+  /** Dots: the deck has run out, so everything left on the table is one group. A shimmering rise. */
+  allLeft() { if (!on()) return; [659, 880, 1109, 1319].forEach((f, i) => tone(f, i * 0.07, 0.2, 'sine', 0.1)) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }

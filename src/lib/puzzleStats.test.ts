@@ -65,6 +65,15 @@ describe('puzzle stats', () => {
     expect(stat('balance').notes).toEqual([])
   })
 
+  it('Dots: decks cleared, the hardest level cleared and the best time there', () => {
+    update(d => { d.best['dots:Medium'] = 95_000; d.sessions = [s('dots', { tag: 'dots:Learn' }), s('dots', { tag: 'dots:Medium' }), s('dots', { tag: 'dots:Medium', correct: 0 })] })
+    expect(stat('dots')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'Medium' }, { label: 'Best time', text: '1:35' }] })
+    update(d => { d.sessions = [s('dots', { tag: 'dots:Hard' })] })
+    expect(stat('dots').notes).toEqual([{ label: 'Hardest level', text: 'Hard' }]) // no saved time yet
+    update(d => { d.sessions = [] })
+    expect(stat('dots').notes).toEqual([])
+  })
+
   it('Make 24: best streak and fraction traps solved', () => {
     update(d => { d.sessions = [s('target', { tag: '1,2,3,4' })] })
     expect(stat('target').notes).toEqual([])
