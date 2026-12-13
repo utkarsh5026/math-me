@@ -22,7 +22,7 @@ export default function Trophies() {
 
   return (
     <div>
-      <PageTitle title="Trophies" back={false} sub="Level up by playing. Every right answer earns XP, and combos multiply it." />
+      <PageTitle title="Trophies" back={false} sub="Level up by playing. Every solve and right answer earns XP; par, stars and proofs earn more." />
 
       <Card tone="violet" className="text-white">
         <div className="flex items-center gap-4">

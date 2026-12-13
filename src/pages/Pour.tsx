@@ -84,11 +84,12 @@ function Game({ level, idx, onNext, onRestart, picker }: { level: Level; idx: nu
   const setEnd = (e: End) => { endRef.current = e; setEndState(e) }
   useImmersive(moves > 0 && !celebrate)
 
-  function finish(stars: number, score: number) {
+  /** `par`: matched the fewest moves without Pi's help. `proved`: called an impossible board correctly. */
+  function finish(stars: number, score: number, how: { par?: boolean; proved?: boolean }) {
     const key = bestKey(board)
     const newBest = setBest(key, stars)
     const ms = started.current === null ? 0 : performance.now() - started.current
-    const reward = completeOther('pour', { correct: 1, attempted: 1, durationMs: ms, score, xp: xpForBoard(level, stars), tag: key })
+    const reward = completeOther('pour', { correct: 1, attempted: 1, durationMs: ms, score, xp: xpForBoard(level, stars), tag: key, stars, ...how })
     setWon({ reward, stars, newBest })
   }
 
@@ -113,7 +114,8 @@ function Game({ level, idx, onNext, onRestart, picker }: { level: Level; idx: nu
       endRef.current = 'won'
       if (replay) { later(() => setEnd('can'), 600); return true } // a replay shows the way but earns nothing
       const stars = starsFor(count, parMoves, helpedRef.current)
-      later(() => { setEnd('won'); finish(stars, count) }, 500)
+      const par = parMoves !== null && count <= parMoves && !helpedRef.current
+      later(() => { setEnd('won'); finish(stars, count, { par }) }, 500)
       later(() => setCelebrate(true), 1400) // let the jug glow first, like Slide's victory wave
     }
     return true
@@ -133,7 +135,7 @@ function Game({ level, idx, onNext, onRestart, picker }: { level: Level; idx: nu
 
   const claimCant = () => {
     if (endRef.current) return
-    if (parMoves === null) { setEnd('cant'); sfx.correct(); finish(3, movesRef.current) } else { setEnd('can'); sfx.wrong(); buzz(60) }
+    if (parMoves === null) { setEnd('cant'); sfx.correct(); finish(3, movesRef.current, { proved: true }) } else { setEnd('can'); sfx.wrong(); buzz(60) }
   }
   const piMove = () => {
     const m = solve(caps, live.current, target)?.[0]

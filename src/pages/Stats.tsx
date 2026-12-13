@@ -6,8 +6,12 @@ import { exportData, importData, resetAll, streak, useData, type OpStat } from '
 import { formatMs } from '../lib/dates'
 import { setThemePref, useThemePref, type ThemePref } from '../lib/theme'
 import { afterImport, cloudEnabled, resetCloud, useCloudStatus, type CloudStatus } from '../lib/supabase'
+import { puzzleStats, puzzleTotals, type PuzzleStat } from '../lib/puzzleStats'
+import { PUZZLES } from '../components/games'
+import { Icon } from '../components/icons'
+import { PALETTE } from '../components/ui'
 
-const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', survival: 'Survival', zen: 'Adaptive', daily: 'Daily', trick: 'Trick', review: 'Review', compare: 'Compare', target: 'Make 24', memory: 'Digit span', slide: 'Slide', glow: 'Glow', sumtrail: 'Sum Trail', pour: 'Pour' }
+const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', survival: 'Survival', zen: 'Adaptive', daily: 'Daily', trick: 'Trick', review: 'Review', compare: 'Compare', target: 'Make 24', memory: 'Digit span', slide: 'Slide', glow: 'Glow', sumtrail: 'Sum Trail', pour: 'Pour', nim: 'Nim' }
 
 export default function Stats() {
   const d = useData()
@@ -38,6 +42,9 @@ export default function Stats() {
     return { label: o.label, value: a.totalMs / a.correct, acc: a.correct / a.n, n: a.n }
   })
 
+  const puzzles = puzzleStats(d)
+  const totals = puzzleTotals(puzzles)
+
   const counts: Record<string, number> = {}
   ss.forEach(s => { counts[s.day] = (counts[s.day] ?? 0) + 1 })
 
@@ -58,33 +65,44 @@ export default function Stats() {
       <PageTitle title="Your progress" back={false} sub={cloudEnabled ? 'Saved in this browser and backed up privately. No sign-up needed.' : 'Everything is saved in this browser. No account needed.'} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Tile label="STREAK" tone="orange">{streak(ss)}d</Tile>
-        <Tile label="GAMES" tone="sky">{ss.length}</Tile>
-        <Tile label="TIME TRAINED" tone="lilac">{formatMs(totalMs)}</Tile>
-        <Tile label="ACCURACY" tone="mint">{totalAttempted ? `${Math.round((totalCorrect / totalAttempted) * 100)}%` : '—'}</Tile>
+        <Tile label="SOLVED" tone="sky">{totals.solves}</Tile>
+        <Tile label="AT PAR" tone="mint">{totals.parOf ? `${Math.round((totals.parHit / totals.parOf) * 100)}%` : '—'}</Tile>
+        <Tile label="PROVED" tone="lilac">{totals.proved}</Tile>
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-3">
-          <div className="mb-3 flex items-center justify-between">
-            <div>
-              <h2 className="font-display text-xl font-bold">Sprint speed</h2>
-              <p className="text-sm font-semibold text-muted">Correct answers per minute, last {trend.length || 0} sprints</p>
-            </div>
-            <Segmented value={view} onChange={setView} options={[{ v: 'chart', label: 'Chart' }, { v: 'table', label: 'Table' }]} />
-          </div>
-          {view === 'chart' ? <LineChart points={trend} format={v => v.toFixed(1)} label="Sprint correct answers per minute over time" /> : (
-            <div className="max-h-56 overflow-auto text-sm">
-              <table className="w-full"><thead className="text-left text-sm font-bold text-muted"><tr><th className="py-1">Date</th><th>Per min</th><th>Detail</th></tr></thead>
-                <tbody className="num">{trend.map((p, i) => <tr key={i} className="border-t border-line"><td className="py-1">{p.x}</td><td>{p.y.toFixed(1)}</td><td className="text-muted">{p.note}</td></tr>)}</tbody></table>
-            </div>
-          )}
+          <h2 className="font-display text-xl font-bold">Puzzles</h2>
+          <p className="text-sm font-semibold text-muted">Par is the fewest moves possible, worked out exactly. Proved counts boards you rightly called impossible.</p>
+          <ul className="mt-3 flex flex-col gap-2.5">
+            {puzzles.map(p => <PuzzleRow key={p.mode} p={p} />)}
+          </ul>
         </Card>
         <Card className="lg:col-span-2">
           <h2 className="font-display text-xl font-bold">Activity</h2>
-          <p className="mb-3 text-sm font-semibold text-muted">Sessions per day</p>
+          <p className="mb-3 text-sm font-semibold text-muted">Games per day · {ss.length} in all · {formatMs(totalMs)} played</p>
           <Activity counts={counts} />
         </Card>
       </div>
+
+      <h2 className="mt-8 font-display text-2xl font-bold">Training</h2>
+      <p className="font-semibold text-muted">Mental-math warm-ups · {totalAttempted ? `${Math.round((totalCorrect / totalAttempted) * 100)}% of answers right` : 'no answers yet'}</p>
+
+      <Card className="mt-3">
+        <div className="mb-3 flex items-center justify-between">
+          <div>
+            <h2 className="font-display text-xl font-bold">Sprint speed</h2>
+            <p className="text-sm font-semibold text-muted">Correct answers per minute, last {trend.length || 0} sprints</p>
+          </div>
+          <Segmented value={view} onChange={setView} options={[{ v: 'chart', label: 'Chart' }, { v: 'table', label: 'Table' }]} />
+        </div>
+        {view === 'chart' ? <LineChart points={trend} format={v => v.toFixed(1)} label="Sprint correct answers per minute over time" /> : (
+          <div className="max-h-56 overflow-auto text-sm">
+            <table className="w-full"><thead className="text-left text-sm font-bold text-muted"><tr><th className="py-1">Date</th><th>Per min</th><th>Detail</th></tr></thead>
+              <tbody className="num">{trend.map((p, i) => <tr key={i} className="border-t border-line"><td className="py-1">{p.x}</td><td>{p.y.toFixed(1)}</td><td className="text-muted">{p.note}</td></tr>)}</tbody></table>
+          </div>
+        )}
+      </Card>
 
       <Card className="mt-4">
         <h2 className="font-display text-xl font-bold">Average time per correct answer</h2>
@@ -158,5 +176,32 @@ function CloudCard() {
       </p>
       <p className="mt-1 text-sm font-semibold text-muted">Your progress is copied to a private account made just for this browser. Signing in on another device comes next.</p>
     </Card>
+  )
+}
+
+/** One puzzle's progress: solves, then the facts that puzzle has (par, stars, proofs, a best). */
+function PuzzleRow({ p }: { p: PuzzleStat }) {
+  const g = PUZZLES.find(x => x.mode === p.mode)!
+  const [face, side, text] = PALETTE[g.tone]
+  const chips: string[] = []
+  if (p.par?.of) chips.push(`${p.par.hit}/${p.par.of} at par`)
+  if (p.stars?.got) chips.push(`★ ${p.stars.got}/${p.stars.max}`)
+  if (p.proved) chips.push(`${p.proved} proved`)
+  p.notes.forEach(n => chips.push(`${n.label}: ${n.text}`))
+  return (
+    <li className="flex items-center gap-3">
+      <span className="grid size-11 shrink-0 place-items-center rounded-2xl" style={{ background: face, color: text, boxShadow: `0 3px 0 ${side}` }}><Icon name={g.icon} size={24} /></span>
+      <div className="min-w-0 flex-1">
+        <div className="font-display text-lg font-bold leading-tight">{g.title}</div>
+        <div className="mt-0.5 flex flex-wrap gap-1.5">
+          {chips.length ? chips.map(c => <span key={c} className="num rounded-full bg-soft px-2 py-0.5 text-xs font-bold text-muted">{c}</span>)
+            : <span className="text-xs font-bold text-muted">Not solved yet</span>}
+        </div>
+      </div>
+      <div className="text-right">
+        <div className="num font-display text-2xl font-bold leading-none">{p.solves}</div>
+        <div className="text-[11px] font-extrabold tracking-wider text-muted">{p.mode === 'sumtrail' ? 'TRAILS' : p.mode === 'nim' ? 'WINS' : 'SOLVED'}</div>
+      </div>
+    </li>
   )
 }

@@ -67,4 +67,12 @@ describe('finishing a game', () => {
     expect(getData().sessions[0]).toMatchObject({ mode: 'target', correct: 3, attempted: 4, score: 3 })
     expect(r.xpGained).toBe(140)
   })
+  it('completeOther saves what a puzzle solve proved, and leaves it out otherwise', () => {
+    completeOther('pour', { correct: 1, attempted: 1, durationMs: 1000, score: 4, xp: 50, tag: 'pour:6-10-5', stars: 3, proved: true })
+    completeOther('glow', { correct: 1, attempted: 1, durationMs: 1000, score: 5, xp: 50, tag: '4', par: true })
+    const [pour, glow] = getData().sessions
+    expect(pour).toMatchObject({ stars: 3, proved: true })
+    expect(glow).toMatchObject({ par: true })
+    expect(JSON.parse(JSON.stringify(glow))).not.toHaveProperty('stars')
+  })
 })
