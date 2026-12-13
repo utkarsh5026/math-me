@@ -1,64 +1,74 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { useEffect } from 'react'
+import { MotionConfig, motion } from 'motion/react'
+import { lazy, Suspense, useEffect } from 'react'
 import Home from './pages/Home'
-import Sprint from './pages/Sprint'
-import Zen from './pages/Zen'
-import Daily from './pages/Daily'
-import Tricks from './pages/Tricks'
-import TrickDetail from './pages/TrickDetail'
-import Review from './pages/Review'
-import Compare from './pages/Compare'
-import Target from './pages/Target'
-import Memory from './pages/Memory'
-import Stats from './pages/Stats'
+const Sprint = lazy(() => import('./pages/Sprint'))
+const Zen = lazy(() => import('./pages/Zen'))
+const Survival = lazy(() => import('./pages/Survival'))
+const Daily = lazy(() => import('./pages/Daily'))
+const Tricks = lazy(() => import('./pages/Tricks'))
+const TrickDetail = lazy(() => import('./pages/TrickDetail'))
+const Review = lazy(() => import('./pages/Review'))
+const Compare = lazy(() => import('./pages/Compare'))
+const Target = lazy(() => import('./pages/Target'))
+const Memory = lazy(() => import('./pages/Memory'))
+const Stats = lazy(() => import('./pages/Stats'))
+const Trophies = lazy(() => import('./pages/Trophies'))
+import { Icon, type IconName } from './components/icons'
+import { useIsImmersive } from './lib/immersive'
+import { applyFreezes } from './lib/storage'
+import { sfx } from './lib/sound'
 
-const NAV = [
-  { to: '/', label: 'Train', end: true },
-  { to: '/tricks', label: 'Tricks' },
-  { to: '/review', label: 'Review' },
-  { to: '/stats', label: 'Stats' },
+const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
+  { to: '/', label: 'Play', icon: 'home', end: true },
+  { to: '/tricks', label: 'Tricks', icon: 'book' },
+  { to: '/trophies', label: 'Trophies', icon: 'trophy' },
+  { to: '/stats', label: 'Stats', icon: 'chart' },
 ]
 
 export default function App() {
   const { pathname } = useLocation()
+  const immersive = useIsImmersive()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  useEffect(() => { applyFreezes() }, [])
+
   return (
-    <div className="min-h-dvh">
-      <header className="sticky top-0 z-10 border-b border-line bg-bg/85 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-          <NavLink to="/" className="flex items-center gap-2 font-semibold tracking-tight">
-            <span className="grid size-7 place-items-center rounded-lg bg-accent text-accent-ink">+</span>
-            MathMe
-          </NavLink>
-          <nav className="flex gap-1 text-sm">
-            {NAV.map(n => (
-              <NavLink key={n.to} to={n.to} end={n.end}
-                className={({ isActive }) => `rounded-md px-2.5 py-1.5 sm:px-3 ${isActive ? 'bg-raised text-ink' : 'text-muted hover:text-ink'}`}>
-                {n.label}
-              </NavLink>
-            ))}
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-dvh">
+        <main className={`mx-auto max-w-2xl px-4 pt-5 ${immersive ? 'pb-10' : 'pb-32'}`}>
+          <Suspense fallback={null}><Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/sprint" element={<Sprint />} />
+            <Route path="/zen" element={<Zen />} />
+            <Route path="/survival" element={<Survival />} />
+            <Route path="/daily" element={<Daily />} />
+            <Route path="/tricks" element={<Tricks />} />
+            <Route path="/tricks/:id" element={<TrickDetail />} />
+            <Route path="/review" element={<Review />} />
+            <Route path="/compare" element={<Compare />} />
+            <Route path="/target" element={<Target />} />
+            <Route path="/memory" element={<Memory />} />
+            <Route path="/stats" element={<Stats />} />
+            <Route path="/trophies" element={<Trophies />} />
+            <Route path="*" element={<Home />} />
+          </Routes></Suspense>
+        </main>
+        {!immersive && (
+          <nav className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label="Main">
+            <div className="mx-auto flex max-w-md justify-around px-3 py-2">
+              {NAV.map(n => (
+                <NavLink key={n.to} to={n.to} end={n.end} onClick={() => sfx.tap()} aria-label={n.label}
+                  className={({ isActive }) => `relative flex w-16 flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[11px] font-extrabold ${isActive ? 'text-violet-d' : 'text-lilac-d hover:text-muted'}`}>
+                  {({ isActive }) => (<>
+                    {isActive && <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-2xl bg-[#ede7ff]" transition={{ type: 'spring', stiffness: 500, damping: 35 }} />}
+                    <Icon name={n.icon} size={24} />{n.label}
+                  </>)}
+                </NavLink>
+              ))}
+            </div>
           </nav>
-        </div>
-      </header>
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/sprint" element={<Sprint />} />
-          <Route path="/zen" element={<Zen />} />
-          <Route path="/daily" element={<Daily />} />
-          <Route path="/tricks" element={<Tricks />} />
-          <Route path="/tricks/:id" element={<TrickDetail />} />
-          <Route path="/review" element={<Review />} />
-          <Route path="/compare" element={<Compare />} />
-          <Route path="/target" element={<Target />} />
-          <Route path="/memory" element={<Memory />} />
-          <Route path="/stats" element={<Stats />} />
-          <Route path="*" element={<Home />} />
-        </Routes>
-      </main>
-      <footer className="mx-auto max-w-5xl px-4 pb-10 text-xs text-muted">
-        Progress is saved in this browser only. Back it up from Stats.
-      </footer>
-    </div>
+        )}
+      </div>
+    </MotionConfig>
   )
 }

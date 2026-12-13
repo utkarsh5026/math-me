@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react'
 import { Activity, Bars, LineChart } from '../components/Charts'
-import { Button, Card, PageTitle, Segmented, Stat } from '../components/ui'
+import { Btn, Card, PageTitle, Segmented, Tile } from '../components/ui'
 import { OPS } from '../lib/problems'
 import { exportData, importData, resetAll, streak, useData, type OpStat } from '../lib/storage'
 import { formatMs } from '../lib/dates'
 
-const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', zen: 'Adaptive', daily: 'Daily', trick: 'Trick', review: 'Review', compare: 'Compare', target: 'Make 24', memory: 'Digit span' }
+const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', survival: 'Survival', zen: 'Adaptive', daily: 'Daily', trick: 'Trick', review: 'Review', compare: 'Compare', target: 'Make 24', memory: 'Digit span' }
 
 export default function Stats() {
   const d = useData()
@@ -52,66 +52,66 @@ export default function Stats() {
 
   return (
     <div>
-      <PageTitle title="Your progress" sub="Everything is stored locally in this browser." />
+      <PageTitle title="Your progress" back={false} sub="Everything is saved in this browser. No account needed." />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Streak" value={`${streak(ss)}d`} />
-        <Stat label="Sessions" value={ss.length} />
-        <Stat label="Time trained" value={formatMs(totalMs)} />
-        <Stat label="Accuracy" value={totalAttempted ? `${Math.round((totalCorrect / totalAttempted) * 100)}%` : '—'} hint={`${totalCorrect} correct answers`} />
+        <Tile label="STREAK" tone="orange">{streak(ss)}d</Tile>
+        <Tile label="GAMES" tone="sky">{ss.length}</Tile>
+        <Tile label="TIME TRAINED" tone="lilac">{formatMs(totalMs)}</Tile>
+        <Tile label="ACCURACY" tone="mint">{totalAttempted ? `${Math.round((totalCorrect / totalAttempted) * 100)}%` : '—'}</Tile>
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-3">
           <div className="mb-3 flex items-center justify-between">
             <div>
-              <h2 className="font-medium">Sprint speed</h2>
-              <p className="text-xs text-muted">Correct answers per minute, last {trend.length || 0} sprints</p>
+              <h2 className="font-display text-xl font-bold">Sprint speed</h2>
+              <p className="text-sm font-semibold text-muted">Correct answers per minute, last {trend.length || 0} sprints</p>
             </div>
             <Segmented value={view} onChange={setView} options={[{ v: 'chart', label: 'Chart' }, { v: 'table', label: 'Table' }]} />
           </div>
           {view === 'chart' ? <LineChart points={trend} format={v => v.toFixed(1)} label="Sprint correct answers per minute over time" /> : (
             <div className="max-h-56 overflow-auto text-sm">
-              <table className="w-full"><thead className="text-left text-xs text-muted"><tr><th className="py-1">Date</th><th>Per min</th><th>Detail</th></tr></thead>
+              <table className="w-full"><thead className="text-left text-sm font-bold text-muted"><tr><th className="py-1">Date</th><th>Per min</th><th>Detail</th></tr></thead>
                 <tbody className="num">{trend.map((p, i) => <tr key={i} className="border-t border-line"><td className="py-1">{p.x}</td><td>{p.y.toFixed(1)}</td><td className="text-muted">{p.note}</td></tr>)}</tbody></table>
             </div>
           )}
         </Card>
         <Card className="lg:col-span-2">
-          <h2 className="font-medium">Activity</h2>
-          <p className="mb-3 text-xs text-muted">Sessions per day</p>
+          <h2 className="font-display text-xl font-bold">Activity</h2>
+          <p className="mb-3 text-sm font-semibold text-muted">Sessions per day</p>
           <Activity counts={counts} />
         </Card>
       </div>
 
       <Card className="mt-4">
-        <h2 className="font-medium">Average time per correct answer</h2>
-        <p className="mb-4 text-xs text-muted">Across Sprint, Adaptive and Daily. Your slowest operation is the one worth practising. Hover a bar for accuracy.</p>
+        <h2 className="font-display text-xl font-bold">Average time per correct answer</h2>
+        <p className="mb-4 text-sm font-semibold text-muted">Across Sprint, Adaptive and Daily. Your slowest operation is the one worth practising. Hover a bar for accuracy.</p>
         {opRows.length ? <Bars rows={opRows.map(r => ({ label: r.label, value: r.value, note: `${Math.round(r.acc * 100)}% accuracy over ${r.n} problems` }))} format={formatMs} />
-          : <p className="text-sm text-muted">No data yet.</p>}
+          : <p className="font-semibold text-muted">No data yet. Play a Sprint!</p>}
       </Card>
 
       <Card className="mt-4">
-        <h2 className="font-medium">Recent sessions</h2>
+        <h2 className="font-display text-xl font-bold">Recent sessions</h2>
         {ss.length ? (
-          <ul className="mt-2 divide-y divide-line text-sm">
+          <ul className="mt-2 divide-y-2 divide-line font-semibold">
             {ss.slice(-12).reverse().map((s, i) => (
               <li key={i} className="flex items-center justify-between gap-3 py-2">
-                <span className="w-24 shrink-0">{MODE_LABEL[s.mode]}</span>
+                <span className="w-24 shrink-0 font-display font-semibold">{MODE_LABEL[s.mode]}</span>
                 <span className="num flex-1 text-muted">{s.correct}/{s.attempted} · {formatMs(s.durationMs)}</span>
-                <span className="text-xs text-muted">{new Date(s.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
+                <span className="text-sm font-semibold text-muted">{new Date(s.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
               </li>
             ))}
           </ul>
-        ) : <p className="mt-2 text-sm text-muted">No sessions yet.</p>}
+        ) : <p className="mt-2 font-semibold text-muted">No games yet.</p>}
       </Card>
 
       <Card className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="text-sm text-muted">Back up your progress or move it to another device.</div>
+        <div className="font-semibold text-muted">Back up your progress or move it to another device.</div>
         <div className="flex gap-2">
-          <Button variant="ghost" onClick={download}>Export</Button>
-          <Button variant="ghost" onClick={() => fileRef.current?.click()}>Import</Button>
+          <Btn tone="white" depth={4} className="text-base" onClick={download}>Export</Btn>
+          <Btn tone="white" depth={4} className="text-base" onClick={() => fileRef.current?.click()}>Import</Btn>
           <input ref={fileRef} type="file" accept="application/json" hidden onChange={e => e.target.files?.[0] && upload(e.target.files[0])} />
-          <Button variant="quiet" onClick={() => { if (confirm('Erase all progress? This cannot be undone.')) resetAll() }}>Reset</Button>
+          <Btn tone="coral" depth={4} className="text-base" onClick={() => { if (confirm('Erase all progress? This cannot be undone.')) resetAll() }}>Reset</Btn>
         </div>
       </Card>
     </div>

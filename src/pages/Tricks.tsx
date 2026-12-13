@@ -1,28 +1,46 @@
 import { Link } from 'react-router-dom'
-import { PageTitle } from '../components/ui'
+import { motion } from 'motion/react'
+import { PageTitle, PALETTE, type Tone } from '../components/ui'
+import { Icon } from '../components/icons'
 import { TRICKS } from '../lib/tricks'
 import { useData } from '../lib/storage'
+import { formatMs } from '../lib/dates'
+import { sfx } from '../lib/sound'
+
+const TONES: Record<string, Tone> = { Starter: 'lime', Core: 'sky', Advanced: 'pink' }
 
 export default function Tricks() {
   const d = useData()
+  const mastered = TRICKS.filter(t => d.best[`trick:${t.id}`] !== undefined).length
   return (
     <div>
-      <PageTitle back="/" title="Tricks" sub="Mental-math shortcuts, each explained from first principles: what property of numbers makes it work. Understand it, then drill it until it's automatic." />
+      <PageTitle title="Trick Dojo" back={false} sub="Shortcuts explained from first principles: why they work, then a drill to make them automatic." />
+      <div className="mb-6 flex items-center gap-3 rounded-3xl bg-white p-4 shadow-[0_5px_0_#e2d9ff]">
+        <div className="num text-3xl font-bold text-violet-d">{mastered}<span className="text-lg text-muted">/{TRICKS.length}</span></div>
+        <div className="flex-1">
+          <div className="font-bold">tricks mastered</div>
+          <div className="mt-1 h-3 overflow-hidden rounded-full bg-line"><motion.div className="h-full rounded-full bg-mint" initial={{ width: 0 }} animate={{ width: `${(mastered / TRICKS.length) * 100}%` }} /></div>
+        </div>
+      </div>
       {(['Starter', 'Core', 'Advanced'] as const).map(level => (
-        <section key={level} className="mb-8">
-          <h2 className="mb-3 text-xs uppercase tracking-wider text-muted">{level}</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <section key={level} className="mb-7">
+          <h2 className="mb-3 font-display text-xl font-bold">{level}</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
             {TRICKS.filter(t => t.level === level).map(t => {
               const best = d.best[`trick:${t.id}`]
+              const [face, side, text] = PALETTE[TONES[level]]
               return (
-                <Link key={t.id} to={`/tricks/${t.id}`} className="rounded-2xl border border-line bg-surface p-5 transition hover:border-accent/60 hover:bg-raised">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-semibold">{t.title}</h3>
-                    {best !== undefined && <span className="num shrink-0 rounded-full bg-raised px-2 py-0.5 text-xs text-good">{(best / 1000).toFixed(1)}s</span>}
-                  </div>
-                  <p className="mt-1 text-sm text-muted">{t.tagline}</p>
-                  <p className="num mt-3 text-xs text-accent/90">{t.identity}</p>
-                </Link>
+                <motion.div key={t.id} whileHover={{ y: -3 }} whileTap={{ y: 3 }} className="rounded-3xl" style={{ boxShadow: `0 5px 0 ${best !== undefined ? side : '#e2d9ff'}` }}>
+                  <Link to={`/tricks/${t.id}`} onClick={() => sfx.tap()} className="flex h-full gap-3 rounded-3xl p-4" style={{ background: best !== undefined ? face : '#fff', color: best !== undefined ? text : undefined }}>
+                    <div className="flex-1">
+                      <h3 className="font-display text-lg font-bold leading-tight">{t.title}</h3>
+                      <p className="mt-1 text-sm font-semibold opacity-80">{t.tagline}</p>
+                    </div>
+                    {best !== undefined
+                      ? <div className="flex flex-col items-center"><Icon name="star" size={26} fill="currentColor" weight={0} /><span className="num text-xs font-bold">{formatMs(best)}</span></div>
+                      : <Icon name="back" className="rotate-180 self-center text-lilac-d" />}
+                  </Link>
+                </motion.div>
               )
             })}
           </div>

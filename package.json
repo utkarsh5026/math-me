@@ -11,12 +11,17 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
+    "@fontsource/fredoka": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1",
+    "canvas-confetti": "^1.9.4",
+    "motion": "^15.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
+    "@types/canvas-confetti": "^1.9.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

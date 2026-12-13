@@ -1,11 +1,15 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import Drill, { type DrillResult } from '../components/Drill'
-import Results, { summarise } from '../components/Results'
-import { Button, Card, PageTitle } from '../components/ui'
+import DrillResults from '../components/Results'
+import { Btn, Card, PageTitle } from '../components/ui'
+import Mascot from '../components/Mascot'
 import { generate, type Op, type Problem } from '../lib/problems'
 import { hashSeed, pick, seeded } from '../lib/rng'
 import { dayKey, formatMs } from '../lib/dates'
-import { recordSession, update, useData } from '../lib/storage'
+import { update, useData } from '../lib/storage'
+import { completeDrill, summarise } from '../lib/play'
+import type { Reward } from '../lib/game'
+import { useImmersive } from '../lib/immersive'
 
 const COUNT = 20
 const PENALTY_MS = 5000
@@ -27,56 +31,48 @@ export default function Daily() {
   const today = dayKey()
   const set = useMemo(() => dailySet(today), [today])
   const [phase, setPhase] = useState<'intro' | 'play' | 'done'>('intro')
-  const [result, setResult] = useState<DrillResult | null>(null)
-  const [time, setTime] = useState(0)
+  const [out, setOut] = useState<{ r: DrillResult; reward: Reward; time: number; isNew: boolean } | null>(null)
   const [run, setRun] = useState(0)
   const idx = useRef(0)
+  useImmersive(phase !== 'intro')
 
   const best = d.daily[today]
   const start = () => { idx.current = 0; setRun(r => r + 1); setPhase('play') }
   const next = useCallback(() => set[idx.current++] ?? null, [set])
   const done = useCallback((r: DrillResult) => {
     const s = summarise(r)
-    const misses = s.n - s.correct
-    const complete = s.n === COUNT
-    const t = r.durationMs + misses * PENALTY_MS
-    setTime(t)
-    if (complete) update(dd => { if (dd.daily[today] === undefined || t < dd.daily[today]) dd.daily[today] = t })
-    recordSession({ mode: 'daily', durationMs: r.durationMs, attempted: s.n, correct: s.correct, score: Math.round(t), perOp: s.perOp, tag: today })
-    setResult(r); setPhase('done')
+    const t = r.durationMs + (s.n - s.correct) * PENALTY_MS
+    let isNew = false
+    if (s.n === COUNT) update(dd => { if (dd.daily[today] === undefined || t < dd.daily[today]) { dd.daily[today] = t; isNew = true } })
+    const reward = completeDrill('daily', r, { score: Math.round(t), tag: today })
+    setOut({ r, reward, time: t, isNew }); setPhase('done')
   }, [today])
 
   const history = Object.entries(d.daily).sort(([a], [b]) => b.localeCompare(a)).slice(0, 7)
 
-  if (phase === 'play') return <Drill key={run} next={next} count={COUNT} onDone={done} status="Daily challenge" avoidRepeat={false} />
-  if (phase === 'done' && result) {
-    const misses = result.answers.filter(a => !a.correct).length
-    return <Results result={result} onAgain={start} againLabel="Try again"
-      headline={<>
-        <div className="text-sm uppercase tracking-wider text-muted">Daily · {today}</div>
-        <div className="num text-6xl font-semibold text-accent">{formatMs(time)}</div>
-        <div className="mt-1 text-sm text-muted">
-          {misses ? `includes +${misses * 5}s for ${misses} miss${misses > 1 ? 'es' : ''} · ` : 'no penalties · '}
-          best today {d.daily[today] !== undefined ? formatMs(d.daily[today]) : '—'}
-        </div>
-      </>} />
+  if (phase === 'play') return <Drill key={run} next={next} count={COUNT} onDone={done} status="Daily Mix" avoidRepeat={false} />
+  if (phase === 'done' && out) {
+    const misses = out.r.answers.filter(a => !a.correct).length
+    return <DrillResults result={out.r} reward={out.reward} onAgain={start} againLabel="Try for a faster time" kicker={out.isNew ? 'NEW BEST TIME!' : `DAILY MIX · ${today}`}
+      headline={formatMs(out.time)} sub={misses ? `includes +${misses * 5}s for ${misses} miss${misses > 1 ? 'es' : ''}` : 'Flawless, no penalties!'} />
   }
 
   return (
-    <div>
-      <PageTitle back="/" title="Daily challenge" sub={`${COUNT} problems that ramp from easy to hard. Everyone gets the same set today. Your time counts, and each miss or skip adds 5 seconds.`} />
-      <Card className="flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-md">
+      <PageTitle title="Daily Mix" sub={`${COUNT} problems from easy to hard. Everyone gets the same set today. Each miss adds 5 seconds.`} />
+      <Card className="flex items-center gap-4">
+        <Mascot mood="happy" size={84} />
         <div>
-          <div className="text-sm text-muted">{today}</div>
-          <div className="text-lg">Your best today: <span className="num text-accent">{best !== undefined ? formatMs(best) : 'not played'}</span></div>
+          <div className="font-bold text-muted">Your best today</div>
+          <div className="num text-4xl font-bold text-violet-d">{best !== undefined ? formatMs(best) : '—'}</div>
         </div>
-        <Button onClick={start} autoFocus>{best !== undefined ? 'Play again' : 'Start'}</Button>
       </Card>
+      <Btn tone="mint" onClick={start} className="mt-4 w-full py-4 text-2xl" autoFocus>{best !== undefined ? 'PLAY AGAIN' : 'START'}</Btn>
       {history.length > 0 && (
-        <Card className="mt-4">
-          <h2 className="text-sm font-medium">Recent days</h2>
-          <ul className="mt-2 divide-y divide-line text-sm">
-            {history.map(([day, t]) => <li key={day} className="num flex justify-between py-1.5"><span className="text-muted">{day}</span><span>{formatMs(t)}</span></li>)}
+        <Card className="mt-5">
+          <h2 className="font-display text-lg font-semibold">Recent days</h2>
+          <ul className="mt-2 divide-y-2 divide-line">
+            {history.map(([day, t]) => <li key={day} className="flex justify-between py-2 font-bold"><span className="text-muted">{day}</span><span className="num">{formatMs(t)}</span></li>)}
           </ul>
         </Card>
       )}

@@ -1,27 +1,35 @@
 import { useCallback, useRef, useState } from 'react'
+import { motion } from 'motion/react'
 import Drill, { type Answer, type DrillResult } from '../components/Drill'
-import { summarise } from '../components/Results'
-import { Button, Card, PageTitle, Stat } from '../components/ui'
+import DrillResults from '../components/Results'
+import { Btn, Card, PageTitle } from '../components/ui'
+import Mascot from '../components/Mascot'
 import type { Problem } from '../lib/problems'
-import { dueCards, INTERVALS, MAX_BOX, review } from '../lib/srs'
-import { recordSession, update, useData } from '../lib/storage'
+import { dueCards, INTERVALS, MAX_BOX, review, SLOW_MS } from '../lib/srs'
+import { update, useData } from '../lib/storage'
 import { dayNumber } from '../lib/dates'
 import { shuffle } from '../lib/rng'
+import { completeDrill, summarise } from '../lib/play'
+import type { Reward } from '../lib/game'
+import { useImmersive } from '../lib/immersive'
 
 const MAX_PER_SESSION = 40
+const BOX_COLORS = ['#ff6b6b', '#ffa76b', '#ffc83d', '#6fd3ff', '#22c493']
 
 export default function Review() {
   const d = useData()
   const [phase, setPhase] = useState<'list' | 'play' | 'done'>('list')
-  const [result, setResult] = useState<DrillResult | null>(null)
+  const [out, setOut] = useState<{ r: DrillResult; reward: Reward } | null>(null)
   const [run, setRun] = useState(0)
   const queue = useRef<Problem[]>([])
   const retried = useRef(new Set<string>())
+  useImmersive(phase !== 'list')
 
   const cards = Object.values(d.cards)
   const today = dayNumber()
   const due = cards.filter(c => c.due <= today)
   const byBox = Array.from({ length: MAX_BOX }, (_, i) => cards.filter(c => c.box === i + 1).length)
+  const toughest = [...cards].sort((a, b) => b.lapses - a.lapses)[0]
 
   const start = () => {
     queue.current = shuffle(Math.random, dueCards()).slice(0, MAX_PER_SESSION).map(c => ({ text: c.text, answer: c.answer, op: c.op as Problem['op'] }))
@@ -30,67 +38,58 @@ export default function Review() {
   }
   const next = useCallback(() => queue.current.shift() ?? null, [])
   const onAnswer = useCallback((a: Answer) => {
-    // The first attempt decides the card's box. A miss is re-asked once at the end
-    // of the session, so you leave having produced the right answer yourself.
+    // The first attempt decides the card's box. A miss is asked again at the end,
+    // so you leave having produced the right answer yourself.
     if (retried.current.has(a.problem.text)) return
-    review(a.problem.text, a.correct && a.ms < 8000)
+    review(a.problem.text, a.correct && a.ms < SLOW_MS)
     if (!a.correct) { retried.current.add(a.problem.text); queue.current.push(a.problem) }
   }, [])
   const done = useCallback((r: DrillResult) => {
     const s = summarise(r)
-    if (s.n) recordSession({ mode: 'review', durationMs: r.durationMs, attempted: s.n, correct: s.correct, score: s.correct })
-    setResult(r); setPhase('done')
+    const reward = completeDrill('review', r, { score: s.correct, review: false })
+    setOut({ r, reward }); setPhase('done')
   }, [])
 
-  if (phase === 'play') return <Drill key={run} next={next} onAnswer={onAnswer} onDone={done} endable status="Review" avoidRepeat={false} />
-  if (phase === 'done' && result) {
-    const s = summarise(result)
-    return (
-      <div className="pop mx-auto max-w-md text-center">
-        <div className="text-sm uppercase tracking-wider text-muted">Review complete</div>
-        <div className="num mt-2 text-6xl font-semibold text-accent">{s.correct}/{s.n}</div>
-        <p className="mt-3 text-muted">Correct cards moved up a box and will come back after a longer gap. Missed ones start over tomorrow.</p>
-        <div className="mt-6 flex justify-center gap-3">
-          <Button variant="ghost" onClick={() => setPhase('list')}>Back to deck</Button>
-          {dueCards().length > 0 && <Button onClick={start}>Review more</Button>}
-        </div>
-      </div>
-    )
+  if (phase === 'play') return <Drill key={run} next={next} onAnswer={onAnswer} onDone={done} endable status="Review" avoidRepeat={false} quitTo="/review" />
+  if (phase === 'done' && out) {
+    const s = summarise(out.r)
+    return <DrillResults result={out.r} reward={out.reward} onAgain={dueCards().length ? start : () => setPhase('list')} againLabel={dueCards().length ? 'Review more' : 'Back to deck'}
+      kicker="REVIEW COMPLETE" headline={`${s.correct}/${s.n}`} sub="Correct cards moved up a box. Missed ones start over." />
   }
 
   return (
     <div>
-      <PageTitle back="/" title="Review weak spots" sub="Every problem you miss, or answer slower than 8 seconds, lands here. Spaced repetition brings each one back just as you're about to forget it." />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Due now" value={due.length} />
-        <Stat label="In deck" value={cards.length} />
-        <Stat label="Toughest" value={cards.sort((a, b) => b.lapses - a.lapses)[0]?.text ?? '—'} hint={cards[0] ? `missed ${cards[0].lapses}×` : undefined} />
-        <Stat label="Nearly mastered" value={byBox[MAX_BOX - 1]} hint={`in box ${MAX_BOX}`} />
-      </div>
-      <Card className="mt-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="text-sm text-muted">{due.length ? `${Math.min(due.length, MAX_PER_SESSION)} problems ready to review.` : cards.length ? 'Nothing due right now. Come back tomorrow.' : 'Your deck is empty. Play a Sprint or the Daily challenge and your misses will appear here.'}</div>
-          <Button onClick={start} disabled={!due.length} autoFocus>Start review</Button>
+      <PageTitle title="Review weak spots" sub="Every problem you miss, or answer slower than 8 seconds, lands here. Spaced repetition brings each one back just before you'd forget it." />
+      <Card tone="violet" className="flex items-center gap-4 text-white">
+        <Mascot mood={due.length ? 'think' : 'sleep'} size={90} />
+        <div className="flex-1">
+          <div className="num text-5xl font-bold text-sun">{due.length}</div>
+          <div className="font-bold">{due.length ? 'cards due now' : cards.length ? 'Nothing due. Come back tomorrow!' : 'Your deck is empty. Misses from other games appear here.'}</div>
         </div>
-        <h2 className="mt-6 text-sm font-medium">The boxes</h2>
-        <div className="mt-2 grid grid-cols-5 gap-2">
+      </Card>
+      <Btn tone="mint" onClick={start} disabled={!due.length} className="mt-4 w-full py-4 text-2xl" autoFocus>START REVIEW</Btn>
+
+      <Card className="mt-5">
+        <h2 className="font-display text-xl font-bold">The five boxes</h2>
+        <p className="text-sm font-semibold text-muted">A right answer moves a card one box to the right, and it waits longer before coming back.</p>
+        <div className="mt-4 grid grid-cols-5 gap-2">
           {byBox.map((n, i) => (
-            <div key={i} className="rounded-lg bg-raised px-2 py-3 text-center">
-              <div className="num text-xl">{n}</div>
-              <div className="text-[11px] text-muted">box {i + 1} · {INTERVALS[i + 1]}d</div>
-            </div>
+            <motion.div key={i} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: i * 0.06 }}
+              className="rounded-2xl px-1 pb-2 pt-3 text-center" style={{ background: BOX_COLORS[i], boxShadow: '0 4px 0 rgba(0,0,0,0.15)' }}>
+              <div className="num text-2xl font-bold text-white drop-shadow">{n}</div>
+              <div className="text-[11px] font-extrabold text-black/60">every {INTERVALS[i + 1]}d</div>
+            </motion.div>
           ))}
         </div>
-        <details className="mt-4 text-sm text-muted">
-          <summary className="cursor-pointer text-ink">Why spaced repetition works</summary>
-          <div className="mt-2 space-y-2">
-            <p>Memories fade along a "forgetting curve": quickly at first, then more slowly. Each time you pull a fact back out of memory (retrieval, not re-reading), the curve flattens, so it lasts longer before fading.</p>
-            <p>So the most efficient time to review is just before you'd forget. This deck uses the Leitner system to approximate that. A correct, quick answer moves a card up one box and the wait before it returns doubles (1 → 2 → 4 → 8 → 16 days). A miss sends it back to box 1. Clearing box 5 means the fact is mastered, and it leaves the deck.</p>
+        {toughest && <p className="mt-4 font-bold text-muted">Toughest card: <span className="num text-ink">{toughest.text}</span> (missed {toughest.lapses}×)</p>}
+        <details className="mt-4 font-semibold text-muted">
+          <summary className="cursor-pointer font-display font-semibold text-ink">Why spaced repetition works</summary>
+          <div className="mt-2 space-y-2 leading-relaxed">
+            <p>Memories fade along a "forgetting curve": fast at first, then more slowly. Each time you pull a fact back out of memory (recalling it, not re-reading it), the curve gets flatter, so the memory lasts longer.</p>
+            <p>So the best time to review is just before you'd forget. The Leitner system gets close to that. A quick right answer moves a card up a box and doubles the wait (1 → 2 → 4 → 8 → 16 days). A miss sends it back to box 1. A card that clears box 5 is mastered and leaves the deck.</p>
           </div>
         </details>
-        {cards.length > 0 && (
-          <div className="mt-4 text-right"><Button variant="quiet" onClick={() => { if (confirm('Clear every card from your review deck?')) update(dd => { dd.cards = {} }) }}>Clear deck</Button></div>
-        )}
+        {cards.length > 0 && <div className="mt-4 text-right"><button className="font-bold text-muted underline" onClick={() => { if (confirm('Clear every card from your review deck?')) update(dd => { dd.cards = {} }) }}>Clear deck</button></div>}
       </Card>
     </div>
   )

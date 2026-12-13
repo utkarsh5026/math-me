@@ -35,20 +35,20 @@ export function LineChart({ points, format, label }: { points: { x: string; y: n
         {/* Label the best point and the latest point; if they are close, label only one. */}
         {(best === last || last - best < points.length * 0.15 ? [last] : [best, last]).map(i => (
           <g key={i}>
-            <circle cx={x(i)} cy={y(points[i].y)} r={4} fill="var(--color-chart)" stroke="var(--color-surface)" strokeWidth={2} />
+            <circle cx={x(i)} cy={y(points[i].y)} r={4} fill="var(--color-chart)" stroke="#ffffff" strokeWidth={2} />
             <text x={Math.min(x(i), W - P.r - 4)} y={y(points[i].y) - 9} textAnchor={i === last ? 'end' : 'middle'} className="fill-ink text-[11px]">{i === best ? `best ${format(points[i].y)}` : `latest ${format(points[i].y)}`}</text>
           </g>
         ))}
         {hover !== null && (
           <g pointerEvents="none">
             <line x1={x(hover)} x2={x(hover)} y1={P.t} y2={H - P.b} stroke="var(--color-muted)" strokeWidth={1} strokeDasharray="3 3" />
-            <circle cx={x(hover)} cy={y(points[hover].y)} r={5} fill="var(--color-chart)" stroke="var(--color-surface)" strokeWidth={2} />
+            <circle cx={x(hover)} cy={y(points[hover].y)} r={5} fill="var(--color-chart)" stroke="#ffffff" strokeWidth={2} />
           </g>
         )}
         <rect x={P.l} y={P.t} width={W - P.l - P.r} height={H - P.t - P.b} fill="transparent" />
       </svg>
       {h && hover !== null && (
-        <div className="pointer-events-none absolute top-0 rounded-lg border border-line bg-raised px-3 py-2 text-xs shadow-lg"
+        <div className="pointer-events-none absolute top-0 rounded-lg border border-line bg-white font-bold px-3 py-2 text-xs shadow-lg"
           style={{ left: `${(x(hover) / W) * 100}%`, transform: `translateX(${hover > last / 2 ? '-105%' : '5%'})` }}>
           <div className="text-muted">{h.x}</div>
           <div className="num text-sm text-ink">{format(h.y)}</div>
@@ -67,13 +67,13 @@ export function Bars({ rows, format }: { rows: { label: string; value: number; n
     <div className="space-y-2.5">
       {rows.map((r, i) => (
         <div key={r.label} className="relative grid grid-cols-[7rem_1fr_4rem] items-center gap-3 text-sm" onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
-          <span className="text-muted">{r.label}</span>
-          <div className="h-3 rounded-r bg-line/40">
-            <div className="h-full rounded-r" style={{ width: `${(r.value / max) * 100}%`, background: 'var(--color-chart)', opacity: hover === null || hover === i ? 1 : 0.5 }} />
+          <span className="font-bold text-muted">{r.label}</span>
+          <div className="h-4 rounded-r-full bg-[#f1ecff]">
+            <div className="h-full rounded-r-full" style={{ width: `${(r.value / max) * 100}%`, background: 'var(--color-chart)', opacity: hover === null || hover === i ? 1 : 0.5 }} />
           </div>
           <span className="num text-right">{format(r.value)}</span>
           {hover === i && r.note && (
-            <div className="pointer-events-none absolute -top-9 left-28 z-10 rounded-lg border border-line bg-raised px-3 py-1.5 text-xs shadow-lg">{r.note}</div>
+            <div className="pointer-events-none absolute -top-9 left-28 z-10 rounded-lg border border-line bg-white font-bold px-3 py-1.5 text-xs shadow-lg">{r.note}</div>
           )}
         </div>
       ))}
@@ -91,7 +91,7 @@ export function Activity({ counts, weeks = 16 }: { counts: Record<string, number
   for (let d = new Date(start); d <= today; d.setDate(d.getDate() + 1)) {
     days.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)
   }
-  const shade = (n: number) => (n === 0 ? 'var(--color-line)' : `color-mix(in oklab, var(--color-chart) ${[0, 40, 65, 85, 100][Math.min(n, 4)]}%, var(--color-surface))`)
+  const shade = (n: number) => (n === 0 ? 'var(--color-line)' : `color-mix(in oklab, var(--color-chart) ${[0, 40, 65, 85, 100][Math.min(n, 4)]}%, #ffffff)`)
   return (
     <div>
       <div className="grid grid-flow-col grid-rows-7 gap-1" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))` }}>

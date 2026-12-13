@@ -1,22 +1,27 @@
 import { useCallback, useRef, useState } from 'react'
 import Drill, { type Answer, type DrillResult } from '../components/Drill'
-import Results, { summarise } from '../components/Results'
-import { Button, Card, Chip, PageTitle } from '../components/ui'
+import DrillResults from '../components/Results'
+import { Btn, Card, Chip, PageTitle } from '../components/ui'
 import { generate, OPS, type Op } from '../lib/problems'
 import { nextLevel } from '../lib/adaptive'
-import { getData, recordSession, update, useData } from '../lib/storage'
+import { getData, update, useData } from '../lib/storage'
 import { pick } from '../lib/rng'
+import { completeDrill } from '../lib/play'
+import type { Reward } from '../lib/game'
+import { useImmersive } from '../lib/immersive'
 
 export default function Zen() {
   const d = useData()
   const [ops, setOps] = useState<Op[]>(['add', 'sub', 'mul', 'div'])
   const [phase, setPhase] = useState<'setup' | 'play' | 'done'>('setup')
-  const [result, setResult] = useState<DrillResult | null>(null)
+  const [out, setOut] = useState<{ r: DrillResult; reward: Reward; before: Partial<Record<Op, number>> } | null>(null)
   const [run, setRun] = useState(0)
   const levels = useRef<Partial<Record<Op, number>>>({})
+  const startLevels = useRef<Partial<Record<Op, number>>>({})
   const [shown, setShown] = useState<{ op: Op; level: number } | null>(null)
+  useImmersive(phase !== 'setup')
 
-  const start = () => { levels.current = { ...getData().levels }; setRun(r => r + 1); setPhase('play') }
+  const start = () => { levels.current = { ...getData().levels }; startLevels.current = { ...getData().levels }; setRun(r => r + 1); setPhase('play') }
   const next = useCallback(() => {
     const op = pick(Math.random, ops)
     const level = levels.current[op] ?? 2
@@ -30,51 +35,56 @@ export default function Zen() {
     update(dd => { dd.levels[op] = l })
   }, [])
   const done = useCallback((r: DrillResult) => {
-    const s = summarise(r)
-    if (s.n) recordSession({ mode: 'zen', durationMs: r.durationMs, attempted: s.n, correct: s.correct, score: s.correct, perOp: s.perOp })
-    setResult(r); setPhase('done')
+    const reward = completeDrill('zen', r)
+    setOut({ r, reward, before: startLevels.current }); setPhase('done')
   }, [])
-
   const toggle = (op: Op) => { const n = ops.includes(op) ? ops.filter(o => o !== op) : [...ops, op]; if (n.length) setOps(n) }
 
   if (phase === 'play') return (
     <Drill key={run} next={next} onAnswer={onAnswer} onDone={done} endable
       status={shown && <>{OPS.find(o => o.id === shown.op)?.symbol} level <span className="num text-ink">{shown.level.toFixed(1)}</span></>} />
   )
-  if (phase === 'done' && result) return (
-    <Results result={result} onAgain={start} againLabel="Keep going"
-      headline={<>
-        <div className="text-sm uppercase tracking-wider text-muted">Session complete</div>
-        <div className="mt-3 flex flex-wrap justify-center gap-2">
-          {ops.map(op => <span key={op} className="rounded-full border border-line px-3 py-1 text-sm">{OPS.find(o => o.id === op)?.label}: level <span className="num text-accent">{(getData().levels[op] ?? 2).toFixed(1)}</span></span>)}
-        </div>
-      </>} />
+  if (phase === 'done' && out) return (
+    <DrillResults result={out.r} reward={out.reward} onAgain={start} againLabel="Keep going" kicker="SESSION COMPLETE" headline={`${out.r.answers.filter(a => a.correct).length} solved`}
+      extra={
+        <div className="rounded-3xl bg-white p-4 shadow-[0_5px_0_#e2d9ff]">
+          <div className="font-display text-lg font-semibold">Your levels</div>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            {ops.map(op => {
+              const a = out.before[op] ?? 2, b = getData().levels[op] ?? 2
+              return <div key={op} className="flex items-center justify-between rounded-2xl bg-[#f6f3ff] px-3 py-2 font-bold"><span>{OPS.find(o => o.id === op)?.label}</span>
+                <span className="num">{b.toFixed(1)} <span className={b >= a ? 'text-mint-d' : 'text-[#c22f2f]'}>{b >= a ? '▲' : '▼'}{Math.abs(b - a).toFixed(1)}</span></span></div>
+            })}
+          </div>
+        </div>} />
   )
 
   return (
-    <div>
-      <PageTitle back="/" title="Adaptive practice" sub="No clock. Each operation has its own difficulty level that rises when you answer quickly and correctly, and drops when you miss. Levels are remembered between sessions." />
-      <Card className="space-y-6">
-        <div className="flex flex-wrap gap-2">
-          {OPS.map(o => <Chip key={o.id} on={ops.includes(o.id)} onClick={() => toggle(o.id)}>{o.symbol} {o.label}</Chip>)}
+    <div className="mx-auto max-w-md">
+      <PageTitle title="Adaptive" sub="No clock. Each operation's level rises when you're quick and right, and eases off when you slip." />
+      <Card className="space-y-5">
+        <div className="flex flex-wrap gap-2">{OPS.map(o => <Chip key={o.id} on={ops.includes(o.id)} onClick={() => toggle(o.id)}>{o.symbol} {o.label}</Chip>)}</div>
+        <div className="grid grid-cols-3 gap-2">
+          {OPS.map(o => {
+            const l = d.levels[o.id] ?? 2
+            return (
+              <div key={o.id} className="rounded-2xl bg-[#f6f3ff] px-2 py-2.5 text-center">
+                <div className="text-xs font-extrabold text-muted">{o.label}</div>
+                <div className="num text-2xl font-bold text-violet-d">{l.toFixed(1)}</div>
+                <div className="mx-auto mt-1 h-1.5 w-14 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-violet" style={{ width: `${l * 10}%` }} /></div>
+              </div>
+            )
+          })}
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
-          {OPS.map(o => (
-            <div key={o.id} className="rounded-lg bg-raised px-3 py-2 text-center">
-              <div className="text-xs text-muted">{o.label}</div>
-              <div className="num text-lg">{(d.levels[o.id] ?? 2).toFixed(1)}</div>
-            </div>
-          ))}
-        </div>
-        <details className="text-sm text-muted">
-          <summary className="cursor-pointer text-ink">How does the difficulty adjust?</summary>
-          <p className="mt-2">It's a "staircase", a method borrowed from perception research. A fast, correct answer raises the level by 0.35. A slow but correct one raises it by 0.1. A miss lowers it by 0.9. The level settles where up-steps and down-steps balance: with these sizes that is roughly 70–80% success. That zone is hard enough to make you stretch and easy enough to keep you in flow. "Fast" means faster than a target time that grows with the level.</p>
+        <details className="font-semibold text-muted">
+          <summary className="cursor-pointer font-display text-lg text-ink">How does the difficulty adjust?</summary>
+          <p className="mt-2">It's a "staircase", a method borrowed from perception research. A fast, correct answer raises the level by 0.35. A slow but correct one raises it by 0.1. A miss lowers it by 0.9. The level settles where those balance out, which is about 70–80% correct: hard enough to stretch you, easy enough to stay in flow.</p>
         </details>
-        <div className="flex justify-end gap-2">
-          <Button variant="quiet" onClick={() => update(dd => { dd.levels = {} })}>Reset levels</Button>
-          <Button onClick={start} autoFocus>Start</Button>
-        </div>
       </Card>
+      <div className="mt-4 flex gap-3">
+        <Btn tone="white" onClick={() => update(dd => { dd.levels = {} })} className="flex-1">Reset levels</Btn>
+        <Btn tone="mint" onClick={start} className="flex-[2] text-xl" autoFocus>START</Btn>
+      </div>
     </div>
   )
 }

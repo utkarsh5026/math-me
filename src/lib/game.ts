@@ -1,0 +1,127 @@
+import { getData, streak, update, type Data, type Mode } from './storage'
+import { dayKey } from './dates'
+import { int } from './rng'
+
+/**
+ * The game layer: XP, levels, combos, badges and the daily chest.
+ *
+ * Why these mechanics? Each one maps to something that helps practice stick:
+ *  - Combos reward runs of correct answers, which nudges accuracy over guessing.
+ *  - XP and levels make small, steady progress visible, so short daily sessions feel worth it.
+ *  - The daily goal + chest reward showing up every day (spacing beats cramming).
+ *  - Badges point at skills worth trying (speed, accuracy, tricks, memory).
+ */
+
+// ---------- Combos ----------
+/** Multiplier for the current run of correct answers. */
+export function comboMult(run: number): number {
+  return run >= 10 ? 4 : run >= 6 ? 3 : run >= 3 ? 2 : 1
+}
+/** Answers until the next multiplier (or 0 at max). */
+export function toNextMult(run: number): number {
+  return run >= 10 ? 0 : run >= 6 ? 10 - run : run >= 3 ? 6 - run : 3 - run
+}
+
+export const FAST_MS = 1500
+/** XP for one correct answer: 10 × combo multiplier, +5 if it was fast. */
+export function xpForAnswer(run: number, ms: number): number {
+  return 10 * comboMult(run) + (ms < FAST_MS ? 5 : 0)
+}
+
+// ---------- Levels ----------
+export const TITLES = ['Counter', 'Adder', 'Times-Tabler', 'Calculator', 'Number Ninja', 'Human Abacus', 'Math Wizard', 'Mental Marvel', 'Brain Legend', 'Grandmaster']
+/** XP needed to go from level n to n + 1. Grows gently so early levels come fast. */
+export const xpToNext = (level: number) => 100 + 60 * (level - 1)
+
+export function levelInfo(xp: number) {
+  let level = 1, rest = xp
+  while (rest >= xpToNext(level)) { rest -= xpToNext(level); level++ }
+  return { level, into: rest, need: xpToNext(level), title: TITLES[Math.min(TITLES.length - 1, Math.floor((level - 1) / 2))] }
+}
+
+// ---------- Badges ----------
+export interface SessionResult {
+  mode: Mode
+  correct: number
+  attempted: number
+  bestCombo: number
+  /** answers under 1 second */
+  fastCount: number
+  durationMs: number
+  tag?: string
+}
+
+export interface Badge {
+  id: string
+  title: string
+  desc: string
+  icon: 'spark' | 'bolt' | 'target' | 'flame' | 'star' | 'brain' | 'crown' | 'gem' | 'book' | 'calendar'
+  color: string
+  check: (d: Data, s?: SessionResult) => boolean
+}
+
+const total = (d: Data, f: (m: Mode) => boolean = () => true) => d.sessions.filter(s => f(s.mode)).reduce((a, s) => a + s.correct, 0)
+
+export const BADGES: Badge[] = [
+  { id: 'first', title: 'First Steps', desc: 'Finish your first game', icon: 'spark', color: '#ffc83d', check: d => d.sessions.length >= 1 },
+  { id: 'combo10', title: 'On Fire', desc: 'Hit a 10-answer combo', icon: 'flame', color: '#ffa76b', check: (_, s) => (s?.bestCombo ?? 0) >= 10 },
+  { id: 'combo25', title: 'Unstoppable', desc: 'Hit a 25-answer combo', icon: 'flame', color: '#ff8fb8', check: (_, s) => (s?.bestCombo ?? 0) >= 25 },
+  { id: 'speed', title: 'Speed Demon', desc: '10 answers under 1 second in one game', icon: 'bolt', color: '#6fd3ff', check: (_, s) => (s?.fastCount ?? 0) >= 10 },
+  { id: 'perfect', title: 'Sharpshooter', desc: '20+ answers with no misses', icon: 'target', color: '#22c493', check: (_, s) => !!s && s.correct >= 20 && s.correct === s.attempted && s.mode !== 'memory' && s.mode !== 'target' },
+  { id: 'century', title: 'Century', desc: '100 correct answers in total', icon: 'star', color: '#b8f28c', check: d => total(d) >= 100 },
+  { id: 'thousand', title: 'Thousand Club', desc: '1,000 correct answers in total', icon: 'crown', color: '#ffc83d', check: d => total(d) >= 1000 },
+  { id: 'streak3', title: 'Warming Up', desc: '3-day streak', icon: 'calendar', color: '#ffa76b', check: d => streak(d.sessions, dayKey(), d.frozenDays) >= 3 },
+  { id: 'streak7', title: 'Week Warrior', desc: '7-day streak', icon: 'calendar', color: '#ff8fb8', check: d => streak(d.sessions, dayKey(), d.frozenDays) >= 7 },
+  { id: 'streak30', title: 'Habit Formed', desc: '30-day streak', icon: 'crown', color: '#c9b8ff', check: d => streak(d.sessions, dayKey(), d.frozenDays) >= 30 },
+  { id: 'tricks3', title: 'Trickster', desc: 'Perfect drills on 3 tricks', icon: 'book', color: '#b8f28c', check: d => Object.keys(d.best).filter(k => k.startsWith('trick:')).length >= 3 },
+  { id: 'make24', title: 'Puzzle Solver', desc: 'Solve 10 Make 24 puzzles', icon: 'target', color: '#ff8fb8', check: d => total(d, m => m === 'target') >= 10 },
+  { id: 'memory8', title: 'Elephant', desc: 'Remember 8 digits in Digit span', icon: 'brain', color: '#c9b8ff', check: d => Math.max(d.best['span:forward'] ?? 0, d.best['span:backward'] ?? 0) >= 8 },
+  { id: 'rich', title: 'Gem Hoarder', desc: 'Hold 200 gems at once', icon: 'gem', color: '#6fd3ff', check: d => d.gems >= 200 },
+]
+
+export interface Reward {
+  xpGained: number
+  before: ReturnType<typeof levelInfo>
+  after: ReturnType<typeof levelInfo>
+  leveledUp: boolean
+  badges: Badge[]
+  goalJustMet: boolean
+}
+
+/**
+ * Apply a finished game: add XP (answers + a completion bonus), then check
+ * every badge. Call once per game, after recordSession().
+ */
+export function award(answerXp: number, s: SessionResult): Reward {
+  const d0 = getData()
+  const bonus = s.attempted > 0 ? 20 : 0
+  const xpGained = Math.round(answerXp + bonus)
+  const before = levelInfo(d0.xp)
+  const today = dayKey()
+  const playedToday = d0.sessions.filter(x => x.day === today).length // includes this game (recorded already)
+  update(d => { d.xp += xpGained })
+  const d1 = getData()
+  const fresh = BADGES.filter(b => !d1.badges[b.id] && b.check(d1, s))
+  if (fresh.length) update(d => { fresh.forEach(b => { d.badges[b.id] = today }) })
+  const after = levelInfo(getData().xp)
+  return { xpGained, before, after, leveledUp: after.level > before.level, badges: fresh, goalJustMet: playedToday === d1.dailyGoal }
+}
+
+// ---------- Daily chest & shop ----------
+export const chestAvailable = (d: Data, today = dayKey()) =>
+  d.sessions.filter(s => s.day === today).length >= d.dailyGoal && !d.chests.includes(today)
+
+/** Opens today's chest: 20–60 gems, with a 1-in-5 chance of a streak freeze instead. */
+export function openChest(): { gems: number; freeze: boolean } {
+  const freeze = Math.random() < 0.2
+  const gems = freeze ? 0 : int(Math.random, 20, 60)
+  update(d => { d.chests.push(dayKey()); d.gems += gems; if (freeze) d.freezes++ })
+  return { gems, freeze }
+}
+
+export const FREEZE_COST = 50
+export function buyFreeze(): boolean {
+  if (getData().gems < FREEZE_COST) return false
+  update(d => { d.gems -= FREEZE_COST; d.freezes++ })
+  return true
+}

@@ -4,7 +4,7 @@ import { dayKey, dayNumberFromKey } from './dates'
 
 /** Everything the app remembers lives in one localStorage record. No account, no server. */
 
-export type Mode = 'sprint' | 'zen' | 'daily' | 'trick' | 'review' | 'compare' | 'target' | 'memory'
+export type Mode = 'sprint' | 'zen' | 'survival' | 'daily' | 'trick' | 'review' | 'compare' | 'target' | 'memory'
 
 export interface OpStat { n: number; correct: number; totalMs: number }
 
@@ -20,6 +20,7 @@ export interface Session {
   perOp?: Partial<Record<Op, OpStat>>
   /** Free-form detail, e.g. sprint settings, trick id, span reached */
   tag?: string
+  bestCombo?: number
 }
 
 export interface Card {
@@ -41,12 +42,26 @@ export interface Data {
   best: Record<string, number>
   daily: Record<string, number>
   dailyGoal: number
+  /** Game layer */
+  xp: number
+  gems: number
+  /** badge id → day earned */
+  badges: Record<string, string>
+  /** Streak freezes owned; each one covers a missed day automatically. */
+  freezes: number
+  frozenDays: string[]
+  /** Days on which the daily-goal chest was opened. */
+  chests: string[]
+  sound: boolean
 }
 
 const KEY = 'mathme:v1'
 const MAX_SESSIONS = 1000
 
-const empty = (): Data => ({ version: 1, sessions: [], levels: {}, cards: {}, best: {}, daily: {}, dailyGoal: 3 })
+const empty = (): Data => ({
+  version: 1, sessions: [], levels: {}, cards: {}, best: {}, daily: {}, dailyGoal: 3,
+  xp: 0, gems: 0, badges: {}, freezes: 0, frozenDays: [], chests: [], sound: true,
+})
 
 function load(): Data {
   try {
@@ -84,6 +99,30 @@ export function recordSession(s: Omit<Session, 'at' | 'day'>) {
   })
 }
 
+const keyOfDayNumber = (dn: number) => new Date(dn * 86400000).toISOString().slice(0, 10)
+
+/**
+ * Spend streak freezes on days missed since the last day played, so a streak
+ * survives a day off. Runs when the app opens. Returns how many were used.
+ */
+let usedOnOpen = 0
+/** How many freezes were spent when the app opened (Home mentions it). */
+export const freezesUsedOnOpen = () => usedOnOpen
+
+export function applyFreezes(today = dayKey()): number {
+  const d = data
+  const covered = new Set([...d.sessions.map(s => s.day), ...d.frozenDays])
+  if (!covered.size || d.freezes <= 0) return 0
+  const last = Math.max(...[...covered].map(dayNumberFromKey))
+  const yesterday = dayNumberFromKey(today) - 1
+  const missing: string[] = []
+  for (let n = last + 1; n <= yesterday; n++) missing.push(keyOfDayNumber(n))
+  if (!missing.length || missing.length > d.freezes) return 0 // not enough to bridge the gap: keep them
+  update(dd => { dd.freezes -= missing.length; dd.frozenDays.push(...missing) })
+  usedOnOpen = missing.length
+  return missing.length
+}
+
 /** Records a best score; returns true if it is a new record. */
 export function setBest(key: string, value: number, lowerIsBetter = false): boolean {
   const prev = data.best[key]
@@ -103,12 +142,11 @@ export function importData(json: string) {
 }
 
 /** Consecutive days (ending today or yesterday) with at least one session. */
-export function streak(sessions: Session[], today = dayKey()): number {
-  const days = new Set(sessions.map(s => s.day))
+export function streak(sessions: Session[], today = dayKey(), frozenDays: string[] = data.frozenDays): number {
+  const days = new Set([...sessions.map(s => s.day), ...frozenDays])
   let n = dayNumberFromKey(today)
-  if (!days.has(today)) n -= 1 // today not played yet: streak still alive from yesterday
+  if (!sessions.some(s => s.day === today)) n -= 1 // today not played yet: streak still alive from yesterday
   let count = 0
-  const keyOf = (dn: number) => new Date(dn * 86400000).toISOString().slice(0, 10)
-  while (days.has(keyOf(n))) { count++; n-- }
+  while (days.has(keyOfDayNumber(n))) { count++; n-- }
   return count
 }
