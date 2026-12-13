@@ -1,0 +1,44 @@
+import type { SVGProps } from 'react'
+
+const P: Record<string, string> = {
+  flame: 'M12 2c1.5 4.5 7 6 7 12a7 7 0 0 1-14 0c0-4 3-5.5 3-9 2.5 1.5 4 3.5 4 6',
+  gem: 'M6 3h12l4 6-10 12L2 9zM2 9h20M12 21L8 9l4-6 4 6z',
+  heart: 'M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z',
+  bolt: 'M13 2L4 14h7l-1 8 9-12h-7z',
+  star: 'M12 2l3 6.5 7 .8-5.2 4.8 1.4 7-6.2-3.6-6.2 3.6 1.4-7L2 9.3l7-.8z',
+  target: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zM12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10zM12 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2z',
+  brain: 'M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a3 3 0 0 0-3-1zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1',
+  crown: 'M3 8l4 4 5-7 5 7 4-4-2 11H5z',
+  book: 'M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-5a3 3 0 0 0-3 3',
+  calendar: 'M4 6h16v14H4zM4 10h16M9 3v5M15 3v5',
+  spark: 'M12 2v6M12 16v6M2 12h6M16 12h6M5 5l3.5 3.5M15.5 15.5L19 19M19 5l-3.5 3.5M8.5 15.5L5 19',
+  clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16zM12 8v4l3 2M9 2h6',
+  plus: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 12h8M12 8v8',
+  swap: 'M3 12h7M14 12h7M10 8l-4 4 4 4M14 8l4 4-4 4',
+  grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  refresh: 'M4 12a8 8 0 1 0 3-6.2M4 4v4h4',
+  infinity: 'M6 12c0-3 2-5 4-5s3 2 4 5 2 5 4 5 4-2 4-5-2-5-4-5-3 2-4 5-2 5-4 5-4-2-4-5',
+  home: 'M3 11l9-7 9 7v9h-6v-6H9v6H3z',
+  trophy: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4',
+  chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  x: 'M6 6l12 12M18 6L6 18',
+  back: 'M15 5l-7 7 7 7',
+  volume: 'M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11',
+  mute: 'M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6',
+  lock: 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3',
+  snow: 'M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 3 3-3M9 20l3-3 3 3',
+  skip: 'M5 5l8 7-8 7zM15 5v14',
+  del: 'M21 5H9l-6 7 6 7h12zM17 9l-6 6M11 9l6 6',
+  check: 'M5 12l5 5 9-11',
+  lightbulb: 'M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z',
+  timer: 'M12 6a7 7 0 1 0 0 14 7 7 0 1 0 0-14zM12 9v4M10 2h4',
+}
+export type IconName = keyof typeof P
+
+export function Icon({ name, size = 22, weight = 2.4, ...rest }: { name: IconName; size?: number; weight?: number } & Omit<SVGProps<SVGSVGElement>, "stroke">) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={weight} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...rest}>
+      <path d={P[name]} />
+    </svg>
+  )
+}

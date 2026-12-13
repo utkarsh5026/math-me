@@ -1,0 +1,137 @@
+import { animate, motion, useMotionValue, useTransform, type HTMLMotionProps } from 'motion/react'
+import { useEffect, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { Icon, type IconName } from './icons'
+import { sfx } from '../lib/sound'
+
+/** Each colour: face, the darker "side" that makes it look 3D, and the text colour on it. */
+export const PALETTE = {
+  violet: ['#7b61ff', '#4a2fc4', '#ffffff'],
+  mint: ['#22c493', '#138a66', '#0b3d2e'],
+  sun: ['#ffc83d', '#d99a00', '#4a2c00'],
+  pink: ['#ff8fb8', '#d65a8a', '#5c0f30'],
+  sky: ['#6fd3ff', '#2a9fd6', '#063a52'],
+  lime: ['#b8f28c', '#7cc24a', '#244a08'],
+  orange: ['#ffa76b', '#d6702e', '#5c2400'],
+  lilac: ['#c9b8ff', '#9a85e6', '#2a1f5c'],
+  coral: ['#ff6b6b', '#d64545', '#ffffff'],
+  white: ['#ffffff', '#e2d9ff', '#2a1f5c'],
+} as const
+export type Tone = keyof typeof PALETTE
+
+type BtnProps = Omit<HTMLMotionProps<'button'>, 'children'> & { tone?: Tone; depth?: number; children?: ReactNode; silent?: boolean }
+
+/** A chunky button that physically "presses down" when tapped. */
+export function Btn({ tone = 'violet', depth = 6, className = '', style, children, onClick, silent, disabled, ...rest }: BtnProps) {
+  const [face, side, text] = PALETTE[tone]
+  return (
+    <motion.button
+      {...rest}
+      disabled={disabled}
+      onClick={e => { if (!silent) sfx.tap(); onClick?.(e) }}
+      whileTap={disabled ? undefined : { y: depth - 1, boxShadow: `0 1px 0 ${side}` }}
+      whileHover={disabled ? undefined : { y: -1 }}
+      transition={{ type: 'spring', stiffness: 700, damping: 30 }}
+      className={`font-display font-bold rounded-2xl px-5 py-3.5 text-lg disabled:opacity-50 ${className}`}
+      style={{ background: face, color: text, boxShadow: `0 ${depth}px 0 ${side}`, border: tone === 'white' ? '2px solid #e2d9ff' : undefined, ...style }}
+    >
+      {children}
+    </motion.button>
+  )
+}
+
+/** Same look as Btn, as a router link. */
+export function BtnLink({ to, tone = 'violet', className = '', children }: { to: string; tone?: Tone; className?: string; children: ReactNode }) {
+  const [face, side, text] = PALETTE[tone]
+  return (
+    <motion.div whileTap={{ y: 5 }} whileHover={{ y: -1 }} transition={{ type: 'spring', stiffness: 700, damping: 30 }} className="rounded-2xl" style={{ boxShadow: `0 6px 0 ${side}` }}>
+      <Link to={to} onClick={() => sfx.tap()} className={`block rounded-2xl px-5 py-3.5 text-center font-display text-lg font-bold ${className}`} style={{ background: face, color: text }}>{children}</Link>
+    </motion.div>
+  )
+}
+
+export function Card({ children, className = '', tone }: { children: ReactNode; className?: string; tone?: Tone }) {
+  const [face, side] = tone ? PALETTE[tone] : ['#ffffff', '#e2d9ff']
+  return <div className={`rounded-3xl p-5 ${className}`} style={{ background: face, boxShadow: `0 5px 0 ${side}` }}>{children}</div>
+}
+
+export function Pill({ icon, color, children, title }: { icon: IconName; color: string; children: ReactNode; title?: string }) {
+  return (
+    <div title={title} className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 font-extrabold shadow-[0_3px_0_#e2d9ff]" style={{ color }}>
+      <Icon name={icon} size={18} />{children}
+    </div>
+  )
+}
+
+export function PageTitle({ title, sub, back = '/' }: { title: string; sub?: ReactNode; back?: string | false }) {
+  return (
+    <div className="mb-5">
+      {back !== false && (
+        <Link to={back} className="mb-2 inline-flex items-center gap-1 rounded-xl py-1 pr-2 text-sm font-extrabold text-muted hover:text-ink">
+          <Icon name="back" size={18} />Back
+        </Link>
+      )}
+      <h1 className="font-display text-3xl font-bold leading-tight">{title}</h1>
+      {sub && <p className="mt-1 font-semibold text-muted">{sub}</p>}
+    </div>
+  )
+}
+
+export function Chip({ on, onClick, children, tone = 'violet' }: { on: boolean; onClick: () => void; children: ReactNode; tone?: Tone }) {
+  const [face, side, text] = PALETTE[tone]
+  return (
+    <motion.button type="button" onClick={() => { sfx.tap(); onClick() }} aria-pressed={on} whileTap={{ scale: 0.92 }}
+      className="rounded-2xl px-3.5 py-2 font-display font-semibold transition-colors"
+      style={on ? { background: face, color: text, boxShadow: `0 4px 0 ${side}` } : { background: '#fff', color: '#6b5fa3', boxShadow: '0 4px 0 #e2d9ff' }}>
+      {children}
+    </motion.button>
+  )
+}
+
+export function Segmented<T extends string | number>({ value, options, onChange }: { value: T; options: { v: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <div className="relative inline-flex rounded-2xl bg-white p-1 shadow-[0_4px_0_#e2d9ff]">
+      {options.map(o => (
+        <button key={String(o.v)} type="button" onClick={() => { sfx.tap(); onChange(o.v) }} aria-pressed={o.v === value}
+          className={`relative z-10 rounded-xl px-3.5 py-2 font-display font-semibold transition-colors ${o.v === value ? 'text-white' : 'text-muted hover:text-ink'}`}>
+          {o.v === value && <motion.span layoutId={`seg-${options.map(x => x.v).join()}`} className="absolute inset-0 -z-10 rounded-xl bg-violet" transition={{ type: 'spring', stiffness: 500, damping: 35 }} />}
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** A coloured stat tile: label band on top, white value box below. */
+export function Tile({ label, tone, children }: { label: string; tone: Tone; children: ReactNode }) {
+  const [face, side, text] = PALETTE[tone]
+  return (
+    <div className="overflow-hidden rounded-2xl text-center" style={{ background: face, boxShadow: `0 5px 0 ${side}` }}>
+      <div className="px-1 py-1.5 text-[11px] font-extrabold tracking-wider" style={{ color: text }}>{label}</div>
+      <div className="num mx-1 mb-1 rounded-xl bg-white py-2.5 text-2xl font-bold" style={{ color: side }}>{children}</div>
+    </div>
+  )
+}
+
+export function Ring({ value, size = 74, stroke = 9, color = '#ffc83d', track = '#5a3fe0', children }: { value: number; size?: number; stroke?: number; color?: string; track?: string; children?: ReactNode }) {
+  const r = (size - stroke) / 2, c = 2 * Math.PI * r
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={stroke} />
+        <motion.circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round"
+          strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - Math.min(1, Math.max(0, value))) }}
+          transition={{ type: 'spring', stiffness: 60, damping: 15 }} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+      </svg>
+      <div className="absolute inset-0 grid place-items-center">{children}</div>
+    </div>
+  )
+}
+
+/** A number that counts up from `from` to `to` when it appears. */
+export function CountUp({ to, from = 0, duration = 1.1, format = (n: number) => Math.round(n).toLocaleString() }: { to: number; from?: number; duration?: number; format?: (n: number) => string }) {
+  const mv = useMotionValue(from)
+  const text = useTransform(mv, v => format(v))
+  useEffect(() => { const c = animate(mv, to, { duration, ease: [0.2, 0.8, 0.2, 1] }); return () => c.stop() }, [to, duration, mv])
+  return <motion.span>{text}</motion.span>
+}

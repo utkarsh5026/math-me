@@ -1,0 +1,36 @@
+import { getData } from './storage'
+
+/**
+ * Tiny synthesized sound effects (Web Audio), so there are no audio files to load.
+ * A sound is a few oscillator "notes" with a quick volume envelope.
+ */
+let ctx: AudioContext | null = null
+const ac = () => (ctx ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)())
+
+function tone(freq: number, start: number, dur: number, type: OscillatorType = 'sine', vol = 0.18) {
+  const c = ac()
+  const o = c.createOscillator(), g = c.createGain()
+  o.type = type
+  o.frequency.setValueAtTime(freq, c.currentTime + start)
+  g.gain.setValueAtTime(0.0001, c.currentTime + start)
+  g.gain.exponentialRampToValueAtTime(vol, c.currentTime + start + 0.01)
+  g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + start + dur)
+  o.connect(g).connect(c.destination)
+  o.start(c.currentTime + start)
+  o.stop(c.currentTime + start + dur + 0.02)
+}
+
+const on = () => { try { return getData().sound && typeof window !== 'undefined' } catch { return false } }
+
+export const sfx = {
+  /** Rising pitch with the combo, so a streak literally sounds like it is building. */
+  correct(run = 0) { if (!on()) return; const base = 520 * Math.pow(2, Math.min(run, 12) / 12); tone(base, 0, 0.12, 'triangle'); tone(base * 1.5, 0.06, 0.14, 'triangle', 0.12) },
+  wrong() { if (!on()) return; tone(180, 0, 0.18, 'square', 0.08); tone(140, 0.09, 0.22, 'square', 0.08) },
+  tap() { if (!on()) return; tone(880, 0, 0.04, 'sine', 0.05) },
+  combo() { if (!on()) return; [660, 880, 1100].forEach((f, i) => tone(f, i * 0.05, 0.12, 'triangle', 0.12)) },
+  win() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.09, 0.22, 'triangle', 0.16)) },
+  levelUp() { if (!on()) return; [392, 523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, i * 0.07, 0.25, 'triangle', 0.15)) },
+  chest() { if (!on()) return; [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.06, 0.3, 'sine', 0.14)) },
+}
+
+export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }

@@ -1,0 +1,76 @@
+# MathMe: a mental-math gym
+
+A bright, game-like web app that sharpens your brain with quick mental arithmetic: timed sprints, survival runs, adaptive practice, technique lessons, spaced-repetition review and number-sense puzzles. Pi, a little pink brain, cheers you on. It's a pure frontend (Vite + React + TypeScript + Tailwind, with Motion for animation and canvas-confetti for celebrations). Progress lives in `localStorage`, so there's no backend or account, and it deploys to Vercel as a static site.
+
+<p>
+<img src="docs/screenshots/01-home.png" width="200" alt="Home">
+<img src="docs/screenshots/03-sprint-combo.png" width="200" alt="Sprint with a combo">
+<img src="docs/screenshots/07-daily-results.png" width="200" alt="Results screen">
+<img src="docs/screenshots/14-trophies.png" width="200" alt="Trophies">
+</p>
+
+## Game mechanics
+
+| Mechanic | How it works | Why it helps |
+|---|---|---|
+| **Combos** | 3 right in a row = x2, 6 = x3, 10 = x4. A miss resets it. | Rewards accuracy over guessing. |
+| **XP & levels** | Each right answer earns 10 × combo, +5 if under 1.5s, +20 for finishing. Level n → n+1 needs 100 + 60(n−1) XP. 10 titles from *Counter* to *Grandmaster*. | Makes small daily progress visible. |
+| **Daily goal & chest** | Play 2/3/5 games a day (your pick) to open a chest: 20–60 gems, or 1-in-5 a streak freeze. | Spaced practice beats cramming. |
+| **Streaks & freezes** | Freezes (50 gems) are spent automatically to cover missed days. | A single missed day doesn't wipe out weeks of habit. |
+| **Badges** | 14 badges for combos, speed, perfect runs, streaks, tricks, puzzles and memory. | Point you at skills worth trying. |
+| **Juice** | Spring animations, a 3D keypad, confetti, synthesized sound effects (toggle on Home), haptics on phones, and Pi's reactions. | It should feel fun. |
+
+## Modes
+
+| Mode | What it trains | How |
+|---|---|---|
+| **Sprint** | Raw speed | 30s – 5 min countdown. Pick operations (+ − × ÷ x² %) and level 1–10. Best score saved per setting. |
+| **Survival** | Endurance | 3 hearts. Problems get harder every 5 solved, and new operations join in. How far can you go? |
+| **Adaptive** | Staying at your edge | Endless. Each operation has its own level, moved by a *staircase*: fast & correct +0.35, slow & correct +0.1, miss −0.9. It settles around 70–80% success. |
+| **Daily challenge** | Consistency | 20 problems seeded by the date (same for everyone), ramping easy → hard. Time + 5s per miss. |
+| **Tricks** | Technique | 12 shortcuts (×11, squares ending in 5, near-100, difference of squares, complements, double-halve…), each explained from first principles with the algebra, a worked example and a 10-problem drill. |
+| **Review** | Memory | Every miss or slow (> 8s) answer becomes a Leitner card. Boxes 1→5 with 1/2/4/8/16-day gaps; a miss resets to box 1. |
+| **Which is bigger?** | Number sense / estimation | Two close expressions (products, fractions, percents, powers, roots). Score = right − wrong. |
+| **Make 24** | Flexible thinking | Use four numbers once with + − × ÷ to make 24. Exact-fraction solver guarantees a solution exists and can show one. |
+| **Digit span** | Working memory | Recall a growing digit sequence, forwards or backwards. |
+| **Trophies** | Motivation | Level, title, badges, daily goal setting and the streak-freeze shop. |
+| **Stats** | Feedback | Sprint speed trend, activity calendar, per-operation speed/accuracy, export/import backup. |
+
+Answers advance automatically the moment they're correct (no Enter), so the only thing that limits speed is how fast you think. On touch devices an on-screen keypad replaces the system keyboard.
+
+## Develop
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm test         # unit tests: generators, tricks, solver, staircase, XP/levels, freezes
+npm run build    # type-check + production build into dist/
+```
+
+## Deploy to Vercel
+
+Import the repo in Vercel. It detects Vite automatically (build `npm run build`, output `dist`). `vercel.json` rewrites all paths to `index.html` so client-side routes like `/tricks/near-100` work on refresh. Or from the CLI:
+
+```bash
+npx vercel --prod
+```
+
+## Code map
+
+- `src/lib/problems.ts`: level-based problem generators (answers always whole and non-negative)
+- `src/lib/adaptive.ts`: staircase difficulty
+- `src/lib/srs.ts`: Leitner spaced repetition
+- `src/lib/tricks.ts`: techniques, explanations and generators
+- `src/lib/target.ts`: Make-24 solver (exact rationals) and safe expression parser (no `eval`)
+- `src/lib/compare.ts`: close-value pair generator
+- `src/lib/storage.ts`: localStorage store, streaks, backups
+- `src/lib/game.ts`: combos, XP, levels, badges, chest, freeze shop
+- `src/lib/play.ts`: finishing a game (record session, queue misses for review, award XP and badges)
+- `src/lib/sound.ts`: Web Audio sound effects (no audio files)
+- `src/components/Drill.tsx`: the shared answer loop (combos, keypad, Pi reactions, miss sheet)
+- `src/components/Celebrate.tsx`: results screen, XP bar, level-up, badges, chest, confetti
+- `src/components/Mascot.tsx`: Pi, drawn in SVG with six moods
+
+## Ideas for later
+
+Leaderboards and sync (e.g. Supabase auth + a table), PWA/offline install, multiplayer races, fraction/decimal problems, Vedic-style cross-multiplication walkthroughs with step-by-step animations.
