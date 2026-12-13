@@ -24,7 +24,7 @@ Dark mode follows your device by default. Switch it with the moon/sun button on 
 | **XP & levels** | Each right answer earns 10 × combo, +5 if under 1.5s, +20 for finishing. Level n → n+1 needs 100 + 60(n−1) XP. 10 titles from *Counter* to *Grandmaster*. | Makes small daily progress visible. |
 | **Daily goal & chest** | Play 2/3/5 games a day (your pick) to open a chest: 20–60 gems, or 1-in-5 a streak freeze. | Spaced practice beats cramming. |
 | **Streaks & freezes** | Freezes (50 gems) are spent automatically to cover missed days. | A single missed day doesn't wipe out weeks of habit. |
-| **Badges** | 14 badges for combos, speed, perfect runs, streaks, tricks, puzzles and memory. | Point you at skills worth trying. |
+| **Badges** | 15 badges for combos, speed, perfect runs, streaks, tricks, puzzles and memory. | Point you at skills worth trying. |
 | **Juice** | Spring animations, a 3D keypad, confetti, synthesized sound effects (toggle on Home), haptics on phones, and Pi's reactions. | It should feel fun. |
 
 ## Modes
@@ -40,6 +40,7 @@ Dark mode follows your device by default. Switch it with the moon/sun button on 
 | **Which is bigger?** | Number sense / estimation | Two close expressions (products, fractions, percents, powers, roots). Score = right − wrong. |
 | **Make 24** | Flexible thinking | Use four numbers once with + − × ÷ to make 24. Exact-fraction solver guarantees a solution exists and can show one. |
 | **Digit span** | Working memory | Recall a growing digit sequence, forwards or backwards. |
+| **Slide** | Planning and number sense | Sliding tiles in 3×3, 4×4 or 5×5. Numbers mode is the classic puzzle; Maths mode shows a sum on each tile (12÷4, √49…) and you order them by value. Shuffles walk backwards from the solved board, so every puzzle is solvable. Fewest moves saved per size and mode. |
 | **Trophies** | Motivation | Level, title, badges, daily goal setting and the streak-freeze shop. |
 | **Stats** | Feedback | Sprint speed trend, activity calendar, per-operation speed/accuracy, export/import backup. |
 
