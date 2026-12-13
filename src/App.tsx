@@ -17,6 +17,7 @@ const Glow = lazy(() => import('./pages/Glow'))
 const SumTrail = lazy(() => import('./pages/SumTrail'))
 const Pour = lazy(() => import('./pages/Pour'))
 const Nim = lazy(() => import('./pages/Nim'))
+const Balance = lazy(() => import('./pages/Balance'))
 const Stats = lazy(() => import('./pages/Stats'))
 const Trophies = lazy(() => import('./pages/Trophies'))
 // Dev-only prototype lab for designing new modes; left out of production builds.
@@ -60,6 +61,7 @@ export default function App() {
             <Route path="/sumtrail" element={<SumTrail />} />
             <Route path="/pour" element={<Pour />} />
             <Route path="/nim" element={<Nim />} />
+            <Route path="/balance" element={<Balance />} />
             <Route path="/stats" element={<Stats />} />
             <Route path="/trophies" element={<Trophies />} />
             {Lab && <Route path="/lab/*" element={<Lab />} />}

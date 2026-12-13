@@ -38,6 +38,7 @@ const P: Record<string, string> = {
   jug: 'M7 3h8l-1 3h2a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V8zM15 9h1a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-1',
   faucet: 'M4 8h10a4 4 0 0 1 4 4v2M18 18v.1M18 21v.1M8 8V5h4v3',
   sink: 'M3 11h18l-2 6a3 3 0 0 1-3 2H8a3 3 0 0 1-3-2zM12 11V6a2 2 0 0 1 4 0',
+  scale: 'M12 3v17M7 20h10M5 6l7-1.5L19 6M5 6l-3 7a3 3 0 0 0 6 0zM19 6l-3 7a3 3 0 0 0 6 0z',
   trail: 'M5 5a2 2 0 1 0 0 .1M12 12a2 2 0 1 0 0 .1M19 5a2 2 0 1 0 0 .1M19 19a2 2 0 1 0 0 .1M6.5 6.5l4 4M13.5 10.5l4-4M13.5 13.5l4 4',
 }
 export type IconName = keyof typeof P
