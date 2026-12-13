@@ -59,7 +59,7 @@ export interface Badge {
   id: string
   title: string
   desc: string
-  icon: 'spark' | 'bolt' | 'target' | 'flame' | 'star' | 'brain' | 'crown' | 'gem' | 'book' | 'calendar' | 'lightbulb' | 'jug' | 'plus' | 'check'
+  icon: 'spark' | 'bolt' | 'target' | 'flame' | 'star' | 'brain' | 'crown' | 'gem' | 'book' | 'calendar' | 'lightbulb' | 'jug' | 'plus' | 'check' | 'prism'
   color: string
   check: (d: Data, s?: SessionResult) => boolean
 }
@@ -97,6 +97,8 @@ export const BADGES: Badge[] = [
   { id: 'fraction', title: 'Fraction Trap', desc: 'Make 24 from a hand that needs a fraction', icon: 'plus', color: '#ff8fb8', check: (_, s) => fractionTrap(s) },
   // Hard Pi never slips, so an unaided win there means every move of yours was a winning one.
   { id: 'nim-hard', title: 'Outplayed', desc: 'Beat Pi at Nim on Hard, no coach', icon: 'gem', color: '#ffa76b', check: d => d.sessions.some(s => s.mode === 'nim' && s.correct > 0 && s.tag === 'nim:Hard' && s.helped === false) },
+  // Hard Dots has 63 cards; clearing it without a hint means every group was found by deduction alone.
+  { id: 'dots-hard', title: 'Pigeonhole', desc: 'Clear a Hard Dots deck with no hints', icon: 'prism', color: '#b8f28c', check: d => d.sessions.some(s => s.mode === 'dots' && s.correct > 0 && s.tag === 'dots:Hard' && s.helped === false) },
   { id: 'rich', title: 'Gem Hoarder', desc: 'Hold 200 gems at once', icon: 'gem', color: '#6fd3ff', check: d => d.gems >= 200 },
 ]
 
