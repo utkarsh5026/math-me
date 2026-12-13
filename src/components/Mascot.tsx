@@ -18,7 +18,7 @@ export default function Mascot({ mood = 'happy', size = 104, className = '' }: {
 
   return (
     <motion.svg width={size} height={size} viewBox="0 0 104 104" className={className} animate={body} role="img" aria-label={`Pi the mascot, looking ${mood}`}>
-      <ellipse cx="52" cy="99" rx="28" ry="4" fill="#e2d9ff" />
+      <ellipse cx="52" cy="99" rx="28" ry="4" className="fill-side" />
       {mood === 'cheer' && <path d="M16 42L6 22M88 42l10-20" stroke="#ff8fb8" strokeWidth="7" strokeLinecap="round" />}
       <path d="M20 54c-8-22 10-42 32-42s40 20 32 42c-4 14-16 24-32 24S24 68 20 54z" fill="#ff8fb8" />
       <path d="M38 22c4 6 2 12-2 16M58 16c-2 8 2 14 8 16M30 44c6-2 10 2 12 6M66 40c-6 0-8 4-8 8" fill="none" stroke="#e8628f" strokeWidth="3" strokeLinecap="round" />

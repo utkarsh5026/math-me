@@ -209,10 +209,10 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
     <motion.button
       key={k} type="button" aria-label={aria}
       onClick={() => { sfx.tap(); onPress() }}
-      animate={pressed === k ? { y: 3, boxShadow: '0 1px 0 #e2d9ff' } : { y: 0, boxShadow: '0 4px 0 #e2d9ff' }}
-      whileTap={{ y: 3, boxShadow: '0 1px 0 #e2d9ff' }}
+      animate={pressed === k ? { y: 3, boxShadow: '0 1px 0 var(--color-side)' } : { y: 0, boxShadow: '0 4px 0 var(--color-side)' }}
+      whileTap={{ y: 3, boxShadow: '0 1px 0 var(--color-side)' }}
       transition={{ type: 'spring', stiffness: 800, damping: 30 }}
-      className="h-14 rounded-2xl border-2 border-line bg-white font-display text-2xl font-semibold text-ink sm:h-16">
+      className="h-14 rounded-2xl border-2 border-line bg-card font-display text-2xl font-semibold text-ink sm:h-16">
       {label}
     </motion.button>
   )
@@ -247,25 +247,25 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
 
       {/* Chips */}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm font-extrabold">
-        <span className={`num rounded-full px-3 py-1 ${low ? 'bg-coral-l text-[#c22f2f]' : 'bg-[#fff3d1] text-[#8a5a00]'}`}>
+        <span className={`num rounded-full px-3 py-1 ${low ? 'bg-coral-l text-bad' : 'bg-[light-dark(#fff3d1,#3a2d0d)] text-[light-dark(#8a5a00,#ffd36b)]'}`}>
           {timed ? `${Math.ceil(left / 1000)}s` : count ? `${Math.min(answers.current.length + 1, count)} / ${count}` : `${answers.current.length} answered`}
         </span>
         <AnimatePresence mode="popLayout">
           {run > 0 && (
             <motion.span key={mult} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }}
-              className="flex items-center gap-1 rounded-full bg-[#ffe3d1] px-3 py-1 text-[#b8460c]">
-              <Icon name="flame" size={15} />{run} in a row{mult > 1 && <span className="ml-1 rounded-full bg-orange-d px-1.5 text-white">x{mult}</span>}
+              className="flex items-center gap-1 rounded-full bg-[light-dark(#ffe3d1,#3d2112)] px-3 py-1 text-[light-dark(#b8460c,#ffa76b)]">
+              <Icon name="flame" size={15} />{run} in a row{mult > 1 && <span className="ml-1 rounded-full bg-[#d6702e] px-1.5 text-white">x{mult}</span>}
             </motion.span>
           )}
         </AnimatePresence>
-        {status && <span className="rounded-full bg-white px-3 py-1 text-muted">{status}</span>}
+        {status && <span className="rounded-full bg-card px-3 py-1 text-muted">{status}</span>}
       </div>
       <div className="mt-1 h-4 text-center text-xs font-bold text-muted">{run > 0 && toNextMult(run) > 0 ? `${toNextMult(run)} more for x${mult + 1}` : ''}</div>
 
       {/* Problem card */}
       <div className="relative mt-5">
         <div className="absolute -top-8 -left-3 z-10"><Mascot mood={mood} size={64} /></div>
-        <motion.div animate={card} className="relative rounded-[28px] bg-white px-5 pt-8 pb-6 text-center shadow-[0_6px_0_#e2d9ff]">
+        <motion.div animate={card} className="relative rounded-[28px] bg-card px-5 pt-8 pb-6 text-center shadow-[0_6px_0_var(--color-side)]">
           <div className="text-xs font-extrabold tracking-widest text-lilac-d">WHAT IS</div>
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.div key={idx} initial={{ scale: 0.6, opacity: 0, y: 10 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ opacity: 0, x: -60, scale: 0.9, transition: { duration: 0.12 } }}
@@ -274,7 +274,7 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
               {problem?.text}
             </motion.div>
           </AnimatePresence>
-          <div data-testid="answer" className={`num mx-auto mt-4 flex h-16 w-48 items-center justify-center rounded-2xl border-[3px] text-4xl font-bold transition-colors ${reveal ? 'border-coral bg-coral-l text-[#c22f2f]' : input ? 'border-violet bg-[#f6f3ff] text-ink' : 'border-line bg-[#faf8ff] text-lilac'}`}>
+          <div data-testid="answer" className={`num mx-auto mt-4 flex h-16 w-48 items-center justify-center rounded-2xl border-[3px] text-4xl font-bold transition-colors ${reveal ? 'border-coral bg-coral-l text-bad' : input ? 'border-violet bg-soft text-ink' : 'border-line bg-soft text-lilac'}`}>
             {reveal ? problem?.answer : input || '?'}
             {!reveal && <motion.span aria-hidden="true" animate={{ opacity: [1, 0, 1] }} transition={{ duration: 1, repeat: Infinity }} className="ml-0.5 text-violet">|</motion.span>}
           </div>
@@ -319,8 +319,8 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
             <div className="mx-auto flex max-w-md items-center gap-3">
               <Mascot mood="sad" size={54} />
               <div>
-                <div className="font-display text-2xl font-bold text-[#c22f2f]">{reveal.given ? 'Not quite!' : 'Skipped'}</div>
-                <div className="num text-lg font-semibold text-[#a12a2a]">{problem.text} = {problem.answer}{reveal.given && <span className="text-base opacity-80"> (you said {reveal.given})</span>}</div>
+                <div className="font-display text-2xl font-bold text-bad">{reveal.given ? 'Not quite!' : 'Skipped'}</div>
+                <div className="num text-lg font-semibold text-bad">{problem.text} = {problem.answer}{reveal.given && <span className="text-base opacity-80"> (you said {reveal.given})</span>}</div>
               </div>
             </div>
           </motion.div>

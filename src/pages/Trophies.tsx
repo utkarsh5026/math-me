@@ -52,7 +52,7 @@ export default function Trophies() {
           <div className="mt-3 flex gap-2">
             {Array.from({ length: d.dailyGoal }, (_, i) => (
               <motion.div key={i} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: i * 0.1, type: 'spring' }}
-                className={`grid h-12 flex-1 place-items-center rounded-2xl ${i < today ? 'bg-mint text-white shadow-[0_4px_0_#138a66]' : 'bg-[#f1ecff] text-lilac-d'}`}>
+                className={`grid h-12 flex-1 place-items-center rounded-2xl ${i < today ? 'bg-mint text-white shadow-[0_4px_0_#138a66]' : 'bg-soft text-lilac-d'}`}>
                 <Icon name={i < today ? 'check' : 'star'} weight={3} />
               </motion.div>
             ))}
@@ -61,7 +61,7 @@ export default function Trophies() {
             Goal:
             {[2, 3, 5].map(g => (
               <button key={g} onClick={() => { sfx.tap(); update(dd => { dd.dailyGoal = g }) }} aria-pressed={d.dailyGoal === g}
-                className={`rounded-xl px-3 py-1 font-display ${d.dailyGoal === g ? 'bg-violet text-white' : 'bg-[#f1ecff]'}`}>{g}</button>
+                className={`rounded-xl px-3 py-1 font-display ${d.dailyGoal === g ? 'bg-violet text-white' : 'bg-soft'}`}>{g}</button>
             ))}
           </div>
         </Card>
@@ -77,7 +77,7 @@ export default function Trophies() {
           <div className="mt-3 flex items-center justify-between gap-3">
             <div className="font-bold text-[#063a52]">You own <span className="num text-2xl">{d.freezes}</span></div>
             <Btn tone="white" depth={5} onClick={buy} disabled={d.gems < FREEZE_COST} className="text-base">
-              <span className="flex items-center gap-1.5">Buy · <Icon name="gem" size={18} className="text-sky-d" />{FREEZE_COST}</span>
+              <span className="flex items-center gap-1.5">Buy · <Icon name="gem" size={18} className="text-[#2a9fd6]" />{FREEZE_COST}</span>
             </Btn>
           </div>
           <div className="mt-2 text-sm font-bold text-[#0d4d6b]">Your gems: <span className="num">{d.gems}</span></div>
@@ -95,7 +95,7 @@ export default function Trophies() {
             const day = d.badges[b.id]
             return (
               <motion.div key={b.id} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: i * 0.03 }} whileHover={day ? { rotate: [0, -3, 3, 0] } : undefined}
-                className={`flex flex-col items-center rounded-3xl p-4 text-center ${day ? 'bg-white shadow-[0_5px_0_#e2d9ff]' : 'bg-[#ece7fb]'}`}>
+                className={`flex flex-col items-center rounded-3xl p-4 text-center ${day ? 'bg-card shadow-[0_5px_0_var(--color-side)]' : 'bg-soft'}`}>
                 <BadgeIcon badge={b} size={56} locked={!day} />
                 <div className={`mt-2 font-display font-bold leading-tight ${day ? '' : 'text-muted'}`}>{b.title}</div>
                 <div className="text-xs font-semibold text-muted">{b.desc}</div>

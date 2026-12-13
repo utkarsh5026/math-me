@@ -8,6 +8,7 @@ import { freezesUsedOnOpen, streak, update, useData } from '../lib/storage'
 import { dayKey, dayNumber } from '../lib/dates'
 import { chestAvailable, levelInfo } from '../lib/game'
 import { sfx } from '../lib/sound'
+import { setThemePref, useTheme } from '../lib/theme'
 
 const GAMES: { to: string; title: string; sub: string; icon: IconName; tone: Tone }[] = [
   { to: '/sprint', title: 'Sprint', sub: 'Beat the clock', icon: 'clock', tone: 'sun' },
@@ -20,6 +21,7 @@ const GAMES: { to: string; title: string; sub: string; icon: IconName; tone: Ton
 
 export default function Home() {
   const d = useData()
+  const theme = useTheme()
   const today = dayKey()
   const played = d.sessions.filter(s => s.day === today).length
   const goal = d.dailyGoal
@@ -39,17 +41,21 @@ export default function Home() {
     <div>
       <div className="flex items-center justify-between gap-2">
         <div className="flex gap-2">
-          <Pill icon="flame" color="#e8590c" title="Day streak">{st}</Pill>
-          <Pill icon="gem" color="#4a2fc4" title="Gems">{d.gems}</Pill>
-          {d.freezes > 0 && <Pill icon="snow" color="#2a9fd6" title="Streak freezes">{d.freezes}</Pill>}
+          <Pill icon="flame" color="light-dark(#e8590c, #ff8a4c)" title="Day streak">{st}</Pill>
+          <Pill icon="gem" color="light-dark(#4a2fc4, #b3a3ff)" title="Gems">{d.gems}</Pill>
+          {d.freezes > 0 && <Pill icon="snow" color="light-dark(#2a9fd6, #6fd3ff)" title="Streak freezes">{d.freezes}</Pill>}
         </div>
         <div className="flex items-center gap-2">
-          <Link to="/trophies" className="flex items-center gap-2 rounded-full bg-white py-1 pr-3 pl-1 font-extrabold shadow-[0_3px_0_#e2d9ff]" aria-label={`Level ${lvl.level}`}>
+          <Link to="/trophies" className="flex items-center gap-2 rounded-full bg-card py-1 pr-3 pl-1 font-extrabold shadow-[0_3px_0_var(--color-side)]" aria-label={`Level ${lvl.level}`}>
             <span className="num grid size-8 place-items-center rounded-full bg-sun text-[#4a2c00]">{lvl.level}</span>
             <span className="hidden w-16 sm:block"><span className="block h-2 overflow-hidden rounded-full bg-line"><span className="block h-full rounded-full bg-sun" style={{ width: `${(lvl.into / lvl.need) * 100}%` }} /></span></span>
           </Link>
+          <button onClick={() => { sfx.tap(); setThemePref(theme === 'dark' ? 'light' : 'dark') }}
+            className="grid size-10 place-items-center rounded-full bg-card text-muted shadow-[0_3px_0_var(--color-side)]" aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={20} />
+          </button>
           <button onClick={() => { update(x => { x.sound = !x.sound }); if (!d.sound) setTimeout(() => sfx.correct(4), 0) }}
-            className="grid size-10 place-items-center rounded-full bg-white text-muted shadow-[0_3px_0_#e2d9ff]" aria-label={d.sound ? 'Mute sounds' : 'Turn sounds on'}>
+            className="grid size-10 place-items-center rounded-full bg-card text-muted shadow-[0_3px_0_var(--color-side)]" aria-label={d.sound ? 'Mute sounds' : 'Turn sounds on'}>
             <Icon name={d.sound ? 'volume' : 'mute'} size={20} />
           </button>
         </div>
@@ -58,8 +64,8 @@ export default function Home() {
       <div className="mt-5 flex items-center gap-3">
         <Mascot mood={played >= goal ? 'cheer' : 'happy'} size={104} />
         <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 18, delay: 0.1 }}
-          className="relative flex-1 rounded-3xl bg-white px-4 py-3.5 shadow-[0_4px_0_#e2d9ff]">
-          <span className="absolute top-1/2 -left-2 size-4 -translate-y-1/2 rotate-45 bg-white" aria-hidden="true" />
+          className="relative flex-1 rounded-3xl bg-card px-4 py-3.5 shadow-[0_4px_0_var(--color-side)]">
+          <span className="absolute top-1/2 -left-2 size-4 -translate-y-1/2 rotate-45 bg-card" aria-hidden="true" />
           <div className="relative font-display text-xl font-bold leading-tight">{played === 0 ? 'Brain warm-up time!' : played < goal ? 'Nice, keep going!' : 'You did it today!'}</div>
           <div className="relative mt-0.5 font-semibold text-muted">{line}</div>
         </motion.div>
@@ -77,8 +83,8 @@ export default function Home() {
       </div>
 
       {due > 0 && (
-        <Link to="/review" className="mt-4 flex items-center gap-3 rounded-3xl bg-white p-3.5 shadow-[0_4px_0_#e2d9ff]">
-          <span className="grid size-11 place-items-center rounded-2xl bg-lilac text-ink"><Icon name="refresh" /></span>
+        <Link to="/review" className="mt-4 flex items-center gap-3 rounded-3xl bg-card p-3.5 shadow-[0_4px_0_var(--color-side)]">
+          <span className="grid size-11 place-items-center rounded-2xl bg-lilac text-deep"><Icon name="refresh" /></span>
           <span className="flex-1"><span className="block font-display text-lg font-bold">{due} weak spot{due > 1 ? 's' : ''} to review</span><span className="block text-sm font-semibold text-muted">Spaced repetition: catch them before they fade</span></span>
           <Icon name="back" className="rotate-180 text-lilac-d" />
         </Link>

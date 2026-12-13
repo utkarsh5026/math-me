@@ -47,13 +47,13 @@ export default function Zen() {
   if (phase === 'done' && out) return (
     <DrillResults result={out.r} reward={out.reward} onAgain={start} againLabel="Keep going" kicker="SESSION COMPLETE" headline={`${out.r.answers.filter(a => a.correct).length} solved`}
       extra={
-        <div className="rounded-3xl bg-white p-4 shadow-[0_5px_0_#e2d9ff]">
+        <div className="rounded-3xl bg-card p-4 shadow-[0_5px_0_var(--color-side)]">
           <div className="font-display text-lg font-semibold">Your levels</div>
           <div className="mt-2 grid grid-cols-2 gap-2">
             {ops.map(op => {
               const a = out.before[op] ?? 2, b = getData().levels[op] ?? 2
-              return <div key={op} className="flex items-center justify-between rounded-2xl bg-[#f6f3ff] px-3 py-2 font-bold"><span>{OPS.find(o => o.id === op)?.label}</span>
-                <span className="num">{b.toFixed(1)} <span className={b >= a ? 'text-mint-d' : 'text-[#c22f2f]'}>{b >= a ? '▲' : '▼'}{Math.abs(b - a).toFixed(1)}</span></span></div>
+              return <div key={op} className="flex items-center justify-between rounded-2xl bg-soft px-3 py-2 font-bold"><span>{OPS.find(o => o.id === op)?.label}</span>
+                <span className="num">{b.toFixed(1)} <span className={b >= a ? 'text-mint-d' : 'text-bad'}>{b >= a ? '▲' : '▼'}{Math.abs(b - a).toFixed(1)}</span></span></div>
             })}
           </div>
         </div>} />
@@ -68,7 +68,7 @@ export default function Zen() {
           {OPS.map(o => {
             const l = d.levels[o.id] ?? 2
             return (
-              <div key={o.id} className="rounded-2xl bg-[#f6f3ff] px-2 py-2.5 text-center">
+              <div key={o.id} className="rounded-2xl bg-soft px-2 py-2.5 text-center">
                 <div className="text-xs font-extrabold text-muted">{o.label}</div>
                 <div className="num text-2xl font-bold text-violet-d">{l.toFixed(1)}</div>
                 <div className="mx-auto mt-1 h-1.5 w-14 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-violet" style={{ width: `${l * 10}%` }} /></div>

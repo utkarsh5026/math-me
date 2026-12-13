@@ -9,6 +9,13 @@ A bright, game-like web app that sharpens your brain with quick mental arithmeti
 <img src="docs/screenshots/14-trophies.png" width="200" alt="Trophies">
 </p>
 
+Dark mode follows your device by default. Switch it with the moon/sun button on Home, or pick System, Light or Dark under Appearance on the Stats page.
+
+<p>
+<img src="docs/screenshots/16-dark-home.png" width="200" alt="Home in dark mode">
+<img src="docs/screenshots/17-dark-sprint.png" width="200" alt="Sprint setup in dark mode">
+</p>
+
 ## Game mechanics
 
 | Mechanic | How it works | Why it helps |
@@ -78,6 +85,7 @@ npx vercel --prod
 - `src/lib/game.ts`: combos, XP, levels, badges, chest, freeze shop
 - `src/lib/play.ts`: finishing a game (record session, queue misses for review, award XP and badges)
 - `src/lib/sound.ts`: Web Audio sound effects (no audio files)
+- `src/lib/theme.ts`: light/dark preference; colours are role-named tokens in `src/index.css`, with night values under `html.dark`
 - `src/components/Drill.tsx`: the shared answer loop (combos, keypad, Pi reactions, miss sheet)
 - `src/components/Celebrate.tsx`: results screen, XP bar, level-up, badges, chest, confetti
 - `src/components/Mascot.tsx`: Pi, drawn in SVG with six moods

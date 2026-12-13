@@ -33,11 +33,11 @@ export default function DrillResults({ result, reward, kicker, headline, sub, on
         </div>
       )}
       {missed.length > 0 && (
-        <details className="rounded-3xl bg-white p-4 shadow-[0_5px_0_#e2d9ff]">
+        <details className="rounded-3xl bg-card p-4 shadow-[0_5px_0_var(--color-side)]">
           <summary className="cursor-pointer font-display text-lg font-semibold">Missed ({missed.length}) · added to <Link to="/review" className="text-violet underline">Review</Link></summary>
           <ul className="mt-2 space-y-1">
             {missed.slice(0, 10).map((a, i) => (
-              <li key={i} className="num flex justify-between text-lg"><span>{a.problem.text}</span><span className="text-mint-d">{a.problem.answer}{a.given && <span className="ml-2 text-base text-[#c22f2f] line-through">{a.given}</span>}</span></li>
+              <li key={i} className="num flex justify-between text-lg"><span>{a.problem.text}</span><span className="text-mint-d">{a.problem.answer}{a.given && <span className="ml-2 text-base text-bad line-through">{a.given}</span>}</span></li>
             ))}
           </ul>
         </details>
