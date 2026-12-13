@@ -56,23 +56,66 @@ export function shuffle(rng: Rng, n: number, steps = n * n * 40): number[] {
 }
 
 /**
+ * The tiles a slide from `pos` would move, nearest the gap first, and the way
+ * they travel. Null if `pos` is the gap, off the board, or not in line with
+ * the gap. Dragging a tile drags this whole line with it.
+ */
+export function lineToGap(b: readonly number[], n: number, pos: number): { cells: number[]; dir: Dir } | null {
+  const gap = b.indexOf(0)
+  if (pos === gap || pos < 0 || pos >= b.length) return null
+  const sameRow = Math.floor(pos / n) === Math.floor(gap / n)
+  if (!sameRow && pos % n !== gap % n) return null
+  const step = sameRow ? Math.sign(pos - gap) : Math.sign(pos - gap) * n
+  const cells: number[] = []
+  for (let p = gap + step; ; p += step) { cells.push(p); if (p === pos) break }
+  const dir: Dir = sameRow ? (pos > gap ? 'left' : 'right') : (pos > gap ? 'up' : 'down')
+  return { cells, dir }
+}
+
+/**
  * Slide toward the gap. Tapping a tile next to the gap moves just that tile;
  * tapping one further along the gap's row or column moves the whole line.
  * Returns the new board and how many tiles moved, or null if `pos` is not in
  * line with the gap.
  */
 export function slide(b: readonly number[], n: number, pos: number): { board: number[]; moved: number } | null {
-  const gap = b.indexOf(0)
-  if (pos === gap || pos < 0 || pos >= b.length) return null
-  const sameRow = Math.floor(pos / n) === Math.floor(gap / n)
-  const sameCol = pos % n === gap % n
-  if (!sameRow && !sameCol) return null
-  const step = sameRow ? Math.sign(pos - gap) : Math.sign(pos - gap) * n
+  const line = lineToGap(b, n, pos)
+  if (!line) return null
   const board = b.slice()
-  let moved = 0
-  for (let p = gap; p !== pos; p += step) { board[p] = board[p + step]; board[p + step] = 0; moved++ }
-  return { board, moved }
+  let hole = b.indexOf(0)
+  for (const p of line.cells) { board[hole] = board[p]; board[p] = 0; hole = p }
+  return { board, moved: line.cells.length }
 }
+
+/**
+ * Rows whose every cell already holds its own tile, top to bottom. The last
+ * row's corner cell must hold the gap. Used to celebrate a finished row the
+ * moment it clicks into place.
+ */
+export function doneRows(b: readonly number[], n: number): number[] {
+  const goal = solvedBoard(n), out: number[] = []
+  for (let r = 0; r < n; r++) if (goal.slice(r * n, r * n + n).every((v, c) => b[r * n + c] === v)) out.push(r)
+  return out
+}
+
+/**
+ * How far a dragged line follows the finger, in pixels toward the gap.
+ * `raw` is the finger's travel toward the gap (negative = away from it) and
+ * `span` is one cell plus the gap between cells. Tiles stop at one cell, the
+ * most they can move; pulling the wrong way gives a little rubbery resistance
+ * instead of nothing, so the board feels alive but never moves illegally.
+ */
+export function dragDistance(raw: number, span: number): number {
+  if (raw >= 0) return Math.min(raw, span)
+  return -Math.min(-raw * 0.15, span * 0.08)
+}
+
+/**
+ * Whether letting go of a drag makes the move. Past 40% of the way it always
+ * does; a quick flick (px per ms) counts sooner, like flicking a real tile.
+ */
+export const dragCommits = (dist: number, span: number, velocity: number) =>
+  dist >= span * 0.4 || (velocity >= 0.45 && dist >= span * 0.12)
 
 /**
  * The tile that an arrow key or swipe moves: the one beside the gap on the
