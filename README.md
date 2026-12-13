@@ -56,6 +56,10 @@ npm run test:coverage  # same tests plus a coverage report in coverage/
 npm run build    # type-check + production build into dist/
 ```
 
+### Claude Code commands
+
+`.claude/commands/` has slash commands for the common jobs: `/check`, `/add-mode`, `/add-trick`, `/test-math`, `/change-math`, `/review-change` and `/fix-ci`. They are listed with what each does in `CLAUDE.md`.
+
 ## Tests
 
 The unit tests in `src/lib/*.test.ts` pin down how the math works today, so a change can't quietly break it:
