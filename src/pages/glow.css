@@ -7,10 +7,15 @@
  * cools away. Every animation has two identical copies (…0 / …1), picked by
  * the press count's parity, so the same bulb re-animates on the next press.
  *
- * Colours come from custom properties set on .glow-board by the chosen
- * palette (PALETTES in Glow.tsx), so one stylesheet serves every palette.
+ * The bulbs glow firefly green. Every colour is a custom property on
+ * .glow-board; unlit bulbs and wires have a light- and a dark-theme shade.
  */
-.glow-board { --glow-land: 170ms; position: relative; }
+.glow-board {
+  --glow-land: 170ms; position: relative;
+  --lit-core: #f2fff9; --lit-mid: #a6f5d3; --lit: #3ad6a0; --lit-rim: #17a97c; --lit-edge: #138a66; --lit-aura: #3ad6a099;
+  --ember-core: #d6ff8a; --ember: #5fae2e;
+  --off: light-dark(#dcefe8, #1d3a34); --off-edge: light-dark(#b5d8cc, #0f221e); --wire: light-dark(#d3e8e0, #24463f);
+}
 
 .glow-wire { position: absolute; border-radius: 999px; background: var(--wire); transition: background 150ms, box-shadow 150ms; pointer-events: none; }
 .glow-wire.hot { background: var(--lit-mid); box-shadow: 0 0 10px var(--lit-mid); }

@@ -20,29 +20,6 @@ const newGame = (n: Size): Game => {
 /** How long a spark takes to reach a neighbour; the neighbour switches as it lands (matches --glow-land in glow.css). */
 const LAND_MS = 170
 
-/**
- * Bulb colour palettes. Each sets the lit glow (core → rim, the 3D edge and
- * the aura), the ember a bulb cools to when it goes out, and the unlit bulb
- * and wires, with a light-mode and a dark-mode shade for each.
- */
-const PALETTES = {
-  sun: { label: 'Sun', lit: ['#fffbe6', '#ffe27a', '#ffc83d', '#f5a800', '#d99a00', '#ffc83daa'], ember: ['#ffd08a', '#ff7a3d'], off: ['#e4dbff', '#3a3070', '#c9b8ff', '#1a1438'], wire: ['#e2d9ff', '#3a3070'] },
-  firefly: { label: 'Firefly', lit: ['#f2fff9', '#a6f5d3', '#3ad6a0', '#17a97c', '#138a66', '#3ad6a099'], ember: ['#d6ff8a', '#5fae2e'], off: ['#dcefe8', '#1d3a34', '#b5d8cc', '#0f221e'], wire: ['#d3e8e0', '#24463f'] },
-  neon: { label: 'Neon', lit: ['#fff0f6', '#ffb8d4', '#ff6fa8', '#e8488a', '#c23a6e', '#ff6fa899'], ember: ['#ffc2a8', '#d9365e'], off: ['#f1e4ee', '#3a2140', '#dcc3d6', '#1e1022'], wire: ['#ead8e5', '#45284c'] },
-  ice: { label: 'Ice', lit: ['#f2fbff', '#b0e9ff', '#4cc3f5', '#1e9bd6', '#1679a8', '#4cc3f599'], ember: ['#c9d4ff', '#5b6fd6'], off: ['#e2ecf6', '#1a2b45', '#c3d5e8', '#0d1626'], wire: ['#d6e3f0', '#22365a'] },
-  ultra: { label: 'Ultra', lit: ['#f8f3ff', '#d6c6ff', '#9b7dff', '#7b61ff', '#4a2fc4', '#9b7dffaa'], ember: ['#ffb0e0', '#b03ab8'], off: ['#e3ddf2', '#2a2547', '#d3cce6', '#120f24'], wire: ['#e1dcef', '#332d57'] },
-} as const
-type PaletteId = keyof typeof PALETTES
-
-const paletteVars = (id: PaletteId): CSSProperties => {
-  const p = PALETTES[id], pair = (l: string, d: string) => `light-dark(${l}, ${d})`
-  return {
-    '--lit-core': p.lit[0], '--lit-mid': p.lit[1], '--lit': p.lit[2], '--lit-rim': p.lit[3], '--lit-edge': p.lit[4], '--lit-aura': p.lit[5],
-    '--ember-core': p.ember[0], '--ember': p.ember[1],
-    '--off': pair(p.off[0], p.off[1]), '--off-edge': pair(p.off[2], p.off[3]), '--wire': pair(p.wire[0], p.wire[1]),
-  } as CSSProperties
-}
-
 const pct = (x: number) => `${x * 100}%`
 /** Spark direction class for a neighbour 1 to the right or left (up and down depend on the board size). */
 const DIR: Record<number, string> = { 1: 'R', [-1]: 'L' }
@@ -58,7 +35,6 @@ export default function Glow() {
 
   const fresh = (n = g.n) => { setG(newGame(n)); setWon(null); setCelebrate(false) }
   const [aim, setAim] = useState<number | null>(null)
-  const [palette, setPalette] = useState<PaletteId>('sun')
   const restart = () => { sfx.tap(); setG({ ...g, board: g.start, presses: 0, startedAt: null, last: null }) }
 
   useEffect(() => {
@@ -130,8 +106,7 @@ export default function Glow() {
       </div>
       <Card className="p-4">
         <div role="group" aria-label={`Light board, ${n} by ${n}, ${lit} lit`} onPointerLeave={() => setAim(null)}
-          className="glow-board mx-auto aspect-square w-full max-w-md select-none rounded-2xl bg-soft shadow-[inset_0_3px_0_var(--color-side)]"
-          style={paletteVars(palette)}>
+          className="glow-board mx-auto aspect-square w-full max-w-md select-none rounded-2xl bg-soft shadow-[inset_0_3px_0_var(--color-side)]">
           <div className="absolute inset-[3%]">
             {wires.map(w => <span key={w.key} aria-hidden className={`glow-wire${w.hot ? ' hot' : ''}`} style={w.style} />)}
             {g.board.map((on, pos) => {
@@ -158,14 +133,6 @@ export default function Glow() {
                 style={{ left: pct((g.last! % n) / n), top: pct(Math.floor(g.last! / n) / n), width: pct(1 / n), height: pct(1 / n) }} />
             ))}
           </div>
-        </div>
-        <div className="mt-4 flex items-center justify-center gap-2.5 py-1" role="radiogroup" aria-label="Bulb colour">
-          {(Object.keys(PALETTES) as PaletteId[]).map(id => (
-            <button key={id} type="button" role="radio" aria-checked={palette === id} aria-label={PALETTES[id].label} title={PALETTES[id].label}
-              onClick={() => { sfx.tap(); setPalette(id) }}
-              className={`size-9 rounded-full transition-transform ${palette === id ? 'scale-110 outline-[3px] outline-violet outline-offset-[3px]' : 'opacity-80 hover:scale-105'}`}
-              style={{ background: `radial-gradient(circle at 50% 45%, ${PALETTES[id].lit[0]}, ${PALETTES[id].lit[2]} 60%, ${PALETTES[id].lit[3]})`, boxShadow: `0 3px 0 ${PALETTES[id].lit[4]}` }} />
-          ))}
         </div>
         <div className="mt-5 flex gap-3">
           <Btn tone="white" onClick={restart} className="flex-1 whitespace-nowrap px-3 text-base" disabled={solved || g.presses === 0}>
