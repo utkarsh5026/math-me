@@ -63,6 +63,7 @@ The unit tests in `src/lib/*.test.ts` pin down how the math works today, so a ch
 - **Generators:** every operation at every level gives a whole, non-negative answer that matches the text and fits the answer pad, with operands inside that level's ranges. Exact outputs for a fixed seed are locked in too.
 - **Daily challenge:** the exact set for a known date, 20 distinct problems every day for a year, the same set for everyone on the same day.
 - **Make 24:** the solver agrees with an independent brute force on all 1,820 sets of numbers from 1 to 13, and every solution it shows checks out. The expression checker's precedence, fractions and error messages are covered.
+- **Slide:** every maths tile's sum equals its value, shuffles are always solvable, slides are reversible, and the XP per solve.
 - **Tricks, Which is bigger?, staircase, review deck, XP and badges:** each rule and threshold as it stands.
 
 If a test fails after a change, either the change broke the math or the rule changed on purpose. In the second case, update the test in the same pull request.

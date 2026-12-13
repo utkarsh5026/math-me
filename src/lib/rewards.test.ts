@@ -43,11 +43,11 @@ describe('player levels and titles', () => {
 
 describe('badges', () => {
   beforeEach(() => resetAll())
-  it('there are 14 with unique ids', () => {
-    expect(BADGES).toHaveLength(14)
-    expect(new Set(BADGES.map(b => b.id)).size).toBe(14)
+  it('there are 15 with unique ids', () => {
+    expect(BADGES).toHaveLength(15)
+    expect(new Set(BADGES.map(b => b.id)).size).toBe(15)
   })
-  it('Sharpshooter needs 20+ right with no misses, and not in Digit span or Make 24', () => {
+  it('Sharpshooter needs 20+ right with no misses, and not in Digit span, Make 24 or Slide', () => {
     const s = { mode: 'sprint' as const, correct: 20, attempted: 20, bestCombo: 20, fastCount: 0, durationMs: 1 }
     const d = getData()
     expect(badge('perfect').check(d, s)).toBe(true)
@@ -55,6 +55,17 @@ describe('badges', () => {
     expect(badge('perfect').check(d, { ...s, attempted: 21 })).toBe(false)
     expect(badge('perfect').check(d, { ...s, mode: 'memory' })).toBe(false)
     expect(badge('perfect').check(d, { ...s, mode: 'target' })).toBe(false)
+    expect(badge('perfect').check(d, { ...s, mode: 'slide' })).toBe(false)
+  })
+  it('Tile Slider needs a solved Slide puzzle of 4×4 or bigger', () => {
+    const s = { mode: 'slide' as const, correct: 1, attempted: 1, bestCombo: 0, fastCount: 0, durationMs: 1 }
+    const d = getData()
+    expect(badge('slide4').check(d, { ...s, tag: '3:numbers' })).toBe(false)
+    expect(badge('slide4').check(d, { ...s, tag: '4:numbers' })).toBe(true)
+    expect(badge('slide4').check(d, { ...s, tag: '5:maths' })).toBe(true)
+    expect(badge('slide4').check(d, { ...s, tag: '4:maths', correct: 0 })).toBe(false)
+    expect(badge('slide4').check(d, { ...s, mode: 'sprint', tag: '4:numbers' })).toBe(false)
+    expect(badge('slide4').check(d, s)).toBe(false) // no tag
   })
   it('combo, speed and total-answer badges use their thresholds', () => {
     const s = { mode: 'sprint' as const, correct: 0, attempted: 0, bestCombo: 24, fastCount: 9, durationMs: 1 }
