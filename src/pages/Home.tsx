@@ -115,6 +115,14 @@ export default function Home() {
         </Link>
       </motion.div>
 
+      <motion.div whileHover={{ y: -2 }} whileTap={{ y: 4, scale: 0.99 }} className="mt-4 rounded-3xl shadow-[0_5px_0_#d99a00]">
+        <Link to="/glow" onClick={() => sfx.tap()} className="flex items-center gap-3 rounded-3xl bg-sun p-4 text-deep">
+          <Icon name="lightbulb" size={30} />
+          <span className="flex-1"><span className="block font-display text-lg font-bold">Glow</span><span className="block text-sm font-bold opacity-80">Flip lights and their neighbours until the board goes dark</span></span>
+          <Icon name="back" className="rotate-180" />
+        </Link>
+      </motion.div>
+
       <motion.div whileHover={{ y: -2 }} whileTap={{ y: 4, scale: 0.99 }} className="mt-4 rounded-3xl shadow-[0_5px_0_#138a66]">
         <Link to="/sumtrail" onClick={() => sfx.tap()} className="flex items-center gap-3 rounded-3xl bg-mint p-4 text-[#0b3d2e]">
           <Icon name="trail" size={30} />
