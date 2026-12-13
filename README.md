@@ -42,6 +42,7 @@ Dark mode follows your device by default. Switch it with the moon/sun button on 
 | **Digit span** | Working memory | Recall a growing digit sequence, forwards or backwards. |
 | **Slide** | Planning and number sense | Sliding tiles in 3×3, 4×4 or 5×5. Numbers mode is the classic puzzle; Maths mode shows a sum on each tile (12÷4, √49…) and you order them by value. Shuffles walk backwards from the solved board, so every puzzle is solvable. Fewest moves saved per size and mode. |
 | **Glow** | Planning and parity (mod-2) reasoning | A board of bulbs joined by wires. Tap a bulb to flip it and the bulbs wired to it (its four neighbours): sparks run down the wires, dark bulbs catch light and lit ones cool to an ember. Hover or Tab to light up a bulb's wires first. Turn the whole 3×3, 4×4 or 5×5 board dark, in one of five bulb colours. Boards are made by pressing random cells on a dark board, so every one can be cleared. An exact mod-2 solver works out **par**, the fewest presses possible; matching it earns bonus XP. Fewest presses saved per size. |
+| **Sum Trail** | Mental addition and planning | Draw one line through touching numbers on a 4×4 board (diagonals count) that adds up to the target, then lift to clear them. Go past the target and the line snaps. Numbers 1–9 or up to 20; 60s, 90s or Calm. Every target is taken from a trail that is really on the board, so it can always be made. 5 XP per number in the trail, times the combo. Best trail count saved per setting. Works with a finger, a mouse or a stylus (a palm resting on the screen is ignored once a pen is seen). |
 | **Trophies** | Motivation | Level, title, badges, daily goal setting and the streak-freeze shop. |
 | **Stats** | Feedback | Sprint speed trend, activity calendar, per-operation speed/accuracy, export/import backup. |
 
@@ -59,7 +60,7 @@ npm run build    # type-check + production build into dist/
 
 ### Claude Code commands
 
-`.claude/commands/` has slash commands for the common jobs: `/check`, `/add-mode`, `/add-trick`, `/test-math`, `/change-math`, `/review-change` and `/fix-ci`. They are listed with what each does in `CLAUDE.md`.
+`.claude/commands/` has slash commands for the common jobs: `/check`, `/add-mode`, `/prototype-mode`, `/add-trick`, `/test-math`, `/change-math`, `/review-change` and `/fix-ci`. They are listed with what each does in `CLAUDE.md`. `/add-mode` designs a new mode with you first (prototypes in a dev-only lab at `/lab`, plus any new animations and sounds) and only builds it once you approve a direction.
 
 ## Tests
 
@@ -70,6 +71,7 @@ The unit tests in `src/lib/*.test.ts` pin down how the math works today, so a ch
 - **Make 24:** the solver agrees with an independent brute force on all 1,820 sets of numbers from 1 to 13, and every solution it shows checks out. The expression checker's precedence, fractions and error messages are covered.
 - **Slide:** every maths tile's sum equals its value, shuffles are always solvable, slides are reversible, and the XP per solve.
 - **Glow:** the solver agrees with a brute force over every 3×3 and 4×4 board (every press set tried), its answers always clear the board, unclearable boards are spotted, and scrambles are always solvable and never already dark.
+- **Sum Trail:** touching (diagonals included) agrees with a row/column check for every pair of cells, every target is the sum of a real trail and a brute-force search over all trails finds it, refills only change the cleared cells, overshoot and undo while drawing, and the XP per trail.
 - **Tricks, Which is bigger?, staircase, review deck, XP and badges:** each rule and threshold as it stands.
 
 If a test fails after a change, either the change broke the math or the rule changed on purpose. In the second case, update the test in the same pull request.
@@ -102,6 +104,7 @@ npx vercel --prod
 - `src/lib/target.ts`: Make-24 solver (exact rationals) and safe expression parser (no `eval`)
 - `src/lib/compare.ts`: close-value pair generator
 - `src/lib/glow.ts`: Glow boards, presses and the exact mod-2 (GF(2)) solver for par
+- `src/lib/sumtrail.ts`: Sum Trail boards, targets that can always be made, drawing rules and scoring
 - `src/lib/storage.ts`: localStorage store, streaks, backups
 - `src/lib/game.ts`: combos, XP, levels, badges, chest, freeze shop
 - `src/lib/play.ts`: finishing a game (record session, queue misses for review, award XP and badges)
@@ -110,6 +113,7 @@ npx vercel --prod
 - `src/components/Drill.tsx`: the shared answer loop (combos, keypad, Pi reactions, miss sheet)
 - `src/components/Celebrate.tsx`: results screen, XP bar, level-up, badges, chest, confetti
 - `src/components/Mascot.tsx`: Pi, drawn in SVG with six moods
+- `src/lab/Lab.tsx`: dev-only prototype lab at `/lab` (`npm run dev` only, not in production builds) where new modes are tried out as `src/lab/<mode>.proto.tsx` before they are built
 
 ## Ideas for later
 

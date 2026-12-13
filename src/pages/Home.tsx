@@ -123,6 +123,14 @@ export default function Home() {
         </Link>
       </motion.div>
 
+      <motion.div whileHover={{ y: -2 }} whileTap={{ y: 4, scale: 0.99 }} className="mt-4 rounded-3xl shadow-[0_5px_0_#138a66]">
+        <Link to="/sumtrail" onClick={() => sfx.tap()} className="flex items-center gap-3 rounded-3xl bg-mint p-4 text-[#0b3d2e]">
+          <Icon name="trail" size={30} />
+          <span className="flex-1"><span className="block font-display text-lg font-bold">Sum Trail</span><span className="block text-sm font-bold opacity-80">Draw one line through numbers that make the target</span></span>
+          <Icon name="back" className="rotate-180" />
+        </Link>
+      </motion.div>
+
       <Link to="/tricks" className="mt-4 flex items-center gap-3 rounded-3xl bg-lime p-4 text-[#244a08] shadow-[0_5px_0_#7cc24a]">
         <Icon name="book" size={30} />
         <span className="flex-1"><span className="block font-display text-lg font-bold">Trick Dojo</span><span className="block text-sm font-bold opacity-80">12 shortcuts, each explained from first principles</span></span>

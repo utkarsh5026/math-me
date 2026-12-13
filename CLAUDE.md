@@ -30,6 +30,7 @@ Pure frontend: Vite + React 19 + TypeScript + Tailwind v4, `motion` for animatio
 - `src/lib/`: game logic with no UI (problem generators, adaptive staircase, SRS, XP/badges, tricks, solvers, sound, theme). Unit-tested in `*.test.ts`.
 - `src/components/`: shared UI. `Drill.tsx` is the common answer loop; `Celebrate.tsx` the results/rewards screen; `ui.tsx` the chunky 3D buttons, cards and palette.
 - `src/pages/`: one file per mode or screen.
+- `src/lab/`: dev-only prototype lab (`/lab` under `npm run dev`, left out of production builds). New modes are prototyped here as `<mode>.proto.tsx` before they are built; delete the prototype once the real mode exists.
 
 See `README.md` for the full list of modes and mechanics.
 
@@ -50,7 +51,8 @@ Before finishing a change, run `npm test` and `npm run build`. Put new game logi
 Project commands for Claude Code live in `.claude/commands/`. Each one keeps the existing math behaviour and tests passing and asks instead of inventing rules.
 
 - `/check`: run what CI runs (type check, tests with coverage, build) and report failures without changing anything.
-- `/add-mode <idea>`: add a game mode the way the existing ones are built, with its logic in `src/lib/`, tests and a coverage threshold.
+- `/add-mode <idea>`: add a game mode in two stages. First design it: prototypes, look, animations and sounds that match the current style, shown in the dev-only lab, then stop for approval. Only then build it the way the existing modes are built, with its logic in `src/lib/`, tests and a coverage threshold.
+- `/prototype-mode <idea>`: just the design stage of `/add-mode`: brainstorm the mode's look, flow, animations and sounds, and build throwaway prototypes at `/lab/<mode>` under `npm run dev`.
 - `/add-trick <technique>`: add a trick to `src/lib/tricks.ts`, explained from first principles, with tests.
 - `/test-math <module>`: add or strengthen tests for a `src/lib` module without touching app code.
 - `/change-math <rule>`: change a rule on purpose and update the tests that pin it, in the same change.
