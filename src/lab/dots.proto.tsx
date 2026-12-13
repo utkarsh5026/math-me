@@ -1,21 +1,28 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { AnimatePresence, motion, useAnimate } from 'motion/react'
-import { Btn, Card, Chip, PALETTE, PageTitle, Segmented } from '../components/ui'
-import { PopTile } from '../components/Celebrate'
+import { Btn, Card, Chip, PALETTE, PageTitle, Ring, Segmented } from '../components/ui'
+import { PopTile, blast } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
+import { Icon } from '../components/icons'
 import { getData } from '../lib/storage'
 import { buzz, sfx } from '../lib/sound'
 import { useImmersive } from '../lib/immersive'
 
 /**
- * PROTOTYPE: Dots (Projective Set). Fake, throwaway game state for looking at the
- * design only: nothing here is stored, scored or awarded. Three directions differ in
- * how the "is every colour even?" state is shown: A Tally (counts), B Lamps (odd = lit,
- * like Glow), C Tray (the dots of the picked cards pile into a tray and pairs cancel).
+ * PROTOTYPE, round 2: Dots (Projective Set). Throwaway fake state for comparing looks only:
+ * nothing is stored, scored or awarded. Every direction plays on a candy "board" with glossy,
+ * bouncy pieces. They differ in what a card is and how "which colours are still odd" shows:
+ *   A Prism:    cards are polygon tiles cut into colour wedges; picked tiles stack onto a big prism
+ *               whose wedges flip on and off. Clear the prism.
+ *   B Gumballs: cards are candy packs; picking one pours its gumballs into a glass jar, and two of a
+ *               colour bump and pop. Empty the jar.
+ *   C Plate:    round 1's tray, made bold: big glossy cards that tilt up, a big plate, pops with sparks.
  */
 
-// ---------- colours: one per dot, straight from PALETTE, each with a fixed spot on the card ----------
+// ---------- colours: one per colour slot, from PALETTE ----------
 const DOT = (['coral', 'orange', 'sun', 'mint', 'sky', 'violet'] as const).map(t => ({ tone: t, face: PALETTE[t][0], side: PALETTE[t][1] }))
+const BOARD = { face: PALETTE.violet[0], side: PALETTE.violet[1] }
+const ON_BOARD_SIDE = 'rgba(28, 16, 80, 0.45)'
 
 type LevelId = 'learn' | 'medium' | 'hard'
 const LEVELS: Record<LevelId, { label: string; k: number; n: number }> = {
@@ -29,6 +36,7 @@ type Screen = 'setup' | 'play' | 'results'
 const bits = (k: number) => Array.from({ length: k }, (_, i) => i)
 const has = (m: number, c: number) => ((m >> c) & 1) === 1
 const fmt = (ms: number) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
+const ROWS: Record<number, number[]> = { 7: [4, 3], 6: [3, 3], 5: [3, 2], 4: [2, 2], 3: [3], 2: [2], 1: [1] }
 
 /** All valid groups on the table (slot lists), by brute force over subsets: fine for a prototype. */
 function groups(table: (number | null)[]): number[][] {
@@ -42,7 +50,7 @@ function groups(table: (number | null)[]): number[][] {
   return out.sort((a, b) => a.length - b.length)
 }
 
-// ---------- proposed new sounds, played locally (they move into sfx only when the mode is built) ----------
+// ---------- proposed new sounds (local; they move into sfx only when the mode is built) ----------
 let ctx: AudioContext | null = null
 function note(freq: number, start: number, dur: number, type: OscillatorType, vol: number, to?: number) {
   if (!getData().sound) return
@@ -58,17 +66,45 @@ function note(freq: number, start: number, dur: number, type: OscillatorType, vo
   o.start(c.currentTime + start); o.stop(c.currentTime + start + dur + 0.02)
 }
 const proto = {
-  /** Two dots of one colour cancel: a tiny bright pop that falls an octave. Pitch climbs with the dot's colour slot so a double cancel sounds like a chord. */
-  cancel(slot = 0) { note(1320 * Math.pow(2, slot / 12), 0, 0.07, 'sine', 0.09, 660 * Math.pow(2, slot / 12)) },
-  /** A colour turns odd (a lamp lights, a dot lands in the tray): a soft rising blip. */
-  odd(slot = 0) { note(520 * Math.pow(2, slot / 12), 0, 0.05, 'triangle', 0.06, 780 * Math.pow(2, slot / 12)) },
-  /** Deck empty: everything left on the table is one group. A shimmering four-note rise. */
+  /** Two of a colour cancel: a bright pop falling an octave, pitched by colour so a double cancel is a chord. */
+  cancel(c = 0) { const p = Math.pow(2, c / 12); note(1320 * p, 0, 0.07, 'sine', 0.09, 660 * p); note(2640 * p, 0, 0.03, 'triangle', 0.03) },
+  /** A colour turns odd (a piece lands): a soft rising blip, with a little bounce. */
+  odd(c = 0) { const p = Math.pow(2, c / 12); note(520 * p, 0, 0.05, 'triangle', 0.06, 780 * p); note(780 * p, 0.07, 0.03, 'triangle', 0.03) },
+  /** Deck empty: everything left on the table is one group. A shimmering rise. */
   allLeft() { [659, 880, 1109, 1319].forEach((f, i) => note(f, i * 0.07, 0.2, 'sine', 0.1)) },
 }
 
-// ---------- pieces ----------
+// ---------- shared pieces ----------
 
-/** The new Home icon, in the icons.tsx stroke style: six dots in the card's 2x3 layout. */
+/** A glossy candy ball: highlight on top, darker side underneath. */
+function Ball({ c, size, style }: { c: number; size: number; style?: CSSProperties }) {
+  return <span className="block rounded-full" style={{
+    width: size, height: size,
+    background: `radial-gradient(circle at 34% 28%, rgba(255,255,255,0.9) 0 ${size > 30 ? 10 : 14}%, rgba(255,255,255,0) ${size > 30 ? 22 : 26}%), ${DOT[c].face}`,
+    boxShadow: `inset 0 -${Math.max(2, size / 7)}px 0 ${DOT[c].side}, 0 ${Math.max(1, size / 14)}px 0 rgba(0,0,0,0.12)`, ...style,
+  }} />
+}
+
+/** Sparks flying out when a pair cancels. */
+function Burst({ color, r = 34 }: { color: string; r?: number }) {
+  return <>{Array.from({ length: 8 }, (_, i) => {
+    const a = (i * Math.PI) / 4
+    return <motion.span key={i} className="pointer-events-none absolute left-1/2 top-1/2 size-2.5 rounded-full" style={{ background: color, marginLeft: -5, marginTop: -5 }}
+      initial={{ x: 0, y: 0, opacity: 1, scale: 1 }} animate={{ x: Math.cos(a) * r, y: Math.sin(a) * r, opacity: 0, scale: 0.3 }} transition={{ duration: 0.38, ease: 'easeOut' }} />
+  })}</>
+}
+
+/** The violet play board, with a faint candy-dot pattern. */
+function Board({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={`relative rounded-[32px] p-4 pb-5 text-white ${className}`}
+      style={{ background: BOARD.face, boxShadow: `0 8px 0 ${BOARD.side}`, backgroundImage: 'radial-gradient(rgba(255,255,255,0.13) 1.6px, transparent 1.8px)', backgroundSize: '18px 18px' }}>
+      {children}
+    </div>
+  )
+}
+
+/** The new Home icon, in the icons.tsx stroke style: six dots in a card. */
 function DotsIcon({ size = 40 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden="true">
@@ -78,150 +114,88 @@ function DotsIcon({ size = 40 }: { size?: number }) {
   )
 }
 
-function Dot({ c, size }: { c: number; size: number }) {
-  return <span className="block rounded-full" style={{ width: size, height: size, background: DOT[c].face, boxShadow: `0 ${Math.max(2, size / 6)}px 0 ${DOT[c].side}` }} />
+/** A regular k-gon, pointy side up, radius r around (0,0). */
+const poly = (k: number, r: number) => Array.from({ length: k }, (_, i) => { const a = -Math.PI / 2 + (2 * Math.PI * i) / k; return [r * Math.cos(a), r * Math.sin(a)] as const })
+const pts = (v: readonly (readonly [number, number])[], dy = 0) => v.map(([x, y]) => `${x.toFixed(2)},${(y + dy).toFixed(2)}`).join(' ')
+const wedge = (v: readonly (readonly [number, number])[], i: number) => { const a = v[i], b = v[(i + 1) % v.length]; return `M0 0 L${a[0].toFixed(2)} ${a[1].toFixed(2)} L${b[0].toFixed(2)} ${b[1].toFixed(2)} Z` }
+
+/** A: a prism tile. One wedge per colour, filled when the card has it. */
+function Prism({ k, mask, size, ring, animated, side = ON_BOARD_SIDE }: { k: number; mask: number; size: number; ring?: string; animated?: boolean; side?: string }) {
+  const v = poly(k, 44)
+  return (
+    <svg viewBox="-50 -50 100 108" width={size} height={size * 1.08} aria-hidden="true" className="overflow-visible">
+      <polygon points={pts(v, 7)} style={{ fill: side }} strokeLinejoin="round" stroke={side} strokeWidth={8} />
+      <polygon points={pts(v)} style={{ fill: 'var(--color-card)', stroke: ring ?? 'var(--color-card)' }} strokeWidth={ring ? 9 : 8} strokeLinejoin="round" />
+      {bits(k).map(c => <path key={`s${c}`} d={wedge(v, c)} style={{ fill: 'var(--color-soft)', stroke: 'var(--color-card)' }} strokeWidth={4} strokeLinejoin="round" />)}
+      {bits(k).map(c => animated
+        ? <motion.path key={c} d={wedge(v, c)} style={{ fill: DOT[c].face, stroke: 'var(--color-card)' }} strokeWidth={4} strokeLinejoin="round"
+            initial={false} animate={{ scale: has(mask, c) ? 1 : 0, opacity: has(mask, c) ? 1 : 0 }} transition={{ type: 'spring', stiffness: 600, damping: 20 }} />
+        : has(mask, c) && <path key={c} d={wedge(v, c)} style={{ fill: DOT[c].face, stroke: 'var(--color-card)' }} strokeWidth={4} strokeLinejoin="round" />)}
+    </svg>
+  )
 }
 
-/** One card: dots on a fixed 2-column grid, so position backs up colour (colour-blind friendly). */
-function DotCard({ mask, k, selected, dim, glow, faded, onTap, small }: { mask: number; k: number; selected: boolean; dim?: boolean; glow?: boolean; faded?: boolean; onTap: () => void; small?: boolean }) {
-  const d = small ? 13 : 17
+/** B and C: a glossy card with balls on a fixed 2-column grid (position backs up colour). */
+function BallCard({ k, mask, pack, small, faded }: { k: number; mask: number; pack?: boolean; small?: boolean; faded?: boolean }) {
+  const d = small ? 15 : 20
   return (
-    <motion.button type="button" onClick={onTap} aria-pressed={selected} aria-label={`Card: ${bits(k).filter(c => has(mask, c)).map(c => DOT[c].tone).join(', ')}`}
-      initial={{ y: -40, opacity: 0, scale: 0.7 }}
-      animate={{ y: selected ? -10 : 0, opacity: dim ? 0.3 : 1, scale: selected ? 1.04 : 1 }}
-      exit={{ y: -70, opacity: 0, scale: 0.5, transition: { duration: 0.22 } }}
-      transition={{ type: 'spring', stiffness: 500, damping: 26 }}
-      whileTap={{ scale: 0.95 }}
-      className={`relative grid aspect-[3/4] w-full place-content-center rounded-2xl bg-card ${glow ? 'ring-4 ring-sun' : selected ? 'ring-4 ring-violet' : ''}`}
-      style={{ boxShadow: selected ? '0 10px 0 var(--color-violet-d)' : '0 5px 0 var(--color-side)' }}>
-      <div className="grid grid-cols-2" style={{ gap: small ? 6 : 9 }}>
+    <div className="relative grid aspect-[3/4] w-full place-content-center overflow-hidden rounded-[20px] bg-card">
+      {pack && <div className="absolute inset-x-0 top-0 h-3" style={{ background: `repeating-linear-gradient(90deg, ${PALETTE.lilac[0]} 0 8px, ${PALETTE.pink[0]} 8px 16px)` }} />}
+      <div className="grid grid-cols-2" style={{ gap: small ? 5 : 7, marginTop: pack ? 6 : 0 }}>
         {bits(k).map(c => (
           <span key={c} className="grid place-items-center" style={{ width: d, height: d }}>
             {has(mask, c)
-              ? <motion.span animate={{ opacity: faded ? 0.35 : 1 }}><Dot c={c} size={d} /></motion.span>
-              : <span className="block rounded-full bg-soft" style={{ width: d * 0.55, height: d * 0.55 }} />}
+              ? <motion.span animate={{ opacity: faded ? 0.4 : 1, scale: faded ? 0.85 : 1 }}><Ball c={c} size={d} /></motion.span>
+              : <span className="block rounded-full bg-soft" style={{ width: d * 0.45, height: d * 0.45 }} />}
           </span>
         ))}
       </div>
-      {glow && <motion.span className="absolute inset-0 rounded-2xl ring-4 ring-sun" animate={{ opacity: [1, 0.2, 1] }} transition={{ repeat: Infinity, duration: 1 }} />}
-    </motion.button>
-  )
-}
-
-/** A: Tally. Each colour shows how many picked cards have it; odd counts are flagged. */
-function Tally({ k, counts }: { k: number; counts: number[] }) {
-  return (
-    <div className="grid gap-2 rounded-3xl bg-card p-3 shadow-[0_5px_0_var(--color-side)]" style={{ gridTemplateColumns: `repeat(${k}, 1fr)` }}>
-      {bits(k).map(c => {
-        const odd = counts[c] % 2 === 1
-        return (
-          <div key={c} className={`flex flex-col items-center gap-1 rounded-2xl py-2 transition-colors bg-soft ${odd ? 'ring-2 ring-coral' : ''}`}>
-            <Dot c={c} size={16} />
-            <motion.span key={counts[c]} initial={{ scale: 1.4 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 600, damping: 20 }}
-              className={`num text-2xl font-bold ${odd ? 'text-bad' : 'text-ink'}`}>{counts[c]}</motion.span>
-            <span className={`text-[10px] font-extrabold tracking-wider ${odd ? 'text-bad' : 'text-mint-d'}`}>{odd ? 'ODD' : 'EVEN'}</span>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-/** B: Lamps. A colour's lamp is lit while it is odd. Switch every lamp off (Glow's language). */
-function Lamps({ k, x }: { k: number; x: number }) {
-  return (
-    <div className="flex justify-center gap-3 rounded-3xl bg-card p-4 shadow-[0_5px_0_var(--color-side)]">
-      {bits(k).map(c => {
-        const lit = has(x, c)
-        return (
-          <motion.span key={c} className="block size-10 rounded-full"
-            animate={{ scale: lit ? 1.08 : 1, background: lit ? DOT[c].face : 'var(--color-soft)', boxShadow: lit ? `0 0 18px 4px ${DOT[c].face}, 0 4px 0 ${DOT[c].side}` : '0 0 0 0 rgba(0,0,0,0), inset 0 3px 0 var(--color-line)' }}
-            transition={{ duration: 0.12 }} />
-        )
-      })}
-    </div>
-  )
-}
-
-/** C: Tray. The picked cards' dots pile in; two of a colour cancel with a pop. Empty the tray. */
-function Tray({ k, x, any }: { k: number; x: number; any: boolean }) {
-  return (
-    <div className="relative mx-auto grid w-40 place-items-center rounded-3xl bg-card p-4 shadow-[0_6px_0_var(--color-side)]">
-      <div className="grid grid-cols-2 gap-3">
-        {bits(k).map(c => (
-          <span key={c} className="relative grid size-12 place-items-center rounded-full bg-soft">
-            <AnimatePresence>
-              {has(x, c) && <motion.span key="d" className="absolute" initial={{ scale: 0, y: 30 }} animate={{ scale: 1, y: 0 }}
-                exit={{ scale: 1.7, opacity: 0, transition: { duration: 0.18 } }} transition={{ type: 'spring', stiffness: 600, damping: 22 }}>
-                <Dot c={c} size={36} />
-              </motion.span>}
-            </AnimatePresence>
-          </span>
-        ))}
-      </div>
-      {!any && <span className="pointer-events-none absolute inset-0 grid place-items-center text-sm font-extrabold tracking-wider text-muted">TAP CARDS</span>}
     </div>
   )
 }
 
 // ---------- play state (fake, local) ----------
 
-interface G { level: LevelId; deck: number[]; table: (number | null)[]; sel: number[]; groups: number; combo: number; best: number; hints: number; step: 0 | 1 | 2 | 3; t0: number; penalty: number; endgame: boolean }
+interface G { level: LevelId; deck: number[]; table: (number | null)[]; sel: number[]; groups: number; combo: number; best: number; hints: number; step: 0 | 1 | 2 | 3; t0: number; penalty: number }
 function deal(level: LevelId): G {
   const { k, n } = LEVELS[level]
   const deck = Array.from({ length: (1 << k) - 1 }, (_, i) => i + 1)
   for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]] }
-  return { level, deck: deck.slice(n), table: deck.slice(0, n), sel: [], groups: 0, combo: 0, best: 0, hints: 0, step: 0, t0: performance.now(), penalty: 0, endgame: false }
+  return { level, deck: deck.slice(n), table: deck.slice(0, n), sel: [], groups: 0, combo: 0, best: 0, hints: 0, step: 0, t0: performance.now(), penalty: 0 }
 }
+interface Pop { id: number; c: number }
+interface Result { level: LevelId; ms: number; groups: number; hints: number; best: number }
 
-/** Card rows per direction: B is a honeycomb (2-3-2 for 7 cards), A and C are centred rows. */
-const ROWS: Record<Dir, Record<number, number[]>> = {
-  A: { 7: [4, 3], 6: [3, 3], 5: [3, 2] },
-  B: { 7: [2, 3, 2], 6: [3, 3], 5: [2, 3] },
-  C: { 7: [4, 3], 6: [3, 3], 5: [3, 2] },
-}
-
-function Play({ dir, level, onFinish, onBack }: { dir: Dir; level: LevelId; onFinish: (r: Result) => void; onBack: () => void }) {
-  const { k, n } = LEVELS[level]
+function useDots(level: LevelId, onFinish: (r: Result) => void) {
+  const { k } = LEVELS[level]
   const [g, setG] = useState(() => deal(level))
   const [now, setNow] = useState(() => performance.now())
   const [pi, react] = usePi('focus')
-  const [floats, setFloats] = useState<{ id: number; text: string; color: string }[]>([])
+  const [pops, setPops] = useState<Pop[]>([])
+  const [float, setFloat] = useState<{ id: number; text: string; tone: 'good' | 'bad' } | null>(null)
   const [banner, setBanner] = useState<string | null>(null)
-  const [scope, animate] = useAnimate()
+  const [shake, animate] = useAnimate()
   const gRef = useRef(g); gRef.current = g
-  const fid = useRef(0)
+  const id = useRef(0)
 
-  useEffect(() => { const id = setInterval(() => setNow(performance.now()), 250); return () => clearInterval(id) }, [])
-  useEffect(() => { setG(deal(level)) }, [level])
-
-  const x = g.sel.reduce((a, s) => a ^ (g.table[s] ?? 0), 0)
-  const counts = bits(k).map(c => g.sel.filter(s => has(g.table[s] ?? 0, c)).length)
-  const all = useMemo(() => groups(g.table), [g.table])
-  const elapsed = now - g.t0 + g.penalty
-  const left = g.deck.length + g.table.filter(c => c !== null).length
-
-  const float = (text: string, color: string) => {
-    const id = ++fid.current
-    setFloats(f => [...f, { id, text, color }])
-    setTimeout(() => setFloats(f => f.filter(z => z.id !== id)), 900)
-  }
+  useEffect(() => { const t = setInterval(() => setNow(performance.now()), 250); return () => clearInterval(t) }, [])
+  useEffect(() => { if (!banner) return; const t = setTimeout(() => setBanner(null), 2200); return () => clearTimeout(t) }, [banner])
+  const say = (text: string, tone: 'good' | 'bad') => { const i = ++id.current; setFloat({ id: i, text, tone }); setTimeout(() => setFloat(f => (f?.id === i ? null : f)), 900) }
 
   const clear = useCallback((cur: G) => {
     const combo = cur.combo + 1
     const big = cur.sel.length >= 4
     sfx.correct(combo); buzz(30)
-    if (combo >= 3 && combo % 3 === 0) { setTimeout(() => sfx.combo(), 120); react('cheer') } else react(big ? 'impressed' : 'correct')
-    float(big ? `${cur.sel.length} cards!` : 'Group!', '#138a66')
+    if (combo % 3 === 0) { setTimeout(() => sfx.combo(), 120); react('cheer'); blast(0.35) } else react(big ? 'impressed' : 'correct')
+    say(big ? `${cur.sel.length} cards!` : combo >= 2 ? `×${combo}` : 'Group!', 'good')
     const deck = [...cur.deck]
     const table = cur.table.map((c, i) => (cur.sel.includes(i) ? deck.shift() ?? null : c))
     const refilled = cur.sel.filter(i => table[i] !== null).length
-    if (refilled) setTimeout(() => sfx.slide(refilled), 200)
-    const endgame = deck.length === 0 && table.some(c => c !== null)
-    if (endgame && !cur.endgame) { setTimeout(() => { proto.allLeft(); react('aha'); setBanner('Deck empty: everything left is one group!') }, 350) }
-    const next: G = { ...cur, deck, table, sel: [], groups: cur.groups + 1, combo, best: Math.max(cur.best, combo), step: 0, endgame }
+    if (refilled) setTimeout(() => sfx.slide(refilled), 220)
+    if (deck.length === 0 && cur.deck.length > 0 && table.some(c => c !== null)) setTimeout(() => { proto.allLeft(); react('aha'); setBanner('Deck empty! Everything left is one group.') }, 380)
+    const next: G = { ...cur, deck, table, sel: [], groups: cur.groups + 1, combo, best: Math.max(cur.best, combo), step: 0 }
     setG(next)
-    if (table.every(c => c === null)) setTimeout(() => onFinish({ level, ms: performance.now() - cur.t0 + cur.penalty, groups: next.groups, hints: cur.hints, best: next.best }), 500)
+    if (table.every(c => c === null)) setTimeout(() => onFinish({ level, ms: performance.now() - cur.t0 + cur.penalty, groups: next.groups, hints: cur.hints, best: next.best }), 600)
   }, [level, onFinish, react])
 
   const tap = (slot: number) => {
@@ -229,186 +203,322 @@ function Play({ dir, level, onFinish, onBack }: { dir: Dir; level: LevelId; onFi
     const card = cur.table[slot]
     if (card === null) return
     if (cur.sel.includes(slot)) {
-      // Untapping is backtracking: allowed and cheap, but it breaks the combo.
       sfx.tap()
-      if (cur.combo > 0) { sfx.bump(); react('oops'); float('combo lost', 'var(--color-bad)'); animate(scope.current, { x: [0, -8, 8, -5, 5, 0] }, { duration: 0.3 }) }
+      if (cur.combo > 0) { sfx.bump(); react('oops'); say('combo lost', 'bad'); if (shake.current) animate(shake.current, { x: [0, -8, 8, -5, 5, 0] }, { duration: 0.3 }) }
       setG({ ...cur, sel: cur.sel.filter(s => s !== slot), combo: 0 })
       return
     }
     sfx.tap(); buzz(10)
     const before = cur.sel.reduce((a, s) => a ^ cur.table[s]!, 0)
     const after = before ^ card
-    bits(k).forEach((c, j) => {
-      if (!has(card, c)) return
-      setTimeout(() => (has(after, c) ? proto.odd(c) : proto.cancel(c)), 60 + j * 25)
-    })
+    const cancelled = bits(k).filter(c => has(card, c) && !has(after, c))
+    bits(k).filter(c => has(card, c)).forEach((c, j) => setTimeout(() => (has(after, c) ? proto.odd(c) : proto.cancel(c)), 70 + j * 30))
+    if (cancelled.length) {
+      const fresh = cancelled.map(c => ({ id: ++id.current, c }))
+      setTimeout(() => setPops(p => [...p, ...fresh]), 120)
+      setTimeout(() => setPops(p => p.filter(x => !fresh.includes(x))), 600)
+    }
     const next = { ...cur, sel: [...cur.sel, slot] }
     setG(next)
-    if (after === 0) setTimeout(() => clear(next), 260)
+    if (after === 0) setTimeout(() => clear(next), 320)
   }
 
-  // ----- demo triggers -----
+  const hint = () => {
+    const cur = gRef.current
+    sfx.aim(); react('encourage'); say('+5s', 'bad')
+    setG({ ...cur, step: Math.min(3, cur.step + 1) as 1 | 2 | 3, hints: cur.hints + 1, penalty: cur.penalty + 5000, combo: 0 })
+  }
   const solve = (extraCombo = 0) => {
     const target = groups(gRef.current.table)[0]
     if (!target) return
     setG(c => ({ ...c, sel: [], combo: c.combo + extraCombo }))
-    target.forEach((s, i) => setTimeout(() => tap(s), 80 + i * 200))
+    target.forEach((s, i) => setTimeout(() => tap(s), 100 + i * 230))
   }
-  const hint = () => {
-    const cur = gRef.current
-    const step = Math.min(3, cur.step + 1) as 1 | 2 | 3
-    sfx.aim(); react('encourage')
-    float('+5s', 'var(--color-bad)')
-    setG({ ...cur, step, hints: cur.hints + 1, penalty: cur.penalty + 5000, combo: 0 })
+  const breakCombo = () => {
+    const s = gRef.current.table.findIndex(c => c !== null)
+    if (s < 0) return
+    setG(c => ({ ...c, combo: Math.max(2, c.combo), sel: [s] }))
+    setTimeout(() => tap(s), 300)
   }
   const emptyDeck = () => {
     const cur = gRef.current
-    // Throw the deck away for the demo, then deal a table that XORs to zero, as the real endgame guarantees.
-    const cards = groups(cur.table).at(-1) ?? []
-    const table = cur.table.map((c, i) => (cards.includes(i) ? c : null))
-    setG({ ...cur, deck: [], table, sel: [], endgame: true })
-    setTimeout(() => { proto.allLeft(); react('aha'); setBanner('Deck empty: everything left is one group!') }, 200)
+    const keep = groups(cur.table).at(-1) ?? []
+    setG({ ...cur, deck: [], table: cur.table.map((c, i) => (keep.includes(i) ? c : null)), sel: [] })
+    setTimeout(() => { proto.allLeft(); react('aha'); setBanner('Deck empty! Everything left is one group.') }, 200)
   }
-  useEffect(() => { if (!banner) return; const id = setTimeout(() => setBanner(null), 2200); return () => clearTimeout(id) }, [banner])
+  const finish = () => onFinish({ level, ms: now - g.t0 + g.penalty, groups: g.groups + 9, hints: g.hints, best: Math.max(g.best, 4) })
 
-  // Hint step 2: dim a card that is in no group. Step 3: glow one card of the smallest group.
+  const x = g.sel.reduce((a, s) => a ^ (g.table[s] ?? 0), 0)
+  const all = useMemo(() => groups(g.table), [g.table])
   const inSome = new Set(all.flat())
   const dimSlot = g.step >= 2 ? g.table.findIndex((c, i) => c !== null && !inSome.has(i)) : -1
   const glowSlot = g.step >= 3 ? all[0]?.find(s => !g.sel.includes(s)) ?? -1 : -1
-  const lonely = bits(k).find(c => g.table.filter(m => m !== null && has(m, c)).length === 1)
+  const lonely = bits(k).some(c => g.table.filter(m => m !== null && has(m, c)).length === 1)
+  const hintText = g.step === 1 ? (lonely ? 'A colour on just ONE card can never pair up. That card is out.' : 'A colour on exactly two cards? Take both, or neither.')
+    : g.step === 2 ? (dimSlot >= 0 ? "The faded card can't be in any group." : 'Every card is in some group here. Start anywhere!')
+    : g.step === 3 ? 'The glowing card is in a group. Build from it.' : null
+  const deckSize = (1 << k) - 1
+  const left = g.deck.length + g.table.filter(c => c !== null).length
 
-  const card = (slot: number, small?: boolean) => {
-    const m = g.table[slot]
-    return (
-      <div key={slot} className="relative">
-        <AnimatePresence mode="popLayout">
-          {m !== null && <DotCard key={m} mask={m} k={k} small={small} selected={g.sel.includes(slot)} dim={slot === dimSlot} glow={slot === glowSlot}
-            faded={dir === 'C' && g.sel.includes(slot)} onTap={() => tap(slot)} />}
-        </AnimatePresence>
-        {m === null && <div className="aspect-[3/4] w-full rounded-2xl border-2 border-dashed border-line" />}
-      </div>
-    )
-  }
-  const slots = Array.from({ length: n }, (_, i) => i)
-  const rows = (width: string, small?: boolean) => (
-    <div className="flex flex-col items-center gap-2.5">
-      {ROWS[dir][n].reduce<number[][]>((acc, len) => { const start = acc.flat().length; acc.push(slots.slice(start, start + len)); return acc }, []).map((row, r) => (
-        <div key={r} className="flex w-full justify-center gap-2.5">{row.map(s => <div key={s} style={{ width }}>{card(s, small)}</div>)}</div>
-      ))}
-    </div>
-  )
+  return { g, k, n: LEVELS[level].n, x, tap, hint, solve, breakCombo, emptyDeck, finish, pi, pops, float, banner, shake, dimSlot, glowSlot, hintText,
+    elapsed: now - g.t0 + g.penalty, progress: 1 - left / deckSize, left }
+}
+type Dots = ReturnType<typeof useDots>
 
+// ---------- shared play chrome ----------
+
+function Hud({ d, onBack }: { d: Dots; onBack: () => void }) {
   return (
-    <div className="mx-auto max-w-md select-none">
-      {/* header: back, Pi, timer, deck, combo */}
-      <div className="mb-3 flex items-center gap-2">
-        <button onClick={onBack} className="rounded-full bg-card px-3 py-1 font-bold text-muted shadow-[0_3px_0_var(--color-side)]">✕</button>
-        <span className="num rounded-full bg-card px-3 py-1 font-bold shadow-[0_3px_0_var(--color-side)]">{fmt(elapsed)}</span>
-        <span className="rounded-full bg-card px-3 py-1 font-bold shadow-[0_3px_0_var(--color-side)]"><span className="num">{left}</span> cards</span>
-        <AnimatePresence>
-          {g.combo >= 2 && <motion.span key={g.combo} initial={{ scale: 0.4, rotate: -12 }} animate={{ scale: 1, rotate: 0 }} exit={{ scale: 0, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 600, damping: 15 }} className="rounded-full bg-orange px-3 py-1 font-display font-bold text-deep shadow-[0_3px_0_#d6702e]">×{g.combo}</motion.span>}
-        </AnimatePresence>
-        <div className="ml-auto"><Mascot {...pi} size={52} /></div>
+    <div className="mb-3 flex items-center gap-2">
+      <button onClick={onBack} aria-label="Quit" className="grid size-10 place-items-center rounded-full bg-card text-muted shadow-[0_3px_0_var(--color-side)]"><Icon name="x" size={18} /></button>
+      <span className="num rounded-full bg-card px-3.5 py-1.5 text-lg font-bold shadow-[0_3px_0_var(--color-side)]">{fmt(d.elapsed)}</span>
+      <AnimatePresence>
+        {d.g.combo >= 2 && <motion.span key={d.g.combo} initial={{ scale: 0.3, rotate: -15 }} animate={{ scale: 1, rotate: 0 }} exit={{ scale: 0, opacity: 0 }}
+          transition={{ type: 'spring', stiffness: 600, damping: 14 }} className="flex items-center gap-1 rounded-full bg-orange px-3 py-1.5 font-display text-lg font-bold text-deep shadow-[0_3px_0_#d6702e]">
+          <Icon name="flame" size={18} />×{d.g.combo}</motion.span>}
+      </AnimatePresence>
+      <div className="ml-auto flex items-center gap-2">
+        <motion.button whileTap={{ y: 3 }} onClick={d.hint} aria-label="Hint" className="grid size-11 place-items-center rounded-full bg-sun text-deep shadow-[0_4px_0_#d99a00]"><Icon name="lightbulb" size={22} /></motion.button>
+        <Ring value={d.progress} size={62} stroke={6} color={PALETTE.lime[0]} track="rgba(123,97,255,0.2)"><Mascot {...d.pi} size={42} /></Ring>
       </div>
-
-      {/* deck progress */}
-      <div className="mb-4 h-3 overflow-hidden rounded-full bg-soft">
-        <motion.div className="h-full rounded-full bg-lime" animate={{ width: `${(1 - left / ((1 << k) - 1)) * 100}%` }} transition={{ type: 'spring', stiffness: 200, damping: 26 }} />
-      </div>
-
-      <div ref={scope} className="relative">
-        {dir === 'A' && <>
-          <Tally k={k} counts={counts} />
-          <p className="my-3 text-center text-sm font-bold text-muted">Make every colour <b className="text-mint-d">EVEN</b></p>
-          {rows('23%')}
-        </>}
-        {dir === 'B' && <>
-          <Lamps k={k} x={x} />
-          <p className="my-3 text-center text-sm font-bold text-muted">Switch every lamp off</p>
-          {rows('84px')}
-        </>}
-        {dir === 'C' && <>
-          <Tray k={k} x={x} any={g.sel.length > 0} />
-          <p className="my-3 text-center text-sm font-bold text-muted">Empty the tray: two of a colour cancel</p>
-          {rows('22%', true)}
-        </>}
-
-        {/* floating feedback */}
-        <div className="pointer-events-none absolute inset-x-0 top-6 flex justify-center">
-          <AnimatePresence>
-            {floats.map(f => <motion.span key={f.id} initial={{ y: 0, opacity: 1, scale: 0.8 }} animate={{ y: -40, opacity: 0, scale: 1.1 }} transition={{ duration: 0.85 }}
-              className="absolute font-display text-2xl font-bold" style={{ color: f.color }}>{f.text}</motion.span>)}
-          </AnimatePresence>
-        </div>
-        <AnimatePresence>
-          {banner && <motion.div initial={{ y: 20, opacity: 0, scale: 0.9 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 400, damping: 20 }}
-            className="absolute inset-x-4 top-1/3 rounded-3xl bg-sun p-4 text-center font-display text-xl font-bold text-deep shadow-[0_6px_0_#d99a00]">{banner}</motion.div>}
-        </AnimatePresence>
-      </div>
-
-      {/* hint ladder */}
-      <div className="mt-6 flex items-center gap-3">
-        <Btn tone="white" depth={4} className="px-4 py-2 text-base" onClick={hint}>💡 Hint {g.step < 3 ? g.step + 1 : 3}/3</Btn>
-        <AnimatePresence mode="wait">
-          {g.step >= 1 && <motion.p key={g.step} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className="text-sm font-bold text-body">
-            {g.step === 1 && (lonely !== undefined ? <>A colour on just <b>one</b> card can never be even. Look for one.</> : <>A colour on exactly two cards: take both or neither.</>)}
-            {g.step === 2 && (dimSlot >= 0 ? <>That faded card can't be in any group.</> : <>Every card is in some group here: start anywhere.</>)}
-            {g.step === 3 && <>The glowing card is in a group. Build from it.</>}
-          </motion.p>}
-        </AnimatePresence>
-      </div>
-
-      <DemoPanel>
-        <Chip on={false} onClick={() => solve()}>Correct</Chip>
-        <Chip on={false} onClick={() => solve(2)}>Combo ×3</Chip>
-        <Chip on={false} onClick={() => { const s = gRef.current.table.findIndex(c => c !== null); if (s >= 0) { setG(c => ({ ...c, combo: Math.max(2, c.combo), sel: [s] })); setTimeout(() => tap(s), 250) } }}>Untap (combo break)</Chip>
-        <Chip on={false} onClick={hint}>Hint step</Chip>
-        <Chip on={false} onClick={emptyDeck}>Deck empty</Chip>
-        <Chip on={false} onClick={() => onFinish({ level, ms: elapsed, groups: g.groups + 9, hints: g.hints, best: Math.max(g.best, 4) })}>Finish</Chip>
-      </DemoPanel>
     </div>
   )
 }
 
-function DemoPanel({ children }: { children: ReactNode }) {
+function HintBubble({ text }: { text: string | null }) {
   return (
-    <div className="mt-6 rounded-3xl border-2 border-dashed border-line p-3">
-      <div className="mb-2 text-xs font-extrabold tracking-widest text-muted">PROTOTYPE CONTROLS</div>
-      <div className="flex flex-wrap gap-2">{children}</div>
+    <AnimatePresence mode="wait">
+      {text && <motion.div key={text} initial={{ opacity: 0, y: -6, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }}
+        className="relative mb-3 rounded-2xl bg-card px-4 py-2.5 text-sm font-bold text-body shadow-[0_3px_0_var(--color-side)]">
+        <span className="absolute -top-1.5 right-8 size-3 rotate-45 bg-card" />{text}
+      </motion.div>}
+    </AnimatePresence>
+  )
+}
+
+function Overlays({ d }: { d: Dots }) {
+  return <>
+    <div className="pointer-events-none absolute inset-x-0 top-1/3 z-10 flex justify-center">
+      <AnimatePresence>
+        {d.float && <motion.span key={d.float.id} initial={{ y: 10, opacity: 0, scale: 0.6 }} animate={{ y: -30, opacity: [0, 1, 1, 0], scale: 1.15 }} transition={{ duration: 0.85 }}
+          className="absolute font-display text-4xl font-bold" style={{ color: d.float.tone === 'good' ? '#fff' : '#ffe1e1', textShadow: `0 3px 0 ${d.float.tone === 'good' ? PALETTE.mint[1] : PALETTE.coral[1]}` }}>{d.float.text}</motion.span>}
+      </AnimatePresence>
+    </div>
+    <AnimatePresence>
+      {d.banner && <motion.div initial={{ y: 20, opacity: 0, scale: 0.85 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ type: 'spring', stiffness: 400, damping: 18 }}
+        className="absolute inset-x-6 top-1/3 z-20 rounded-3xl bg-sun p-4 text-center font-display text-xl font-bold text-deep shadow-[0_6px_0_#d99a00]">{d.banner}</motion.div>}
+    </AnimatePresence>
+  </>
+}
+
+/** Cards in centred rows; each slot animates its card in and out. */
+function Table({ d, width, render }: { d: Dots; width: string; render: (mask: number, slot: number) => ReactNode }) {
+  const slots = Array.from({ length: d.n }, (_, i) => i)
+  const rows = (ROWS[d.n] ?? [d.n]).reduce<number[][]>((acc, len) => { const s = acc.flat().length; acc.push(slots.slice(s, s + len)); return acc }, [])
+  return (
+    <div className="flex flex-col items-center gap-3">
+      {rows.map((row, r) => (
+        <div key={r} className="flex w-full justify-center gap-2.5">
+          {row.map(slot => {
+            const m = d.g.table[slot], sel = d.g.sel.includes(slot)
+            return (
+              <div key={slot} style={{ width }} className="relative">
+                <AnimatePresence mode="popLayout">
+                  {m !== null && (
+                    <motion.button key={m} type="button" onClick={() => d.tap(slot)} aria-pressed={sel} className="block w-full"
+                      aria-label={`Card: ${bits(d.k).filter(c => has(m, c)).map(c => DOT[c].tone).join(', ')}`}
+                      initial={{ y: -60, opacity: 0, scale: 0.6, rotate: -10 }}
+                      animate={{ y: sel ? -12 : 0, opacity: slot === d.dimSlot ? 0.3 : 1, scale: sel ? 1.06 : 1, rotate: sel ? (slot % 2 ? 4 : -4) : 0 }}
+                      exit={{ y: -90, opacity: 0, scale: 0.4, rotate: 20, transition: { duration: 0.25 } }}
+                      transition={{ type: 'spring', stiffness: 520, damping: 22 }} whileTap={{ scale: 0.93 }}>
+                      {render(m, slot)}
+                    </motion.button>
+                  )}
+                </AnimatePresence>
+                {m === null && <div className="aspect-[3/4] w-full rounded-[20px] border-2 border-dashed border-white/30" />}
+              </div>
+            )
+          })}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** The frame a ball-card sits in: side shadow, lift and the sun ring when picked or hinted. */
+function CardFrame({ sel, glow, children }: { sel: boolean; glow: boolean; children: ReactNode }) {
+  return (
+    <div className="relative rounded-[20px]" style={{ boxShadow: sel ? `0 9px 0 ${PALETTE.sun[1]}, 0 0 0 4px ${PALETTE.sun[0]}` : `0 6px 0 ${ON_BOARD_SIDE}` }}>
+      {children}
+      {glow && <motion.span className="pointer-events-none absolute -inset-1 rounded-[24px] ring-4 ring-sun" animate={{ opacity: [1, 0.15, 1] }} transition={{ repeat: Infinity, duration: 0.9 }} />}
+    </div>
+  )
+}
+
+// ---------- A: Prism ----------
+
+function PrismPlay({ d }: { d: Dots }) {
+  const [big, animate] = useAnimate()
+  const last = useRef(d.g.groups)
+  useEffect(() => {
+    if (d.g.groups === last.current) return
+    last.current = d.g.groups
+    if (big.current) animate(big.current, { rotate: [0, 360], scale: [1, 1.12, 1] }, { duration: 0.55, ease: 'easeOut' })
+  }, [d.g.groups, animate, big])
+  const v = poly(d.k, 44)
+  const centre = (c: number) => { const a = v[c], b = v[(c + 1) % d.k]; return [(a[0] + b[0]) / 3, (a[1] + b[1]) / 3] }
+  return (
+    <Board>
+      <div className="relative mx-auto -mt-1 mb-2 grid w-fit place-items-center">
+        <div ref={big}><Prism k={d.k} mask={d.x} size={170} animated side={BOARD.side} /></div>
+        {d.pops.map(p => { const [cx, cy] = centre(p.c); return (
+          <span key={p.id} className="absolute" style={{ left: `${50 + cx}%`, top: `${48 + cy * 0.92}%` }}><Burst color={DOT[p.c].face} r={40} /></span>
+        ) })}
+      </div>
+      <p className="mb-3 text-center font-display text-lg font-bold">{d.g.sel.length ? (d.x ? 'Clear the prism' : 'Clear!') : 'Stack tiles to clear the prism'}</p>
+      <Table d={d} width="22%" render={(m, slot) => (
+        <div className="relative grid place-items-center">
+          <Prism k={d.k} mask={m} size={78} ring={d.g.sel.includes(slot) ? PALETTE.sun[0] : undefined} />
+          {slot === d.glowSlot && <motion.span className="pointer-events-none absolute inset-0 rounded-full" style={{ boxShadow: `0 0 0 4px ${PALETTE.sun[0]}` }} animate={{ opacity: [1, 0.1, 1] }} transition={{ repeat: Infinity, duration: 0.9 }} />}
+        </div>
+      )} />
+    </Board>
+  )
+}
+
+// ---------- B: Gumballs ----------
+
+const JAR_SPOTS = [[30, 30], [70, 24], [24, 62], [72, 58], [36, 88], [68, 90]] as const
+
+function GumballPlay({ d }: { d: Dots }) {
+  return (
+    <Board>
+      <div className="relative mx-auto mb-4 w-48">
+        {/* lid */}
+        <div className="mx-auto h-5 w-32 rounded-t-xl" style={{ background: PALETTE.coral[0], boxShadow: `inset 0 -4px 0 ${PALETTE.coral[1]}` }} />
+        <div className="mx-auto h-3 w-28" style={{ background: 'rgba(255,255,255,0.35)' }} />
+        {/* glass */}
+        <div className="relative h-44 overflow-hidden rounded-b-[56px] rounded-t-[30px] border-4 border-white/70" style={{ background: 'rgba(255,255,255,0.22)' }}>
+          <span className="absolute left-3 top-4 h-28 w-3 rounded-full bg-white/50" />
+          {bits(d.k).map(c => (
+            <div key={c} className="absolute" style={{ left: `${JAR_SPOTS[c][0]}%`, top: `${JAR_SPOTS[c][1]}%`, transform: 'translate(-50%,-50%)' }}>
+              <AnimatePresence>
+                {has(d.x, c) && <motion.div key="b" initial={{ y: -160, rotate: -90 }} animate={{ y: 0, rotate: 0 }} exit={{ scale: 1.8, opacity: 0, transition: { duration: 0.16 } }}
+                  transition={{ type: 'spring', stiffness: 380, damping: 11 }}><Ball c={c} size={44} /></motion.div>}
+              </AnimatePresence>
+              {d.pops.filter(p => p.c === c).map(p => <Burst key={p.id} color={DOT[c].face} r={44} />)}
+            </div>
+          ))}
+        </div>
+      </div>
+      <p className="mb-3 text-center font-display text-lg font-bold">{d.g.sel.length ? (d.x ? 'Two of a colour pop' : 'Empty!') : 'Pour packs in. Empty the jar.'}</p>
+      <Table d={d} width="22%" render={(m, slot) => (
+        <CardFrame sel={d.g.sel.includes(slot)} glow={slot === d.glowSlot}><BallCard k={d.k} mask={m} pack small faded={d.g.sel.includes(slot)} /></CardFrame>
+      )} />
+    </Board>
+  )
+}
+
+// ---------- C: Plate ----------
+
+function PlatePlay({ d }: { d: Dots }) {
+  return (
+    <Board>
+      <div className="relative mx-auto mb-4 grid size-52 place-items-center rounded-full bg-card" style={{ boxShadow: `0 8px 0 ${ON_BOARD_SIDE}, inset 0 0 0 10px var(--color-soft)` }}>
+        <div className="grid grid-cols-2 gap-x-5 gap-y-2">
+          {bits(d.k).map(c => (
+            <span key={c} className="relative grid size-12 place-items-center">
+              <span className="absolute size-5 rounded-full bg-soft" />
+              <AnimatePresence>
+                {has(d.x, c) && <motion.span key="b" className="absolute" initial={{ scale: 0, y: 40 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 1.8, opacity: 0, transition: { duration: 0.16 } }}
+                  transition={{ type: 'spring', stiffness: 520, damping: 14 }}><Ball c={c} size={42} /></motion.span>}
+              </AnimatePresence>
+              {d.pops.filter(p => p.c === c).map(p => <Burst key={p.id} color={DOT[c].face} r={38} />)}
+            </span>
+          ))}
+        </div>
+      </div>
+      <p className="mb-3 text-center font-display text-lg font-bold">{d.g.sel.length ? (d.x ? 'Clean the plate' : 'Clean!') : 'Pairs of a colour cancel. Clean the plate.'}</p>
+      <Table d={d} width="22%" render={(m, slot) => (
+        <CardFrame sel={d.g.sel.includes(slot)} glow={slot === d.glowSlot}><BallCard k={d.k} mask={m} faded={d.g.sel.includes(slot)} /></CardFrame>
+      )} />
+    </Board>
+  )
+}
+
+// ---------- play screen ----------
+
+function Play({ dir, level, onFinish, onBack }: { dir: Dir; level: LevelId; onFinish: (r: Result) => void; onBack: () => void }) {
+  const d = useDots(level, onFinish)
+  const [demo, setDemo] = useState(false)
+  return (
+    <div className="mx-auto max-w-md select-none">
+      <Hud d={d} onBack={onBack} />
+      <HintBubble text={d.hintText} />
+      <div ref={d.shake} className="relative">
+        {dir === 'A' && <PrismPlay d={d} />}
+        {dir === 'B' && <GumballPlay d={d} />}
+        {dir === 'C' && <PlatePlay d={d} />}
+        <Overlays d={d} />
+      </div>
+      <div className="mt-6 text-center">
+        <button onClick={() => setDemo(o => !o)} className="text-xs font-extrabold tracking-widest text-muted">{demo ? '▾' : '▸'} PROTOTYPE CONTROLS</button>
+        {demo && <div className="mt-2 flex flex-wrap justify-center gap-2">
+          <Chip on={false} onClick={() => d.solve()}>Correct</Chip>
+          <Chip on={false} onClick={() => d.solve(2)}>Combo ×3</Chip>
+          <Chip on={false} onClick={d.breakCombo}>Untap</Chip>
+          <Chip on={false} onClick={d.hint}>Hint</Chip>
+          <Chip on={false} onClick={d.emptyDeck}>Deck empty</Chip>
+          <Chip on={false} onClick={d.finish}>Finish</Chip>
+          <Chip on={false} onClick={() => proto.cancel(2)}>♪ cancel</Chip>
+          <Chip on={false} onClick={() => proto.odd(2)}>♪ odd</Chip>
+          <Chip on={false} onClick={() => proto.allLeft()}>♪ all left</Chip>
+        </div>}
+      </div>
     </div>
   )
 }
 
 // ---------- setup and results ----------
 
-function Setup({ level, setLevel, onStart }: { level: LevelId; setLevel: (l: LevelId) => void; onStart: () => void }) {
-  const [face, , text] = PALETTE.lime
+function Preview({ dir, k, mask, small }: { dir: Dir; k: number; mask: number; small?: boolean }) {
+  return dir === 'A'
+    ? <Prism k={k} mask={mask} size={small ? 54 : 76} />
+    : <div className="rounded-[20px]" style={{ boxShadow: `0 5px 0 ${ON_BOARD_SIDE}` }}><BallCard k={k} mask={mask} pack={dir === 'B'} small={small} /></div>
+}
+
+function Setup({ dir, level, setLevel, onStart }: { dir: Dir; level: LevelId; setLevel: (l: LevelId) => void; onStart: () => void }) {
+  const [face, side, text] = PALETTE.lime
   return (
     <div className="mx-auto max-w-md">
-      <PageTitle title="Dots" sub="Pick cards so every colour shows up an even number of times." back="/lab" />
+      <PageTitle title="Dots" sub="Make every colour even." back="/lab" />
+      <Board className="mb-5">
+        <div className="text-center font-display text-xl font-bold">These three make a group</div>
+        <div className="mt-3 flex items-end justify-center gap-3">
+          {[0b0101, 0b0110, 0b0011].map((m, i) => (
+            <motion.div key={m} className="w-[24%]" initial={{ y: -30, opacity: 0, rotate: -8 }} animate={{ y: 0, opacity: 1, rotate: [-4, 0, 4][i] }} transition={{ delay: 0.1 * i, type: 'spring', stiffness: 400, damping: 14 }}>
+              <Preview dir={dir} k={4} mask={m} />
+            </motion.div>
+          ))}
+        </div>
+        <p className="mt-4 text-center font-bold text-white/90">Red, orange and yellow each show up <b className="text-sun">twice</b>. There's always a group on the table: find it!</p>
+      </Board>
       <div className="grid grid-cols-3 gap-2.5">
         {(Object.keys(LEVELS) as LevelId[]).map(id => {
-          const L = LEVELS[id]
+          const L = LEVELS[id], on = level === id
           return (
-            <motion.button key={id} whileTap={{ y: 4 }} onClick={() => { sfx.tap(); setLevel(id) }} aria-pressed={level === id}
-              className={`rounded-3xl p-3 text-center ${level === id ? 'bg-lime text-deep shadow-[0_5px_0_#7cc24a]' : 'bg-card shadow-[0_5px_0_var(--color-side)]'}`}>
+            <motion.button key={id} whileTap={{ y: 4 }} onClick={() => { sfx.tap(); setLevel(id) }} aria-pressed={on}
+              className={`rounded-3xl p-3 text-center ${on ? 'text-deep' : 'bg-card'}`} style={on ? { background: face, boxShadow: `0 5px 0 ${side}` } : { boxShadow: '0 5px 0 var(--color-side)' }}>
               <div className="font-display text-lg font-bold">{L.label}</div>
-              <div className="mx-auto my-2 flex w-fit flex-wrap justify-center gap-1" style={{ maxWidth: 46 }}>{bits(L.k).map(c => <Dot key={c} c={c} size={12} />)}</div>
-              <div className="text-xs font-bold opacity-80"><span className="num">{L.k}</span> colours · <span className="num">{(1 << L.k) - 1}</span> cards</div>
+              <div className="mx-auto my-2 flex w-fit justify-center gap-0.5">{bits(L.k).map(c => <Ball key={c} c={c} size={11} />)}</div>
+              <div className="text-xs font-bold opacity-80"><span className="num">{(1 << L.k) - 1}</span> cards</div>
             </motion.button>
           )
         })}
       </div>
-      <Btn tone="mint" onClick={onStart} className="mt-5 w-full py-4 text-2xl">START</Btn>
-      <Card className="mt-5">
-        <h2 className="font-display text-xl font-bold">How it works</h2>
-        <p className="mt-1 font-semibold text-body">These three cards make a group: red, orange and yellow each appear <b>twice</b>.</p>
-        <div className="mt-3 grid grid-cols-3 gap-2.5 rounded-2xl bg-soft p-3 pb-4">{[0b0101, 0b0110, 0b0011].map(m => <DotCard key={m} mask={m} k={4} small selected={false} onTap={() => {}} />)}</div>
-        <p className="mt-3 font-semibold text-body">There is <b>always</b> at least one group on the table. Your job is to find it.</p>
-      </Card>
-      <div className="mt-6 text-xs font-extrabold tracking-widest text-muted">PROPOSED HOME CARD (lime: no puzzle uses it yet)</div>
-      <div className="mt-2 flex aspect-square w-40 flex-col justify-between rounded-3xl p-4" style={{ background: face, color: text, boxShadow: `0 6px 0 ${PALETTE.lime[1]}` }}>
+      <Btn tone="mint" onClick={onStart} className="mt-5 w-full py-4 text-2xl">PLAY</Btn>
+      <div className="mt-8 text-xs font-extrabold tracking-widest text-muted">PROPOSED HOME CARD</div>
+      <div className="mt-2 flex aspect-square w-40 flex-col justify-between rounded-3xl p-4" style={{ background: face, color: text, boxShadow: `0 6px 0 ${side}` }}>
         <DotsIcon />
         <div><div className="font-display text-xl font-bold leading-tight">Dots</div><div className="text-sm font-bold opacity-80">Make every colour even</div></div>
       </div>
@@ -416,11 +526,9 @@ function Setup({ level, setLevel, onStart }: { level: LevelId; setLevel: (l: Lev
   )
 }
 
-interface Result { level: LevelId; ms: number; groups: number; hints: number; best: number }
-
 function Results({ r, onAgain }: { r: Result; onAgain: () => void }) {
   const [newBest, setNewBest] = useState(true)
-  useEffect(() => { sfx.win() }, [])
+  useEffect(() => { sfx.win(); blast(0.8) }, [])
   return (
     <div className="mx-auto max-w-md">
       <div className="text-center">
@@ -428,7 +536,7 @@ function Results({ r, onAgain }: { r: Result; onAgain: () => void }) {
           <Mascot mood={newBest ? 'starstruck' : r.hints ? 'proud' : 'party'} loop size={120} />
         </motion.div>
         <div className="mt-1 text-sm font-extrabold tracking-widest text-lilac-d">{newBest ? 'NEW BEST TIME!' : `${LEVELS[r.level].label.toUpperCase()} · DECK CLEARED`}</div>
-        <div className="font-display text-5xl font-bold text-violet-d">{fmt(r.ms)}</div>
+        <div className="num font-display text-6xl font-bold text-violet-d">{fmt(r.ms)}</div>
         <div className="mt-1 font-bold text-muted">{r.hints ? `${r.hints} hint${r.hints > 1 ? 's' : ''} (+${r.hints * 5}s)` : 'No hints: pure deduction'}</div>
       </div>
       <motion.div initial="h" animate="s" variants={{ s: { transition: { staggerChildren: 0.08, delayChildren: 0.25 } } }} className="mt-5 grid grid-cols-3 gap-2.5">
@@ -438,19 +546,14 @@ function Results({ r, onAgain }: { r: Result; onAgain: () => void }) {
       </motion.div>
       <Card className="mt-5">
         <h2 className="font-display text-xl font-bold">Why was there always a group?</h2>
-        <div className="mt-2 space-y-2 font-semibold leading-relaxed text-body">
-          <p>Each colour is just <b>odd or even</b>. With 6 colours a pile of cards can only end up in <b className="num">2⁶ = 64</b> odd/even patterns.</p>
-          <p>But 7 cards can be picked in <b className="num">2⁷ = 128</b> ways. More picks than patterns, so two different picks share a pattern. Put them together, drop the cards they share, and every colour is even.</p>
-        </div>
+        <p className="mt-2 font-semibold leading-relaxed text-body">Each colour is just <b>odd or even</b>, so 6 colours make only <b className="num">2⁶ = 64</b> patterns. But 7 cards can be picked in <b className="num">2⁷ = 128</b> ways. Two different picks must share a pattern: put them together, drop the cards they share, and every colour is even.</p>
         <div className="mt-3 flex items-center justify-center gap-3 font-display text-lg font-bold">
           <span className="rounded-2xl bg-violet px-3 py-2 text-white shadow-[0_4px_0_#4a2fc4]">128 picks</span><span className="text-muted">→</span>
           <span className="rounded-2xl bg-sun px-3 py-2 text-deep shadow-[0_4px_0_#d99a00]">64 patterns</span>
         </div>
       </Card>
-      <div className="mt-6 flex flex-col gap-3">
-        <Btn tone="mint" onClick={onAgain} className="w-full text-xl">Play again</Btn>
-      </div>
-      <DemoPanel><Chip on={newBest} onClick={() => setNewBest(b => !b)}>New best</Chip></DemoPanel>
+      <Btn tone="mint" onClick={onAgain} className="mt-6 w-full text-xl">Play again</Btn>
+      <div className="mt-4 text-center"><Chip on={newBest} onClick={() => setNewBest(b => !b)}>Demo: new best</Chip></div>
     </div>
   )
 }
@@ -458,7 +561,7 @@ function Results({ r, onAgain }: { r: Result; onAgain: () => void }) {
 // ---------- page ----------
 
 export default function DotsProto() {
-  const [dir, setDir] = useState<Dir>('C')
+  const [dir, setDir] = useState<Dir>('A')
   const [screen, setScreen] = useState<Screen>('setup')
   const [level, setLevel] = useState<LevelId>('learn')
   const [result, setResult] = useState<Result>({ level: 'learn', ms: 83_000, groups: 6, hints: 1, best: 3 })
@@ -468,17 +571,12 @@ export default function DotsProto() {
 
   return (
     <div>
-      <div className="mx-auto mb-4 flex max-w-md flex-col items-center gap-2">
-        <Segmented value={dir} onChange={setDir} options={[{ v: 'A', label: 'A · Tally' }, { v: 'B', label: 'B · Lamps' }, { v: 'C', label: 'C · Tray' }]} />
+      <div className="mx-auto mb-5 flex max-w-md flex-col items-center gap-2">
+        <Segmented value={dir} onChange={setDir} options={[{ v: 'A', label: 'A · Prism' }, { v: 'B', label: 'B · Gumballs' }, { v: 'C', label: 'C · Plate' }]} />
         <Segmented value={screen} onChange={setScreen} options={[{ v: 'setup', label: 'Setup' }, { v: 'play', label: 'Play' }, { v: 'results', label: 'Results' }]} />
-        <div className="flex gap-2">
-          <Chip on={false} onClick={() => proto.cancel(2)}>♪ cancel</Chip>
-          <Chip on={false} onClick={() => proto.odd(2)}>♪ odd</Chip>
-          <Chip on={false} onClick={() => proto.allLeft()}>♪ all left</Chip>
-        </div>
       </div>
-      {screen === 'setup' && <Setup level={level} setLevel={setLevel} onStart={() => { setRun(r => r + 1); setScreen('play') }} />}
-      {screen === 'play' && <Play key={`${run}-${dir}`} dir={dir} level={level} onFinish={finish} onBack={() => setScreen('setup')} />}
+      {screen === 'setup' && <Setup dir={dir} level={level} setLevel={setLevel} onStart={() => { setRun(r => r + 1); setScreen('play') }} />}
+      {screen === 'play' && <Play key={`${run}-${dir}-${level}`} dir={dir} level={level} onFinish={finish} onBack={() => setScreen('setup')} />}
       {screen === 'results' && <Results r={result} onAgain={() => setScreen('setup')} />}
     </div>
   )
