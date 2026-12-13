@@ -45,6 +45,10 @@ export const sfx = {
   glug() { if (!on()) return; [[420, 260], [360, 220], [300, 190]].forEach(([f, to], i) => tone(f, i * 0.1, 0.08, 'sine', 0.12, to)) },
   /** Pour: a jug filled exactly to its brim by a pour, a tiny bright ding. */
   brim() { if (!on()) return; tone(1568, 0.05, 0.08, 'triangle', 0.06) },
+  /** Slide: a quick run of clicks, one per tile in the line that moved. */
+  slide(tiles = 1) { if (!on()) return; for (let i = 0; i < Math.min(tiles, 4); i++) tone(760 + i * 90, i * 0.035, 0.04, 'sine', 0.05) },
+  /** Slide: a soft thud when a tap can't move anything. */
+  bump() { if (!on()) return; tone(200, 0, 0.09, 'sine', 0.09, 140) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }
