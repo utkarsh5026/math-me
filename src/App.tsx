@@ -13,6 +13,7 @@ const Compare = lazy(() => import('./pages/Compare'))
 const Target = lazy(() => import('./pages/Target'))
 const Memory = lazy(() => import('./pages/Memory'))
 const Slide = lazy(() => import('./pages/Slide'))
+const SumTrail = lazy(() => import('./pages/SumTrail'))
 const Stats = lazy(() => import('./pages/Stats'))
 const Trophies = lazy(() => import('./pages/Trophies'))
 // Dev-only prototype lab for designing new modes; left out of production builds.
@@ -52,6 +53,7 @@ export default function App() {
             <Route path="/target" element={<Target />} />
             <Route path="/memory" element={<Memory />} />
             <Route path="/slide" element={<Slide />} />
+            <Route path="/sumtrail" element={<SumTrail />} />
             <Route path="/stats" element={<Stats />} />
             <Route path="/trophies" element={<Trophies />} />
             {Lab && <Route path="/lab/*" element={<Lab />} />}

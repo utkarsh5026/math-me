@@ -41,6 +41,7 @@ Dark mode follows your device by default. Switch it with the moon/sun button on 
 | **Make 24** | Flexible thinking | Use four numbers once with + − × ÷ to make 24. Exact-fraction solver guarantees a solution exists and can show one. |
 | **Digit span** | Working memory | Recall a growing digit sequence, forwards or backwards. |
 | **Slide** | Planning and number sense | Sliding tiles in 3×3, 4×4 or 5×5. Numbers mode is the classic puzzle; Maths mode shows a sum on each tile (12÷4, √49…) and you order them by value. Shuffles walk backwards from the solved board, so every puzzle is solvable. Fewest moves saved per size and mode. |
+| **Sum Trail** | Mental addition and planning | Draw one line through touching numbers on a 4×4 board (diagonals count) that adds up to the target, then lift to clear them. Go past the target and the line snaps. Numbers 1–9 or up to 20; 60s, 90s or Calm. Every target is taken from a trail that is really on the board, so it can always be made. 5 XP per number in the trail, times the combo. Best trail count saved per setting. Works with a finger, a mouse or a stylus (a palm resting on the screen is ignored once a pen is seen). |
 | **Trophies** | Motivation | Level, title, badges, daily goal setting and the streak-freeze shop. |
 | **Stats** | Feedback | Sprint speed trend, activity calendar, per-operation speed/accuracy, export/import backup. |
 
@@ -68,6 +69,7 @@ The unit tests in `src/lib/*.test.ts` pin down how the math works today, so a ch
 - **Daily challenge:** the exact set for a known date, 20 distinct problems every day for a year, the same set for everyone on the same day.
 - **Make 24:** the solver agrees with an independent brute force on all 1,820 sets of numbers from 1 to 13, and every solution it shows checks out. The expression checker's precedence, fractions and error messages are covered.
 - **Slide:** every maths tile's sum equals its value, shuffles are always solvable, slides are reversible, and the XP per solve.
+- **Sum Trail:** touching (diagonals included) agrees with a row/column check for every pair of cells, every target is the sum of a real trail and a brute-force search over all trails finds it, refills only change the cleared cells, overshoot and undo while drawing, and the XP per trail.
 - **Tricks, Which is bigger?, staircase, review deck, XP and badges:** each rule and threshold as it stands.
 
 If a test fails after a change, either the change broke the math or the rule changed on purpose. In the second case, update the test in the same pull request.
@@ -99,6 +101,7 @@ npx vercel --prod
 - `src/lib/tricks.ts`: techniques, explanations and generators
 - `src/lib/target.ts`: Make-24 solver (exact rationals) and safe expression parser (no `eval`)
 - `src/lib/compare.ts`: close-value pair generator
+- `src/lib/sumtrail.ts`: Sum Trail boards, targets that can always be made, drawing rules and scoring
 - `src/lib/storage.ts`: localStorage store, streaks, backups
 - `src/lib/game.ts`: combos, XP, levels, badges, chest, freeze shop
 - `src/lib/play.ts`: finishing a game (record session, queue misses for review, award XP and badges)

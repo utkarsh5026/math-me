@@ -6,7 +6,7 @@ import { exportData, importData, resetAll, streak, useData, type OpStat } from '
 import { formatMs } from '../lib/dates'
 import { setThemePref, useThemePref, type ThemePref } from '../lib/theme'
 
-const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', survival: 'Survival', zen: 'Adaptive', daily: 'Daily', trick: 'Trick', review: 'Review', compare: 'Compare', target: 'Make 24', memory: 'Digit span', slide: 'Slide' }
+const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', survival: 'Survival', zen: 'Adaptive', daily: 'Daily', trick: 'Trick', review: 'Review', compare: 'Compare', target: 'Make 24', memory: 'Digit span', slide: 'Slide', sumtrail: 'Sum Trail' }
 
 export default function Stats() {
   const d = useData()
