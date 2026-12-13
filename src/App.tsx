@@ -16,6 +16,7 @@ const Slide = lazy(() => import('./pages/Slide'))
 const Glow = lazy(() => import('./pages/Glow'))
 const SumTrail = lazy(() => import('./pages/SumTrail'))
 const Pour = lazy(() => import('./pages/Pour'))
+const Corner = lazy(() => import('./pages/Corner'))
 const Stats = lazy(() => import('./pages/Stats'))
 const Trophies = lazy(() => import('./pages/Trophies'))
 // Dev-only prototype lab for designing new modes; left out of production builds.
@@ -58,6 +59,7 @@ export default function App() {
             <Route path="/glow" element={<Glow />} />
             <Route path="/sumtrail" element={<SumTrail />} />
             <Route path="/pour" element={<Pour />} />
+            <Route path="/corner" element={<Corner />} />
             <Route path="/stats" element={<Stats />} />
             <Route path="/trophies" element={<Trophies />} />
             {Lab && <Route path="/lab/*" element={<Lab />} />}

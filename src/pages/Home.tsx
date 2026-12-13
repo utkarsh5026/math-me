@@ -18,6 +18,7 @@ const PUZZLES: Game[] = [
   { to: '/glow', title: 'Glow', sub: 'Switch every bulb off', icon: 'lightbulb', tone: 'sun' },
   { to: '/sumtrail', title: 'Sum Trail', sub: 'Draw a line that adds up', icon: 'trail', tone: 'mint' },
   { to: '/pour', title: 'Pour', sub: 'Measure with two jugs', icon: 'jug', tone: 'sky' },
+  { to: '/corner', title: 'Corner', sub: 'Outwit Pi to the corner', icon: 'crown', tone: 'lilac' },
   { to: '/target', title: 'Make 24', sub: 'Four numbers, one target', icon: 'plus', tone: 'pink' },
 ]
 
