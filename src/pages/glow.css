@@ -1,80 +1,72 @@
 /*
- * Glow's circuit board: bulbs joined by wires.
+ * Glow's circuit board: candy bulbs joined by wires.
  *
- * A press sends sparks down the wires; each neighbour reacts when its spark
- * lands (--glow-land). Turning on grows a white-hot core into a full glow
- * with a halo ring and one flicker; turning off collapses into an ember that
- * cools away. Every animation has two identical copies (…0 / …1), picked by
- * the press count's parity, so the same bulb re-animates on the next press.
+ * A lit bulb is a solid mint marble with the app's chunky 3D bottom edge
+ * (mint face #22c493, side #138a66), like a Btn. An unlit bulb is a pale
+ * empty socket. No glow, blur or flicker: lit and unlit differ by colour,
+ * depth and a small shine, so the board stays calm to look at.
  *
- * The bulbs glow firefly green. Every colour is a custom property on
- * .glow-board; unlit bulbs and wires have a light- and a dark-theme shade.
+ * A press sends sparks down the wires; each neighbour switches when its spark
+ * lands (--glow-land). On: the colour pops out from the centre. Off: it sinks
+ * back into the socket. Every animation has two identical copies (…0 / …1),
+ * picked by the press count's parity, so the same bulb re-animates on the
+ * next press.
  */
 .glow-board {
   --glow-land: 170ms; position: relative;
-  --lit-core: #f2fff9; --lit-mid: #a6f5d3; --lit: #3ad6a0; --lit-rim: #17a97c; --lit-edge: #138a66; --lit-aura: #3ad6a099;
-  --ember-core: #d6ff8a; --ember: #5fae2e;
-  --off: light-dark(#dcefe8, #1d3a34); --off-edge: light-dark(#b5d8cc, #0f221e); --wire: light-dark(#d3e8e0, #24463f);
+  --wire: light-dark(#d6ece3, #24463f); --spark: light-dark(#138a66, #3fd9a6);
+  --socket: light-dark(#e6f4ee, #1d3530); --socket-side: light-dark(#c6e2d7, #0f221e); --dimple: light-dark(#d2e9df, #172b27);
 }
 
-.glow-wire { position: absolute; border-radius: 999px; background: var(--wire); transition: background 150ms, box-shadow 150ms; pointer-events: none; }
-.glow-wire.hot { background: var(--lit-mid); box-shadow: 0 0 10px var(--lit-mid); }
+.glow-wire { position: absolute; border-radius: 999px; background: var(--wire); transition: background 150ms; pointer-events: none; }
+.glow-wire.hot { background: #22c493; }
 
 .glow-slot { position: absolute; display: grid; place-items: center; }
-.glow-bulb { position: relative; width: 76%; height: 76%; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: var(--off); box-shadow: 0 5px 0 var(--off-edge); transition: box-shadow 200ms, transform 150ms; }
-.glow-bulb.on { box-shadow: 0 5px 0 var(--lit-edge); }
-.glow-bulb.late { transition-delay: var(--glow-land), var(--glow-land), 0ms; }
-.glow-bulb.aim { transform: scale(1.06); }
+.glow-bulb { position: relative; width: 72%; height: 72%; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: var(--socket); box-shadow: 0 5px 0 var(--socket-side); transition: transform 150ms, box-shadow 150ms; }
+.glow-bulb.on { box-shadow: 0 5px 0 #138a66; }
+.glow-bulb.late { transition-delay: 0ms, var(--glow-land); }
+.glow-bulb.aim { transform: translateY(-2px); }
 .glow-bulb:focus-visible { outline: 3px solid var(--color-violet); outline-offset: 4px; border-radius: 50%; }
 
 .glow-bulb > span { position: absolute; border-radius: 50%; pointer-events: none; }
-.glow-light { inset: 0; background: radial-gradient(circle at 50% 45%, var(--lit-core), var(--lit-mid) 30%, var(--lit) 62%, var(--lit-rim)); box-shadow: 0 0 22px 4px var(--lit-aura); opacity: 0; transform: scale(.2); }
-.on > .glow-light { opacity: 1; transform: none; }
-.glow-ember { inset: 22%; background: radial-gradient(circle, var(--ember-core), var(--ember) 55%, transparent 72%); opacity: 0; }
-.glow-halo { inset: -8%; border: 3px solid var(--lit-mid); opacity: 0; }
-.glow-shine { left: 20%; top: 15%; width: 26%; height: 16%; background: #fff; opacity: .6; transform: rotate(-32deg); }
+.glow-dimple { inset: 38%; background: var(--dimple); }
+.glow-fill { inset: 0; background: #22c493; transform: scale(0); }
+.on > .glow-fill { transform: none; }
+.glow-shine { left: 22%; top: 16%; width: 24%; height: 14%; background: #fff; opacity: 0; transform: rotate(-30deg); transition: opacity 150ms; }
+.on > .glow-shine { opacity: .45; }
+.late > .glow-shine { transition-delay: var(--glow-land); }
 
-.ign0 > .glow-light { animation: glow-ign0 550ms ease-out both; }
-.ign1 > .glow-light { animation: glow-ign1 550ms ease-out both; }
-.ign0 > .glow-halo { animation: glow-halo0 500ms ease-out 60ms both; }
-.ign1 > .glow-halo { animation: glow-halo1 500ms ease-out 60ms both; }
-.out0 > .glow-light { animation: glow-out0 260ms ease-in both; }
-.out1 > .glow-light { animation: glow-out1 260ms ease-in both; }
-.out0 > .glow-ember { animation: glow-ember0 700ms ease-out both; }
-.out1 > .glow-ember { animation: glow-ember1 700ms ease-out both; }
-.late > .glow-light, .late > .glow-ember { animation-delay: var(--glow-land); }
-.late > .glow-halo { animation-delay: calc(var(--glow-land) + 60ms); }
-.press0 { animation: glow-press0 250ms ease-out; }
-.press1 { animation: glow-press1 250ms ease-out; }
-.glow-bulb.win { animation: glow-win 450ms ease-out both; }
+.ign0 > .glow-fill { animation: glow-in0 220ms cubic-bezier(.3, 1.5, .5, 1) both; }
+.ign1 > .glow-fill { animation: glow-in1 220ms cubic-bezier(.3, 1.5, .5, 1) both; }
+.out0 > .glow-fill { animation: glow-out0 180ms ease-in both; }
+.out1 > .glow-fill { animation: glow-out1 180ms ease-in both; }
+.late > .glow-fill { animation-delay: var(--glow-land); }
+.press0 { animation: glow-press0 220ms ease-out; }
+.press1 { animation: glow-press1 220ms ease-out; }
+.glow-bulb.win { animation: glow-win 400ms ease-out both; }
 
 /* A spark is a slot-sized box carrying a dot at its centre: moving it by 100% of its own size moves it exactly one slot. */
 .glow-spark { position: absolute; display: grid; place-items: center; pointer-events: none; opacity: 0; }
-.glow-spark::after { content: ''; width: 18%; height: 18%; border-radius: 50%; background: #fff; box-shadow: 0 0 10px 4px var(--lit); }
-.glow-spark.R0 { animation: glow-R0 200ms ease-in; } .glow-spark.R1 { animation: glow-R1 200ms ease-in; }
-.glow-spark.L0 { animation: glow-L0 200ms ease-in; } .glow-spark.L1 { animation: glow-L1 200ms ease-in; }
-.glow-spark.D0 { animation: glow-D0 200ms ease-in; } .glow-spark.D1 { animation: glow-D1 200ms ease-in; }
-.glow-spark.U0 { animation: glow-U0 200ms ease-in; } .glow-spark.U1 { animation: glow-U1 200ms ease-in; }
+.glow-spark::after { content: ''; width: 14%; height: 14%; border-radius: 50%; background: var(--spark); }
+.glow-spark.R0 { animation: glow-R0 170ms ease-in; } .glow-spark.R1 { animation: glow-R1 170ms ease-in; }
+.glow-spark.L0 { animation: glow-L0 170ms ease-in; } .glow-spark.L1 { animation: glow-L1 170ms ease-in; }
+.glow-spark.D0 { animation: glow-D0 170ms ease-in; } .glow-spark.D1 { animation: glow-D1 170ms ease-in; }
+.glow-spark.U0 { animation: glow-U0 170ms ease-in; } .glow-spark.U1 { animation: glow-U1 170ms ease-in; }
 
-@keyframes glow-ign0 { 0% { opacity: 0; transform: scale(.1) } 12% { opacity: 1; transform: scale(.22); filter: brightness(1.7) } 45% { transform: scale(1.14) } 60% { opacity: .65; transform: scale(1) } 72% { opacity: 1 } 84% { opacity: .82 } 100% { opacity: 1; transform: none; filter: none } }
-@keyframes glow-ign1 { 0% { opacity: 0; transform: scale(.1) } 12% { opacity: 1; transform: scale(.22); filter: brightness(1.7) } 45% { transform: scale(1.14) } 60% { opacity: .65; transform: scale(1) } 72% { opacity: 1 } 84% { opacity: .82 } 100% { opacity: 1; transform: none; filter: none } }
-@keyframes glow-halo0 { 0% { opacity: 0; transform: scale(.6) } 25% { opacity: .95 } 100% { opacity: 0; transform: scale(1.75) } }
-@keyframes glow-halo1 { 0% { opacity: 0; transform: scale(.6) } 25% { opacity: .95 } 100% { opacity: 0; transform: scale(1.75) } }
-@keyframes glow-out0 { 0% { opacity: 1; transform: none } 100% { opacity: 0; transform: scale(.3) } }
-@keyframes glow-out1 { 0% { opacity: 1; transform: none } 100% { opacity: 0; transform: scale(.3) } }
-@keyframes glow-ember0 { 0% { opacity: 0; transform: scale(1.5) } 25% { opacity: 1; transform: scale(1) } 100% { opacity: 0; transform: scale(.3) } }
-@keyframes glow-ember1 { 0% { opacity: 0; transform: scale(1.5) } 25% { opacity: 1; transform: scale(1) } 100% { opacity: 0; transform: scale(.3) } }
-@keyframes glow-press0 { 35% { transform: scale(.88) } }
-@keyframes glow-press1 { 35% { transform: scale(.88) } }
-@keyframes glow-win { 45% { transform: scale(1.14) } }
+@keyframes glow-in0 { from { transform: scale(0) } to { transform: none } }
+@keyframes glow-in1 { from { transform: scale(0) } to { transform: none } }
+@keyframes glow-out0 { from { transform: none } to { transform: scale(0) } }
+@keyframes glow-out1 { from { transform: none } to { transform: scale(0) } }
+@keyframes glow-press0 { 35% { transform: scale(.9) } }
+@keyframes glow-press1 { 35% { transform: scale(.9) } }
+@keyframes glow-win { 45% { transform: scale(1.1) } }
 @keyframes glow-R0 { from { opacity: 1 } to { opacity: 1; transform: translateX(100%) } } @keyframes glow-R1 { from { opacity: 1 } to { opacity: 1; transform: translateX(100%) } }
 @keyframes glow-L0 { from { opacity: 1 } to { opacity: 1; transform: translateX(-100%) } } @keyframes glow-L1 { from { opacity: 1 } to { opacity: 1; transform: translateX(-100%) } }
 @keyframes glow-D0 { from { opacity: 1 } to { opacity: 1; transform: translateY(100%) } } @keyframes glow-D1 { from { opacity: 1 } to { opacity: 1; transform: translateY(100%) } }
 @keyframes glow-U0 { from { opacity: 1 } to { opacity: 1; transform: translateY(-100%) } } @keyframes glow-U1 { from { opacity: 1 } to { opacity: 1; transform: translateY(-100%) } }
 
-/* Reduced motion: lights still switch (with a short fade), nothing flies or bounces. */
+/* Reduced motion: bulbs still switch, but nothing pops, flies or bounces. */
 @media (prefers-reduced-motion: reduce) {
   .glow-board { --glow-land: 0ms; }
   .glow-bulb, .glow-bulb > span, .glow-spark { animation: none !important; }
-  .glow-light { transition: opacity 150ms; }
 }

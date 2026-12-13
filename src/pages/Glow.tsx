@@ -123,7 +123,7 @@ export default function Glow() {
                     onPointerEnter={e => { if (e.pointerType === 'mouse') setAim(pos) }}
                     onFocus={() => setAim(pos)} onBlur={() => setAim(null)}
                     aria-label={`Row ${r + 1}, column ${c + 1}, ${on ? 'lit' : 'dark'}`} aria-pressed={!!on}>
-                    <span className="glow-light" /><span className="glow-ember" /><span className="glow-halo" /><span className="glow-shine" />
+                    <span className="glow-dimple" /><span className="glow-fill" /><span className="glow-shine" />
                   </button>
                 </div>
               )
