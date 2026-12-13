@@ -131,6 +131,14 @@ export default function Home() {
         </Link>
       </motion.div>
 
+      <motion.div whileHover={{ y: -2 }} whileTap={{ y: 4, scale: 0.99 }} className="mt-4 rounded-3xl shadow-[0_5px_0_#2a9fd6]">
+        <Link to="/pour" onClick={() => sfx.tap()} className="flex items-center gap-3 rounded-3xl bg-sky p-4 text-[#063a52]">
+          <Icon name="jug" size={30} />
+          <span className="flex-1"><span className="block font-display text-lg font-bold">Pour</span><span className="block text-sm font-bold opacity-80">Measure exact litres with two unmarked jugs</span></span>
+          <Icon name="back" className="rotate-180" />
+        </Link>
+      </motion.div>
+
       <Link to="/tricks" className="mt-4 flex items-center gap-3 rounded-3xl bg-lime p-4 text-[#244a08] shadow-[0_5px_0_#7cc24a]">
         <Icon name="book" size={30} />
         <span className="flex-1"><span className="block font-display text-lg font-bold">Trick Dojo</span><span className="block text-sm font-bold opacity-80">12 shortcuts, each explained from first principles</span></span>
