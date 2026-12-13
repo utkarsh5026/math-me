@@ -171,6 +171,7 @@ npx vercel --prod
 - `src/lib/puzzleStats.ts`: per-puzzle progress for Stats (solves, par rate, stars, proofs)
 - `src/lib/play.ts`: finishing a game (record session, queue misses for review, award XP and badges)
 - `src/lib/sound.ts`: Web Audio sound effects (no audio files)
+- `index.html`: the "Slide home" boot screen, scrambled candy tiles that slide into M-a-t-h-M-e while the app downloads. It is plain HTML and CSS inside `#root` so it paints before any JavaScript runs, React replaces it on its first render, and it only fades in after 0.3s so a fast load never flashes it
 - `src/lib/theme.ts`: light/dark preference; colours are role-named tokens in `src/index.css`, with night values under `html.dark`
 - `src/components/games.ts`: the puzzles and Training modes as listed on Home (shared with Stats)
 - `src/components/Prism.tsx`: the Dots prism tile, a polygon cut into one wedge per colour

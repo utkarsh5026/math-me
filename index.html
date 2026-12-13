@@ -17,9 +17,45 @@
         }
       } catch (e) {}
     </script>
+    <style>
+      /*
+       * Boot screen ("Slide home"): painted from this file alone, before the JS bundle
+       * has downloaded. React replaces everything inside #root on its first render, so
+       * the loader disappears by itself the moment the app is ready. It fades in only
+       * after 0.3s, so a fast or cached load never flashes it. Plain CSS on purpose:
+       * no React, no motion, and the app's fonts are not loaded yet.
+       */
+      #boot{--bg:#f4f0ff;--soft:#f6f3ff;--line:#e2d9ff;--muted:#6b5fa3;position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);opacity:0;animation:boot-show .25s .3s ease-out forwards}
+      html.dark #boot{--bg:#14102b;--soft:#1a1438;--line:#3a3070;--muted:#a99ce0}
+      #boot .row{display:flex;gap:min(8px,1.6vw)}
+      #boot .t{--w:min(54px,12.5vw);width:var(--w);height:calc(var(--w)*1.15);border-radius:16px;display:grid;place-items:center;color:#2a1f5c;font:700 calc(var(--w)*.6)/1 "Fredoka",ui-rounded,"Nunito","Arial Rounded MT Bold",system-ui,sans-serif;box-shadow:0 6px 0 var(--s);animation:boot-in .7s var(--d) cubic-bezier(.3,.8,.4,1) both,boot-press .25s calc(var(--d) + .7s) ease-out}
+      #boot .bar{position:relative;width:min(220px,60vw);height:12px;border-radius:99px;background:var(--soft);border:2px solid var(--line);margin:22px auto 0;overflow:hidden}
+      #boot .bar i{position:absolute;inset:0 auto 0 0;width:40%;border-radius:99px;background:#22c493;animation:boot-sweep 1.3s 1.2s ease-in-out infinite alternate}
+      #boot p{margin:8px 0 0;text-align:center;color:var(--muted);font:700 14px "Nunito",system-ui,sans-serif}
+      @keyframes boot-show{to{opacity:1}}
+      @keyframes boot-in{0%{transform:translate(calc(var(--x)*(var(--w) + 8px)),calc(var(--y)*var(--w)*1.3)) rotate(var(--r))}70%{transform:scale(1.08)}85%{transform:translateY(-6px) scale(.97)}100%{transform:none}}
+      @keyframes boot-press{50%{transform:translateY(4px);box-shadow:0 2px 0 var(--s)}}
+      @keyframes boot-sweep{from{transform:translateX(0)}to{transform:translateX(150%)}}
+      @media (prefers-reduced-motion: reduce){#boot .t,#boot .bar i{animation:none}#boot .bar i{width:100%;opacity:.5}}
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot" role="status" aria-label="Loading MathMe">
+        <div>
+          <div class="row" aria-hidden="true">
+          <span class="t" style="background:#7b61ff;--s:#4a2fc4;--x:3;--y:1;--r:8deg;--d:0.45s">M</span>
+          <span class="t" style="background:#ff8fb8;--s:#d65a8a;--x:-1;--y:-1;--r:-10deg;--d:0.57s">a</span>
+          <span class="t" style="background:#ffc83d;--s:#d99a00;--x:2;--y:0;--r:6deg;--d:0.69s">t</span>
+          <span class="t" style="background:#22c493;--s:#138a66;--x:-3;--y:1;--r:-6deg;--d:0.81s">h</span>
+          <span class="t" style="background:#6fd3ff;--s:#2a9fd6;--x:1;--y:-1;--r:10deg;--d:0.93s">M</span>
+          <span class="t" style="background:#ffa76b;--s:#d6702e;--x:-2;--y:0;--r:-4deg;--d:1.05s">e</span>
+          </div>
+          <div class="bar" aria-hidden="true"><i></i></div>
+          <p>Shuffling the tiles…</p>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
