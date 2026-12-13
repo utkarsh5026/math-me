@@ -37,6 +37,14 @@ export const sfx = {
   plink(step = 0) { if (!on()) return; tone(392 * Math.pow(2, (Math.min(step, 12) * 2) / 12), 0, 0.09, 'triangle', 0.1) },
   /** Sum Trail: the line pulls back when you lift short of the target. */
   retract() { if (!on()) return; tone(620, 0, 0.14, 'sine', 0.1, 300) },
+  /** Pour: the tap fills a jug, a rising sweep like a bottle filling up. */
+  fill() { if (!on()) return; tone(300, 0, 0.42, 'sine', 0.1, 900) },
+  /** Pour: the sink empties a jug, the same sweep falling. */
+  empty() { if (!on()) return; tone(620, 0, 0.3, 'sine', 0.1, 200) },
+  /** Pour: one jug into the other, three short falling glugs. */
+  glug() { if (!on()) return; [[420, 260], [360, 220], [300, 190]].forEach(([f, to], i) => tone(f, i * 0.1, 0.08, 'sine', 0.12, to)) },
+  /** Pour: a jug filled exactly to its brim by a pour, a tiny bright ding. */
+  brim() { if (!on()) return; tone(1568, 0.05, 0.08, 'triangle', 0.06) },
   /** Slide: a quick run of clicks, one per tile in the line that moved. */
   slide(tiles = 1) { if (!on()) return; for (let i = 0; i < Math.min(tiles, 4); i++) tone(760 + i * 90, i * 0.035, 0.04, 'sine', 0.05) },
   /** Slide: a soft thud when a tap can't move anything. */

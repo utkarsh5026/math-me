@@ -41,6 +41,7 @@ The heart of the app, and the top of Home.
 | **Slide** | Planning and number sense | Sliding tiles in 3×3, 4×4 or 5×5. Numbers mode is the classic puzzle; Maths mode shows a sum on each tile (12÷4, √49…) and you order them by value. Tap, swipe, or drag a tile: the whole line follows your finger and snaps in past 40% (or on a flick). A finished row shines and hops, the last tile drops in on a solve, and in Numbers mode a tile pops when it reaches home (in Maths mode only while values are shown, so it never gives a sum away). Shuffles walk backwards from the solved board, so every puzzle is solvable. Fewest moves saved per size and mode. |
 | **Glow** | Planning and parity (mod-2) reasoning | A board of bulbs joined by wires. Tap a bulb to flip it and the bulbs wired to it (its four neighbours): sparks run down the wires, and each neighbour switches as its spark lands: mint pops out of a dark socket, or sinks back into it. Hover or Tab to light up a bulb's wires first. Turn the whole 3×3, 4×4 or 5×5 board dark. Boards are made by pressing random cells on a dark board, so every one can be cleared. An exact mod-2 solver works out **par**, the fewest presses possible; matching it earns bonus XP. Fewest presses saved per size. |
 | **Sum Trail** | Mental addition and planning | Draw one line through touching numbers on a 4×4 board (diagonals count) that adds up to the target, then lift to clear them. Go past the target and the line snaps. Numbers 1–9 or up to 20; 60s, 90s or Calm. Every target is taken from a trail that is really on the board, so it can always be made. 5 XP per number in the trail, times the combo. Best trail count saved per setting. Works with a finger, a mouse or a stylus (a palm resting on the screen is ignored once a pen is seen). |
+| **Pour** | Logic, planning and divisibility | Two unmarked jugs, a tap and a sink: make an exact number of litres in either jug. Tap a jug to pick it up, then tap the tap to fill it, the sink to empty it or the other jug to pour into it. 14 boards over Learn, Easy, Medium and Hard, all open from the start; a few can't be done, and saying so correctly counts as a solve (a ladder of every amount you could ever make shows why). Par is the shortest solution, found by searching every state. Stars: 3 at par, 2 within two moves, else 1; a move made by Pi caps it at 2. Hints open after the first move: amounts made so far, Pi pointing at the next step, then hold-to-let-Pi-move. XP is 30, plus 20/40/70 by level, plus 20 for 3 stars. Best stars saved per board. |
 
 ### Training
 
@@ -90,6 +91,7 @@ The unit tests in `src/lib/*.test.ts` pin down how the math works today, so a ch
 - **Slide:** every maths tile's sum equals its value, shuffles are always solvable, slides are reversible, drags follow the line toward the gap and commit at the right point, finished rows are detected, and the XP per solve.
 - **Glow:** the solver agrees with a brute force over every 3×3 and 4×4 board (every press set tried), its answers always clear the board, unclearable boards are spotted, and scrambles are always solvable and never already dark.
 - **Sum Trail:** touching (diagonals included) agrees with a row/column check for every pair of cells, every target is the sum of a real trail and a brute-force search over all trails finds it, refills only change the cleared cells, overshoot and undo while drawing, and the XP per trail.
+- **Pour:** every move matches plain arithmetic for all jug states up to 6 litres, the shortest-path solver matches an independent brute force for every pair of jugs up to 8 litres, what can be made matches the gcd rule for jugs up to 15, and the board list, pars, stars and XP are locked in.
 - **Tricks, Which is bigger?, staircase, review deck, XP and badges:** each rule and threshold as it stands.
 
 If a test fails after a change, either the change broke the math or the rule changed on purpose. In the second case, update the test in the same pull request.
@@ -123,6 +125,7 @@ npx vercel --prod
 - `src/lib/compare.ts`: close-value pair generator
 - `src/lib/glow.ts`: Glow boards, presses and the exact mod-2 (GF(2)) solver for par
 - `src/lib/sumtrail.ts`: Sum Trail boards, targets that can always be made, drawing rules and scoring
+- `src/lib/pour.ts`: Pour moves, the shortest-path solver used for par and hints, boards and scoring
 - `src/lib/storage.ts`: localStorage store, streaks, backups
 - `src/lib/game.ts`: combos, XP, levels, badges, chest, freeze shop
 - `src/lib/play.ts`: finishing a game (record session, queue misses for review, award XP and badges)
