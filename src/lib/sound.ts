@@ -55,6 +55,10 @@ export const sfx = {
   piWins() { if (!on()) return; [659, 523, 392].forEach((f, i) => tone(f, i * 0.12, 0.16, 'triangle', 0.12)) },
   /** Nim: you left Pi with every column even, a tiny worried wobble from Pi. */
   gulp() { if (!on()) return; tone(520, 0, 0.12, 'sine', 0.08, 380); tone(400, 0.1, 0.1, 'sine', 0.06, 440) },
+  /** Nim: candies fly off the mound, a soft swish down into your bowl, or up into Pi's. */
+  swish(up = false) { if (!on()) return; tone(up ? 500 : 900, 0, 0.18, 'sine', 0.06, up ? 1100 : 380) },
+  /** Nim: Pi lights up the candies it is about to take, a tiny "hmm" blip. */
+  aim() { if (!on()) return; tone(660, 0, 0.06, 'triangle', 0.06); tone(880, 0.08, 0.06, 'triangle', 0.06) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }

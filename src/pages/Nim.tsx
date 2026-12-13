@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { LayoutGroup, motion } from 'motion/react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { type Mood } from '../components/Mascot'
-import { bestKey, columns, deal, heapOf, isCold, isEmpty, LEVEL, LEVELS, piMove, taken, winningMoves, xpForWin, type Level } from '../lib/nim'
+import { bestKey, columns, deal, heapOf, isCold, isEmpty, LEVEL, LEVELS, moundRows, moundSpot, piMove, winningMoves, xpForWin, type Level } from '../lib/nim'
 import { setBest, useData } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
@@ -14,11 +14,22 @@ import { buzz, sfx } from '../lib/sound'
  * Nim, direction C of the Corner prototypes: a duel against Pi with heaps of
  * candies. Tap a candy to take it and every candy above it. Whoever takes
  * the last candy wins. The logic and Pi's play live in src/lib/nim.ts.
+ *
+ * The look is direction A of the Nim piles prototypes: wrapped sweets heaped
+ * in brick-pattern mounds on plates. Hover or focus a candy and everything a
+ * tap would take lifts together. What you take arcs down into your bowl;
+ * Pi first lights up what it is about to take, then it floats up into Pi's
+ * bowl. Each candy keeps an id so motion can fly it from mound to bowl.
  */
 
 type Phase = 'ask' | 'you' | 'pi' | 'won' | 'lost'
-const PI_THINK_MS = 750
-const CANDY = ['#ffa76b', '#b8f28c', '#c9b8ff', '#6fd3ff']
+type Who = 'you' | 'pi'
+const PI_THINK_MS = 700
+/** How long Pi's pick stays lit before the candies leave, so you always see Pi's move. */
+const PI_AIM_MS = 520
+const SWEET = ['#ff8fb8', '#ffa76b', '#6fd3ff', '#b8f28c']
+const sweetOf = (id: string) => SWEET[Number(id.split('-')[0]) % SWEET.length]
+const RING: Record<Who, string> = { you: '#ffc83d', pi: '#7b61ff' }
 
 export default function Nim() {
   const d = useData()
@@ -53,13 +64,18 @@ function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
   onResult: (won: boolean) => void; onNext: () => void; onTricky: () => void
 }) {
   const { slip, max } = LEVEL[level]
-  const [heaps, setHeaps] = useState<number[]>(() => deal(level, tricky))
+  // Every candy gets an id (`heap-index`) so it can fly from its mound to a bowl.
+  const [heaps, setHeaps] = useState<string[][]>(() => deal(level, tricky).map((n, h) => Array.from({ length: n }, (_, i) => `${h}-${i}`)))
+  const [tray, setTray] = useState<Record<Who, string[]>>({ you: [], pi: [] })
+  const [batch, setBatch] = useState<string[]>([])
+  const [taking, setTaking] = useState<{ heap: number; from: number; who: Who } | null>(null)
+  const [hover, setHover] = useState<{ heap: number; from: number } | null>(null)
+  const [popped, setPopped] = useState(-1)
   const [phase, setPhase] = useState<Phase>(tricky ? 'ask' : 'you')
   const [mood, setMood] = useState<Mood>('happy')
   const [said, setSaid] = useState(tricky ? 'Who should start this one?' : 'Your move. Tap a candy to take it and the ones above it.')
   const [bits, setBits] = useState(false)
   const [coach, setCoach] = useState<[number, number] | null>(null)
-  const [lastPi, setLastPi] = useState<number | null>(null)
   const [moveCount, setMoveCount] = useState(0)
   const [won, setWon] = useState<null | { reward: Reward; streak: number; newBest: boolean; coached: boolean }>(null)
   const [celebrate, setCelebrate] = useState(false)
@@ -71,18 +87,7 @@ function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   useImmersive(moveCount > 0 && !celebrate)
 
-  function piTurn(from: number[]) {
-    setPhase('pi'); setMood('think'); setSaid('Pi is thinking…')
-    later(() => {
-      const to = piMove(from, slip)
-      if (!to) return
-      sfx.take(taken(from, to)); setHeaps(to); setLastPi(heapOf(from, to))
-      if (isEmpty(to)) {
-        setPhase('lost'); setMood('cheer'); setSaid('Pi took the last candy!'); sfx.piWins(); buzz(60); setBits(true); onResult(false)
-      } else if (isCold(to)) { setPhase('you'); setMood('happy'); setSaid('Your move.') }
-      else { setPhase('you'); setMood('sad'); setSaid('Pi looks worried. Your move.') }
-    }, PI_THINK_MS)
-  }
+  const sizes = heaps.map(h => h.length)
 
   function finish() {
     const nextStreak = streak + 1
@@ -93,26 +98,56 @@ function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
     setWon({ reward, streak: nextStreak, newBest, coached: coached.current })
   }
 
-  const take = (heap: number, leave: number) => {
-    if (phase !== 'you') return
+  /** Light up the candies first, then move them into the taker's bowl a moment later. */
+  function take(heap: number, from: number, who: Who, cur: string[][]) {
+    const gone = cur[heap].slice(from)
+    setTaking({ heap, from, who }); setHover(null)
+    later(() => {
+      const next = cur.map((h, i) => (i === heap ? h.slice(0, from) : h))
+      const left = next.map(h => h.length)
+      setHeaps(next); setBatch(gone); setTray(t => ({ ...t, [who]: [...t[who], ...gone] })); setTaking(null); setPopped(heap)
+      sfx.take(gone.length); sfx.swish(who === 'pi')
+      if (who === 'you') {
+        if (isEmpty(left)) {
+          setPhase('won'); setMood('wow'); setSaid('You took the last candy!'); sfx.win()
+          later(finish, 500)
+          later(() => setCelebrate(true), 1300)
+          return
+        }
+        if (isCold(left)) { setMood('sad'); sfx.gulp() }
+        later(() => piTurn(next), 350)
+      } else if (isEmpty(left)) {
+        setPhase('lost'); setMood('cheer'); setSaid('Pi took the last candy!'); sfx.piWins(); buzz(60); setBits(true); onResult(false)
+      } else if (isCold(left)) { setPhase('you'); setMood('happy'); setSaid('Your move.') }
+      else { setPhase('you'); setMood('sad'); setSaid('Pi looks worried. Your move.') }
+    }, who === 'pi' ? PI_AIM_MS : 40)
+  }
+
+  function piTurn(cur: string[][]) {
+    setPhase('pi'); setMood('think'); setSaid('Pi is thinking…')
+    later(() => {
+      const from = cur.map(h => h.length)
+      const to = piMove(from, slip)
+      if (!to) return
+      const heap = heapOf(from, to)
+      const n = from[heap] - to[heap]
+      setSaid(`Pi takes ${n} from heap ${heap + 1}.`); sfx.aim()
+      take(heap, to[heap], 'pi', cur)
+    }, PI_THINK_MS)
+  }
+
+  const tap = (heap: number, from: number) => {
+    if (phase !== 'you' || taking) return
     started.current ??= performance.now()
-    const to = heaps.map((v, i) => (i === heap ? leave : v))
-    sfx.take(heaps[heap] - leave); setHeaps(to); setCoach(null); setLastPi(null); setMoveCount(c => c + 1)
-    if (isEmpty(to)) {
-      setPhase('won'); setMood('wow'); setSaid('You took the last candy!'); sfx.win()
-      later(finish, 500)
-      later(() => setCelebrate(true), 1300)
-      return
-    }
-    if (isCold(to)) { setMood('sad'); sfx.gulp() }
-    piTurn(to)
+    setPhase('pi'); setCoach(null); setMoveCount(c => c + 1)
+    take(heap, from, 'you', heaps)
   }
 
   const doCoach = () => {
-    const m = winningMoves(heaps)[0]
+    const m = winningMoves(sizes)[0]
     coached.current = true
     if (!m) { setCoach(null); setSaid('No move wins from here. Take one candy and hope Pi slips.'); return }
-    const i = heapOf(heaps, m)
+    const i = heapOf(sizes, m)
     setCoach([i, m[i]])
     setSaid(`Pi coaches: tap the glowing candy to leave ${m[i]} in that heap.`)
   }
@@ -130,44 +165,62 @@ function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
 
   const playing = phase === 'you' || phase === 'pi'
   const cols = columns(max)
+  // Four heaps get smaller candies so the row still fits a phone.
+  const size = heaps.length > 3 ? 24 : 30
+  const rise = size * 0.78
+  const moundHeight = (moundRows(max) - 1) * rise + size + 8
+  /** What lights up: Pi's (or your) take while it happens, else the hover preview on your turn. */
+  const lit = (heap: number, i: number) => taking
+    ? taking.heap === heap && i >= taking.from
+    : phase === 'you' && !!hover && hover.heap === heap && i >= hover.from
+  const thinking = phase === 'pi' && !taking
+
   return (
     <Card>
-      <div className="flex items-center gap-3">
-        <motion.div animate={phase === 'pi' ? { rotate: [0, -6, 6, 0] } : { rotate: 0 }} transition={{ duration: PI_THINK_MS / 1000, repeat: phase === 'pi' ? Infinity : 0 }}>
-          <Mascot mood={mood} size={64} />
-        </motion.div>
-        <div className="flex-1 rounded-2xl bg-soft px-3 py-2 font-bold" aria-live="polite">{said}</div>
-      </div>
-      <div className="mt-3 flex justify-center gap-5 text-sm font-extrabold text-muted">
-        <span>Streak <b className="num font-display text-lg text-ink">{streak}</b></span>
-        <span>Best <b className="num font-display text-lg text-ink">{best}</b></span>
-      </div>
+      <LayoutGroup>
+        <div className="flex items-center gap-3">
+          <motion.div animate={thinking ? { rotate: [0, -6, 6, 0] } : { rotate: 0 }} transition={{ duration: PI_THINK_MS / 1000, repeat: thinking ? Infinity : 0 }}>
+            <Mascot mood={mood} size={64} />
+          </motion.div>
+          <div className="flex-1 rounded-2xl bg-soft px-3 py-2 font-bold" aria-live="polite">{said}</div>
+        </div>
+        <div className="mt-3 flex items-center gap-3">
+          <div className="flex flex-1 justify-center gap-5 text-sm font-extrabold text-muted">
+            <span>Streak <b className="num font-display text-lg text-ink">{streak}</b></span>
+            <span>Best <b className="num font-display text-lg text-ink">{best}</b></span>
+          </div>
+          <div className="w-1/2"><Bowl ids={tray.pi} label="Pi's bowl" batch={batch} size={size} /></div>
+        </div>
 
-      <div className="mt-4 flex items-end justify-center gap-4 sm:gap-6">
-        {heaps.map((h, hi) => (
-          <div key={hi} className="flex flex-col items-center">
-            <div className="flex flex-col-reverse items-center gap-1" style={{ minHeight: max * 32 }}>
-              <AnimatePresence initial={false}>
-                {Array.from({ length: h }, (_, i) => {
-                  const glow = coach && coach[0] === hi && coach[1] === i
+        <div className={`mt-4 flex items-end justify-center ${heaps.length > 3 ? 'gap-3' : 'gap-5'}`}>
+          {heaps.map((h, hi) => (
+            <div key={hi} onMouseLeave={() => setHover(null)}>
+              <div className="relative mx-auto" style={{ width: size * 3, height: moundHeight }}>
+                {h.map((id, i) => {
+                  const spot = moundSpot(i), on = lit(hi, i), who = taking?.who ?? 'you'
+                  const glow = !!coach && coach[0] === hi && coach[1] === i
                   return (
-                    <motion.button key={i} type="button" disabled={phase !== 'you'} onClick={() => take(hi, i)}
-                      initial={{ scale: 0 }} animate={glow ? { scale: [1, 1.12, 1] } : { scale: 1 }}
-                      transition={glow ? { duration: 0.8, repeat: Infinity } : { type: 'spring', stiffness: 500, damping: 24 }}
-                      exit={{ y: -40, opacity: 0, scale: 0.6, transition: { duration: 0.25 } }}
-                      whileHover={phase === 'you' ? { y: -2 } : undefined}
-                      aria-label={`Heap ${hi + 1}: take ${h - i} ${h - i === 1 ? 'candy' : 'candies'}, leaving ${i}`}
-                      className="h-7 w-12 rounded-full sm:w-14"
-                      style={{ background: CANDY[hi % CANDY.length], boxShadow: glow ? '0 0 0 4px #ffc83d, 0 3px 0 rgba(0,0,0,0.18)' : '0 3px 0 rgba(0,0,0,0.18)' }} />
+                    <motion.button key={id} layoutId={id} type="button" disabled={phase !== 'you'}
+                      aria-label={`Heap ${hi + 1}: take ${h.length - i} ${h.length - i === 1 ? 'candy' : 'candies'}, leaving ${i}`}
+                      onMouseEnter={() => setHover({ heap: hi, from: i })} onFocus={() => setHover({ heap: hi, from: i })} onBlur={() => setHover(null)}
+                      onClick={() => tap(hi, i)}
+                      className="absolute disabled:cursor-default" style={{ left: spot.half * size / 2, bottom: spot.row * rise, zIndex: i }}
+                      animate={{ y: on ? -6 : 0, rotate: on && taking?.who === 'pi' ? [0, -8, 8, 0] : 0, scale: glow ? [1, 1.12, 1] : 1 }}
+                      transition={glow ? { scale: { duration: 0.8, repeat: Infinity }, default: { type: 'spring', stiffness: 400, damping: 20 } } : { type: 'spring', stiffness: 400, damping: 20 }}>
+                      <Sweet color={SWEET[hi % SWEET.length]} size={size} ring={on ? RING[who] : glow ? RING.you : null} />
+                    </motion.button>
                   )
                 })}
-              </AnimatePresence>
+              </div>
+              <div className="mx-auto h-2 rounded-full bg-line" style={{ width: size * 3.4 }} />
+              <motion.span key={`${hi}-${h.length}`} initial={popped === hi ? { scale: 1.5, color: '#7b61ff' } : false} animate={{ scale: 1, color: 'var(--color-ink)' }}
+                transition={{ type: 'spring', stiffness: 500, damping: 18 }} className="num mt-1 block text-center font-display text-2xl font-bold">{h.length}</motion.span>
             </div>
-            <motion.span key={`${h}-${lastPi === hi}`} initial={lastPi === hi ? { scale: 1.4 } : false} animate={{ scale: 1 }}
-              className="num mt-2 font-display text-2xl font-bold">{h}</motion.span>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+
+        <div className="mt-3 w-1/2"><Bowl ids={tray.you} label="Your bowl" batch={batch} size={size} /></div>
+      </LayoutGroup>
 
       {bits && (
         <div className="mt-4 rounded-2xl bg-soft p-3">
@@ -175,10 +228,10 @@ function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
           <table className="num mx-auto font-display font-bold">
             <thead><tr><th className="px-2 text-muted">heap</th>{cols.map(c => <th key={c} className="px-3 text-muted">{c}</th>)}</tr></thead>
             <tbody>
-              {heaps.map((h, i) => <tr key={i}><td className="px-2 text-center">{h}</td>{cols.map(c => <td key={c} className="px-3 text-center">{h & c ? '●' : '·'}</td>)}</tr>)}
+              {sizes.map((h, i) => <tr key={i}><td className="px-2 text-center">{h}</td>{cols.map(c => <td key={c} className="px-3 text-center">{h & c ? '●' : '·'}</td>)}</tr>)}
               <tr className="border-t-2 border-line">
                 <td className="px-2 text-center text-muted">count</td>
-                {cols.map(c => { const k = heaps.filter(h => h & c).length; return <td key={c} className="px-3 text-center" style={{ color: k % 2 ? '#ff6b6b' : '#22c493' }}>{k}</td> })}
+                {cols.map(c => { const k = sizes.filter(h => h & c).length; return <td key={c} className="px-3 text-center" style={{ color: k % 2 ? '#ff6b6b' : '#22c493' }}>{k}</td> })}
               </tr>
             </tbody>
           </table>
@@ -212,6 +265,37 @@ function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
         </div>
       )}
     </Card>
+  )
+}
+
+/** A wrapped sweet: a round candy with a shine and a twist of wrapper on each side. */
+function Sweet({ color, size, ring }: { color: string; size: number; ring: string | null }) {
+  const end = { borderTop: `${size * 0.2}px solid transparent`, borderBottom: `${size * 0.2}px solid transparent` }
+  return (
+    <span className="relative block" style={{ width: size, height: size }}>
+      <span className="absolute top-1/2 -translate-y-1/2" style={{ ...end, left: -size * 0.18, borderRight: `${size * 0.26}px solid ${color}` }} />
+      <span className="absolute top-1/2 -translate-y-1/2" style={{ ...end, right: -size * 0.18, borderLeft: `${size * 0.26}px solid ${color}` }} />
+      <span className="absolute inset-0 rounded-full" style={{ background: `radial-gradient(circle at 35% 30%, #ffffffcc 0 18%, ${color} 19%)`, boxShadow: ring ? `0 0 0 3px ${ring}` : 'inset 0 -3px 0 rgba(0,0,0,0.15)' }} />
+    </span>
+  )
+}
+
+/** Where taken candies land. The latest batch arrives one after another. */
+function Bowl({ ids, label, batch, size }: { ids: string[]; label: string; batch: string[]; size: number }) {
+  return (
+    <div className="rounded-2xl border-2 border-dashed border-line px-2 py-1.5">
+      <div className="mb-1 flex justify-between text-xs font-extrabold text-muted"><span>{label}</span><span className="num">{ids.length}</span></div>
+      <div className="flex min-h-6 flex-wrap gap-1 pl-1">
+        {ids.map(id => {
+          const k = batch.indexOf(id)
+          return (
+            <motion.span key={id} layoutId={id} transition={{ type: 'spring', stiffness: 220, damping: 20, delay: k >= 0 ? k * 0.06 : 0 }}>
+              <Sweet color={sweetOf(id)} size={size * 0.55} ring={null} />
+            </motion.span>
+          )
+        })}
+      </div>
+    </div>
   )
 }
 

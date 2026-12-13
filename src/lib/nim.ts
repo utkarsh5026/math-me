@@ -79,6 +79,20 @@ export function deal(level: Level, tricky: boolean, rng: Rng = Math.random): num
   }
 }
 
+/**
+ * Where candy `i` (0 = bottom left) sits in a mound: rows of 3, 2, 3, 2… from
+ * the bottom, each 2-row nested in the gaps of the row below like bricks.
+ * Returns the column offset in half-candies (0 to 4) and the row.
+ */
+export function moundSpot(i: number): { half: number; row: number } {
+  let row = 0, k = i
+  while (k >= (row % 2 ? 2 : 3)) { k -= row % 2 ? 2 : 3; row++ }
+  return { half: (row % 2 ? 1 : 0) + 2 * k, row }
+}
+
+/** How many rows a mound of n candies needs. */
+export const moundRows = (n: number) => (n <= 0 ? 0 : moundSpot(n - 1).row + 1)
+
 const LEVEL_XP: Record<Level, number> = { Easy: 20, Medium: 40, Hard: 70 }
 /** XP for beating Pi: harder levels are worth more, plus 20 for a win without Pi's coaching. */
 export const xpForWin = (level: Level, coached: boolean) => 30 + LEVEL_XP[level] + (coached ? 0 : 20)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestKey, columns, deal, heapOf, isCold, isEmpty, LEVEL, LEVELS, moves, nimSum, piMove, taken, winningMoves, xpForWin, type Heaps } from './nim'
+import { bestKey, columns, moundRows, moundSpot, deal, heapOf, isCold, isEmpty, LEVEL, LEVELS, moves, nimSum, piMove, taken, winningMoves, xpForWin, type Heaps } from './nim'
 import { seeded } from './rng'
 
 // Independent helpers: who wins with perfect play, by trying every line of play to the end.
@@ -124,6 +124,28 @@ describe('deals', () => {
         expect(isEmpty(h)).toBe(false)
       }
     }
+  })
+})
+
+describe('mounds', () => {
+  it('stack in rows of 3 and 2, every candy resting on the row below', () => {
+    expect(Array.from({ length: 9 }, (_, i) => moundSpot(i))).toEqual([
+      { half: 0, row: 0 }, { half: 2, row: 0 }, { half: 4, row: 0 },
+      { half: 1, row: 1 }, { half: 3, row: 1 },
+      { half: 0, row: 2 }, { half: 2, row: 2 }, { half: 4, row: 2 },
+      { half: 1, row: 3 },
+    ])
+    for (let n = 1; n <= 9; n++) {
+      const spots = Array.from({ length: n }, (_, i) => moundSpot(i))
+      expect(new Set(spots.map(p => `${p.half},${p.row}`)).size).toBe(n)
+      for (const p of spots) if (p.row > 0) {
+        const below = spots.filter(q => q.row === p.row - 1 && Math.abs(q.half - p.half) === 1)
+        expect(below.length).toBeGreaterThan(0)
+      }
+    }
+  })
+  it('needs as many rows as the top candy is high', () => {
+    expect([0, 1, 3, 4, 5, 6, 8, 9].map(moundRows)).toEqual([0, 1, 1, 2, 2, 3, 3, 4])
   })
 })
 
