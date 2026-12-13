@@ -22,6 +22,7 @@ Status: ✅ done · 🔨 in progress · ⏳ next · 💭 later
 | ✅ Sum Trail | Addition, paths | Targets from real trails | n/a (timed) | n/a | No |
 | ✅ Pour | gcd, Bézout | BFS over all states | Exact (BFS) | ✅ with gcd ladder | ✅ 3 steps |
 | ✅ Make 24 | Expression trees, fractions | Exact rational solver | n/a | Solver knows, not offered | Show solution |
+| ✅ Nim | Binary, XOR | Every start winnable by moving first; tricky starts are won by letting Pi go first | n/a (a duel; best win streak) | Tricky starts: choose who goes first | ✅ 8-4-2-1 view, then hold for Pi's coaching |
 
 Pour is the model: par from an exact solver, stars, an "Impossible" answer whose proof the player can see, and a hint ladder that only opens after a try. The phases below bring the rest of the app up to that standard, then add puzzles that use it.
 
@@ -58,7 +59,7 @@ In the order I'd build them. Each line names the idea, where impossible boards c
 
 | | Puzzle | Player does | Idea to discover | Impossible boards | Par / solver | Size |
 |---|---|---|---|---|---|---|
-| ⏳ 1 | **Nim against Pi** | Take counters from one pile per turn; last counter wins. Levels: one pile take 1–3 → many piles → Wythoff (move a queen toward the corner). | Losing positions: multiples of 4, then XOR = 0, then golden-ratio pairs. | "Can you still win from here?" positions that are already lost against perfect play. | Exact win/lose table (small state space); Pi plays perfectly at Hard, makes mistakes at Easy. | Small |
+| ✅ 1 | **Nim against Pi** | Take counters from one pile per turn; last counter wins. Levels: one pile take 1–3 → many piles → Wythoff (move a queen toward the corner). | Losing positions: multiples of 4, then XOR = 0, then golden-ratio pairs. | "Can you still win from here?" positions that are already lost against perfect play. | Exact win/lose table (small state space); Pi plays perfectly at Hard, makes mistakes at Easy. | Small. **Built:** the many-heaps level (XOR), as Easy, Medium and Hard. Not yet: the one-pile take 1–3 and Wythoff stages; a queen-board Wythoff mode is on the branch `claude/corner-mode`. |
 | ⏳ 2 | **Dots** (Projective Set) | Cards carry coloured dots; pick any group of cards where every colour appears an even number of times. Race the clock through the deck. | It's XOR again, as in Nim. With 6 colours and 7 cards, 127 possible groups share only 64 odd/even patterns, so two groups match and combining them leaves a valid set: **there is always a set** (pigeonhole). | None: the pigeonhole argument guarantees a set on every deal, which the reveal can show. | Bitmask check over all 127 groups; instant. | Small |
 | ⏳ 3 | **Pancakes** | Flip the top part of a stack to sort it. | Gap counting: one flip closes at most one gap, so flips ≥ gaps. | None needed; burnt-side variant adds the challenge. | Exact IDA* with the gap bound; instant up to ~12 pancakes. | Small |
 | ⏳ 4 | **Balance** | Weigh coins on a two-pan scale to find the fake within N weighings. | Each weighing has 3 outcomes, so N weighings separate at most 3ᴺ cases. | Too many coins for the weighings allowed (e.g. 10 coins, 2 weighings). | Counting bound + an adversarial checker that picks the fake to be as unhelpful as possible. | Medium |

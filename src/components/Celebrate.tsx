@@ -99,15 +99,18 @@ export function Chest() {
  * The end-of-game screen shared by every mode: mascot, headline, stat tiles,
  * animated XP bar, level-up overlay, new badges and the daily chest.
  */
-export default function Celebrate({ reward, mood = 'cheer', kicker, headline, sub, tiles, children, onAgain, againLabel = 'Play again', home = '/' }: {
-  reward: Reward; mood?: Mood; kicker: string; headline: ReactNode; sub?: ReactNode; tiles: ReactNode; children?: ReactNode
+export default function Celebrate({ reward, mood = 'cheer', party = mood === 'cheer', kicker, headline, sub, tiles, children, onAgain, againLabel = 'Play again', home = '/' }: {
+  reward: Reward; mood?: Mood
+  /** Confetti and the win sound. On by default when Pi cheers; beating Pi in a duel shows a dizzy Pi with the party still on. */
+  party?: boolean
+  kicker: string; headline: ReactNode; sub?: ReactNode; tiles: ReactNode; children?: ReactNode
   onAgain: () => void; againLabel?: string; home?: string
 }) {
   const [levelUp, setLevelUp] = useState(false)
   const shownLevel = useRef(false)
   useEffect(() => {
-    if (mood === 'cheer') { sfx.win(); blast(0.8) }
-  }, [mood])
+    if (party) { sfx.win(); blast(0.8) }
+  }, [party])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Enter' && !levelUp) onAgain() }
     const id = setTimeout(() => window.addEventListener('keydown', onKey), 600)
