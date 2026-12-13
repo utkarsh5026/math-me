@@ -15,6 +15,7 @@ const P: Record<string, string> = {
   clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16zM12 8v4l3 2M9 2h6',
   plus: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 12h8M12 8v8',
   swap: 'M3 12h7M14 12h7M10 8l-4 4 4 4M14 8l4 4-4 4',
+  tiles: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 17.5h6M17 14.5l3 3-3 3',
   grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
   refresh: 'M4 12a8 8 0 1 0 3-6.2M4 4v4h4',
   infinity: 'M6 12c0-3 2-5 4-5s3 2 4 5 2 5 4 5 4-2 4-5-2-5-4-5-3 2-4 5-2 5-4 5-4-2-4-5',

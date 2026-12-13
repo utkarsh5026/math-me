@@ -67,7 +67,7 @@ export const BADGES: Badge[] = [
   { id: 'combo10', title: 'On Fire', desc: 'Hit a 10-answer combo', icon: 'flame', color: '#ffa76b', check: (_, s) => (s?.bestCombo ?? 0) >= 10 },
   { id: 'combo25', title: 'Unstoppable', desc: 'Hit a 25-answer combo', icon: 'flame', color: '#ff8fb8', check: (_, s) => (s?.bestCombo ?? 0) >= 25 },
   { id: 'speed', title: 'Speed Demon', desc: '10 answers under 1 second in one game', icon: 'bolt', color: '#6fd3ff', check: (_, s) => (s?.fastCount ?? 0) >= 10 },
-  { id: 'perfect', title: 'Sharpshooter', desc: '20+ answers with no misses', icon: 'target', color: '#22c493', check: (_, s) => !!s && s.correct >= 20 && s.correct === s.attempted && s.mode !== 'memory' && s.mode !== 'target' },
+  { id: 'perfect', title: 'Sharpshooter', desc: '20+ answers with no misses', icon: 'target', color: '#22c493', check: (_, s) => !!s && s.correct >= 20 && s.correct === s.attempted && s.mode !== 'memory' && s.mode !== 'target' && s.mode !== 'slide' },
   { id: 'century', title: 'Century', desc: '100 correct answers in total', icon: 'star', color: '#b8f28c', check: d => total(d) >= 100 },
   { id: 'thousand', title: 'Thousand Club', desc: '1,000 correct answers in total', icon: 'crown', color: '#ffc83d', check: d => total(d) >= 1000 },
   { id: 'streak3', title: 'Warming Up', desc: '3-day streak', icon: 'calendar', color: '#ffa76b', check: d => streak(d.sessions, dayKey(), d.frozenDays) >= 3 },
@@ -75,6 +75,7 @@ export const BADGES: Badge[] = [
   { id: 'streak30', title: 'Habit Formed', desc: '30-day streak', icon: 'crown', color: '#c9b8ff', check: d => streak(d.sessions, dayKey(), d.frozenDays) >= 30 },
   { id: 'tricks3', title: 'Trickster', desc: 'Perfect drills on 3 tricks', icon: 'book', color: '#b8f28c', check: d => Object.keys(d.best).filter(k => k.startsWith('trick:')).length >= 3 },
   { id: 'make24', title: 'Puzzle Solver', desc: 'Solve 10 Make 24 puzzles', icon: 'target', color: '#ff8fb8', check: d => total(d, m => m === 'target') >= 10 },
+  { id: 'slide4', title: 'Tile Slider', desc: 'Solve a 4×4 Slide puzzle', icon: 'star', color: '#b8f28c', check: (_, s) => s?.mode === 'slide' && s.correct === 1 && Number(s.tag?.split(':')[0]) >= 4 },
   { id: 'memory8', title: 'Elephant', desc: 'Remember 8 digits in Digit span', icon: 'brain', color: '#c9b8ff', check: d => Math.max(d.best['span:forward'] ?? 0, d.best['span:backward'] ?? 0) >= 8 },
   { id: 'rich', title: 'Gem Hoarder', desc: 'Hold 200 gems at once', icon: 'gem', color: '#6fd3ff', check: d => d.gems >= 200 },
 ]
