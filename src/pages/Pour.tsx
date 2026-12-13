@@ -256,11 +256,11 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
           )}
           <div className="flex gap-3">
             {hint < 2
-              ? <Btn tone="white" depth={5} className="flex-1 whitespace-nowrap px-3 text-base" disabled={moves < 1} onClick={() => { markTried('pour'); setHint(h => h + 1); if (hint === 1) setMsg('Pi points at the next step.') }}>
+              ? <Btn tone="white" depth={5} className="min-w-0 flex-1 px-3 text-base leading-tight" disabled={moves < 1} onClick={() => { markTried('pour'); setHint(h => h + 1); if (hint === 1) setMsg('Pi points at the next step.') }}>
                   <Icon name="lightbulb" size={18} className="mr-1 inline" />{moves < 1 ? 'Hints after 1 move' : `Hint ${hint + 1}`}
                 </Btn>
               : <HoldBtn onDone={piMove}>Hold: Pi moves (max 2 stars)</HoldBtn>}
-            <Btn tone="coral" depth={5} className="flex-1 whitespace-nowrap px-3 text-base" onClick={claimCant}>Can't be done</Btn>
+            <Btn tone="coral" depth={5} className="min-w-0 flex-1 px-3 text-base leading-tight" onClick={claimCant}>Can't be done</Btn>
           </div>
         </div>}
 
