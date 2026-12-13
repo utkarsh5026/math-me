@@ -15,7 +15,7 @@ export const PALETTE = {
   orange: ['#ffa76b', '#d6702e', '#5c2400'],
   lilac: ['#c9b8ff', '#9a85e6', '#2a1f5c'],
   coral: ['#ff6b6b', '#d64545', '#ffffff'],
-  white: ['#ffffff', '#e2d9ff', '#2a1f5c'],
+  white: ['var(--color-card)', 'var(--color-side)', 'var(--color-ink)'],
 } as const
 export type Tone = keyof typeof PALETTE
 
@@ -33,7 +33,7 @@ export function Btn({ tone = 'violet', depth = 6, className = '', style, childre
       whileHover={disabled ? undefined : { y: -1 }}
       transition={{ type: 'spring', stiffness: 700, damping: 30 }}
       className={`font-display font-bold rounded-2xl px-5 py-3.5 text-lg disabled:opacity-50 ${className}`}
-      style={{ background: face, color: text, boxShadow: `0 ${depth}px 0 ${side}`, border: tone === 'white' ? '2px solid #e2d9ff' : undefined, ...style }}
+      style={{ background: face, color: text, boxShadow: `0 ${depth}px 0 ${side}`, border: tone === 'white' ? '2px solid var(--color-line)' : undefined, ...style }}
     >
       {children}
     </motion.button>
@@ -51,13 +51,15 @@ export function BtnLink({ to, tone = 'violet', className = '', children }: { to:
 }
 
 export function Card({ children, className = '', tone }: { children: ReactNode; className?: string; tone?: Tone }) {
-  const [face, side] = tone ? PALETTE[tone] : ['#ffffff', '#e2d9ff']
-  return <div className={`rounded-3xl p-5 ${className}`} style={{ background: face, boxShadow: `0 5px 0 ${side}` }}>{children}</div>
+  const [face, side] = tone ? PALETTE[tone] : ['var(--color-card)', 'var(--color-side)']
+  // A candy face stays bright in both themes, so its text must not follow the page's ink (light in dark mode).
+  const ink = tone && !/\btext-(white|\[)/.test(className) ? 'text-deep ' : ''
+  return <div className={`${ink}rounded-3xl p-5 ${className}`} style={{ background: face, boxShadow: `0 5px 0 ${side}` }}>{children}</div>
 }
 
 export function Pill({ icon, color, children, title }: { icon: IconName; color: string; children: ReactNode; title?: string }) {
   return (
-    <div title={title} className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 font-extrabold shadow-[0_3px_0_#e2d9ff]" style={{ color }}>
+    <div title={title} className="flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 font-extrabold shadow-[0_3px_0_var(--color-side)]" style={{ color }}>
       <Icon name={icon} size={18} />{children}
     </div>
   )
@@ -82,7 +84,7 @@ export function Chip({ on, onClick, children, tone = 'violet' }: { on: boolean; 
   return (
     <motion.button type="button" onClick={() => { sfx.tap(); onClick() }} aria-pressed={on} whileTap={{ scale: 0.92 }}
       className="rounded-2xl px-3.5 py-2 font-display font-semibold transition-colors"
-      style={on ? { background: face, color: text, boxShadow: `0 4px 0 ${side}` } : { background: '#fff', color: '#6b5fa3', boxShadow: '0 4px 0 #e2d9ff' }}>
+      style={on ? { background: face, color: text, boxShadow: `0 4px 0 ${side}` } : { background: 'var(--color-card)', color: 'var(--color-muted)', boxShadow: '0 4px 0 var(--color-side)' }}>
       {children}
     </motion.button>
   )
@@ -90,7 +92,7 @@ export function Chip({ on, onClick, children, tone = 'violet' }: { on: boolean; 
 
 export function Segmented<T extends string | number>({ value, options, onChange }: { value: T; options: { v: T; label: string }[]; onChange: (v: T) => void }) {
   return (
-    <div className="relative inline-flex rounded-2xl bg-white p-1 shadow-[0_4px_0_#e2d9ff]">
+    <div className="relative inline-flex rounded-2xl bg-card p-1 shadow-[0_4px_0_var(--color-side)]">
       {options.map(o => (
         <button key={String(o.v)} type="button" onClick={() => { sfx.tap(); onChange(o.v) }} aria-pressed={o.v === value}
           className={`relative z-10 rounded-xl px-3.5 py-2 font-display font-semibold transition-colors ${o.v === value ? 'text-white' : 'text-muted hover:text-ink'}`}>
@@ -108,7 +110,7 @@ export function Tile({ label, tone, children }: { label: string; tone: Tone; chi
   return (
     <div className="overflow-hidden rounded-2xl text-center" style={{ background: face, boxShadow: `0 5px 0 ${side}` }}>
       <div className="px-1 py-1.5 text-[11px] font-extrabold tracking-wider" style={{ color: text }}>{label}</div>
-      <div className="num mx-1 mb-1 rounded-xl bg-white py-2.5 text-2xl font-bold" style={{ color: side }}>{children}</div>
+      <div className="num mx-1 mb-1 rounded-xl bg-card py-2.5 text-2xl font-bold" style={{ color: `light-dark(${side}, ${face})` }}>{children}</div>
     </div>
   )
 }

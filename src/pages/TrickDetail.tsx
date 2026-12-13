@@ -52,16 +52,16 @@ export default function TrickDetail() {
     <div className="mx-auto max-w-xl">
       <PageTitle back="/tricks" title={trick.title} sub={trick.tagline} />
       <Card>
-        <div className="num rounded-2xl bg-[#f6f3ff] px-4 py-3 text-center text-lg font-semibold text-violet-d">{trick.identity}</div>
+        <div className="num rounded-2xl bg-soft px-4 py-3 text-center text-lg font-semibold text-violet-d">{trick.identity}</div>
         <h2 className="mt-5 font-display text-xl font-bold">Why it works</h2>
-        <div className="mt-2 space-y-3 font-semibold leading-relaxed text-[#3d3270]">{trick.why.map((p, i) => <p key={i}>{p}</p>)}</div>
+        <div className="mt-2 space-y-3 font-semibold leading-relaxed text-body">{trick.why.map((p, i) => <p key={i}>{p}</p>)}</div>
       </Card>
       <Card className="mt-4">
         <h2 className="font-display text-xl font-bold">Try it step by step</h2>
         <div className="num mt-2 text-4xl font-bold">{trick.example.problem}</div>
         <ol className="mt-3 space-y-2">
           {steps.slice(0, step + 1).map((s, i) => (
-            <motion.li key={i} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} className={`flex gap-3 rounded-2xl px-3 py-2 font-bold ${i === steps.length - 1 ? 'bg-mint-l text-mint-d' : 'bg-[#f6f3ff]'}`}>
+            <motion.li key={i} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} className={`flex gap-3 rounded-2xl px-3 py-2 font-bold ${i === steps.length - 1 ? 'bg-mint-l text-mint-d' : 'bg-soft'}`}>
               <span className="num text-lilac-d">{i + 1}</span><span>{s}</span>
             </motion.li>
           ))}

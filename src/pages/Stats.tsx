@@ -4,11 +4,13 @@ import { Btn, Card, PageTitle, Segmented, Tile } from '../components/ui'
 import { OPS } from '../lib/problems'
 import { exportData, importData, resetAll, streak, useData, type OpStat } from '../lib/storage'
 import { formatMs } from '../lib/dates'
+import { setThemePref, useThemePref, type ThemePref } from '../lib/theme'
 
 const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', survival: 'Survival', zen: 'Adaptive', daily: 'Daily', trick: 'Trick', review: 'Review', compare: 'Compare', target: 'Make 24', memory: 'Digit span' }
 
 export default function Stats() {
   const d = useData()
+  const themePref = useThemePref()
   const [view, setView] = useState<'chart' | 'table'>('chart')
   const fileRef = useRef<HTMLInputElement>(null)
   const ss = d.sessions
@@ -103,6 +105,15 @@ export default function Stats() {
             ))}
           </ul>
         ) : <p className="mt-2 font-semibold text-muted">No games yet.</p>}
+      </Card>
+
+      <Card className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-xl font-bold">Appearance</h2>
+          <p className="text-sm font-semibold text-muted">System follows your device's light or dark setting.</p>
+        </div>
+        <Segmented<ThemePref> value={themePref} onChange={setThemePref}
+          options={[{ v: 'system', label: 'System' }, { v: 'light', label: 'Light' }, { v: 'dark', label: 'Dark' }]} />
       </Card>
 
       <Card className="mt-4 flex flex-wrap items-center justify-between gap-3">

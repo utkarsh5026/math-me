@@ -106,10 +106,10 @@ export default function Memory() {
   if (phase !== 'intro') return (
     <div className="mx-auto max-w-md select-none text-center">
       <div className="mb-3 flex items-center justify-between font-bold">
-        <span className="rounded-full bg-white px-3 py-1 shadow-[0_3px_0_#e2d9ff]"><span className="num">{len}</span> digits · {dir === 'forward' ? 'in order' : 'reversed'}</span>
+        <span className="rounded-full bg-card px-3 py-1 shadow-[0_3px_0_var(--color-side)]"><span className="num">{len}</span> digits · {dir === 'forward' ? 'in order' : 'reversed'}</span>
         <span className="flex gap-1">{[0, 1].map(i => <Icon key={i} name="heart" size={22} fill="currentColor" weight={0} className={i < 2 - strikes ? 'text-coral' : 'text-line'} />)}</span>
       </div>
-      <div className="relative grid h-64 place-items-center overflow-hidden rounded-[32px] bg-white shadow-[0_6px_0_#e2d9ff]">
+      <div className="relative grid h-64 place-items-center overflow-hidden rounded-[32px] bg-card shadow-[0_6px_0_var(--color-side)]">
         {phase === 'show' && (
           <>
             <div className="absolute inset-x-0 top-4 flex justify-center gap-1.5">{[...seq].map((_, i) => <span key={i} className={`size-2.5 rounded-full ${i <= pos ? 'bg-violet' : 'bg-line'}`} />)}</div>
@@ -132,7 +132,7 @@ export default function Memory() {
         {phase === 'feedback' && (
           <motion.div initial={{ scale: 0.5 }} animate={{ scale: 1 }}>
             <Mascot mood={lastOk ? 'wow' : 'sad'} size={100} />
-            <div className={`font-display text-3xl font-bold ${lastOk ? 'text-mint-d' : 'text-[#c22f2f]'}`}>{lastOk ? 'Got it!' : 'Not quite'}</div>
+            <div className={`font-display text-3xl font-bold ${lastOk ? 'text-mint-d' : 'text-bad'}`}>{lastOk ? 'Got it!' : 'Not quite'}</div>
             {!lastOk && <div className="num mt-1 text-lg font-bold text-muted">it was {dir === 'forward' ? seq : [...seq].reverse().join('')}</div>}
           </motion.div>
         )}
@@ -141,7 +141,7 @@ export default function Memory() {
         <div className="mt-5 grid grid-cols-3 gap-2.5">
           {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map(k => (
             <motion.button key={k} whileTap={{ y: 5 }} onClick={() => { sfx.tap(); if (k === 'del') setInput(x => x.slice(0, -1)); else if (k === 'ok') check(); else setInput(x => x + k) }}
-              className={`num grid h-16 place-items-center rounded-2xl text-3xl font-bold ${k === 'ok' ? 'bg-mint text-white shadow-[0_5px_0_#138a66]' : 'bg-white shadow-[0_5px_0_#e2d9ff]'}`}>
+              className={`num grid h-16 place-items-center rounded-2xl text-3xl font-bold ${k === 'ok' ? 'bg-mint text-white shadow-[0_5px_0_#138a66]' : 'bg-card shadow-[0_5px_0_var(--color-side)]'}`}>
               {k === 'del' ? <Icon name="del" /> : k === 'ok' ? <Icon name="check" weight={3} /> : k}
             </motion.button>
           ))}
@@ -164,7 +164,7 @@ export default function Memory() {
       <Btn tone="mint" onClick={start} className="mt-4 w-full py-4 text-2xl" autoFocus>START</Btn>
       <Card className="mt-5">
         <h2 className="font-display text-xl font-bold">Why this matters for mental math</h2>
-        <div className="mt-2 space-y-2 font-semibold leading-relaxed text-[#3d3270]">
+        <div className="mt-2 space-y-2 font-semibold leading-relaxed text-body">
           <p>Working memory is the mental scratchpad where you keep partial results: the carry in 47 × 6, the running total in 368 + 457. Most adults hold about 5–9 digits forwards. Backwards is harder, because you hold the digits and rearrange them at the same time.</p>
           <p>Practice makes you better at the task you practise. The evidence that it raises general intelligence is weak. The useful habit is <b className="text-ink">chunking</b>: grouping digits into familiar pieces (like 19-84 or 365) so they take fewer slots. Try it here, and use it when you calculate.</p>
         </div>

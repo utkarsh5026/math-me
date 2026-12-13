@@ -17,8 +17,8 @@ export const blast = (power = 1) => {
 
 export function BadgeIcon({ badge, size = 48, locked = false }: { badge: Badge; size?: number; locked?: boolean }) {
   return (
-    <div className="grid shrink-0 place-items-center rounded-2xl" style={{ width: size, height: size, background: locked ? '#ece7fb' : badge.color, boxShadow: `0 4px 0 ${locked ? '#d9d0f5' : 'rgba(0,0,0,.18)'}` }}>
-      <Icon name={locked ? 'lock' : (badge.icon as IconName)} size={size * 0.52} className={locked ? 'text-lilac-d' : 'text-ink'} />
+    <div className="grid shrink-0 place-items-center rounded-2xl" style={{ width: size, height: size, background: locked ? 'var(--color-soft)' : badge.color, boxShadow: `0 4px 0 ${locked ? 'var(--color-side)' : 'rgba(0,0,0,.18)'}` }}>
+      <Icon name={locked ? 'lock' : (badge.icon as IconName)} size={size * 0.52} className={locked ? 'text-lilac-d' : 'text-deep'} />
     </div>
   )
 }
@@ -29,7 +29,7 @@ function XpBar({ reward, onFilled }: { reward: Reward; onFilled: () => void }) {
   const start = (before.into / before.need) * 100
   const end = leveledUp ? 100 : (after.into / after.need) * 100
   return (
-    <div className="rounded-3xl bg-white p-4 shadow-[0_5px_0_#e2d9ff]">
+    <div className="rounded-3xl bg-card p-4 shadow-[0_5px_0_var(--color-side)]">
       <div className="flex items-baseline justify-between font-extrabold">
         <span>Level {before.level} · <span className="text-muted">{before.title}</span></span>
         <span className="num text-mint-d">+<CountUp to={reward.xpGained} /> XP</span>
@@ -49,7 +49,7 @@ function XpBar({ reward, onFilled }: { reward: Reward; onFilled: () => void }) {
 export function LevelUp({ level, onClose }: { level: number; onClose: () => void }) {
   useEffect(() => { sfx.levelUp(); blast(1.4) }, [])
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 grid place-items-center bg-ink/60 p-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={`Level up to ${level}`}>
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 grid place-items-center bg-deep/60 p-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={`Level up to ${level}`}>
       <motion.div initial={{ scale: 0.4, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 14 }}
         className="relative w-full max-w-sm overflow-hidden rounded-[32px] bg-violet px-6 pt-8 pb-6 text-center text-white shadow-[0_8px_0_#4a2fc4]">
         <motion.div className="absolute -top-40 left-1/2 size-[480px] -translate-x-1/2 opacity-25" animate={{ rotate: 360 }} transition={{ duration: 16, repeat: Infinity, ease: 'linear' }} aria-hidden="true"
@@ -77,7 +77,7 @@ export function Chest() {
   const open = () => { if (opened) return; const r = openChest(); setOpened(r); sfx.chest(); blast(0.7) }
   return (
     <motion.button type="button" onClick={open} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.9 }}
-      whileTap={{ scale: 0.97 }} className="flex w-full items-center gap-4 rounded-3xl bg-white p-4 text-left shadow-[0_5px_0_#e2d9ff]" aria-label={opened ? 'Chest opened' : 'Open your daily chest'}>
+      whileTap={{ scale: 0.97 }} className="flex w-full items-center gap-4 rounded-3xl bg-card p-4 text-left shadow-[0_5px_0_var(--color-side)]" aria-label={opened ? 'Chest opened' : 'Open your daily chest'}>
       <motion.svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" animate={opened ? {} : { rotate: [0, -8, 8, -5, 5, 0] }} transition={{ duration: 1.2, repeat: opened ? 0 : Infinity, repeatDelay: 0.6 }}>
         <rect x="8" y="28" width="48" height="28" rx="6" fill="#ffa76b" />
         <motion.g animate={opened ? { y: -14, rotate: -18 } : { y: 0 }} style={{ originX: '8px', originY: '28px' }}>
@@ -156,7 +156,7 @@ export function PopTile({ label, tone, children }: { label: string; tone: 'sun' 
     <motion.div variants={{ h: { y: 20, opacity: 0, scale: 0.8 }, s: { y: 0, opacity: 1, scale: 1 } }} transition={{ type: 'spring', stiffness: 400, damping: 18 }}
       className="overflow-hidden rounded-2xl text-center" style={{ background: map[0], boxShadow: `0 5px 0 ${map[1]}` }}>
       <div className="px-1 py-1.5 text-[11px] font-extrabold tracking-wider" style={{ color: map[2] }}>{label}</div>
-      <div className="num mx-1 mb-1 rounded-xl bg-white py-2.5 text-2xl font-bold" style={{ color: map[3] }}>{children}</div>
+      <div className="num mx-1 mb-1 rounded-xl bg-card py-2.5 text-2xl font-bold" style={{ color: `light-dark(${map[3]}, ${map[0]})` }}>{children}</div>
     </motion.div>
   )
 }

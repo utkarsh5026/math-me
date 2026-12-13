@@ -54,13 +54,13 @@ export default function App() {
           </Routes></Suspense>
         </main>
         {!immersive && (
-          <nav className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label="Main">
+          <nav className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label="Main">
             <div className="mx-auto flex max-w-md justify-around px-3 py-2">
               {NAV.map(n => (
                 <NavLink key={n.to} to={n.to} end={n.end} onClick={() => sfx.tap()} aria-label={n.label}
                   className={({ isActive }) => `relative flex w-16 flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[11px] font-extrabold ${isActive ? 'text-violet-d' : 'text-lilac-d hover:text-muted'}`}>
                   {({ isActive }) => (<>
-                    {isActive && <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-2xl bg-[#ede7ff]" transition={{ type: 'spring', stiffness: 500, damping: 35 }} />}
+                    {isActive && <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-2xl bg-soft" transition={{ type: 'spring', stiffness: 500, damping: 35 }} />}
                     <Icon name={n.icon} size={24} />{n.label}
                   </>)}
                 </NavLink>

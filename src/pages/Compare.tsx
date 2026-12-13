@@ -78,13 +78,13 @@ export default function Compare() {
     return (
       <div className="mx-auto max-w-2xl select-none">
         <div className="mb-3 flex items-center justify-between font-bold">
-          <span className="num flex items-center gap-1 rounded-full bg-white px-3 py-1 text-lg shadow-[0_3px_0_#e2d9ff]"><Icon name="timer" size={18} className="text-violet" />{Math.ceil(left / 1000)}s</span>
+          <span className="num flex items-center gap-1 rounded-full bg-card px-3 py-1 text-lg shadow-[0_3px_0_var(--color-side)]"><Icon name="timer" size={18} className="text-violet" />{Math.ceil(left / 1000)}s</span>
           <AnimatePresence mode="popLayout">
             {mult > 1 && <motion.span key={mult} initial={{ scale: 0 }} animate={{ scale: 1 }} className="rounded-full bg-orange px-3 py-1 font-display text-white shadow-[0_3px_0_#d6702e]">x{mult} COMBO</motion.span>}
           </AnimatePresence>
-          <span className="num rounded-full bg-white px-3 py-1 text-lg shadow-[0_3px_0_#e2d9ff]"><span className="text-mint-d">{score.right}</span> · <span className="text-[#c22f2f]">{score.wrong}</span></span>
+          <span className="num rounded-full bg-card px-3 py-1 text-lg shadow-[0_3px_0_var(--color-side)]"><span className="text-mint-d">{score.right}</span> · <span className="text-bad">{score.wrong}</span></span>
         </div>
-        <div className="mb-6 h-4 overflow-hidden rounded-full bg-white shadow-inner"><div className="h-full rounded-full bg-gradient-to-r from-sky to-violet transition-[width] duration-100" style={{ width: `${(left / (SECONDS * 1000)) * 100}%` }} /></div>
+        <div className="mb-6 h-4 overflow-hidden rounded-full bg-card shadow-inner"><div className="h-full rounded-full bg-gradient-to-r from-sky to-violet transition-[width] duration-100" style={{ width: `${(left / (SECONDS * 1000)) * 100}%` }} /></div>
         <p className="mb-4 text-center font-display text-2xl font-bold text-violet-d">Which is bigger?</p>
         <div className="grid grid-cols-2 gap-4">
           {(['left', 'right'] as const).map(side => {
@@ -117,7 +117,7 @@ export default function Compare() {
           <PopTile label="BEST COMBO" tone="orange">{live.current.best}</PopTile>
         </>}>
         {slips.length > 0 && (
-          <details className="rounded-3xl bg-white p-4 shadow-[0_5px_0_#e2d9ff]">
+          <details className="rounded-3xl bg-card p-4 shadow-[0_5px_0_var(--color-side)]">
             <summary className="cursor-pointer font-display text-lg font-semibold">Where your estimate slipped ({slips.length})</summary>
             <ul className="mt-2 space-y-1 font-bold">
               {slips.slice(0, 8).map((l, i) => <li key={i} className="num flex justify-between gap-3"><span>{l.pair.left.text} vs {l.pair.right.text}</span><span className="text-muted">{fmt(l.pair.left.value)} vs {fmt(l.pair.right.value)}</span></li>)}
@@ -138,7 +138,7 @@ export default function Compare() {
       <Btn tone="mint" onClick={start} className="w-full py-4 text-2xl" autoFocus>START · {SECONDS}s</Btn>
       <Card className="mt-5">
         <h2 className="font-display text-xl font-bold">Estimation tricks</h2>
-        <ul className="mt-2 space-y-3 font-semibold leading-relaxed text-[#3d3270]">
+        <ul className="mt-2 space-y-3 font-semibold leading-relaxed text-body">
           <li><b className="text-ink">Same sum?</b> When two numbers add to the same total, the product is biggest when they're equal. 25 × 25 = 625 beats 23 × 27 = 621, because (a−d)(a+d) = a² − d².</li>
           <li><b className="text-ink">Fractions:</b> compare each one to ½ or 1 first. If both are on the same side, cross-multiply: a/b vs c/d means compare a·d with c·b.</li>
           <li><b className="text-ink">Percentages:</b> round to friendly anchors. 18% of 150 is a bit under 20% of 150, which is 30.</li>

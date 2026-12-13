@@ -7,6 +7,16 @@
     <meta name="description" content="Sharpen your brain with fast mental math: sprints, adaptive drills, tricks, daily challenges and number puzzles." />
     <meta name="theme-color" content="#f4f0ff" />
     <title>MathMe — mental math gym</title>
+    <script>
+      // Set the theme before first paint so dark mode never flashes white. Mirrors src/lib/theme.ts.
+      try {
+        var t = localStorage.getItem('mathme:theme')
+        if (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark')
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#14102b')
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

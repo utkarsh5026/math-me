@@ -84,7 +84,7 @@ export default function Target() {
       <PageTitle title="Make 24" sub="Use all four numbers exactly once, with + − × ÷ and brackets, to make 24. Fractions along the way are fine." />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Segmented value={max} onChange={v => { setMax(v); fresh(v) }} options={[{ v: 9, label: '1–9' }, { v: 13, label: '1–13 hard' }]} />
-        <span className="flex items-center gap-1 rounded-full bg-white px-3 py-1 font-bold shadow-[0_3px_0_#e2d9ff]"><Icon name="flame" size={18} className="text-orange-d" fill="currentColor" weight={0} /> <span className="num">{streak}</span> <span className="text-muted">· best {d.best['target-streak'] ?? 0}</span></span>
+        <span className="flex items-center gap-1 rounded-full bg-card px-3 py-1 font-bold shadow-[0_3px_0_var(--color-side)]"><Icon name="flame" size={18} className="text-orange-d" fill="currentColor" weight={0} /> <span className="num">{streak}</span> <span className="text-muted">· best {d.best['target-streak'] ?? 0}</span></span>
       </div>
       <Card>
         <div className="flex justify-center gap-3">
@@ -100,7 +100,7 @@ export default function Target() {
           })}
         </div>
         <motion.div key={wobble} animate={wobble ? { x: [0, -10, 10, -6, 6, 0] } : {}} transition={{ duration: 0.35 }}
-          className={`num mt-6 flex min-h-16 items-center justify-center rounded-2xl border-4 px-3 text-center text-3xl font-bold ${hit ? 'border-mint bg-mint-l' : 'border-line bg-[#f6f3ff]'}`} data-testid="expr">
+          className={`num mt-6 flex min-h-16 items-center justify-center rounded-2xl border-4 px-3 text-center text-3xl font-bold ${hit ? 'border-mint bg-mint-l' : 'border-line bg-soft'}`} data-testid="expr">
           {expr || <span className="text-xl text-lilac-d">tap numbers and signs</span>}
         </motion.div>
         <div className="mt-2 h-6 text-center font-bold">
@@ -109,10 +109,10 @@ export default function Target() {
         </div>
         <div className="mt-3 grid grid-cols-4 gap-2">
           {['+', '−', '×', '÷', '(', ')'].map(op => (
-            <motion.button key={op} whileTap={{ y: 4 }} onClick={() => add(op)} disabled={shown} className="num h-14 rounded-2xl bg-lilac text-2xl font-bold text-ink shadow-[0_4px_0_#9a85e6]">{op}</motion.button>
+            <motion.button key={op} whileTap={{ y: 4 }} onClick={() => add(op)} disabled={shown} className="num h-14 rounded-2xl bg-lilac text-2xl font-bold text-deep shadow-[0_4px_0_#9a85e6]">{op}</motion.button>
           ))}
-          <motion.button whileTap={{ y: 4 }} onClick={() => setExpr(e => e.slice(0, -1))} aria-label="Delete" className="grid h-14 place-items-center rounded-2xl bg-white text-ink shadow-[0_4px_0_#e2d9ff]"><Icon name="del" /></motion.button>
-          <motion.button whileTap={{ y: 4 }} onClick={() => setExpr('')} className="h-14 rounded-2xl bg-white font-bold text-muted shadow-[0_4px_0_#e2d9ff]">Clear</motion.button>
+          <motion.button whileTap={{ y: 4 }} onClick={() => setExpr(e => e.slice(0, -1))} aria-label="Delete" className="grid h-14 place-items-center rounded-2xl bg-card text-ink shadow-[0_4px_0_var(--color-side)]"><Icon name="del" /></motion.button>
+          <motion.button whileTap={{ y: 4 }} onClick={() => setExpr('')} className="h-14 rounded-2xl bg-card font-bold text-muted shadow-[0_4px_0_var(--color-side)]">Clear</motion.button>
         </div>
         <AnimatePresence>
           {shown && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} className="mt-4 flex items-center gap-3 rounded-2xl bg-sun/30 p-3 font-bold">
@@ -128,8 +128,8 @@ export default function Target() {
       </Card>
       <Card className="mt-4">
         <h2 className="font-display text-xl font-bold">How to think about it</h2>
-        <p className="mt-2 font-semibold leading-relaxed text-[#3d3270]">Work backwards from 24. It is 3 × 8, 4 × 6, 2 × 12, 25 − 1 or 48 ÷ 2. Look for two numbers that make one of those factors, then check whether the other two make its partner. With 6, 6, 2, 3: 2 + 3 = 5, and 6 × 5 = 30, which is 6 too many, so 6 × (2 + 3) − 6 = 24.</p>
-        <p className="mt-2 font-semibold leading-relaxed text-[#3d3270]">Some puzzles need a fraction on the way. 3, 3, 8, 8 has no whole-number route, but 8 ÷ 3 = 8/3, then 3 − 8/3 = 1/3, and 8 ÷ 1/3 = 24. When you're stuck, ask which division could make a small fraction.</p>
+        <p className="mt-2 font-semibold leading-relaxed text-body">Work backwards from 24. It is 3 × 8, 4 × 6, 2 × 12, 25 − 1 or 48 ÷ 2. Look for two numbers that make one of those factors, then check whether the other two make its partner. With 6, 6, 2, 3: 2 + 3 = 5, and 6 × 5 = 30, which is 6 too many, so 6 × (2 + 3) − 6 = 24.</p>
+        <p className="mt-2 font-semibold leading-relaxed text-body">Some puzzles need a fraction on the way. 3, 3, 8, 8 has no whole-number route, but 8 ÷ 3 = 8/3, then 3 − 8/3 = 1/3, and 8 ÷ 1/3 = 24. When you're stuck, ask which division could make a small fraction.</p>
       </Card>
     </div>
   )

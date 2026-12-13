@@ -8,7 +8,6 @@
 
 @theme {
   --color-bg: #f4f0ff;
-  --color-card: #ffffff;
   --color-line: #e2d9ff;
   --color-ink: #2a1f5c;
   --color-muted: #6b5fa3;
@@ -32,11 +31,49 @@
   --color-coral: #ff6b6b;
   --color-coral-l: #ffe1e1;
   --color-chart: #7b61ff;
+  /* Surfaces and text that change with the theme (see html.dark below). */
+  --color-card: #ffffff;      /* raised surfaces: cards, pills, keys */
+  --color-side: #e2d9ff;      /* the 3D "side" under a white surface */
+  --color-soft: #f6f3ff;      /* recessed panels and tracks inside cards */
+  --color-body: #3d3270;      /* long-form explanation text */
+  --color-bad: #c22f2f;       /* wrong-answer text */
+  /* Constant: dark ink for text on bright candy faces, in both themes. */
+  --color-deep: #2a1f5c;
   --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Fredoka", "Nunito", ui-rounded, system-ui, sans-serif;
 }
 
-html { background: var(--color-bg); color: var(--color-ink); }
+/*
+ * Dark theme: the same role-named tokens with night values.
+ * - Indigo-tinted darks (not black) keep the brand hue and avoid harsh contrast.
+ * - Height is shown by lightness: page < card. The 3D side stays darker than the face.
+ * - Candy faces (sun, mint, pink...) don't change; they already carry dark text.
+ * - The "-d" shades are only used as text colours via classes (shadows use hex),
+ *   so here they become lighter accents that read on dark surfaces.
+ */
+html.dark {
+  color-scheme: dark;
+  --color-bg: #14102b;
+  --color-card: #231c48;
+  --color-side: #0c0920;
+  --color-line: #3a3070;
+  --color-soft: #1a1438;
+  --color-ink: #f1ecff;
+  --color-muted: #a99ce0;
+  --color-body: #d6ccff;
+  --color-bad: #ff8a8a;
+  --color-chart: #9580ff;
+  --color-mint-l: #123a2f;
+  --color-coral-l: #3d1a24;
+  --color-violet-d: #b3a3ff;
+  --color-lilac-d: #8f80cf;
+  --color-mint-d: #3fd9a6;
+  --color-sun-d: #ffc83d;
+  --color-sky-d: #6fd3ff;
+  --color-orange-d: #ffa76b;
+}
+
+html { color-scheme: light; background: var(--color-bg); color: var(--color-ink); }
 body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 .font-display { font-family: var(--font-display); }
 .num { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
