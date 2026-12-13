@@ -49,6 +49,12 @@ export const sfx = {
   slide(tiles = 1) { if (!on()) return; for (let i = 0; i < Math.min(tiles, 4); i++) tone(760 + i * 90, i * 0.035, 0.04, 'sine', 0.05) },
   /** Slide: a soft thud when a tap can't move anything. */
   bump() { if (!on()) return; tone(200, 0, 0.09, 'sine', 0.09, 140) },
+  /** Nim: candies taken, a short wooden clack for each one (up to 4). */
+  take(n = 1) { if (!on()) return; for (let i = 0; i < Math.min(n, 4); i++) { tone(240, i * 0.045, 0.03, 'square', 0.05); tone(720, i * 0.045, 0.05, 'triangle', 0.08) } },
+  /** Nim: Pi wins, a soft, slightly cheeky falling three-note tune (gentler than `wrong`). */
+  piWins() { if (!on()) return; [659, 523, 392].forEach((f, i) => tone(f, i * 0.12, 0.16, 'triangle', 0.12)) },
+  /** Nim: you left Pi with every column even, a tiny worried wobble from Pi. */
+  gulp() { if (!on()) return; tone(520, 0, 0.12, 'sine', 0.08, 380); tone(400, 0.1, 0.1, 'sine', 0.06, 440) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }
