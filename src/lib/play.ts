@@ -1,5 +1,5 @@
 import type { Op } from './problems'
-import type { Mode, OpStat } from './storage'
+import type { Mode, OpStat, Session } from './storage'
 import { recordSession } from './storage'
 import { award, type Reward } from './game'
 import { addMiss, SLOW_MS } from './srs'
@@ -38,8 +38,8 @@ export function completeDrill(mode: Mode, r: DrillResult, opts: { score?: number
   return award(r.xp, { mode, correct: s.correct, attempted: s.n, bestCombo: r.bestCombo, fastCount: s.fastCount, durationMs: r.durationMs, tag: opts.tag })
 }
 
-/** For games that are not a drill (Compare, Make 24, Digit span). */
-export function completeOther(mode: Mode, x: { correct: number; attempted: number; durationMs: number; score: number; xp: number; bestCombo?: number; tag?: string }): Reward {
-  recordSession({ mode, durationMs: x.durationMs, attempted: x.attempted, correct: x.correct, score: x.score, tag: x.tag, bestCombo: x.bestCombo })
+/** For games that are not a drill (the puzzles, Compare, Digit span). Puzzles also pass what the solve proved: par, stars, an impossible board. */
+export function completeOther(mode: Mode, x: { correct: number; attempted: number; durationMs: number; score: number; xp: number; bestCombo?: number; tag?: string } & Pick<Session, 'par' | 'stars' | 'proved'>): Reward {
+  recordSession({ mode, durationMs: x.durationMs, attempted: x.attempted, correct: x.correct, score: x.score, tag: x.tag, bestCombo: x.bestCombo, par: x.par, stars: x.stars, proved: x.proved })
   return award(x.xp, { mode, correct: x.correct, attempted: x.attempted, bestCombo: x.bestCombo ?? 0, fastCount: 0, durationMs: x.durationMs, tag: x.tag })
 }

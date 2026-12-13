@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluate, newPuzzle, solve, usesExactly } from './target'
+import { evaluate, needsFraction, newPuzzle, solve, usesExactly } from './target'
 import { seeded } from './rng'
 
 /*
@@ -172,5 +172,35 @@ describe('usesExactly', () => {
     usesExactly(used, nums)
     expect(used).toEqual([3, 1, 2])
     expect(nums).toEqual([2, 3, 1])
+  })
+})
+
+describe('fraction traps', () => {
+  // Every hand of four cards from 1 to 13 (order doesn't matter).
+  const hands: number[][] = []
+  for (let a = 1; a <= 13; a++) for (let b = a; b <= 13; b++) for (let c = b; c <= 13; c++) for (let d = c; d <= 13; d++) hands.push([a, b, c, d])
+
+  it('1,820 hands: 458 can never make 24, and exactly 16 need a fraction', () => {
+    expect(hands).toHaveLength(1820)
+    expect(hands.filter(h => !solve(h))).toHaveLength(458)
+    expect(hands.filter(h => needsFraction(h)).map(h => h.join(','))).toEqual([
+      '1,3,4,6', '1,4,5,6', '1,5,5,5', '1,6,6,8', '1,8,12,12', '2,2,11,11', '2,2,13,13', '2,3,5,12',
+      '2,4,10,10', '2,5,5,10', '2,7,7,10', '3,3,7,7', '3,3,8,8', '4,4,7,7', '5,5,7,11', '5,7,7,11',
+    ])
+  })
+  it('a whole-number solution is a real solution, checked by the independent evaluator', () => {
+    for (const h of hands.slice(0, 400)) {
+      const e = solve(h, 24, true)
+      if (!e) continue
+      const r = evaluate(e)
+      expect(r.ok && r.value[0] === 24 && r.value[1] === 1).toBe(true)
+    }
+  })
+  it('the classic traps', () => {
+    expect(needsFraction([3, 3, 8, 8])).toBe(true) // 8 ÷ (3 − 8 ÷ 3)
+    expect(needsFraction([1, 5, 5, 5])).toBe(true) // 5 × (5 − 1 ÷ 5)
+    expect(needsFraction([4, 6, 1, 3])).toBe(true) // 6 ÷ (1 − 3 ÷ 4), in any order
+    expect(needsFraction([1, 2, 3, 4])).toBe(false) // solvable with whole numbers
+    expect(needsFraction([1, 1, 1, 1])).toBe(false) // not solvable at all
   })
 })

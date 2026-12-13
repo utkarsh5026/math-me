@@ -1,6 +1,8 @@
 import { getData, streak, update, type Data, type Mode } from './storage'
 import { dayKey } from './dates'
 import { int } from './rng'
+import { BOARDS as POUR_BOARDS, bestKey as pourKey, LEVELS as POUR_LEVELS } from './pour'
+import { needsFraction } from './target'
 
 /**
  * The game layer: XP, levels, combos, badges and the daily chest.
@@ -9,7 +11,8 @@ import { int } from './rng'
  *  - Combos reward runs of correct answers, which nudges accuracy over guessing.
  *  - XP and levels make small, steady progress visible, so short daily sessions feel worth it.
  *  - The daily goal + chest reward showing up every day (spacing beats cramming).
- *  - Badges point at skills worth trying (speed, accuracy, tricks, memory).
+ *  - Badges point at skills worth trying: optimal play (par), proofs of
+ *    impossibility, and in Training speed, accuracy, tricks and memory.
  */
 
 // ---------- Combos ----------
@@ -29,7 +32,8 @@ export function xpForAnswer(run: number, ms: number): number {
 }
 
 // ---------- Levels ----------
-export const TITLES = ['Counter', 'Adder', 'Times-Tabler', 'Calculator', 'Number Ninja', 'Human Abacus', 'Math Wizard', 'Mental Marvel', 'Brain Legend', 'Grandmaster']
+/** Titles name what a player does at each stage: try things, spot patterns, plan, prove. */
+export const TITLES = ['Tinkerer', 'Explorer', 'Puzzler', 'Pattern Spotter', 'Solver', 'Planner', 'Strategist', 'Prover', 'Mastermind', 'Grandmaster']
 /** XP needed to go from level n to n + 1. Grows gently so early levels come fast. */
 export const xpToNext = (level: number) => 100 + 60 * (level - 1)
 
@@ -55,12 +59,18 @@ export interface Badge {
   id: string
   title: string
   desc: string
-  icon: 'spark' | 'bolt' | 'target' | 'flame' | 'star' | 'brain' | 'crown' | 'gem' | 'book' | 'calendar'
+  icon: 'spark' | 'bolt' | 'target' | 'flame' | 'star' | 'brain' | 'crown' | 'gem' | 'book' | 'calendar' | 'lightbulb' | 'jug' | 'plus' | 'check'
   color: string
   check: (d: Data, s?: SessionResult) => boolean
 }
 
 const total = (d: Data, f: (m: Mode) => boolean = () => true) => d.sessions.filter(s => f(s.mode)).reduce((a, s) => a + s.correct, 0)
+/** Correct "Impossible" calls, in any puzzle. */
+export const proofs = (d: Data) => d.sessions.filter(s => s.proved).length
+const atPar = (d: Data, mode: Mode, tag?: string) => d.sessions.some(s => s.mode === mode && s.par && (tag === undefined || s.tag === tag))
+/** Every Pour board that can be done, and every one that can't, finished with 3 stars. */
+export const allPourStars = (d: Data) => POUR_LEVELS.every(l => POUR_BOARDS[l].every(b => (d.best[pourKey(b)] ?? 0) >= 3))
+const fractionTrap = (s?: SessionResult) => s?.mode === 'target' && s.correct > 0 && !!s.tag && needsFraction(s.tag.split(',').map(Number))
 
 export const BADGES: Badge[] = [
   { id: 'first', title: 'First Steps', desc: 'Finish your first game', icon: 'spark', color: '#ffc83d', check: d => d.sessions.length >= 1 },
@@ -77,6 +87,14 @@ export const BADGES: Badge[] = [
   { id: 'make24', title: 'Puzzle Solver', desc: 'Solve 10 Make 24 puzzles', icon: 'target', color: '#ff8fb8', check: d => total(d, m => m === 'target') >= 10 },
   { id: 'slide4', title: 'Tile Slider', desc: 'Solve a 4×4 Slide puzzle', icon: 'star', color: '#b8f28c', check: (_, s) => s?.mode === 'slide' && s.correct === 1 && Number(s.tag?.split(':')[0]) >= 4 },
   { id: 'memory8', title: 'Elephant', desc: 'Remember 8 digits in Digit span', icon: 'brain', color: '#c9b8ff', check: d => Math.max(d.best['span:forward'] ?? 0, d.best['span:backward'] ?? 0) >= 8 },
+  // Puzzles: optimal play and proofs, not speed (principle 3 in CLAUDE.md).
+  { id: 'par-glow', title: 'Lights Out', desc: 'Clear a Glow board at par', icon: 'lightbulb', color: '#ffc83d', check: d => atPar(d, 'glow') },
+  { id: 'par-glow5', title: 'Blackout', desc: 'Clear a 5×5 Glow board at par', icon: 'lightbulb', color: '#ffa76b', check: d => atPar(d, 'glow', '5') },
+  { id: 'par-pour', title: 'Measured', desc: 'Solve a Pour board at par, no help', icon: 'jug', color: '#6fd3ff', check: d => atPar(d, 'pour') },
+  { id: 'pour-stars', title: 'Full Marks', desc: '3 stars on every Pour board', icon: 'star', color: '#ffc83d', check: allPourStars },
+  { id: 'proved', title: 'Proved It', desc: 'Correctly call a board impossible', icon: 'check', color: '#22c493', check: d => proofs(d) >= 1 },
+  { id: 'prover', title: 'Prover', desc: 'Call 10 impossible boards correctly', icon: 'crown', color: '#c9b8ff', check: d => proofs(d) >= 10 },
+  { id: 'fraction', title: 'Fraction Trap', desc: 'Make 24 from a hand that needs a fraction', icon: 'plus', color: '#ff8fb8', check: (_, s) => fractionTrap(s) },
   { id: 'rich', title: 'Gem Hoarder', desc: 'Hold 200 gems at once', icon: 'gem', color: '#6fd3ff', check: d => d.gems >= 200 },
 ]
 

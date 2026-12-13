@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { BADGES, chestAvailable, comboMult, FAST_MS, levelInfo, TITLES, toNextMult, xpForAnswer, xpToNext } from './game'
+import { allPourStars, BADGES, chestAvailable, proofs, comboMult, FAST_MS, levelInfo, TITLES, toNextMult, xpForAnswer, xpToNext } from './game'
 import { getData, resetAll, update, type Session } from './storage'
+import { bestKey, BOARDS, LEVELS } from './pour'
 
 const session = (day: string, over: Partial<Session> = {}): Session => ({ mode: 'sprint', at: `${day}T12:00:00Z`, day, durationMs: 60000, attempted: 10, correct: 10, score: 10, ...over })
 const badge = (id: string) => BADGES.find(b => b.id === id)!
@@ -37,15 +38,16 @@ describe('player levels and titles', () => {
   it('a new title every two levels, ending at Grandmaster', () => {
     const titleAt = (lv: number) => { let xp = 0; for (let k = 1; k < lv; k++) xp += xpToNext(k); return levelInfo(xp).title }
     expect(TITLES).toHaveLength(10)
-    expect([1, 2, 3, 4, 19, 20, 40].map(titleAt)).toEqual(['Counter', 'Counter', 'Adder', 'Adder', 'Grandmaster', 'Grandmaster', 'Grandmaster'])
+    expect(new Set(TITLES).size).toBe(10)
+    expect([1, 2, 3, 4, 19, 20, 40].map(titleAt)).toEqual(['Tinkerer', 'Tinkerer', 'Explorer', 'Explorer', 'Grandmaster', 'Grandmaster', 'Grandmaster'])
   })
 })
 
 describe('badges', () => {
   beforeEach(() => resetAll())
-  it('there are 15 with unique ids', () => {
-    expect(BADGES).toHaveLength(15)
-    expect(new Set(BADGES.map(b => b.id)).size).toBe(15)
+  it('there are 22 with unique ids', () => {
+    expect(BADGES).toHaveLength(22)
+    expect(new Set(BADGES.map(b => b.id)).size).toBe(22)
   })
   it('Sharpshooter needs 20+ right with no misses, and not in Digit span, Make 24 or Slide', () => {
     const s = { mode: 'sprint' as const, correct: 20, attempted: 20, bestCombo: 20, fastCount: 0, durationMs: 1 }
@@ -85,6 +87,54 @@ describe('badges', () => {
     expect(badge('make24').check(getData())).toBe(false)
     update(dd => { dd.sessions.push(session('2026-03-02', { mode: 'target', correct: 1 })) })
     expect(badge('make24').check(getData())).toBe(true)
+  })
+})
+
+describe('puzzle badges', () => {
+  beforeEach(() => resetAll())
+  const solve = (mode: Session['mode'], over: Partial<Session> = {}) => session('2026-03-01', { mode, attempted: 1, correct: 1, score: 1, ...over })
+  const has = (id: string, ...ss: Session[]) => { update(dd => { dd.sessions = ss }); return badge(id).check(getData()) }
+
+  it('par badges need a solve that recorded par, in that puzzle', () => {
+    expect(has('par-glow', solve('glow', { tag: '3' }))).toBe(false) // an old session without par
+    expect(has('par-glow', solve('glow', { tag: '3', par: false }))).toBe(false)
+    expect(has('par-glow', solve('pour', { par: true }))).toBe(false)
+    expect(has('par-glow', solve('glow', { tag: '3', par: true }))).toBe(true)
+    expect(has('par-pour', solve('pour', { par: true }))).toBe(true)
+  })
+  it('Blackout needs par on a 5×5 Glow board', () => {
+    expect(has('par-glow5', solve('glow', { tag: '4', par: true }), solve('glow', { tag: '5', par: false }))).toBe(false)
+    expect(has('par-glow5', solve('glow', { tag: '5', par: true }))).toBe(true)
+  })
+  it('Proved It at the first correct Impossible, Prover at 10', () => {
+    const proofs = (n: number) => Array.from({ length: n }, () => solve('pour', { proved: true }))
+    expect(has('proved')).toBe(false)
+    expect(has('proved', ...proofs(1))).toBe(true)
+    expect(has('prover', ...proofs(9), solve('pour', { par: true }))).toBe(false)
+    expect(has('prover', ...proofs(10))).toBe(true)
+  })
+  it('Full Marks needs 3 stars on all 14 Pour boards, impossible ones included', () => {
+    const keys = LEVELS.flatMap(l => BOARDS[l]).map(bestKey)
+    expect(keys).toHaveLength(14)
+    update(dd => { keys.forEach(k => { dd.best[k] = 3 }); dd.best[keys[13]] = 2 })
+    expect(allPourStars(getData())).toBe(false)
+    expect(badge('pour-stars').check(getData())).toBe(false)
+    update(dd => { dd.best[keys[13]] = 3 })
+    expect(badge('pour-stars').check(getData())).toBe(true)
+  })
+  it('Fraction Trap needs a solved Make 24 hand that only works through a fraction', () => {
+    const s = { mode: 'target' as const, correct: 1, attempted: 1, bestCombo: 0, fastCount: 0, durationMs: 1 }
+    const d = getData()
+    expect(badge('fraction').check(d, { ...s, tag: '3,3,8,8' })).toBe(true) // 8 ÷ (3 − 8 ÷ 3)
+    expect(badge('fraction').check(d, { ...s, tag: '1,2,3,4' })).toBe(false) // 1 × 2 × 3 × 4
+    expect(badge('fraction').check(d, { ...s, tag: '3,3,8,8', correct: 0 })).toBe(false) // gave up
+    expect(badge('fraction').check(d, { ...s, mode: 'glow', tag: '3,3,8,8' })).toBe(false)
+    expect(badge('fraction').check(d, { ...s, tag: undefined })).toBe(false)
+    expect(badge('fraction').check(d)).toBe(false)
+  })
+  it('proofs counts correct Impossible calls in any puzzle', () => {
+    update(dd => { dd.sessions = [solve('pour', { proved: true }), solve('glow', { proved: true }), solve('pour')] })
+    expect(proofs(getData())).toBe(2)
   })
 })
 

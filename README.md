@@ -5,9 +5,13 @@ A bright, toy-like web app of math puzzles: slide tiles into order, switch off a
 It's a pure frontend (Vite + React + TypeScript + Tailwind, with Motion for animation and canvas-confetti for celebrations). Progress lives in `localStorage`, so there's no backend or account, and it deploys to Vercel as a static site.
 
 <p>
-<img src="docs/screenshots/01-home.png" width="200" alt="Home">
-<img src="docs/screenshots/03-sprint-combo.png" width="200" alt="Sprint with a combo">
-<img src="docs/screenshots/07-daily-results.png" width="200" alt="Results screen">
+<img src="docs/screenshots/01-home.png" width="200" alt="Home: the puzzles, with Training below">
+<img src="docs/screenshots/19-pour.png" width="200" alt="Pour: two jugs mid-board, against par">
+<img src="docs/screenshots/18-glow.png" width="200" alt="Glow: a 4×4 board of bulbs">
+<img src="docs/screenshots/20-slide.png" width="200" alt="Slide in Maths mode">
+</p>
+<p>
+<img src="docs/screenshots/15-stats.png" width="200" alt="Stats: progress per puzzle">
 <img src="docs/screenshots/14-trophies.png" width="200" alt="Trophies">
 </p>
 
@@ -15,7 +19,7 @@ Dark mode follows your device by default. Switch it with the moon/sun button on 
 
 <p>
 <img src="docs/screenshots/16-dark-home.png" width="200" alt="Home in dark mode">
-<img src="docs/screenshots/17-dark-sprint.png" width="200" alt="Sprint setup in dark mode">
+<img src="docs/screenshots/21-dark-stats.png" width="200" alt="Stats in dark mode">
 </p>
 
 ## Game mechanics
@@ -23,10 +27,10 @@ Dark mode follows your device by default. Switch it with the moon/sun button on 
 | Mechanic | How it works | Why it helps |
 |---|---|---|
 | **Combos** | 3 right in a row = x2, 6 = x3, 10 = x4. A miss resets it. | Rewards accuracy over guessing. |
-| **XP & levels** | Each right answer earns 10 × combo, +5 if under 1.5s, +20 for finishing. Level n → n+1 needs 100 + 60(n−1) XP. 10 titles from *Counter* to *Grandmaster*. | Makes small daily progress visible. |
+| **XP & levels** | Puzzles earn XP per solve, with bonuses for par, 3 stars and bigger boards (see each mode). In Training each right answer earns 10 × combo, +5 if under 1.5s. +20 for finishing any game. Level n → n+1 needs 100 + 60(n−1) XP. 10 titles, a new one every two levels: *Tinkerer, Explorer, Puzzler, Pattern Spotter, Solver, Planner, Strategist, Prover, Mastermind, Grandmaster*. | Makes small daily progress visible. |
 | **Daily goal & chest** | Play 2/3/5 games a day (your pick) to open a chest: 20–60 gems, or 1-in-5 a streak freeze. | Spaced practice beats cramming. |
 | **Streaks & freezes** | Freezes (50 gems) are spent automatically to cover missed days. | A single missed day doesn't wipe out weeks of habit. |
-| **Badges** | 15 badges for combos, speed, perfect runs, streaks, tricks, puzzles and memory. | Point you at skills worth trying. |
+| **Badges** | 22 badges. Puzzle badges reward optimal play and proofs: par in Glow (and on a 5×5 board), par in Pour without help, 3 stars on every Pour board, the first and tenth correct "Impossible", and a Make 24 hand that only works through a fraction (16 of the 1,820 hands from 1–13). Training badges cover combos, speed, perfect runs, tricks and memory; others streaks and gems. | Point you at skills worth trying, and reward the best answer, not the fastest guess. |
 | **Juice** | Spring animations, a 3D keypad, confetti, synthesized sound effects (toggle on Home), haptics on phones, and Pi's reactions. | It should feel fun. |
 
 ## Modes
@@ -63,7 +67,7 @@ The mental-math gym, lower on Home: warm-ups for the arithmetic the puzzles lean
 | Mode | What it trains | How |
 |---|---|---|
 | **Trophies** | Motivation | Level, title, badges, daily goal setting and the streak-freeze shop. |
-| **Stats** | Feedback | Sprint speed trend, activity calendar, per-operation speed/accuracy, export/import backup. |
+| **Stats** | Feedback | Puzzles first: solves, how often you hit par, stars and impossible boards proved, per puzzle, plus your largest board, best run or streak. Then the activity calendar, and for Training the Sprint speed trend and per-operation speed and accuracy. Export/import backup. |
 
 In the Training modes, answers advance automatically the moment they're correct (no Enter), so the only thing that limits speed is how fast you think. On touch devices an on-screen keypad replaces the system keyboard.
 
@@ -87,12 +91,13 @@ The unit tests in `src/lib/*.test.ts` pin down how the math works today, so a ch
 
 - **Generators:** every operation at every level gives a whole, non-negative answer that matches the text and fits the answer pad, with operands inside that level's ranges. Exact outputs for a fixed seed are locked in too.
 - **Daily challenge:** the exact set for a known date, 20 distinct problems every day for a year, the same set for everyone on the same day.
-- **Make 24:** the solver agrees with an independent brute force on all 1,820 sets of numbers from 1 to 13, and every solution it shows checks out. The expression checker's precedence, fractions and error messages are covered.
+- **Make 24:** the solver agrees with an independent brute force on all 1,820 sets of numbers from 1 to 13, and every solution it shows checks out. Exactly 458 hands can't make 24 and exactly 16 need a fraction, each listed. The expression checker's precedence, fractions and error messages are covered.
 - **Slide:** every maths tile's sum equals its value, shuffles are always solvable, slides are reversible, drags follow the line toward the gap and commit at the right point, finished rows are detected, and the XP per solve.
 - **Glow:** the solver agrees with a brute force over every 3×3 and 4×4 board (every press set tried), its answers always clear the board, unclearable boards are spotted, and scrambles are always solvable and never already dark.
 - **Sum Trail:** touching (diagonals included) agrees with a row/column check for every pair of cells, every target is the sum of a real trail and a brute-force search over all trails finds it, refills only change the cleared cells, overshoot and undo while drawing, and the XP per trail.
 - **Pour:** every move matches plain arithmetic for all jug states up to 6 litres, the shortest-path solver matches an independent brute force for every pair of jugs up to 8 litres, what can be made matches the gcd rule for jugs up to 15, and the board list, pars, stars and XP are locked in.
-- **Tricks, Which is bigger?, staircase, review deck, XP and badges:** each rule and threshold as it stands.
+- **Puzzle stats:** solves, par rate (only over solves that recorded par), stars capped at 3 per board and proofs, per puzzle.
+- **Tricks, Which is bigger?, staircase, review deck, XP, titles and badges:** each rule and threshold as it stands, including every puzzle badge.
 
 If a test fails after a change, either the change broke the math or the rule changed on purpose. In the second case, update the test in the same pull request.
 
@@ -128,9 +133,11 @@ npx vercel --prod
 - `src/lib/pour.ts`: Pour moves, the shortest-path solver used for par and hints, boards and scoring
 - `src/lib/storage.ts`: localStorage store, streaks, backups
 - `src/lib/game.ts`: combos, XP, levels, badges, chest, freeze shop
+- `src/lib/puzzleStats.ts`: per-puzzle progress for Stats (solves, par rate, stars, proofs)
 - `src/lib/play.ts`: finishing a game (record session, queue misses for review, award XP and badges)
 - `src/lib/sound.ts`: Web Audio sound effects (no audio files)
 - `src/lib/theme.ts`: light/dark preference; colours are role-named tokens in `src/index.css`, with night values under `html.dark`
+- `src/components/games.ts`: the puzzles and Training modes as listed on Home (shared with Stats)
 - `src/components/Drill.tsx`: the shared answer loop (combos, keypad, Pi reactions, miss sheet)
 - `src/components/Celebrate.tsx`: results screen, XP bar, level-up, badges, chest, confetti
 - `src/components/Mascot.tsx`: Pi, drawn in SVG with six moods
@@ -138,7 +145,7 @@ npx vercel --prod
 
 ## Ideas for later
 
-See [`ROADMAP.md`](ROADMAP.md) for the plan: finishing the switch to puzzles, a shared puzzle kit, the next puzzles (Nim against Pi, Pancakes, Balance…) and a daily puzzle.
+See [`ROADMAP.md`](ROADMAP.md) for the plan: a shared puzzle kit, the next puzzles (Nim against Pi, Pancakes, Balance…) and a daily puzzle.
 
 
 Leaderboards and sync (e.g. Supabase auth + a table), PWA/offline install, multiplayer races, fraction/decimal problems, Vedic-style cross-multiplication walkthroughs with step-by-step animations.

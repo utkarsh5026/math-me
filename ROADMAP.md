@@ -27,17 +27,17 @@ Pour is the model: par from an exact solver, stars, an "Impossible" answer whose
 
 ---
 
-## Phase 1: Finish the pivot
+## Phase 1: Finish the pivot ✅
 
-The app's Home screen says "puzzles", but the reward and progress systems still assume mental-math drills. Small changes, big effect on how the app feels.
+The app's Home screen said "puzzles", but the reward and progress systems still assumed mental-math drills. Done: puzzle solves now record whether they hit par, their stars and any board proved impossible, and the rewards and stats read from that.
 
-| | Item | Why |
+| | Item | What shipped |
 |---|---|---|
-| ⏳ | **Home grid fits any number of puzzles.** Five cards in a 2-column grid leave one alone; make the last odd card span both columns (or feature one puzzle a day). | Every new puzzle changes the count. |
-| ⏳ | **Puzzle badges.** Today's 15 badges are mostly combos and answer speed. Add: first par in each puzzle, 3 stars on every Pour board, "Proved it" (first correct Impossible), "Prover" (10), clear a 5×5 Glow at par, Make 24 fraction trap. | Rewards should match what the app is now about: optimal play and proofs (principle 3). |
-| ⏳ | **Level titles.** *Counter → Grandmaster* uses arithmetic names (*Times-Tabler*, *Human Abacus*). Pick names that fit puzzles too. | Small, but it's what players see on every results screen. |
-| ⏳ | **Stats for puzzles.** Stats shows Sprint speed and time per answer only. Add a Puzzles panel: solves, par rate, stars, impossibles proved, per puzzle. | Progress you can see is what keeps people coming back. |
-| ⏳ | **README screenshots.** They show the old drill Home. Retake Home, Pour, Glow, Slide. | First impression on GitHub. |
+| ✅ | **Home grid fits any number of puzzles.** | With an odd count, the last puzzle card spans both columns in a wide layout, so the grid always ends flush. |
+| ✅ | **Puzzle badges.** | 7 new (22 in all): *Lights Out* (Glow at par), *Blackout* (5×5 Glow at par), *Measured* (Pour at par, no help), *Full Marks* (3 stars on all 14 Pour boards), *Proved It* (first correct Impossible), *Prover* (10), *Fraction Trap* (a Make 24 hand that only works through a fraction: 16 of the 1,820 hands). Prover counts every correct call, so for now it can be reached by re-proving Pour's two impossible boards; once Phase 2 adds impossible boards to Glow and Make 24, consider counting distinct boards. |
+| ✅ | **Level titles.** | *Tinkerer, Explorer, Puzzler, Pattern Spotter, Solver, Planner, Strategist, Prover, Mastermind, Grandmaster*. |
+| ✅ | **Stats for puzzles.** | A Puzzles panel per puzzle (solves, at-par rate, stars, impossibles proved, largest board / best run / best streak / fraction traps) and top tiles for solved, at par and proved. Training's charts sit under their own heading. Logic in `src/lib/puzzleStats.ts`, tested. Sessions saved before this change have no par flag and are left out of the par rate. |
+| ✅ | **README screenshots.** | Retaken: Home, Pour, Glow, Slide, Stats and Trophies, plus Home and Stats in dark mode. |
 
 ## Phase 2: A shared puzzle kit
 
