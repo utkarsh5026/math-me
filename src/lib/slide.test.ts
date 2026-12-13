@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
 import { evaluate } from './target'
-import { isSolved, pickSums, shuffle, slide, solvedBoard, SUMS, tileFor } from './slide'
+import { doneRows, dragCommits, dragDistance, isSolved, lineToGap, pickSums, shuffle, slide, solvedBoard, SUMS, tileFor } from './slide'
 
 /** Solvability test for an n×n board (the standard parity rule). */
 function solvable(b: number[], n: number) {
@@ -62,5 +62,62 @@ describe('slide puzzle', () => {
     const picked = pickSums(seeded(1), 5)
     expect(picked).toHaveLength(25)
     picked.slice(1).forEach((s, i) => expect(value(s)).toBe(i + 1))
+  })
+})
+
+describe('slide: drag and row helpers', () => {
+  it('lineToGap lists the tiles that move, nearest the gap first, and their direction', () => {
+    const b = solvedBoard(3) // gap at index 8
+    expect(lineToGap(b, 3, 7)).toEqual({ cells: [7], dir: 'right' })
+    expect(lineToGap(b, 3, 6)).toEqual({ cells: [7, 6], dir: 'right' })
+    expect(lineToGap(b, 3, 2)).toEqual({ cells: [5, 2], dir: 'down' })
+    const top = [0, 1, 2, 3, 4, 5, 6, 7, 8] // gap at index 0
+    expect(lineToGap(top, 3, 2)).toEqual({ cells: [1, 2], dir: 'left' })
+    expect(lineToGap(top, 3, 6)).toEqual({ cells: [3, 6], dir: 'up' })
+    expect(lineToGap(b, 3, 0)).toBeNull()
+    expect(lineToGap(b, 3, 8)).toBeNull()
+    expect(lineToGap(b, 3, -1)).toBeNull()
+    expect(lineToGap(b, 3, 9)).toBeNull()
+  })
+
+  it('lineToGap agrees with slide on every cell of many boards', () => {
+    const rng = seeded(9)
+    for (const n of [3, 4, 5]) for (let k = 0; k < 30; k++) {
+      const b = shuffle(rng, n)
+      for (let pos = 0; pos < b.length; pos++) {
+        const line = lineToGap(b, n, pos), out = slide(b, n, pos)
+        expect(line === null).toBe(out === null)
+        if (line && out) {
+          expect(line.cells.length).toBe(out.moved)
+          expect(line.cells[line.cells.length - 1]).toBe(pos)
+          // the arrow key in the line's direction moves the tile nearest the gap
+          expect(tileFor(b, n, line.dir)).toBe(line.cells[0])
+        }
+      }
+    }
+  })
+
+  it('doneRows finds rows that are fully in place; the last row needs the gap in the corner', () => {
+    expect(doneRows(solvedBoard(3), 3)).toEqual([0, 1, 2])
+    expect(doneRows([1, 2, 3, 4, 5, 6, 7, 0, 8], 3)).toEqual([0, 1])
+    expect(doneRows([1, 2, 3, 4, 0, 6, 7, 5, 8], 3)).toEqual([0])
+    expect(doneRows([2, 1, 3, 4, 5, 6, 7, 8, 0], 3)).toEqual([1, 2])
+    expect(doneRows([4, 5, 6, 1, 2, 3, 7, 0, 8], 3)).toEqual([])
+  })
+
+  it('a drag follows the finger up to one cell and resists the wrong way', () => {
+    expect(dragDistance(0, 100)).toBe(0)
+    expect(dragDistance(30, 100)).toBe(30)
+    expect(dragDistance(250, 100)).toBe(100)
+    expect(dragDistance(-20, 100)).toBeCloseTo(-3)
+    expect(dragDistance(-500, 100)).toBe(-8)
+  })
+
+  it('a drag commits past 40%, or sooner when flicked', () => {
+    expect(dragCommits(40, 100, 0)).toBe(true)
+    expect(dragCommits(39, 100, 0.2)).toBe(false)
+    expect(dragCommits(15, 100, 0.6)).toBe(true)
+    expect(dragCommits(10, 100, 2)).toBe(false) // a twitch is not a flick
+    expect(dragCommits(-5, 100, 1)).toBe(false)
   })
 })
