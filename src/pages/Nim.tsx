@@ -153,7 +153,7 @@ function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
   }
 
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} kicker={`${level.toUpperCase()} · DUEL`} headline="You beat Pi!"
+    <Celebrate reward={won.reward} mood="beaten" party kicker={`${level.toUpperCase()} · DUEL`} headline="You beat Pi!"
       sub={won.newBest ? 'New best streak' : won.coached ? 'Win one without coaching for 20 more XP' : 'A clean win, no coaching'}
       onAgain={onNext} againLabel="Next duel"
       tiles={<>
