@@ -41,6 +41,7 @@ Dark mode follows your device by default. Switch it with the moon/sun button on 
 | **Make 24** | Flexible thinking | Use four numbers once with + − × ÷ to make 24. Exact-fraction solver guarantees a solution exists and can show one. |
 | **Digit span** | Working memory | Recall a growing digit sequence, forwards or backwards. |
 | **Slide** | Planning and number sense | Sliding tiles in 3×3, 4×4 or 5×5. Numbers mode is the classic puzzle; Maths mode shows a sum on each tile (12÷4, √49…) and you order them by value. Shuffles walk backwards from the solved board, so every puzzle is solvable. Fewest moves saved per size and mode. |
+| **Glow** | Planning and parity (mod-2) reasoning | Tap a light to flip it and its four neighbours; turn the whole 3×3, 4×4 or 5×5 board dark. Boards are made by pressing random cells on a dark board, so every one can be cleared. An exact mod-2 solver works out **par**, the fewest presses possible; matching it earns bonus XP. Fewest presses saved per size. |
 | **Trophies** | Motivation | Level, title, badges, daily goal setting and the streak-freeze shop. |
 | **Stats** | Feedback | Sprint speed trend, activity calendar, per-operation speed/accuracy, export/import backup. |
 
@@ -68,6 +69,7 @@ The unit tests in `src/lib/*.test.ts` pin down how the math works today, so a ch
 - **Daily challenge:** the exact set for a known date, 20 distinct problems every day for a year, the same set for everyone on the same day.
 - **Make 24:** the solver agrees with an independent brute force on all 1,820 sets of numbers from 1 to 13, and every solution it shows checks out. The expression checker's precedence, fractions and error messages are covered.
 - **Slide:** every maths tile's sum equals its value, shuffles are always solvable, slides are reversible, and the XP per solve.
+- **Glow:** the solver agrees with a brute force over every 3×3 and 4×4 board (every press set tried), its answers always clear the board, unclearable boards are spotted, and scrambles are always solvable and never already dark.
 - **Tricks, Which is bigger?, staircase, review deck, XP and badges:** each rule and threshold as it stands.
 
 If a test fails after a change, either the change broke the math or the rule changed on purpose. In the second case, update the test in the same pull request.
@@ -99,6 +101,7 @@ npx vercel --prod
 - `src/lib/tricks.ts`: techniques, explanations and generators
 - `src/lib/target.ts`: Make-24 solver (exact rationals) and safe expression parser (no `eval`)
 - `src/lib/compare.ts`: close-value pair generator
+- `src/lib/glow.ts`: Glow boards, presses and the exact mod-2 (GF(2)) solver for par
 - `src/lib/storage.ts`: localStorage store, streaks, backups
 - `src/lib/game.ts`: combos, XP, levels, badges, chest, freeze shop
 - `src/lib/play.ts`: finishing a game (record session, queue misses for review, award XP and badges)
