@@ -1,6 +1,8 @@
-# MathMe: a mental-math gym
+# MathMe: math puzzles for anyone
 
-A bright, game-like web app that sharpens your brain with quick mental arithmetic: timed sprints, survival runs, adaptive practice, technique lessons, spaced-repetition review and number-sense puzzles. Pi, a little pink brain, cheers you on. It's a pure frontend (Vite + React + TypeScript + Tailwind, with Motion for animation and canvas-confetti for celebrations). Progress lives in `localStorage`, so there's no backend or account, and it deploys to Vercel as a static site.
+A bright, toy-like web app of math puzzles: slide tiles into order, switch off a board of bulbs, draw trails that add up, make 24 from four numbers. Each puzzle is easy to start and built on a real idea (parity, invariants, number sense, logic), so the deeper you go the more structure you find. Boards are always fair: solvable by construction or checked by an exact solver, which also works out **par**, the best possible score to chase. A **Training** section keeps the original mental-math gym (timed sprints, survival runs, adaptive practice, technique lessons, spaced review) for sharpening the arithmetic the puzzles use. Pi, a little pink brain, cheers you on.
+
+It's a pure frontend (Vite + React + TypeScript + Tailwind, with Motion for animation and canvas-confetti for celebrations). Progress lives in `localStorage`, so there's no backend or account, and it deploys to Vercel as a static site.
 
 <p>
 <img src="docs/screenshots/01-home.png" width="200" alt="Home">
@@ -29,6 +31,21 @@ Dark mode follows your device by default. Switch it with the moon/sun button on 
 
 ## Modes
 
+### Puzzles
+
+The heart of the app, and the top of Home.
+
+| Mode | What it trains | How |
+|---|---|---|
+| **Make 24** | Flexible thinking | Use four numbers once with + − × ÷ to make 24. Exact-fraction solver guarantees a solution exists and can show one. |
+| **Slide** | Planning and number sense | Sliding tiles in 3×3, 4×4 or 5×5. Numbers mode is the classic puzzle; Maths mode shows a sum on each tile (12÷4, √49…) and you order them by value. Tap, swipe, or drag a tile: the whole line follows your finger and snaps in past 40% (or on a flick). A finished row shines and hops, the last tile drops in on a solve, and in Numbers mode a tile pops when it reaches home (in Maths mode only while values are shown, so it never gives a sum away). Shuffles walk backwards from the solved board, so every puzzle is solvable. Fewest moves saved per size and mode. |
+| **Glow** | Planning and parity (mod-2) reasoning | A board of bulbs joined by wires. Tap a bulb to flip it and the bulbs wired to it (its four neighbours): sparks run down the wires, and each neighbour switches as its spark lands: mint pops out of a dark socket, or sinks back into it. Hover or Tab to light up a bulb's wires first. Turn the whole 3×3, 4×4 or 5×5 board dark. Boards are made by pressing random cells on a dark board, so every one can be cleared. An exact mod-2 solver works out **par**, the fewest presses possible; matching it earns bonus XP. Fewest presses saved per size. |
+| **Sum Trail** | Mental addition and planning | Draw one line through touching numbers on a 4×4 board (diagonals count) that adds up to the target, then lift to clear them. Go past the target and the line snaps. Numbers 1–9 or up to 20; 60s, 90s or Calm. Every target is taken from a trail that is really on the board, so it can always be made. 5 XP per number in the trail, times the combo. Best trail count saved per setting. Works with a finger, a mouse or a stylus (a palm resting on the screen is ignored once a pen is seen). |
+
+### Training
+
+The mental-math gym, lower on Home: warm-ups for the arithmetic the puzzles lean on.
+
 | Mode | What it trains | How |
 |---|---|---|
 | **Sprint** | Raw speed | 30s – 5 min countdown. Pick operations (+ − × ÷ x² %) and level 1–10. Best score saved per setting. |
@@ -38,15 +55,16 @@ Dark mode follows your device by default. Switch it with the moon/sun button on 
 | **Tricks** | Technique | 12 shortcuts (×11, squares ending in 5, near-100, difference of squares, complements, double-halve…), each explained from first principles with the algebra, a worked example and a 10-problem drill. |
 | **Review** | Memory | Every miss or slow (> 8s) answer becomes a Leitner card. Boxes 1→5 with 1/2/4/8/16-day gaps; a miss resets to box 1. |
 | **Which is bigger?** | Number sense / estimation | Two close expressions (products, fractions, percents, powers, roots). Score = right − wrong. |
-| **Make 24** | Flexible thinking | Use four numbers once with + − × ÷ to make 24. Exact-fraction solver guarantees a solution exists and can show one. |
 | **Digit span** | Working memory | Recall a growing digit sequence, forwards or backwards. |
-| **Slide** | Planning and number sense | Sliding tiles in 3×3, 4×4 or 5×5. Numbers mode is the classic puzzle; Maths mode shows a sum on each tile (12÷4, √49…) and you order them by value. Tap, swipe, or drag a tile: the whole line follows your finger and snaps in past 40% (or on a flick). A finished row shines and hops, the last tile drops in on a solve, and in Numbers mode a tile pops when it reaches home (in Maths mode only while values are shown, so it never gives a sum away). Shuffles walk backwards from the solved board, so every puzzle is solvable. Fewest moves saved per size and mode. |
-| **Glow** | Planning and parity (mod-2) reasoning | A board of bulbs joined by wires. Tap a bulb to flip it and the bulbs wired to it (its four neighbours): sparks run down the wires, and each neighbour switches as its spark lands: mint pops out of a dark socket, or sinks back into it. Hover or Tab to light up a bulb's wires first. Turn the whole 3×3, 4×4 or 5×5 board dark. Boards are made by pressing random cells on a dark board, so every one can be cleared. An exact mod-2 solver works out **par**, the fewest presses possible; matching it earns bonus XP. Fewest presses saved per size. |
-| **Sum Trail** | Mental addition and planning | Draw one line through touching numbers on a 4×4 board (diagonals count) that adds up to the target, then lift to clear them. Go past the target and the line snaps. Numbers 1–9 or up to 20; 60s, 90s or Calm. Every target is taken from a trail that is really on the board, so it can always be made. 5 XP per number in the trail, times the combo. Best trail count saved per setting. Works with a finger, a mouse or a stylus (a palm resting on the screen is ignored once a pen is seen). |
+
+### Everything else
+
+| Mode | What it trains | How |
+|---|---|---|
 | **Trophies** | Motivation | Level, title, badges, daily goal setting and the streak-freeze shop. |
 | **Stats** | Feedback | Sprint speed trend, activity calendar, per-operation speed/accuracy, export/import backup. |
 
-Answers advance automatically the moment they're correct (no Enter), so the only thing that limits speed is how fast you think. On touch devices an on-screen keypad replaces the system keyboard.
+In the Training modes, answers advance automatically the moment they're correct (no Enter), so the only thing that limits speed is how fast you think. On touch devices an on-screen keypad replaces the system keyboard.
 
 ## Develop
 
