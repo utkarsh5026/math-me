@@ -59,6 +59,14 @@ export const sfx = {
   swish(up = false) { if (!on()) return; tone(up ? 500 : 900, 0, 0.18, 'sine', 0.06, up ? 1100 : 380) },
   /** Nim: Pi lights up the candies it is about to take, a tiny "hmm" blip. */
   aim() { if (!on()) return; tone(660, 0, 0.06, 'triangle', 0.06); tone(880, 0.08, 0.06, 'triangle', 0.06) },
+  /** Balance: a coin hops onto the seesaw or back to the tray, a bright metal clink. */
+  clink() { if (!on()) return; tone(1900, 0, 0.07, 'triangle', 0.06); tone(2600, 0.02, 0.09, 'sine', 0.04) },
+  /** Balance: the seesaw wobbles while Pi decides, a low wooden creak. */
+  creak() { if (!on()) return; tone(140, 0, 0.5, 'sawtooth', 0.025, 95) },
+  /** Balance: the seesaw settles, a soft clunk, or a lighter tick when it stays even. */
+  clunk(even = false) { if (!on()) return; if (even) tone(700, 0, 0.08, 'triangle', 0.07); else tone(170, 0, 0.16, 'sine', 0.14, 85) },
+  /** Balance: the coins on the high end bounce up. */
+  boing() { if (!on()) return; tone(300, 0, 0.22, 'sine', 0.07, 900) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }

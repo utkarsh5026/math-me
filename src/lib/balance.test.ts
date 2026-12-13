@@ -1,0 +1,172 @@
+import { describe, expect, it } from 'vitest'
+import {
+  accuse, afterKinds, bestKey, canWeigh, capacity, casesOf, coachPlace, coinCount, isSafe, kindsOf, LEVEL, LEVELS, outOf, piPick,
+  safeWeighing, sides, solvable, splitOf, startHyps, statusOf, suspectsOf, xpForWin, type Hyp, type Out, type Place, type Side,
+} from './balance'
+import { seeded } from './rng'
+
+const OUTS: Out[] = [1, 0, -1]
+const allCases = (n: number, either: boolean): Hyp[] =>
+  Array.from({ length: n }, (_, c) => (either ? [{ c, d: 1 as const }, { c, d: -1 as const }] : [{ c, d: 1 as const }])).flat()
+
+/** Every placement of `total` coins with the same number on each end. */
+function placements(total: number): Place[] {
+  const out: Place[] = []
+  for (let m = 0; m < 3 ** total; m++) {
+    const p: (Side | null)[] = []
+    let x = m
+    for (let i = 0; i < total; i++) { p.push(([null, 'L', 'R'] as const)[x % 3]); x = Math.floor(x / 3) }
+    if (canWeigh(p)) out.push(p)
+  }
+  return out
+}
+
+/** Brute force on real coins: is there a plan that wins whatever Pi shows? */
+function brute(hyps: Hyp[], total: number, w: number): boolean {
+  if (hyps.length <= 1) return true
+  if (w === 0) return false
+  return placements(total).some(p => { const g = splitOf(hyps, p); return OUTS.every(o => brute(g[o], total, w - 1)) })
+}
+
+describe('balance rules', () => {
+  it('starts with one case per suspect, two when the fake may be light', () => {
+    expect(startHyps('Easy')).toHaveLength(9)
+    expect(startHyps('Medium')).toHaveLength(24)
+    expect(startHyps('Hard')).toHaveLength(26)
+    expect(coinCount('Hard')).toBe(14)
+    expect(LEVELS.every(l => startHyps(l).length <= capacity(LEVEL[l].weighs))).toBe(true)
+  })
+
+  it('reads the seesaw: a heavy coin on the left sends it down, a light one sends it up', () => {
+    const p: Place = ['L', 'R', null]
+    expect(outOf({ c: 0, d: 1 }, p)).toBe(1)
+    expect(outOf({ c: 0, d: -1 }, p)).toBe(-1)
+    expect(outOf({ c: 1, d: 1 }, p)).toBe(-1)
+    expect(outOf({ c: 1, d: -1 }, p)).toBe(1)
+    expect(outOf({ c: 2, d: 1 }, p)).toBe(0)
+    expect(sides(p)).toEqual({ L: [0], R: [1] })
+  })
+
+  it('only weighs the same number of coins on each end', () => {
+    expect(canWeigh([null, null])).toBe(false)
+    expect(canWeigh(['L', 'L', 'R'])).toBe(false)
+    expect(canWeigh(['L', 'R'])).toBe(true)
+  })
+
+  it('Pi shows the result that keeps the most cases, and picks among ties', () => {
+    const hyps = allCases(9, false)
+    // 2 v 2: the even side keeps 5 of the 9.
+    expect(piPick(hyps, ['L', 'L', 'R', 'R', null, null, null, null, null])).toBe(0)
+    // 3 v 3: all three results keep 3, so Pi picks by its roll.
+    const p: Place = ['L', 'L', 'L', 'R', 'R', 'R', null, null, null]
+    expect(piPick(hyps, p, () => 0)).toBe(1)
+    expect(piPick(hyps, p, () => 0.5)).toBe(0)
+    expect(piPick(hyps, p, () => 0.99)).toBe(-1)
+  })
+
+  it('tracks what each coin could still be', () => {
+    const hyps = allCases(3, true).filter(h => !(h.c === 1 && h.d === -1))
+    expect(statusOf(hyps, 1)).toEqual({ heavy: true, light: false })
+    expect(suspectsOf([{ c: 2, d: 1 }, { c: 0, d: -1 }, { c: 2, d: -1 }])).toEqual([0, 2])
+    expect(kindsOf(hyps.filter(h => h.c !== 2), 4)).toEqual({ u: 1, h: 1, l: 0, g: 2 })
+  })
+
+  it('names the fake only when one case is left', () => {
+    expect(accuse([{ c: 3, d: -1 }], 3, -1)).toEqual({ ok: true, other: null })
+    expect(accuse([{ c: 3, d: -1 }], 3, 1)).toEqual({ ok: false, other: { c: 3, d: -1 } })
+    expect(accuse([{ c: 3, d: 1 }, { c: 4, d: 1 }], 3, 1)).toEqual({ ok: false, other: { c: 4, d: 1 } })
+    expect(accuse([], 0, 1)).toEqual({ ok: false, other: null })
+  })
+
+  it('scores harder levels higher, with a bonus for no coaching', () => {
+    expect(xpForWin('Easy', true)).toBe(50)
+    expect(xpForWin('Medium', false)).toBe(90)
+    expect(xpForWin('Hard', false)).toBe(120)
+    expect(bestKey('Hard')).toBe('balance:Hard')
+  })
+})
+
+describe('balance solver', () => {
+  it('can win every level against Pi', () => {
+    for (const l of LEVELS) expect(solvable(kindsOf(startHyps(l), coinCount(l)), LEVEL[l].weighs)).toBe(true)
+  })
+
+  it('knows the classic limits', () => {
+    const heavy = (n: number) => ({ u: 0, h: n, l: 0, g: 0 })
+    expect(solvable(heavy(9), 2)).toBe(true)
+    expect(solvable(heavy(10), 2)).toBe(false) // 10 cases, only 9 results
+    expect(solvable(heavy(27), 3)).toBe(true)
+    // Heavy or light, no real coin: 3 in 2 weighings, 12 in 3, never 13.
+    expect(solvable({ u: 3, h: 0, l: 0, g: 0 }, 2)).toBe(true)
+    expect(solvable({ u: 4, h: 0, l: 0, g: 0 }, 2)).toBe(false) // 8 cases fit in 9, but no first weighing splits them
+    expect(solvable({ u: 12, h: 0, l: 0, g: 0 }, 3)).toBe(true)
+    expect(solvable({ u: 13, h: 0, l: 0, g: 0 }, 3)).toBe(false)
+    // With one real coin: 4 in 2, 13 in 3, not 14.
+    expect(solvable({ u: 4, h: 0, l: 0, g: 1 }, 2)).toBe(true)
+    expect(solvable({ u: 13, h: 0, l: 0, g: 1 }, 3)).toBe(true)
+    expect(solvable({ u: 14, h: 0, l: 0, g: 1 }, 3)).toBe(false)
+    expect(solvable({ u: 0, h: 1, l: 0, g: 0 }, 0)).toBe(true)
+    expect(solvable({ u: 0, h: 2, l: 0, g: 0 }, 0)).toBe(false)
+  })
+
+  it('matches brute force on small tables', () => {
+    for (const total of [2, 3, 4, 5]) for (const either of [false, true]) for (const spare of [0, 1]) {
+      if (total - spare < 1) continue
+      const hyps = allCases(total - spare, either)
+      for (const w of [1, 2]) expect(solvable(kindsOf(hyps, total), w), `${total} ${either} ${spare} ${w}`).toBe(brute(hyps, total, w))
+    }
+  })
+
+  it('matches brute force on random positions', () => {
+    const rng = seeded(7)
+    for (let i = 0; i < 60; i++) {
+      const total = 3 + Math.floor(rng() * 3)
+      const hyps = allCases(total, true).filter(() => rng() < 0.6)
+      expect(solvable(kindsOf(hyps, total), 2)).toBe(brute(hyps, total, 2))
+    }
+  })
+
+  it('moves coins between kinds the way a weighing does', () => {
+    const k = { u: 4, h: 1, l: 1, g: 2 }
+    const next = afterKinds(k, { u: 2, h: 1, l: 0, g: 0 }, { u: 1, h: 0, l: 1, g: 1 })
+    expect(next[1]).toEqual({ u: 0, h: 3, l: 2, g: 3 })
+    expect(next[-1]).toEqual({ u: 0, h: 1, l: 2, g: 5 })
+    expect(next[0]).toEqual({ u: 1, h: 0, l: 0, g: 7 })
+    expect(casesOf(next[0])).toBe(2)
+  })
+
+  it('knows 6 v 6 fails for 12 coins and 4 v 4 works', () => {
+    const hyps = startHyps('Medium')
+    expect(isSafe(hyps, Array.from({ length: 12 }, (_, c) => (c < 6 ? 'L' : 'R')), 3)).toBe(false)
+    expect(isSafe(hyps, Array.from({ length: 12 }, (_, c) => (c < 4 ? 'L' : c < 8 ? 'R' : null)), 3)).toBe(true)
+    expect(isSafe(hyps, Array(12).fill(null), 3)).toBe(false)
+  })
+
+  it('coaches a safe weighing that wins whatever Pi shows, on every level', () => {
+    for (const l of LEVELS) {
+      const total = coinCount(l)
+      // Play every branch Pi could take, following the coach each time.
+      const play = (hyps: Hyp[], w: number): boolean => {
+        if (hyps.length <= 1) return true
+        const p = coachPlace(hyps, total, w)
+        if (!p || !isSafe(hyps, p, w)) return false
+        const g = splitOf(hyps, p)
+        return OUTS.every(o => play(g[o], w - 1))
+      }
+      expect(play(startHyps(l), LEVEL[l].weighs), l).toBe(true)
+    }
+  })
+
+  it('uses the known-real coin only when it helps', () => {
+    const p = coachPlace(startHyps('Hard'), 14, 3)!
+    const { L, R } = sides(p)
+    expect(L.length).toBe(R.length)
+    expect(isSafe(startHyps('Hard'), p, 3)).toBe(true)
+  })
+
+  it('has no coaching once the position is lost or already known', () => {
+    expect(coachPlace(allCases(13, true), 13, 3)).toBeNull()
+    expect(safeWeighing({ u: 0, h: 1, l: 0, g: 3 }, 2)).toBeNull()
+    expect(safeWeighing({ u: 0, h: 3, l: 0, g: 0 }, 0)).toBeNull()
+  })
+})

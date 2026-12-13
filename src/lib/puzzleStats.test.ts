@@ -56,6 +56,15 @@ describe('puzzle stats', () => {
     expect(stat('nim').notes).toEqual([{ label: 'Beaten on', text: 'Hard' }, { label: 'Best streak', text: '1' }]) // no saved best yet
   })
 
+  it('Balance: fakes found, the hardest level won and the best streak there', () => {
+    update(d => { d.best['balance:Medium'] = 3; d.sessions = [s('balance', { tag: 'balance:Easy' }), s('balance', { tag: 'balance:Medium' })] })
+    expect(stat('balance')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'Medium' }, { label: 'Best streak', text: '3' }] })
+    update(d => { d.sessions = [s('balance', { tag: 'balance:Hard' })] })
+    expect(stat('balance').notes).toEqual([{ label: 'Hardest level', text: 'Hard' }, { label: 'Best streak', text: '1' }])
+    update(d => { d.sessions = [] })
+    expect(stat('balance').notes).toEqual([])
+  })
+
   it('Make 24: best streak and fraction traps solved', () => {
     update(d => { d.sessions = [s('target', { tag: '1,2,3,4' })] })
     expect(stat('target').notes).toEqual([])

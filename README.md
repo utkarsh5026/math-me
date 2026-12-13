@@ -47,6 +47,7 @@ The heart of the app, and the top of Home.
 | **Sum Trail** | Mental addition and planning | Draw one line through touching numbers on a 4×4 board (diagonals count) that adds up to the target, then lift to clear them. Go past the target and the line snaps. Numbers 1–9 or up to 20; 60s, 90s or Calm. Every target is taken from a trail that is really on the board, so it can always be made. 5 XP per number in the trail, times the combo. Best trail count saved per setting. Works with a finger, a mouse or a stylus (a palm resting on the screen is ignored once a pen is seen). |
 | **Pour** | Logic, planning and divisibility | Two unmarked jugs, a tap and a sink: make an exact number of litres in either jug. Tap a jug to pick it up, then tap the tap to fill it, the sink to empty it or the other jug to pour into it. 14 boards over Learn, Easy, Medium and Hard, all open from the start; a few can't be done, and saying so correctly counts as a solve (a ladder of every amount you could ever make shows why). Par is the shortest solution, found by searching every state. Stars: 3 at par, 2 within two moves, else 1; a move made by Pi caps it at 2. Hints open after the first move: amounts made so far, Pi pointing at the next step, then hold-to-let-Pi-move. XP is 30, plus 20/40/70 by level, plus 20 for 3 stars. Best stars saved per board. |
 | **Nim** | Strategy and binary (place value in base 2) | A duel against Pi with heaps of candies. Take as many as you like from one heap; whoever takes the last candy wins. Tap a candy to take it and every candy above it. The heaps are mounds of wrapped sweets on plates: hovering a candy lifts everything a tap would take, your candies arc down into your bowl, and Pi lights up its pick for half a second before its candies float up into Pi's bowl. When you win, the win screen shows Pi dizzy and waving a white flag. Easy is 3 heaps of up to 5, Medium 3 heaps of up to 7, Hard 4 heaps of up to 9; Pi plays the winning move whenever it has one, but slips a third of the time on Easy, a sixth on Medium and never on Hard. Every duel starts where moving first wins; a tricky start is one where the win is to let Pi go first, and you choose who starts. Hints: an 8-4-2-1 view of the heaps with each column's count (Pi always leaves every column even, and the view opens after a loss), then hold-to-let-Pi-coach one move. XP is 30, plus 20/40/70 by level, plus 20 for a win without coaching. Best win streak saved per level. |
+| **Balance** | Deduction, counting (each weighing has 3 results, so w weighings separate at most 3^w cases) | Find Pi's fake coin. Tap coins to put them on a seesaw (once for the left end, twice for the right), then weigh. Pi doesn't choose the fake until it has to: after every weighing it shows the result that keeps the most possible fakes, so only a plan that works whatever happens wins. Before you weigh, three paths (left down, even, right down) show how many possibilities each result would leave and which one Pi will pick. When the weighings run out, tap the fake and say whether it's heavy or light; name it too early and Pi shows another coin it could have been. Coins are little critters: the high end's critters bounce up, cleared coins fade, and on the heavy-or-light levels a coin that could only be heavy or only be light gets an arrow. Easy is 9 coins, the fake heavier, 2 weighings; Medium the classic 12 coins, heavier or lighter, 3 weighings; Hard 13 coins, heavier or lighter, 3 weighings, plus one silver coin known to be real. Hints: hold to let Pi coach, in three steps (how big each path may be, how many coins per end, then the weighing itself). XP is 30, plus 20/40/70 by level, plus 20 for a win without coaching. Best win streak saved per level. |
 
 ### Training
 
@@ -68,7 +69,7 @@ The mental-math gym, lower on Home: warm-ups for the arithmetic the puzzles lean
 | Mode | What it trains | How |
 |---|---|---|
 | **Trophies** | Motivation | Level, title, badges, daily goal setting and the streak-freeze shop. |
-| **Stats** | Feedback | Puzzles first: solves, how often you hit par, stars and impossible boards proved, per puzzle, plus your largest board, best run or streak, or the hardest Nim level beaten. Then the activity calendar, and for Training the Sprint speed trend and per-operation speed and accuracy. Export/import backup. |
+| **Stats** | Feedback | Puzzles first: solves, how often you hit par, stars and impossible boards proved, per puzzle, plus your largest board, best run or streak, or the hardest Nim or Balance level won. Then the activity calendar, and for Training the Sprint speed trend and per-operation speed and accuracy. Export/import backup. |
 
 In the Training modes, answers advance automatically the moment they're correct (no Enter), so the only thing that limits speed is how fast you think. On touch devices an on-screen keypad replaces the system keyboard.
 
@@ -99,6 +100,7 @@ The unit tests in `src/lib/*.test.ts` pin down how the math works today, so a ch
 - **Pour:** every move matches plain arithmetic for all jug states up to 6 litres, the shortest-path solver matches an independent brute force for every pair of jugs up to 8 litres, what can be made matches the gcd rule for jugs up to 15, and the board list, pars, stars and XP are locked in.
 - **Puzzle stats:** solves, par rate (only over solves that recorded par), stars capped at 3 per board and proofs, per puzzle.
 - **Nim:** a position is lost for the player to move exactly when every 8-4-2-1 column is even, checked against a full search of who wins from every position of 3 heaps up to 7 (and a sample of 4 heaps up to 9), Pi always plays a winning move when it has one and never slips, every normal start can be won by moving first against a Pi that never slips, and the heap sizes, slip chances and XP are locked in.
+- **Balance:** every level can be won against Pi, the class-based solver (counting coins that could be heavy or light, only heavy, only light, or real) matches a brute force over every placement of up to 5 coins and over random positions, the classic limits hold (12 coins in 3 weighings but not 13, 13 with one real coin but not 14, 9 heavy coins in 2 but not 10, 6 v 6 fails for 12 coins and 4 v 4 works), following the coach wins on every branch Pi can take, and the levels and XP are locked in.
 - **Tricks, Which is bigger?, staircase, review deck, XP, titles and badges:** each rule and threshold as it stands, including every puzzle badge.
 
 If a test fails after a change, either the change broke the math or the rule changed on purpose. In the second case, update the test in the same pull request.
@@ -134,6 +136,7 @@ npx vercel --prod
 - `src/lib/sumtrail.ts`: Sum Trail boards, targets that can always be made, drawing rules and scoring
 - `src/lib/pour.ts`: Pour moves, the shortest-path solver used for par and hints, boards and scoring
 - `src/lib/nim.ts`: Nim moves, the even-columns (XOR) rule, Pi's play, deals, scoring and where each candy sits in a mound
+- `src/lib/balance.ts`: Balance cases, Pi's choice of result, the exact solver and the coach's weighing, levels and scoring
 - `src/lib/storage.ts`: localStorage store, streaks, backups
 - `src/lib/game.ts`: combos, XP, levels, badges, chest, freeze shop
 - `src/lib/puzzleStats.ts`: per-puzzle progress for Stats (solves, par rate, stars, proofs)
@@ -148,7 +151,7 @@ npx vercel --prod
 
 ## Ideas for later
 
-See [`ROADMAP.md`](ROADMAP.md) for the plan: a shared puzzle kit, the next puzzles (Nim against Pi, Pancakes, Balance…) and a daily puzzle.
+See [`ROADMAP.md`](ROADMAP.md) for the plan: a shared puzzle kit, the next puzzles (Dots, Pancakes…) and a daily puzzle.
 
 
 Leaderboards and sync (e.g. Supabase auth + a table), PWA/offline install, multiplayer races, fraction/decimal problems, Vedic-style cross-multiplication walkthroughs with step-by-step animations.
