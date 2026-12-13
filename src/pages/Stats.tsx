@@ -1,0 +1,119 @@
+import { useRef, useState } from 'react'
+import { Activity, Bars, LineChart } from '../components/Charts'
+import { Button, Card, PageTitle, Segmented, Stat } from '../components/ui'
+import { OPS } from '../lib/problems'
+import { exportData, importData, resetAll, streak, useData, type OpStat } from '../lib/storage'
+import { formatMs } from '../lib/dates'
+
+const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', zen: 'Adaptive', daily: 'Daily', trick: 'Trick', review: 'Review', compare: 'Compare', target: 'Make 24', memory: 'Digit span' }
+
+export default function Stats() {
+  const d = useData()
+  const [view, setView] = useState<'chart' | 'table'>('chart')
+  const fileRef = useRef<HTMLInputElement>(null)
+  const ss = d.sessions
+
+  const totalMs = ss.reduce((a, s) => a + s.durationMs, 0)
+  const totalCorrect = ss.reduce((a, s) => a + s.correct, 0)
+  const totalAttempted = ss.reduce((a, s) => a + s.attempted, 0)
+
+  // Speed trend: correct answers per minute in sprints, so different durations compare fairly.
+  const sprints = ss.filter(s => s.mode === 'sprint').slice(-40)
+  const trend = sprints.map(s => ({
+    x: new Date(s.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+    y: s.correct / (s.durationMs / 60000),
+    note: `${s.correct} correct in ${formatMs(s.durationMs)}`,
+  }))
+
+  const agg: Record<string, OpStat> = {}
+  for (const s of ss) for (const [op, v] of Object.entries(s.perOp ?? {})) {
+    const a = (agg[op] ??= { n: 0, correct: 0, totalMs: 0 })
+    a.n += v!.n; a.correct += v!.correct; a.totalMs += v!.totalMs
+  }
+  const opRows = OPS.filter(o => agg[o.id]?.correct).map(o => {
+    const a = agg[o.id]
+    return { label: o.label, value: a.totalMs / a.correct, acc: a.correct / a.n, n: a.n }
+  })
+
+  const counts: Record<string, number> = {}
+  ss.forEach(s => { counts[s.day] = (counts[s.day] ?? 0) + 1 })
+
+  const download = () => {
+    const blob = new Blob([exportData()], { type: 'application/json' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `mathme-backup-${new Date().toISOString().slice(0, 10)}.json`
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+  const upload = async (f: File) => {
+    try { importData(await f.text()); alert('Backup restored.') } catch (e) { alert(`Could not import: ${(e as Error).message}`) }
+  }
+
+  return (
+    <div>
+      <PageTitle title="Your progress" sub="Everything is stored locally in this browser." />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat label="Streak" value={`${streak(ss)}d`} />
+        <Stat label="Sessions" value={ss.length} />
+        <Stat label="Time trained" value={formatMs(totalMs)} />
+        <Stat label="Accuracy" value={totalAttempted ? `${Math.round((totalCorrect / totalAttempted) * 100)}%` : '—'} hint={`${totalCorrect} correct answers`} />
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-5">
+        <Card className="lg:col-span-3">
+          <div className="mb-3 flex items-center justify-between">
+            <div>
+              <h2 className="font-medium">Sprint speed</h2>
+              <p className="text-xs text-muted">Correct answers per minute, last {trend.length || 0} sprints</p>
+            </div>
+            <Segmented value={view} onChange={setView} options={[{ v: 'chart', label: 'Chart' }, { v: 'table', label: 'Table' }]} />
+          </div>
+          {view === 'chart' ? <LineChart points={trend} format={v => v.toFixed(1)} label="Sprint correct answers per minute over time" /> : (
+            <div className="max-h-56 overflow-auto text-sm">
+              <table className="w-full"><thead className="text-left text-xs text-muted"><tr><th className="py-1">Date</th><th>Per min</th><th>Detail</th></tr></thead>
+                <tbody className="num">{trend.map((p, i) => <tr key={i} className="border-t border-line"><td className="py-1">{p.x}</td><td>{p.y.toFixed(1)}</td><td className="text-muted">{p.note}</td></tr>)}</tbody></table>
+            </div>
+          )}
+        </Card>
+        <Card className="lg:col-span-2">
+          <h2 className="font-medium">Activity</h2>
+          <p className="mb-3 text-xs text-muted">Sessions per day</p>
+          <Activity counts={counts} />
+        </Card>
+      </div>
+
+      <Card className="mt-4">
+        <h2 className="font-medium">Average time per correct answer</h2>
+        <p className="mb-4 text-xs text-muted">Across Sprint, Adaptive and Daily. Your slowest operation is the one worth practising. Hover a bar for accuracy.</p>
+        {opRows.length ? <Bars rows={opRows.map(r => ({ label: r.label, value: r.value, note: `${Math.round(r.acc * 100)}% accuracy over ${r.n} problems` }))} format={formatMs} />
+          : <p className="text-sm text-muted">No data yet.</p>}
+      </Card>
+
+      <Card className="mt-4">
+        <h2 className="font-medium">Recent sessions</h2>
+        {ss.length ? (
+          <ul className="mt-2 divide-y divide-line text-sm">
+            {ss.slice(-12).reverse().map((s, i) => (
+              <li key={i} className="flex items-center justify-between gap-3 py-2">
+                <span className="w-24 shrink-0">{MODE_LABEL[s.mode]}</span>
+                <span className="num flex-1 text-muted">{s.correct}/{s.attempted} · {formatMs(s.durationMs)}</span>
+                <span className="text-xs text-muted">{new Date(s.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="mt-2 text-sm text-muted">No sessions yet.</p>}
+      </Card>
+
+      <Card className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="text-sm text-muted">Back up your progress or move it to another device.</div>
+        <div className="flex gap-2">
+          <Button variant="ghost" onClick={download}>Export</Button>
+          <Button variant="ghost" onClick={() => fileRef.current?.click()}>Import</Button>
+          <input ref={fileRef} type="file" accept="application/json" hidden onChange={e => e.target.files?.[0] && upload(e.target.files[0])} />
+          <Button variant="quiet" onClick={() => { if (confirm('Erase all progress? This cannot be undone.')) resetAll() }}>Reset</Button>
+        </div>
+      </Card>
+    </div>
+  )
+}
