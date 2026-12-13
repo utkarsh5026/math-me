@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { allPourStars, BADGES, chestAvailable, proofs, comboMult, FAST_MS, levelInfo, TITLES, toNextMult, xpForAnswer, xpToNext } from './game'
+import { pourFullMarks, BADGES, chestAvailable, proofs, comboMult, FAST_MS, levelInfo, TITLES, toNextMult, xpForAnswer, xpToNext } from './game'
 import { getData, resetAll, update, type Session } from './storage'
-import { bestKey, BOARDS, LEVELS } from './pour'
+import { bestKey, FULL_MARKS, pool } from './pour'
 
 const session = (day: string, over: Partial<Session> = {}): Session => ({ mode: 'sprint', at: `${day}T12:00:00Z`, day, durationMs: 60000, attempted: 10, correct: 10, score: 10, ...over })
 const badge = (id: string) => BADGES.find(b => b.id === id)!
@@ -113,13 +113,13 @@ describe('puzzle badges', () => {
     expect(has('prover', ...proofs(9), solve('pour', { par: true }))).toBe(false)
     expect(has('prover', ...proofs(10))).toBe(true)
   })
-  it('Full Marks needs 3 stars on all 14 Pour boards, impossible ones included', () => {
-    const keys = LEVELS.flatMap(l => BOARDS[l]).map(bestKey)
-    expect(keys).toHaveLength(14)
-    update(dd => { keys.forEach(k => { dd.best[k] = 3 }); dd.best[keys[13]] = 2 })
-    expect(allPourStars(getData())).toBe(false)
+  it('Full Marks needs 3 stars on 10 different Hard Pour boards, impossible ones included', () => {
+    expect(FULL_MARKS).toBe(10)
+    const keys = [...pool('Hard').solvable.slice(0, 9), pool('Hard').impossible[0]].map(bestKey)
+    update(dd => { keys.forEach(k => { dd.best[k] = 3 }); dd.best[keys[9]] = 2; dd.best[bestKey(pool('Learn').solvable[0])] = 3 })
+    expect(pourFullMarks(getData())).toBe(false) // 9 Hard boards, and a Learn board doesn't count
     expect(badge('pour-stars').check(getData())).toBe(false)
-    update(dd => { dd.best[keys[13]] = 3 })
+    update(dd => { dd.best[keys[9]] = 3 })
     expect(badge('pour-stars').check(getData())).toBe(true)
   })
   it('Fraction Trap needs a solved Make 24 hand that only works through a fraction', () => {

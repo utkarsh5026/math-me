@@ -5,8 +5,9 @@ import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot from '../components/Mascot'
 import { Icon } from '../components/icons'
-import { amounts, BOARDS, bestKey, describe, gcd, hasTarget, LEVELS, solve, starsFor, step, xpForBoard, type Level, type Move, type Pair } from '../lib/pour'
-import { markTried, setBest, useData } from '../lib/storage'
+import { amounts, bestKey, describe, gcd, generate, hasTarget, LEVELS, RULES, solve, starsFor, step, xpForBoard, type Board, type Level, type Move, type Pair } from '../lib/pour'
+import { loadPref, savePref } from '../lib/onboarding'
+import { markTried, setBest } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
@@ -21,42 +22,38 @@ import { buzz, sfx } from '../lib/sound'
 type End = null | 'won' | 'cant' | 'can'
 const WATER = 'linear-gradient(#8fe0ff, #2a9fd6)'
 const JUG_HEIGHT = 200
+/** A first visit opens on Learn; after that, the last level picked. */
+const LEVEL_KEY = 'mathme:pour:level'
 
 export default function Pour() {
-  const d = useData()
-  const [level, setLevel] = useState<Level>('Learn')
-  const [idx, setIdx] = useState(0)
+  // The level, the board being played and how many boards this run has dealt.
+  const [run, setRun] = useState(() => {
+    const l = loadPref<Level>(LEVEL_KEY, 'Learn', LEVELS)
+    return { level: l, board: generate(l), n: 1 }
+  })
   const [round, setRound] = useState(0)
-
-  const nextBoard = () => {
-    if (idx + 1 < BOARDS[level].length) setIdx(idx + 1)
-    else { const l = LEVELS[(LEVELS.indexOf(level) + 1) % LEVELS.length]; setLevel(l); setIdx(0) }
+  const deal = (l: Level, fresh: boolean) => {
+    savePref(LEVEL_KEY, l)
+    setRun(e => ({ level: l, board: generate(l, Math.random, e.board), n: fresh ? 1 : e.n + 1 }))
     setRound(r => r + 1)
   }
+  const { level, board, n } = run, r = RULES[level]
+  const parText = r.par[1] === Infinity ? `${r.par[0]}+` : `${r.par[0]}–${r.par[1]}`
 
   return (
-    <Game key={`${level}-${idx}-${round}`} level={level} idx={idx} onNext={nextBoard} onRestart={() => { markTried('pour'); setRound(r => r + 1) }}
+    <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => deal(level, false)}
+      onRestart={() => { markTried('pour'); setRound(x => x + 1) }}
       picker={<>
-        <div className="mb-3 flex justify-center"><Segmented value={level} onChange={l => { setLevel(l); setIdx(0) }} options={LEVELS.map(l => ({ v: l, label: l }))} /></div>
-        <div className="mb-4 flex flex-wrap justify-center gap-2">
-          {BOARDS[level].map((b, k) => {
-            const stars = d.best[bestKey(b)] ?? 0
-            return (
-              <Chip key={k} on={k === idx} tone="sky" onClick={() => { setIdx(k); setRound(r => r + 1) }}>
-                <span className="flex flex-col items-center leading-tight">
-                  <span>{b[0]} & {b[1]} → {b[2]}</span>
-                  <span className="text-xs tracking-widest" aria-label={`${stars} of 3 stars`}>{'★'.repeat(stars)}{'☆'.repeat(3 - stars)}</span>
-                </span>
-              </Chip>
-            )
-          })}
+        <div className="mb-2 flex justify-center"><Segmented value={level} onChange={l => deal(l, true)} options={LEVELS.map(l => ({ v: l, label: l }))} /></div>
+        <div className="mb-4 flex items-center justify-center gap-3 text-sm font-bold text-muted">
+          <span className="whitespace-nowrap">Par {parText}{r.impossible > 0 ? " · some can't be done" : ''}</span>
+          <Chip on={false} tone="sky" onClick={() => { sfx.tap(); deal(level, false) }}><span className="whitespace-nowrap">New board</span></Chip>
         </div>
       </>} />
   )
 }
 
-function Game({ level, idx, onNext, onRestart, picker }: { level: Level; idx: number; onNext: () => void; onRestart: () => void; picker: ReactNode }) {
-  const board = BOARDS[level][idx]
+function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Board; level: Level; kicker: string; onNext: () => void; onRestart: () => void; picker: ReactNode }) {
   const caps: Pair = [board[0], board[1]], target = board[2]
   const parMoves = useMemo(() => solve([board[0], board[1]], [0, 0], board[2])?.length ?? null, [board])
   const unit = JUG_HEIGHT / Math.max(...caps)
@@ -124,10 +121,18 @@ function Game({ level, idx, onNext, onRestart, picker }: { level: Level; idx: nu
 
   const tapJug = (i: 0 | 1) => {
     if (end) return
-    if (sel === null) { setSel(i); sfx.tap(); setMsg('Now tap the tap, the sink or the other jug.') }
-    else if (sel === i) { setSel(null); setMsg('') }
+    if (sel === null) { setSel(i); sfx.tap(); setMsg('Now tap the tap, the sink or the other jug. Tap it again to put it down.') }
+    else if (sel === i) putDown()
     else act({ k: 'pour', i: sel })
   }
+  /** Put a lifted jug back down: tap it again, tap anywhere that isn't a control, or press Escape. */
+  function putDown() { setSel(null); setMsg('') }
+  useEffect(() => {
+    if (sel === null) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') putDown() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [sel])
   const station = (k: 'fill' | 'empty') => {
     if (end) return
     if (sel === null) { setNudge(x => x + 1); sfx.wrong(); setMsg('Pick a jug first.'); return }
@@ -158,7 +163,7 @@ function Game({ level, idx, onNext, onRestart, picker }: { level: Level; idx: nu
   const pulse = (i: number) => !!next && sel === null && (next.i === i || (next.k === 'pour' && 1 - next.i === i))
 
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} kicker={`${level.toUpperCase()} · BOARD ${idx + 1}`}
+    <Celebrate reward={won.reward} kicker={kicker}
       headline={end === 'cant' ? "Can't be done!" : `${target} litres!`}
       sub={end === 'cant' ? `Every amount is a multiple of ${gcd(...caps)}, so ${target} never comes up.` : won.newBest ? 'New best for this board' : parMoves !== null && moves > parMoves ? `Par is ${parMoves}. Can you match it?` : 'Right on par'}
       onAgain={onNext} againLabel="Next board"
@@ -170,7 +175,7 @@ function Game({ level, idx, onNext, onRestart, picker }: { level: Level; idx: nu
   )
 
   return (
-    <div className="mx-auto max-w-xl">
+    <div className="mx-auto max-w-xl" onClick={e => { if (sel !== null && !(e.target as Element).closest('button, a, input')) putDown() }}>
       <PageTitle title="Pour" sub="Make the exact amount in either jug. Fill from the tap, empty into the sink, or pour one jug into the other. Some boards can't be done." />
       {picker}
       <Card className="relative">
@@ -212,11 +217,11 @@ function Game({ level, idx, onNext, onRestart, picker }: { level: Level; idx: nu
           )}
           <div className="flex gap-3">
             {hint < 2
-              ? <Btn tone="white" depth={5} className="flex-1 whitespace-nowrap px-3 text-base" disabled={moves < 1} onClick={() => { markTried('pour'); setHint(h => h + 1); if (hint === 1) setMsg('Pi points at the next step.') }}>
+              ? <Btn tone="white" depth={5} className="min-w-0 flex-1 px-3 text-base leading-tight" disabled={moves < 1} onClick={() => { markTried('pour'); setHint(h => h + 1); if (hint === 1) setMsg('Pi points at the next step.') }}>
                   <Icon name="lightbulb" size={18} className="mr-1 inline" />{moves < 1 ? 'Hints after 1 move' : `Hint ${hint + 1}`}
                 </Btn>
               : <HoldBtn onDone={piMove}>Hold: Pi moves (max 2 stars)</HoldBtn>}
-            <Btn tone="coral" depth={5} className="flex-1 whitespace-nowrap px-3 text-base" onClick={claimCant}>Can't be done</Btn>
+            <Btn tone="coral" depth={5} className="min-w-0 flex-1 px-3 text-base leading-tight" onClick={claimCant}>Can't be done</Btn>
           </div>
         </div>}
 
