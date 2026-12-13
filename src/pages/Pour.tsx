@@ -160,10 +160,18 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
 
   const tapJug = (i: 0 | 1) => {
     if (end) return
-    if (sel === null) { setSel(i); sfx.tap(); setMsg('Now tap the tap, the sink or the other jug.') }
-    else if (sel === i) { setSel(null); setMsg('') }
+    if (sel === null) { setSel(i); sfx.tap(); setMsg('Now tap the tap, the sink or the other jug. Tap it again to put it down.') }
+    else if (sel === i) putDown()
     else act({ k: 'pour', i: sel })
   }
+  /** Put a lifted jug back down: tap it again, tap anywhere that isn't a control, or press Escape. */
+  function putDown() { setSel(null); setMsg('') }
+  useEffect(() => {
+    if (sel === null) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') putDown() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [sel])
   const station = (k: 'fill' | 'empty') => {
     if (end) return
     if (sel === null) { setNudge(x => x + 1); sfx.wrong(); setMsg('Pick a jug first.'); return }
@@ -206,7 +214,7 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
   )
 
   return (
-    <div className="mx-auto max-w-xl">
+    <div className="mx-auto max-w-xl" onClick={e => { if (sel !== null && !(e.target as Element).closest('button, a, input')) putDown() }}>
       <PageTitle title="Pour" sub="Make the exact amount in either jug. Fill from the tap, empty into the sink, or pour one jug into the other. Some boards can't be done." />
       {picker}
       <Card className="relative">
