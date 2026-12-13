@@ -22,7 +22,7 @@ const rise = { h: { y: 16, opacity: 0 }, s: { y: 0, opacity: 1 } }
 function GameCard({ g, big, wide }: { g: Game; big?: boolean; wide?: boolean }) {
   const [face, side, text] = PALETTE[g.tone]
   const layout = wide ? 'flex h-full items-center gap-4 rounded-3xl p-4'
-    : big ? 'flex h-full flex-col rounded-3xl p-4' : 'flex flex-col items-center rounded-3xl px-2 pt-4 pb-3 text-center'
+    : big ? 'flex h-full flex-col rounded-3xl p-4' : 'flex h-full flex-col items-center rounded-3xl px-2 pt-4 pb-3 text-center'
   return (
     <motion.div variants={rise} whileHover={{ y: -3, rotate: wide ? -0.5 : -1 }} whileTap={{ y: 4, scale: 0.97 }}
       className={`rounded-3xl${wide ? ' col-span-2' : ''}`} style={{ boxShadow: `0 5px 0 ${side}` }}>
