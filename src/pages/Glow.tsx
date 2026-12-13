@@ -1,5 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { motion } from 'motion/react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import { Icon } from '../components/icons'
@@ -10,44 +9,43 @@ import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
 import { formatMs } from '../lib/dates'
 import { buzz, sfx } from '../lib/sound'
+import './glow.css'
 
-const GAP: Record<number, string> = { 3: 'gap-3', 4: 'gap-2.5', 5: 'gap-2' }
-
-/**
- * Each cell is a two-sided card: the front shows its starting light, the back
- * the opposite. A flip turns it half a turn (180°), so its total turn always
- * says which side is up. `turn[pos]` holds [degrees about X, degrees about Y].
- */
-type Turn = [number, number]
-interface Game { n: Size; start: number[]; board: number[]; turn: Turn[]; par: number; presses: number; startedAt: number | null; last: number | null }
-const flat = (n: number): Turn[] => Array.from({ length: n * n }, () => [0, 0])
+interface Game { n: Size; start: number[]; board: number[]; par: number; presses: number; startedAt: number | null; last: number | null }
 const newGame = (n: Size): Game => {
   const board = scramble(Math.random, n)
-  return { n, start: board, board, turn: flat(n), par: par(board, n)!, presses: 0, startedAt: null, last: null }
+  return { n, start: board, board, par: par(board, n)!, presses: 0, startedAt: null, last: null }
 }
+
+/** How long a spark takes to reach a neighbour; the neighbour switches as it lands (matches --glow-land in glow.css). */
+const LAND_MS = 170
 
 /**
- * Turn the pressed cell and its neighbours over, each tipping away from the
- * press like a ripple: left/right neighbours about the vertical axis, the
- * ones above/below about the horizontal axis.
+ * Bulb colour palettes. Each sets the lit glow (core → rim, the 3D edge and
+ * the aura), the ember a bulb cools to when it goes out, and the unlit bulb
+ * and wires, with a light-mode and a dark-mode shade for each.
  */
-function flipTurns(turn: Turn[], n: number, pos: number): Turn[] {
-  const out = turn.map(t => [...t] as Turn)
-  for (const p of reach(pos, n)) {
-    const d = p - pos
-    if (d === 0 || d === 1) out[p][1] += 180
-    else if (d === -1) out[p][1] -= 180
-    else if (d === -n) out[p][0] += 180
-    else out[p][0] -= 180
-  }
-  return out
+const PALETTES = {
+  sun: { label: 'Sun', lit: ['#fffbe6', '#ffe27a', '#ffc83d', '#f5a800', '#d99a00', '#ffc83daa'], ember: ['#ffd08a', '#ff7a3d'], off: ['#e4dbff', '#3a3070', '#c9b8ff', '#1a1438'], wire: ['#e2d9ff', '#3a3070'] },
+  firefly: { label: 'Firefly', lit: ['#f2fff9', '#a6f5d3', '#3ad6a0', '#17a97c', '#138a66', '#3ad6a099'], ember: ['#d6ff8a', '#5fae2e'], off: ['#dcefe8', '#1d3a34', '#b5d8cc', '#0f221e'], wire: ['#d3e8e0', '#24463f'] },
+  neon: { label: 'Neon', lit: ['#fff0f6', '#ffb8d4', '#ff6fa8', '#e8488a', '#c23a6e', '#ff6fa899'], ember: ['#ffc2a8', '#d9365e'], off: ['#f1e4ee', '#3a2140', '#dcc3d6', '#1e1022'], wire: ['#ead8e5', '#45284c'] },
+  ice: { label: 'Ice', lit: ['#f2fbff', '#b0e9ff', '#4cc3f5', '#1e9bd6', '#1679a8', '#4cc3f599'], ember: ['#c9d4ff', '#5b6fd6'], off: ['#e2ecf6', '#1a2b45', '#c3d5e8', '#0d1626'], wire: ['#d6e3f0', '#22365a'] },
+  ultra: { label: 'Ultra', lit: ['#f8f3ff', '#d6c6ff', '#9b7dff', '#7b61ff', '#4a2fc4', '#9b7dffaa'], ember: ['#ffb0e0', '#b03ab8'], off: ['#e3ddf2', '#2a2547', '#d3cce6', '#120f24'], wire: ['#e1dcef', '#332d57'] },
+} as const
+type PaletteId = keyof typeof PALETTES
+
+const paletteVars = (id: PaletteId): CSSProperties => {
+  const p = PALETTES[id], pair = (l: string, d: string) => `light-dark(${l}, ${d})`
+  return {
+    '--lit-core': p.lit[0], '--lit-mid': p.lit[1], '--lit': p.lit[2], '--lit-rim': p.lit[3], '--lit-edge': p.lit[4], '--lit-aura': p.lit[5],
+    '--ember-core': p.ember[0], '--ember': p.ember[1],
+    '--off': pair(p.off[0], p.off[1]), '--off-edge': pair(p.off[2], p.off[3]), '--wire': pair(p.wire[0], p.wire[1]),
+  } as CSSProperties
 }
 
-// Faces are symmetric so a card looks the same whichever way it was turned.
-// The 3D edge lives on a base that doesn't turn (see the cell's wrapper).
-const LIT = { background: 'radial-gradient(circle at 50% 50%, #fff8d6, #ffd24d 45%, #ffc83d 75%)', boxShadow: '0 0 18px 1px #ffc83d99' }
-const UNLIT = { background: 'light-dark(#e4dbff, #3a3070)' }
-const EDGE = { lit: '#d99a00', unlit: 'light-dark(#c9b8ff, #1a1438)' }
+const pct = (x: number) => `${x * 100}%`
+/** Spark direction class for a neighbour 1 to the right or left (up and down depend on the board size). */
+const DIR: Record<number, string> = { 1: 'R', [-1]: 'L' }
 
 export default function Glow() {
   const d = useData()
@@ -60,7 +58,8 @@ export default function Glow() {
 
   const fresh = (n = g.n) => { setG(newGame(n)); setWon(null); setCelebrate(false) }
   const [aim, setAim] = useState<number | null>(null)
-  const restart = () => { sfx.tap(); setG({ ...g, board: g.start, turn: flat(g.n), presses: 0, startedAt: null, last: null }) }
+  const [palette, setPalette] = useState<PaletteId>('sun')
+  const restart = () => { sfx.tap(); setG({ ...g, board: g.start, presses: 0, startedAt: null, last: null }) }
 
   useEffect(() => {
     if (g.startedAt === null || solved) return
@@ -73,17 +72,18 @@ export default function Glow() {
     const board = press(g.board, g.n, pos)
     if (!board) return
     const t = performance.now()
-    const next: Game = { ...g, board, turn: flipTurns(g.turn, g.n, pos), presses: g.presses + 1, startedAt: g.startedAt ?? t, last: pos }
+    const next: Game = { ...g, board, presses: g.presses + 1, startedAt: g.startedAt ?? t, last: pos }
     setG(next); setNow(t)
-    // Rising pitch as the board gets darker, so progress is audible.
-    sfx.correct(Math.max(0, 12 - Math.round((litCount(board) / board.length) * 12)))
-    buzz(15)
+    // A click now, then a chime as the sparks land, pitched higher the darker the board gets.
+    sfx.tap(); buzz(15)
+    const level = Math.max(0, 12 - Math.round((litCount(board) / board.length) * 12))
+    window.setTimeout(() => sfx.correct(level), LAND_MS)
     if (isDark(board)) {
       const ms = t - (next.startedAt ?? t)
       const atPar = next.presses <= g.par
       const newBest = setBest(bestKey(g.n), next.presses, true)
       const reward = completeOther('glow', { correct: 1, attempted: 1, durationMs: ms, score: next.presses, xp: xpForSolve(g.n, atPar, newBest), tag: `${g.n}` })
-      setWon({ ms, reward, newBest }); sfx.win()
+      setWon({ ms, reward, newBest }); window.setTimeout(() => sfx.win(), LAND_MS + 150)
       window.setTimeout(() => setCelebrate(true), 1100)
     }
   }
@@ -105,10 +105,20 @@ export default function Glow() {
   const elapsed = g.startedAt === null ? 0 : (won ? won.ms : Math.max(0, now - g.startedAt))
   const lit = litCount(g.board)
   const overPar = g.presses > g.par
+  const parity = g.presses % 2
+  const changed = g.last === null ? [] : reach(g.last, n)
+  // Wires join each bulb to the one to its right and the one below. A wire glows while you aim at either end.
+  const wires = g.board.flatMap((_, pos) => {
+    const r = Math.floor(pos / n), c = pos % n, out: { key: string; hot: boolean; style: CSSProperties }[] = []
+    const hot = (q: number) => !solved && aim !== null && (aim === pos || aim === q)
+    if (c < n - 1) out.push({ key: `h${pos}`, hot: hot(pos + 1), style: { left: pct((c + 0.5) / n), top: pct((r + 0.5) / n), width: pct(1 / n), height: 6, marginTop: -3 } })
+    if (r < n - 1) out.push({ key: `v${pos}`, hot: hot(pos + n), style: { left: pct((c + 0.5) / n), top: pct((r + 0.5) / n), height: pct(1 / n), width: 6, marginLeft: -3 } })
+    return out
+  })
 
   return (
     <div className="mx-auto max-w-xl">
-      <PageTitle title="Glow" sub="Tap a light to flip it and its four neighbours. Turn the whole board dark in as few presses as you can." />
+      <PageTitle title="Glow" sub="Tap a bulb to flip it and the bulbs wired to it. Turn the whole board dark in as few presses as you can." />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Segmented value={n} onChange={v => fresh(v)} options={[{ v: 3, label: '3×3' }, { v: 4, label: '4×4' }, { v: 5, label: '5×5' }]} />
         <span className="num rounded-2xl bg-card px-3 py-1.5 text-sm font-bold text-muted shadow-[0_3px_0_var(--color-side)]">{lit} lit · {formatClock(elapsed)}</span>
@@ -119,34 +129,43 @@ export default function Glow() {
         <Stat label="BEST" face="#ffa76b" side="#d6702e" ink="#5c2400" text="light-dark(#a4500f, #ffa76b)">{best ?? '–'}</Stat>
       </div>
       <Card className="p-4">
-        <div role="group" aria-label={`Light board, ${n} by ${n}, ${lit} lit`}
-          className={`mx-auto grid aspect-square w-full max-w-md select-none rounded-2xl bg-soft p-3 shadow-[inset_0_3px_0_var(--color-side)] ${GAP[n]}`}
-          style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${n}, minmax(0, 1fr))` }}>
-          {g.board.map((on, pos) => {
-            const r = Math.floor(pos / n), c = pos % n
-            const [rx, ry] = g.turn[pos]
-            // Ripple: the pressed cell turns first, its neighbours a beat later.
-            const delay = g.last === null || pos === g.last ? 0 : 0.07
-            const aimed = !solved && aim !== null && reach(aim, n).includes(pos)
-            return (
-              <motion.div key={`${n}-${pos}`} className="relative" style={{ perspective: 500 }}
-                animate={solved ? { scale: [1, 1.14, 1] } : { scale: aimed ? 1.04 : 1 }}
-                transition={solved ? { delay: (r + c) * 0.06, duration: 0.4 } : { type: 'spring', stiffness: 500, damping: 22 }}>
-                <span aria-hidden className="absolute inset-x-0 top-[5px] bottom-[-5px] rounded-xl transition-colors duration-200" style={{ background: on ? EDGE.lit : EDGE.unlit, transitionDelay: '120ms' }} />
-                <motion.button type="button" onClick={() => tap(pos)} disabled={solved}
-                  onPointerEnter={e => { if (e.pointerType === 'mouse') setAim(pos) }} onPointerLeave={() => setAim(null)}
-                  onFocus={() => setAim(pos)} onBlur={() => setAim(null)}
-                  aria-label={`Row ${r + 1}, column ${c + 1}, ${on ? 'lit' : 'dark'}`} aria-pressed={!!on}
-                  className="relative block h-full w-full rounded-xl" style={{ transformStyle: 'preserve-3d' }}
-                  initial={false} animate={{ rotateX: rx, rotateY: ry }} whileTap={{ scale: 0.9 }}
-                  transition={{ type: 'spring', stiffness: 260, damping: 21, delay }}>
-                  <span className="absolute inset-0 rounded-xl [backface-visibility:hidden]" style={g.start[pos] ? LIT : UNLIT} />
-                  <span className="absolute inset-0 rounded-xl [backface-visibility:hidden]" style={{ ...(g.start[pos] ? UNLIT : LIT), transform: 'rotateY(180deg)' }} />
-                </motion.button>
-                {aimed && <span aria-hidden className={`pointer-events-none absolute -inset-1 rounded-2xl border-[3px] border-violet ${pos === aim ? '' : 'border-dashed opacity-70'}`} />}
-              </motion.div>
-            )
-          })}
+        <div role="group" aria-label={`Light board, ${n} by ${n}, ${lit} lit`} onPointerLeave={() => setAim(null)}
+          className="glow-board mx-auto aspect-square w-full max-w-md select-none rounded-2xl bg-soft shadow-[inset_0_3px_0_var(--color-side)]"
+          style={paletteVars(palette)}>
+          <div className="absolute inset-[3%]">
+            {wires.map(w => <span key={w.key} aria-hidden className={`glow-wire${w.hot ? ' hot' : ''}`} style={w.style} />)}
+            {g.board.map((on, pos) => {
+              const r = Math.floor(pos / n), c = pos % n
+              const hit = changed.includes(pos), pressed = pos === g.last
+              let cls = `glow-bulb ${on ? 'on' : 'off'}`
+              if (hit) cls += ` ${on ? 'ign' : 'out'}${parity} ${pressed ? `press${parity}` : 'late'}`
+              if (!solved && pos === aim) cls += ' aim'
+              if (solved) cls += ' win'
+              return (
+                <div key={`${n}-${pos}`} className="glow-slot" style={{ left: pct(c / n), top: pct(r / n), width: pct(1 / n), height: pct(1 / n) }}>
+                  <button type="button" className={cls} onClick={() => tap(pos)} disabled={solved}
+                    style={solved ? { animationDelay: `${(r + c) * 60 + LAND_MS}ms` } : undefined}
+                    onPointerEnter={e => { if (e.pointerType === 'mouse') setAim(pos) }}
+                    onFocus={() => setAim(pos)} onBlur={() => setAim(null)}
+                    aria-label={`Row ${r + 1}, column ${c + 1}, ${on ? 'lit' : 'dark'}`} aria-pressed={!!on}>
+                    <span className="glow-light" /><span className="glow-ember" /><span className="glow-halo" /><span className="glow-shine" />
+                  </button>
+                </div>
+              )
+            })}
+            {g.last !== null && changed.filter(q => q !== g.last).map(q => (
+              <span key={`${g.presses}-${q}`} aria-hidden className={`glow-spark ${DIR[q - g.last!] ?? (q - g.last! === n ? 'D' : 'U')}${parity}`}
+                style={{ left: pct((g.last! % n) / n), top: pct(Math.floor(g.last! / n) / n), width: pct(1 / n), height: pct(1 / n) }} />
+            ))}
+          </div>
+        </div>
+        <div className="mt-4 flex items-center justify-center gap-2.5 py-1" role="radiogroup" aria-label="Bulb colour">
+          {(Object.keys(PALETTES) as PaletteId[]).map(id => (
+            <button key={id} type="button" role="radio" aria-checked={palette === id} aria-label={PALETTES[id].label} title={PALETTES[id].label}
+              onClick={() => { sfx.tap(); setPalette(id) }}
+              className={`size-9 rounded-full transition-transform ${palette === id ? 'scale-110 outline-[3px] outline-violet outline-offset-[3px]' : 'opacity-80 hover:scale-105'}`}
+              style={{ background: `radial-gradient(circle at 50% 45%, ${PALETTES[id].lit[0]}, ${PALETTES[id].lit[2]} 60%, ${PALETTES[id].lit[3]})`, boxShadow: `0 3px 0 ${PALETTES[id].lit[4]}` }} />
+          ))}
         </div>
         <div className="mt-5 flex gap-3">
           <Btn tone="white" onClick={restart} className="flex-1 whitespace-nowrap px-3 text-base" disabled={solved || g.presses === 0}>
@@ -156,7 +175,7 @@ export default function Glow() {
             <Icon name="refresh" size={20} className="mr-1 inline" />New board
           </Btn>
         </div>
-        <p className="mt-3 text-center text-sm font-bold text-muted">{overPar ? 'Over par. Restart to try the shorter way.' : 'Each press flips the cell and the four around it · hover or Tab to preview'}</p>
+        <p className="mt-3 text-center text-sm font-bold text-muted">{overPar ? 'Over par. Restart to try the shorter way.' : 'Each press flips a bulb and the ones wired to it · hover or Tab to see its wires'}</p>
       </Card>
       <Card className="mt-4">
         <h2 className="font-display text-xl font-bold">How to think about it</h2>
