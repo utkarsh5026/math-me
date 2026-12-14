@@ -87,6 +87,21 @@ export const sfx = {
     else for (let k = 0; k < (unhappy ? 2 : 4); k++) tone(k % 2 ? 1500 : 1180, k * 0.035, 0.03, 'square', 0.025)
   },
   /** Dots: the deck has run out, so everything left on the table is one group. A shimmering rise. */
+  /** Dollar Game: money leaves a villager, a soft whoosh that dips lower the more lines it goes down. */
+  give(lines = 1) { if (!on()) return; tone(540, 0, 0.09, 'sine', 0.08, Math.max(360 - lines * 20, 200)) },
+  /** Dollar Game: a coin lands, a ding a little higher for each coin of the same tap. */
+  coinLand(i = 0) { if (!on()) return; tone(1320 + i * 90, 0, 0.06, 'triangle', 0.05, 1760 + i * 90) },
+  /** Dollar Game: a villager slips into debt. */
+  intoDebt() { if (!on()) return; tone(300, 0, 0.2, 'sine', 0.1, 170) },
+  /** Dollar Game: a villager climbs out of debt. */
+  outOfDebt() { if (!on()) return; tone(880, 0, 0.07, 'triangle', 0.07); tone(1175, 0.07, 0.09, 'triangle', 0.07) },
+  /** Dollar Game: a villager's voice, pitched by who it is, rising when happy and falling when sad. */
+  villager(who = 0, happy = true) {
+    if (!on()) return
+    const f = 420 + who * 55
+    tone(f, 0, 0.07, 'triangle', 0.06, happy ? f * 1.35 : f * 0.75)
+    tone(happy ? f * 1.5 : f * 0.7, 0.08, 0.08, 'triangle', 0.05)
+  },
   allLeft() { if (!on()) return; [659, 880, 1109, 1319].forEach((f, i) => tone(f, i * 0.07, 0.2, 'sine', 0.1)) },
 }
 

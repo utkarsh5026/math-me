@@ -95,6 +95,13 @@ describe('puzzle stats', () => {
     expect(stat('robots')).toMatchObject({ solves: 0, notes: [] })
   })
 
+  it('Dollar Game: villages cleared, par over solvable ones only, proofs, and the hardest level cleared', () => {
+    update(d => { d.sessions = [s('dollar', { tag: 'dollar:Easy', par: true }), s('dollar', { tag: 'dollar:Medium', par: false }), s('dollar', { tag: 'dollar:Medium', proved: true }), s('dollar', { tag: 'dollar:Hard', correct: 0 })] })
+    expect(stat('dollar')).toMatchObject({ solves: 3, par: { hit: 1, of: 2 }, proved: 1, notes: [{ label: 'Hardest level', text: 'Medium' }] })
+    update(d => { d.sessions = [] })
+    expect(stat('dollar')).toMatchObject({ solves: 0, proved: 0, notes: [] })
+  })
+
   it('Make 24: best streak and fraction traps solved', () => {
     update(d => { d.sessions = [s('target', { tag: '1,2,3,4' })] })
     expect(stat('target').notes).toEqual([])
