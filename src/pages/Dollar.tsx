@@ -28,6 +28,10 @@ import { buzz, sfx } from '../lib/sound'
 
 /** A first visit opens on Easy; after that, the last level picked. */
 const LEVEL_KEY = 'mathme:dollar:level'
+/** The village's drawing box: room above for names and hats, below for the money tags. */
+const VB_TOP = -9, VB_H = 118
+/** The name and money sit together in a tag below the body, so nothing covers a face. Villagers are drawn at this size, so their faces read on a phone. */
+const FACE = 1.3
 const RED = 'light-dark(#d64545,#ff8a8a)', RED_BG = 'light-dark(#ffe3e3,#4a1f33)', INK = '#2a1f5c'
 
 type Hat = 'bow' | 'cap' | 'glasses' | 'flower' | 'beanie' | 'curl' | 'tophat'
@@ -256,7 +260,7 @@ function Game({ board: b, level, kicker, onNext, onRestart, picker }: { board: B
   }
 
   const debts = money.filter(x => x < 0).length
-  const at = (v: number, dy = 0) => ({ left: `${pts[v][0]}%`, top: `${((pts[v][1] + dy + 1) / 104) * 100}%` })
+  const at = (v: number, dy = 0, dx = 0) => ({ left: `${pts[v][0] + dx}%`, top: `${((pts[v][1] + dy - VB_TOP) / VB_H) * 100}%` })
   return (
     <div className="mx-auto max-w-xl">
       <PageTitle title="Dollar Game" sub="Tap a villager to give $1 along each of their lines. Get everyone out of debt. (Uses negative numbers.)" />
@@ -270,7 +274,7 @@ function Game({ board: b, level, kicker, onNext, onRestart, picker }: { board: B
 
       <div className="relative mx-auto mt-3 w-full max-w-[440px] rounded-3xl bg-card p-1.5 shadow-[0_6px_0_var(--color-side)] select-none" style={{ touchAction: 'manipulation' }}>
         <div className="relative">
-          <svg viewBox="0 -1 100 104" className="block h-auto w-full overflow-visible" role="group" aria-label={`Village of ${b.n}. ${debts} in debt.`}>
+          <svg viewBox={`0 ${VB_TOP} 100 ${VB_H}`} className="block h-auto w-full overflow-visible" role="group" aria-label={`Village of ${b.n}. ${debts} in debt.`}>
             {b.edges.map(([u, v]) => <line key={`${u}-${v}`} x1={pts[u][0]} y1={pts[u][1]} x2={pts[v][0]} y2={pts[v][1]} stroke="var(--color-line)" strokeWidth={1.8} strokeLinecap="round" />)}
             {flights.map(fl => {
               const [x1, y1] = pts[fl.from], [x2, y2] = pts[fl.to]
@@ -293,19 +297,19 @@ function Game({ board: b, level, kicker, onNext, onRestart, picker }: { board: B
                 <g key={v} transform={`translate(${x} ${y})`} role="button" tabIndex={0} className="cursor-pointer outline-none [&:focus-visible>circle:first-child]:stroke-violet"
                   aria-label={`${CAST[v].name}: ${sad ? `owes $${-m}` : `has $${m}`}`}
                   onPointerDown={e => { e.preventDefault(); press(v) }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(v) } }}>
-                  <circle r={11.8} fill="transparent" stroke={nudge === v ? '#ffc83d' : 'transparent'} strokeWidth={1.6} strokeDasharray="3 2" />
+                  <circle r={13.4} fill="transparent" stroke={nudge === v ? '#ffc83d' : 'transparent'} strokeWidth={1.6} strokeDasharray="3 2" />
                   <motion.g key={bounce[v]} initial={reduce || !bounce[v] ? false : md === 'give' ? { scaleX: 1.12, scaleY: 0.8, y: 1.5 } : { y: -3, scale: 1.08 }}
                     animate={{ scaleX: 1, scaleY: 1, scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 520, damping: 11 }}>
-                    <motion.g animate={!reduce && md === 'cry' && !end ? { x: [0, -0.5, 0.5, -0.4, 0] } : !reduce && md === 'rich' && !end ? { rotate: [0, -4, 4, 0] } : { x: 0, rotate: 0 }}
+                    <g transform={`scale(${FACE})`}><motion.g animate={!reduce && md === 'cry' && !end ? { x: [0, -0.5, 0.5, -0.4, 0] } : !reduce && md === 'rich' && !end ? { rotate: [0, -4, 4, 0] } : { x: 0, rotate: 0 }}
                       transition={md === 'cry' ? { duration: 0.35, repeat: Infinity, repeatDelay: 0.9 } : { duration: 1.2, repeat: Infinity, repeatDelay: 2 + v * 0.3 }}>
                       <Villager v={v} mood={md} blink={blink === v} px={(gx / len) * 0.75} py={(gy / len) * 0.6} reduce={reduce} />
-                    </motion.g>
+                    </motion.g></g>
                   </motion.g>
-                  <text y={-11.6} textAnchor="middle" fontSize={3.6} fontWeight={600} fill="var(--color-muted)" className="font-display">{CAST[v].name}</text>
-                  <motion.g key={`t${m}`} transform="translate(0 12.4)" initial={reduce ? false : { scale: 1.25 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 600, damping: 15 }}>
-                    <rect x={-6.8} y={-3.3} width={13.6} height={6.6} rx={3.3} fill={sad ? RED_BG : 'var(--color-card)'} stroke={sad ? RED : 'var(--color-line)'} strokeWidth={0.5} />
-                    <text textAnchor="middle" dominantBaseline="central" fontSize={5.4} fontWeight={700} fill={sad ? RED : 'var(--color-ink)'} className="font-display">{fmt(m)}</text>
-                  </motion.g>
+                  <g transform="translate(0 16.4)"><motion.g key={`t${m}`} initial={reduce ? false : { scale: 1.2 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 600, damping: 15 }}>
+                    <rect x={-11} y={-2.9} width={22} height={5.8} rx={2.9} fill={sad ? RED_BG : 'var(--color-card)'} stroke={sad ? RED : 'var(--color-line)'} strokeWidth={0.5} />
+                    <text x={-1} textAnchor="end" dominantBaseline="central" fontSize={3.3} fontWeight={600} fill="var(--color-muted)" className="font-display">{CAST[v].name}</text>
+                    <text x={0.6} textAnchor="start" dominantBaseline="central" fontSize={4.6} fontWeight={700} fill={sad ? RED : 'var(--color-ink)'} className="font-display">{fmt(m)}</text>
+                  </motion.g></g>
                 </g>
               )
             })}
@@ -313,15 +317,15 @@ function Game({ board: b, level, kicker, onNext, onRestart, picker }: { board: B
           <div aria-live="polite" className="pointer-events-none absolute inset-0">
             <AnimatePresence>
               {floats.map(f => (
-                <motion.span key={f.id} initial={{ opacity: 0, y: 0 }} animate={{ opacity: [0, 1, 1, 0], y: reduce ? 0 : -22 }} transition={{ duration: 0.85 }}
-                  className="absolute -translate-x-1/2 font-display text-sm font-bold" style={{ ...at(f.v, -6), color: f.bad ? RED : '#18a37a' }}>{f.text}</motion.span>
+                <motion.span key={f.id} initial={{ opacity: 0, y: 0 }} animate={{ opacity: [0, 1, 1, 0], x: reduce ? 0 : 10, y: reduce ? 0 : -6 }} transition={{ duration: 0.85 }}
+                  className="absolute -translate-y-1/2 font-display text-sm font-bold" style={{ ...at(f.v, 16.4, 12), color: f.bad ? RED : '#18a37a' }}>{f.text}</motion.span>
               ))}
               {bubbles.map(bb => {
                 const top = pts[bb.v][1] < 30
                 return (
                   <motion.span key={bb.id} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 20 }}
                     className={`absolute z-10 -translate-x-1/2 whitespace-nowrap rounded-xl bg-soft px-2 py-1 font-display text-[13px] font-semibold text-ink shadow-[0_3px_0_var(--color-side)] ${top ? '' : '-translate-y-full'}`}
-                    style={at(bb.v, top ? 17 : -14)}><span className="sr-only">{CAST[bb.v].name}: </span>{bb.text}</motion.span>
+                    style={at(bb.v, top ? 21 : -21)}><span className="sr-only">{CAST[bb.v].name}: </span>{bb.text}</motion.span>
                 )
               })}
             </AnimatePresence>
@@ -378,7 +382,7 @@ function Proof({ board: b, onCollect }: { board: Board; onCollect: () => void })
 
 /** A villager: body, hat, and a face whose eyes follow (px, py) and whose look follows the mood. */
 function Villager({ v, mood, blink, px, py, reduce }: { v: number; mood: Mood; blink: boolean; px: number; py: number; reduce: boolean }) {
-  const C = CAST[v], ink = { fill: 'none', stroke: INK, strokeWidth: 0.85, strokeLinecap: 'round' } as const
+  const C = CAST[v], ink = { fill: 'none', stroke: INK, strokeWidth: 0.95, strokeLinecap: 'round' } as const
   const closed = mood === 'win' || mood === 'free' || mood === 'rich'
   const squeeze = mood === 'give'
   const wide = mood === 'got'
