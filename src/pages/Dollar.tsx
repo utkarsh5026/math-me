@@ -5,7 +5,7 @@ import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
-import { generate, hintTap, layout, levelKey, LEVELS, RULES, solve, solved, starsFor, tap, total, xpForBoard, type Board, type Level } from '../lib/dollar'
+import { BANDS, generate, hintTap, LADDER, layout, levelKey, LEVELS, levelOf, nextRung, solve, solved, starsFor, tap, total, xpForBoard, type Board, type Level } from '../lib/dollar'
 import { loadPref, savePref } from '../lib/onboarding'
 import { markTried } from '../lib/storage'
 import { completeOther } from '../lib/play'
@@ -23,11 +23,18 @@ import { buzz, sfx } from '../lib/sound'
  * blink, watch where the coins go, wince as they give, catch what they get,
  * cheer when they climb out of debt and all celebrate at the end. A wrong
  * "Can't be done" or the second hint caps the stars at 2, as in Roll.
- * The logic, par and the board generator live in src/lib/dollar.ts.
+ * Difficulty is a ladder: each level is a band of rungs, and a run climbs a
+ * rung after a board at par with no help and steps back after a 1-star or
+ * helped one. Each level remembers its rung between visits.
+ * The logic, par, the ladder and the board generator live in src/lib/dollar.ts.
  */
 
 /** A first visit opens on Easy; after that, the last level picked. */
 const LEVEL_KEY = 'mathme:dollar:level'
+/** Where each level's climb got to. */
+const rungKey = (l: Level) => `mathme:dollar:rung:${l}`
+const bandOf = (l: Level) => Array.from({ length: BANDS[l][1] - BANDS[l][0] + 1 }, (_, i) => BANDS[l][0] + i)
+const loadRung = (l: Level) => loadPref<number>(rungKey(l), BANDS[l][0], bandOf(l))
 /** The village's drawing box: room above for names and hats, below for the money tags. */
 const VB_TOP = -9, VB_H = 118
 /** The name and money sit together in a tag below the body, so nothing covers a face. Villagers are drawn at this size, so their faces read on a phone. */
@@ -54,22 +61,25 @@ const moodOf = (m: number): Mood => (m <= -3 ? 'cry' : m < 0 ? 'worried' : m ===
 export default function Dollar() {
   const [run, setRun] = useState(() => {
     const l = loadPref<Level>(LEVEL_KEY, 'Easy', LEVELS)
-    return { level: l, board: generate(l), n: 1 }
+    return { level: l, board: generate(loadRung(l)), n: 1 }
   })
   const [round, setRound] = useState(0)
-  const deal = (l: Level, fresh: boolean) => {
-    savePref(LEVEL_KEY, l)
-    setRun(e => ({ level: l, board: generate(l, Math.random, e.board), n: fresh ? 1 : e.n + 1 }))
+  /** Deal on `rung` of level `l` (a fresh run starts at that level's saved rung). */
+  const deal = (l: Level, fresh: boolean, rung = fresh ? loadRung(l) : run.board.rung) => {
+    savePref(LEVEL_KEY, l); savePref(rungKey(l), rung)
+    setRun(e => ({ level: l, board: generate(rung, Math.random, e.board), n: fresh ? 1 : e.n + 1 }))
     setRound(r => r + 1)
   }
-  const { level, board, n } = run, r = RULES[level]
+  const { level, board, n } = run, r = LADDER[board.rung], band = bandOf(level)
+  const step = band.indexOf(board.rung) + 1
 
   return (
-    <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => deal(level, false)}
+    <Game key={round} board={board} kicker={`${level.toUpperCase()} · RUNG ${step}/${band.length} · BOARD ${n}`} onNext={rung => deal(level, false, rung)}
       onRestart={() => { markTried('dollar'); setRound(x => x + 1) }}
       picker={<>
         <div className="mb-2 flex justify-center"><Segmented value={level} onChange={l => deal(l, true)} options={LEVELS.map(l => ({ v: l, label: l }))} /></div>
-        <div className="mb-3 flex items-center justify-center gap-3 text-sm font-bold text-muted">
+        <div className="mb-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-sm font-bold text-muted">
+          <RungMeter band={band} rung={board.rung} />
           <span className="whitespace-nowrap">{r.n} villagers · par {r.par[0]}–{r.par[1]}{r.impossible ? ' · some can’t be done' : ''}</span>
           <Chip on={false} tone="sun" onClick={() => { sfx.tap(); markTried('dollar'); deal(level, false) }}><span className="whitespace-nowrap">New board</span></Chip>
         </div>
@@ -77,11 +87,45 @@ export default function Dollar() {
   )
 }
 
+/** The level's rungs as pips, lit up to the current one; a pip pops as it lights. */
+function RungMeter({ band, rung, size = 10 }: { band: readonly number[]; rung: number; size?: number }) {
+  const reduce = useReducedMotion()
+  return (
+    <span className="inline-flex items-end gap-1" role="img" aria-label={`Rung ${band.indexOf(rung) + 1} of ${band.length}`}>
+      {band.map((x, i) => (
+        <motion.i key={`${x}-${x <= rung}`} initial={reduce ? false : { scale: x <= rung ? 0.4 : 1 }} animate={{ scale: 1 }}
+          transition={{ type: 'spring', stiffness: 600, damping: 14, delay: i * 0.05 }} className="inline-block rounded-full"
+          style={{ width: size, height: size * (0.7 + i * 0.3), background: x <= rung ? (x === rung ? 'var(--color-coral)' : 'var(--color-sun)') : 'var(--color-line)' }} />
+      ))}
+    </span>
+  )
+}
+
+/** After a board: which way the climb goes, so the player knows what the next board will be. */
+function Climb({ from, to }: { from: number; to: number }) {
+  const level = levelOf(from), band = bandOf(level), top = to === band[band.length - 1], R = LADDER[to]
+  const nextLevel = LEVELS[LEVELS.indexOf(level) + 1]
+  const [head, why] = to > from ? ['Climbing! The next village is tougher', 'You matched par with no help.']
+    : to < from ? ['Down a rung', 'Well over par, or with help. Match par with no help to climb back.']
+    : top ? [`Top rung of ${level}`, nextLevel ? `This is as hard as ${level} gets. Ready for ${nextLevel}?` : 'This is as hard as it gets. Match par to prove it wasn’t luck.']
+    : ['Same rung next', 'Match par with no help to climb.']
+  return (
+    <Card className="text-left">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-display text-xl font-bold">{head}</h2>
+        <RungMeter band={band} rung={to} size={12} />
+      </div>
+      <p className="mt-1 font-semibold leading-relaxed text-body">{why} Next: {R.n} villagers, par {R.par[0]}–{R.par[1]}{R.spare[1] < 0 ? ', and less money than loops' : ''}.</p>
+    </Card>
+  )
+}
+
 type Flight = { id: number; from: number; to: number; i: number }
 type Float = { id: number; v: number; text: string; bad: boolean }
 type Bubble = { id: number; v: number; text: string }
 
-function Game({ board: b, level, kicker, onNext, onRestart, picker }: { board: Board; level: Level; kicker: string; onNext: () => void; onRestart: () => void; picker: ReactNode }) {
+function Game({ board: b, kicker, onNext, onRestart, picker }: { board: Board; kicker: string; onNext: (rung: number) => void; onRestart: () => void; picker: ReactNode }) {
+  const level = b.level
   const reduce = !!useReducedMotion()
   const pts = layout(b.n)
   const [money, setMoney] = useState<number[]>(() => [...b.money])
@@ -171,7 +215,7 @@ function Game({ board: b, level, kicker, onNext, onRestart, picker }: { board: B
         sfx.win(); react(stars === 3 ? 'party' : 'proud'); buzz(30)
         b.money.forEach((_, j) => later(() => { mood(j, 'win'); hop(j); if (j % 2 === 0) bubble(j, CAST[j].win) }, j * 110))
         const ms = started.current === null ? 0 : performance.now() - started.current
-        const reward = completeOther('dollar', { correct: 1, attempted: 1, durationMs: ms, score: log.length + 1, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: capped, par: b.par !== null && log.length + 1 <= b.par && !capped })
+        const reward = completeOther('dollar', { correct: 1, attempted: 1, durationMs: ms, score: log.length + 1, xp: xpForBoard(b.rung, stars), tag: levelKey(level), stars, helped: capped, par: b.par !== null && log.length + 1 <= b.par && !capped })
         setWon({ reward, stars })
       }, landAt + 300)
       later(() => setCelebrate(true), landAt + (reduce ? 900 : 2600))
@@ -220,7 +264,7 @@ function Game({ board: b, level, kicker, onNext, onRestart, picker }: { board: B
   const collectProof = () => {
     const stars = starsFor(0, null, capped)
     const ms = started.current === null ? 0 : performance.now() - started.current
-    const reward = completeOther('dollar', { correct: 1, attempted: 1, durationMs: ms, score: taps, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: capped, proved: true })
+    const reward = completeOther('dollar', { correct: 1, attempted: 1, durationMs: ms, score: taps, xp: xpForBoard(b.rung, stars), tag: levelKey(level), stars, helped: capped, proved: true })
     setWon({ reward, stars }); sfx.win()
     later(() => setCelebrate(true), 50)
   }
@@ -238,17 +282,19 @@ function Game({ board: b, level, kicker, onNext, onRestart, picker }: { board: B
   })
 
   if (won && celebrate) {
+    const after = nextRung(b.rung, won.stars, capped)
     const per = b.money.map((_, v) => log.filter(x => x === v).length)
     return (
       <Celebrate reward={won.reward} kicker={kicker}
         headline={end === 'cant' ? "Can't be done!" : 'Nobody is in debt!'}
         sub={end === 'cant' ? `The money adds up to ${fmt(total(b.money))}, and taps never change that.` : b.par !== null && taps > b.par ? `Par is ${b.par}. Can you match it?` : 'Right on par'}
-        onAgain={onNext} againLabel="Next board"
+        onAgain={() => onNext(after)} againLabel={after > b.rung ? 'Next board ▲' : 'Next board'}
         tiles={<>
           <PopTile label="TAPS" tone="sun">{end === 'cant' ? '–' : taps}</PopTile>
           <PopTile label="PAR" tone="lilac">{b.par ?? '–'}</PopTile>
           <PopTile label="STARS" tone="mint">{won.stars}/3</PopTile>
         </>}>
+        <Climb from={b.rung} to={after} />
         {end === 'won' && <Card className="text-left">
           <h2 className="font-display text-xl font-bold">Does the order of taps matter?</h2>
           <p className="mt-1 font-semibold leading-relaxed text-body">No. Your taps were:</p>
@@ -348,13 +394,14 @@ function Game({ board: b, level, kicker, onNext, onRestart, picker }: { board: B
               <Btn tone="white" depth={5} className="px-3 text-base leading-tight" disabled={!taps || hint >= 2} onClick={nextHint}>
                 <Icon name="lightbulb" size={18} className="mr-1 inline" />{!taps ? 'Hints after 1 tap' : hint === 0 ? 'Hint' : 'Hint 2 (max 2 stars)'}
               </Btn>
-              {RULES[level].impossible > 0 && <Btn tone="coral" depth={5} className="col-span-2 px-3 text-base" disabled={wrongClaim} onClick={claimCant}>Can't be done</Btn>}
+              {LADDER[b.rung].impossible > 0 && <Btn tone="coral" depth={5} className="col-span-2 px-3 text-base" disabled={wrongClaim} onClick={claimCant}>Can't be done</Btn>}
             </motion.div>}
           </AnimatePresence>}
 
       <Strategy mode="dollar">
         <p className="mt-2 font-semibold leading-relaxed text-body">A tap never makes or destroys money: it only moves it along the lines. So add everyone up first. If the total is below $0, somebody will always be in debt, whatever you do: press "Can't be done".</p>
         <p className="mt-2 font-semibold leading-relaxed text-body">The order of taps doesn't matter, only how many times each villager gives, and it's fine to go deeper into debt on the way. Rich villagers with few lines are good givers. Villagers deep in debt want their neighbours to give, not to give themselves.</p>
+        <p className="mt-2 font-semibold leading-relaxed text-body">Count the loops (lines beyond what it takes to link everyone). With at least as many dollars in total as loops, a village can always get out of debt. Higher rungs give you less than that: with so little to spare, only a few tap counts work, so plan who gives how often before you start.</p>
       </Strategy>
     </div>
   )

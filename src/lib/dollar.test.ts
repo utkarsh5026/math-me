@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adjacency, candidates, generate, hintTap, layout, LEVELS, levelKey, randomGraph, RULES, solve, solved, starsFor, tap, total, xpForBoard, type Board } from './dollar'
+import { adjacency, BANDS, candidates, clampRung, generate, hintTap, LADDER, layout, LEVELS, levelKey, levelOf, nextRung, randomGraph, solve, solved, starsFor, tap, total, xpForBoard, type Board } from './dollar'
 import { seeded } from './rng'
 
 /**
@@ -101,12 +101,21 @@ describe('dollar game', () => {
     expect(hintTap([-1, -1], adjacency(2, [[0, 1]]))).toBeNull()
   })
 
-  it.each(LEVELS)('every %s board is fair and in range', level => {
-    const R = RULES[level], rng = seeded(level.length * 31)
-    let imp = 0
-    for (let t = 0; t < 120; t++) {
-      const b: Board = generate(level, rng)
-      expect(b.n).toBe(R.n)
+  it('par matches a search over real taps on 7-villager boards with many loops', () => {
+    const rng = seeded(21)
+    for (let t = 0; t < 60; t++) {
+      const edges = randomGraph(7, 2 + (t % 5), rng), adj = adjacency(7, edges)
+      const money = Array.from({ length: 7 }, () => Math.floor(rng() * 11) - 5)
+      expect(solve(money, adj, 6)?.par ?? null).toBe(fewestTaps(money, edges, 6))
+    }
+  })
+
+  it.each(LADDER.map((_, r) => r))('every board on rung %i is fair and in range', r => {
+    const R = LADDER[r], rng = seeded(r * 31 + 7)
+    let imp = 0, tight = 0
+    for (let t = 0; t < 100; t++) {
+      const b: Board = generate(r, rng)
+      expect(b.rung).toBe(r); expect(b.level).toBe(levelOf(r)); expect(b.n).toBe(R.n)
       const g = b.edges.length - b.n + 1
       expect(g).toBeGreaterThanOrEqual(R.genus[0]); expect(g).toBeLessThanOrEqual(R.genus[1])
       expect(connected(b.n, b.edges)).toBe(true)
@@ -117,19 +126,48 @@ describe('dollar game', () => {
       if (b.par === null) {
         imp++
         expect(total(b.money)).toBeLessThan(0)
+        expect(-total(b.money)).toBeGreaterThanOrEqual(R.drop[0]); expect(-total(b.money)).toBeLessThanOrEqual(R.drop[1])
         expect(b.money.filter(x => x < 0).length).toBeGreaterThanOrEqual(2)
         expect(b.money.filter(x => x > 0).length).toBeGreaterThanOrEqual(2)
       } else {
         expect(b.par).toBeGreaterThanOrEqual(R.par[0]); expect(b.par).toBeLessThanOrEqual(R.par[1])
-        if (t < 25) expect(fewestTaps(b.money, b.edges, b.par)).toBe(b.par)
+        expect(total(b.money)).toBeGreaterThanOrEqual(0)
+        expect(total(b.money) - g).toBeLessThanOrEqual(R.spare[1])
+        if (total(b.money) > 0) expect(total(b.money) - g).toBeGreaterThanOrEqual(R.spare[0])
+        if (total(b.money) < g) tight++
+        expect(solved(b.sigma.reduce((m, k, v) => tap(m, b.adj, v, k), [...b.money]))).toBe(true)
+        if (t < (b.par > 10 ? 2 : 12)) expect(fewestTaps(b.money, b.edges, b.par)).toBe(b.par)
       }
     }
-    if (R.impossible) expect(imp).toBeGreaterThan(10)
+    if (R.impossible) expect(imp).toBeGreaterThan(R.impossible * 100 - 15)
     else expect(imp).toBe(0)
+    if (R.spare[1] < 0) expect(tight).toBe(100 - imp)
+  })
+
+  it('the ladder climbs: each level is a band of rungs, and later rungs are never easier', () => {
+    expect(LEVELS.map(l => BANDS[l])).toEqual([[0, 2], [3, 5], [6, 9]])
+    expect(BANDS.Hard[1]).toBe(LADDER.length - 1)
+    for (let r = 1; r < LADDER.length; r++) {
+      const [a, b] = [LADDER[r - 1], LADDER[r]]
+      expect(b.n).toBeGreaterThanOrEqual(a.n)
+      expect(b.genus[1]).toBeGreaterThanOrEqual(a.genus[1])
+      expect(b.par[0]).toBeGreaterThanOrEqual(a.par[0]); expect(b.par[1]).toBeGreaterThanOrEqual(a.par[1])
+      expect(b.spare[0]).toBeLessThanOrEqual(a.spare[0] + 1)
+    }
+    expect(LADDER.slice(0, 3).every(R => R.impossible === 0)).toBe(true)
+    expect(LADDER.at(-1)).toMatchObject({ n: 7, genus: [5, 6], par: [11, 15] })
+    expect([0, 2, 3, 5, 6, 9].map(levelOf)).toEqual(['Easy', 'Easy', 'Medium', 'Medium', 'Hard', 'Hard'])
+  })
+
+  it('a run climbs on par with no help, holds on 2 stars and steps down on 1 star or help, inside its level', () => {
+    expect([nextRung(0, 3, false), nextRung(1, 2, false), nextRung(1, 1, false), nextRung(1, 3, true), nextRung(1, 2, true)]).toEqual([1, 1, 0, 0, 0])
+    expect([nextRung(2, 3, false), nextRung(3, 1, false), nextRung(5, 3, false), nextRung(6, 2, true), nextRung(9, 3, false), nextRung(8, 3, false)]).toEqual([2, 3, 5, 6, 9, 9])
+    expect([clampRung('Medium', 0), clampRung('Medium', 9), clampRung('Hard', 7), clampRung('Easy', NaN), clampRung('Hard', 7.4)]).toEqual([3, 5, 7, 0, 7])
   })
 
   it('forces either kind, avoids the last board and repeats with a seed', () => {
     expect(generate('Easy', seeded(1), undefined, true).par).toBeNull()
+    expect(generate('Medium', seeded(1)).rung).toBe(3)
     expect(generate('Hard', seeded(1), undefined, false).par).not.toBeNull()
     expect(generate('Medium', seeded(9))).toEqual(generate('Medium', seeded(9)))
     const a = generate('Easy', seeded(2))
@@ -138,7 +176,8 @@ describe('dollar game', () => {
 
   it('stars, XP and tags', () => {
     expect([starsFor(4, 4, false), starsFor(6, 4, false), starsFor(7, 4, false), starsFor(3, 4, true), starsFor(0, null, false), starsFor(0, null, true)]).toEqual([3, 2, 1, 2, 3, 2])
-    expect([xpForBoard('Easy', 3), xpForBoard('Medium', 2), xpForBoard('Hard', 1)]).toEqual([50, 60, 100])
+    expect([xpForBoard(0, 3), xpForBoard(3, 2), xpForBoard(6, 1)]).toEqual([50, 60, 100])
+    expect([xpForBoard(2, 3), xpForBoard(5, 1), xpForBoard(9, 3)]).toEqual([70, 80, 150])
     expect(levelKey('Hard')).toBe('dollar:Hard')
   })
 })
