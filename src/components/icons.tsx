@@ -40,6 +40,7 @@ const P: Record<string, string> = {
   sink: 'M3 11h18l-2 6a3 3 0 0 1-3 2H8a3 3 0 0 1-3-2zM12 11V6a2 2 0 0 1 4 0',
   scale: 'M12 3v17M7 20h10M5 6l7-1.5L19 6M5 6l-3 7a3 3 0 0 0 6 0zM19 6l-3 7a3 3 0 0 0 6 0z',
   prism: 'M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5zM12 2.5v19M3.8 7.25l16.4 9.5M20.2 7.25l-16.4 9.5',
+  die: 'M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01',
   trail: 'M5 5a2 2 0 1 0 0 .1M12 12a2 2 0 1 0 0 .1M19 5a2 2 0 1 0 0 .1M19 19a2 2 0 1 0 0 .1M6.5 6.5l4 4M13.5 10.5l4-4M13.5 13.5l4 4',
 }
 export type IconName = keyof typeof P

@@ -71,6 +71,10 @@ export const sfx = {
   cancel(colour = 0) { if (!on()) return; const p = Math.pow(2, colour / 12); tone(1320 * p, 0, 0.07, 'sine', 0.09, 660 * p); tone(2640 * p, 0, 0.03, 'triangle', 0.03) },
   /** Dots: a colour turns odd as a wedge lights up, a soft rising blip with a little bounce. */
   odd(colour = 0) { if (!on()) return; const p = Math.pow(2, colour / 12); tone(520 * p, 0, 0.05, 'triangle', 0.06, 780 * p); tone(780 * p, 0.07, 0.03, 'triangle', 0.03) },
+  /** Roll: the die lands on its next face, a short wooden knock (a low thud and a click). */
+  knock() { if (!on()) return; tone(210, 0, 0.09, 'sine', 0.14, 120); tone(1400, 0, 0.025, 'triangle', 0.04) },
+  /** Roll: a goal check turns green, a bright blip that climbs a major third for each check matched (1 to 3). */
+  tick(matched = 1) { if (!on()) return; tone(660 * Math.pow(2, ((Math.min(Math.max(matched, 1), 3) - 1) * 4) / 12), 0, 0.1, 'triangle', 0.1) },
   /** Dots: the deck has run out, so everything left on the table is one group. A shimmering rise. */
   allLeft() { if (!on()) return; [659, 880, 1109, 1319].forEach((f, i) => tone(f, i * 0.07, 0.2, 'sine', 0.1)) },
 }

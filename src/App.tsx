@@ -19,6 +19,7 @@ const Pour = lazy(() => import('./pages/Pour'))
 const Nim = lazy(() => import('./pages/Nim'))
 const Balance = lazy(() => import('./pages/Balance'))
 const Dots = lazy(() => import('./pages/Dots'))
+const Roll = lazy(() => import('./pages/Roll'))
 const Stats = lazy(() => import('./pages/Stats'))
 const Trophies = lazy(() => import('./pages/Trophies'))
 // Dev-only prototype lab for designing new modes; left out of production builds.
@@ -64,6 +65,7 @@ export default function App() {
             <Route path="/nim" element={<Nim />} />
             <Route path="/balance" element={<Balance />} />
             <Route path="/dots" element={<Dots />} />
+            <Route path="/roll" element={<Roll />} />
             <Route path="/stats" element={<Stats />} />
             <Route path="/trophies" element={<Trophies />} />
             {Lab && <Route path="/lab/*" element={<Lab />} />}
