@@ -24,7 +24,7 @@ import { buzz, sfx } from '../lib/sound'
 /** A first visit opens on Learn; after that, the last level picked. */
 const LEVEL_KEY = 'mathme:pancakes:level'
 /** Cascade timing: each pancake starts this long after the one above it, and takes HOP ms. */
-const STEP = 70, HOP = 420
+const STEP = 55, HOP = 340
 /** Symmetric top to bottom, so a pancake looks the same after a somersault. */
 const BATTER = 'linear-gradient(to bottom,#c9822f 0,#e0a148 16%,#f9d27e 30%,#fbe0a0 50%,#f9d27e 70%,#e0a148 84%,#c9822f 100%)'
 
@@ -88,15 +88,15 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
     moved.forEach((v, i) => {
       const el = els.current.get(v)
       if (!el?.animate) return
-      const dy = (was.get(v) ?? 0) - el.getBoundingClientRect().top, hop = 30 + (k - i) * 6
+      const dy = (was.get(v) ?? 0) - el.getBoundingClientRect().top, hop = 14 + (k - i) * 3
       el.animate([
         { transform: `translateY(${dy}px) rotateX(0deg)` },
-        { transform: `translateY(${dy / 2 - hop}px) rotateX(180deg) scale(1.06)`, offset: 0.5 },
+        { transform: `translateY(${dy / 2 - hop}px) rotateX(180deg) scale(1.02)`, offset: 0.5 },
         { transform: 'translateY(0) rotateX(360deg)' },
       ], { duration: HOP, delay: i * STEP, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'backwards' })
       later(() => {
         sfx.plink(i)
-        el.animate([{ transform: 'scale(1.08,.8)' }, { transform: 'scale(.97,1.05)' }, { transform: 'none' }], { duration: 200, easing: 'ease-out' })
+        el.animate([{ transform: 'scale(1.03,.92)' }, { transform: 'scale(.99,1.02)' }, { transform: 'none' }], { duration: 160, easing: 'ease-out' })
       }, i * STEP + HOP - 20)
     })
     // When the last one lands, the stack below wobbles and settles.
@@ -104,8 +104,8 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
       sfx.flop(); buzz(15); busy.current = false
       stack.forEach((v, i) => {
         if (i <= k) return
-        const el = els.current.get(v), r = 2.2 / (i - k), sgn = (i - k) % 2 ? 1 : -1
-        el?.animate?.([{ transform: 'none' }, { transform: `rotate(${sgn * r}deg)` }, { transform: `rotate(${-sgn * r / 2}deg)` }, { transform: 'none' }], { duration: 320, delay: (i - k) * 35, easing: 'ease-out' })
+        const el = els.current.get(v), r = 1 / (i - k), sgn = (i - k) % 2 ? 1 : -1
+        el?.animate?.([{ transform: 'none' }, { transform: `rotate(${sgn * r}deg)` }, { transform: `rotate(${-sgn * r / 2}deg)` }, { transform: 'none' }], { duration: 260, delay: (i - k) * 30, easing: 'ease-out' })
       })
     }, k * STEP + HOP + 40)
   }, [stack])
