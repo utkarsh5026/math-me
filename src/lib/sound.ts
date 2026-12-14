@@ -75,6 +75,8 @@ export const sfx = {
   knock() { if (!on()) return; tone(210, 0, 0.09, 'sine', 0.14, 120); tone(1400, 0, 0.025, 'triangle', 0.04) },
   /** Roll: a goal check turns green, a bright blip that climbs a major third for each check matched (1 to 3). */
   tick(matched = 1) { if (!on()) return; tone(660 * Math.pow(2, ((Math.min(Math.max(matched, 1), 3) - 1) * 4) / 12), 0, 0.1, 'triangle', 0.1) },
+  /** Pancakes: the stack settles after a flip, or the butter lands, a soft flop (a low falling thud and a tiny pat). */
+  flop() { if (!on()) return; tone(170, 0, 0.13, 'sine', 0.2, 70); tone(95, 0, 0.03, 'square', 0.03) },
   /** Dots: the deck has run out, so everything left on the table is one group. A shimmering rise. */
   allLeft() { if (!on()) return; [659, 880, 1109, 1319].forEach((f, i) => tone(f, i * 0.07, 0.2, 'sine', 0.1)) },
 }

@@ -81,6 +81,13 @@ describe('puzzle stats', () => {
     expect(stat('roll')).toMatchObject({ solves: 0, proved: 0, notes: [] })
   })
 
+  it('Pancakes: stacks sorted, par, and the hardest level cleared', () => {
+    update(d => { d.sessions = [s('pancakes', { tag: 'pancakes:Learn', par: true }), s('pancakes', { tag: 'pancakes:Easy', par: false }), s('pancakes', { tag: 'pancakes:Hard', correct: 0 })] })
+    expect(stat('pancakes')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Easy' }] })
+    update(d => { d.sessions = [] })
+    expect(stat('pancakes')).toMatchObject({ solves: 0, notes: [] })
+  })
+
   it('Make 24: best streak and fraction traps solved', () => {
     update(d => { d.sessions = [s('target', { tag: '1,2,3,4' })] })
     expect(stat('target').notes).toEqual([])
