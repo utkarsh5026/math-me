@@ -16,7 +16,7 @@ import { buzz, sfx } from '../lib/sound'
 /**
  * Pancakes, the "Tap" design with the Cascade flip: press a pancake to lift it
  * and everything above it, slide to change, let go to flip. The flipped
- * pancakes hop over one at a time, each doing a somersault, a note higher each.
+ * pancakes hop over one at a time, each turning over once, a note higher each. A new flip never waits for the last one to finish.
  * A sorted stack gets syrup and butter. The logic, par and the gap count live
  * in src/lib/pancakes.ts.
  */
@@ -25,7 +25,7 @@ import { buzz, sfx } from '../lib/sound'
 const LEVEL_KEY = 'mathme:pancakes:level'
 /** Cascade timing: each pancake starts this long after the one above it, and takes HOP ms. */
 const STEP = 55, HOP = 340
-/** Symmetric top to bottom, so a pancake looks the same after a somersault. */
+/** Symmetric top to bottom, so a pancake looks the same turned over. */
 const BATTER = 'linear-gradient(to bottom,#c9822f 0,#e0a148 16%,#f9d27e 30%,#fbe0a0 50%,#f9d27e 70%,#e0a148 84%,#c9822f 100%)'
 
 export default function Pancakes() {
@@ -59,7 +59,10 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
   const reduce = useReducedMotion()
   const [stack, setStack] = useState<number[]>(() => [...board.stack])
   const [hist, setHist] = useState<number[]>([])
-  const [lift, setLift] = useState<number | null>(null)
+  const [lift, setLiftNow] = useState<number | null>(null)
+  // Right after a flip the lift drops at once (no easing), so it can't drag against the hop; previews ease again after that.
+  const [snap, setSnap] = useState(false)
+  const setLift = (k: number | null) => { if (k != null) setSnap(false); setLiftNow(k) }
   const [hint, setHint] = useState(0)
   const [msg, setMsg] = useState('')
   const [sorted, setSorted] = useState(false)
@@ -75,53 +78,64 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   useImmersive(flips > 0 && !celebrate)
 
-  // The cascade: before a flip, note where each pancake was; after the stack re-renders, play each one's hop.
+  // The cascade: before a flip, note where each pancake is on screen; after the stack re-renders, each one hops from there.
+  // A new flip never waits: it settles any hop still running and starts at once, so quick taps all count.
   const els = useRef(new Map<number, HTMLDivElement>())
+  const box = useRef<HTMLDivElement>(null)
   const pending = useRef<null | { k: number; moved: number[]; was: Map<number, number> }>(null)
-  const busy = useRef(false)
+  const running = useRef<Animation[]>([])
+  const settle = () => { running.current.forEach(a => a.cancel()); running.current = [] }
+  useEffect(() => settle, [])
+  const play = (el: HTMLElement | undefined, frames: Keyframe[], opts: KeyframeAnimationOptions) => {
+    const a = el?.animate?.(frames, opts)
+    if (a) running.current.push(a)
+    return a
+  }
   useLayoutEffect(() => {
     const p = pending.current
     pending.current = null
     if (!p) return
     const { k, moved, was } = p
-    if (reduce) { sfx.flop(); busy.current = false; return }
+    if (reduce) { sfx.flop(); return }
     moved.forEach((v, i) => {
       const el = els.current.get(v)
-      if (!el?.animate) return
-      const dy = (was.get(v) ?? 0) - el.getBoundingClientRect().top, hop = 14 + (k - i) * 3
-      el.animate([
+      if (!el) return
+      // From where it was drawn (lifted, mid-hop or at rest) to its new place, turning over once on the way.
+      const dy = (was.get(v) ?? el.offsetTop) - el.offsetTop, hop = 12 + (k - i) * 3
+      const a = play(el, [
         { transform: `translateY(${dy}px) rotateX(0deg)` },
-        { transform: `translateY(${dy / 2 - hop}px) rotateX(180deg) scale(1.02)`, offset: 0.5 },
-        { transform: 'translateY(0) rotateX(360deg)' },
-      ], { duration: HOP, delay: i * STEP, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'backwards' })
-      later(() => {
+        { transform: `translateY(${dy / 2 - hop}px) rotateX(90deg)`, offset: 0.5 },
+        { transform: 'translateY(0) rotateX(180deg)' },
+      ], { duration: HOP, delay: i * STEP, easing: 'cubic-bezier(.33,.66,.4,1)', fill: 'backwards' })
+      if (!a) return
+      a.onfinish = () => {
         sfx.plink(i)
-        el.animate([{ transform: 'scale(1.03,.92)' }, { transform: 'scale(.99,1.02)' }, { transform: 'none' }], { duration: 160, easing: 'ease-out' })
-      }, i * STEP + HOP - 20)
+        play(el, [{ transform: 'scale(1.03,.93)' }, { transform: 'none' }], { duration: 140, easing: 'ease-out' })
+        if (i !== k) return
+        // The last one has landed: the stack below gives a small wobble and settles.
+        sfx.flop(); buzz(15)
+        stack.forEach((w, j) => {
+          if (j <= k) return
+          const r = 1 / (j - k), sgn = (j - k) % 2 ? 1 : -1
+          play(els.current.get(w), [{ transform: 'none' }, { transform: `rotate(${sgn * r}deg)` }, { transform: 'none' }], { duration: 240, delay: (j - k) * 30, easing: 'ease-out' })
+        })
+      }
     })
-    // When the last one lands, the stack below wobbles and settles.
-    later(() => {
-      sfx.flop(); buzz(15); busy.current = false
-      stack.forEach((v, i) => {
-        if (i <= k) return
-        const el = els.current.get(v), r = 1 / (i - k), sgn = (i - k) % 2 ? 1 : -1
-        el?.animate?.([{ transform: 'none' }, { transform: `rotate(${sgn * r}deg)` }, { transform: `rotate(${-sgn * r / 2}deg)` }, { transform: 'none' }], { duration: 260, delay: (i - k) * 30, easing: 'ease-out' })
-      })
-    }, k * STEP + HOP + 40)
   }, [stack])
 
   /** How long the cascade for a flip at k takes, so the end waits for the last pancake to land. */
   const cascadeMs = (k: number) => (reduce ? 0 : k * STEP + HOP + 60)
 
   function doFlip(k: number, undoing = false) {
-    if (sorted || busy.current) return
-    setLift(null)
+    if (sorted) return
+    setSnap(true); setLiftNow(null)
     if (k < 1) { sfx.bump(); buzz(30); react('oops'); setMsg('Flipping only the top pancake changes nothing. Slide lower.'); return }
     started.current ??= performance.now()
-    const was = new Map<number, number>()
-    els.current.forEach((el, v) => was.set(v, el.getBoundingClientRect().top))
+    // Where each pancake is drawn right now, relative to the stack, then stop any hop still running.
+    const top0 = box.current?.getBoundingClientRect().top ?? 0, was = new Map<number, number>()
+    els.current.forEach((el, v) => was.set(v, el.getBoundingClientRect().top - top0))
+    settle()
     pending.current = { k, moved: stack.slice(0, k + 1), was }
-    busy.current = true
     const next = flip(stack, k), closed = gapList(next).length < gapList(stack).length
     setStack(next); setMsg('')
     const nextFlips = undoing ? flips - 1 : flips + 1
@@ -141,7 +155,7 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
   }
 
   const undo = () => {
-    if (sorted || busy.current || !hist.length) return
+    if (sorted || !hist.length) return
     sfx.tap(); doFlip(hist[hist.length - 1], true)
   }
 
@@ -208,15 +222,15 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
       </div>
 
       <div className="mt-3 flex justify-center py-3 select-none" style={{ touchAction: 'none' }}>
-        <div className="relative flex w-full max-w-[400px] flex-col items-center" style={{ perspective: 700 }}
+        <div ref={box} className="relative flex w-full max-w-[400px] flex-col items-center" style={{ perspective: 700 }}
           role="group" aria-label={`Stack of ${n} pancakes, from the top: ${stack.join(', ')}`}
           onPointerDown={e => {
-            if (sorted || busy.current) return
+            if (sorted) return
             const k = at(e.clientX, e.clientY); if (k == null) return
             held.current = true; e.currentTarget.setPointerCapture(e.pointerId); setLift(k)
           }}
           onPointerMove={e => {
-            if (sorted || busy.current) return
+            if (sorted) return
             if (held.current || e.pointerType === 'mouse') setLift(at(e.clientX, e.clientY))
           }}
           onPointerUp={e => {
@@ -231,8 +245,8 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
             const up = shown != null && shown > 0 && i <= shown
             return (
               <div key={v} ref={el => { if (el) els.current.set(v, el); else els.current.delete(v) }} data-i={i}
-                className={`relative my-[3px] flex items-center justify-center rounded-full font-display text-lg font-bold text-[#5c3d00] transition-[transform,filter] duration-150 ${i === 0 ? 'cursor-default' : 'cursor-pointer'} ${hintAt === i ? 'outline-4 outline-offset-3 outline-violet' : ''}`}
-                style={{ width: `${34 + (66 * v) / n}%`, height: ph, background: BATTER, boxShadow: '0 2px 0 rgba(120,70,10,.25)', transform: up ? 'translateY(-8px)' : undefined, filter: up ? 'brightness(1.07)' : undefined }}>
+                className={`relative my-[3px] flex items-center justify-center rounded-full font-display text-lg font-bold text-[#5c3d00] ${i === 0 ? 'cursor-default' : 'cursor-pointer'} ${hintAt === i ? 'outline-4 outline-offset-3 outline-violet' : ''}`}
+                style={{ width: `${34 + (66 * v) / n}%`, height: ph, background: BATTER, boxShadow: '0 2px 0 rgba(120,70,10,.25)', translate: up ? '0 -8px' : '0 0', filter: up ? 'brightness(1.07)' : undefined, willChange: 'transform', transition: snap ? 'none' : 'translate .15s, filter .15s' }}>
                 {v}
                 {gapSet.has(i) && i < n - 1 && <span aria-hidden className="absolute -bottom-2.5 left-[calc(100%+6px)] font-extrabold text-coral">✕</span>}
                 {served && i === 0 && <Syrup reduce={!!reduce} />}
@@ -243,7 +257,7 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
             {gapSet.has(n - 1) && <span aria-hidden className="absolute -right-6 -top-3 font-extrabold text-coral">✕</span>}
           </div>
           {spatTop != null && <motion.div aria-hidden initial={reduce ? false : { x: '40%', opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 0.14 }}
-            className="pointer-events-none absolute -left-[6%] -right-[6%] h-2 rounded-full bg-violet shadow-[0_2px_0_#4a2fc4]" style={{ top: spatTop }} />}
+            className="pointer-events-none absolute -left-[6%] -right-[6%] h-2 rounded-full transition-[top] duration-100 bg-violet shadow-[0_2px_0_#4a2fc4]" style={{ top: spatTop }} />}
         </div>
       </div>
       {gapSet.size > 0 && <p className="text-center text-sm font-bold text-coral">{gapSet.size} gap{gapSet.size > 1 ? 's' : ''} (✕): at least {gapSet.size} more flip{gapSet.size > 1 ? 's' : ''}.</p>}
