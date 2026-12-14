@@ -16,6 +16,7 @@ export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'dots', to: '/dots', title: 'Dots', sub: 'Make every colour even', icon: 'prism', tone: 'lime' },
   { mode: 'roll', to: '/roll', title: 'Roll', sub: 'Tip the die onto the goal', icon: 'die', tone: 'coral' },
   { mode: 'pancakes', to: '/pancakes', title: 'Pancakes', sub: 'Flip the stack into order', icon: 'pancakes', tone: 'sun' },
+  { mode: 'robots', to: '/robots', title: 'Robots', sub: 'Slide Zip onto the star', icon: 'robot', tone: 'sky' },
   { mode: 'target', to: '/target', title: 'Make 24', sub: 'Four numbers, one target', icon: 'plus', tone: 'pink' },
 ]
 
