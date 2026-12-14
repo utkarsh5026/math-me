@@ -77,6 +77,15 @@ export const sfx = {
   tick(matched = 1) { if (!on()) return; tone(660 * Math.pow(2, ((Math.min(Math.max(matched, 1), 3) - 1) * 4) / 12), 0, 0.1, 'triangle', 0.1) },
   /** Pancakes: the stack settles after a flip, or the butter lands, a soft flop (a low falling thud and a tiny pat). */
   flop() { if (!on()) return; tone(170, 0, 0.13, 'sine', 0.2, 70); tone(95, 0, 0.03, 'square', 0.03) },
+  /** Robots: a robot slides, a short motor whirr that rises and lasts longer the further it goes. */
+  whirr(cells = 1) { if (!on()) return; tone(150, 0, Math.min(0.09 + cells * 0.055, 0.42), 'sawtooth', 0.025, 150 + cells * 40) },
+  /** Robots: each robot's own voice (0 Zip chirps high, 1 Bop hums low, 2 Pip trills), lower when it's unhappy. */
+  voice(robot = 0, unhappy = false) {
+    if (!on()) return
+    if (robot === 0) { tone(unhappy ? 700 : 880, 0, 0.07, 'triangle', 0.08, unhappy ? 500 : 1500); if (!unhappy) tone(1320, 0.08, 0.07, 'triangle', 0.07, 1760) }
+    else if (robot === 1) { tone(unhappy ? 260 : 330, 0, 0.16, 'sine', 0.12, unhappy ? 170 : 240); if (!unhappy) tone(300, 0.17, 0.12, 'sine', 0.09, 380) }
+    else for (let k = 0; k < (unhappy ? 2 : 4); k++) tone(k % 2 ? 1500 : 1180, k * 0.035, 0.03, 'square', 0.025)
+  },
   /** Dots: the deck has run out, so everything left on the table is one group. A shimmering rise. */
   allLeft() { if (!on()) return; [659, 880, 1109, 1319].forEach((f, i) => tone(f, i * 0.07, 0.2, 'sine', 0.1)) },
 }
