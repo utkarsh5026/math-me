@@ -86,15 +86,37 @@ export const solved = (m: readonly number[]) => m.every(x => x >= 0)
  * Tries every tap count sigma ≥ 0 in order of its sum, so the first hit is
  * the minimum. A negative total is null at once: taps keep the total, and
  * nobody in debt needs a total of 0 or more.
+ *
+ * The search fills in sigma one villager at a time and drops a branch as soon
+ * as some villager can't end at $0 or more even if every tap still to be
+ * shared out landed on their side: a villager whose lines are all filled in
+ * gets nothing more, and one with lines still open gets at most the taps left.
+ * Nothing it drops could have worked, so the first hit is still the minimum.
  */
-export function solve(money: readonly number[], adj: readonly (readonly number[])[], maxTaps = 18): { par: number; sigma: number[] } | null {
+export function solve(money: readonly number[], adj: readonly (readonly number[])[], maxTaps = 30): { par: number; sigma: number[] } | null {
   if (total(money) < 0) return null
   const n = money.length, sigma = new Array<number>(n).fill(0)
-  const ok = () => adj.every((nb, v) => money[v] - nb.length * sigma[v] + nb.reduce((s, u) => s + sigma[u], 0) >= 0)
-  const fill = (v: number, left: number): boolean => {
-    if (v === n - 1) { sigma[v] = left; return ok() }
-    for (let k = 0; k <= left; k++) { sigma[v] = k; if (fill(v + 1, left - k)) return true }
-    sigma[v] = 0
+  /** got[v]: $ villager v gets from the neighbours filled in so far. */
+  const got = new Array<number>(n).fill(0)
+  /** open[i][v]: after villagers 0..i are filled in, does v still have a neighbour (or itself) to fill in? */
+  const open = Array.from({ length: n }, (_, i) => adj.map((nb, v) => v > i || nb.some(u => u > i)))
+  const deg = adj.map(nb => nb.length)
+  const fits = (i: number, left: number) => {
+    for (let v = 0; v < n; v++) {
+      const now = money[v] + got[v] - (v <= i ? deg[v] * sigma[v] : 0)
+      if (now + (open[i][v] ? left : 0) < 0) return false
+    }
+    return true
+  }
+  const fill = (i: number, left: number): boolean => {
+    for (let k = i === n - 1 ? left : 0; k <= left; k++) {
+      sigma[i] = k
+      for (const u of adj[i]) got[u] += k
+      const ok = fits(i, left - k) && (i === n - 1 || fill(i + 1, left - k))
+      for (const u of adj[i]) got[u] -= k
+      if (ok) return true
+    }
+    sigma[i] = 0
     return false
   }
   for (let s = 0; s <= maxTaps; s++) if (fill(0, s)) return { par: s, sigma: sigma.slice() }
@@ -111,19 +133,70 @@ export function hintTap(money: readonly number[], adj: readonly (readonly number
 export const LEVELS = ['Easy', 'Medium', 'Hard'] as const
 export type Level = (typeof LEVELS)[number]
 
+export interface Rung {
+  /** Villagers. */
+  n: number
+  /** Loops (lines beyond a tree), lowest and highest. */
+  genus: readonly [number, number]
+  /** Fewest taps, lowest and highest. */
+  par: readonly [number, number]
+  /** Share of boards that can't be done. */
+  impossible: number
+  /**
+   * Money on a winnable board, as its total minus its loops (never below $0
+   * in all). A total of at least the loops can always be won (Baker and
+   * Norine's Riemann–Roch for graphs), so 0 or 1 leaves room to spare; below
+   * 0 the money is tight and only a few tap counts work (at a total of $0,
+   * exactly one, up to everyone tapping alike).
+   */
+  spare: readonly [number, number]
+  /** Dollars taken from a scrambled $0 village to make one that can't be done: 1 makes the total just −$1, which is easy to miss. */
+  drop: readonly [number, number]
+}
+
 /**
- * Villagers, loops, par range and the share of boards that can't be done.
- * Easy is 5 villagers with at most one loop and never impossible; Hard is 7
- * villagers with 3 loops, par 5 to 9, and about 3 in 10 can't be done.
+ * The difficulty ladder. A run climbs a rung after a board done at par with
+ * no help and steps down after a 1-star or helped one (see `nextRung`), so it
+ * settles where the player hits par about as often as not. Each level is a
+ * band of rungs: Easy opens on a newcomer's board and never deals an
+ * impossible one; Hard tops out at 7 villagers with 5 or 6 loops, tight
+ * money and par 11 to 15.
  */
-export const RULES: Record<Level, { n: number; genus: readonly [number, number]; par: readonly [number, number]; impossible: number }> = {
-  Easy: { n: 5, genus: [0, 1], par: [2, 4], impossible: 0 },
-  Medium: { n: 6, genus: [2, 2], par: [3, 6], impossible: 0.25 },
-  Hard: { n: 7, genus: [3, 3], par: [5, 9], impossible: 0.3 },
+export const LADDER: readonly Rung[] = [
+  { n: 5, genus: [0, 1], par: [2, 4], impossible: 0, spare: [0, 1], drop: [1, 2] },
+  { n: 5, genus: [1, 1], par: [3, 5], impossible: 0, spare: [0, 1], drop: [1, 2] },
+  { n: 6, genus: [1, 2], par: [4, 6], impossible: 0, spare: [-1, 1], drop: [1, 2] },
+  { n: 6, genus: [2, 2], par: [4, 7], impossible: 0.25, spare: [0, 1], drop: [1, 2] },
+  { n: 6, genus: [2, 3], par: [5, 8], impossible: 0.25, spare: [-1, 0], drop: [1, 2] },
+  { n: 7, genus: [3, 3], par: [6, 9], impossible: 0.3, spare: [-1, 0], drop: [1, 1] },
+  { n: 7, genus: [3, 4], par: [7, 10], impossible: 0.3, spare: [-2, 0], drop: [1, 1] },
+  { n: 7, genus: [4, 4], par: [8, 12], impossible: 0.3, spare: [-3, 0], drop: [1, 1] },
+  { n: 7, genus: [4, 5], par: [10, 13], impossible: 0.3, spare: [-4, -1], drop: [1, 1] },
+  { n: 7, genus: [5, 6], par: [11, 15], impossible: 0.3, spare: [-6, -2], drop: [1, 1] },
+]
+
+/** Each level's first and last rung. */
+export const BANDS: Record<Level, readonly [number, number]> = { Easy: [0, 2], Medium: [3, 5], Hard: [6, 9] }
+
+/** The level a rung belongs to. */
+export const levelOf = (rung: number): Level => LEVELS.find(l => rung <= BANDS[l][1])!
+
+/** A rung kept inside its level's band (a saved one may be stale). */
+export const clampRung = (level: Level, rung: number) => Math.min(BANDS[level][1], Math.max(BANDS[level][0], Math.round(rung) || 0))
+
+/**
+ * The next board's rung: up one after 3 stars with no help (par, or a proof
+ * nobody was told), down one after 1 star or with the stars capped, else the
+ * same. It never leaves the level's band.
+ */
+export function nextRung(rung: number, stars: number, capped: boolean): number {
+  const step = capped || stars <= 1 ? -1 : stars === 3 ? 1 : 0
+  return clampRung(levelOf(rung), rung + step)
 }
 
 export interface Board {
   level: Level
+  rung: number
   n: number
   edges: readonly (readonly [number, number])[]
   adj: readonly (readonly number[])[]
@@ -137,36 +210,38 @@ export interface Board {
 const same = (a: Board, b: Board) => a.money.join() === b.money.join() && a.edges.join() === b.edges.join()
 
 /**
- * A random board for the level. `impossible` forces either kind; by default
- * the level's share decides. Amounts stay within ±9, it never starts solved,
- * and an impossible board looks like a real one (at least two villagers in
- * debt and two with money). It isn't the `avoid` board.
+ * A random board for the rung (a level's name means its first rung).
+ * `impossible` forces either kind; by default the rung's share decides.
+ * Amounts stay within ±9, it never starts solved, and an impossible board
+ * looks like a real one (at least two villagers in debt and two with money).
+ * It isn't the `avoid` board.
  */
-export function generate(level: Level, rng: Rng = Math.random, avoid?: Board, impossible?: boolean): Board {
-  const R = RULES[level], ri = (lo: number, hi: number) => lo + Math.floor(rng() * (hi - lo + 1))
+export function generate(rung: number | Level, rng: Rng = Math.random, avoid?: Board, impossible?: boolean): Board {
+  const r = typeof rung === 'number' ? rung : BANDS[rung][0], R = LADDER[r], level = levelOf(r)
+  const ri = (lo: number, hi: number) => lo + Math.floor(rng() * (hi - lo + 1))
   const imp = impossible ?? rng() < R.impossible
-  for (let tries = 0; tries < 20000; tries++) {
+  for (let tries = 0; tries < 50000; tries++) {
     const g = ri(R.genus[0], R.genus[1]), edges = randomGraph(R.n, g, rng), adj = adjacency(R.n, edges)
     let m = new Array<number>(R.n).fill(0)
-    for (let i = imp ? 0 : g + ri(0, 1); i > 0; i--) m[ri(0, R.n - 1)]++
+    for (let i = imp ? 0 : Math.max(0, g + ri(R.spare[0], R.spare[1])); i > 0; i--) m[ri(0, R.n - 1)]++
     for (let i = ri(R.par[0], R.par[1] + 1); i > 0; i--) m = tap(m, adj, ri(0, R.n - 1), -1)
-    if (imp) for (let i = ri(1, 2); i > 0; i--) m[ri(0, R.n - 1)]--
+    if (imp) for (let i = ri(R.drop[0], R.drop[1]); i > 0; i--) m[ri(0, R.n - 1)]--
     if (m.some(x => Math.abs(x) > 9) || solved(m)) continue
     let b: Board
     if (imp) {
       const debts = m.filter(x => x < 0).length
       if (debts < 2 || debts > R.n - 2 || m.filter(x => x > 0).length < 2) continue
-      b = { level, n: R.n, edges, adj, money: m, par: null, sigma: [] }
+      b = { level, rung: r, n: R.n, edges, adj, money: m, par: null, sigma: [] }
     } else {
       const s = solve(m, adj, R.par[1])
       if (!s || s.par < R.par[0]) continue
-      b = { level, n: R.n, edges, adj, money: m, par: s.par, sigma: s.sigma }
+      b = { level, rung: r, n: R.n, edges, adj, money: m, par: s.par, sigma: s.sigma }
     }
     if (avoid && same(b, avoid)) continue
     return b
   }
   /* v8 ignore next */
-  throw new Error(`no ${level} board found`)
+  throw new Error(`no board found on rung ${r}`)
 }
 
 /**
@@ -180,8 +255,11 @@ export function starsFor(taps: number, par: number | null, capped: boolean): 1 |
 }
 
 const LEVEL_XP: Record<Level, number> = { Easy: 0, Medium: 30, Hard: 70 }
-/** XP for a board: harder levels are worth more, plus 20 for 3 stars. */
-export const xpForBoard = (level: Level, stars: number) => 30 + LEVEL_XP[level] + (stars === 3 ? 20 : 0)
+/** XP for a board: harder levels are worth more, plus 10 for each rung climbed within the level, plus 20 for 3 stars. */
+export const xpForBoard = (rung: number, stars: number) => {
+  const level = levelOf(rung)
+  return 30 + LEVEL_XP[level] + 10 * (rung - BANDS[level][0]) + (stars === 3 ? 20 : 0)
+}
 
 /** The session tag that marks which level a board was on. */
 export const levelKey = (level: Level) => `dollar:${level}`
