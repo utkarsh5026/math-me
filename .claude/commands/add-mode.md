@@ -38,9 +38,10 @@ Build the approved design and nothing more. If something I approved turns out no
 4. **Page in `src/pages/<Mode>.tsx`**, kept thin. Reuse `Drill` for answer loops (it handles combos, keypad, Pi and the miss sheet), `Results`/`Celebrate` for the end screen, and `useImmersive` while playing. Finish a game with `completeDrill` or `completeOther` from `src/lib/play.ts` so sessions, review cards, XP and badges work the same as everywhere else.
 5. **Wiring**: lazy route in `src/App.tsx`, the approved card on `src/pages/Home.tsx`, the new id in the `Mode` type in `src/lib/storage.ts`, and its label in `MODE_LABEL` in `src/pages/Stats.tsx`. If a badge should exclude the new mode (like `perfect` excludes memory, target and slide), say so and ask before changing badge rules.
 6. **Juice**: use the shared `sfx`, `buzz`, confetti and Pi moods. Add the approved new sounds as new entries in `sfx` in `src/lib/sound.ts`, synthesized in the same style and behind the same sound toggle; never change an existing sound. Build the approved new animations with `motion/react` springs, keep in-play feedback fast, and check they still make sense with reduced motion. If a new animation or sound is useful to other modes, put it next to the shared ones rather than inside the page.
-7. **Clean up the prototype**: delete `src/lab/<mode>.proto.tsx` once the real page exists. Keep the approved design (direction, colours, animations, sounds) for the pull request description.
-8. **Docs**: add a row to the Modes table in `README.md`, and to the Tests and Code map sections if you added a lib file.
+7. **How to play** (puzzles): do everything in `.claude/commands/add-howto.md`. The steps you approved in Stage 1 count as my OK on its step table. A puzzle isn't finished without one.
+8. **Clean up the prototype**: delete `src/lab/<mode>.proto.tsx` once the real page exists. Keep the approved design (direction, colours, animations, sounds) for the pull request description.
+9. **Docs**: add a row to the Modes table in `README.md`, and to the Tests and Code map sections if you added a lib file.
 
 ## Finish
 
-Run `npm run typecheck`, `npm run test:coverage` and `npm run build`. All must pass, with no existing test edited. Then tell me in a few lines what the mode does, how it follows the approved design, which files changed, what the new tests check, any new sounds or animations, and any rule you had to choose yourself.
+Run `npm run typecheck`, `npm run test:coverage` and `npm run build`. All must pass, with no existing test edited. Then tell me in a few lines what the mode does, the How to play steps, how it follows the approved design, which files changed, what the new tests check, any new sounds or animations, and any rule you had to choose yourself.

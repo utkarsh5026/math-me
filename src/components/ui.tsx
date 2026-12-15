@@ -65,7 +65,8 @@ export function Pill({ icon, color, children, title }: { icon: IconName; color: 
   )
 }
 
-export function PageTitle({ title, sub, back = '/' }: { title: string; sub?: ReactNode; back?: string | false }) {
+/** A page's back link, title and subtitle. `action` sits at the right of the title (Pour's How to play button). */
+export function PageTitle({ title, sub, back = '/', action }: { title: string; sub?: ReactNode; back?: string | false; action?: ReactNode }) {
   return (
     <div className="mb-5">
       {back !== false && (
@@ -73,8 +74,13 @@ export function PageTitle({ title, sub, back = '/' }: { title: string; sub?: Rea
           <Icon name="back" size={18} />Back
         </Link>
       )}
-      <h1 className="font-display text-3xl font-bold leading-tight">{title}</h1>
-      {sub && <p className="mt-1 font-semibold text-muted">{sub}</p>}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-3xl font-bold leading-tight">{title}</h1>
+          {sub && <p className="mt-1 font-semibold text-muted">{sub}</p>}
+        </div>
+        {action}
+      </div>
     </div>
   )
 }
