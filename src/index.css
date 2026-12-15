@@ -6,6 +6,10 @@
 @import "@fontsource/nunito/700.css";
 @import "@fontsource/nunito/800.css";
 
+/* Short phone screens (and a phone browser with its bars showing): the play screens tighten up so the whole keypad fits without scrolling. */
+@custom-variant short (@media (max-height: 760px));
+@custom-variant tiny (@media (max-height: 620px));
+
 @theme {
   --color-bg: #f4f0ff;
   --color-line: #e2d9ff;

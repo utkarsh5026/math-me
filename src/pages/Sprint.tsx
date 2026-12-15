@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Drill, { type DrillResult } from '../components/Drill'
 import DrillResults from '../components/Results'
 import SurpriseRun, { type RunResult } from '../components/SurpriseRun'
@@ -62,6 +62,8 @@ export default function Sprint() {
   const ghost = loadGhosts()[sKey] ?? null
 
   const start = () => { setRun(r => r + 1); setPhase('play') }
+  // Each phase opens at the top. On a short phone the START button's focus scrolls the setup down, and without this the run would start scrolled with the clock off screen.
+  useEffect(() => { window.scrollTo(0, 0) }, [phase, run])
   const next = useCallback(() => generateMixed(s.ops, s.level), [s])
   const done = useCallback((r: DrillResult) => {
     const sum = summarise(r)

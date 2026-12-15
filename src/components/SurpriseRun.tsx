@@ -68,7 +68,7 @@ const TWIST_STYLE: Record<Twist, string> = {
   blitz: 'bg-coral text-white shadow-[0_4px_0_#c43d3d]',
 }
 /** Long sums get a smaller font so they fit a phone. */
-const size = (text: string) => (text.length <= 9 ? 'text-5xl sm:text-6xl' : text.length <= 13 ? 'text-4xl sm:text-5xl' : 'text-3xl sm:text-4xl')
+const size = (text: string) => (text.length <= 9 ? 'text-5xl sm:text-6xl tiny:text-4xl' : text.length <= 13 ? 'text-4xl sm:text-5xl tiny:text-3xl' : 'text-3xl sm:text-4xl tiny:text-2xl')
 
 interface Floater { id: number; text: string; color: string }
 
@@ -272,11 +272,11 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
   })
   const key = (k: string, label: ReactNode, onPress: () => void, aria?: string) => (
     <motion.button key={k} type="button" aria-label={aria} onClick={() => { sfx.tap(); onPress() }} {...press(k)} style={{ '--shade': 'var(--color-side)' } as CSSProperties}
-      className="h-14 rounded-2xl border-2 border-line bg-card font-display text-2xl font-semibold text-ink sm:h-16">{label}</motion.button>
+      className="h-14 rounded-2xl border-2 border-line bg-card font-display text-2xl font-semibold text-ink sm:h-16 short:h-12 tiny:h-11">{label}</motion.button>
   )
   const big = (k: string, label: ReactNode, onPress: () => void, cls: string, shade: string) => (
     <motion.button key={k} type="button" data-testid={`pick-${k}`} onClick={() => { sfx.tap(); onPress() }} {...press(k)} style={{ '--shade': shade } as CSSProperties}
-      className={`flex min-h-24 flex-col items-center justify-center rounded-3xl px-2 font-display font-bold ${cls}`}>{label}</motion.button>
+      className={`flex min-h-24 flex-col items-center justify-center rounded-3xl px-2 font-display font-bold short:min-h-20 ${cls}`}>{label}</motion.button>
   )
 
   let question: ReactNode = null
@@ -301,15 +301,15 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
           <motion.div className="h-full rounded-full" animate={{ width: `${Math.max(2, Math.min(100, (s.left / s.total) * 100))}%`, backgroundColor: low ? '#ff6b6b' : '#22c493' }}
             transition={{ duration: 0.1, ease: 'linear' }} style={{ boxShadow: 'inset 0 -5px 0 rgba(0,0,0,.12), inset 0 4px 0 rgba(255,255,255,.35)' }} />
         </div>
+        <span className={`num w-9 text-right text-sm font-extrabold ${low ? 'text-bad' : 'text-muted'}`} aria-label={`${Math.ceil(s.left / 1000)} seconds left`}>{Math.ceil(s.left / 1000)}s</span>
         <div className="num flex items-center gap-1 text-lg font-bold text-sun-d" aria-label={`${s.points} points`}>
           <Icon name="bolt" size={20} fill="currentColor" weight={0} />
           <motion.span key={s.points} initial={{ scale: 1.4 }} animate={{ scale: 1 }}>{s.points}</motion.span>
         </div>
       </div>
 
-      {/* Chips: time, combo, ghost */}
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-sm font-extrabold">
-        <span className={`num rounded-full px-3 py-1 ${low ? 'bg-coral-l text-bad' : 'bg-[light-dark(#fff3d1,#3a2d0d)] text-[light-dark(#8a5a00,#ffd36b)]'}`}>{Math.ceil(s.left / 1000)}s</span>
+      {/* Chips: combo and ghost. One line of fixed height, so a chip appearing never pushes the keypad down. */}
+      <div className="mt-3 flex h-7 flex-nowrap items-center justify-center gap-2 text-sm font-extrabold whitespace-nowrap short:mt-2 tiny:mt-1.5">
         <AnimatePresence mode="popLayout">
           {s.run > 0 && (
             <motion.span key={mult} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }}
@@ -320,39 +320,39 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
         </AnimatePresence>
         {g !== null && (
           <span className={`rounded-full px-3 py-1 ${g >= 0 ? 'bg-mint-l text-mint-d' : 'bg-coral-l text-bad'}`} data-testid="ghost">
-            {g === 0 ? 'Level with your best' : g > 0 ? `${g} ahead of your best` : `${-g} behind your best`}
+            {g === 0 ? 'Level with best' : g > 0 ? `${g} ahead of best` : `${-g} behind best`}
           </span>
         )}
       </div>
 
       {/* Level meter */}
-      <div className="mt-3 flex items-end justify-center gap-1" role="img" aria-label={`Level ${level} of 10`}>
+      <div className="mt-3 flex items-end justify-center gap-1 short:mt-2 tiny:mt-1.5" role="img" aria-label={`Level ${level} of 10`}>
         {Array.from({ length: 10 }, (_, i) => (
           <span key={i} className="relative w-3.5 overflow-hidden rounded-[4px] bg-line" style={{ height: 10 + i * 2.4 }}>
             <motion.i className="absolute inset-x-0 bottom-0 block bg-violet" animate={{ height: `${Math.max(0, Math.min(1, s.level - i)) * 100}%` }} transition={{ type: 'spring', stiffness: 300, damping: 26 }} />
           </span>
         ))}
       </div>
-      <div className="mt-1 h-4 text-center text-xs font-extrabold text-muted">Level {level}{s.placing ? ' · finding your level' : ''}{s.run > 0 && toNextMult(s.run) > 0 ? ` · ${toNextMult(s.run)} more for x${mult + 1}` : ''}</div>
+      <div className="mt-1 h-4 text-center text-xs font-extrabold text-muted tiny:hidden">Level {level}{s.placing ? ' · finding your level' : ''}{s.run > 0 && toNextMult(s.run) > 0 ? ` · ${toNextMult(s.run)} more for x${mult + 1}` : ''}</div>
 
       {/* Twist banner */}
-      <div className="mt-2 h-12">
+      <div className="mt-2 h-12 short:mt-1 short:h-10 tiny:h-9">
         <AnimatePresence mode="wait">
           {s.twist && (
             <motion.div key={s.lastTwistAt} initial={{ scale: 0.4, opacity: 0, rotate: -4 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} exit={{ scale: 0.8, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 500, damping: 18 }}
-              className={`flex h-11 items-center justify-center gap-2 rounded-2xl px-3 font-display text-lg font-bold ${TWIST_STYLE[s.twist]}`} role="status" data-testid="twist">
-              {TWISTS[s.twist].title}<span className="font-sans text-xs font-extrabold opacity-80">{TWISTS[s.twist].say} · {s.twistLeft} left</span>
+              className={`flex h-11 items-center justify-center gap-2 rounded-2xl px-3 font-display text-lg font-bold whitespace-nowrap short:h-9 short:text-base tiny:h-8 ${TWIST_STYLE[s.twist]}`} role="status" data-testid="twist">
+              {TWISTS[s.twist].title}<span className="min-w-0 truncate font-sans text-xs font-extrabold opacity-80">{TWISTS[s.twist].say}</span><span className="shrink-0 font-sans text-xs font-extrabold opacity-80">· {s.twistLeft} left</span>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
       {/* Card */}
-      <div className="relative mt-5">
+      <div className="relative mt-5 short:mt-4 tiny:mt-3">
         <div className="absolute -top-8 -left-3 z-10"><Mascot {...pi} combo={mult} size={64} /></div>
         <motion.div animate={cardCtl}
-          className={`relative rounded-[28px] bg-card px-5 pt-8 pb-6 text-center shadow-[0_6px_0_var(--color-side)] transition-[outline-color] ${c?.kind === 'boss' ? 'outline-4 outline-violet' : s.twist === 'double' ? 'outline-4 outline-sun' : 'outline-4 outline-transparent'}`}>
+          className={`relative rounded-[28px] bg-card px-5 pt-8 pb-6 text-center short:pt-6 short:pb-4 tiny:pt-5 tiny:pb-3 shadow-[0_6px_0_var(--color-side)] transition-[outline-color] ${c?.kind === 'boss' ? 'outline-4 outline-violet' : s.twist === 'double' ? 'outline-4 outline-sun' : 'outline-4 outline-transparent'}`}>
           {blitzLeft !== null && (
             <svg className="absolute top-3 right-3" width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
               <circle cx="20" cy="20" r="17" fill="none" stroke="var(--color-line)" strokeWidth="5" />
@@ -371,7 +371,7 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
             </motion.div>
           </AnimatePresence>
           {kind?.input === 'num' && c?.kind !== 'missing' && (
-            <div data-testid="answer" className={`num mx-auto mt-4 flex h-16 w-48 items-center justify-center rounded-2xl border-[3px] text-4xl font-bold transition-colors ${s.lock ? 'border-coral bg-coral-l text-bad' : s.input ? 'border-violet bg-soft text-ink' : 'border-line bg-soft text-lilac'}`}>
+            <div data-testid="answer" className={`num mx-auto mt-4 flex h-16 w-48 items-center justify-center rounded-2xl border-[3px] text-4xl short:mt-2 short:h-12 short:text-3xl tiny:h-11 font-bold transition-colors ${s.lock ? 'border-coral bg-coral-l text-bad' : s.input ? 'border-violet bg-soft text-ink' : 'border-line bg-soft text-lilac'}`}>
               {s.lock && c ? String(c.answer) : s.input || '?'}
             </div>
           )}
@@ -384,29 +384,30 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
             </AnimatePresence>
           </div>
         </motion.div>
-        <AnimatePresence>
-          {pop && (
-            <motion.div key={pop.id} initial={{ scale: 0.3, opacity: 0, rotate: -10 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} exit={{ scale: 1.6, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 400, damping: 14 }} className="pointer-events-none absolute inset-x-0 -top-12 z-20 flex justify-center" aria-hidden="true">
-              <div className="font-display text-4xl font-bold text-orange drop-shadow-[0_4px_0_#d6702e]" style={{ WebkitTextStroke: '2px white' }}>{pop.text}</div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* Only the word grows as it leaves, not a full-width box, so it never pushes the page wider than a phone. */}
+        <div className="pointer-events-none absolute inset-x-0 -top-12 z-20 flex justify-center short:-top-10" aria-hidden="true">
+          <AnimatePresence>
+            {pop && (
+              <motion.div key={pop.id} initial={{ scale: 0.3, opacity: 0, rotate: -10 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} exit={{ scale: 1.4, opacity: 0 }}
+                transition={{ type: 'spring', stiffness: 400, damping: 14 }} className="absolute font-display text-4xl font-bold whitespace-nowrap text-orange drop-shadow-[0_4px_0_#d6702e]" style={{ WebkitTextStroke: '2px white' }}>{pop.text}</motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
 
       {/* Answer controls: a keypad, True/False, or the two sums */}
       {kind?.input === 'yn' ? (
-        <div className="mt-5 grid grid-cols-2 gap-3">
+        <div className="mt-5 grid grid-cols-2 gap-3 short:mt-3">
           {big('yes', <><span className="text-3xl">True</span><span className="text-xs opacity-70">Y</span></>, () => api.current.answer(true), 'bg-mint text-[#0b3d2e]', 'var(--color-mint-d)')}
           {big('no', <><span className="text-3xl">False</span><span className="text-xs opacity-70">N</span></>, () => api.current.answer(false), 'bg-coral text-white', '#c43d3d')}
         </div>
       ) : kind?.input === 'lr' && c?.kind === 'bigger' ? (
-        <div className="mt-5 grid grid-cols-2 gap-3">
+        <div className="mt-5 grid grid-cols-2 gap-3 short:mt-3">
           {big('L', <><span className={`num ${c.left.length > 9 ? 'text-xl' : 'text-2xl'}`}>{c.left}</span><span className="text-xs opacity-70">← is bigger</span></>, () => api.current.answer('L'), 'bg-sky text-[#063a52]', 'var(--color-sky-d)')}
           {big('R', <><span className={`num ${c.right.length > 9 ? 'text-xl' : 'text-2xl'}`}>{c.right}</span><span className="text-xs opacity-70">is bigger →</span></>, () => api.current.answer('R'), 'bg-sun text-[#4a2c00]', 'var(--color-sun-d)')}
         </div>
       ) : (
-        <div className="mt-5 grid grid-cols-3 gap-2.5">
+        <div className="mt-5 grid grid-cols-3 gap-2.5 short:mt-3 short:gap-2 tiny:mt-2 tiny:gap-1.5">
           {KEYS.map(d => key(d, d, () => api.current.type(s.input + d)))}
           {key('skip', <span className="text-base text-muted">Skip</span>, () => api.current.miss(''), 'Skip')}
           {key('0', '0', () => api.current.type(s.input + '0'))}
@@ -422,7 +423,7 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
       <AnimatePresence>
         {sheet && (
           <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-            className="fixed inset-x-0 bottom-0 z-30 rounded-t-3xl border-t-[3px] border-coral bg-coral-l px-5 pt-4 pb-6" role="status">
+            className="fixed inset-x-0 bottom-0 z-30 rounded-t-3xl border-t-[3px] border-coral bg-coral-l px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]" role="status">
             <div className="mx-auto flex max-w-md items-center gap-3">
               <Mascot mood={sheet.title === 'Not quite!' ? 'encourage' : 'shrug'} size={54} />
               <div>
