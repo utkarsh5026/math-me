@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, Chip, PageTitle, PALETTE, Segmented, type Tone } from '../components/ui'
 import Mascot, { usePi } from '../components/Mascot'
@@ -130,7 +130,7 @@ const TONES: Tone[] = ['sky', 'pink', 'sun', 'mint', 'orange', 'lime']
 // ---------- page ----------
 
 export default function CurtainProto() {
-  const [look, setLook] = useState<Look>('stage')
+  const [look, setLook] = useState<Look>('cards')
   const [n, setN] = useState<Size>(5)
   const [round, setRound] = useState(0)
   const board = useMemo(() => deal(n), [n, round])
@@ -138,7 +138,7 @@ export default function CurtainProto() {
     <div className="mx-auto max-w-xl">
       <PageTitle title="Curtain" sub="Prototype. Remember the row, then sort it blind." back="/lab" />
       <div className="mb-3 flex justify-center">
-        <Segmented value={look} onChange={setLook} options={[{ v: 'stage', label: 'A · Stage' }, { v: 'cups', label: 'B · Cups' }, { v: 'cards', label: 'C · Cards' }]} />
+        <Segmented value={look} onChange={setLook} options={[{ v: 'cards', label: 'Cards' }, { v: 'stage', label: 'Stage' }, { v: 'cups', label: 'Cups' }]} />
       </div>
       <div className="mb-3 flex flex-wrap items-center justify-center gap-2 text-sm font-bold text-muted">
         {([4, 5, 6] as Size[]).map(s => <Chip key={s} on={n === s} onClick={() => setN(s)} tone="sky">{s} tiles</Chip>)}
@@ -161,6 +161,12 @@ function Game({ look, start, par, onNext }: { look: Look; start: number[]; par: 
   const stars = ok ? starsFor(moves.length, par, peeked) : 0
   const best = useMemo(() => solve(start), [start])
   const [revealed, setRevealed] = useState(false)
+  /** The reveal has finished turning over, so the row can colour in. */
+  const [settled, setSettled] = useState(false)
+  /** A neighbour pair under the pointer: those two cards lift so you see which places a swap trades. */
+  const [hover, setHover] = useState<number | null>(null)
+  /** After a wrong lift: how many of Pi's moves have replayed from the starting row (null when not replaying). */
+  const [replay, setReplay] = useState<number | null>(null)
 
   const timers = useRef<number[]>([])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
@@ -179,18 +185,31 @@ function Game({ look, start, par, onNext }: { look: Look; start: number[]; par: 
   const peek = () => {
     if (phase !== 'blind' || peeked) return
     setPeeked(true); setPhase('peek'); snd.peek(); react('giggle')
-    later(() => setPhase('blind'), 1200)
+    if (look === 'cards') for (let i = 0; i < n; i++) { later(() => snd.flick(i), i * 50); later(() => snd.flick(n - i), 1250 + i * 50) }
+    later(() => setPhase('blind'), 1250)
   }
   const lift = () => {
     if (phase !== 'blind') return
-    snd.roll(); setRevealed(false); setPhase('lifted')
-    const good = isSorted(row)
+    snd.roll(); setRevealed(false); setSettled(false); setHover(null); setPhase('lifted')
+    const good = isSorted(row), wave = look === 'cards' ? n * 90 + 260 : 0
     later(() => {
       setRevealed(true)
-      if (good) { snd.tada(); react('party'); blast(0.6) } else { snd.womp(); react('oops') }
+      // Cards: each card turns over left to right with a rising note, then the verdict lands.
+      if (look === 'cards') for (let i = 0; i < n; i++) later(() => sfx.plink(i), i * 90 + 120)
+      later(() => {
+        setSettled(true)
+        if (good) { snd.tada(); react('party'); blast(0.6) } else { snd.womp(); react('oops') }
+      }, wave)
     }, 650)
   }
-  const again = () => { sfx.tap(); setMoves([]); setPeeked(false); setRevealed(false); setPhase('study') }
+  const again = () => { sfx.tap(); setMoves([]); setPeeked(false); setRevealed(false); setSettled(false); setReplay(null); setPhase('study') }
+  /** Wrong lift: rewind to the starting row, face up, and play Pi's shortest moves one at a time. */
+  const watchPi = () => {
+    if (replay !== null) return
+    setReplay(0)
+    best.forEach((m, i) => later(() => { playMove(m, n); setReplay(i + 1) }, 900 + i * 800))
+    later(() => { snd.tada(); react('proud') }, 900 + best.length * 800)
+  }
   /** Demo: Pi plays its shortest solution from the current row, one move every 450 ms, then lifts. */
   const piSolves = () => {
     if (phase !== 'blind' || auto) return
@@ -220,10 +239,19 @@ function Game({ look, start, par, onNext }: { look: Look; start: number[]; par: 
   })
 
   const hidden = phase === 'blind' || (phase === 'lifted' && !revealed)
-  const props: LookProps = { row, n, hidden, peeking: phase === 'peek', revealed: phase === 'lifted' && revealed, ok, phase, moves }
+  const shownRow = replay === null ? row : best.slice(0, replay).reduce(apply, start)
+  const replayDone = replay !== null && replay === best.length
+  const handles = phase !== 'study' && phase !== 'lifted'
+    ? <SwapHandles n={n} onSwap={i => move({ k: 'swap', i })} onHover={setHover} disabled={phase !== 'blind' || auto} />
+    : null
+  const props: LookProps = {
+    row: shownRow, n, hidden, peeking: phase === 'peek', revealed: phase === 'lifted' && (look === 'cards' ? settled : revealed) && replay === null,
+    ok, phase, moves, hover: phase === 'blind' ? hover : null, handles, replaying: replay !== null, replayDone,
+  }
   const msg = phase === 'study' ? 'Remember the row. Look for runs and turns: a backwards run is one Reverse.'
     : phase === 'peek' ? 'A quick peek. That caps this row at 2 stars.'
-    : phase === 'lifted' ? (!revealed ? 'Ta…' : ok ? (moves.length <= par ? 'Ta-da! Sorted on par.' : `Ta-da! Sorted in ${moves.length}. Par is ${par}.`) : "Not quite. Here's what happened.")
+    : replay !== null ? (replayDone ? `That's Pi's way: ${best.length} moves.` : 'Watch the cards: this is the shortest way from the start.')
+    : phase === 'lifted' ? (!revealed || (look === 'cards' && !settled) ? 'Ta…' : ok ? (moves.length <= par ? 'Ta-da! Sorted on par.' : `Ta-da! Sorted in ${moves.length}. Par is ${par}.`) : "Not quite. Here's what happened.")
     : moves.length === 0 ? 'Sort it in your head: smallest on the left.' : moves.length >= par ? "That's par used. Lift when you think it's sorted." : `${par - moves.length} to par.`
 
   return (
@@ -238,14 +266,14 @@ function Game({ look, start, par, onNext }: { look: Look; start: number[]; par: 
         {look === 'stage' ? <Stage {...props} /> : look === 'cups' ? <Cups {...props} /> : <Cards {...props} />}
       </div>
 
-      {phase !== 'study' && phase !== 'lifted' && <SwapHandles n={n} onSwap={i => move({ k: 'swap', i })} disabled={phase !== 'blind' || auto} />}
+      {look !== 'cards' && handles}
 
       <div className="mt-2 flex items-center gap-3">
         <Mascot {...pi} size={60} />
         <p className="min-h-12 flex-1 rounded-2xl bg-soft px-3 py-2 text-[15px] font-bold" aria-live="polite">{msg}</p>
       </div>
 
-      {phase === 'study' && <Btn tone="violet" className="mt-4 w-full" silent onClick={drop}>Drop the curtain</Btn>}
+      {phase === 'study' && <Btn tone="violet" className="mt-4 w-full" silent onClick={drop}>{look === 'cards' ? 'Hide the row' : 'Drop the curtain'}</Btn>}
 
       {(phase === 'blind' || phase === 'peek') && <div className="mt-4 grid gap-3">
         <div className="grid grid-cols-3 gap-3">
@@ -256,12 +284,12 @@ function Game({ look, start, par, onNext }: { look: Look; start: number[]; par: 
         <div className="grid grid-cols-[1fr_1fr_1.4fr] gap-3">
           <Btn tone="white" depth={5} className="px-2 text-base" disabled={!moves.length || phase !== 'blind' || auto} onClick={undo}>Undo</Btn>
           <Btn tone="white" depth={5} className="px-2 text-base" silent disabled={peeked || phase !== 'blind' || auto} onClick={peek}>Peek</Btn>
-          <Btn tone="sun" depth={5} className="px-2 text-base" silent disabled={phase !== 'blind' || auto} onClick={lift}>Lift the curtain</Btn>
+          <Btn tone="sun" depth={5} className="px-2 text-base" silent disabled={phase !== 'blind' || auto} onClick={lift}>{look === 'cards' ? 'Reveal' : 'Lift the curtain'}</Btn>
         </div>
       </div>}
 
       <AnimatePresence>
-        {phase === 'lifted' && revealed && <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 26 }} className="mt-4">
+        {phase === 'lifted' && (look === 'cards' ? settled : revealed) && <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 26 }} className="mt-4">
           {ok ? <Card className="text-center">
             <div className="font-display text-3xl">{'★'.repeat(stars)}<span className="text-line">{'★'.repeat(3 - stars)}</span></div>
             <p className="mt-1 font-bold text-muted">{moves.length} moves · par {par}{peeked ? ' · peeked' : ''}</p>
@@ -269,7 +297,10 @@ function Game({ look, start, par, onNext }: { look: Look; start: number[]; par: 
           </Card> : <Card className="text-left">
             <h2 className="font-display text-xl font-bold">Your moves and Pi's</h2>
             <Tape title="You" moves={moves} tone="pink" />
-            <Tape title="Pi's shortest" moves={best} tone="mint" />
+            <Tape title="Pi's shortest" moves={best} tone="mint" active={replay === null ? undefined : replay - 1} />
+            {look === 'cards' && <Btn tone="mint" depth={5} className="mt-3 w-full px-2 text-base" disabled={replay !== null && !replayDone} onClick={() => { if (replayDone) setReplay(null); else watchPi() }}>
+              {replay === null ? "Watch Pi's way" : replayDone ? 'Show my row again' : 'Watching…'}
+            </Btn>}
             <div className="mt-3 grid grid-cols-2 gap-3">
               <Btn tone="violet" depth={5} className="px-2 text-base" onClick={again}>Try again</Btn>
               <Btn tone="white" depth={5} className="px-2 text-base" onClick={onNext}>New row</Btn>
@@ -284,15 +315,16 @@ function Game({ look, start, par, onNext }: { look: Look; start: number[]; par: 
   )
 }
 
-function Tape({ title, moves, tone }: { title: string; moves: Move[]; tone: Tone }) {
+function Tape({ title, moves, tone, active }: { title: string; moves: Move[]; tone: Tone; active?: number }) {
   const [face, side, text] = PALETTE[tone]
   return (
     <div className="mt-2">
       <div className="text-xs font-extrabold tracking-wider text-muted">{title.toUpperCase()} · {moves.length}</div>
       <div className="mt-1 flex flex-wrap gap-1.5">
         {moves.length === 0 && <span className="text-sm font-bold text-muted">No moves yet</span>}
-        {moves.map((m, i) => <motion.span key={i} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 600, damping: 24 }}
-          className="rounded-xl px-2 py-1 font-display text-sm font-semibold" style={{ background: face, color: text, boxShadow: `0 3px 0 ${side}` }}>{label(m)}</motion.span>)}
+        {moves.map((m, i) => <motion.span key={i} initial={{ scale: 0.6, opacity: 0, y: 6 }} animate={{ scale: active === i ? 1.12 : 1, opacity: active === undefined || i <= active ? 1 : 0.45, y: active === i ? -3 : 0 }}
+          transition={{ type: 'spring', stiffness: 600, damping: 24 }}
+          className="rounded-xl px-2 py-1 font-display text-sm font-semibold" style={{ background: face, color: text, boxShadow: `0 3px 0 ${side}`, outline: active === i ? '3px solid var(--color-violet)' : undefined, outlineOffset: 2 }}>{label(m)}</motion.span>)}
       </div>
     </div>
   )
@@ -304,12 +336,13 @@ const W = (n: number) => (n <= 4 ? 64 : n === 5 ? 56 : 48)
 const G = 10
 
 /** Round ⇄ buttons sitting in the gaps between slots. Slots stay put while tiles move, so a handle always means "these two places". */
-function SwapHandles({ n, onSwap, disabled }: { n: number; onSwap: (i: number) => void; disabled: boolean }) {
+function SwapHandles({ n, onSwap, onHover, disabled }: { n: number; onSwap: (i: number) => void; onHover: (i: number | null) => void; disabled: boolean }) {
   const w = W(n)
   return (
     <div className="relative mx-auto -mt-1 h-10" style={{ width: n * w + (n - 1) * G }}>
       {Array.from({ length: n - 1 }, (_, i) => (
         <motion.button key={i} type="button" aria-label={`Swap places ${i + 1} and ${i + 2}`} disabled={disabled} onClick={() => onSwap(i)}
+          onPointerEnter={e => { if (e.pointerType === 'mouse') onHover(i) }} onPointerLeave={() => onHover(null)} onFocus={() => onHover(i)} onBlur={() => onHover(null)}
           whileTap={{ scale: 0.85 }} className="absolute top-0 grid size-9 place-items-center rounded-full bg-card font-display text-base font-bold text-violet shadow-[0_3px_0_var(--color-side)] disabled:opacity-50"
           style={{ left: (i + 1) * w + i * G + G / 2 - 18 }}>⇄</motion.button>
       ))}
@@ -317,7 +350,10 @@ function SwapHandles({ n, onSwap, disabled }: { n: number; onSwap: (i: number) =
   )
 }
 
-type LookProps = { row: number[]; n: number; hidden: boolean; peeking: boolean; revealed: boolean; ok: boolean; phase: Phase; moves: Move[] }
+type LookProps = {
+  row: number[]; n: number; hidden: boolean; peeking: boolean; revealed: boolean; ok: boolean; phase: Phase; moves: Move[]
+  hover: number | null; handles: ReactNode; replaying: boolean; replayDone: boolean
+}
 
 const layoutSpring = { type: 'spring', stiffness: 520, damping: 34 } as const
 
@@ -402,29 +438,76 @@ function Cups({ row, n, hidden, peeking, revealed, ok }: LookProps) {
 
 // ---------- C · Cards ----------
 
-function Cards({ row, n, hidden, peeking, revealed, ok, phase, moves }: LookProps) {
+/**
+ * Cards, round 2 (Kirti picked this look; the moves were hard to follow).
+ * - A row deals in from a pile on the right.
+ * - Every move sends the cards that change place on an arc: cards moving right
+ *   hop over, cards moving left duck under, so a swap reads as two cards
+ *   trading places and a shift shows the end card jumping over the row. The
+ *   arc is taller the further a card travels. Moved cards flash a violet ring.
+ * - Pointing at a ⇄ lifts the two cards it would swap.
+ * - Drop and peek turn the cards over in a wave; the lift turns them up left
+ *   to right with a rising note each, then the row colours in: mint and a hop
+ *   with an underline sweep when sorted, coral and a shake on the misplaced.
+ * - After a wrong lift, "Watch Pi's way" rewinds to the start row face up and
+ *   plays the shortest moves, lighting each chip on Pi's tape as it goes.
+ * With reduced motion the arcs, deal and wave are dropped; cards still move.
+ */
+function Cards({ row, n, hidden, peeking, revealed, ok, phase, moves, hover, handles, replaying, replayDone }: LookProps) {
   const reduce = useReducedMotion()
   const w = W(n), h = w * 1.15
   const down = hidden && !peeking
+  // Where each card was on the last render, so a move knows how far (and which way) each card travelled.
+  const prev = useRef(row), hop = useRef({ id: 0, d: new Map<number, number>() })
+  if (prev.current.join() !== row.join()) {
+    const was = prev.current
+    hop.current = { id: hop.current.id + 1, d: new Map(row.map((v, i) => [v, i - was.indexOf(v)])) }
+    prev.current = row
+  }
+  const flipDelay = (i: number) => (reduce ? 0 : down ? i * 0.07 : phase === 'lifted' && !replaying ? i * 0.09 : i * 0.05)
   return (
     <div>
-      <div className="rounded-3xl bg-card px-3 py-5 shadow-[0_5px_0_var(--color-side)]">
-        <div className="relative mx-auto flex" style={{ gap: G, width: n * w + (n - 1) * G, perspective: 600 }}>
-          {row.map((v, i) => (
-            <motion.div key={v} layout transition={layoutSpring} style={{ width: w, height: h + 5 }}>
-              <motion.div {...revealAnim(v, i, revealed, ok, reduce)} className="h-full w-full">
-                <motion.div className="relative h-full w-full" style={{ transformStyle: 'preserve-3d' }}
-                  initial={false} animate={{ rotateY: down ? 180 : 0 }}
-                  transition={reduce ? { duration: 0 } : { duration: 0.32, delay: i * 0.07, ease: [0.3, 0.7, 0.4, 1] }}>
-                  <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden' }}>
-                    <Face v={v} n={n} tone={revealed ? (ok ? 'mint' : v === i + 1 ? 'plain' : 'coral') : 'plain'} />
-                  </div>
-                  <div className="absolute inset-0 rounded-2xl" style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)', height: h, background: 'radial-gradient(circle,#ffffff66 2px,transparent 2.5px) 0 0/12px 12px, #c9b8ff', boxShadow: '0 5px 0 #9a85e6' }} />
+      <div className="rounded-3xl bg-card px-3 pb-1 pt-7 shadow-[0_5px_0_var(--color-side)]">
+        <div className="relative mx-auto flex" style={{ gap: G, width: n * w + (n - 1) * G, perspective: 700 }}>
+          {row.map((v, i) => {
+            const d = hop.current.d.get(v) ?? 0, lifted = hover === i || hover === i - 1
+            const arc = Math.min(46, 12 + 7 * Math.abs(d))
+            const face: Tone | 'plain' = revealed ? (ok ? 'mint' : v === i + 1 ? 'plain' : 'coral') : replayDone ? 'mint' : 'plain'
+            return (
+              <motion.div key={v} layout transition={layoutSpring} className="relative" style={{ width: w, height: h + 5 }}>
+                {/* deal: slides in from a pile on the right when a row starts */}
+                <motion.div className="h-full w-full" initial={reduce ? false : { x: 150 + i * 12, y: -26, rotate: 12, opacity: 0 }} animate={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
+                  transition={{ type: 'spring', stiffness: 380, damping: 26, delay: 0.05 + i * 0.07 }}>
+                  {/* the two cards a ⇄ would trade lift a little while it's pointed at */}
+                  <motion.div className="h-full w-full" animate={{ y: lifted ? -9 : 0 }} transition={{ type: 'spring', stiffness: 600, damping: 28 }}>
+                    {/* the hop: restarts on every move (the key changes), in step with the layout spring */}
+                    <motion.div key={d ? hop.current.id : 'still'} className="relative h-full w-full"
+                      animate={d && !reduce ? { y: [0, d > 0 ? -arc : arc * 0.4, 0], rotate: [0, d > 0 ? 7 : -4, 0], scale: [1, 1.06, 1] } : undefined}
+                      transition={{ duration: 0.42, times: [0, 0.45, 1], ease: 'easeOut' }}>
+                      {d !== 0 && <motion.span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-10 rounded-2xl" style={{ height: h, boxShadow: '0 0 0 3px #7b61ff' }}
+                        initial={{ opacity: 0.95 }} animate={{ opacity: 0 }} transition={{ duration: 0.65, ease: 'easeOut' }} />}
+                      <motion.div {...revealAnim(v, i, revealed, ok, reduce)} className="h-full w-full">
+                        <motion.div className="relative h-full w-full" style={{ transformStyle: 'preserve-3d' }}
+                          initial={false} animate={{ rotateY: down ? 180 : 0 }} transition={{ duration: reduce ? 0 : 0.34, delay: flipDelay(i), ease: [0.3, 0.7, 0.4, 1] }}>
+                          <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden' }}>
+                            <Face v={v} n={n} tone={face} />
+                          </div>
+                          <div className="absolute inset-x-0 top-0 grid place-items-center rounded-2xl font-display font-bold text-white/80"
+                            style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)', height: h, fontSize: w * 0.42, background: 'radial-gradient(circle,#ffffff55 2px,transparent 2.5px) 0 0/12px 12px, linear-gradient(160deg,#c9b8ff,#9a85e6)', boxShadow: '0 5px 0 #7a66c9' }}>?</div>
+                        </motion.div>
+                      </motion.div>
+                    </motion.div>
+                  </motion.div>
                 </motion.div>
               </motion.div>
-            </motion.div>
-          ))}
+            )
+          })}
         </div>
+        {/* sorted: a mint line sweeps under the row, left to right */}
+        <div className="mx-auto mt-2 h-1.5" style={{ width: n * w + (n - 1) * G }}>
+          {((revealed && ok) || replayDone) && <motion.div className="h-full origin-left rounded-full bg-mint" initial={{ scaleX: reduce ? 1 : 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.5, delay: 0.25, ease: 'easeOut' }} />}
+        </div>
+        <div className="mt-2">{handles}</div>
       </div>
       {phase !== 'study' && phase !== 'lifted' && <div className="mt-3 rounded-2xl bg-soft px-3 py-2"><Tape title="Your moves" moves={moves} tone="lilac" /></div>}
     </div>
