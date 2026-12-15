@@ -243,7 +243,7 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
 }
 
 /** A glass jug. Its height is its capacity; the water springs to its new level. */
-function Jug({ cap, amount, unit, lifted, tilt, glow, pulse }: { cap: number; amount: number; unit: number; lifted: boolean; tilt: number; glow: boolean; pulse: boolean }) {
+export function Jug({ cap, amount, unit, lifted, tilt, glow, pulse }: { cap: number; amount: number; unit: number; lifted: boolean; tilt: number; glow: boolean; pulse: boolean }) {
   return (
     <motion.span
       animate={pulse ? { y: [0, -8, 0], rotate: 0 } : { y: lifted ? -12 : 0, rotate: tilt }}
@@ -258,7 +258,7 @@ function Jug({ cap, amount, unit, lifted, tilt, glow, pulse }: { cap: number; am
   )
 }
 
-function Station({ kind, active, nudge, onClick }: { kind: 'faucet' | 'sink'; active: boolean; nudge: number; onClick: () => void }) {
+export function Station({ kind, active, nudge, onClick }: { kind: 'faucet' | 'sink'; active: boolean; nudge: number; onClick: () => void }) {
   return (
     <motion.button key={nudge} type="button" onClick={onClick} initial={nudge ? { x: 0 } : false} animate={nudge ? { x: [0, -6, 6, 0] } : { x: 0 }} transition={{ duration: 0.3 }}
       className="mx-auto flex min-h-11 items-center gap-2 rounded-2xl border-2 border-dashed px-4 py-2 font-display font-semibold"
