@@ -1,5 +1,5 @@
 import { describe as group, expect, it } from 'vitest'
-import { amounts, bestKey, describe, FULL_MARKS, gcd, generate, hasTarget, LEVELS, MOVES, par, pool, RULES, solve, starsFor, step, threeStars, xpForBoard, type Board, type Pair } from './pour'
+import { amounts, jugMood, bestKey, describe, FULL_MARKS, gcd, gcdOf, generate, hasTarget, LEVELS, MOVES, movesFor, PAIR_LEVELS, pairCan, pairReasons, pairsTrap, par, parsFrom, pool, RULES, solve, starsFor, step, threeStars, xpForBoard, type Board, type Pair } from './pour'
 import { seeded } from './rng'
 
 // Independent helpers: the moves written out as plain arithmetic, and a depth-first search that tries every sequence.
@@ -105,8 +105,8 @@ group('pour solver', () => {
 })
 
 group('pour boards', () => {
-  it('every board in a pool fits its level: jug sizes, a fair target, par in range or provably impossible', () => {
-    for (const level of LEVELS) {
+  it('every board in a two-jug pool fits its level: jug sizes, a fair target, par in range or provably impossible', () => {
+    for (const level of PAIR_LEVELS) {
       const r = RULES[level], { solvable, impossible } = pool(level)
       for (const [a, b, t] of [...solvable, ...impossible]) {
         expect(b).toBeGreaterThanOrEqual(r.big[0])
@@ -147,7 +147,7 @@ group('pour boards', () => {
   })
   it('pool sizes, locked in: plenty of boards at every level', () => {
     const sizes = Object.fromEntries(LEVELS.map(l => [l, [pool(l).solvable.length, pool(l).impossible.length]]))
-    expect(sizes).toEqual({ Learn: [13, 0], Easy: [44, 38], Medium: [75, 25], Hard: [123, 121] })
+    expect(sizes).toEqual({ Learn: [13, 0], Easy: [44, 38], Medium: [75, 25], Hard: [123, 121], Trio: [71, 236] })
   })
   it('Learn is gentle: small jugs, a few moves, and every board can be done', () => {
     expect(pool('Learn').impossible).toEqual([])
@@ -198,6 +198,107 @@ group('pour boards', () => {
   })
 })
 
+// Three jugs, written out independently: every move as plain arithmetic, and a flood of the state space.
+type Trip = [number, number, number]
+function apply3(caps: Trip, s: Trip, k: number): Trip {
+  const n: Trip = [...s]
+  if (k < 3) n[k] = caps[k] // fill
+  else if (k < 6) n[k - 3] = 0 // empty
+  else { const [i, j] = [[0, 1], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1]][k - 6], t = Math.min(s[i], caps[j] - s[j]); n[i] -= t; n[j] += t }
+  return n
+}
+/** Fewest moves from empty jugs to each amount in a single jug (by flooding), or undefined for amounts never seen. */
+function flood3(caps: Trip): Map<number, number> {
+  const dist = new Map([['0,0,0', 0]]), queue: Trip[] = [[0, 0, 0]], first = new Map<number, number>()
+  for (let q = 0; q < queue.length; q++) {
+    const s = queue[q], d = dist.get(s.join())!
+    for (const v of s) if (!first.has(v)) first.set(v, d)
+    for (let k = 0; k < 12; k++) { const n = apply3(caps, s, k); if (!dist.has(n.join())) { dist.set(n.join(), d + 1); queue.push(n) } }
+  }
+  return first
+}
+
+group('pour with three jugs', () => {
+  it('fill, empty and every pour match plain arithmetic, and moves that change nothing are refused', () => {
+    const moves = movesFor(3)
+    expect(moves).toHaveLength(12)
+    for (const caps of [[2, 3, 5], [3, 4, 4], [1, 5, 6]] as Trip[])
+      for (let x = 0; x <= caps[0]; x++) for (let y = 0; y <= caps[1]; y++) for (let z = 0; z <= caps[2]; z++) {
+        moves.forEach((m, k) => {
+          const s: Trip = [x, y, z], want = apply3(caps, s, k), got = step(caps, s, m)
+          if (want.join() === s.join()) expect(got).toBeNull()
+          else {
+            expect(got).toEqual(want)
+            if (m.k === 'pour') expect(got!.reduce((p, q) => p + q)).toBe(x + y + z) // a pour never creates or loses water
+          }
+        })
+      }
+  })
+  it('the solver and the one-search pars agree with an independent flood on every set of jugs up to 9 litres', () => {
+    for (let c = 1; c <= 9; c++) for (let b = 1; b <= c; b++) for (let a = 1; a <= b; a++) {
+      const caps: Trip = [a, b, c], first = flood3(caps), pars = parsFrom(caps)
+      for (let t = 1; t <= c; t++) {
+        const want = first.get(t) ?? null
+        expect(pars[t]).toBe(want)
+        const path = solve(caps, [0, 0, 0], t)
+        expect(path?.length ?? null).toBe(want)
+        if (path) { let s: Trip = [0, 0, 0]; for (const m of path) s = step(caps, s, m)!; expect(hasTarget(s, t)).toBe(true) }
+      }
+    }
+  })
+  it('an amount can be made exactly when it is a multiple of the gcd of all three, no bigger than the biggest jug', () => {
+    // The fact behind every impossible Trio board and its reveal, checked by brute force up to the level's biggest jug.
+    for (let c = 1; c <= RULES.Trio.big[1]; c++) for (let b = 1; b <= c; b++) for (let a = 1; a <= b; a++) {
+      const made = [...flood3([a, b, c]).keys()].sort((x, y) => x - y)
+      expect(made).toEqual(amounts(a, b, c))
+    }
+  })
+  it('the trap: 6, 10 and 15 make 1 litre together, though every pair of them shares a factor', () => {
+    expect(gcdOf([6, 10, 15])).toBe(1)
+    expect(pairsTrap([6, 10, 15])).toBe(true)
+    expect(pairsTrap([4, 6, 9])).toBe(false) // 4 and 9 share nothing
+    expect(pairsTrap([4, 6, 12])).toBe(false) // all three share 2: no trap, the gcd alone says no
+    expect(pairsTrap([6, 10])).toBe(false)
+    expect(par([6, 10, 15, 1])).toBe(4)
+    for (const pair of [[6, 10], [6, 15], [10, 15]]) expect(par([...pair, 1])).toBeNull()
+    expect(pairReasons([6, 10, 15], 1).map(r => `${r.pair}:${r.why}:${r.g}`)).toEqual(['6,10:step:2', '6,15:step:3', '10,15:step:5'])
+    expect(pairReasons([4, 6, 12], 10).map(r => r.why)).toEqual(['small', 'step', 'step'])
+    expect(pairReasons([3, 5, 8], 4).map(r => r.why)).toEqual(['can', 'can', 'can'])
+  })
+  it('pairCan is the two-jug rule, checked against the two-jug solver', () => {
+    for (let x = 1; x <= 12; x++) for (let y = 1; y <= 12; y++) for (let t = 1; t <= 14; t++) expect(pairCan(x, y, t)).toBe(solve([x, y], [0, 0], t) !== null)
+  })
+  it('every Trio board fits: three different jugs, the third is never a spare, par in range or impossible by the gcd', () => {
+    const r = RULES.Trio, { solvable, impossible } = pool('Trio')
+    for (const [a, b, c, t] of [...solvable, ...impossible]) {
+      expect(c).toBeGreaterThanOrEqual(r.big[0])
+      expect(c).toBeLessThanOrEqual(r.big[1])
+      expect(2 <= a && a < b && b < c).toBe(true)
+      expect(t > 0 && t < c && t !== a && t !== b).toBe(true)
+    }
+    for (const board of solvable) {
+      const [a, b, c, t] = board, p = par(board)!
+      if (!pairsTrap([a, b, c])) { expect(p).toBeGreaterThanOrEqual(r.par[0]); expect(p).toBeLessThanOrEqual(r.par[1]) }
+      // No two jugs alone can make it, checked with the two-jug solver.
+      for (const pair of [[a, b], [a, c], [b, c]]) expect(par([...pair, t])).toBeNull()
+    }
+    for (const [a, b, c, t] of impossible) {
+      expect(t % gcdOf([a, b, c])).not.toBe(0)
+      expect(par([a, b, c, t])).toBeNull()
+      expect(c % a && c % b && b % a).toBeTruthy()
+    }
+    // Every trap board is in: 6-10-15, 10-12-15 and 10-15-18, five targets each.
+    const traps = solvable.filter(b => pairsTrap(b.slice(0, 3))).map(b => b.join('-'))
+    expect(traps).toEqual(['6-10-15-1', '6-10-15-7', '6-10-15-11', '6-10-15-13', '6-10-15-14', '10-12-15-1', '10-12-15-7', '10-12-15-11', '10-12-15-13', '10-12-15-14', '10-15-18-1', '10-15-18-7', '10-15-18-11', '10-15-18-13', '10-15-18-17'])
+  })
+  it('Trio boards get their own best-score keys, apart from the two-jug boards', () => {
+    expect(bestKey([6, 10, 15, 1])).toBe('pour:6-10-15-1')
+    expect(bestKey([3, 5, 4])).toBe('pour:3-5-4')
+    const trio = pool('Trio').keys
+    for (const l of PAIR_LEVELS) for (const k of pool(l).keys) expect(trio.has(k)).toBe(false)
+  })
+})
+
 group('pour scoring', () => {
   it('stars: 3 at par, 2 within two moves, 1 after that, capped at 2 when Pi helped', () => {
     expect(starsFor(6, 6, false)).toBe(3)
@@ -213,10 +314,31 @@ group('pour scoring', () => {
     expect(xpForBoard('Easy', 2)).toBe(50)
     expect(xpForBoard('Medium', 3)).toBe(90)
     expect(xpForBoard('Hard', 3)).toBe(120)
+    expect(xpForBoard('Trio', 3)).toBe(110)
   })
   it('describes moves in plain words', () => {
     expect(describe([3, 5], { k: 'fill', i: 1 })).toBe('Fill the 5 L jug')
     expect(describe([3, 5], { k: 'empty', i: 0 })).toBe('Empty the 3 L jug')
     expect(describe([3, 5], { k: 'pour', i: 0 })).toBe('Pour the 3 L into the 5 L')
+    expect(describe([6, 10, 15], { k: 'pour', i: 2, j: 0 })).toBe('Pour the 15 L into the 6 L')
+  })
+})
+
+group('pour jug faces', () => {
+  const base = { amount: 2, cap: 5, lifted: false, flow: null, oops: false, end: null } as const
+  it('the resting face follows how full the jug is', () => {
+    expect(jugMood({ ...base, amount: 0 })).toBe('sleepy')
+    expect(jugMood({ ...base, amount: 2 })).toBe('calm')
+    expect(jugMood({ ...base, amount: 5 })).toBe('full')
+  })
+  it('what the jug is doing wins over how full it is', () => {
+    expect(jugMood({ ...base, amount: 0, lifted: true })).toBe('lifted')
+    expect(jugMood({ ...base, lifted: true, flow: 'out' })).toBe('pouring')
+    expect(jugMood({ ...base, amount: 5, flow: 'in' })).toBe('gulping')
+    expect(jugMood({ ...base, amount: 5, lifted: true, oops: true })).toBe('oops')
+  })
+  it('a solve beats everything: the jug holding the target beams, the other cheers', () => {
+    expect(jugMood({ ...base, oops: true, flow: 'in', end: 'won' })).toBe('won')
+    expect(jugMood({ ...base, amount: 0, end: 'cheer' })).toBe('happy')
   })
 })
