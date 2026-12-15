@@ -27,6 +27,7 @@ export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
 /** Word games: the same fair, par-scored puzzles, played with letters. Shown on Home in their own row. */
 export const WORDS: (Game & { mode: PuzzleMode })[] = [
   { mode: 'ladder', to: '/ladder', title: 'Ladder', sub: 'Change one letter at a time', icon: 'ladder', tone: 'pink' },
+  { mode: 'hive', to: '/hive', title: 'Hive', sub: 'Seven letters, how many words?', icon: 'flower', tone: 'sun' },
 ]
 
 /** Every puzzle, maths and words, for Stats. */

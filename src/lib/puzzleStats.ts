@@ -12,6 +12,7 @@ import { levelKey as codeKey, LEVELS as CODE_LEVELS } from './code'
 import { levelKey as wrapKey, LEVELS as WRAP_LEVELS } from './wrap'
 import { LEVELS as MINES_LEVELS } from './mines'
 import { levelKey as ladderKey, LEVELS as LADDER_LEVELS } from './ladder'
+import { levelKey as hiveKey, LEVELS as HIVE_LEVELS } from './hive'
 import { formatMs } from './dates'
 
 /**
@@ -24,7 +25,7 @@ import { formatMs } from './dates'
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'target', 'ladder'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'target', 'ladder', 'hive'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -128,6 +129,16 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         // Ladders climbed, par over them, and the longest words climbed.
         const top = [...LADDER_LEVELS].reverse().find(l => ss.some(s => s.tag === ladderKey(l)))
         return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Longest words', text: `${top} letters` }] : [] }
+      }
+      case 'hive': {
+        // Boards taken to Halfway or further, the hardest level played that far, boards with every word, and the most words on one board.
+        const top = [...HIVE_LEVELS].reverse().find(l => ss.some(s => s.tag === hiveKey(l)))
+        const every = ss.filter(s => s.par).length
+        const most = Math.max(0, ...ss.map(s => s.score))
+        return {
+          mode, solves: ss.length,
+          notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(every ? [{ label: 'Every word', text: `${every}` }] : []), ...(most ? [{ label: 'Most words', text: `${most}` }] : [])],
+        }
       }
       case 'target': {
         const traps = ss.filter(s => s.tag && needsFraction(s.tag.split(',').map(Number))).length
