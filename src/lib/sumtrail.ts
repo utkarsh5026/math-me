@@ -7,7 +7,9 @@ import { int, type Rng } from './rng'
  *
  * Every target is the sum of a trail that is really on the board, so there is
  * always at least one way to make it. Numbers are positive, so a trail's total
- * only grows: once it passes the target it can never come back.
+ * only grows: once it passes the target it can never come back. No single
+ * number on the board ever equals the target, so it can't be spotted at a
+ * glance: it always takes adding.
  */
 
 export const N = 4
@@ -49,9 +51,9 @@ export function randomBoard(rng: Rng, level: Level, n = N): number[] {
  * A random trail of exactly `len` cells: a walk that never revisits a cell.
  * A walk can trap itself in a corner, so it starts again until it fits.
  */
-export function randomTrail(rng: Rng, len: number, n = N): number[] {
+export function randomTrail(rng: Rng, len: number, n = N, start?: number): number[] {
   for (;;) {
-    const path = [int(rng, 0, n * n - 1)]
+    const path = [start ?? int(rng, 0, n * n - 1)]
     while (path.length < len) {
       const open = neighbours(path[path.length - 1], n).filter(j => !path.includes(j))
       if (!open.length) break
@@ -61,10 +63,24 @@ export function randomTrail(rng: Rng, len: number, n = N): number[] {
   }
 }
 
-/** A new target, taken from a trail on this board, so it can always be made. */
+/**
+ * A new target, taken from a trail on this board, so it can always be made,
+ * and never equal to a single number on the board, so it isn't given away.
+ *
+ * Random trails are tried first. Should they all hit a number on the board,
+ * a trail through the board's biggest number is used: with every number at
+ * least 1, its total is bigger than any one number, so it always qualifies.
+ */
 export function pickTarget(rng: Rng, board: readonly number[], level: Level, n = N): { target: number; trail: number[] } {
   const [lo, hi] = TRAIL_LEN[level]
-  const trail = randomTrail(rng, int(rng, lo, hi), n)
+  const onBoard = new Set(board)
+  for (let tries = 0; tries < 40; tries++) {
+    const trail = randomTrail(rng, int(rng, lo, hi), n)
+    const target = trailSum(board, trail)
+    if (!onBoard.has(target)) return { target, trail }
+  }
+  const biggest = board.indexOf(Math.max(...board))
+  const trail = randomTrail(rng, int(rng, lo, hi), n, biggest)
   return { target: trailSum(board, trail), trail }
 }
 
