@@ -348,7 +348,7 @@ function HomeCard({ dir }: { dir: Dir }) {
       <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white/40"><Icon name={dir === 'B' ? 'star' : 'trail'} size={36} /></span>
       <span className="flex flex-1 flex-col"><span className="font-display text-2xl font-bold leading-tight">{NAMES[dir].title}</span><span className="text-sm font-bold opacity-80">{dir === 'B' ? 'Join the stars into words' : 'Drag letters into words'}</span></span>
       <span aria-hidden className="mr-1 grid grid-cols-3 gap-0.5">{[...'catoreing'].map((c, i) => (
-        <span key={i} className={`grid size-5 place-items-center font-display text-[11px] font-bold uppercase ${dir === 'B' ? 'rounded-full' : 'rounded-md'}`} style={{ background: [0, 1, 4, 7].includes(i) ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.5)' }}>{c}</span>
+        <span key={i} className={`grid size-5 place-items-center font-display text-[11px] font-bold uppercase ${dir === 'B' ? 'rounded-full' : 'rounded-md'}`} style={{ background: [0, 1, 4, 7].includes(i) ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.5)', color: '#2a1f5c' }}>{c}</span>
       ))}</span>
     </div>
   )
