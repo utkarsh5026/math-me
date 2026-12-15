@@ -7,7 +7,7 @@ import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
-import { blockers, DIRS, generate, levelKey, LEVELS, RULES, slide, solve, starsFor, stops, xpForBoard, type Board, type Level } from '../lib/robots'
+import { blockers, DIRS, generate, innerWalls, wallAt, type WallSeg, levelKey, LEVELS, RULES, slide, solve, starsFor, stops, xpForBoard, type Board, type Level } from '../lib/robots'
 import { loadPref, savePref } from '../lib/onboarding'
 import { markTried } from '../lib/storage'
 import { completeOther } from '../lib/play'
@@ -28,7 +28,8 @@ import { buzz, sfx } from '../lib/sound'
 const LEVEL_KEY = 'mathme:robots:level'
 /** Face and side colours: Zip red, Bop blue, Pip green. */
 const COLORS = [['#ff6b6b', '#d64545'], ['#6fd3ff', '#2a9fd6'], ['#22c493', '#138a66']] as const
-const WALL = 'light-dark(#4a2fc4,#c9b8ff)'
+/** Brick walls: face, mortar and dust. */
+const BRICK = '#ffa76b', MORTAR = '#a8521c', DUST = '#d6c3a8'
 /** A slide's length on screen: quick for one cell, a little longer for each cell after. */
 const travel = (cells: number) => 110 + cells * 55
 
@@ -85,6 +86,8 @@ function Game({ board: b, level, kicker, onNext, onRestart, picker }: { board: B
   const lastAct = useRef(Date.now())
   const ids = useRef(0)
   const bodies = useRef<(HTMLDivElement | null)[]>([])
+  const bricks = useRef(new Map<string, SVGGElement | null>())
+  const [dust, setDust] = useState<{ id: number; seg: WallSeg; d: number }[]>([])
 
   const started = useRef<number | null>(null)
   const timers = useRef<number[]>([])
@@ -109,6 +112,22 @@ function Game({ board: b, level, kicker, onNext, onRestart, picker }: { board: B
     later(() => bodies.current[i]?.animate?.([...Array.from({ length: times }, () => [{ translate: '0 0' }, { translate: '0 -22%' }]).flat(), { translate: '0 0' }], { duration: 260 * times, easing: 'ease-in-out' }), delay)
   }, [reduce, later])
 
+  /** A robot hit the wall on side d of its cell: the bricks jolt one after another and, if it slid in, dust puffs off. */
+  const shake = useCallback((cell: number, d: number, puff: boolean) => {
+    const seg = wallAt(n, b.walls, cell, d)
+    if (!seg) return false
+    sfx.thud()
+    if (reduce) return true
+    const g = bricks.current.get(`${seg.cell}${seg.side}`), D = DIRS[d]
+    ;[...(g?.children ?? [])].forEach((el, k) => (el as SVGElement).animate?.([{ translate: '0 0' }, { translate: `${D.dc * 0.06}px ${D.dr * 0.06}px` }, { translate: '0 0' }], { duration: 140, delay: k * 50 }))
+    if (puff) {
+      const id = ++ids.current
+      setDust(a => [...a, { id, seg, d }])
+      later(() => setDust(a => a.filter(x => x.id !== id)), 450)
+    }
+    return true
+  }, [n, b.walls, reduce, later])
+
   // Between moves: blinks, Bop dozing off, Pip fidgeting.
   useEffect(() => {
     if (home) return
@@ -130,7 +149,8 @@ function Game({ board: b, level, kicker, onNext, onRestart, picker }: { board: B
     const D = DIRS[d], to = slide(n, b.walls, pos, i, d), body = bodies.current[i], C = CAST[i]
     lastAct.current = Date.now()
     if (to === pos[i]) {
-      sfx.bump(); sfx.voice(i, true); buzz(8); mood(i, 'cross', 700); bubble(i, line(C.blocked))
+      if (!shake(pos[i], d, false)) sfx.bump()
+      sfx.voice(i, true); buzz(8); mood(i, 'cross', 700); bubble(i, line(C.blocked))
       if (!reduce) body?.animate?.([{ rotate: '0deg' }, { rotate: '-9deg' }, { rotate: '9deg' }, { rotate: '-5deg' }, { rotate: '0deg' }], { duration: 320 })
       return
     }
@@ -153,7 +173,7 @@ function Game({ board: b, level, kicker, onNext, onRestart, picker }: { board: B
         if (i === 0 && H.help) { mood(hit, 'happy', 1100); bubble(hit, H.help, 120); sfx.voice(hit) }
         else { mood(hit, 'cross', 900); if (H.hit) bubble(hit, H.hit, 60); sfx.voice(hit, true) }
         if (!reduce) bodies.current[hit]?.animate?.([{ rotate: '0deg' }, { rotate: `${D.dc ? 8 * D.dc : -6}deg` }, { rotate: '0deg' }], { duration: 240 })
-      } else sfx.bump()
+      } else if (!shake(to, d, true)) sfx.bump()
       if (!goal) mood(i, cells >= 4 ? 'dizzy' : null, cells >= 4 ? 700 : undefined)
       later(() => setFacing(f => f.map((x, j) => (j === i ? null : x))), 500)
       buzz(10)
@@ -279,12 +299,7 @@ function Game({ board: b, level, kicker, onNext, onRestart, picker }: { board: B
           <div className="absolute grid place-items-center" style={cellBox(b.target)}>
             <svg viewBox="0 0 24 24" aria-hidden className="h-[72%] w-[72%] drop-shadow-[0_2px_0_#d64545]"><path fill="#ff6b6b" d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" /></svg>
           </div>
-          {Array.from({ length: n * n }, (_, c) => {
-            const [r, k] = rc(c), out = []
-            if (k < n - 1 && b.walls[c] & 2) out.push(<div key={`r${c}`} className="absolute z-[3] rounded" style={{ background: WALL, left: `calc(${pct(k + 1)} - 3px)`, top: `calc(${pct(r)} - 2px)`, width: 6, height: `calc(${pct(1)} + 4px)` }} />)
-            if (r < n - 1 && b.walls[c] & 4) out.push(<div key={`d${c}`} className="absolute z-[3] rounded" style={{ background: WALL, top: `calc(${pct(r + 1)} - 3px)`, left: `calc(${pct(k)} - 2px)`, height: 6, width: `calc(${pct(1)} + 4px)` }} />)
-            return out
-          })}
+          <BrickWalls n={n} walls={b.walls} dust={dust} reduce={reduce} refs={bricks.current} />
           {spots.map(s => {
             const [r1, k1] = rc(pos[sel]), [r2, k2] = rc(s.to), w = 100 / n
             return [
@@ -371,4 +386,50 @@ function Hat({ kind, side, hero, reduce }: { kind: string; side: string; hero: b
   if (kind === 'cap') return <span className="absolute left-[20%] top-[-8%] h-[16%] w-[60%] rounded-t-full rounded-b-sm" style={{ background: side }} />
   if (kind === 'tuft') return <span className="absolute left-[30%] top-[-10%] flex h-[18%] w-[40%] justify-between">{[0, 1, 2].map(k => <i key={k} className="h-full w-[22%] rounded-t-full" style={{ background: side }} />)}</span>
   return <span className={`absolute left-1/2 top-[-6%] h-[16%] w-[16%] -translate-x-1/2 rounded-full ${hero && !reduce ? 'animate-pulse' : ''}`} style={{ background: hero ? '#ffc83d' : side, boxShadow: hero ? '0 0 0 2px #d99a00' : undefined }} />
+}
+
+/** A wall's two ends, in cells. */
+const ends = (n: number, w: WallSeg) => {
+  const r = Math.floor(w.cell / n), c = w.cell % n
+  return w.side === 'r' ? [c + 1, r, c + 1, r + 1] : [c, r + 1, c + 1, r + 1]
+}
+
+/**
+ * The inner walls as brick walls, two bricks a cell on a darker mortar line,
+ * drawn in one SVG in cell units so the bricks of an L meet cleanly. Each wall
+ * is a group the board can jolt; `dust` puffs come off the side a robot hit.
+ */
+function BrickWalls({ n, walls, dust, reduce, refs }: { n: number; walls: readonly number[]; dust: { id: number; seg: WallSeg; d: number }[]; reduce: boolean; refs: Map<string, SVGGElement | null> }) {
+  const segs = innerWalls(n, walls)
+  return (
+    <svg viewBox={`0 0 ${n} ${n}`} className="pointer-events-none absolute inset-0 z-[3] h-full w-full overflow-visible" aria-hidden>
+      {segs.map(w => {
+        const [x1, y1, x2, y2] = ends(n, w)
+        return <line key={`m${w.cell}${w.side}`} x1={x1} y1={y1 + 0.06} x2={x2} y2={y2 + 0.06} stroke={MORTAR} strokeWidth={0.22} strokeLinecap="round" />
+      })}
+      {segs.map(w => {
+        const [x1, y1] = ends(n, w), h = w.side === 'd'
+        return (
+          <g key={`${w.cell}${w.side}`} ref={el => { refs.set(`${w.cell}${w.side}`, el) }}>
+            {[0, 1].map(k => {
+              const a = (h ? x1 : y1) + k * 0.5 - (k === 0 ? 0.08 : 0), len = 0.54
+              const r = h ? { x: a + 0.02, y: y1 - 0.11, width: len, height: 0.2 } : { x: x1 - 0.11, y: a + 0.02, width: 0.22, height: len }
+              return <g key={k}><rect {...r} rx={0.04} fill={BRICK} /><rect x={r.x + 0.03} y={r.y + 0.03} width={r.width - 0.06} height={0.035} rx={0.02} fill="#fff" fillOpacity={0.4} /></g>
+            })}
+          </g>
+        )
+      })}
+      {!reduce && dust.map(p => {
+        const [x1, y1, x2, y2] = ends(n, p.seg), D = DIRS[p.d], cx = (x1 + x2) / 2 - D.dc * 0.12, cy = (y1 + y2) / 2 - D.dr * 0.12
+        return [-0.25, 0, 0.25].map((o, k) => <Puff key={`${p.id}-${k}`} x={cx + (D.dc ? 0 : o)} y={cy + (D.dr ? 0 : o)} dx={D.dc ? -D.dc * 0.22 : o * 0.6} dy={D.dr ? -D.dr * 0.22 : o * 0.6} />)
+      })}
+    </svg>
+  )
+}
+
+/** One puff of brick dust, drifting off and fading once. */
+function Puff({ x, y, dx, dy }: { x: number; y: number; dx: number; dy: number }) {
+  const el = useRef<SVGCircleElement>(null)
+  useEffect(() => { el.current?.animate?.([{ translate: '0 0', opacity: 0.9 }, { translate: `${dx}px ${dy}px`, opacity: 0 }], { duration: 420, easing: 'ease-out', fill: 'forwards' }) }, [dx, dy])
+  return <circle ref={el} cx={x} cy={y} r={0.06} fill={DUST} />
 }

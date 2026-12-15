@@ -80,7 +80,7 @@ describe('code', () => {
       const no = all.filter(i => !yes.includes(i))
       expect(Math.max(parOf(yes), parOf(no))).toBeLessThanOrEqual(b.par - 1)
     }
-  })
+  }, 30_000) // a full minimax on six boards; slow CI runners with coverage need more than the 5s default
 
   it('answers narrow the worlds, and the hint has nothing to say once the code is known', () => {
     const b = generate('Medium', seeded(21))
