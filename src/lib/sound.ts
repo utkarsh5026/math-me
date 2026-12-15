@@ -169,6 +169,14 @@ export const sfx = {
   flap(i = 0) { if (!on()) return; tone(1900 - i * 80, 0, 0.018, 'square', 0.03); tone(1300 - i * 60, 0.024, 0.018, 'square', 0.025); tone(260, 0.012, 0.05, 'sine', 0.08, 160) },
   /** A proof lands ("Can't be done" was right): a low note, a fourth up, then a held fifth, like a lock clicking shut. */
   proved() { if (!on()) return; tone(392, 0, 0.12, 'triangle', 0.12); tone(523, 0.1, 0.12, 'triangle', 0.12); tone(784, 0.2, 0.4, 'sine', 0.12, 800) },
+  /** Sprint: a new kind of card turns over, two quick soft notes. */
+  flip() { if (!on()) return; tone(380, 0, 0.05, 'sine', 0.08); tone(560, 0.05, 0.06, 'sine', 0.08) },
+  /** Sprint: a boss sum arrives, three low growls. */
+  boss() { if (!on()) return; [196, 147, 196].forEach((f, i) => tone(f, i * 0.12, 0.18, 'sawtooth', 0.06)) },
+  /** Sprint: a twist starts, a quick rising fanfare. */
+  twist() { if (!on()) return; [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.05, 0.1, 'square', 0.05)) },
+  /** Sprint: the level steps up, a short major arpeggio (lighter than levelUp, which is for XP levels). */
+  stepUp() { if (!on()) return; [523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.12, 'triangle', 0.1)) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }

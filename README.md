@@ -101,7 +101,7 @@ The mental-math gym, lower on Home: warm-ups for the arithmetic the puzzles lean
 
 | Mode | What it trains | How |
 |---|---|---|
-| **Sprint** | Raw speed | 30s – 5 min countdown. Pick operations (+ − × ÷ x² %) and level 1–10. Best score saved per setting. |
+| **Sprint** | Speed at your own level | **Surprise** (the default): everyone starts at level 1 and a *ramp* finds your level (until your first miss, each quick right answer jumps a whole level; then +0.35 fast, +0.1 slow, −0.9 on a miss). The cards change kind as you climb: plain sums, missing numbers (7 × ? = 56), true or false, which is bigger, remember it (the sum hides), and two-step boss sums worth ×3. Every 7–10 cards a twist changes the rules for a few cards: time rush (+2s per right answer), double points, or a 3-second blitz. Each right card scores its level × your combo. Clock: 1 min, 2 min or a *time bank* (30s, +2s right, −5s miss); "Plain sums" keeps the ramp without the surprises. You race a ghost of your best run. **Classic**: the original, 30s – 5 min at one fixed level 1–10 with + − × ÷ x² %. Best saved per setting. |
 | **Survival** | Endurance | 3 hearts. Problems get harder every 5 solved, and new operations join in. How far can you go? |
 | **Adaptive** | Staying at your edge | Endless. Each operation has its own level, moved by a *staircase*: fast & correct +0.35, slow & correct +0.1, miss −0.9. It settles around 70–80% success. |
 | **Daily challenge** | Consistency | 20 problems seeded by the date (same for everyone), ramping easy → hard. Time + 5s per miss. |
