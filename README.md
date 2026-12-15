@@ -225,7 +225,7 @@ npx vercel --prod
 - `src/components/Drill.tsx`: the shared answer loop (combos, keypad, Pi reactions, miss sheet)
 - `src/components/Celebrate.tsx`: results screen, XP bar, level-up, badges, chest, confetti and the small spark `Burst`
 - `src/components/Mascot.tsx`: Pi, drawn in SVG with 27 moods, and the `usePi` hook (a base mood plus one-shot reactions); the animations are in `src/components/mascot.css`
-- `src/lab/Lab.tsx`: prototype lab at `/lab` (under `npm run dev` and on a pull request's Vercel preview, never on the live site) where new modes are tried out as `src/lab/<mode>.proto.tsx` before they are built
+- `src/lab/Lab.tsx`: prototype lab at `/lab` (under `npm run dev` and on a pull request's Vercel preview, never on the live site) where new modes are tried out as `src/lab/<mode>.proto.tsx` before they are built. On a pull request that adds or changes a prototype, the **Lab links** workflow (`.github/workflows/lab-links.yml`, logic in `scripts/lab-preview-links.mjs`) comments with direct `/lab/<mode>` links on the Vercel preview
 
 ## Ideas for later
 
