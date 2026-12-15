@@ -16,8 +16,8 @@ const WATER = 'linear-gradient(#8fe0ff, #2a9fd6)'
  * make, `end` the solve ('won' for the jug holding the target, 'cheer' for its
  * partner), and `look` the side the other jug is on.
  */
-export function Jug({ cap, amount, unit, lifted, tilt, glow, pulse, flow = null, oops = false, end = null, look = 0 }: {
-  cap: number; amount: number; unit: number; lifted: boolean; tilt: number; glow: boolean; pulse: boolean
+export function Jug({ cap, amount, unit, width = 84, lifted, tilt, glow, pulse, flow = null, oops = false, end = null, look = 0 }: {
+  cap: number; amount: number; unit: number; width?: number; lifted: boolean; tilt: number; glow: boolean; pulse: boolean
   flow?: 'out' | 'in' | null; oops?: boolean; end?: 'won' | 'cheer' | null; look?: -1 | 0 | 1
 }) {
   const mood = jugMood({ amount, cap, lifted, flow, oops, end })
@@ -26,7 +26,7 @@ export function Jug({ cap, amount, unit, lifted, tilt, glow, pulse, flow = null,
       animate={pulse ? { y: [0, -8, 0], rotate: 0 } : { y: lifted ? -12 : 0, rotate: tilt }}
       transition={pulse ? { duration: 0.9, repeat: Infinity } : { type: 'spring', stiffness: 500, damping: 24 }}
       className="relative block overflow-hidden rounded-b-[26px] rounded-t-md border-4 border-t-0"
-      style={{ width: 84, height: cap * unit, borderColor: glow ? '#22c493' : lifted || pulse ? '#7b61ff' : 'var(--color-lilac-d)', background: 'color-mix(in srgb, var(--color-card) 65%, transparent)', boxShadow: glow ? '0 0 0 5px #22c49355' : lifted ? '0 0 0 4px #7b61ff40' : undefined }}>
+      style={{ width, height: cap * unit, borderColor: glow ? '#22c493' : lifted || pulse ? '#7b61ff' : 'var(--color-lilac-d)', background: 'color-mix(in srgb, var(--color-card) 65%, transparent)', boxShadow: glow ? '0 0 0 5px #22c49355' : lifted ? '0 0 0 4px #7b61ff40' : undefined }}>
       <motion.span className="absolute inset-x-0 bottom-0 block" initial={false} animate={{ height: amount * unit }} transition={{ type: 'spring', stiffness: 220, damping: 22 }} style={{ background: WATER }}>
         {amount > 0 && <span className="absolute -top-1.5 left-[-10%] right-[-10%] block h-3 rounded-[50%] bg-[#bdeeff]" />}
       </motion.span>

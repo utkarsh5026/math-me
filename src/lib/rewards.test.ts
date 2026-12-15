@@ -45,9 +45,9 @@ describe('player levels and titles', () => {
 
 describe('badges', () => {
   beforeEach(() => resetAll())
-  it('there are 24 with unique ids', () => {
-    expect(BADGES).toHaveLength(24)
-    expect(new Set(BADGES.map(b => b.id)).size).toBe(24)
+  it('there are 25 with unique ids', () => {
+    expect(BADGES).toHaveLength(25)
+    expect(new Set(BADGES.map(b => b.id)).size).toBe(25)
   })
   it('Sharpshooter needs 20+ right with no misses, and not in Digit span, Make 24 or Slide', () => {
     const s = { mode: 'sprint' as const, correct: 20, attempted: 20, bestCombo: 20, fastCount: 0, durationMs: 1 }
@@ -121,6 +121,15 @@ describe('puzzle badges', () => {
     expect(badge('pour-stars').check(getData())).toBe(false)
     update(dd => { dd.best[keys[9]] = 3 })
     expect(badge('pour-stars').check(getData())).toBe(true)
+  })
+  it('All Three needs an unaided solve of a Pour trap board: every pair of jugs shares a factor, all three do not', () => {
+    expect(has('pour-trio', solve('pour', { tag: 'pour:6-10-15-1', helped: false }))).toBe(true)
+    expect(has('pour-trio', solve('pour', { tag: 'pour:6-10-15-1', helped: true }))).toBe(false) // Pi moved
+    expect(has('pour-trio', solve('pour', { tag: 'pour:6-10-15-1' }))).toBe(false) // no record of help: not counted
+    expect(has('pour-trio', solve('pour', { tag: 'pour:4-6-12-10', helped: false }))).toBe(false) // all three share 2
+    expect(has('pour-trio', solve('pour', { tag: 'pour:6-10-5', helped: false }))).toBe(false) // two jugs
+    expect(has('pour-trio', solve('pour', { tag: 'pour:4-6-10-3', helped: false, proved: true }))).toBe(false) // a proof, not this
+    expect(has('pour-trio', solve('glow', { tag: 'pour:6-10-15-1', helped: false }))).toBe(false)
   })
   it('Fraction Trap needs a solved Make 24 hand that only works through a fraction', () => {
     const s = { mode: 'target' as const, correct: 1, attempted: 1, bestCombo: 0, fastCount: 0, durationMs: 1 }
