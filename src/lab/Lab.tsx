@@ -7,9 +7,10 @@ import { setThemePref, useTheme } from '../lib/theme'
  * The prototype lab: a dev-only page for trying out how a new mode could look
  * before it is built (see `.claude/commands/prototype-mode.md`).
  *
- * Open it with `npm run dev` at http://localhost:5173/lab. App.tsx only adds the
- * route when `import.meta.env.DEV` is true, so nothing here reaches a production
- * build or the live site.
+ * Open it with `npm run dev` at http://localhost:5173/lab, or at /lab on a pull
+ * request's Vercel preview link. App.tsx only adds the route in dev or when
+ * vite.config.ts sets `import.meta.env.VITE_LAB` (Vercel preview builds), so
+ * nothing here reaches the live site.
  *
  * Each `src/lab/<name>.proto.tsx` file default-exports one prototype page and
  * shows up here as /lab/<name>. Prototypes use fake data only: they never write
@@ -27,7 +28,7 @@ function ThemeSwitch() {
 function Index() {
   return (
     <div>
-      <PageTitle title="Prototype lab" sub="Dev only. Try a new mode's look here before building it." />
+      <PageTitle title="Prototype lab" sub="Dev and previews only. Try a new mode's look here before building it." />
       {NAMES.length === 0
         ? <p className="font-semibold text-muted">No prototypes yet. <code>/prototype-mode</code> adds them as <code>src/lab/&lt;name&gt;.proto.tsx</code>.</p>
         : <ul className="grid gap-3">{NAMES.map(n => (

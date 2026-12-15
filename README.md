@@ -157,7 +157,7 @@ The base path only applies on Pages (`BASE_PATH` env var); local dev and Vercel 
 
 ## Deploy to Vercel
 
-Import the repo in Vercel. It detects Vite automatically (build `npm run build`, output `dist`). `vercel.json` rewrites all paths to `index.html` so client-side routes like `/tricks/near-100` work on refresh. Or from the CLI:
+Import the repo in Vercel. It detects Vite automatically (build `npm run build`, output `dist`). `vercel.json` rewrites all paths to `index.html` so client-side routes like `/tricks/near-100` work on refresh. Preview deployments (one per pull request) also include the prototype lab at `/lab`, so new-mode designs can be checked on a phone; production deployments leave it out. Or from the CLI:
 
 ```bash
 npx vercel --prod
@@ -196,7 +196,7 @@ npx vercel --prod
 - `src/components/Drill.tsx`: the shared answer loop (combos, keypad, Pi reactions, miss sheet)
 - `src/components/Celebrate.tsx`: results screen, XP bar, level-up, badges, chest, confetti and the small spark `Burst`
 - `src/components/Mascot.tsx`: Pi, drawn in SVG with 27 moods, and the `usePi` hook (a base mood plus one-shot reactions); the animations are in `src/components/mascot.css`
-- `src/lab/Lab.tsx`: dev-only prototype lab at `/lab` (`npm run dev` only, not in production builds) where new modes are tried out as `src/lab/<mode>.proto.tsx` before they are built
+- `src/lab/Lab.tsx`: prototype lab at `/lab` (under `npm run dev` and on a pull request's Vercel preview, never on the live site) where new modes are tried out as `src/lab/<mode>.proto.tsx` before they are built
 
 ## Ideas for later
 

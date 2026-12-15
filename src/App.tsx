@@ -26,8 +26,8 @@ const Dollar = lazy(() => import('./pages/Dollar'))
 const Code = lazy(() => import('./pages/Code'))
 const Stats = lazy(() => import('./pages/Stats'))
 const Trophies = lazy(() => import('./pages/Trophies'))
-// Dev-only prototype lab for designing new modes; left out of production builds.
-const Lab = import.meta.env.DEV ? lazy(() => import('./lab/Lab')) : null
+// Prototype lab for designing new modes: in dev and Vercel previews only (see vite.config.ts).
+const Lab = import.meta.env.DEV || import.meta.env.VITE_LAB ? lazy(() => import('./lab/Lab')) : null
 import { Icon, type IconName } from './components/icons'
 import { useIsImmersive } from './lib/immersive'
 import { applyFreezes } from './lib/storage'

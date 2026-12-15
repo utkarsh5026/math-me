@@ -8,6 +8,10 @@ export default defineConfig({
   // '/math-me/' because the site lives under the repo name there.
   base: process.env.BASE_PATH || '/',
   plugins: [react(), tailwindcss()],
+  // The prototype lab (src/lab) is in dev and in Vercel preview deployments, so
+  // a prototype can be seen on a pull request's preview link. Production, CI and
+  // the Pages deploy leave it out (Vercel sets VERCEL_ENV to 'preview' only there).
+  define: { 'import.meta.env.VITE_LAB': JSON.stringify(process.env.VERCEL_ENV === 'preview') },
   test: {
     coverage: {
       provider: 'v8',

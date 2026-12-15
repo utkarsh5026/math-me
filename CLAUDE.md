@@ -36,7 +36,7 @@ Pure frontend: Vite + React 19 + TypeScript + Tailwind v4, `motion` for animatio
 - `src/lib/`: game logic with no UI (puzzle boards, generators and exact solvers, problem generators, adaptive staircase, SRS, XP/badges, tricks, sound, theme). Unit-tested in `*.test.ts`.
 - `src/components/`: shared UI. `Drill.tsx` is the common answer loop for the Training modes; `Celebrate.tsx` the results/rewards screen; `ui.tsx` the chunky 3D buttons, cards and palette.
 - `src/pages/`: one file per mode or screen.
-- `src/lab/`: dev-only prototype lab (`/lab` under `npm run dev`, left out of production builds). New modes are prototyped here as `<mode>.proto.tsx` before they are built; delete the prototype once the real mode exists.
+- `src/lab/`: prototype lab (`/lab` under `npm run dev` and on Vercel preview deployments; left out of production). New modes are prototyped here as `<mode>.proto.tsx` before they are built; delete the prototype once the real mode exists.
 
 See `README.md` for the full list of modes and mechanics, and `ROADMAP.md` for what's planned next and in what order. Update `ROADMAP.md` when you finish or change a planned item.
 
