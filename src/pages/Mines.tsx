@@ -6,6 +6,8 @@ import { Icon } from '../components/icons'
 import Mascot, { usePi } from '../components/Mascot'
 import Celebrate, { blast, PopTile } from '../components/Celebrate'
 import Strategy from '../components/Strategy'
+import { HowToBtn, useHowTo } from '../components/HowTo'
+import MinesHowTo from '../components/MinesHowTo'
 import { Cell, FUSE, Hearts, hintText, Pennant, stepText, TWIST, TwistCard, type CellView, type Hint } from '../components/MinesPieces'
 import {
   flood, generate, HEARTS, isForced, levelKey, LEVELS, nbrs, nextStep, numbers, solve, starsFor, TWISTS, twistBreaks, xpForBoard,
@@ -45,9 +47,10 @@ export default function Mines() {
     setRound(r => r + 1)
   }
   const { level, twist, board, n } = run
+  const help = useHowTo('mines')
 
   return <>
-    <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`}
+    <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onHelp={help.show}
       onNext={() => deal(level, twist, false)} onRetry={() => { markTried('mines'); setRound(r => r + 1) }}
       picker={<>
         <LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, twist, true)} tone="pink" onNew={() => deal(level, twist, false)}
@@ -56,6 +59,7 @@ export default function Mines() {
           {TWISTS.map(t => <Chip key={t} on={twist === t} tone="pink" onClick={() => deal(level, t, true)}>{TWIST[t].name}</Chip>)}
         </div>}
       </>} />
+    <AnimatePresence>{help.open && <MinesHowTo onClose={help.close} />}</AnimatePresence>
   </>
 }
 
@@ -72,8 +76,8 @@ function fresh(b: Board): G {
   return { k, flags: Array(b.w * b.h).fill(false), hearts: HEARTS, booms: [], guesses: 0, hint: null, hintCap: false, phase: 'play', wave, streak: 0, best: 0, dug: null, lucky: null }
 }
 
-function Game({ board: b, level, kicker, onNext, onRetry, picker }: {
-  board: Board; level: Level; kicker: string; onNext: () => void; onRetry: () => void; picker: ReactNode
+function Game({ board: b, level, kicker, onNext, onRetry, onHelp, picker }: {
+  board: Board; level: Level; kicker: string; onNext: () => void; onRetry: () => void; onHelp: () => void; picker: ReactNode
 }) {
   const [nums] = useState(() => numbers(b))
   const ctx: Ctx = { w: b.w, h: b.h, nums, twist: b.twist, total: b.total }
@@ -230,7 +234,7 @@ function Game({ board: b, level, kicker, onNext, onRetry, picker }: {
 
   return (
     <div className="mx-auto max-w-xl">
-      <PageTitle title="Mines" sub="Find every candy bomb. No guessing needed." />
+      <PageTitle title="Mines" sub="Find every candy bomb. No guessing needed." action={<HowToBtn onClick={onHelp} />} />
       {picker}
       <TwistCard twist={b.twist} bad={breaks.size > 0} />
 

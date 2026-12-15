@@ -146,6 +146,8 @@ export interface CellView {
   jolt: { dx: number; dy: number; key: number } | null
   /** No sounds (the How to play). */
   quiet?: boolean
+  /** Drawn as pressed and held, the ring filling (the How to play's ghost hand). */
+  held?: boolean
 }
 export interface CellActs { tap: () => void; long: () => void; flagKey: () => void; hover: (on: boolean) => void; chord: () => boolean }
 
@@ -178,7 +180,7 @@ export function Cell({ v, a }: { v: CellView; a: CellActs }) {
         whileTap={{ y: 3, scaleY: 0.88, scaleX: 1.06, boxShadow: '0 1px 0 #d65a8a, inset 0 0 0 2px #d65a8a' }} whileHover={{ y: -3, rotate: tilt * 3 }}>
         <span aria-hidden className="absolute left-1.5 top-1 h-1.5 w-3 rounded-full bg-white/55" />
         {v.near && <motion.span aria-hidden className="pointer-events-none absolute inset-0 rounded-xl" initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ boxShadow: 'inset 0 0 0 3px rgba(255,255,255,.75)' }} />}
-        {holding && v.state !== 'candy' && <svg aria-hidden viewBox="0 0 40 40" className="pointer-events-none absolute inset-0 size-full -rotate-90">
+        {(holding || v.held) && v.state !== 'candy' && <svg aria-hidden viewBox="0 0 40 40" className="pointer-events-none absolute inset-0 size-full -rotate-90">
           <motion.circle cx={20} cy={20} r={16} fill="none" stroke="#fff" strokeWidth={3.5} strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: HOLD_MS / 1000, ease: 'linear' }} />
         </svg>}
         <AnimatePresence>
