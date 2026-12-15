@@ -14,6 +14,9 @@ import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
 import { buzz, sfx } from '../lib/sound'
+import { Jug, Station } from '../components/PourPieces'
+import PourHowTo from '../components/PourHowTo'
+import { HowToBtn, useHowTo } from '../components/HowTo'
 
 /**
  * Pour, direction A ("tap to pour"): tap a jug to lift it, then tap where its
@@ -22,7 +25,6 @@ import { buzz, sfx } from '../lib/sound'
  */
 
 type End = null | 'won' | 'cant'
-const WATER = 'linear-gradient(#8fe0ff, #2a9fd6)'
 const JUG_HEIGHT = 200
 /** A first visit opens on Learn; after that, the last level picked. */
 const LEVEL_KEY = 'mathme:pour:level'
@@ -40,16 +42,18 @@ export default function Pour() {
     setRound(r => r + 1)
   }
   const { level, board, n } = run, r = RULES[level]
+  const help = useHowTo('pour')
 
-  return (
-    <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => deal(level, false)}
+  return <>
+    <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => deal(level, false)} onHelp={help.show}
       onRestart={() => { markTried('pour'); setRound(x => x + 1) }}
       picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} className="mb-4" onNew={() => { deal(level, false) }}
         info={<span className="whitespace-nowrap">{level === 'Trio' ? 'Three jugs · ' : ''}Par {parRange(r.par)}{r.impossible > 0 ? " · some can't be done" : ''}</span>} />} />
-  )
+    <AnimatePresence>{help.open && <PourHowTo onClose={help.close} />}</AnimatePresence>
+  </>
 }
 
-function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Board; level: Level; kicker: string; onNext: () => void; onRestart: () => void; picker: ReactNode }) {
+function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: { board: Board; level: Level; kicker: string; onNext: () => void; onRestart: () => void; onHelp: () => void; picker: ReactNode }) {
   const caps = useMemo(() => capsOf(board), [board]), target = targetOf(board), empty = caps.map(() => 0)
   const parMoves = useMemo(() => solve(caps, caps.map(() => 0), target)?.length ?? null, [caps, target])
   const unit = JUG_HEIGHT / Math.max(...caps)
@@ -175,7 +179,7 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
 
   return (
     <div className="mx-auto max-w-xl" onClick={e => { if (sel !== null && !(e.target as Element).closest('button, a, input')) putDown() }}>
-      <PageTitle title="Pour" sub={`Make the exact amount in ${trio ? 'any' : 'either'} jug. Fill from the tap, empty into the sink, or pour one jug into another. Some boards can't be done.`} />
+      <PageTitle title="Pour" sub={`Make the exact amount in ${trio ? 'any' : 'either'} jug.`} action={<HowToBtn onClick={onHelp} />} />
       {picker}
       <Card className="relative">
         <div className="flex items-center justify-between gap-2">
@@ -246,32 +250,6 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
         <p className="mt-2 font-semibold leading-relaxed text-body">With three jugs it's the largest number that divides all three. Careful: two jugs can be stuck where three are not. Pairs of 6, 10 and 15 litres go up in 2s, 3s and 5s, yet together they go up in 1s.</p>
       </Strategy>
     </div>
-  )
-}
-
-/** A glass jug. Its height is its capacity; the water springs to its new level. */
-function Jug({ cap, amount, unit, width, lifted, tilt, glow, pulse }: { cap: number; amount: number; unit: number; width: number; lifted: boolean; tilt: number; glow: boolean; pulse: boolean }) {
-  return (
-    <motion.span
-      animate={pulse ? { y: [0, -8, 0], rotate: 0 } : { y: lifted ? -12 : 0, rotate: tilt }}
-      transition={pulse ? { duration: 0.9, repeat: Infinity } : { type: 'spring', stiffness: 500, damping: 24 }}
-      className="relative block overflow-hidden rounded-b-[26px] rounded-t-md border-4 border-t-0"
-      style={{ width, height: cap * unit, borderColor: glow ? '#22c493' : lifted || pulse ? '#7b61ff' : 'var(--color-lilac-d)', background: 'color-mix(in srgb, var(--color-card) 65%, transparent)', boxShadow: glow ? '0 0 0 5px #22c49355' : lifted ? '0 0 0 4px #7b61ff40' : undefined }}>
-      <motion.span className="absolute inset-x-0 bottom-0 block" initial={false} animate={{ height: amount * unit }} transition={{ type: 'spring', stiffness: 220, damping: 22 }} style={{ background: WATER }}>
-        {amount > 0 && <span className="absolute -top-1.5 left-[-10%] right-[-10%] block h-3 rounded-[50%] bg-[#bdeeff]" />}
-      </motion.span>
-      <span className="absolute inset-y-1 left-2.5 block w-2.5 rounded-lg bg-white/40" />
-    </motion.span>
-  )
-}
-
-function Station({ kind, active, nudge, onClick }: { kind: 'faucet' | 'sink'; active: boolean; nudge: number; onClick: () => void }) {
-  return (
-    <motion.button key={nudge} type="button" onClick={onClick} initial={nudge ? { x: 0 } : false} animate={nudge ? { x: [0, -6, 6, 0] } : { x: 0 }} transition={{ duration: 0.3 }}
-      className="mx-auto flex min-h-11 items-center gap-2 rounded-2xl border-2 border-dashed px-4 py-2 font-display font-semibold"
-      style={{ background: active ? '#7b61ff22' : 'var(--color-soft)', borderColor: active ? '#7b61ff' : 'var(--color-line)', color: active ? 'var(--color-ink)' : 'var(--color-muted)' }}>
-      <Icon name={kind} />{kind === 'faucet' ? 'Tap: fill' : 'Sink: empty'}
-    </motion.button>
   )
 }
 
