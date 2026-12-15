@@ -118,7 +118,8 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: { boa
       const stars = starsFor(count, parMoves, cappedRef.current)
       const par = parMoves !== null && count <= parMoves && !cappedRef.current
       later(() => { setEnd('won'); finish(stars, count, { par }) }, 500)
-      later(() => setCelebrate(true), 1400) // let the jug glow first, like Slide's victory wave
+      // Let the jug glow first, like Slide's victory wave. On Trio the bridges reveal plays instead, and the player moves on with "Collect stars".
+      if (!trio) later(() => setCelebrate(true), 1400)
     }
     return true
   }
@@ -172,9 +173,7 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: { boa
         <PopTile label="MOVES" tone="sun">{end === 'cant' ? '–' : moves}</PopTile>
         <PopTile label="PAR" tone="sky">{parMoves ?? '–'}</PopTile>
         <PopTile label="STARS" tone="orange">{won.stars}/3</PopTile>
-      </>}>
-      {trio && end === 'won' && <TrioWhy caps={caps} target={target} />}
-    </Celebrate>
+      </>} />
   )
 
   return (
@@ -198,7 +197,7 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: { boa
               <button key={i} type="button" onClick={() => tapJug(i)} aria-pressed={sel === i}
                 aria-label={`${caps[i]} litre jug holding ${s[i]} litres${sel === i ? ', picked up' : ''}`} className="flex flex-col items-center rounded-2xl p-1">
                 <Jug cap={caps[i]} amount={s[i]} unit={unit} width={trio ? 72 : 84} lifted={sel === i} tilt={pouring?.from === i ? (pouring.to > i ? 24 : -24) : 0}
-                  glow={end === 'won' && s[i] === target} pulse={pulse(i)} />
+                  glow={end === 'won' && (trio || s[i] === target)} pulse={pulse(i)} />
                 <span className="mt-1.5 text-center">
                   <span className="num block font-display text-2xl font-bold leading-none">{s[i]} L</span>
                   <span className="block text-sm font-bold text-muted">holds {caps[i]}</span>
@@ -206,10 +205,13 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: { boa
               </button>
             ))}
           </div>
-          <Station kind="sink" active={sel !== null || next?.k === 'empty'} nudge={nudge} onClick={() => station('empty')} />
+          {trio && end === 'won' && <Bridges caps={caps} target={target} />}
+          {!(trio && end === 'won') && <Station kind="sink" active={sel !== null || next?.k === 'empty'} nudge={nudge} onClick={() => station('empty')} />}
         </div>
 
         <p className="mt-3 min-h-6 text-center font-bold text-muted" aria-live="polite">{msg || (moves === 0 ? 'Tap a jug to pick it up.' : '')}</p>
+
+        {trio && end === 'won' && won && <Btn tone="mint" onClick={() => setCelebrate(true)} className="mt-3 w-full">Collect stars</Btn>}
 
         {!end && <div className="mt-3 grid gap-3">
           {hint >= 1 && (
@@ -269,30 +271,44 @@ function Ladder({ caps, target }: { caps: number[]; target: number }) {
   )
 }
 
+/** Bridges layout: three jugs 72 px wide in buttons with 4 px padding, 12 px apart (the `gap-3` row above). */
+const CELL = 72 + 8 + 12
+
 /**
- * After a Trio solve: why it took all three jugs. Each pair is shown with the
- * reason it was stuck on its own (its gcd, or too small to hold the target),
- * then all three together.
+ * After a Trio solve, on the board itself: why it took all three jugs. An arc
+ * draws under each pair of jugs with the reason that pair was stuck on its own
+ * ("only 2s": its gcd; "14 won't fit": too small), one after another, then the
+ * badge for all three lands with the trio chord. About 1.4 s in all; with
+ * reduced motion the arcs and labels simply appear.
  */
-function TrioWhy({ caps, target }: { caps: number[]; target: number }) {
+function Bridges({ caps, target }: { caps: number[]; target: number }) {
   const rows = pairReasons(caps, target)
+  const order: [number, number][] = [[0, 1], [1, 2], [0, 2]]
+  const x = (i: number) => i * CELL + (CELL - 12) / 2, top = 8
+  const depth = (i: number, j: number) => (j - i === 2 ? 70 : 26)
+  const land = 0.3 + order.length * 0.35
+  useEffect(() => { const t = setTimeout(() => sfx.trio(), land * 1000); return () => clearTimeout(t) }, [land])
   return (
-    <div className="rounded-3xl border-2 border-line bg-card p-4">
-      <div className="text-center font-display text-lg font-bold">Why it took all three</div>
-      <div className="mt-2 grid gap-1.5">
-        {rows.map((r, k) => (
-          <motion.div key={r.pair.join()} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.2 + k * 0.2 }}
-            className="num flex items-center justify-between gap-3 rounded-xl px-3 py-1 font-semibold" style={{ background: '#ff6b6b1f' }}>
-            <span className="font-display">{r.pair[0]} L + {r.pair[1]} L</span>
-            <span className="text-sm text-muted">{r.why === 'step' ? `only ${r.g}s, never ${target}` : `${target} won't fit`}</span>
-          </motion.div>
+    <div className="relative mx-auto" style={{ width: CELL * 3 - 12, height: 136 }} aria-live="polite">
+      <svg className="absolute inset-0 overflow-visible" width="100%" height="136" aria-hidden>
+        {order.map(([i, j], k) => (
+          <motion.path key={k} d={`M ${x(i)} ${top} Q ${(x(i) + x(j)) / 2} ${top + depth(i, j) * 2} ${x(j)} ${top}`} fill="none" stroke="#ff6b6b" strokeWidth={4} strokeLinecap="round"
+            initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.3 + k * 0.35, duration: 0.3 }} />
         ))}
-        <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 1.2 + rows.length * 0.2, type: 'spring', stiffness: 400, damping: 18 }}
-          className="num flex items-center justify-between gap-3 rounded-xl px-3 py-1 font-semibold" style={{ background: '#22c49326' }}>
-          <span className="font-display">All three</span>
-          <span className="text-sm text-muted">steps of {gcdOf(caps)}: {target} L!</span>
-        </motion.div>
-      </div>
+      </svg>
+      {order.map(([i, j], k) => {
+        const r = rows.find(q => q.pair[0] === caps[i] && q.pair[1] === caps[j])!
+        return (
+          <motion.span key={k} initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.5 + k * 0.35, type: 'spring', stiffness: 500, damping: 20 }}
+            aria-label={`${caps[i]} and ${caps[j]} litres: ${r.why === 'step' ? `only multiples of ${r.g}` : `${target} won't fit`}`}
+            className="num absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border-2 bg-card px-2 text-sm font-bold text-ink"
+            style={{ left: (x(i) + x(j)) / 2, top: top + depth(i, j), borderColor: '#ff6b6b' }}>{r.why === 'step' ? `only ${r.g}s` : `${target} won't fit`}</motion.span>
+        )
+      })}
+      <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: land, type: 'spring', stiffness: 400, damping: 16 }}
+        className="num absolute bottom-0 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-2xl bg-mint px-3 py-1 font-display font-bold text-deep shadow-[0_4px_0_#138a66]">
+        All three: steps of {gcdOf(caps)} → {target} L
+      </motion.div>
     </div>
   )
 }

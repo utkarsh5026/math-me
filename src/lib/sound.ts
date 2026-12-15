@@ -42,6 +42,8 @@ export const sfx = {
   /** Pour: the sink empties a jug, the same sweep falling. */
   empty() { if (!on()) return; tone(620, 0, 0.3, 'sine', 0.1, 200) },
   /** Pour: one jug into the other, three short falling glugs. */
+  /** Pour, Trio: "all three" lands after a solve. C-E-G rising 70 ms apart, then held together as a chord. */
+  trio() { if (!on()) return; [523, 659, 784].forEach((f, i) => { tone(f, i * 0.07, 0.12, 'triangle', 0.13); tone(f, 0.24, 0.45, 'triangle', 0.1) }) },
   glug() { if (!on()) return; [[420, 260], [360, 220], [300, 190]].forEach(([f, to], i) => tone(f, i * 0.1, 0.08, 'sine', 0.12, to)) },
   /** Pour: a jug filled exactly to its brim by a pour, a tiny bright ding. */
   brim() { if (!on()) return; tone(1568, 0.05, 0.08, 'triangle', 0.06) },
