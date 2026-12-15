@@ -1,5 +1,5 @@
 import { describe as group, expect, it } from 'vitest'
-import { amounts, bestKey, describe, FULL_MARKS, gcd, gcdOf, generate, hasTarget, LEVELS, MOVES, movesFor, PAIR_LEVELS, pairCan, pairReasons, pairsTrap, par, parsFrom, pool, RULES, solve, starsFor, step, threeStars, xpForBoard, type Board, type Pair } from './pour'
+import { amounts, jugMood, bestKey, describe, FULL_MARKS, gcd, gcdOf, generate, hasTarget, LEVELS, MOVES, movesFor, PAIR_LEVELS, pairCan, pairReasons, pairsTrap, par, parsFrom, pool, RULES, solve, starsFor, step, threeStars, xpForBoard, type Board, type Pair } from './pour'
 import { seeded } from './rng'
 
 // Independent helpers: the moves written out as plain arithmetic, and a depth-first search that tries every sequence.
@@ -321,5 +321,24 @@ group('pour scoring', () => {
     expect(describe([3, 5], { k: 'empty', i: 0 })).toBe('Empty the 3 L jug')
     expect(describe([3, 5], { k: 'pour', i: 0 })).toBe('Pour the 3 L into the 5 L')
     expect(describe([6, 10, 15], { k: 'pour', i: 2, j: 0 })).toBe('Pour the 15 L into the 6 L')
+  })
+})
+
+group('pour jug faces', () => {
+  const base = { amount: 2, cap: 5, lifted: false, flow: null, oops: false, end: null } as const
+  it('the resting face follows how full the jug is', () => {
+    expect(jugMood({ ...base, amount: 0 })).toBe('sleepy')
+    expect(jugMood({ ...base, amount: 2 })).toBe('calm')
+    expect(jugMood({ ...base, amount: 5 })).toBe('full')
+  })
+  it('what the jug is doing wins over how full it is', () => {
+    expect(jugMood({ ...base, amount: 0, lifted: true })).toBe('lifted')
+    expect(jugMood({ ...base, lifted: true, flow: 'out' })).toBe('pouring')
+    expect(jugMood({ ...base, amount: 5, flow: 'in' })).toBe('gulping')
+    expect(jugMood({ ...base, amount: 5, lifted: true, oops: true })).toBe('oops')
+  })
+  it('a solve beats everything: the jug holding the target beams, the other cheers', () => {
+    expect(jugMood({ ...base, oops: true, flow: 'in', end: 'won' })).toBe('won')
+    expect(jugMood({ ...base, amount: 0, end: 'cheer' })).toBe('happy')
   })
 })

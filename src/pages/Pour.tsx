@@ -67,6 +67,8 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: { boa
   /** The jug pouring and the jug it pours into, while the pour animates. */
   const [pouring, setPouring] = useState<{ from: number; to: number } | null>(null)
   const [nudge, setNudge] = useState(0)
+  /** The jug that just tried a move it can't make winces for a moment; `n` restarts the wince on a repeat. */
+  const [oops, setOops] = useState<{ i: number; n: number } | null>(null)
   const [hint, setHint] = useState(0)
   const [wrongClaim, setWrongClaim] = useState(false)
   const [msg, setMsg] = useState('')
@@ -82,6 +84,7 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: { boa
   const cappedRef = useRef(false)
   const started = useRef<number | null>(null)
   const timers = useRef<number[]>([])
+  const winces = useRef(0)
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   const setEnd = (e: End) => { endRef.current = e; setEndState(e) }
@@ -101,6 +104,8 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: { boa
     const n = step(caps, live.current, m)
     if (!n) {
       sfx.wrong(); buzz(40)
+      const w = ++winces.current
+      setOops({ i: m.i, n: w }); later(() => setOops(o => (o?.n === w ? null : o)), 700)
       setMsg(m.k === 'fill' ? 'That jug is already full.' : m.k === 'empty' ? 'That jug is already empty.' : 'Nothing can move that way.')
       return false
     }
@@ -112,7 +117,7 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: { boa
     setMade(prev => [...new Set([...prev, ...n.filter(v => v > 0)])])
     if (m.k === 'fill') sfx.fill()
     else if (m.k === 'empty') sfx.empty()
-    else { const to = into(m); sfx.glug(); setPouring({ from: m.i, to }); later(() => setPouring(null), 450); if (n[to] === caps[to]) sfx.brim() }
+    else { const to = into(m); sfx.glug(); sfx.swallow(); setPouring({ from: m.i, to }); later(() => setPouring(null), 450); if (n[to] === caps[to]) sfx.brim() }
     if (hasTarget(n, target)) {
       endRef.current = 'won'
       const stars = starsFor(count, parMoves, cappedRef.current)
@@ -197,7 +202,9 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: { boa
               <button key={i} type="button" onClick={() => tapJug(i)} aria-pressed={sel === i}
                 aria-label={`${caps[i]} litre jug holding ${s[i]} litres${sel === i ? ', picked up' : ''}`} className="flex flex-col items-center rounded-2xl p-1">
                 <Jug cap={caps[i]} amount={s[i]} unit={unit} width={trio ? 72 : 84} lifted={sel === i} tilt={pouring?.from === i ? (pouring.to > i ? 24 : -24) : 0}
-                  glow={end === 'won' && (trio || s[i] === target)} pulse={pulse(i)} />
+                  glow={end === 'won' && (trio || s[i] === target)} pulse={pulse(i)} look={i === 0 ? 1 : i === caps.length - 1 ? -1 : 0}
+                  flow={pouring?.from === i ? 'out' : pouring?.to === i ? 'in' : null} oops={oops?.i === i}
+                  end={end === 'won' ? (s[i] === target ? 'won' : 'cheer') : null} />
                 <span className="mt-1.5 text-center">
                   <span className="num block font-display text-2xl font-bold leading-none">{s[i]} L</span>
                   <span className="block text-sm font-bold text-muted">holds {caps[i]}</span>
