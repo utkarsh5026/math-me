@@ -52,7 +52,9 @@ function Board(step: PourStep, { demo }: Shot<PourDemo, PourTarget>, aim: Aim<Po
             <div key={i} className="flex flex-col items-center">
               <span ref={aim(i === 0 ? 'jug0' : 'jug1')} className="block">
                 <Jug cap={step.caps[i]} amount={demo.s[i]} unit={unit} lifted={demo.lifted === i}
-                  tilt={demo.pour === i ? (i === 0 ? 24 : -24) : 0} glow={demo.glow && demo.s[i] === step.target} pulse={false} />
+                  tilt={demo.pour === i ? (i === 0 ? 24 : -24) : 0} glow={demo.glow && demo.s[i] === step.target} pulse={false}
+                  look={i === 0 ? 1 : -1} flow={demo.pour === i ? 'out' : demo.pour === 1 - i ? 'in' : null}
+                  end={demo.glow ? (demo.s[i] === step.target ? 'won' : 'cheer') : null} />
               </span>
               <span className="num mt-1 font-display text-xl font-bold leading-none">{demo.s[i]} L</span>
               <span className="text-xs font-bold text-muted">holds {step.caps[i]}</span>

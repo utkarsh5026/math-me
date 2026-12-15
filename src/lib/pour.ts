@@ -148,3 +148,23 @@ export const bestKey = (b: Board) => `pour:${b[0]}-${b[1]}-${b[2]}`
 /** Plain words for a move, used by hints and the replay. */
 export const describe = (caps: Pair, m: Move) =>
   m.k === 'fill' ? `Fill the ${caps[m.i]} L jug` : m.k === 'empty' ? `Empty the ${caps[m.i]} L jug` : `Pour the ${caps[m.i]} L into the ${caps[1 - m.i]} L`
+
+/**
+ * Each jug has a little face, and its mood says what is happening to that jug
+ * right now, so the board reads at a glance: an empty jug dozes, a brimming one
+ * puffs its cheeks, the one you lift looks where it could pour. The face shows
+ * only what the player can already see (how full the jug is, what it is doing),
+ * never whether a move is a good one, so it never gives a hint away.
+ */
+export type JugMood = 'sleepy' | 'calm' | 'full' | 'lifted' | 'pouring' | 'gulping' | 'oops' | 'won' | 'happy'
+
+export function jugMood(o: { amount: number; cap: number; lifted: boolean; flow: 'out' | 'in' | null; oops: boolean; end: 'won' | 'cheer' | null }): JugMood {
+  if (o.end === 'won') return 'won'
+  if (o.end === 'cheer') return 'happy'
+  if (o.oops) return 'oops'
+  if (o.flow === 'out') return 'pouring'
+  if (o.flow === 'in') return 'gulping'
+  if (o.lifted) return 'lifted'
+  if (o.amount === o.cap) return 'full'
+  return o.amount === 0 ? 'sleepy' : 'calm'
+}
