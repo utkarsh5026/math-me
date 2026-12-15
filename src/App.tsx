@@ -28,6 +28,7 @@ const Wrap = lazy(() => import('./pages/Wrap'))
 const Mines = lazy(() => import('./pages/Mines'))
 const Ladder = lazy(() => import('./pages/Ladder'))
 const Hive = lazy(() => import('./pages/Hive'))
+const Fillin = lazy(() => import('./pages/Fillin'))
 const Stats = lazy(() => import('./pages/Stats'))
 const Trophies = lazy(() => import('./pages/Trophies'))
 // Prototype lab for designing new modes: in dev and Vercel previews only (see vite.config.ts).
@@ -82,6 +83,7 @@ export default function App() {
             <Route path="/mines" element={<Mines />} />
             <Route path="/ladder" element={<Ladder />} />
             <Route path="/hive" element={<Hive />} />
+            <Route path="/fillin" element={<Fillin />} />
             <Route path="/stats" element={<Stats />} />
             <Route path="/trophies" element={<Trophies />} />
             {Lab && <Route path="/lab/*" element={<Lab />} />}

@@ -158,3 +158,19 @@ describe('Hive stats', () => {
     expect(stat('hive')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'medium' }, { label: 'Every word', text: '1' }, { label: 'Most words', text: '18' }] })
   })
 })
+
+describe('Fill-in stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts grids filled, no-hint grids as par, and the hardest level filled', () => {
+    expect(stat('fillin')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('fillin', { tag: 'fillin:easy', par: true }),
+        s('fillin', { tag: 'fillin:medium', par: false }),
+        s('fillin', { tag: 'fillin:hard', correct: 0 }),
+      ]
+    })
+    expect(stat('fillin')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'medium' }] })
+  })
+})
