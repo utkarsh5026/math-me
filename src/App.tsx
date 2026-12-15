@@ -10,6 +10,7 @@ const Tricks = lazy(() => import('./pages/Tricks'))
 const TrickDetail = lazy(() => import('./pages/TrickDetail'))
 const Review = lazy(() => import('./pages/Review'))
 const Compare = lazy(() => import('./pages/Compare'))
+const Pop = lazy(() => import('./pages/Pop'))
 const Target = lazy(() => import('./pages/Target'))
 const Memory = lazy(() => import('./pages/Memory'))
 const Slide = lazy(() => import('./pages/Slide'))
@@ -67,6 +68,7 @@ export default function App() {
             <Route path="/tricks/:id" element={<TrickDetail />} />
             <Route path="/review" element={<Review />} />
             <Route path="/compare" element={<Compare />} />
+            <Route path="/pop" element={<Pop />} />
             <Route path="/target" element={<Target />} />
             <Route path="/memory" element={<Memory />} />
             <Route path="/slide" element={<Slide />} />
