@@ -6,11 +6,11 @@ import { exportData, importData, resetAll, streak, useData, type OpStat } from '
 import { formatMs } from '../lib/dates'
 import { setThemePref, useThemePref, type ThemePref } from '../lib/theme'
 import { puzzleStats, puzzleTotals, type PuzzleStat } from '../lib/puzzleStats'
-import { PUZZLES } from '../components/games'
+import { ALL_PUZZLES } from '../components/games'
 import { Icon } from '../components/icons'
 import { PALETTE } from '../components/ui'
 
-const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', survival: 'Survival', zen: 'Adaptive', daily: 'Daily', trick: 'Trick', review: 'Review', compare: 'Compare', target: 'Make 24', memory: 'Digit span', slide: 'Slide', glow: 'Glow', sumtrail: 'Sum Trail', pour: 'Pour', nim: 'Nim', balance: 'Balance', dots: 'Dots', roll: 'Roll', pancakes: 'Pancakes', robots: 'Robots', dollar: 'Dollar Game', code: 'Code', wrap: 'Wrap', mines: 'Mines' }
+const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', survival: 'Survival', zen: 'Adaptive', daily: 'Daily', trick: 'Trick', review: 'Review', compare: 'Compare', target: 'Make 24', memory: 'Digit span', slide: 'Slide', glow: 'Glow', sumtrail: 'Sum Trail', pour: 'Pour', nim: 'Nim', balance: 'Balance', dots: 'Dots', roll: 'Roll', pancakes: 'Pancakes', robots: 'Robots', dollar: 'Dollar Game', code: 'Code', wrap: 'Wrap', mines: 'Mines', ladder: 'Ladder' }
 
 export default function Stats() {
   const d = useData()
@@ -149,7 +149,7 @@ export default function Stats() {
 
 /** One puzzle's progress: solves, then the facts that puzzle has (par, proofs, a best). */
 function PuzzleRow({ p }: { p: PuzzleStat }) {
-  const g = PUZZLES.find(x => x.mode === p.mode)!
+  const g = ALL_PUZZLES.find(x => x.mode === p.mode)!
   const [face, side, text] = PALETTE[g.tone]
   const chips: string[] = []
   if (p.par?.of) chips.push(`${p.par.hit}/${p.par.of} at par`)

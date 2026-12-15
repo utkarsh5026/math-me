@@ -24,6 +24,14 @@ export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'target', to: '/target', title: 'Make 24', sub: 'Four numbers, one target', icon: 'plus', tone: 'pink' },
 ]
 
+/** Word games: the same fair, par-scored puzzles, played with letters. Shown on Home in their own row. */
+export const WORDS: (Game & { mode: PuzzleMode })[] = [
+  { mode: 'ladder', to: '/ladder', title: 'Ladder', sub: 'Change one letter at a time', icon: 'ladder', tone: 'pink' },
+]
+
+/** Every puzzle, maths and words, for Stats. */
+export const ALL_PUZZLES = [...PUZZLES, ...WORDS]
+
 /** Training: the mental-math warm-ups, shown below the puzzles. */
 export const TRAINING: Game[] = [
   { to: '/sprint', title: 'Sprint', sub: 'Beat the clock', icon: 'clock', tone: 'sun' },

@@ -3,7 +3,7 @@ import { motion } from 'motion/react'
 import Mascot from '../components/Mascot'
 import { BtnLink, Pill, Ring } from '../components/ui'
 import { Icon } from '../components/icons'
-import { PUZZLES, TRAINING, type Game } from '../components/games'
+import { PUZZLES, TRAINING, WORDS, type Game } from '../components/games'
 import { PALETTE } from '../components/ui'
 import { freezesUsedOnOpen, streak, update, useData } from '../lib/storage'
 import { dayKey, dayNumber } from '../lib/dates'
@@ -59,6 +59,28 @@ function StartHere({ g }: { g: Game }) {
         <motion.span aria-hidden="true" animate={{ x: [0, 6, 0] }} transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}>
           <Icon name="back" size={28} className="rotate-180" />
         </motion.span>
+      </Link>
+    </motion.div>
+  )
+}
+
+/** A word game's banner: wide, with a little ladder of words climbing on the right. */
+function WordCard({ g, fresh }: { g: Game; fresh?: boolean }) {
+  const [face, side, text] = PALETTE[g.tone]
+  return (
+    <motion.div variants={rise} whileHover={{ y: -3, rotate: -0.5 }} whileTap={{ y: 4, scale: 0.98 }} className="relative rounded-3xl" style={{ boxShadow: `0 6px 0 ${side}` }}>
+      {fresh && <span className="pointer-events-none absolute top-3 right-3 z-10 rounded-full bg-card px-2 py-0.5 text-[11px] font-extrabold tracking-wider text-violet-d shadow-[0_2px_0_var(--color-side)]">NEW</span>}
+      <Link to={g.to} onClick={() => sfx.tap()} style={{ background: face, color: text }} className="flex items-center gap-4 rounded-3xl p-4" aria-label={fresh ? `${g.title}, new: ${g.sub}` : undefined}>
+        <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white/40"><Icon name={g.icon} size={36} /></span>
+        <span className="flex flex-1 flex-col">
+          <span className="font-display text-2xl font-bold leading-tight">{g.title}</span>
+          <span className="text-sm font-bold opacity-80">{g.sub}</span>
+        </span>
+        <span aria-hidden className="mr-1 flex flex-col gap-1">
+          {['warm', 'ward', 'card', 'cold'].map((w, i) => (
+            <span key={w} className="rounded-lg px-1.5 text-center font-display text-xs font-bold uppercase tracking-widest" style={{ background: 'rgba(255,255,255,.7)', opacity: 1 - i * 0.15 }}>{w}</span>
+          ))}
+        </span>
       </Link>
     </motion.div>
   )
@@ -134,6 +156,12 @@ export default function Home() {
       </div>
       <motion.div initial="h" animate="s" variants={stagger} className="mt-3 grid grid-cols-2 gap-3">
         {PUZZLES.map((g, i) => <GameCard key={g.to} g={g} big wide={spansRow(i, PUZZLES.length)} fresh={fresh.has(g.mode)} />)}
+      </motion.div>
+
+      <h2 className="mt-9 font-display text-2xl font-bold">Words</h2>
+      <p className="font-semibold text-muted">The same fair puzzles, played with letters.</p>
+      <motion.div initial="h" animate="s" variants={stagger} className="mt-3 grid gap-3">
+        {WORDS.map(g => <WordCard key={g.to} g={g} fresh={fresh.has(g.mode)} />)}
       </motion.div>
 
       <h2 className="mt-9 font-display text-xl font-bold">Training</h2>
