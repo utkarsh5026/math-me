@@ -24,6 +24,9 @@ function tone(freq: number, start: number, dur: number, type: OscillatorType = '
 
 const on = () => { try { return getData().sound && typeof window !== 'undefined' } catch { return false } }
 
+/** Mines: seconds from a wrong dig to the bomb's pop. The page times its animation to this. */
+export const BOMB_FUSE = 0.45
+
 export const sfx = {
   /** Rising pitch with the combo, so a streak literally sounds like it is building. */
   correct(run = 0) { if (!on()) return; const base = 520 * Math.pow(2, Math.min(run, 12) / 12); tone(base, 0, 0.12, 'triangle'); tone(base * 1.5, 0.06, 0.14, 'triangle', 0.12) },
@@ -127,6 +130,31 @@ export const sfx = {
   ruffle() { if (!on()) return; for (let i = 0; i < 3; i++) tone(2200 - i * 300, i * 0.03, 0.03, 'sawtooth', 0.015) },
   /** Code: the whole parliament of owls hoots together at the end, a rising chord. */
   hootChorus() { if (!on()) return; [440, 554, 659, 880].forEach((f, i) => tone(f, i * 0.08, 0.3, 'sine', 0.08, f * 1.06)) },
+  /** Mines: one cell opens, a wrapper crinkle (two quick clicks) and a soft thunk. */
+  minesDig() { if (!on()) return; tone(2400, 0, 0.02, 'square', 0.02); tone(1800, 0.025, 0.02, 'square', 0.02); tone(240, 0.02, 0.08, 'sine', 0.12, 140) },
+  /** Mines: an empty area floods open, a rising ripple with one note per ring (up to 6). */
+  minesRipple(rings = 1) { if (!on()) return; for (let i = 0; i < Math.min(rings, 6); i++) tone(520 * Math.pow(2, (i * 2) / 12), i * 0.035, 0.06, 'triangle', 0.06) },
+  /** Mines: a flag lands, a bright pluck with a little boing. */
+  minesFlag() { if (!on()) return; tone(988, 0, 0.05, 'triangle', 0.08); tone(1480, 0.04, 0.07, 'triangle', 0.06); tone(300, 0.05, 0.12, 'sine', 0.04, 520) },
+  /** Mines: a flag is flung off, a falling whoosh. */
+  minesUnflag() { if (!on()) return; tone(900, 0, 0.12, 'sine', 0.06, 300) },
+  /** Mines: the bomb. A fizzing fuse, then a candy POP with a soft boom at BOMB_FUSE, then sprinkles pattering down. */
+  minesBomb() {
+    if (!on()) return
+    const F = BOMB_FUSE
+    for (let i = 0; i < 9; i++) tone(1600 + (i % 3) * 350, i * 0.05, 0.04, 'sawtooth', 0.012)
+    tone(500, F - 0.05, 0.08, 'sine', 0.06, 900)
+    tone(650, F, 0.06, 'triangle', 0.1, 1700)
+    tone(170, F + 0.02, 0.4, 'sine', 0.22, 45)
+    tone(95, F + 0.03, 0.25, 'square', 0.035, 40)
+    ;[2600, 3100, 2300, 2900, 2500, 3300].forEach((f, i) => tone(f, F + 0.12 + i * 0.045, 0.025, 'sine', 0.025))
+  },
+  /** Mines: Pi noticed a lucky guess, a questioning "hmm?". */
+  minesHmm() { if (!on()) return; tone(440, 0, 0.12, 'sine', 0.08, 560); tone(560, 0.15, 0.14, 'sine', 0.07, 470) },
+  /** Mines: a number has all its mines flagged, a tiny sparkle. */
+  minesDone() { if (!on()) return; tone(1568, 0, 0.05, 'triangle', 0.05); tone(2093, 0.05, 0.07, 'triangle', 0.04) },
+  /** Mines: on a win each bomb turns into a candy, a rising plink per bomb `gap` seconds apart. */
+  minesCandy(n = 1, gap = 0.09) { if (!on()) return; for (let i = 0; i < Math.min(n, 14); i++) tone(523 * Math.pow(2, (Math.min(i, 12) * 2) / 12), 0.3 + i * gap, 0.1, 'triangle', 0.08) },
   allLeft() { if (!on()) return; [659, 880, 1109, 1319].forEach((f, i) => tone(f, i * 0.07, 0.2, 'sine', 0.1)) },
   /** Wrap: a gumdrop rides over the edge and back in, a little "wheee" that glides up about an octave (a touch higher for each row). */
   wheee(row = 0) { if (!on()) return; const f = 640 + row * 60; tone(f, 0, 0.16, 'triangle', 0.06, f * 2.1) },
