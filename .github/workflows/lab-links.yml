@@ -1,0 +1,59 @@
+name: Lab links
+
+# Comments on a pull request with direct links to its prototypes
+# (src/lab/<name>.proto.tsx) on the Vercel preview, e.g.
+# https://math-me-git-<branch>-<team>.vercel.app/lab/<name>.
+# The logic and how the preview URL is found are in scripts/lab-preview-links.mjs.
+
+on:
+  # Vercel sets a "Vercel" commit status when a preview finishes building.
+  # Status events run this workflow as it is on the default branch.
+  status:
+  # Also on pushes to a PR, so the links update as soon as the preview exists.
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  # The status and pull_request runs for one push share a group, so they never
+  # both create a comment.
+  group: lab-links-${{ github.event.pull_request.head.sha || github.event.sha || inputs.pr }}
+  cancel-in-progress: false
+
+jobs:
+  links:
+    if: >-
+      github.event_name != 'status' ||
+      (github.event.context == 'Vercel' && github.event.state == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Only the script is needed. On status events this is the default branch;
+      # nothing from the PR is installed or run.
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: scripts/lab-preview-links.mjs
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const { default: labPreviewLinks } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/lab-preview-links.mjs`)
+            const { owner, repo } = context.repo
+            let prs
+            if (context.eventName === 'pull_request') prs = [context.payload.pull_request.number]
+            else if (context.eventName === 'workflow_dispatch') prs = [Number(context.payload.inputs.pr)]
+            else {
+              // A status names a commit; find the open PRs whose head it is.
+              const { data } = await github.request('GET /repos/{owner}/{repo}/commits/{sha}/pulls', { owner, repo, sha: context.payload.sha })
+              prs = data.filter(p => p.state === 'open' && p.head.sha === context.payload.sha).map(p => p.number)
+            }
+            for (const pr of prs) await labPreviewLinks({ github, owner, repo, pr, log: core.info })
