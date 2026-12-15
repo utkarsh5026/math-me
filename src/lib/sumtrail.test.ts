@@ -86,6 +86,41 @@ describe('sum trail board', () => {
     }
   })
 
+  it('no single number on the board ever equals the target', () => {
+    const rng = seeded(6)
+    for (const level of LEVELS) for (let k = 0; k < 500; k++) {
+      const board = randomBoard(rng, level)
+      const { target } = pickTarget(rng, board, level)
+      expect(board).not.toContain(target)
+    }
+  })
+
+  it('still finds a fair target on boards where most trail totals are already numbers on the board', () => {
+    const rng = seeded(7)
+    // Every number from 1 to 9 is on these boards, and small totals are common, so random trails often miss.
+    const boards = [
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 1, 2, 3, 4, 5, 6, 7],
+      [1, 1, 1, 1, 1, 9, 1, 1, 1, 1, 1, 1, 2, 3, 4, 5],
+      [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 20],
+    ]
+    for (const board of boards) for (let k = 0; k < 200; k++) {
+      const { target, trail } = pickTarget(rng, board, 'small')
+      expect(board).not.toContain(target)
+      expect(isTrail(trail)).toBe(true)
+      expect(trailSum(board, trail)).toBe(target)
+    }
+  })
+
+  it('a trail can be told where to start', () => {
+    const rng = seeded(8)
+    for (let k = 0; k < 100; k++) {
+      const start = k % (N * N)
+      const t = randomTrail(rng, 4, N, start)
+      expect(t[0]).toBe(start)
+      expect(isTrail(t)).toBe(true)
+    }
+  })
+
   it('targets stay mental-maths sized', () => {
     const rng = seeded(4)
     for (const level of LEVELS) for (let k = 0; k < 300; k++) {
