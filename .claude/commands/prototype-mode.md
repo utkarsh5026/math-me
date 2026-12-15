@@ -51,11 +51,11 @@ Put them in the dev-only prototype lab: one file, `src/lab/<mode>.proto.tsx`, wh
 - Proposed new sounds are played from the prototype with a small local Web Audio helper in the same style as `sound.ts`, behind a "play sound" button, and respect the sound toggle (`getData().sound`). They move into `sfx` only when the mode is built.
 - No new dependencies.
 
-Then run `npm run typecheck`. The prototype must type-check, and `npm run build` must still pass (the lab is left out of production builds).
+Then run `npm run typecheck`. The prototype must type-check, and `npm run build` must still pass (the lab is left out of production builds; Vercel preview builds include it).
 
 ## 5. Show me and stop
 
-Tell me how to see it: run `npm run dev` and open http://localhost:5173/lab/<mode>. If you can drive a browser here, also take screenshots of each direction in light and dark at about 390px wide and give me their paths, since I may not be able to open your dev server.
+Tell me how to see it: run `npm run dev` and open http://localhost:5173/lab/<mode>, or, once the branch is pushed and has a pull request, open `/lab/<mode>` on its Vercel preview link. If you can drive a browser here, also take screenshots of each direction in light and dark at about 390px wide and give me their paths, since I may not be able to open your dev server.
 
 Then give me, in a few lines: the directions and which you'd pick, every new animation and sound you're proposing, and your open questions.
 
