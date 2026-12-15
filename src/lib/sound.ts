@@ -58,6 +58,8 @@ export const sfx = {
   brim() { if (!on()) return; tone(1568, 0.05, 0.08, 'triangle', 0.06) },
   /** Hive: a letter tapped. A short triangle note a whole tone higher per letter already typed, so a long word plays a little run. */
   pluck(n = 0) { if (!on()) return; tone(440 * Math.pow(2, (Math.min(n, 9) * 2) / 12), 0, 0.06, 'triangle', 0.07) },
+  /** Fill-in: a word locks into its gap. A low knock and a quick bright click a beat later, like a tile clicking into a frame. */
+  snap() { if (!on()) return; tone(180, 0, 0.07, 'sine', 0.12, 120); tone(1320, 0.03, 0.05, 'triangle', 0.06) },
   /** Hive: a word that uses all seven letters. Seven quick notes up a major scale, then a bright chord. */
   seven() { if (!on()) return; [523, 587, 659, 698, 784, 880, 988].forEach((f, i) => tone(f, i * 0.045, 0.12, 'sine', 0.1)); [1046, 1318, 1568].forEach(f => tone(f, 0.34, 0.5, 'triangle', 0.09)) },
   /** Slide: a quick run of clicks, one per tile in the line that moved. */
