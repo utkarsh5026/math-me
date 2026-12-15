@@ -111,6 +111,18 @@ describe('sum trail board', () => {
     }
   })
 
+  it('when every random trail lands on a number on the board, the target comes from a trail through the biggest number', () => {
+    // An rng stuck at 0 always draws the same two-cell trail, cells 0 and 1, whose total (2) is on this board.
+    const stuck = () => 0
+    const board = [1, 1, 2, 1, 1, 1, 1, 1, 1, 9, 1, 1, 1, 1, 1, 1]
+    const { target, trail } = pickTarget(stuck, board, 'small')
+    expect(trail[0]).toBe(9)
+    expect(isTrail(trail)).toBe(true)
+    expect(target).toBe(trailSum(board, trail))
+    expect(target).toBeGreaterThan(9)
+    expect(board).not.toContain(target)
+  })
+
   it('a trail can be told where to start', () => {
     const rng = seeded(8)
     for (let k = 0; k < 100; k++) {

@@ -2,10 +2,13 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'rea
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion, useAnimationControls } from 'motion/react'
 import confetti from 'canvas-confetti'
-import { Btn, Card, PageTitle, PALETTE, Ring, Segmented, type Tone } from '../components/ui'
+import { Btn, Card, PageTitle, Segmented } from '../components/ui'
+import { CELL, centre, R, TargetCard, TrailBoard, type Floater } from '../components/SumTrailPieces'
+import { HowToBtn, useHowTo } from '../components/HowTo'
+import SumTrailHowTo from '../components/SumTrailHowTo'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
-import Mascot, { usePi } from '../components/Mascot'
+import { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
 import { bestKey, hits, N, pickTarget, randomBoard, refill, step, xpForTrail, type Level, type Seconds } from '../lib/sumtrail'
 import { comboMult, toNextMult, type Reward } from '../lib/game'
@@ -26,6 +29,7 @@ export default function SumTrail() {
   const [phase, setPhase] = useState<'setup' | 'play' | 'done'>('setup')
   const [run, setRun] = useState(0)
   const [out, setOut] = useState<{ r: Result; reward: Reward; isNew: boolean; prev?: number } | null>(null)
+  const help = useHowTo('sumtrail')
   useImmersive(phase === 'play')
 
   const save = (n: Settings) => { setS(n); localStorage.setItem(KEY, JSON.stringify(n)) }
@@ -53,7 +57,8 @@ export default function SumTrail() {
 
   return (
     <div className="mx-auto max-w-md">
-      <PageTitle title="Sum Trail" sub="Draw one line through touching numbers that add up to the target." />
+      <AnimatePresence>{help.open && <SumTrailHowTo onClose={help.close} />}</AnimatePresence>
+      <PageTitle title="Sum Trail" sub="Make the target with one line." action={<HowToBtn onClick={help.show} />} />
       <Card className="space-y-5">
         <div>
           <div className="mb-2 font-display text-lg font-semibold">Numbers</div>
@@ -78,13 +83,7 @@ export default function SumTrail() {
 // ---------------------------------------------------------------------------
 // The board: one game, from START to time up (or End game in Calm).
 // ---------------------------------------------------------------------------
-const CELL = 100, R = 38
 const SIZE = N * CELL
-/** Bubble colour follows its number, so equal numbers look alike. */
-const BUBBLE_TONES: Tone[] = ['sky', 'pink', 'sun', 'mint', 'lilac', 'orange', 'lime', 'sky', 'pink']
-const toneFor = (v: number) => BUBBLE_TONES[(v - 1) % BUBBLE_TONES.length]
-const centre = (i: number) => ({ x: (i % N) * CELL + CELL / 2, y: Math.floor(i / N) * CELL + CELL / 2 })
-const VIOLET = '#7b61ff', CORAL = '#ff6b6b'
 
 interface Play { board: number[]; ids: number[]; target: number }
 let nextId = 0
@@ -92,8 +91,6 @@ function freshPlay(level: Level): Play {
   const board = randomBoard(Math.random, level)
   return { board, ids: board.map(() => ++nextId), target: pickTarget(Math.random, board, level).target }
 }
-
-interface Floater { id: number; text: string; color: string }
 
 function Board({ level, seconds, onDone }: { level: Level; seconds: Seconds; onDone: (r: Result) => void }) {
   const [play, setPlay] = useState<Play>(() => freshPlay(level))
@@ -226,8 +223,6 @@ function Board({ level, seconds, onDone }: { level: Level; seconds: Seconds; onD
   const timed = seconds > 0
   const low = timed && left < 10000
   const mult = comboMult(run)
-  const line = [...chain.map(centre), ...(tip && !over ? [tip] : [])].map(p => `${p.x},${p.y}`).join(' ')
-  const ringColor = over ? CORAL : sum === play.target ? '#22c493' : '#ffc83d'
 
   return (
     <div className="mx-auto flex max-w-md flex-col select-none">
@@ -262,30 +257,8 @@ function Board({ level, seconds, onDone }: { level: Level; seconds: Seconds; onD
       </div>
       <div className="mt-1 h-4 text-center text-xs font-bold text-muted">{run > 0 && toNextMult(run) > 0 ? `${toNextMult(run)} more for x${mult + 1}` : ''}</div>
 
-      {/* Target card */}
-      <div className="relative mt-6">
-        <div className="absolute -top-8 -left-3 z-10"><Mascot {...pi} combo={mult} size={64} /></div>
-        <motion.div animate={card} className="relative flex items-center gap-4 rounded-[28px] bg-card px-5 py-4 shadow-[0_6px_0_var(--color-side)]">
-          <Ring value={sum / play.target} size={78} color={ringColor} track="var(--color-line)">
-            <span className={`num text-2xl font-bold ${over ? 'text-bad' : ''}`} data-testid="sum">{sum}</span>
-          </Ring>
-          <div className="min-w-0 flex-1">
-            <div className="text-xs font-extrabold tracking-widest text-lilac-d">MAKE</div>
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.div key={`${play.target}-${trails}-${stats.current.misses}`} initial={{ scale: 0.6, opacity: 0, y: 10 }} animate={{ scale: 1, opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 26 }}
-                className="num text-5xl font-bold leading-none" aria-live="polite" data-testid="target">{play.target}</motion.div>
-            </AnimatePresence>
-            <div className="num mt-1 h-5 truncate text-sm font-bold text-muted">{chain.map(i => play.board[i]).join(' + ')}</div>
-          </div>
-          <div className="pointer-events-none absolute inset-x-0 top-2" aria-hidden="true">
-            <AnimatePresence>
-              {floaters.map(f => (
-                <motion.div key={f.id} initial={{ y: 10, opacity: 0, scale: 0.6 }} animate={{ y: -50, opacity: [0, 1, 1, 0], scale: 1.1 }} exit={{ opacity: 0 }}
-                  transition={{ duration: 0.9, ease: 'easeOut' }} className="num absolute right-6 text-3xl font-bold" style={{ color: f.color }}>{f.text}</motion.div>
-              ))}
-            </AnimatePresence>
-          </div>
-        </motion.div>
+      <TargetCard pi={{ ...pi, combo: mult }} sum={sum} target={play.target} targetKey={`${play.target}-${trails}-${stats.current.misses}`}
+        parts={chain.map(i => play.board[i])} over={over} card={card} floaters={floaters}>
         <AnimatePresence>
           {burst && (
             <motion.div initial={{ scale: 0.3, opacity: 0, rotate: -10 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} exit={{ scale: 1.6, opacity: 0 }}
@@ -294,29 +267,10 @@ function Board({ level, seconds, onDone }: { level: Level; seconds: Seconds; onD
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
+      </TargetCard>
 
-      {/* Board */}
-      <motion.div animate={board} className="mt-5 rounded-[28px] bg-soft p-2 shadow-[inset_0_3px_0_var(--color-side)]">
-        <svg ref={svg} viewBox={`0 0 ${SIZE} ${SIZE}`} className="block w-full cursor-crosshair touch-none"
-          onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-          role="img" aria-label={`Number grid, 4 by 4. Make ${play.target}. Numbers row by row: ${play.board.join(', ')}.`}>
-          {chain.length > 0 && <polyline points={line} fill="none" stroke={over ? CORAL : VIOLET} strokeWidth={22} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />}
-          <AnimatePresence>
-            {play.board.map((v, i) => {
-              const c = centre(i), [face, side, text] = PALETTE[toneFor(v)], inChain = chain.includes(i)
-              return (
-                <motion.g key={play.ids[i]} initial={{ y: -60, opacity: 0 }} animate={{ y: 0, opacity: 1, scale: inChain ? 1.12 : 1 }} exit={{ scale: 0, opacity: 0, transition: { duration: 0.18 } }}
-                  transition={{ type: 'spring', stiffness: 500, damping: 26 }} style={{ originX: `${c.x}px`, originY: `${c.y}px` }}>
-                  <circle cx={c.x} cy={c.y + 5} r={R} fill={side} />
-                  <circle cx={c.x} cy={c.y} r={R} fill={face} stroke={inChain ? (over ? CORAL : VIOLET) : 'none'} strokeWidth={6} />
-                  <text x={c.x} y={c.y + 13} textAnchor="middle" fontFamily="Fredoka" fontWeight={700} fontSize={v >= 10 ? 32 : 38} fill={text} style={{ pointerEvents: 'none' }}>{v}</text>
-                </motion.g>
-              )
-            })}
-          </AnimatePresence>
-        </svg>
-      </motion.div>
+      <TrailBoard board={play.board} ids={play.ids} chain={chain} over={over} tip={tip} shake={board} svgRef={svg}
+        onDown={down} onMove={move} onUp={up} label={`Number grid, 4 by 4. Make ${play.target}. Numbers row by row: ${play.board.join(', ')}.`} />
       <p className="mt-3 text-center text-xs font-bold text-muted">Touching includes diagonals · draw back over a number to undo · lift on the target to clear</p>
       <div className="mt-2 flex justify-center gap-2">
         <button onClick={skip} className="rounded-xl px-3 py-2 font-extrabold text-muted hover:text-ink">Skip target</button>
