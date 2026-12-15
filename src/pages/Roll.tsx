@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Btn, Card, Chip, PageTitle, Segmented } from '../components/ui'
+import { Btn, Card, PageTitle } from '../components/ui'
+import { CantBtn, LevelBar } from '../components/PuzzleKit'
+import { parRange, wrongClaimMsg } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
@@ -40,18 +42,12 @@ export default function Roll() {
     setRound(r => r + 1)
   }
   const { level, board, n } = run, r = RULES[level]
-  const parText = r.par[1] === Infinity ? `${r.par[0]}+` : `${r.par[0]}–${r.par[1]}`
 
   return (
     <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => deal(level, false)}
       onRestart={() => { markTried('roll'); setRound(x => x + 1) }}
-      picker={<>
-        <div className="mb-2 flex justify-center"><Segmented value={level} onChange={l => deal(l, true)} options={LEVELS.map(l => ({ v: l, label: l }))} /></div>
-        <div className="mb-3 flex items-center justify-center gap-3 text-sm font-bold text-muted">
-          <span className="whitespace-nowrap">Par {parText}{r.impossible > 0 ? " · some can't be done" : ''}</span>
-          <Chip on={false} tone="sky" onClick={() => { sfx.tap(); markTried('roll'); deal(level, false) }}><span className="whitespace-nowrap">New board</span></Chip>
-        </div>
-      </>} />
+      picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} onNew={() => { markTried('roll'); deal(level, false) }}
+        info={<span className="whitespace-nowrap">Par {parRange(r.par)}{r.impossible > 0 ? " · some can't be done" : ''}</span>} />} />
   )
 }
 
@@ -114,7 +110,7 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
     else {
       sfx.wrong(); buzz(60); react('encourage'); setWrongClaim(true); markTried('roll')
       const left = solve(board, cur)
-      setMsg(left ? `It can be done: ${left.length} more roll${left.length === 1 ? '' : 's'} from here. Max 2 stars now.` : 'It can be done from the start. Undo a few rolls and look again. Max 2 stars now.')
+      setMsg(wrongClaimMsg(left?.length ?? null, 'roll'))
     }
   }
 
@@ -183,7 +179,7 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
                 <Btn tone="white" depth={5} className="px-3 text-base leading-tight" disabled={!moves || hint >= 2 || !!end} onClick={nextHint}>
                   <Icon name="lightbulb" size={18} className="mr-1 inline" />{!moves ? 'Hints after 1 roll' : hint === 0 ? 'Hint' : 'Hint 2 (max 2 stars)'}
                 </Btn>
-                <Btn tone="coral" depth={5} className="col-span-2 px-3 text-base" disabled={!!end || wrongClaim} onClick={claimCant}>Can't be done</Btn>
+                <CantBtn className="col-span-2" disabled={!!end || wrongClaim} onClick={claimCant} />
               </div>
             </motion.div>}
       </AnimatePresence>

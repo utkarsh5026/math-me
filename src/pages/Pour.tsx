@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Btn, Card, Chip, PageTitle, Segmented } from '../components/ui'
+import { Btn, Card, PageTitle } from '../components/ui'
+import { CantBtn, HoldBtn, LevelBar } from '../components/PuzzleKit'
+import { parRange, wrongClaimMsg } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot from '../components/Mascot'
@@ -19,7 +21,7 @@ import { buzz, sfx } from '../lib/sound'
  * par and hints live in src/lib/pour.ts.
  */
 
-type End = null | 'won' | 'cant' | 'can'
+type End = null | 'won' | 'cant'
 const WATER = 'linear-gradient(#8fe0ff, #2a9fd6)'
 const JUG_HEIGHT = 200
 /** A first visit opens on Learn; after that, the last level picked. */
@@ -38,18 +40,12 @@ export default function Pour() {
     setRound(r => r + 1)
   }
   const { level, board, n } = run, r = RULES[level]
-  const parText = r.par[1] === Infinity ? `${r.par[0]}+` : `${r.par[0]}–${r.par[1]}`
 
   return (
     <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => deal(level, false)}
       onRestart={() => { markTried('pour'); setRound(x => x + 1) }}
-      picker={<>
-        <div className="mb-2 flex justify-center"><Segmented value={level} onChange={l => deal(l, true)} options={LEVELS.map(l => ({ v: l, label: l }))} /></div>
-        <div className="mb-4 flex items-center justify-center gap-3 text-sm font-bold text-muted">
-          <span className="whitespace-nowrap">Par {parText}{r.impossible > 0 ? " · some can't be done" : ''}</span>
-          <Chip on={false} tone="sky" onClick={() => { sfx.tap(); deal(level, false) }}><span className="whitespace-nowrap">New board</span></Chip>
-        </div>
-      </>} />
+      picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} className="mb-4" onNew={() => { deal(level, false) }}
+        info={<span className="whitespace-nowrap">Par {parRange(r.par)}{r.impossible > 0 ? " · some can't be done" : ''}</span>} />} />
   )
 }
 
@@ -65,16 +61,18 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
   const [pouring, setPouring] = useState<number | null>(null)
   const [nudge, setNudge] = useState(0)
   const [hint, setHint] = useState(0)
+  const [wrongClaim, setWrongClaim] = useState(false)
   const [msg, setMsg] = useState('')
   const [end, setEndState] = useState<End>(null)
   const [won, setWon] = useState<null | { reward: Reward; stars: number; newBest: boolean }>(null)
   const [celebrate, setCelebrate] = useState(false)
 
-  // Timers and the latest state live in refs, so a replay ("Show me") never acts on stale values.
+  // Timers and the latest state live in refs, so a delayed action never acts on stale values.
   const live = useRef<Pair>([0, 0])
   const endRef = useRef<End>(null)
   const movesRef = useRef(0)
-  const helpedRef = useRef(false)
+  /** Pi made a move, or a wrong "Can't be done": either caps the stars at 2. */
+  const cappedRef = useRef(false)
   const started = useRef<number | null>(null)
   const timers = useRef<number[]>([])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
@@ -82,16 +80,16 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
   const setEnd = (e: End) => { endRef.current = e; setEndState(e) }
   useImmersive(moves > 0 && !celebrate)
 
-  /** `par`: matched the fewest moves without Pi's help. `proved`: called an impossible board correctly. */
+  /** `par`: matched the fewest moves with no help. `proved`: called an impossible board correctly. */
   function finish(stars: number, score: number, how: { par?: boolean; proved?: boolean }) {
     const key = bestKey(board)
     const newBest = setBest(key, stars)
     const ms = started.current === null ? 0 : performance.now() - started.current
-    const reward = completeOther('pour', { correct: 1, attempted: 1, durationMs: ms, score, xp: xpForBoard(level, stars), tag: key, stars, ...how })
+    const reward = completeOther('pour', { correct: 1, attempted: 1, durationMs: ms, score, xp: xpForBoard(level, stars), tag: key, stars, helped: cappedRef.current, ...how })
     setWon({ reward, stars, newBest })
   }
 
-  function act(m: Move, replay = false): boolean {
+  function act(m: Move): boolean {
     if (endRef.current) return false
     const n = step(caps, live.current, m)
     if (!n) {
@@ -103,16 +101,15 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
     live.current = n
     const count = movesRef.current + 1
     movesRef.current = count
-    setS(n); setMoves(count); setSel(null); if (!replay) setMsg('')
+    setS(n); setMoves(count); setSel(null); setMsg('')
     setMade(prev => [...new Set([...prev, ...n.filter(v => v > 0)])])
     if (m.k === 'fill') sfx.fill()
     else if (m.k === 'empty') sfx.empty()
     else { sfx.glug(); setPouring(m.i); later(() => setPouring(null), 450); if (n[1 - m.i] === caps[1 - m.i]) sfx.brim() }
     if (hasTarget(n, target)) {
       endRef.current = 'won'
-      if (replay) { later(() => setEnd('can'), 600); return true } // a replay shows the way but earns nothing
-      const stars = starsFor(count, parMoves, helpedRef.current)
-      const par = parMoves !== null && count <= parMoves && !helpedRef.current
+      const stars = starsFor(count, parMoves, cappedRef.current)
+      const par = parMoves !== null && count <= parMoves && !cappedRef.current
       later(() => { setEnd('won'); finish(stars, count, { par }) }, 500)
       later(() => setCelebrate(true), 1400) // let the jug glow first, like Slide's victory wave
     }
@@ -139,24 +136,20 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
     act({ k, i: sel })
   }
 
+  /** Right: the gcd reveal. Wrong: the board carries on with the stars capped, as in every puzzle. */
   const claimCant = () => {
-    if (endRef.current) return
-    if (parMoves === null) { setEnd('cant'); sfx.correct(); finish(3, movesRef.current, { proved: true }) } else { setEnd('can'); sfx.wrong(); buzz(60) }
+    if (endRef.current || wrongClaim) return
+    markTried('pour')
+    if (parMoves === null) { setEnd('cant'); sfx.correct(); finish(starsFor(0, null, cappedRef.current), movesRef.current, { proved: true }) }
+    else {
+      sfx.wrong(); buzz(60); setWrongClaim(true); cappedRef.current = true; setSel(null)
+      setMsg(wrongClaimMsg(solve(caps, live.current, target)?.length ?? null, 'move'))
+    }
   }
   const piMove = () => {
     const m = solve(caps, live.current, target)?.[0]
     if (!m) { setMsg("No move gets there from here. Maybe it can't be done?"); return }
-    helpedRef.current = true; act(m); setMsg(`Pi: ${describe(caps, m)}.`)
-  }
-  /** "Show me": replay a shortest solution from empty jugs, one move every 0.8 s. */
-  const showMe = () => {
-    const path = solve(caps, [0, 0], target)
-    if (!path) return
-    timers.current.forEach(clearTimeout); timers.current = []
-    live.current = [0, 0]; endRef.current = null; movesRef.current = 0
-    setS([0, 0]); setMade([]); setSel(null); setEndState(null)
-    path.forEach((m, k) => later(() => { act(m, true); setMsg(`Watch: ${describe(caps, m)}.`) }, 500 + k * 800))
-    setMoves(0)
+    cappedRef.current = true; act(m); setMsg(`Pi: ${describe(caps, m)}.`)
   }
 
   const next = hint >= 2 && !end ? solve(caps, s, target)?.[0] ?? null : null
@@ -221,28 +214,20 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
                   <Icon name="lightbulb" size={18} className="mr-1 inline" />{moves < 1 ? 'Hints after 1 move' : `Hint ${hint + 1}`}
                 </Btn>
               : <HoldBtn onDone={piMove}>Hold: Pi moves (max 2 stars)</HoldBtn>}
-            <Btn tone="coral" depth={5} className="min-w-0 flex-1 px-3 text-base leading-tight" onClick={claimCant}>Can't be done</Btn>
+            <CantBtn className="min-w-0 flex-1" disabled={wrongClaim} onClick={claimCant} />
           </div>
         </div>}
 
         <AnimatePresence>
-          {(end === 'cant' || end === 'can') && (
+          {end === 'cant' && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-3xl p-5 text-center" style={{ background: 'color-mix(in srgb, var(--color-card) 94%, transparent)' }}>
               <motion.div initial={{ scale: 0.85, y: 20 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 26 }} className="flex flex-col items-center">
-                {end === 'cant' ? <>
-                  <Mascot mood="aha" size={76} />
-                  <h2 className="mt-1 font-display text-2xl font-bold">Right, it can't be done</h2>
-                  <p className="mb-3 max-w-[30ch] font-semibold text-muted">Both jugs come in {gcd(...caps)}-litre steps, so every pour does too. Here is every amount you could ever make:</p>
-                  <Ladder caps={caps} target={target} />
-                  <Btn onClick={() => setCelebrate(true)} className="mt-4 min-w-48">Collect stars</Btn>
-                </> : <>
-                  <Mascot mood="explain" size={76} />
-                  <h2 className="mt-1 font-display text-2xl font-bold">It can be done</h2>
-                  <p className="mb-4 max-w-[30ch] font-semibold text-muted">This one takes {parMoves} moves. Pi can show you the shortest way.</p>
-                  <Btn tone="sun" onClick={showMe} className="mb-3 min-w-48">Show me</Btn>
-                  <Btn onClick={onNext} className="min-w-48">Next board</Btn>
-                </>}
+                <Mascot mood="aha" size={76} />
+                <h2 className="mt-1 font-display text-2xl font-bold">Right, it can't be done</h2>
+                <p className="mb-3 max-w-[30ch] font-semibold text-muted">Both jugs come in {gcd(...caps)}-litre steps, so every pour does too. Here is every amount you could ever make:</p>
+                <Ladder caps={caps} target={target} />
+                <Btn onClick={() => setCelebrate(true)} className="mt-4 min-w-48">Collect stars</Btn>
               </motion.div>
             </motion.div>
           )}
@@ -280,22 +265,6 @@ function Station({ kind, active, nudge, onClick }: { kind: 'faucet' | 'sink'; ac
       style={{ background: active ? '#7b61ff22' : 'var(--color-soft)', borderColor: active ? '#7b61ff' : 'var(--color-line)', color: active ? 'var(--color-ink)' : 'var(--color-muted)' }}>
       <Icon name={kind} />{kind === 'faucet' ? 'Tap: fill' : 'Sink: empty'}
     </motion.button>
-  )
-}
-
-/** Press and hold, so a hint that costs a star is never taken by accident. */
-function HoldBtn({ onDone, children }: { onDone: () => void; children: ReactNode }) {
-  const [held, setHeld] = useState(false)
-  const t = useRef<number | undefined>(undefined)
-  const start = () => { setHeld(true); t.current = window.setTimeout(() => { setHeld(false); onDone() }, 800) }
-  const stop = () => { setHeld(false); clearTimeout(t.current) }
-  return (
-    <button type="button" onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
-      onKeyDown={e => { if ((e.key === ' ' || e.key === 'Enter') && !held) { e.preventDefault(); start() } }} onKeyUp={stop}
-      className="relative min-h-11 flex-1 touch-none overflow-hidden rounded-2xl bg-sun px-3 py-2.5 font-display font-bold text-deep shadow-[0_5px_0_#d99a00]">
-      <motion.span className="absolute inset-y-0 left-0 bg-white/50" initial={false} animate={{ width: held ? '100%' : '0%' }} transition={{ duration: held ? 0.8 : 0.1, ease: 'linear' }} />
-      <span className="relative">{children}</span>
-    </button>
   )
 }
 

@@ -1,4 +1,8 @@
 import type { Rng } from './rng'
+import { boardXp, starsFor } from './puzzle'
+
+/** Stars use the shared rule in src/lib/puzzle.ts. */
+export { starsFor }
 
 /**
  * Roll: tip a die across a grid, edge over edge, until it rests on the goal
@@ -195,19 +199,9 @@ export function generate(level: Level, rng: Rng = Math.random, avoid?: Board): B
   throw new Error(`no ${level} board found`)
 }
 
-/**
- * Stars for a board: 3 at par, 2 within two rolls of par, 1 otherwise. A board
- * that can't be done and was called out correctly is worth 3. Being shown a
- * roll (the second hint), or a wrong "Can't be done", caps the stars at 2.
- */
-export function starsFor(rolls: number, par: number | null, capped: boolean): 1 | 2 | 3 {
-  const s = par === null ? 3 : rolls <= par ? 3 : rolls <= par + 2 ? 2 : 1
-  return (capped ? Math.min(s, 2) : s) as 1 | 2 | 3
-}
-
 const LEVEL_XP: Record<Level, number> = { Learn: 0, Easy: 30, Hard: 70 }
 /** XP for clearing a board: harder levels are worth more, plus a bonus for 3 stars. */
-export const xpForBoard = (level: Level, stars: number) => 30 + LEVEL_XP[level] + (stars === 3 ? 20 : 0)
+export const xpForBoard = (level: Level, stars: number) => boardXp(LEVEL_XP[level], stars)
 
 /** The session tag and best-stars key for a level. */
 export const levelKey = (level: Level) => `roll:${level}`

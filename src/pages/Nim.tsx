@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LayoutGroup, motion } from 'motion/react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
+import { HoldBtn } from '../components/PuzzleKit'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { type Mood } from '../components/Mascot'
@@ -296,18 +297,3 @@ function Bowl({ ids, label, batch, size }: { ids: string[]; label: string; batch
   )
 }
 
-/** Press and hold, so coaching (which costs the clean-win bonus) is never taken by accident. */
-function HoldBtn({ onDone, children }: { onDone: () => void; children: ReactNode }) {
-  const [held, setHeld] = useState(false)
-  const t = useRef<number | undefined>(undefined)
-  const start = () => { setHeld(true); t.current = window.setTimeout(() => { setHeld(false); onDone() }, 800) }
-  const stop = () => { setHeld(false); clearTimeout(t.current) }
-  return (
-    <button type="button" onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
-      onKeyDown={e => { if ((e.key === ' ' || e.key === 'Enter') && !held) { e.preventDefault(); start() } }} onKeyUp={stop}
-      className="relative min-h-11 flex-1 touch-none overflow-hidden rounded-2xl bg-sun px-3 py-2.5 font-display font-bold text-deep shadow-[0_5px_0_#d99a00]">
-      <motion.span className="absolute inset-y-0 left-0 bg-white/50" initial={false} animate={{ width: held ? '100%' : '0%' }} transition={{ duration: held ? 0.8 : 0.1, ease: 'linear' }} />
-      <span className="relative">{children}</span>
-    </button>
-  )
-}

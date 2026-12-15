@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Btn, Card, Chip, PageTitle, Segmented } from '../components/ui'
+import { Btn, Card, PageTitle } from '../components/ui'
+import { LevelBar } from '../components/PuzzleKit'
+import { parRange } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
@@ -40,18 +42,12 @@ export default function Pancakes() {
     setRound(r => r + 1)
   }
   const { level, board, n } = run, r = RULES[level]
-  const parText = r.par[1] === Infinity ? `${r.par[0]}+` : `${r.par[0]}–${r.par[1]}`
 
   return (
     <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · STACK ${n}`} onNext={() => deal(level, false)}
       onRestart={() => { markTried('pancakes'); setRound(x => x + 1) }}
-      picker={<>
-        <div className="mb-2 flex justify-center"><Segmented value={level} onChange={l => deal(l, true)} options={LEVELS.map(l => ({ v: l, label: l }))} /></div>
-        <div className="mb-3 flex items-center justify-center gap-3 text-sm font-bold text-muted">
-          <span className="whitespace-nowrap">{r.n} pancakes · par {parText}</span>
-          <Chip on={false} tone="sky" onClick={() => { sfx.tap(); markTried('pancakes'); deal(level, false) }}><span className="whitespace-nowrap">New stack</span></Chip>
-        </div>
-      </>} />
+      picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} newLabel="New stack" onNew={() => { markTried('pancakes'); deal(level, false) }}
+        info={<span className="whitespace-nowrap">{r.n} pancakes · par {parRange(r.par)}</span>} />} />
   )
 }
 

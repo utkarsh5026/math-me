@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Btn, Card, Chip, PageTitle, Segmented } from '../components/ui'
+import { Btn, Card, PageTitle } from '../components/ui'
+import { CantBtn, LevelBar } from '../components/PuzzleKit'
+import { parRange, wrongClaimMsg } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
@@ -76,14 +78,8 @@ export default function Dollar() {
   return (
     <Game key={round} board={board} kicker={`${level.toUpperCase()} · RUNG ${step}/${band.length} · BOARD ${n}`} onNext={rung => deal(level, false, rung)}
       onRestart={() => { markTried('dollar'); setRound(x => x + 1) }}
-      picker={<>
-        <div className="mb-2 flex justify-center"><Segmented value={level} onChange={l => deal(l, true)} options={LEVELS.map(l => ({ v: l, label: l }))} /></div>
-        <div className="mb-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-sm font-bold text-muted">
-          <RungMeter band={band} rung={board.rung} />
-          <span className="whitespace-nowrap">{r.n} villagers · par {r.par[0]}–{r.par[1]}{r.impossible ? ' · some can’t be done' : ''}</span>
-          <Chip on={false} tone="sun" onClick={() => { sfx.tap(); markTried('dollar'); deal(level, false) }}><span className="whitespace-nowrap">New board</span></Chip>
-        </div>
-      </>} />
+      picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} tone="sun" onNew={() => { markTried('dollar'); deal(level, false) }}
+        info={<><RungMeter band={band} rung={board.rung} /><span className="whitespace-nowrap">{r.n} villagers · par {parRange(r.par)}{r.impossible ? ' · some can’t be done' : ''}</span></>} />} />
   )
 }
 
@@ -115,7 +111,7 @@ function Climb({ from, to }: { from: number; to: number }) {
         <h2 className="font-display text-xl font-bold">{head}</h2>
         <RungMeter band={band} rung={to} size={12} />
       </div>
-      <p className="mt-1 font-semibold leading-relaxed text-body">{why} Next: {R.n} villagers, par {R.par[0]}–{R.par[1]}{R.spare[1] < 0 ? ', and less money than loops' : ''}.</p>
+      <p className="mt-1 font-semibold leading-relaxed text-body">{why} Next: {R.n} villagers, par {parRange(R.par)}{R.spare[1] < 0 ? ', and less money than loops' : ''}.</p>
     </Card>
   )
 }
@@ -258,7 +254,7 @@ function Game({ board: b, kicker, onNext, onRestart, picker }: { board: Board; k
     } else {
       sfx.wrong(); buzz(60); react('encourage'); setWrongClaim(true)
       const left = solve(money, b.adj)
-      setMsg(left ? `It can be done: ${left.par} more tap${left.par === 1 ? '' : 's'} from here. Max 2 stars now.` : 'It can be done from the start. Undo a few taps and look again. Max 2 stars now.')
+      setMsg(wrongClaimMsg(left?.par ?? null, 'tap'))
     }
   }
   const collectProof = () => {
@@ -394,7 +390,7 @@ function Game({ board: b, kicker, onNext, onRestart, picker }: { board: Board; k
               <Btn tone="white" depth={5} className="px-3 text-base leading-tight" disabled={!taps || hint >= 2} onClick={nextHint}>
                 <Icon name="lightbulb" size={18} className="mr-1 inline" />{!taps ? 'Hints after 1 tap' : hint === 0 ? 'Hint' : 'Hint 2 (max 2 stars)'}
               </Btn>
-              {LADDER[b.rung].impossible > 0 && <Btn tone="coral" depth={5} className="col-span-2 px-3 text-base" disabled={wrongClaim} onClick={claimCant}>Can't be done</Btn>}
+              {LADDER[b.rung].impossible > 0 && <CantBtn className="col-span-2" disabled={wrongClaim} onClick={claimCant} />}
             </motion.div>}
           </AnimatePresence>}
 

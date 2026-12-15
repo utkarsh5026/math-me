@@ -55,17 +55,19 @@ From a walk through the app as a first-time player on a phone. A newcomer's firs
 | ⏳ | **First-move demo.** A one-time ghost finger makes one move on the real board. Prototype in `/lab` first. | Seeing one move teaches the rule faster than a sentence. |
 | ⏳ | **Make 24 hint ladder.** Replace "Show me" (the whole answer) with three steps from the solver's expression tree: a factor pair of 24, the first operation, then the answer. Part of the Phase 2 hint ladder. | A one-tap full answer teaches giving up. |
 
-## Phase 2: A shared puzzle kit
+## Phase 2: A shared puzzle kit 🔨
 
-Pour built par, stars, hints and the Impossible flow inside its own page. Pull the reusable parts out so each new puzzle costs less and they all feel the same.
+Pour built par, stars, hints and the Impossible flow inside its own page, and each later puzzle copied them. Pull the reusable parts out so each new puzzle costs less and they all feel the same.
+
+A check before starting (December 2026) found the star rule and the XP rule copied six times (Pour, Roll, Pancakes, Robots, Dollar, Code), the level picker with its par line six times, the press-and-hold button three times, and three "Can't be done" flows that disagreed: a wrong claim ended the board in Pour but capped the stars at 2 in Roll and Dollar. Decided: **a wrong claim caps the stars at 2 everywhere** and the board carries on, so the claim still costs more than a wrong move without stopping the player's thinking.
 
 | | Item | Why |
 |---|---|---|
-| ⏳ | **`src/lib/puzzle.ts`: scoring.** Stars from moves vs par (3 at par, 2 within a margin, 1 otherwise, hint caps at 2), XP by level, best-per-board storage keys. Tested once. | One rule for "how good was that solve" across every puzzle. |
-| ⏳ | **Board-list screen component.** Learn / Easy / Medium / Hard groups with stars per board, as in Pour. | Every puzzle with fixed boards needs it. |
-| ⏳ | **Impossible button + reveal component.** A wrong claim costs more than a wrong move (principle 3); a right one plays a reveal slot the puzzle fills (Pour's gcd ladder, Glow's unclearable pattern, Make 24's reachable totals). | Spotting impossibility is the app's signature move; it should look and score the same everywhere. |
-| ⏳ | **Two results per solve.** Moves against par *and* time, with your best of each saved per board, in the shared scoring. | The trade-off note above; no backend needed. |
-| ⏳ | **Hint ladder component.** Opens after the first move; three steps: a way of looking, where to look, one move (principle 4). | Pour already proved the pattern. |
+| ✅ | **`src/lib/puzzle.ts`: scoring.** Stars from moves vs par (3 at par, 2 within two moves, 1 otherwise, help or a wrong claim caps at 2), board XP (30 + level bonus + 20 for 3 stars), the par-range label and the wrong-claim message. Tested once; the six puzzles use it and their own tests still pin the same numbers. | One rule for "how good was that solve" across every puzzle. |
+| ✅ | **Level bar component** (`LevelBar` in `src/components/PuzzleKit.tsx`). Level picker, a line about the level and "New board", used by all six. Replaces the planned board-list screen: every puzzle now generates its boards, so there are no fixed boards to list. Also fixed a doubled tap sound on "New board". | Every puzzle with levels needs it. |
+| 🔨 | **Impossible button + reveal.** Done: one rule (above), a shared `CantBtn` and message, and Pour moved to it (its "It can be done / Show me" screen is gone). Not yet: a shared reveal slot; Pour's gcd ladder, Roll's two counts and Dollar's sum are still each page's own. | Spotting impossibility is the app's signature move; it should look and score the same everywhere. |
+| ⏳ | **Two results per solve.** Moves against par *and* time, with your best of each saved per level, in the shared scoring. Today `setBest` keeps one number per key and most puzzles save no best moves or time. | The trade-off note above; no backend needed. |
+| 🔨 | **Hint ladder component.** Done: the shared press-and-hold button (`HoldBtn`), used by Pour, Nim and Balance. Not yet: a shared ladder, and the middle step. Six puzzles have two steps (a way of looking, then a move); only Balance has the three steps principle 4 asks for, and the "where to look" step needs designing per puzzle. | Pour already proved the pattern. |
 | ⏳ | **Bring Glow and Make 24 onto the kit.** Glow gets stars against its exact par and optional unclearable boards (4×4 and 5×5 have them). Make 24 gets the Impossible answer and fraction-trap hands (16 hands from 1–13 need a fraction; 458 of 1,820 can't make 24). | Both already have the exact solvers; they're missing only the game around them. |
 
 ## Phase 3: New puzzles

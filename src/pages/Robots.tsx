@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Btn, Card, Chip, PageTitle, Segmented } from '../components/ui'
+import { Btn, Card, PageTitle } from '../components/ui'
+import { LevelBar } from '../components/PuzzleKit'
+import { parRange } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
@@ -54,13 +56,8 @@ export default function Robots() {
   return (
     <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => deal(level, false)}
       onRestart={() => { markTried('robots'); setRound(x => x + 1) }}
-      picker={<>
-        <div className="mb-2 flex justify-center"><Segmented value={level} onChange={l => deal(l, true)} options={LEVELS.map(l => ({ v: l, label: l }))} /></div>
-        <div className="mb-3 flex items-center justify-center gap-3 text-sm font-bold text-muted">
-          <span className="whitespace-nowrap">{r.n}×{r.n} · {r.robots} robots · par {r.par[0]}–{r.par[1]}</span>
-          <Chip on={false} tone="sky" onClick={() => { sfx.tap(); markTried('robots'); deal(level, false) }}><span className="whitespace-nowrap">New board</span></Chip>
-        </div>
-      </>} />
+      picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} onNew={() => { markTried('robots'); deal(level, false) }}
+        info={<span className="whitespace-nowrap">{r.n}×{r.n} · {r.robots} robots · par {parRange(r.par)}</span>} />} />
   )
 }
 
