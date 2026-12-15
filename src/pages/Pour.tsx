@@ -114,7 +114,7 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: { boa
     setMade(prev => [...new Set([...prev, ...n.filter(v => v > 0)])])
     if (m.k === 'fill') sfx.fill()
     else if (m.k === 'empty') sfx.empty()
-    else { sfx.glug(); setPouring(m.i); later(() => setPouring(null), 450); if (n[1 - m.i] === caps[1 - m.i]) sfx.brim() }
+    else { sfx.glug(); sfx.swallow(); setPouring(m.i); later(() => setPouring(null), 450); if (n[1 - m.i] === caps[1 - m.i]) sfx.brim() }
     if (hasTarget(n, target)) {
       endRef.current = 'won'
       const stars = starsFor(count, parMoves, cappedRef.current)

@@ -83,6 +83,7 @@ function FaceParts({ mood, look, still }: { mood: JugMood; look: number; still: 
       <path d="M23 22q7 9 14 0z" fill={INK} stroke="#fff" strokeOpacity={0.85} strokeWidth={1.5} strokeLinejoin="round" />
     </>
     case 'pouring': return <><Line d="M15 16q5-6 10 0M35 16q5-6 10 0" w={3} />{cheeks()}<path d="M23 22q7 9 14 0z" fill={INK} stroke="#fff" strokeOpacity={0.85} strokeWidth={1.5} /></>
+    // The mouth opens at about 0.11 s and 0.34 s; sfx.swallow in src/lib/sound.ts is timed to match.
     case 'gulping': return <>
       <Eyes r={5.4} dy={-2} blink={false} />
       <motion.ellipse cx={30} cy={25.5} rx={3.6} fill={INK} stroke="#fff" strokeOpacity={0.85} strokeWidth={1.5}
