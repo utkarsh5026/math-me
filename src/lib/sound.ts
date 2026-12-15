@@ -49,6 +49,8 @@ export const sfx = {
   slide(tiles = 1) { if (!on()) return; for (let i = 0; i < Math.min(tiles, 4); i++) tone(760 + i * 90, i * 0.035, 0.04, 'sine', 0.05) },
   /** Slide: a soft thud when a tap can't move anything. */
   bump() { if (!on()) return; tone(200, 0, 0.09, 'sine', 0.09, 140) },
+  /** Robots: a robot stops against a brick wall, a dull low thud with a gritty knock. */
+  thud() { if (!on()) return; tone(150, 0, 0.12, 'sine', 0.16, 90); tone(260, 0.02, 0.05, 'square', 0.03) },
   /** Nim: candies taken, a short wooden clack for each one (up to 4). */
   take(n = 1) { if (!on()) return; for (let i = 0; i < Math.min(n, 4); i++) { tone(240, i * 0.045, 0.03, 'square', 0.05); tone(720, i * 0.045, 0.05, 'triangle', 0.08) } },
   /** Nim: Pi wins, a soft, slightly cheeky falling three-note tune (gentler than `wrong`). */
