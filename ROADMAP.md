@@ -92,6 +92,19 @@ In the order I'd build them. Each line names the idea, where impossible boards c
 | 💭 13 | **Cut** (Hackenbush) | Cut sticks from a drawing; whatever loses its link to the ground falls. Last to cut wins. | Positions add like numbers, including fractions. | Lost positions, as in Nim. | Exact for small drawings. | Medium |
 | 💭 14 | **Hex** | Take turns claiming hexagons to connect your two sides. | A draw is impossible; bridge and ladder patterns win. | Lost positions, as in Nim. | Exact on small boards; needs an AI for bigger ones. | Medium |
 
+## Training: Surprise Sprint ✅
+
+Sprint asked a newcomer to guess a level, kept that level flat for the whole run and scored every answer the same, so it was too hard or too easy for most people and stopped being interesting after a few runs.
+
+| | Item | Why |
+|---|---|---|
+| ✅ | **Ramp.** Every run starts at level 1. Until the first miss a quick right answer jumps a whole level, so anyone reaches their level in a few cards; then the Adaptive staircase (+0.35 fast, +0.1 slow, −0.9 miss). Points = level × combo, so one number works for every skill level. | One mode that fits a beginner and an expert without a settings screen. |
+| ✅ | **Surprise cards.** Missing number (from level 1), true or false (1.5), which is bigger (2.5), remember it (3), boss sums (3.5, ×3 points), mixed by weight, never three of a kind in a row, after three plain sums to warm up. | The same sums asked in different ways keep a player thinking instead of typing on autopilot. |
+| ✅ | **Twists** every 7–10 cards: time rush, double points, 3-second blitz. **Time bank** clock. **Ghost**: race your best run (stored per setting in `mathme:sprint-ghost`). | Small surprises and a rival who is exactly as good as you. |
+| ✅ | **Classic** keeps the old fixed-level Sprint and its saved bests. | Nobody loses their records. |
+
+Logic in `src/lib/sprint.ts` (tested, 100% coverage); screen in `src/components/SurpriseRun.tsx`. Percentages stay in Classic only: as a missing number or a true-or-false card they read badly. Misses on plain, remember and boss cards go to Review; the other kinds can't be asked as "what is …?". Not yet: a badge, and splitting the Stats speed trend by Surprise and Classic (it counts right answers per minute for both).
+
 ## Phase 4: A daily puzzle and habits
 
 | | Item | Why |

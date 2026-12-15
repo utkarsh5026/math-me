@@ -23,15 +23,16 @@ export const MAX_LEVEL = 10
 const clampLevel = (l: number) => Math.min(MAX_LEVEL, Math.max(MIN_LEVEL, Math.round(l)))
 
 // Operand ranges per level: [aLo, aHi, bLo, bHi]. Index 0 = level 1.
-const ADD: [number, number, number, number][] = [
+// Exported for Sprint's surprise cards (src/lib/sprint.ts), which build sums from the same ranges.
+export const ADD: [number, number, number, number][] = [
   [2, 9, 2, 9], [10, 49, 2, 9], [10, 49, 10, 49], [10, 99, 10, 99], [100, 499, 10, 99],
   [100, 999, 10, 99], [100, 999, 100, 999], [1000, 4999, 100, 999], [1000, 9999, 100, 999], [1000, 9999, 1000, 9999],
 ]
-const MUL: [number, number, number, number][] = [
+export const MUL: [number, number, number, number][] = [
   [2, 5, 2, 9], [2, 9, 2, 9], [2, 12, 2, 12], [10, 19, 2, 9], [10, 99, 2, 9],
   [10, 19, 10, 19], [10, 99, 10, 19], [100, 999, 2, 9], [10, 99, 10, 99], [100, 999, 10, 99],
 ]
-const SQ: [number, number][] = [
+export const SQ: [number, number][] = [
   [2, 9], [2, 12], [2, 15], [11, 20], [11, 25], [21, 40], [26, 50], [41, 75], [51, 99], [90, 130],
 ]
 const PCT: number[][] = [
