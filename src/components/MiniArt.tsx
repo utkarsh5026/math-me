@@ -113,6 +113,15 @@ const Pancakes = () => (
   </span>
 )
 
+const Curtain = () => (
+  <span className="flex shrink-0 gap-[3px]">
+    {['3', '?', '?', '1'].map((c, i) => (
+      <span key={i} className="grid h-[22px] w-[15px] place-items-center rounded-[4px] font-display text-[11px] font-bold leading-none"
+        style={c === '?' ? { background: 'linear-gradient(160deg,#c9b8ff,#9a85e6)', color: 'rgba(255,255,255,.9)', boxShadow: '0 2px 0 #7a66c9', rotate: i === 1 ? '-6deg' : '5deg' } : { background: '#fff', color: '#2a1f5c', boxShadow: '0 2px 0 rgba(0,0,0,.2)' }}>{c}</span>
+    ))}
+  </span>
+)
+
 const Robots = () => (
   <span className="relative grid shrink-0 grid-cols-4 gap-[2px] rounded-md bg-white/40 p-[3px]">
     {Array.from({ length: 16 }, (_, i) => <span key={i} className="size-[11px] rounded-[2px]" style={{ background: (i + Math.floor(i / 4)) % 2 ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.8)' }} />)}
@@ -187,7 +196,7 @@ const Ladder = () => (
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
-  '/wrap': Wrap, '/mines': Mines, '/target': Target,
+  '/wrap': Wrap, '/mines': Mines, '/curtain': Curtain, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/memory': MiniMemory, '/tricks': MiniTricks,
 }
