@@ -134,7 +134,7 @@ Memory, in Training and Tricks rather than as puzzles:
 - **Memory drills as Training modes**: complex span (remember letters while checking sums), object tracking (follow marked balls as they shuffle) and disappearing boards. Training only, with the same honest note as Digit span: they practise themselves, nothing more.
 
 - **Digit span gets a grid mode**: numbers flash in grid cells, then tap them in order, and a list-change variant ("now swap the 2nd and 5th"). Part of Memory in Training.
-- **Tricks for remembering numbers**: chunking and the method of loci, explained from first principles. The doc's Major System and person-action-object codes depend on English words, so they're left out.
+- **Tricks for remembering numbers**: chunking and the method of loci, explained from first principles. The Major System (digits to consonant sounds to words) can join them now that word play is welcome, in English first.
 
 ## Phase 6: One game, not a menu
 
@@ -207,6 +207,31 @@ A pool to draw on once the kit (Phase 2) and the grid engine (Phase 6) make each
 
 For Lessons (Phase 4), not replayable games: Josephus circle (binary rotation), Bulgarian solitaire (triangular numbers), place-value "exploding dots", Conway's soldiers.
 
+## Phase 8: Word games
+
+Decided (December 2026): MathMe is for anyone, and word games are welcome alongside the maths puzzles. They follow the same rules as every puzzle: boards are fair and the code knows they are, par comes from an exact solver, luck never decides the score, and a How to play sheet shows the rules. Note: the goal in `CLAUDE.md` still says "math puzzle app" and needs widening to match.
+
+Shared groundwork, built once before the first word game:
+
+| | Item | Why |
+|---|---|---|
+| 💭 | **Two word lists, bundled.** A large list of every acceptable word (accepted as answers) and a small list of common words (used for targets and par), both from openly licensed sources, both filtered for offensive words. Loaded lazily so the app stays fast. | A player should never lose to an obscure word, and never be refused a real one. No backend. |
+| 💭 | **`src/lib/words.ts`.** Fast lookup (a trie or packed set), anagram keys, one-letter-change neighbours and pattern search, tested like the maths solvers. | Every word game below sits on the same few queries. |
+| 💭 | **Language.** English first; every game reads its words from the lists, so other languages are a data change, not a rewrite. | "For anyone" eventually means not only English speakers. |
+
+| | Game | Player does | Idea to discover | Fair boards / impossible | Par / solver | Size |
+|---|---|---|---|---|---|---|
+| 💭 1 | **Ladder** (word ladder) | Turn one word into another, changing one letter at a time; every step is a real word. | Words form a network; the shortest path isn't the obvious one, and vowels are the bridges. | Start and end are chosen from the same connected part of the network. | Exact: breadth-first search over the common-word list. Two results: steps against par, and time. | Small |
+| 💭 2 | **Pi cheats** (adversarial word guessing) | Guess Pi's secret word; Pi says how many letters you got right, but keeps changing its word to dodge you while staying consistent with every answer so far. | Choose guesses that split the remaining words most evenly, whatever Pi does. | Always winnable; Pi can only dodge, never lie. | Exact minimax over the remaining words (small word lengths); par is the fewest guesses that force a win. Our own rules, based on the classic letters-in-common game. | Medium |
+| 💭 3 | **Fill-in** (word placement grid) | Place a given list of words into a crossword-shaped grid where they cross. | Start where the constraints are tightest: the only 7-letter slot, the letter two words must share. | Every grid has exactly one solution. | Exact constraint solver; the generator keeps only unique, no-guess grids and grades them. Runs on the Phase 6 grid engine. | Medium |
+| 💭 4 | **Word square** | Fill a small grid so every row and column is a word; some letters are given, or only each region's letters are. | Constraint propagation with letters instead of digits. | One solution, no guessing. | Same grid engine with the word list as the constraint. | Medium |
+| 💭 5 | **Hive** (letter set) | Make as many words as you can from seven letters; every word must use the centre letter. | Prefixes, suffixes and letter patterns; finding the word that uses all seven. | The solver lists every word the board holds; boards are kept only if they have a seven-letter word and enough common words. | Score is the share of common words found (exact count); no time pressure. | Small |
+| 💭 6 | **Trace** (letter grid) | Find words by tracing paths through neighbouring letters. | Paths on a grid graph; spotting common endings. | Every board's full word list is known. | Exact search of all paths against the word list. Optional timed variant. | Small |
+| 💭 7 | **Cipher** (cryptogram) | Crack a short saying where every letter was swapped for another. | Letter frequency, short words (a, I, the), and letter patterns like "ll" and "ee". | Sayings from public-domain proverbs; each cipher has exactly one decoding into real words. | Exact solver checks the decoding is unique; hints follow principle 4 (first the frequency chart, then where to look, then one letter). | Small |
+| 💭 8 | **Groups** (word sorting by rule) | Sort 16 words into 4 groups of 4. Groups are letter rules the code can check (palindromes, hidden numbers, alphabetical letters, double letters), with words that fit two rules as traps. | Look for structure in the letters, not only the meanings. | Every word fits exactly one group once you see all four rules; checked by the generator. | Generated from rules, not hand-written; a wrong group costs a life, as a wrong Impossible does elsewhere. | Medium |
+| 💭 9 | **Word rules** (a Rule mode) | Rule (Phase 5) with words: find the hidden rule ("has a double letter", "letters in alphabetical order") by testing words of your own. | Same as Rule: test words that could prove you wrong. | Same as Rule. | Same as Rule. | Small, once Rule exists |
+| 💭 10 | **Cryptic clues, one at a time** | Tap the parts of a cryptic clue: the definition, the anagram signal, the letters to reverse or hide. | Clues are tiny programs: definition + wordplay. | Hand-written clues, each checked by the code (the anagram really is one, the hidden word really is there). | A daily clue rather than a generated game. | Medium |
+
 ## Not planned, and why
 
 | Idea | Why not (for now) |
@@ -218,16 +243,15 @@ For Lessons (Phase 4), not replayable games: Josephus circle (binary rotation), 
 | Dual n-back | The research shows it doesn't transfer beyond itself, and it's a drill, not a puzzle. Memory already covers working memory. |
 | Circuit building (Gatecraft) | Wiring gates on a phone is a large build and steep for "anyone". |
 | ARC / Bongard picture rules | Large build that needs dozens of hand-made rule generators. |
-| Calibration trivia (Credence Arena) | Trivia decks aren't maths and are English-only; single bets are partly luck. A procedural "guess the correlation" round could come back inside Odds. |
+| Calibration trivia (Credence Arena) | Trivia tests facts you happen to know, not thinking; single bets are partly luck. A procedural "guess the correlation" round could come back inside Odds. |
 | Reminders under load (Interrupt Handler) | Interrupting play breaks principle 6. |
-| Glyph ciphers and source monitoring | Language and recall of wording, not maths. |
+| Source monitoring (Witness Diff) | Recall of who said what; no structure to discover. (Ciphers came back as a word game, Phase 8.) |
 | Programming puzzles (regex, string rewriting, function pipelines, gate wiring) | Steep for "anyone", like RoboZZle above. |
 | Speed and attention drills (divided-field flash, object tracking, Tetris drills) | Drills that practise themselves; Training already has the speed modes. |
 | Dice-luck games (Pig, secretary problem) | Outcomes are mostly luck; "Odd dice" keeps the maths without rolling. |
 | Simulations (Braess traffic, prisoner's dilemma tournaments) | Interesting to watch, but no puzzle to solve with a par. |
 | Large geometry builds (straightedge and compass, dissections, aperiodic tiles, Sprouts) | Each is a major build; revisit after Phase 6. |
 | Copies of specific commercial games (snake-bird, rule-pushing, colour-mixing trains, 3D picross) | Our rule: build genres and our own designs, not recreations of a particular game. |
-| Cryptic crossword clues | Language, not math, and English-only. |
 | Attention / inspection games (*Papers, Please*-style) | Not math, and too close to a specific commercial game. |
 | Laser optics and quantum interference | Physics rather than math, and a large build. |
 | RoboZZle-style programming puzzles | Fun for programmers, but steep for "anyone". Maybe later as a level pack idea. |
