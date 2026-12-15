@@ -98,11 +98,17 @@ function Stage<D, T extends string, S extends HowToStep<D, T>>({ step, still, bo
   const aim: Aim<T> = t => el => { targets.current[t] = el }
 
   // Aim the fingertip a little below the middle of whatever the hand points at.
+  // A board that measures itself first (Wrap's) draws its targets a frame late, so look again for a few frames.
   useLayoutEffect(() => {
-    const el = shot.hand && targets.current[shot.hand], b = box.current
-    if (!el || !b) return
-    const r = el.getBoundingClientRect(), s = b.getBoundingClientRect()
-    setAt({ x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height * 0.6 })
+    let id = 0, tries = 0
+    const place = () => {
+      const el = shot.hand && targets.current[shot.hand], b = box.current
+      if (!el || !b) { if (shot.hand && tries++ < 10) id = requestAnimationFrame(place); return }
+      const r = el.getBoundingClientRect(), s = b.getBoundingClientRect()
+      setAt({ x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height * 0.6 })
+    }
+    place()
+    return () => cancelAnimationFrame(id)
   }, [shot.hand, step])
 
   return (

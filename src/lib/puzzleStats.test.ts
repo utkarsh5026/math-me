@@ -95,6 +95,13 @@ describe('puzzle stats', () => {
     expect(stat('robots')).toMatchObject({ solves: 0, notes: [] })
   })
 
+  it('Wrap: boards solved, par over solvable ones only, proofs, and the hardest level cleared', () => {
+    update(d => { d.sessions = [s('wrap', { tag: 'wrap:Learn', par: true }), s('wrap', { tag: 'wrap:Easy', par: false }), s('wrap', { tag: 'wrap:Easy', proved: true }), s('wrap', { tag: 'wrap:Hard', correct: 0 })] })
+    expect(stat('wrap')).toMatchObject({ solves: 3, par: { hit: 1, of: 2 }, proved: 1, notes: [{ label: 'Hardest level', text: 'Easy' }] })
+    update(d => { d.sessions = [] })
+    expect(stat('wrap')).toMatchObject({ solves: 0, proved: 0, notes: [] })
+  })
+
   it('Dollar Game: villages cleared, par over solvable ones only, proofs, and the hardest level cleared', () => {
     update(d => { d.sessions = [s('dollar', { tag: 'dollar:Easy', par: true }), s('dollar', { tag: 'dollar:Medium', par: false }), s('dollar', { tag: 'dollar:Medium', proved: true }), s('dollar', { tag: 'dollar:Hard', correct: 0 })] })
     expect(stat('dollar')).toMatchObject({ solves: 3, par: { hit: 1, of: 2 }, proved: 1, notes: [{ label: 'Hardest level', text: 'Medium' }] })

@@ -8,6 +8,10 @@ export default defineConfig({
   // '/math-me/' because the site lives under the repo name there.
   base: process.env.BASE_PATH || '/',
   plugins: [react(), tailwindcss()],
+  // The prototype lab (src/lab) is in dev and in Vercel preview deployments, so
+  // a prototype can be seen on a pull request's preview link. Production, CI and
+  // the Pages deploy leave it out (Vercel sets VERCEL_ENV to 'preview' only there).
+  define: { 'import.meta.env.VITE_LAB': JSON.stringify(process.env.VERCEL_ENV === 'preview') },
   test: {
     coverage: {
       provider: 'v8',
@@ -18,7 +22,7 @@ export default defineConfig({
       // The math itself must stay fully tested: generators, tricks, solver,
       // staircase and review deck. Coverage dropping here fails CI.
       thresholds: {
-        'src/lib/{problems,rng,tricks,target,compare,adaptive,srs,play,dates,slide,glow,sumtrail,pour,nim,balance,dots,roll,pancakes,robots,dollar,code,puzzle,puzzleStats,onboarding,howto,pourHowto}.ts': {
+        'src/lib/{problems,rng,tricks,target,compare,adaptive,srs,play,dates,slide,glow,sumtrail,pour,nim,balance,dots,roll,pancakes,robots,dollar,code,wrap,puzzle,puzzleStats,onboarding,howto,pourHowto,wrapHowto}.ts': {
           lines: 100, functions: 100, statements: 100, branches: 95,
         },
       },
