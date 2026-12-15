@@ -28,16 +28,18 @@ const TONES: Tone[] = ['sky', 'pink', 'lime', 'lilac', 'mint', 'orange']
 const GOLD: Tone = 'sun'
 
 type St = 'live' | 'pop' | 'bad' | 'fizz' | 'gone'
-interface Bub { id: number; wave: number; n: number; hit: boolean; golden: boolean; x: number; ry: number; delay: number; dur: number; tone: Tone; st: St; gain?: number }
-interface Slip { n: number; label: string; why: string }
+interface Bub { id: number; wave: number; text: string; note: string; n?: number; hit: boolean; golden: boolean; size: number; x: number; ry: number; delay: number; dur: number; tone: Tone; st: St; gain?: number }
+interface Slip { text: string; label: string; why: string }
 interface Final { wave: number; score: number; popped: number; wrong: number; best: number; xp: number; slips: Slip[] }
 
 /** A candy bubble: glossy highlight and a darker bottom rim, like the 3D buttons. Golden ones get a white ring. */
-function Face({ n, t, size = S, dim, golden }: { n: number; t: Tone; size?: number; dim?: boolean; golden?: boolean }) {
+function Face({ n, t, size = S, dim, golden }: { n: number | string; t: Tone; size?: number; dim?: boolean; golden?: boolean }) {
   const [face, side] = PALETTE[t]
+  // Numbers fill the bubble; a sum like "40 − 16" gets smaller type to fit.
+  const len = String(n).length
   return (
     <div className="num grid place-items-center rounded-full font-bold text-deep"
-      style={{ width: size, height: size, fontSize: size * 0.38, opacity: dim ? 0.45 : 1,
+      style={{ width: size, height: size, fontSize: size * (len <= 2 ? 0.38 : len === 3 ? 0.32 : 0.21), whiteSpace: 'nowrap', opacity: dim ? 0.45 : 1,
         background: `radial-gradient(circle at 30% 26%, rgba(255,255,255,.9) 0 11%, rgba(255,255,255,0) 12%), radial-gradient(circle at 50% 40%, rgba(255,255,255,.35), rgba(255,255,255,0) 60%), ${face}`,
         boxShadow: `inset 0 -${Math.round(size / 11)}px 0 ${side}, 0 3px 0 rgba(0,0,0,.08)${golden ? ', 0 0 0 3px #fff, 0 0 14px 4px rgba(255,200,61,.75)' : ''}` }}>{n}</div>
   )
@@ -80,7 +82,7 @@ function Play({ onEnd, onQuit }: { onEnd: (f: Final) => void; onQuit: () => void
   function startWave(w: number) {
     const level = levelFor(w)
     const r = pickRule(level, Math.random, s.prev)
-    s.wave = w; s.rule = r; s.prev = r.id; s.ending = false; s.miss = 0; s.bad = 0; s.drift = driftMs(level)
+    s.wave = w; s.rule = r; s.prev = r.id; s.ending = false; s.miss = 0; s.bad = 0; s.drift = driftMs(level, r.kind === 'expr')
     setRule(r); sfx.wave()
     if (w > 0 && levelFor(w - 1) < level) { sfx.levelUp(); react('proud'); flash(`Level ${level}!`, 'pink', 1100) }
     later(() => spawn(w, r, level), 250)
@@ -90,12 +92,13 @@ function Play({ onEnd, onQuit }: { onEnd: (f: Final) => void; onQuit: () => void
     const wave = makeWave(r, level)
     const dur = s.drift / 1000
     // Rows rise far enough apart not to overlap: about 80px of travel.
-    const gap = (80 / (H + S + 30)) * dur
+    const size = r.kind === 'expr' ? 78 : S
+    const gap = ((size + 16) / (H + size + 30)) * dur
     const fresh: Bub[] = []
     for (let row = 0; row * 4 < wave.length; row++) {
       const cols = [...COLS].sort(() => Math.random() - 0.5)
       wave.slice(row * 4, row * 4 + 4).forEach((b, i) => fresh.push({
-        id: ++s.id, wave: w, ...b, x: cols[i] + Math.round(Math.random() * 6 - 3), ry: 40 + row * 110 + Math.round(Math.random() * 30),
+        id: ++s.id, wave: w, ...b, size, x: cols[i] + Math.round(Math.random() * 6 - 3), ry: 40 + row * 110 + Math.round(Math.random() * 30),
         delay: row * gap + i * 0.06, dur, tone: b.golden ? GOLD : TONES[Math.floor(Math.random() * TONES.length)], st: 'live',
       }))
     }
@@ -110,7 +113,7 @@ function Play({ onEnd, onQuit }: { onEnd: (f: Final) => void; onQuit: () => void
     if (b.st === 'live' && b.hit && !s.over) {
       s.run = 0; s.miss++
       sfx.retract()
-      setEscaped(c => [...c, { id, x: b.x, text: `${s.rule?.fit(b.n) ?? b.n} · combo lost` }])
+      setEscaped(c => [...c, { id, x: b.x, text: `${b.note} · combo lost` }])
       later(() => setEscaped(c => c.filter(x => x.id !== id)), 1300)
     }
     patch([id], { st: 'gone' })
@@ -136,7 +139,7 @@ function Play({ onEnd, onQuit }: { onEnd: (f: Final) => void; onQuit: () => void
       } else react('correct')
     } else {
       s.hearts--; s.run = 0; s.bad++; s.wrong++
-      s.slips.push({ n: b.n, label: rule.label, why: rule.why(b.n) })
+      s.slips.push({ text: b.text, label: rule.label, why: b.note })
       sfx.wrong(); buzz(80); react('oops')
       patch([id], { st: 'bad' })
       if (s.hearts <= 0) { gameOver(); return }
@@ -184,8 +187,8 @@ function Play({ onEnd, onQuit }: { onEnd: (f: Final) => void; onQuit: () => void
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (ahaNext.current && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ahaNext.current(); return }
-      const live = bubs.current.filter(b => b.st === 'live')
-      const r = typeKey(buf.current, e.key, live.map(b => b.n))
+      const live = bubs.current.filter(b => b.st === 'live' && b.n !== undefined)
+      const r = typeKey(buf.current, e.key, live.map(b => b.n!))
       buf.current = r.buf; setTyped(r.buf)
       if (r.pop !== undefined) { const b = live.find(x => x.n === r.pop); if (b) tap(b.id) }
     }
@@ -236,20 +239,20 @@ function Play({ onEnd, onQuit }: { onEnd: (f: Final) => void; onQuit: () => void
         <div className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2"><Mascot {...pi} combo={mult} size={70} /></div>
 
         {bubs.current.filter(b => b.st !== 'gone').map(b => (
-          <motion.div key={b.id} className="absolute top-0 z-10" style={{ marginLeft: -S / 2, left: `${b.x}%` }}
+          <motion.div key={b.id} className="absolute top-0 z-10" style={{ marginLeft: -b.size / 2, left: `${b.x}%` }}
             initial={reduce ? { y: b.ry, opacity: 0 } : { y: H - 70, left: '50%' }}
-            animate={reduce ? { y: b.ry, opacity: [0, 1, 1, 0] } : { y: -S - 30, left: `${b.x}%` }}
+            animate={reduce ? { y: b.ry, opacity: [0, 1, 1, 0] } : { y: -b.size - 30, left: `${b.x}%` }}
             transition={reduce ? { opacity: { duration: b.dur, delay: b.delay, times: [0, 0.04, 0.8, 1] } }
               : { y: { duration: b.dur, delay: b.delay, ease: [0.35, 0.15, 0.7, 1] }, left: { duration: 0.5, delay: b.delay, ease: 'easeOut' } }}>
             <motion.div animate={reduce ? undefined : { x: [0, 6, -6, 0] }} transition={{ duration: 2.4 + (b.id % 3) * 0.4, repeat: Infinity, ease: 'easeInOut' }}>
-              <motion.button type="button" aria-label={`Bubble ${b.n}`} disabled={b.st !== 'live'} tabIndex={-1}
+              <motion.button type="button" aria-label={`Bubble ${b.text}`} disabled={b.st !== 'live'} tabIndex={-1}
                 onPointerDown={() => tap(b.id)}
                 initial={{ scale: reduce ? 1 : 0.25 }}
                 animate={b.st === 'pop' ? { scale: 1.45, opacity: 0 } : b.st === 'fizz' ? { scale: 0, opacity: 0 }
                   : b.st === 'bad' ? (reduce ? { scale: 1 } : { scale: 1, scaleX: [1, 1.3, 0.85, 1.08, 1], scaleY: [1, 0.75, 1.15, 0.95, 1] }) : { scale: 1 }}
                 transition={b.st === 'pop' ? { duration: 0.16 } : b.st === 'fizz' ? { duration: 0.22 } : b.st === 'bad' ? { duration: 0.35 } : { type: 'spring', stiffness: 400, damping: 15, delay: b.delay }}
                 className="block cursor-pointer touch-manipulation rounded-full">
-                <Face n={b.n} t={b.tone} dim={b.st === 'bad'} golden={b.golden && b.st === 'live'} />
+                <Face n={b.text} t={b.tone} size={b.size} dim={b.st === 'bad'} golden={b.golden && b.st === 'live'} />
               </motion.button>
               {b.st === 'pop' && !reduce && Array.from({ length: 6 }, (_, i) => (
                 <motion.span key={i} className="pointer-events-none absolute left-1/2 top-1/2 size-2.5 rounded-full" style={{ background: PALETTE[b.tone][1], margin: -5 }}
@@ -261,7 +264,7 @@ function Play({ onEnd, onQuit }: { onEnd: (f: Final) => void; onQuit: () => void
               {b.st === 'bad' && rule && (
                 <motion.span initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
                   className="num pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded-full bg-card px-2 py-0.5 text-xs font-bold text-bad shadow-[0_2px_0_var(--color-side)]">
-                  {rule.why(b.n)}
+                  {b.note}
                 </motion.span>
               )}
             </motion.div>
@@ -310,7 +313,7 @@ function Play({ onEnd, onQuit }: { onEnd: (f: Final) => void; onQuit: () => void
       </div>
 
       <div className="mt-2 h-6 text-center text-xs font-bold text-muted">
-        {typed ? <span className="num rounded-full bg-card px-2 py-0.5 text-ink">typing {typed}… (Enter pops it)</span> : 'Tap a bubble, or type its number'}
+        {typed ? <span className="num rounded-full bg-card px-2 py-0.5 text-ink">typing {typed}… (Enter pops it)</span> : rule?.kind === 'expr' ? 'Tap the sums whose answer fits' : 'Tap a bubble, or type its number'}
       </div>
     </div>
   )
@@ -349,7 +352,7 @@ export default function Pop() {
           <details className="rounded-3xl bg-card p-4 shadow-[0_5px_0_var(--color-side)]" open>
             <summary className="cursor-pointer font-display text-lg font-semibold">The ones that fooled you</summary>
             <ul className="mt-2 space-y-1 font-bold">
-              {f.slips.map((s, i) => <li key={i} className="num flex justify-between gap-3"><span>{s.n} <span className="text-muted">· {s.label}</span></span><span className="text-bad">{s.why}</span></li>)}
+              {f.slips.map((s, i) => <li key={i} className="num flex justify-between gap-3"><span>{s.text} <span className="text-muted">· {s.label}</span></span><span className="text-bad">{s.why}</span></li>)}
             </ul>
           </details>
         )}
