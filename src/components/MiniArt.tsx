@@ -1,0 +1,199 @@
+import { PALETTE, type Tone } from './ui'
+import MiniFlower from './MiniFlower'
+import MiniGrid from './MiniGrid'
+import MiniTrace from './MiniTrace'
+
+/**
+ * The little picture on each Home banner: a tiny, still board of the game in
+ * its own pieces (Slide's tiles, Glow's bulbs, Pour's jugs...). Plain shapes
+ * only, kept apart from the games so Home doesn't load them.
+ */
+
+const S = 56
+const tile = (t: Tone) => ({ background: PALETTE[t][0], boxShadow: `0 1.5px 0 ${PALETTE[t][1]}` })
+const WHITE = { background: 'rgba(255,255,255,.9)', boxShadow: '0 1.5px 0 rgba(0,0,0,.15)' }
+const DIM = { background: 'rgba(0,0,0,.14)' }
+
+/** A 3×3 grid of 15px squares, the shape most boards share. */
+function Grid3({ cells }: { cells: (i: number) => React.ReactNode }) {
+  return <span className="grid shrink-0 grid-cols-3 gap-[3px]">{Array.from({ length: 9 }, (_, i) => cells(i))}</span>
+}
+const sq = 'num grid size-[15px] place-items-center rounded-[4px] text-[9px] font-bold leading-none text-deep'
+
+const Slide = () => (
+  <Grid3 cells={i => i === 8 ? <span key={i} className="size-[15px] rounded-[4px]" style={DIM} />
+    : <span key={i} className={sq} style={WHITE}>{[1, 2, 3, 4, 5, 6, 7, 8][i]}</span>} />
+)
+
+const LIT = new Set([1, 3, 4, 5, 7])
+const Glow = () => (
+  <Grid3 cells={i => <span key={i} className="size-[15px] rounded-full"
+    style={LIT.has(i) ? { background: '#fff8d6', boxShadow: '0 0 6px 1px rgba(255,255,255,.9), 0 1.5px 0 rgba(0,0,0,.12)' } : DIM} />} />
+)
+
+const TRAIL = [0, 1, 4, 7, 8]
+const at = (i: number) => `${(i % 3) * 18 + 7.5},${Math.floor(i / 3) * 18 + 7.5}`
+const SumTrail = () => (
+  <span className="relative block shrink-0" style={{ width: 51, height: 51 }}>
+    <svg viewBox="0 0 51 51" className="absolute inset-0 size-full">
+      <polyline points={TRAIL.map(at).join(' ')} fill="none" stroke={PALETTE.sun[0]} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+    <span className="relative"><Grid3 cells={i => <span key={i} className={sq}
+      style={TRAIL.includes(i) ? { ...tile('sun'), transform: 'scale(.9)' } : WHITE}>{[2, 3, 1, 4, 1, 5, 2, 2, 4][i]}</span>} /></span>
+  </span>
+)
+
+function Jug({ w, h, fill }: { w: number; h: number; fill: number }) {
+  return (
+    <span className="relative block overflow-hidden rounded-b-lg rounded-t-sm border-2 border-white/90 bg-white/25" style={{ width: w, height: h }}>
+      <span className="absolute inset-x-0 bottom-0" style={{ height: `${fill * 100}%`, background: PALETTE.violet[0] }} />
+      {Array.from({ length: Math.round(h / 9) - 1 }, (_, k) => <span key={k} className="absolute left-0 h-[1.5px] w-1.5 bg-white/80" style={{ bottom: (k + 1) * 9 }} />)}
+    </span>
+  )
+}
+const Pour = () => <span className="flex shrink-0 items-end gap-1.5"><Jug w={24} h={50} fill={0.6} /><Jug w={18} h={32} fill={0.3} /></span>
+
+const CANDY: Tone[] = ['pink', 'sky', 'mint', 'sun', 'violet']
+const Nim = () => (
+  <span className="flex shrink-0 items-end gap-1.5">
+    {[2, 4, 3].map((n, h) => (
+      <span key={h} className="flex flex-col-reverse gap-[3px]">
+        {Array.from({ length: n }, (_, k) => <span key={k} className="size-3 rounded-full" style={tile(CANDY[(h + k) % CANDY.length])} />)}
+      </span>
+    ))}
+  </span>
+)
+
+const coin = (x: number, y: number) => <g key={`${x}${y}`}><circle cx={x} cy={y + 1} r={3.6} fill={PALETTE.sun[1]} /><circle cx={x} cy={y} r={3.6} fill={PALETTE.sun[0]} /></g>
+const Balance = () => (
+  <svg viewBox="0 0 60 50" width={58} height={48} className="shrink-0">
+    <path d="M30 8v36M20 46h20" stroke="#fff" strokeWidth={3} strokeLinecap="round" />
+    <path d="M8 13L52 5" stroke="#fff" strokeWidth={3} strokeLinecap="round" />
+    <path d="M8 13v12M52 5v12" stroke="rgba(255,255,255,.8)" strokeWidth={1.2} />
+    {coin(5, 21)}{coin(11, 21)}{coin(8, 16)}
+    {coin(49, 13)}{coin(55, 13)}
+    <path d="M0 25h16q-8 6-16 0zM44 17h16q-8 6-16 0z" fill="#fff" />
+    <circle cx={30} cy={9} r={3} fill="#fff" />
+  </svg>
+)
+
+/** Dots' prism cards: each a hexagon cut into wedges, some coloured. */
+const WEDGE: Tone[] = ['coral', 'sky', 'sun', 'violet', 'mint', 'pink']
+function Prism({ on, x, y }: { on: number[]; x: number; y: number }) {
+  const p = (k: number) => { const a = (k * Math.PI) / 3 - Math.PI / 2; return `${x + Math.cos(a) * 11},${y + Math.sin(a) * 11}` }
+  return (
+    <g>
+      {WEDGE.map((t, k) => <polygon key={t} points={`${x},${y} ${p(k)} ${p(k + 1)}`} fill={on.includes(k) ? PALETTE[t][0] : 'rgba(255,255,255,.85)'} stroke="rgba(0,0,0,.12)" strokeWidth={0.8} />)}
+    </g>
+  )
+}
+const Dots = () => (
+  <svg viewBox="0 0 56 52" width={S} height={52} className="shrink-0">
+    <Prism on={[0, 2]} x={14} y={13} /><Prism on={[1, 2, 4]} x={42} y={13} /><Prism on={[0, 1, 4]} x={28} y={38} />
+  </svg>
+)
+
+const PIPS = [0, 2, 4, 6, 8]
+const Roll = () => (
+  <span className="flex shrink-0 items-center gap-[3px]">
+    <span className="grid size-[20px] -rotate-6 grid-cols-3 grid-rows-3 place-items-center rounded-[6px] bg-white p-[2px] shadow-[0_2.5px_0_rgba(0,0,0,.2)]">
+      {Array.from({ length: 9 }, (_, i) => <span key={i} className="size-[3.5px] rounded-full" style={{ background: PIPS.includes(i) ? '#2a1f5c' : 'transparent' }} />)}
+    </span>
+    {[0, 1].map(k => <span key={k} className="size-[13px] rounded-[4px]" style={DIM} />)}
+    <span className="grid size-[17px] place-items-center rounded-[4px] text-[12px] leading-none text-white" style={{ background: 'rgba(255,255,255,.3)', outline: '2px dashed rgba(255,255,255,.9)', outlineOffset: -2 }}>★</span>
+  </span>
+)
+
+const BATTER = 'linear-gradient(to bottom,#e0a148,#fbe0a0 45%,#e0a148)'
+const Pancakes = () => (
+  <span className="flex shrink-0 flex-col items-center gap-[2px]">
+    {[30, 50, 22, 42, 36].map((w, i) => <span key={i} className="h-[8px] rounded-full" style={{ width: w, background: BATTER, boxShadow: '0 1.5px 0 #a8641c' }} />)}
+    <span className="h-[3px] w-[54px] rounded-full bg-white/80" />
+  </span>
+)
+
+const Robots = () => (
+  <span className="relative grid shrink-0 grid-cols-4 gap-[2px] rounded-md bg-white/40 p-[3px]">
+    {Array.from({ length: 16 }, (_, i) => <span key={i} className="size-[11px] rounded-[2px]" style={{ background: (i + Math.floor(i / 4)) % 2 ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.8)' }} />)}
+    <span className="absolute left-[3px] top-[3px] size-[11px] rounded-[3px]" style={{ background: '#ff6b6b', boxShadow: 'inset 0 -2.5px 0 #d64545' }} />
+    <span className="absolute size-[11px] rounded-[3px]" style={{ left: 42, top: 29, background: '#22c493', boxShadow: 'inset 0 -2.5px 0 #138a66' }} />
+    <span className="absolute grid size-[11px] place-items-center text-[11px] leading-none" style={{ left: 42, top: 3, color: '#ff6b6b' }}>★</span>
+    <span className="absolute h-[2px] rounded-full bg-[#ff6b6b]" style={{ left: 14, top: 8, width: 26 }} />
+  </span>
+)
+
+const VILLAGE: [number, number, number][] = [[12, 12, 2], [44, 10, -1], [28, 42, 1], [50, 40, -2]]
+const Dollar = () => (
+  <svg viewBox="0 0 62 54" width={58} height={50} className="shrink-0">
+    {[[0, 1], [0, 2], [1, 2], [1, 3], [2, 3]].map(([a, b]) => <line key={`${a}${b}`} x1={VILLAGE[a][0]} y1={VILLAGE[a][1]} x2={VILLAGE[b][0]} y2={VILLAGE[b][1]} stroke="rgba(255,255,255,.85)" strokeWidth={2.5} />)}
+    {VILLAGE.map(([x, y, v], i) => (
+      <g key={i}>
+        <circle cx={x} cy={y + 1.5} r={9} fill={v < 0 ? PALETTE.coral[1] : PALETTE.sun[1]} />
+        <circle cx={x} cy={y} r={9} fill={v < 0 ? PALETTE.coral[0] : PALETTE.sun[0]} />
+        <text x={x} y={y + 3.5} textAnchor="middle" fontSize={10} fontWeight={800} fill={v < 0 ? '#fff' : '#4a2c00'} fontFamily="inherit">{v}</text>
+      </g>
+    ))}
+  </svg>
+)
+
+const Code = () => (
+  <span className="flex shrink-0 flex-col items-center gap-1.5">
+    <span className="flex gap-[3px]">
+      {['3', '?', '7', '?'].map((c, i) => <span key={i} className={`${sq} size-[13px]! text-[9px]`} style={c === '?' ? { ...DIM, color: 'rgba(255,255,255,.95)' } : WHITE}>{c}</span>)}
+    </span>
+    <span className="flex gap-1">
+      {[0, 1, 2].map(k => (
+        <svg key={k} viewBox="0 0 16 16" width={16} height={16}>
+          <path d="M2 4l3 2h6l3-2v8q-6 5-12 0z" fill={k === 1 ? PALETTE.sun[0] : 'rgba(255,255,255,.9)'} />
+          <circle cx={5.5} cy={8} r={1.8} fill="#2a1f5c" /><circle cx={10.5} cy={8} r={1.8} fill="#2a1f5c" />
+        </svg>
+      ))}
+    </span>
+  </span>
+)
+
+const FAMILY: Tone[] = ['sky', 'pink', 'sun']
+const WRAP = [0, 1, 3, 4, 2, 5, 6, 8, 7]
+const Wrap = () => (
+  <Grid3 cells={i => { const t = WRAP[i]; return <span key={i} className={`${sq} rounded-full`} style={{ ...tile(FAMILY[Math.floor(t / 3)]) }}>{t + 1}</span> }} />
+)
+
+const MINE = ['1', '1', '', '•', '2', '1', '1', '2', '•']
+const Mines = () => (
+  <Grid3 cells={i => {
+    const c = MINE[i]
+    return <span key={i} className={sq} style={c === '•' ? { ...tile('sun'), color: PALETTE.coral[1] } : c ? WHITE : { background: 'rgba(255,255,255,.45)' }}>{c === '•' ? '✿' : c}</span>
+  }} />
+)
+
+const Target = () => (
+  <span className="flex shrink-0 items-center gap-1.5">
+    <span className="grid grid-cols-2 gap-[3px]">
+      {[3, 8, 3, 8].map((n, i) => <span key={i} className={`${sq} size-[17px] text-[11px]`} style={WHITE}>{n}</span>)}
+    </span>
+    <span className="num grid h-[22px] place-items-center rounded-md px-1 text-[13px] font-bold text-deep" style={tile('sun')}>24</span>
+  </span>
+)
+
+const Ladder = () => (
+  <span className="flex flex-col gap-1">
+    {['warm', 'ward', 'card', 'cold'].map((w, i) => (
+      <span key={w} className="rounded-lg px-1.5 text-center font-display text-xs font-bold uppercase tracking-widest" style={{ background: 'rgba(255,255,255,.7)', opacity: 1 - i * 0.15 }}>{w}</span>
+    ))}
+  </span>
+)
+
+const ART: Record<string, () => React.ReactNode> = {
+  '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/balance': Balance,
+  '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
+  '/wrap': Wrap, '/mines': Mines, '/target': Target,
+  '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace,
+}
+
+/** The picture for a game's banner, by its route; nothing for a game without one. */
+export default function MiniArt({ to }: { to: string }) {
+  const A = ART[to]
+  return A ? <span aria-hidden className="mr-1 grid min-w-14 shrink-0 place-items-center"><A /></span> : null
+}
+
+export const hasArt = (to: string) => to in ART

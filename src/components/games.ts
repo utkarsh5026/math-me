@@ -5,7 +5,7 @@ import type { PuzzleMode } from '../lib/puzzleStats'
 /** The games on Home, shared with Stats so names, icons and colours match everywhere. */
 export type Game = { to: string; title: string; sub: string; icon: IconName; tone: Tone }
 
-/** The puzzles: the heart of the app, shown first as big cards. */
+/** The puzzles: the heart of the app, shown first as wide banners, each with a tiny picture of its board (MiniArt). */
 export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'slide', to: '/slide', title: 'Slide', sub: 'Slide the tiles into order', icon: 'tiles', tone: 'violet' },
   { mode: 'glow', to: '/glow', title: 'Glow', sub: 'Switch every bulb off', icon: 'lightbulb', tone: 'sun' },
