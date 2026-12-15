@@ -53,7 +53,7 @@ From a walk through the app as a first-time player on a phone. A newcomer's firs
 | ✅ | **Strategy cards open after a try.** "How to think about it" is locked until a finished game, a restart, a loss, a hint or two minutes on the page (`src/lib/onboarding.ts`, `Strategy.tsx`). | It named each puzzle's key idea before the first move, spoiling the discovery (principle 4). |
 | ✅ | **Start here.** A new player gets one card pointing at Pour; afterwards, unplayed puzzles are marked NEW, and zero streak and gem counters are hidden. | Eight equal choices give a newcomer nothing to choose by. |
 | ⏳ | **Board above the fold on phones.** A compact header and one thin row for moves, time and best. | On a phone the rules and counters push Slide's board and Pour's jugs off the first screen. |
-| ⏳ | **First-move demo.** A one-time ghost finger makes one move on the real board. Prototype in `/lab` first. | Seeing one move teaches the rule faster than a sentence. |
+| 🔨 | **How to play, shown not told.** A sheet of 2 to 4 self-playing mini boards made from the real pieces, with a ghost hand and one caption per step, instead of a paragraph of rules (`src/lib/howto.ts`, `HowTo.tsx`, `/add-howto`). Opens by itself on a first visit and from the **?** button after. Done: Pour. Next, one at a time: Slide, Glow, Sum Trail, Nim, Balance, Dots, Roll, Pancakes, Robots, Dollar Game, Code, Wrap, Make 24. | Seeing one move teaches the rule faster than a sentence, and a newcomer shouldn't have to read before playing. |
 | ⏳ | **Make 24 hint ladder.** Replace "Show me" (the whole answer) with three steps from the solver's expression tree: a factor pair of 24, the first operation, then the answer. Part of the Phase 2 hint ladder. | A one-tap full answer teaches giving up. |
 
 ## Phase 2: A shared puzzle kit 🔨
@@ -123,9 +123,10 @@ In the order I'd build them. Each line names the idea, where impossible boards c
 1. `/prototype-mode`: two or three directions in `/lab/<mode>`, approved before building.
 2. Logic in `src/lib/<mode>.ts` with no UI; solver and par **tested against brute force** on small boards; impossible boards tested against the invariant.
 3. Page in `src/pages/`, using the puzzle kit (Phase 2) for stars, hints and the Impossible answer.
-4. Juice: `sfx`, `buzz`, Pi's moods, confetti on a solve; light and dark; touch, mouse and keyboard; reduced motion.
-5. A Home card, at least one badge, a coverage threshold, and a README row.
-6. Update this file.
+4. A How to play sheet (`/add-howto`), its demos tested against the real rules.
+5. Juice: `sfx`, `buzz`, Pi's moods, confetti on a solve; light and dark; touch, mouse and keyboard; reduced motion.
+6. A Home card, at least one badge, a coverage threshold, and a README row.
+7. Update this file.
 
 ## Open questions
 

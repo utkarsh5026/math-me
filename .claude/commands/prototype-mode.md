@@ -35,6 +35,7 @@ Write a short design note covering:
 - **Feedback moments:** list every moment the player should feel (correct, wrong, streak or combo, time running low, level up, round over, new best). For each, say which existing effect you reuse, or that it needs something new.
 - **New animations:** for each one, what triggers it, what it tells the player, how long it takes (keep in-play feedback well under half a second), and what it does with reduced motion. Prefer extending an existing pattern over a new style.
 - **New sounds:** for each one, when it plays, why an existing `sfx` sound isn't enough, and how it would be made: by default as a new synthesized `sfx` entry in the same style (give the notes, wave type and length). Never add audio files or third-party sound packs without asking me, and if I agree, say where they come from and their licence.
+- **How to play** (puzzles): the 2 to 4 self-playing steps that will teach the rules, as a table (what plays, caption, sub line), following `.claude/commands/add-howto.md`. You don't need to build the demo in the prototype; the step table is what I approve.
 - **New icons or Pi moods**, if any, and how they would be drawn in the existing style.
 - **Open questions** for me.
 

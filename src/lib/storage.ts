@@ -63,6 +63,8 @@ export interface Data {
   sound: boolean
   /** Puzzles the player has had a go at (a restart, a loss, a hint, time spent) without finishing one: opens their strategy card. */
   tried: Mode[]
+  /** Puzzles whose How to play sheet the player has closed, so it no longer opens by itself. */
+  howto: Mode[]
 }
 
 const KEY = 'mathme:v1'
@@ -70,7 +72,7 @@ const MAX_SESSIONS = 1000
 
 const empty = (): Data => ({
   version: 1, sessions: [], levels: {}, cards: {}, best: {}, daily: {}, dailyGoal: 3,
-  xp: 0, gems: 0, badges: {}, freezes: 0, frozenDays: [], chests: [], sound: true, tried: [],
+  xp: 0, gems: 0, badges: {}, freezes: 0, frozenDays: [], chests: [], sound: true, tried: [], howto: [],
 })
 
 function load(): Data {
@@ -139,6 +141,11 @@ export function setBest(key: string, value: number, lowerIsBetter = false): bool
   const better = prev === undefined || (lowerIsBetter ? value < prev : value > prev)
   if (better) update(d => { d.best[key] = value })
   return better
+}
+
+/** Remember that the player has seen a puzzle's How to play, so it stops opening by itself (see src/lib/howto.ts). */
+export function markHowTo(mode: Mode) {
+  if (!data.howto.includes(mode)) update(d => { d.howto.push(mode) })
 }
 
 /** Remember that the player has had a go at a puzzle (see src/lib/onboarding.ts). */

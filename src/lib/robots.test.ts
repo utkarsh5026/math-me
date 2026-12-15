@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
-import { addWall, apply, blockers, DIRS, emptyWalls, generate, LEVELS, levelKey, RULES, slide, solve, starsFor, stops, xpForBoard, type Board } from './robots'
+import { addWall, apply, blockers, DIRS, emptyWalls, generate, innerWalls, LEVELS, levelKey, RULES, slide, solve, starsFor, stops, xpForBoard, type Board, wallAt } from './robots'
 
 // Independent model: walls as a set of blocked edges between neighbouring cells (no bitmasks),
 // robots stepped one cell at a time, and an iterative-deepening search over every move sequence.
@@ -180,5 +180,33 @@ describe('robots: scoring', () => {
   it('gives more XP on harder levels and for 3 stars, and tags levels', () => {
     expect([xpForBoard('Easy', 2), xpForBoard('Medium', 2), xpForBoard('Hard', 2), xpForBoard('Hard', 3)]).toEqual([30, 60, 100, 120])
     expect(levelKey('Hard')).toBe('robots:Hard')
+  })
+})
+
+describe('robots: walls for drawing', () => {
+  it('lists each inner wall once, from the cell on its left or above, and never the border', () => {
+    const w = emptyWalls(4)
+    addWall(w, 4, 5, 1); addWall(w, 4, 5, 2); addWall(w, 4, 10, 0); addWall(w, 4, 3, 1)
+    expect(innerWalls(4, w)).toEqual([{ cell: 5, side: 'r' }, { cell: 5, side: 'd' }, { cell: 6, side: 'd' }])
+    expect(innerWalls(4, emptyWalls(4))).toEqual([])
+  })
+
+  it('names the wall on any side of a cell the same way from both cells it separates', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const n = 3 + (seed % 4), rng = seeded(seed), w = emptyWalls(n)
+      for (let k = 0; k < n; k++) addWall(w, n, Math.floor(rng() * n * n), Math.floor(rng() * 4))
+      const listed = innerWalls(n, w).map(x => `${x.cell}${x.side}`).sort()
+      const seen = new Set<string>()
+      for (let c = 0; c < n * n; c++) for (let d = 0; d < 4; d++) {
+        const a = wallAt(n, w, c, d), r = Math.floor(c / n) + DIRS[d].dr, k = (c % n) + DIRS[d].dc
+        const inside = r >= 0 && r < n && k >= 0 && k < n
+        expect(a !== null).toBe(inside && !!(w[c] & DIRS[d].bit))
+        if (a) {
+          expect(wallAt(n, w, r * n + k, DIRS[d].opp === 1 ? 0 : DIRS[d].opp === 2 ? 1 : DIRS[d].opp === 4 ? 2 : 3)).toEqual(a)
+          seen.add(`${a.cell}${a.side}`)
+        }
+      }
+      expect([...seen].sort()).toEqual(listed)
+    }
   })
 })

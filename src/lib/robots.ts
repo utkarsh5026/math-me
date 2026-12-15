@@ -59,6 +59,29 @@ export function slide(n: number, walls: readonly number[], pos: readonly number[
   }
 }
 
+/** An inner wall, named by the cell on its left (side 'r') or above it (side 'd'). */
+export interface WallSeg { cell: number; side: 'r' | 'd' }
+
+/** Every inner wall once each (the border left out), for drawing. */
+export function innerWalls(n: number, walls: readonly number[]): WallSeg[] {
+  const out: WallSeg[] = []
+  for (let c = 0; c < n * n; c++) {
+    if (c % n < n - 1 && walls[c] & 2) out.push({ cell: c, side: 'r' })
+    if (c < n * (n - 1) && walls[c] & 4) out.push({ cell: c, side: 'd' })
+  }
+  return out
+}
+
+/**
+ * The inner wall on side d of a cell, named as in `innerWalls`. Null when that
+ * side is open or is the border, so the board can make the wall a robot hit react.
+ */
+export function wallAt(n: number, walls: readonly number[], cell: number, d: number): WallSeg | null {
+  const D = DIRS[d], r = Math.floor(cell / n) + D.dr, c = (cell % n) + D.dc
+  if (!(walls[cell] & D.bit) || r < 0 || r >= n || c < 0 || c >= n) return null
+  return d === 1 || d === 2 ? { cell, side: d === 1 ? 'r' : 'd' } : { cell: r * n + c, side: d === 3 ? 'r' : 'd' }
+}
+
 /** Every move robot i can make: the direction and the cell it would stop on. */
 export const stops = (n: number, walls: readonly number[], pos: readonly number[], i: number) =>
   [0, 1, 2, 3].map(d => ({ dir: d, to: slide(n, walls, pos, i, d) })).filter(s => s.to !== pos[i])

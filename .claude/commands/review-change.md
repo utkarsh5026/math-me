@@ -13,5 +13,6 @@ Review the changes on this branch against the base branch, plus any uncommitted 
    - **Tests weakened**: deleted or skipped tests (`it.skip`, `.only`, `.todo`), loosened assertions, lower coverage thresholds in `vite.config.ts`, longer timeouts without a reason.
    - **Correct math**: whole, non-negative answers unless the mode says otherwise, exact checks (no `eval`, no float equality for correctness).
    - **CLAUDE.md principles**: no confirm steps or modals mid-run, rewards tied to skill, shared juice reused (`sfx`, `buzz`, `Celebrate`, `Mascot`), light and dark theme tokens, keyboard and touch.
+   - **How to play**: every puzzle page has one (`useHowTo`, `HowToBtn`, a `<mode>Howto.ts` whose test replays each demo against the real rules), built as `.claude/commands/add-howto.md` says. A new puzzle without one isn't ready.
    - **Layout**: new game logic in `src/lib/` with tests, pages kept thin, `README.md` updated when a mode or mechanic changed.
 4. Report: first a one-line verdict (ready, or what blocks it), then the problems in order of importance, then anything you were unsure about, marked as a guess. Skip style nitpicks.
