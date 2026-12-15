@@ -187,6 +187,20 @@ export const sfx = {
   boss() { if (!on()) return; [196, 147, 196].forEach((f, i) => tone(f, i * 0.12, 0.18, 'sawtooth', 0.06)) },
   /** Sprint: a twist starts, a quick rising fanfare. */
   twist() { if (!on()) return; [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.05, 0.1, 'square', 0.05)) },
+  /** Curtain: one card turns over, a tiny high flick (a little higher for each card along, so a wave of them runs up). */
+  curtainFlick(i = 0) { if (!on()) return; tone(1200 + i * 40, 0, 0.05, 'sine', 0.05, 700) },
+  /** Curtain: a neighbour swap, two quick ticks, low then high, like two cards trading places. */
+  curtainSwap() { if (!on()) return; tone(620, 0, 0.05, 'triangle', 0.09); tone(830, 0.045, 0.05, 'triangle', 0.09) },
+  /** Curtain: Reverse all, a quick whirl up and back down. */
+  curtainRev() { if (!on()) return; tone(420, 0, 0.12, 'triangle', 0.09, 900); tone(900, 0.12, 0.12, 'triangle', 0.08, 420) },
+  /** Curtain: the one peek, a little "ooh" up, and back down as the cards turn over again 1.25 s later. */
+  curtainPeek() { if (!on()) return; tone(660, 0, 0.12, 'sine', 0.08, 990); tone(990, 0.5, 0.14, 'sine', 0.07, 660) },
+  /** Curtain: a short drumroll before the reveal, square ticks every 35 ms getting louder. */
+  drumroll(ms = 600) { if (!on()) return; for (let t = 0; t < ms / 1000; t += 0.035) tone(95 + Math.random() * 20, t, 0.03, 'square', 0.015 + t * 0.06) },
+  /** Curtain: a right reveal, "ta-da": a G, then C-E-G held together with a bright sparkle on top. */
+  tada() { if (!on()) return; tone(392, 0, 0.16, 'triangle', 0.13); [523, 659, 784].forEach(f => tone(f, 0.14, 0.55, 'triangle', 0.1)); tone(1568, 0.2, 0.25, 'sine', 0.06) },
+  /** Curtain: a wrong reveal, a soft two-note "wah-wah", gentler than `wrong`. */
+  womp() { if (!on()) return; tone(330, 0, 0.24, 'triangle', 0.11, 290); tone(262, 0.24, 0.42, 'triangle', 0.11, 196) },
   /** Sprint: the level steps up, a short major arpeggio (lighter than levelUp, which is for XP levels). */
   stepUp() { if (!on()) return; [523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.12, 'triangle', 0.1)) },
 }
