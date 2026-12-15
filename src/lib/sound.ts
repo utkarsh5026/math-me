@@ -58,6 +58,12 @@ export const sfx = {
   brim() { if (!on()) return; tone(1568, 0.05, 0.08, 'triangle', 0.06) },
   /** Hive: a letter tapped. A short triangle note a whole tone higher per letter already typed, so a long word plays a little run. */
   pluck(n = 0) { if (!on()) return; tone(440 * Math.pow(2, (Math.min(n, 9) * 2) / 12), 0, 0.06, 'triangle', 0.07) },
+  /**
+   * Trace: a traced word lands. One triangle note per letter, a whole tone higher
+   * each and 40 ms apart, in time with the tiles popping along the path, then a
+   * soft high C, so a long word sounds longer.
+   */
+  ripple(n = 3) { if (!on()) return; const k = Math.min(n, 8); for (let i = 0; i < k; i++) tone(523 * Math.pow(2, (i * 2) / 12), i * 0.04, 0.09, 'triangle', 0.09); tone(1046, k * 0.04, 0.18, 'sine', 0.07) },
   /** Fill-in: a word locks into its gap. A low knock and a quick bright click a beat later, like a tile clicking into a frame. */
   snap() { if (!on()) return; tone(180, 0, 0.07, 'sine', 0.12, 120); tone(1320, 0.03, 0.05, 'triangle', 0.06) },
   /** Hive: a word that uses all seven letters. Seven quick notes up a major scale, then a bright chord. */

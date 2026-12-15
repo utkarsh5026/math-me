@@ -29,6 +29,7 @@ export const WORDS: (Game & { mode: PuzzleMode })[] = [
   { mode: 'ladder', to: '/ladder', title: 'Ladder', sub: 'Change one letter at a time', icon: 'ladder', tone: 'pink' },
   { mode: 'hive', to: '/hive', title: 'Hive', sub: 'Seven letters, how many words?', icon: 'flower', tone: 'sun' },
   { mode: 'fillin', to: '/fillin', title: 'Fill-in', sub: 'Every word has one home', icon: 'crossword', tone: 'sky' },
+  { mode: 'trace', to: '/trace', title: 'Trace', sub: 'Drag letters into words', icon: 'trace', tone: 'violet' },
 ]
 
 /** Every puzzle, maths and words, for Stats. */

@@ -14,6 +14,7 @@ import { LEVELS as MINES_LEVELS } from './mines'
 import { levelKey as ladderKey, LEVELS as LADDER_LEVELS } from './ladder'
 import { levelKey as hiveKey, LEVELS as HIVE_LEVELS } from './hive'
 import { levelKey as fillinKey, LEVELS as FILLIN_LEVELS } from './fillin'
+import { levelKey as traceKey, LEVELS as TRACE_LEVELS } from './trace'
 import { formatMs } from './dates'
 
 /**
@@ -26,7 +27,7 @@ import { formatMs } from './dates'
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'target', 'ladder', 'hive', 'fillin'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'target', 'ladder', 'hive', 'fillin', 'trace'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -139,6 +140,17 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         return {
           mode, solves: ss.length,
           notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(every ? [{ label: 'Every word', text: `${every}` }] : []), ...(most ? [{ label: 'Most words', text: `${most}` }] : [])],
+        }
+      }
+      case 'trace': {
+        // Boards taken to Halfway or further (calm or timed), the hardest level played that far, boards with every word,
+        // and the most words found in three minutes.
+        const top = [...TRACE_LEVELS].reverse().find(l => ss.some(s => s.tag === traceKey(l) || s.tag === traceKey(l, true)))
+        const every = ss.filter(s => s.par).length
+        const timed = Math.max(0, ...of(mode).filter(s => s.tag?.endsWith(':3m')).map(s => s.score))
+        return {
+          mode, solves: ss.length,
+          notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(every ? [{ label: 'Every word', text: `${every}` }] : []), ...(timed ? [{ label: 'Most in 3 minutes', text: `${timed}` }] : [])],
         }
       }
       case 'fillin': {
