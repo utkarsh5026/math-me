@@ -18,7 +18,7 @@ export default defineConfig({
       // The math itself must stay fully tested: generators, tricks, solver,
       // staircase and review deck. Coverage dropping here fails CI.
       thresholds: {
-        'src/lib/{problems,rng,tricks,target,compare,adaptive,srs,play,dates,slide,glow,sumtrail,pour,nim,balance,dots,roll,pancakes,robots,dollar,code,puzzleStats,onboarding}.ts': {
+        'src/lib/{problems,rng,tricks,target,compare,adaptive,srs,play,dates,slide,glow,sumtrail,pour,nim,balance,dots,roll,pancakes,robots,dollar,code,puzzle,puzzleStats,onboarding}.ts': {
           lines: 100, functions: 100, statements: 100, branches: 95,
         },
       },

@@ -1,4 +1,8 @@
 import type { Rng } from './rng'
+import { boardXp, starsFor } from './puzzle'
+
+/** Stars use the shared rule in src/lib/puzzle.ts. */
+export { starsFor }
 
 /**
  * The Dollar Game: get every villager out of debt.
@@ -244,21 +248,11 @@ export function generate(rung: number | Level, rng: Rng = Math.random, avoid?: B
   throw new Error(`no board found on rung ${r}`)
 }
 
-/**
- * 3 stars at par, 2 within two taps, 1 otherwise; a board that can't be done
- * and was called out is worth 3. The second hint, or a wrong "Can't be done",
- * caps it at 2.
- */
-export function starsFor(taps: number, par: number | null, capped: boolean): 1 | 2 | 3 {
-  const s = par === null ? 3 : taps <= par ? 3 : taps <= par + 2 ? 2 : 1
-  return (capped ? Math.min(s, 2) : s) as 1 | 2 | 3
-}
-
 const LEVEL_XP: Record<Level, number> = { Easy: 0, Medium: 30, Hard: 70 }
 /** XP for a board: harder levels are worth more, plus 10 for each rung climbed within the level, plus 20 for 3 stars. */
 export const xpForBoard = (rung: number, stars: number) => {
   const level = levelOf(rung)
-  return 30 + LEVEL_XP[level] + 10 * (rung - BANDS[level][0]) + (stars === 3 ? 20 : 0)
+  return boardXp(LEVEL_XP[level] + 10 * (rung - BANDS[level][0]), stars)
 }
 
 /** The session tag that marks which level a board was on. */

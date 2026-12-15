@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Btn, Card, Chip, PageTitle, Segmented } from '../components/ui'
+import { Btn, Card, PageTitle } from '../components/ui'
+import { LevelBar } from '../components/PuzzleKit'
+import { parRange } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
@@ -62,13 +64,8 @@ export default function Code() {
   return (
     <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · CODE ${n}`} onNext={() => deal(level, false)}
       onRestart={() => { markTried('code'); setRound(x => x + 1) }}
-      picker={<>
-        <div className="mb-2 flex justify-center"><Segmented value={level} onChange={l => deal(l, true)} options={LEVELS.map(l => ({ v: l, label: l }))} /></div>
-        <div className="mb-3 flex items-center justify-center gap-3 text-sm font-bold text-muted">
-          <span className="whitespace-nowrap">{r.owls} owls · par {r.par[0] === r.par[1] ? r.par[0] : `${r.par[0]}–${r.par[1]}`}{level === 'Hard' ? ' · tricky rules' : level === 'Medium' ? ' · sums' : ''}</span>
-          <Chip on={false} tone="sun" onClick={() => { sfx.tap(); markTried('code'); deal(level, false) }}><span className="whitespace-nowrap">New code</span></Chip>
-        </div>
-      </>} />
+      picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} newLabel="New code" tone="sun" onNew={() => { markTried('code'); deal(level, false) }}
+        info={<span className="whitespace-nowrap">{r.owls} owls · par {parRange(r.par)}{level === 'Hard' ? ' · tricky rules' : level === 'Medium' ? ' · sums' : ''}</span>} />} />
   )
 }
 

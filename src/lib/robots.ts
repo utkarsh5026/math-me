@@ -1,4 +1,8 @@
 import type { Rng } from './rng'
+import { boardXp, starsFor } from './puzzle'
+
+/** Stars use the shared rule in src/lib/puzzle.ts. */
+export { starsFor }
 
 /**
  * Robots: slide Zip (robot 0) onto the star.
@@ -161,14 +165,8 @@ export function generate(level: Level, rng: Rng = Math.random, avoid?: Board): B
   throw new Error(`no ${level} board found`)
 }
 
-/** 3 stars at par, 2 within two moves of it, 1 otherwise; the next-move hint caps it at 2. */
-export function starsFor(moves: number, par: number, capped: boolean): 1 | 2 | 3 {
-  const s = moves <= par ? 3 : moves <= par + 2 ? 2 : 1
-  return (capped ? Math.min(s, 2) : s) as 1 | 2 | 3
-}
-
 const LEVEL_XP: Record<Level, number> = { Easy: 0, Medium: 30, Hard: 70 }
-export const xpForBoard = (level: Level, stars: number) => 30 + LEVEL_XP[level] + (stars === 3 ? 20 : 0)
+export const xpForBoard = (level: Level, stars: number) => boardXp(LEVEL_XP[level], stars)
 
 /** The session tag that marks which level a solve was on. */
 export const levelKey = (level: Level) => `robots:${level}`

@@ -1,0 +1,44 @@
+/**
+ * The shared puzzle kit: one rule for "how good was that solve", used by every
+ * puzzle scored against an exact par (Pour, Roll, Pancakes, Robots, Dollar,
+ * Code). Each puzzle keeps its own board logic and only says how many moves it
+ * took, what par was and whether the player had help.
+ */
+
+export type Stars = 1 | 2 | 3
+
+/** How far over par still earns 2 stars. */
+export const STAR_MARGIN = 2
+/** The most stars a board can give once the player had help or made a wrong "Can't be done" claim. */
+export const CAPPED_STARS = 2
+
+/**
+ * Stars for a finished board: 3 at par (or better), 2 within STAR_MARGIN of
+ * par, 1 otherwise. `par` is null on an impossible board, where a correct
+ * "Can't be done" is the perfect answer. `capped` (a hint that gives away a
+ * move, or a wrong "Can't be done") caps the result at 2.
+ */
+export function starsFor(moves: number, par: number | null, capped: boolean): Stars {
+  const s = par === null ? 3 : moves <= par ? 3 : moves <= par + STAR_MARGIN ? 2 : 1
+  return (capped ? Math.min(s, CAPPED_STARS) : s) as Stars
+}
+
+/** XP for a board: 30 for any clear, plus the level's bonus, plus 20 for 3 stars. */
+export const boardXp = (levelBonus: number, stars: number) => 30 + levelBonus + (stars === 3 ? 20 : 0)
+
+/** A level's par range in words: "4", "3–6" or "8+" (no upper bound). */
+export function parRange([lo, hi]: readonly [number, number]): string {
+  return hi === Infinity ? `${lo}+` : lo === hi ? `${lo}` : `${lo}–${hi}`
+}
+
+/**
+ * What Pi says after a wrong "Can't be done", the same in every puzzle: the
+ * board carries on, stars are capped, and Pi says how far the goal still is.
+ * `left` is the exact number of moves from where the player stands (null if
+ * the goal is out of reach from here, though it was reachable from the start).
+ */
+export function wrongClaimMsg(left: number | null, unit: string): string {
+  return left !== null
+    ? `It can be done: ${left} more ${unit}${left === 1 ? '' : 's'} from here. Max ${CAPPED_STARS} stars now.`
+    : `It can be done from the start. Undo a few ${unit}s and look again. Max ${CAPPED_STARS} stars now.`
+}

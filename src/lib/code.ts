@@ -1,4 +1,8 @@
 import { shuffle, type Rng } from './rng'
+import { boardXp, starsFor } from './puzzle'
+
+/** Stars use the shared rule in src/lib/puzzle.ts. */
+export { starsFor }
 
 /**
  * Code: find the secret code by asking the owls.
@@ -235,15 +239,9 @@ export const whoSaysNo = (b: Board, t: number) => b.fams.findIndex((f, j) => !an
 /** For the end screen: how many codes would fit the real rules with each owl left out. */
 export const withoutEach = (b: Board) => b.fams.map((_, j) => allowed(b.fams, b.truth, j).length)
 
-/** 3 stars at par, 2 within two questions, 1 otherwise. The second hint or a wrong guess caps it at 2. */
-export function starsFor(asked: number, par: number, capped: boolean): 1 | 2 | 3 {
-  const s = asked <= par ? 3 : asked <= par + 2 ? 2 : 1
-  return (capped ? Math.min(s, 2) : s) as 1 | 2 | 3
-}
-
 const LEVEL_XP: Record<Level, number> = { Easy: 0, Medium: 30, Hard: 70 }
 /** XP for a board: harder levels are worth more, plus 20 for 3 stars. */
-export const xpForBoard = (level: Level, stars: number) => 30 + LEVEL_XP[level] + (stars === 3 ? 20 : 0)
+export const xpForBoard = (level: Level, stars: number) => boardXp(LEVEL_XP[level], stars)
 
 /** The session tag that marks which level a board was on. */
 export const levelKey = (level: Level) => `code:${level}`

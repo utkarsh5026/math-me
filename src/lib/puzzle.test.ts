@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { boardXp, CAPPED_STARS, parRange, STAR_MARGIN, starsFor, wrongClaimMsg } from './puzzle'
+
+describe('starsFor', () => {
+  it('gives 3 at or under par, 2 within the margin, 1 beyond', () => {
+    for (const par of [1, 4, 9]) {
+      for (let moves = 0; moves <= par + STAR_MARGIN + 3; moves++) {
+        const want = moves <= par ? 3 : moves <= par + STAR_MARGIN ? 2 : 1
+        expect(starsFor(moves, par, false)).toBe(want)
+      }
+    }
+  })
+
+  it('caps at 2 with help, and never raises a 1', () => {
+    for (let moves = 0; moves <= 12; moves++) {
+      const free = starsFor(moves, 5, false)
+      expect(starsFor(moves, 5, true)).toBe(Math.min(free, CAPPED_STARS))
+    }
+  })
+
+  it('treats a correct claim on an impossible board (par null) as perfect', () => {
+    expect(starsFor(0, null, false)).toBe(3)
+    expect(starsFor(7, null, false)).toBe(3)
+    expect(starsFor(0, null, true)).toBe(2)
+  })
+})
+
+describe('boardXp', () => {
+  it('is 30 plus the level bonus plus 20 for 3 stars', () => {
+    expect([boardXp(0, 1), boardXp(0, 2), boardXp(0, 3)]).toEqual([30, 30, 50])
+    expect([boardXp(70, 2), boardXp(70, 3)]).toEqual([100, 120])
+  })
+})
+
+describe('parRange', () => {
+  it('writes a single par, a range or an open range', () => {
+    expect(parRange([4, 4])).toBe('4')
+    expect(parRange([3, 6])).toBe('3–6')
+    expect(parRange([8, Infinity])).toBe('8+')
+  })
+})
+
+describe('wrongClaimMsg', () => {
+  it('says how far the goal is and that stars are capped', () => {
+    expect(wrongClaimMsg(3, 'roll')).toBe('It can be done: 3 more rolls from here. Max 2 stars now.')
+    expect(wrongClaimMsg(1, 'tap')).toBe('It can be done: 1 more tap from here. Max 2 stars now.')
+    expect(wrongClaimMsg(0, 'move')).toBe('It can be done: 0 more moves from here. Max 2 stars now.')
+    expect(wrongClaimMsg(null, 'move')).toBe('It can be done from the start. Undo a few moves and look again. Max 2 stars now.')
+  })
+})

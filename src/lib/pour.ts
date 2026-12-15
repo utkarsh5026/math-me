@@ -13,6 +13,11 @@
  * of gcd(a, b), so 6 and 10 litres can never make 5.
  */
 
+import { boardXp, starsFor } from './puzzle'
+
+/** Stars use the shared rule in src/lib/puzzle.ts. */
+export { starsFor }
+
 export type Pair = [number, number]
 export type Kind = 'fill' | 'empty' | 'pour'
 /** `pour` pours jug `i` into the other one. */
@@ -134,19 +139,9 @@ export const threeStars = (best: Record<string, number>, level: Level) =>
 /** Full Marks: 3 stars on this many different Hard boards. */
 export const FULL_MARKS = 10
 
-/**
- * Stars for a board: 3 at par, 2 within two moves of par, 1 otherwise. A board
- * that can't be done and was called out correctly is worth 3. Letting Pi make
- * a move caps the stars at 2.
- */
-export function starsFor(moves: number, parMoves: number | null, piHelped: boolean): 1 | 2 | 3 {
-  const s = parMoves === null ? 3 : moves <= parMoves ? 3 : moves <= parMoves + 2 ? 2 : 1
-  return (piHelped ? Math.min(s, 2) : s) as 1 | 2 | 3
-}
-
 const LEVEL_XP: Record<Level, number> = { Learn: 0, Easy: 20, Medium: 40, Hard: 70 }
 /** XP for clearing a board: harder levels are worth more, plus a bonus for 3 stars. */
-export const xpForBoard = (level: Level, stars: number) => 30 + LEVEL_XP[level] + (stars === 3 ? 20 : 0)
+export const xpForBoard = (level: Level, stars: number) => boardXp(LEVEL_XP[level], stars)
 
 export const bestKey = (b: Board) => `pour:${b[0]}-${b[1]}-${b[2]}`
 
