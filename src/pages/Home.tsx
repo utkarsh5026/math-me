@@ -5,6 +5,7 @@ import { BtnLink, Pill, Ring } from '../components/ui'
 import { Icon } from '../components/icons'
 import MiniFlower from '../components/MiniFlower'
 import MiniGrid from '../components/MiniGrid'
+import MiniTrace from '../components/MiniTrace'
 import { PUZZLES, TRAINING, WORDS, type Game } from '../components/games'
 import { PALETTE } from '../components/ui'
 import { freezesUsedOnOpen, streak, update, useData } from '../lib/storage'
@@ -66,7 +67,7 @@ function StartHere({ g }: { g: Game }) {
   )
 }
 
-/** A word game's banner: wide, with the game's little picture on the right (Ladder's words, Hive's flower, Fill-in's grid). */
+/** A word game's banner: wide, with the game's little picture on the right (Ladder's words, Hive's flower, Fill-in's grid, Trace's traced letters). */
 function WordCard({ g, fresh }: { g: Game; fresh?: boolean }) {
   const [face, side, text] = PALETTE[g.tone]
   return (
@@ -78,7 +79,7 @@ function WordCard({ g, fresh }: { g: Game; fresh?: boolean }) {
           <span className="font-display text-2xl font-bold leading-tight">{g.title}</span>
           <span className="text-sm font-bold opacity-80">{g.sub}</span>
         </span>
-        {g.to === '/hive' ? <span className="mr-1"><MiniFlower /></span> : g.to === '/fillin' ? <span className="mr-1"><MiniGrid /></span> : (
+        {g.to === '/hive' ? <span className="mr-1"><MiniFlower /></span> : g.to === '/fillin' ? <span className="mr-1"><MiniGrid /></span> : g.to === '/trace' ? <span className="mr-1"><MiniTrace /></span> : (
           <span aria-hidden className="mr-1 flex flex-col gap-1">
             {['warm', 'ward', 'card', 'cold'].map((w, i) => (
               <span key={w} className="rounded-lg px-1.5 text-center font-display text-xs font-bold uppercase tracking-widest" style={{ background: 'rgba(255,255,255,.7)', opacity: 1 - i * 0.15 }}>{w}</span>

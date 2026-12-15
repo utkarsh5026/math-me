@@ -174,3 +174,22 @@ describe('Fill-in stats', () => {
     expect(stat('fillin')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'medium' }] })
   })
 })
+
+describe('Trace stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts boards taken to Halfway, the hardest level (calm or timed), boards with every word and the most words in 3 minutes', () => {
+    expect(stat('trace')).toMatchObject({ solves: 0, notes: [] })
+    expect(stat('trace').par).toBeUndefined()
+    update(d => {
+      d.sessions = [
+        s('trace', { tag: 'trace:easy', par: true, score: 20 }),
+        s('trace', { tag: 'trace:medium:3m', par: false, score: 17 }),
+        s('trace', { tag: 'trace:easy:3m', correct: 0, score: 9 }),
+        s('trace', { tag: 'trace:hard:3m', correct: 0, score: 30 }),
+      ]
+    })
+    // Hard was played but never taken to Halfway, so the hardest level is Medium; the timed best counts every timed board.
+    expect(stat('trace')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'medium' }, { label: 'Every word', text: '1' }, { label: 'Most in 3 minutes', text: '30' }] })
+  })
+})
