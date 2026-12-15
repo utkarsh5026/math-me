@@ -55,7 +55,7 @@ Then run `npm run typecheck`. The prototype must type-check, and `npm run build`
 
 ## 5. Show me and stop
 
-Tell me how to see it: run `npm run dev` and open http://localhost:5173/lab/<mode>, or, once the branch is pushed and has a pull request, open `/lab/<mode>` on its Vercel preview link. If you can drive a browser here, also take screenshots of each direction in light and dark at about 390px wide and give me their paths, since I may not be able to open your dev server.
+Tell me how to see it: run `npm run dev` and open http://localhost:5173/lab/<mode>, or, once the branch is pushed and has a pull request, open the `/lab/<mode>` link that the Lab links workflow comments on the pull request once Vercel's preview is ready (give me that link if you can see it). If you can drive a browser here, also take screenshots of each direction in light and dark at about 390px wide and give me their paths, since I may not be able to open your dev server.
 
 Then give me, in a few lines: the directions and which you'd pick, every new animation and sound you're proposing, and your open questions.
 
