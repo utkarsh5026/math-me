@@ -342,7 +342,7 @@ const NAMES: Record<Dir, { title: string; sub: string }> = {
 }
 
 function HomeCard({ dir }: { dir: Dir }) {
-  const [face, side, text] = PALETTE[dir === 'B' ? 'lilac' : dir === 'C' ? 'mint' : 'sky']
+  const [face, side, text] = PALETTE[dir === 'B' ? 'lilac' : dir === 'C' ? 'mint' : 'violet']
   return (
     <div className="flex items-center gap-4 rounded-3xl p-4" style={{ background: face, color: text, boxShadow: `0 6px 0 ${side}` }}>
       <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white/40"><Icon name={dir === 'B' ? 'star' : 'trail'} size={36} /></span>
