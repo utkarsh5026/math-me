@@ -1,7 +1,7 @@
 import { getData, streak, update, type Data, type Mode } from './storage'
 import { dayKey } from './dates'
 import { int } from './rng'
-import { FULL_MARKS, threeStars } from './pour'
+import { FULL_MARKS, pairsTrap, threeStars } from './pour'
 import { needsFraction } from './target'
 
 /**
@@ -70,6 +70,8 @@ export const proofs = (d: Data) => d.sessions.filter(s => s.proved).length
 const atPar = (d: Data, mode: Mode, tag?: string) => d.sessions.some(s => s.mode === mode && s.par && (tag === undefined || s.tag === tag))
 /** 3 stars on FULL_MARKS different Hard Pour boards, impossible ones (proved correctly) included. */
 export const pourFullMarks = (d: Data) => threeStars(d.best, 'Hard') >= FULL_MARKS
+/** A Pour trap board (every pair of jugs shares a factor, all three don't) made with no help. Its tag is the board, `pour:6-10-15-1`. */
+const pourTrap = (d: Data) => d.sessions.some(s => s.mode === 'pour' && s.correct > 0 && !s.proved && s.helped === false && !!s.tag?.startsWith('pour:') && pairsTrap(s.tag.slice(5).split('-').map(Number).slice(0, -1)))
 const fractionTrap = (s?: SessionResult) => s?.mode === 'target' && s.correct > 0 && !!s.tag && needsFraction(s.tag.split(',').map(Number))
 
 export const BADGES: Badge[] = [
@@ -92,6 +94,7 @@ export const BADGES: Badge[] = [
   { id: 'par-glow5', title: 'Blackout', desc: 'Clear a 5×5 Glow board at par', icon: 'lightbulb', color: '#ffa76b', check: d => atPar(d, 'glow', '5') },
   { id: 'par-pour', title: 'Measured', desc: 'Solve a Pour board at par, no help', icon: 'jug', color: '#6fd3ff', check: d => atPar(d, 'pour') },
   { id: 'pour-stars', title: 'Full Marks', desc: '3 stars on 10 different Hard Pour boards', icon: 'star', color: '#ffc83d', check: pourFullMarks },
+  { id: 'pour-trio', title: 'All Three', desc: 'Make an amount in Pour that no two of the jugs could make, though every two share a factor (no help)', icon: 'jug', color: '#c9b8ff', check: pourTrap },
   { id: 'proved', title: 'Proved It', desc: 'Correctly call a board impossible', icon: 'check', color: '#22c493', check: d => proofs(d) >= 1 },
   { id: 'prover', title: 'Prover', desc: 'Call 10 impossible boards correctly', icon: 'crown', color: '#c9b8ff', check: d => proofs(d) >= 10 },
   { id: 'fraction', title: 'Fraction Trap', desc: 'Make 24 from a hand that needs a fraction', icon: 'plus', color: '#ff8fb8', check: (_, s) => fractionTrap(s) },

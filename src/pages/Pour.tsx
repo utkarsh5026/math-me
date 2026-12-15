@@ -7,7 +7,7 @@ import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot from '../components/Mascot'
 import { Icon } from '../components/icons'
-import { amounts, bestKey, describe, gcd, generate, hasTarget, LEVELS, RULES, solve, starsFor, step, xpForBoard, type Board, type Level, type Move, type Pair } from '../lib/pour'
+import { amounts, bestKey, capsOf, describe, gcdOf, generate, hasTarget, into, LEVELS, pairReasons, RULES, solve, starsFor, step, targetOf, xpForBoard, type Board, type Level, type Move } from '../lib/pour'
 import { loadPref, savePref } from '../lib/onboarding'
 import { markTried, setBest } from '../lib/storage'
 import { completeOther } from '../lib/play'
@@ -17,8 +17,8 @@ import { buzz, sfx } from '../lib/sound'
 
 /**
  * Pour, direction A ("tap to pour"): tap a jug to lift it, then tap where its
- * water goes: the tap above, the sink below, or the other jug. The logic,
- * par and hints live in src/lib/pour.ts.
+ * water goes: the tap above, the sink below, or another jug. Trio plays the
+ * same way with three jugs. The logic, par and hints live in src/lib/pour.ts.
  */
 
 type End = null | 'won' | 'cant'
@@ -45,20 +45,23 @@ export default function Pour() {
     <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => deal(level, false)}
       onRestart={() => { markTried('pour'); setRound(x => x + 1) }}
       picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} className="mb-4" onNew={() => { deal(level, false) }}
-        info={<span className="whitespace-nowrap">Par {parRange(r.par)}{r.impossible > 0 ? " · some can't be done" : ''}</span>} />} />
+        info={<span className="whitespace-nowrap">{level === 'Trio' ? 'Three jugs · ' : ''}Par {parRange(r.par)}{r.impossible > 0 ? " · some can't be done" : ''}</span>} />} />
   )
 }
 
 function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Board; level: Level; kicker: string; onNext: () => void; onRestart: () => void; picker: ReactNode }) {
-  const caps: Pair = [board[0], board[1]], target = board[2]
-  const parMoves = useMemo(() => solve([board[0], board[1]], [0, 0], board[2])?.length ?? null, [board])
+  const caps = useMemo(() => capsOf(board), [board]), target = targetOf(board), empty = caps.map(() => 0)
+  const parMoves = useMemo(() => solve(caps, caps.map(() => 0), target)?.length ?? null, [caps, target])
   const unit = JUG_HEIGHT / Math.max(...caps)
+  /** Three jugs sit closer together and a little narrower, so they fit a phone. */
+  const trio = caps.length === 3
 
-  const [s, setS] = useState<Pair>([0, 0])
+  const [s, setS] = useState<number[]>(empty)
   const [moves, setMoves] = useState(0)
   const [made, setMade] = useState<number[]>([])
-  const [sel, setSel] = useState<0 | 1 | null>(null)
-  const [pouring, setPouring] = useState<number | null>(null)
+  const [sel, setSel] = useState<number | null>(null)
+  /** The jug pouring and the jug it pours into, while the pour animates. */
+  const [pouring, setPouring] = useState<{ from: number; to: number } | null>(null)
   const [nudge, setNudge] = useState(0)
   const [hint, setHint] = useState(0)
   const [wrongClaim, setWrongClaim] = useState(false)
@@ -68,7 +71,7 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
   const [celebrate, setCelebrate] = useState(false)
 
   // Timers and the latest state live in refs, so a delayed action never acts on stale values.
-  const live = useRef<Pair>([0, 0])
+  const live = useRef<number[]>(empty)
   const endRef = useRef<End>(null)
   const movesRef = useRef(0)
   /** Pi made a move, or a wrong "Can't be done": either caps the stars at 2. */
@@ -105,7 +108,7 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
     setMade(prev => [...new Set([...prev, ...n.filter(v => v > 0)])])
     if (m.k === 'fill') sfx.fill()
     else if (m.k === 'empty') sfx.empty()
-    else { sfx.glug(); setPouring(m.i); later(() => setPouring(null), 450); if (n[1 - m.i] === caps[1 - m.i]) sfx.brim() }
+    else { const to = into(m); sfx.glug(); setPouring({ from: m.i, to }); later(() => setPouring(null), 450); if (n[to] === caps[to]) sfx.brim() }
     if (hasTarget(n, target)) {
       endRef.current = 'won'
       const stars = starsFor(count, parMoves, cappedRef.current)
@@ -116,11 +119,11 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
     return true
   }
 
-  const tapJug = (i: 0 | 1) => {
+  const tapJug = (i: number) => {
     if (end) return
-    if (sel === null) { setSel(i); sfx.tap(); setMsg('Now tap the tap, the sink or the other jug. Tap it again to put it down.') }
+    if (sel === null) { setSel(i); sfx.tap(); setMsg(`Now tap the tap, the sink or ${trio ? 'another' : 'the other'} jug. Tap it again to put it down.`) }
     else if (sel === i) putDown()
-    else act({ k: 'pour', i: sel })
+    else act({ k: 'pour', i: sel, j: i })
   }
   /** Put a lifted jug back down: tap it again, tap anywhere that isn't a control, or press Escape. */
   function putDown() { setSel(null); setMsg('') }
@@ -153,23 +156,26 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
   }
 
   const next = hint >= 2 && !end ? solve(caps, s, target)?.[0] ?? null : null
-  const pulse = (i: number) => !!next && sel === null && (next.i === i || (next.k === 'pour' && 1 - next.i === i))
+  const pulse = (i: number) => !!next && sel === null && (next.i === i || (next.k === 'pour' && into(next) === i))
+  const g = gcdOf(caps)
 
   if (won && celebrate) return (
     <Celebrate reward={won.reward} kicker={kicker}
       headline={end === 'cant' ? "Can't be done!" : `${target} litres!`}
-      sub={end === 'cant' ? `Every amount is a multiple of ${gcd(...caps)}, so ${target} never comes up.` : won.newBest ? 'New best for this board' : parMoves !== null && moves > parMoves ? `Par is ${parMoves}. Can you match it?` : 'Right on par'}
+      sub={end === 'cant' ? `Every amount is a multiple of ${g}, so ${target} never comes up.` : won.newBest ? 'New best for this board' : parMoves !== null && moves > parMoves ? `Par is ${parMoves}. Can you match it?` : 'Right on par'}
       onAgain={onNext} againLabel="Next board"
       tiles={<>
         <PopTile label="MOVES" tone="sun">{end === 'cant' ? '–' : moves}</PopTile>
         <PopTile label="PAR" tone="sky">{parMoves ?? '–'}</PopTile>
         <PopTile label="STARS" tone="orange">{won.stars}/3</PopTile>
-      </>} />
+      </>}>
+      {trio && end === 'won' && <TrioWhy caps={caps} target={target} />}
+    </Celebrate>
   )
 
   return (
     <div className="mx-auto max-w-xl" onClick={e => { if (sel !== null && !(e.target as Element).closest('button, a, input')) putDown() }}>
-      <PageTitle title="Pour" sub="Make the exact amount in either jug. Fill from the tap, empty into the sink, or pour one jug into the other. Some boards can't be done." />
+      <PageTitle title="Pour" sub={`Make the exact amount in ${trio ? 'any' : 'either'} jug. Fill from the tap, empty into the sink, or pour one jug into another. Some boards can't be done.`} />
       {picker}
       <Card className="relative">
         <div className="flex items-center justify-between gap-2">
@@ -183,11 +189,11 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
 
         <div className="mt-4 flex flex-col gap-4">
           <Station kind="faucet" active={sel !== null || next?.k === 'fill'} nudge={nudge} onClick={() => station('fill')} />
-          <div className="flex items-end justify-center gap-8" style={{ minHeight: JUG_HEIGHT + 30 }}>
-            {([0, 1] as const).map(i => (
+          <div className={`flex items-end justify-center ${trio ? 'gap-3' : 'gap-8'}`} style={{ minHeight: JUG_HEIGHT + 30 }}>
+            {caps.map((_, i) => (
               <button key={i} type="button" onClick={() => tapJug(i)} aria-pressed={sel === i}
                 aria-label={`${caps[i]} litre jug holding ${s[i]} litres${sel === i ? ', picked up' : ''}`} className="flex flex-col items-center rounded-2xl p-1">
-                <Jug cap={caps[i]} amount={s[i]} unit={unit} lifted={sel === i} tilt={pouring === i ? (i === 0 ? 24 : -24) : 0}
+                <Jug cap={caps[i]} amount={s[i]} unit={unit} width={trio ? 72 : 84} lifted={sel === i} tilt={pouring?.from === i ? (pouring.to > i ? 24 : -24) : 0}
                   glow={end === 'won' && s[i] === target} pulse={pulse(i)} />
                 <span className="mt-1.5 text-center">
                   <span className="num block font-display text-2xl font-bold leading-none">{s[i]} L</span>
@@ -225,7 +231,7 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
               <motion.div initial={{ scale: 0.85, y: 20 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 26 }} className="flex flex-col items-center">
                 <Mascot mood="aha" size={76} />
                 <h2 className="mt-1 font-display text-2xl font-bold">Right, it can't be done</h2>
-                <p className="mb-3 max-w-[30ch] font-semibold text-muted">Both jugs come in {gcd(...caps)}-litre steps, so every pour does too. Here is every amount you could ever make:</p>
+                <p className="mb-3 max-w-[30ch] font-semibold text-muted">{trio ? 'All three jugs' : 'Both jugs'} come in {g}-litre steps, so every pour does too. Here is every amount you could ever make:</p>
                 <Ladder caps={caps} target={target} />
                 <Btn onClick={() => setCelebrate(true)} className="mt-4 min-w-48">Collect stars</Btn>
               </motion.div>
@@ -237,19 +243,20 @@ function Game({ board, level, kicker, onNext, onRestart, picker }: { board: Boar
       <Strategy mode="pour">
         <p className="mt-2 font-semibold leading-relaxed text-body">Only three things ever happen: a jug becomes full, a jug becomes empty, or water moves until one of those is true. So pick one direction (keep filling the small jug and pouring it into the big one, emptying the big one when it's full) and watch which amounts appear.</p>
         <p className="mt-2 font-semibold leading-relaxed text-body">Every amount you can make is a multiple of the largest number that divides both jugs. With 6 and 10 litres that's 2, so 5 can never appear. When you spot that, press "Can't be done".</p>
+        <p className="mt-2 font-semibold leading-relaxed text-body">With three jugs it's the largest number that divides all three. Careful: two jugs can be stuck where three are not. Pairs of 6, 10 and 15 litres go up in 2s, 3s and 5s, yet together they go up in 1s.</p>
       </Strategy>
     </div>
   )
 }
 
 /** A glass jug. Its height is its capacity; the water springs to its new level. */
-function Jug({ cap, amount, unit, lifted, tilt, glow, pulse }: { cap: number; amount: number; unit: number; lifted: boolean; tilt: number; glow: boolean; pulse: boolean }) {
+function Jug({ cap, amount, unit, width, lifted, tilt, glow, pulse }: { cap: number; amount: number; unit: number; width: number; lifted: boolean; tilt: number; glow: boolean; pulse: boolean }) {
   return (
     <motion.span
       animate={pulse ? { y: [0, -8, 0], rotate: 0 } : { y: lifted ? -12 : 0, rotate: tilt }}
       transition={pulse ? { duration: 0.9, repeat: Infinity } : { type: 'spring', stiffness: 500, damping: 24 }}
       className="relative block overflow-hidden rounded-b-[26px] rounded-t-md border-4 border-t-0"
-      style={{ width: 84, height: cap * unit, borderColor: glow ? '#22c493' : lifted || pulse ? '#7b61ff' : 'var(--color-lilac-d)', background: 'color-mix(in srgb, var(--color-card) 65%, transparent)', boxShadow: glow ? '0 0 0 5px #22c49355' : lifted ? '0 0 0 4px #7b61ff40' : undefined }}>
+      style={{ width, height: cap * unit, borderColor: glow ? '#22c493' : lifted || pulse ? '#7b61ff' : 'var(--color-lilac-d)', background: 'color-mix(in srgb, var(--color-card) 65%, transparent)', boxShadow: glow ? '0 0 0 5px #22c49355' : lifted ? '0 0 0 4px #7b61ff40' : undefined }}>
       <motion.span className="absolute inset-x-0 bottom-0 block" initial={false} animate={{ height: amount * unit }} transition={{ type: 'spring', stiffness: 220, damping: 22 }} style={{ background: WATER }}>
         {amount > 0 && <span className="absolute -top-1.5 left-[-10%] right-[-10%] block h-3 rounded-[50%] bg-[#bdeeff]" />}
       </motion.span>
@@ -268,9 +275,9 @@ function Station({ kind, active, nudge, onClick }: { kind: 'faucet' | 'sink'; ac
   )
 }
 
-/** Every amount the two jugs can ever hold, with the target shown where it would have been. */
-function Ladder({ caps, target }: { caps: Pair; target: number }) {
-  const rungs = [...new Set([...amounts(caps[0], caps[1]), target])].sort((a, b) => a - b)
+/** Every amount the jugs can ever hold, with the target shown where it would have been. */
+function Ladder({ caps, target }: { caps: number[]; target: number }) {
+  const rungs = [...new Set([...amounts(...caps), target])].sort((a, b) => a - b)
   return (
     <div className="mx-auto flex w-48 flex-col-reverse gap-1">
       {rungs.map((v, k) => (
@@ -280,6 +287,34 @@ function Ladder({ caps, target }: { caps: Pair; target: number }) {
           <span>{v} L</span><span className="text-sm">{v === target ? 'never' : 'yes'}</span>
         </motion.div>
       ))}
+    </div>
+  )
+}
+
+/**
+ * After a Trio solve: why it took all three jugs. Each pair is shown with the
+ * reason it was stuck on its own (its gcd, or too small to hold the target),
+ * then all three together.
+ */
+function TrioWhy({ caps, target }: { caps: number[]; target: number }) {
+  const rows = pairReasons(caps, target)
+  return (
+    <div className="rounded-3xl border-2 border-line bg-card p-4">
+      <div className="text-center font-display text-lg font-bold">Why it took all three</div>
+      <div className="mt-2 grid gap-1.5">
+        {rows.map((r, k) => (
+          <motion.div key={r.pair.join()} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.2 + k * 0.2 }}
+            className="num flex items-center justify-between gap-3 rounded-xl px-3 py-1 font-semibold" style={{ background: '#ff6b6b1f' }}>
+            <span className="font-display">{r.pair[0]} L + {r.pair[1]} L</span>
+            <span className="text-sm text-muted">{r.why === 'step' ? `only ${r.g}s, never ${target}` : `${target} won't fit`}</span>
+          </motion.div>
+        ))}
+        <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 1.2 + rows.length * 0.2, type: 'spring', stiffness: 400, damping: 18 }}
+          className="num flex items-center justify-between gap-3 rounded-xl px-3 py-1 font-semibold" style={{ background: '#22c49326' }}>
+          <span className="font-display">All three</span>
+          <span className="text-sm text-muted">steps of {gcdOf(caps)}: {target} L!</span>
+        </motion.div>
+      </div>
     </div>
   )
 }
