@@ -141,3 +141,20 @@ describe('Ladder stats', () => {
     expect(stat('ladder')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Longest words', text: '5 letters' }] })
   })
 })
+
+describe('Hive stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts boards taken to Halfway, the hardest level, boards with every word and the most words on one', () => {
+    expect(stat('hive')).toMatchObject({ solves: 0, notes: [] })
+    expect(stat('hive').par).toBeUndefined()
+    update(d => {
+      d.sessions = [
+        s('hive', { tag: 'hive:easy', par: true, score: 14 }),
+        s('hive', { tag: 'hive:medium', par: false, score: 18 }),
+        s('hive', { tag: 'hive:hard', correct: 0, score: 9 }),
+      ]
+    })
+    expect(stat('hive')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'medium' }, { label: 'Every word', text: '1' }, { label: 'Most words', text: '18' }] })
+  })
+})

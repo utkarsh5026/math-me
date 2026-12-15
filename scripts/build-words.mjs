@@ -8,7 +8,11 @@
 // redistribute the lists as long as its notice comes with them; it is
 // reproduced in src/data/WORDS-LICENSE.txt.
 //
-// Two lists per word length (3 to 6 letters):
+// Two files, so a game loads only what it needs:
+// - words.json:      3 to 6 letters (Ladder, and Hive's short words).
+// - words-long.json: 7 to 15 letters, only words Hive can use: no S and at
+//                    most seven different letters. That keeps it small.
+// Two lists per word length:
 // - all:    every word a player may use. SCOWL sizes 10 to 60 (the size a
 //           normal spell checker uses), in every dialect SCOWL has (so both
 //           COLOR and COLOUR count). Size 70 is left out: it is mostly
@@ -26,7 +30,9 @@ const require = createRequire(import.meta.url)
 const pkg = dirname(require.resolve('wordlist-english/package.json'))
 const read = name => JSON.parse(readFileSync(join(pkg, `${name}.json`), 'utf8'))
 
-const LENGTHS = [3, 4, 5, 6]
+const SHORT = [3, 4, 5, 6]
+const LONG = [7, 8, 9, 10, 11, 12, 13, 14, 15]
+const LENGTHS = [...SHORT, ...LONG]
 const ALL_SIZES = [10, 20, 35, 40, 50, 55, 60]
 const COMMON_SIZES = [10, 20]
 const DIALECTS = ['english', 'american', 'british', 'canadian', 'australian']
@@ -58,13 +64,17 @@ const all = collect(DIALECTS, ALL_SIZES)
 const common = collect(['english'], COMMON_SIZES)
 for (const w of common) all.add(w)
 
-const byLength = set => Object.fromEntries(LENGTHS.map(n => [n, [...set].filter(w => w.length === n).sort().join(' ')]))
-const out = { source: 'SCOWL via wordlist-english 1.2.1, sizes 10–60 (common: 10–20)', all: byLength(all), common: byLength(common) }
+const byLength = (set, lengths) => Object.fromEntries(lengths.map(n => [n, [...set].filter(w => w.length === n).sort().join(' ')]))
+const source = 'SCOWL via wordlist-english 1.2.1, sizes 10–60 (common: 10–20)'
+const out = { source, all: byLength(all, SHORT), common: byLength(common, SHORT) }
+const hiveCan = set => new Set([...set].filter(w => !w.includes('s') && new Set(w).size <= 7))
+const long = { source: `${source}; Hive only: no S, at most 7 different letters`, all: byLength(hiveCan(all), LONG), common: byLength(hiveCan(common), LONG) }
 
 const here = dirname(new URL(import.meta.url).pathname)
 const dataDir = join(here, '..', 'src', 'data')
 mkdirSync(dataDir, { recursive: true })
 writeFileSync(join(dataDir, 'words.json'), JSON.stringify(out) + '\n')
+writeFileSync(join(dataDir, 'words-long.json'), JSON.stringify(long) + '\n')
 copyFileSync(join(pkg, 'Copyright'), join(dataDir, 'WORDS-LICENSE.txt'))
 
-for (const n of LENGTHS) console.log(`${n} letters: ${out.all[n].split(' ').length} words, ${out.common[n].split(' ').length} common`)
+for (const f of [out, long]) for (const n of Object.keys(f.all)) console.log(`${n} letters: ${f.all[n].split(' ').length} words, ${f.common[n].split(' ').length} common`)
