@@ -102,6 +102,13 @@ describe('puzzle stats', () => {
     expect(stat('dollar')).toMatchObject({ solves: 0, proved: 0, notes: [] })
   })
 
+  it('Code: codes cracked, par, and the hardest level cracked', () => {
+    update(d => { d.sessions = [s('code', { tag: 'code:Easy', par: true }), s('code', { tag: 'code:Medium', par: false }), s('code', { tag: 'code:Hard', correct: 0 })] })
+    expect(stat('code')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Medium' }] })
+    update(d => { d.sessions = [] })
+    expect(stat('code')).toMatchObject({ solves: 0, notes: [] })
+  })
+
   it('Make 24: best streak and fraction traps solved', () => {
     update(d => { d.sessions = [s('target', { tag: '1,2,3,4' })] })
     expect(stat('target').notes).toEqual([])

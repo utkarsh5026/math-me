@@ -102,6 +102,21 @@ export const sfx = {
     tone(f, 0, 0.07, 'triangle', 0.06, happy ? f * 1.35 : f * 0.75)
     tone(happy ? f * 1.5 : f * 0.7, 0.08, 0.08, 'triangle', 0.05)
   },
+  /** Code: a dial clicks round to its next digit, a tiny tick a little higher for bigger digits. */
+  dial(d = 1) { if (!on()) return; tone(1150 + d * 70, 0, 0.03, 'square', 0.03) },
+  /** Code: an owl thinks it over, two soft blips. */
+  ponder() { if (!on()) return; tone(600, 0, 0.05, 'sine', 0.05); tone(700, 0.09, 0.05, 'sine', 0.05) },
+  /** Code: an owl's hoot, two notes pitched by who it is, rising for yes and falling for no. */
+  hoot(who = 0, yes = true) {
+    if (!on()) return
+    const f = 440 + who * 40
+    tone(f, 0, 0.13, 'sine', 0.12, yes ? f * 1.12 : f * 0.92)
+    tone(yes ? f * 1.12 : f * 0.9, 0.16, 0.17, 'sine', 0.12, yes ? f * 1.25 : f * 0.72)
+  },
+  /** Code: an owl ruffles its feathers (dozing off, or annoyed at being asked twice). */
+  ruffle() { if (!on()) return; for (let i = 0; i < 3; i++) tone(2200 - i * 300, i * 0.03, 0.03, 'sawtooth', 0.015) },
+  /** Code: the whole parliament of owls hoots together at the end, a rising chord. */
+  hootChorus() { if (!on()) return; [440, 554, 659, 880].forEach((f, i) => tone(f, i * 0.08, 0.3, 'sine', 0.08, f * 1.06)) },
   allLeft() { if (!on()) return; [659, 880, 1109, 1319].forEach((f, i) => tone(f, i * 0.07, 0.2, 'sine', 0.1)) },
 }
 
