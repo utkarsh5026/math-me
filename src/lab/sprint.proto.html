@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Surprise Sprint prototype</title>
+<meta name="claude:search" content="A playable prototype of Surprise Sprint for a math puzzle app. A timed mental arithmetic run whose level climbs with the player (Ramp), with points equal to each sum's level. Every card can be a different kind: a plain sum, a missing number, true or false, which is bigger, a sum to remember, or a two-step boss sum, and short twists (time rush, double points, blitz) change the rules for a few cards.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f0ff,#14102b);--card:light-dark(#fff,#231c48);--side:light-dark(#e2d9ff,#0c0920);--soft:light-dark(#f6f3ff,#1a1438);--line:light-dark(#d6cbff,#4a3f86);--ink:light-dark(#2a1f5c,#f1ecff);--muted:light-dark(#6b5fa3,#a99ce0);--body:light-dark(#3d3270,#d6ccff);--red:light-dark(#d64545,#ff8a8a);--redbg:light-dark(#ffe3e3,#4a1f33);--grn:light-dark(#138a66,#5fe0b0);--grnbg:light-dark(#dcf8ee,#123d33);--sun:light-dark(#8a5a00,#ffd36b);--sunbg:light-dark(#fff3d1,#3a2d0d);--org:light-dark(#b8460c,#ffa76b);--orgbg:light-dark(#ffe3d1,#3d2112)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;user-select:none}
+main{max-width:460px;margin:0 auto;padding:14px 14px 40px}
+h1{font:700 34px/1.05 Fredoka,system-ui,sans-serif;margin:4px 0 2px}
+h3{font:600 16px Fredoka,sans-serif;margin:14px 0 6px}
+.sub{color:var(--muted);margin:0 0 12px;font-size:15px}
+.num{font-family:Fredoka,sans-serif;font-variant-numeric:tabular-nums}
+.box{background:var(--card);border-radius:24px;box-shadow:0 5px 0 var(--side);padding:14px}
+.seg{display:flex;background:var(--soft);border-radius:16px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:none;color:var(--muted);font:600 15px Fredoka,sans-serif;padding:9px 6px;border-radius:12px;min-height:42px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 3px 0 var(--side)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);background:var(--soft);color:var(--muted);font:600 16px Fredoka;border-radius:999px;padding:7px 14px;cursor:pointer;min-height:42px}
+.chip[aria-pressed=true]{background:#7b61ff;border-color:#7b61ff;color:#fff;box-shadow:0 3px 0 #4a2fc4}
+.btn{--f:#7b61ff;--sd:#4a2fc4;--tx:#fff;border:0;border-radius:18px;background:var(--f);color:var(--tx);font:700 18px Fredoka;padding:12px 16px;box-shadow:0 5px 0 var(--sd);cursor:pointer;min-height:48px;transition:transform .06s,box-shadow .06s}
+.btn:active,.btn.down{transform:translateY(4px);box-shadow:0 1px 0 var(--sd)}
+.btn.big{width:100%;font-size:26px;padding:16px}
+.kinds{display:grid;gap:6px;margin-top:6px}
+.kind{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--body)}
+.tag{flex:none;font:700 11px Nunito;letter-spacing:.06em;border-radius:999px;padding:3px 8px;background:var(--soft);color:var(--muted);min-width:70px;text-align:center}
+.lab{margin-top:18px;border:2px dashed var(--line);border-radius:18px;padding:12px;font-size:14px;color:var(--muted)}
+.lab .seg button{font-size:13px}
+/* play */
+.top{display:flex;align-items:center;gap:10px}
+.x{border:0;background:none;color:var(--muted);font:700 26px Fredoka;width:40px;height:40px;cursor:pointer}
+.bar{flex:1;height:18px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px;background:#22c493;box-shadow:inset 0 -5px 0 rgba(0,0,0,.12),inset 0 4px 0 rgba(255,255,255,.35);transition:width .1s linear,background .3s}
+.bar.low i{background:#ff6b6b}
+.pts{font:700 22px Fredoka;color:var(--sun);min-width:60px;text-align:right}
+.row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:10px;font-weight:800;font-size:14px}
+.pill{border-radius:999px;padding:4px 12px;background:var(--card)}
+.pill.t{background:var(--sunbg);color:var(--sun)}
+.pill.t.low{background:var(--redbg);color:var(--red)}
+.pill.c{background:var(--orgbg);color:var(--org)}
+.pill.c b{background:#d6702e;color:#fff;border-radius:999px;padding:0 6px;margin-left:4px}
+.meter{display:flex;gap:3px;align-items:end;justify-content:center;margin-top:10px}
+.meter span{width:22px;border-radius:6px;background:var(--line);position:relative;overflow:hidden}
+.meter span i{position:absolute;inset:auto 0 0 0;background:#7b61ff;transition:height .4s}
+.meter span.on i{background:#7b61ff}
+.mlabel{text-align:center;font-size:12px;color:var(--muted);font-weight:800;margin-top:2px}
+.event{height:36px;margin-top:8px;display:flex;justify-content:center}
+.ev{font:700 15px Fredoka;border-radius:14px;padding:6px 14px;color:#fff;display:flex;gap:8px;align-items:center;animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.ev small{font:700 12px Nunito;opacity:.9}
+.ev.rush{background:#22c493}.ev.double{background:#ff8fb8;color:#5a1230}.ev.blitz{background:#ff6b6b}
+.stage{position:relative;margin-top:16px;perspective:900px}
+.pi{position:absolute;top:-28px;left:-6px;z-index:3;width:56px;height:56px;border-radius:50%;background:#ff8fb8;box-shadow:0 4px 0 #d9578a;display:grid;place-items:center;font:700 22px Fredoka;color:#5a1230;transition:transform .25s}
+.pi.hop{animation:hop .5s}.pi.sad{transform:rotate(-12deg) scale(.95)}.pi.wow{transform:scale(1.18) rotate(8deg)}
+.card{background:var(--card);border-radius:28px;box-shadow:0 6px 0 var(--side);padding:30px 16px 20px;text-align:center;transform-style:preserve-3d;min-height:220px;position:relative}
+.card.flip{animation:flip .42s ease-out}
+.card.shake{animation:shake .45s}
+.card.good{animation:good .25s}
+.card.boss{box-shadow:0 6px 0 #d6702e,0 0 0 3px #ffb35c inset}
+.card.double{box-shadow:0 6px 0 #d9578a,0 0 0 3px #ff8fb8 inset}
+.label{font:800 12px Nunito;letter-spacing:.14em;color:var(--muted)}
+.label.new{color:#7b61ff}
+.q{font:700 46px/1.15 Fredoka;margin-top:6px;font-variant-numeric:tabular-nums;word-break:break-word}
+.q.sm{font-size:36px}
+.q .hole{display:inline-block;min-width:1.3em;border-bottom:4px solid #7b61ff;color:#7b61ff}
+.ans{margin:14px auto 0;width:190px;height:60px;border-radius:18px;border:3px solid var(--line);background:var(--soft);display:flex;align-items:center;justify-content:center;font:700 34px Fredoka;color:var(--muted)}
+.ans.on{border-color:#7b61ff;color:var(--ink)}
+.ans.bad{border-color:var(--red);background:var(--redbg);color:var(--red)}
+.ring{position:absolute;top:12px;right:14px;width:40px;height:40px}
+.float{position:absolute;right:18px;top:20px;font:700 28px Fredoka;pointer-events:none;animation:up .9s ease-out forwards}
+.lvup{position:absolute;left:0;right:0;top:-46px;text-align:center;font:700 30px Fredoka;color:#7b61ff;-webkit-text-stroke:1.5px #fff;pointer-events:none;animation:burst 1.1s ease-out forwards;z-index:4}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:16px}
+.k{height:58px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 26px Fredoka;box-shadow:0 4px 0 var(--side);cursor:pointer}
+.k:active,.k.down{transform:translateY(3px);box-shadow:0 1px 0 var(--side)}
+.k.s{font-size:15px;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.two .btn{min-height:96px;font-size:26px}
+.two .btn small{display:block;font:700 12px Nunito;opacity:.8}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-top:8px}
+.vs .side{font:700 30px Fredoka;font-variant-numeric:tabular-nums}
+.vs em{font:700 14px Nunito;color:var(--muted);font-style:normal}
+.hint{margin-top:10px;text-align:center;font-size:12px;color:var(--muted);font-weight:800}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:var(--redbg);border-top:3px solid var(--red);border-radius:24px 24px 0 0;padding:14px 18px 22px;transform:translateY(110%);transition:transform .25s cubic-bezier(.3,1.3,.5,1);z-index:9}
+.sheet.on{transform:none}
+.sheet div{max-width:440px;margin:0 auto;color:var(--red);font-weight:800}
+.sheet b{display:block;font:700 22px Fredoka}
+/* results */
+.big{font:700 72px/1 Fredoka;text-align:center;color:var(--ink)}
+.kick{text-align:center;font:800 13px Nunito;letter-spacing:.14em;color:#7b61ff}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.tile{background:var(--card);border-radius:18px;box-shadow:0 4px 0 var(--side);text-align:center;padding:8px}
+.tile b{display:block;font:700 26px Fredoka}
+.tile span{font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:6px 4px;border-top:1px solid var(--line)}
+td:last-child{text-align:right;font-family:Fredoka}
+svg.spark{width:100%;height:90px;display:block}
+@keyframes flip{0%{transform:rotateY(-90deg) scale(.95)}60%{transform:rotateY(8deg)}100%{transform:none}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-14px)}40%{transform:translateX(12px)}60%{transform:translateX(-8px)}80%{transform:translateX(5px)}}
+@keyframes good{50%{transform:scale(1.04)}}
+@keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:none;opacity:1}}
+@keyframes hop{30%{transform:translateY(-14px) rotate(-8deg)}60%{transform:translateY(0)}80%{transform:translateY(-5px)}}
+@keyframes up{0%{opacity:0;transform:translateY(10px) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-50px) scale(1.1)}}
+@keyframes burst{0%{opacity:0;transform:scale(.4) rotate(-8deg)}25%{opacity:1;transform:scale(1.1)}80%{opacity:1}100%{opacity:0;transform:scale(1.3) translateY(-10px)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style></head><body><main id="app"></main>
+<script>
+// Surprise Sprint: the logic, with no UI. Works in the browser (inlined) and in node (tests).
+const Core = (() => {
+  const int = (r, lo, hi) => lo + Math.floor(r() * (hi - lo + 1))
+  const pick = (r, xs) => xs[Math.floor(r() * xs.length)]
+  const clamp = (l) => Math.min(10, Math.max(1, l))
+
+  // Same operand tables as math-me's src/lib/problems.ts (level 1..10).
+  const ADD = [[2, 9, 2, 9], [10, 49, 2, 9], [10, 49, 10, 49], [10, 99, 10, 99], [100, 499, 10, 99], [100, 999, 10, 99], [100, 999, 100, 999], [1000, 4999, 100, 999], [1000, 9999, 100, 999], [1000, 9999, 1000, 9999]]
+  const MUL = [[2, 5, 2, 9], [2, 9, 2, 9], [2, 12, 2, 12], [10, 19, 2, 9], [10, 99, 2, 9], [10, 19, 10, 19], [10, 99, 10, 19], [100, 999, 2, 9], [10, 99, 10, 99], [100, 999, 10, 99]]
+  const SQ = [[2, 9], [2, 12], [2, 15], [11, 20], [11, 25], [21, 40], [26, 50], [41, 75], [51, 99], [90, 130]]
+  const SYM = { add: '+', sub: '−', mul: '×', div: '÷', sq: '²' }
+
+  /** One sum as parts: a op b = c, every number whole and not negative. */
+  function sum(op, level, r) {
+    const L = clamp(Math.round(level)) - 1
+    if (op === 'add') { const [a1, a2, b1, b2] = ADD[L]; let a = int(r, a1, a2), b = int(r, b1, b2); if (r() < 0.5) [a, b] = [b, a]; return { op, a, b, c: a + b } }
+    if (op === 'sub') { const [a1, a2, b1, b2] = ADD[L]; const b = int(r, a1, a2), c = int(r, b1, b2); return { op, a: b + c, b, c } }
+    if (op === 'mul') { const [a1, a2, b1, b2] = MUL[L]; let a = int(r, a1, a2), b = int(r, b1, b2); if (r() < 0.5) [a, b] = [b, a]; return { op, a, b, c: a * b } }
+    if (op === 'div') { const [a1, a2, b1, b2] = MUL[L]; const q = int(r, a1, a2), b = int(r, Math.max(2, b1), b2); return { op, a: q * b, b, c: q } }
+    const [lo, hi] = SQ[L]; const n = int(r, lo, hi); return { op: 'sq', a: n, b: 2, c: n * n }
+  }
+  const show = (s) => (s.op === 'sq' ? `${s.a}²` : `${s.a} ${SYM[s.op]} ${s.b}`)
+
+  /** A wrong answer close enough that you have to work it out. */
+  function nearMiss(s, r) {
+    const c = s.c, opts = [c + 1, c - 1, c + 2, c - 2, c + 10, c - 10]
+    if (c >= 10) { const t = String(c); opts.push(Number(t.slice(0, -2) + t.slice(-1) + t.slice(-2, -1))) }
+    if (s.op === 'mul') opts.push(c + s.a, c - s.a, c + s.b, c - s.b)
+    if (s.op === 'sq') opts.push(c + s.a, c - s.a, (s.a + 1) * (s.a + 1) - 1)
+    const good = opts.filter(x => Number.isInteger(x) && x >= 0 && x !== c)
+    return pick(r, good.length ? good : [c + 1])
+  }
+
+  // The kinds of card a run can deal. `from` is the level at which a kind joins the mix.
+  const KINDS = {
+    calc: { label: 'WHAT IS', input: 'num', from: 1 },
+    missing: { label: 'FIND THE MISSING NUMBER', input: 'num', from: 1 },
+    tf: { label: 'TRUE OR FALSE?', input: 'yn', from: 1.5 },
+    bigger: { label: 'WHICH IS BIGGER?', input: 'lr', from: 2.5 },
+    flash: { label: 'REMEMBER IT', input: 'num', from: 3 },
+    boss: { label: 'BOSS SUM', input: 'num', from: 3.5 },
+  }
+  const WEIGHT = { calc: 4, missing: 3, tf: 3, bigger: 2, flash: 1.5, boss: 1 }
+
+  function card(kind, ops, level, r) {
+    const op = pick(r, ops)
+    const s = sum(op, level, r)
+    if (kind === 'calc' || kind === 'flash') return { kind, op, text: show(s), answer: s.c, level }
+    if (kind === 'missing') {
+      if (s.op === 'sq') return { kind, op, text: `?² = ${s.c}`, answer: s.a, level }
+      const hideFirst = s.op === 'sub' || s.op === 'div' ? r() < 0.5 : false
+      return hideFirst
+        ? { kind, op, text: `? ${SYM[s.op]} ${s.b} = ${s.c}`, answer: s.a, level }
+        : { kind, op, text: `${s.a} ${SYM[s.op]} ? = ${s.c}`, answer: s.b, level }
+    }
+    if (kind === 'tf') {
+      const truth = r() < 0.5
+      return { kind, op, text: `${show(s)} = ${truth ? s.c : nearMiss(s, r)}`, answer: truth, level }
+    }
+    if (kind === 'bigger') {
+      // Two sums of the same kind whose answers are close but never equal.
+      let best = null
+      for (let i = 0; i < 40; i++) {
+        const t = sum(op, level, r)
+        if (t.c === s.c) continue
+        const gap = Math.abs(t.c - s.c) / Math.max(s.c, t.c, 1)
+        if (!best || gap < best.gap) best = { t, gap }
+        if (gap < 0.12) break
+      }
+      const t = best ? best.t : { ...s, a: s.a + 1, c: s.c + (s.op === 'mul' ? s.b : 1) }
+      return { kind, op, left: show(s), right: show(t), text: `${show(s)}  or  ${show(t)}`, answer: s.c > t.c ? 'L' : 'R', level, values: [s.c, t.c] }
+    }
+    // Boss: a sum one level easier, then a second step on its answer.
+    const x = sum(op === 'sq' ? 'mul' : op, Math.max(1, level - 1), r), v = x.c
+    const steps = []
+    if (v <= 60) steps.push(['×', k => v * k, int(r, 2, 4)])
+    steps.push(['+', k => v + k, int(r, 2, level < 5 ? 9 : 49)])
+    if (v > 3) steps.push(['−', k => v - k, int(r, 1, Math.min(v - 1, level < 5 ? 9 : 49))])
+    for (const k of [2, 3, 4, 5]) if (v % k === 0 && v > k) { steps.push(['÷', kk => v / kk, k]); break }
+    const [sym, f, k] = pick(r, steps)
+    return { kind, op, text: `(${show(x)}) ${sym} ${k}`, answer: f(k), level }
+  }
+
+  /** Is this a fair dealer? The first cards are always plain sums; then kinds join as the level climbs, never three of a kind in a row. */
+  function nextKind(history, level, mix, r) {
+    if (!mix || history.length < 3) return 'calc'
+    const ok = Object.keys(KINDS).filter(k => level >= KINDS[k].from)
+    const last = history.slice(-2)
+    let pool = ok.filter(k => !(last.length === 2 && last[0] === k && last[1] === k))
+    if (history.slice(-1)[0] === 'boss') pool = pool.filter(k => k !== 'boss')
+    const total = pool.reduce((t, k) => t + WEIGHT[k], 0)
+    let x = r() * total
+    for (const k of pool) { x -= WEIGHT[k]; if (x <= 0) return k }
+    return pool[pool.length - 1] ?? 'calc'
+  }
+
+  // Twists: short events that change the rules for the next few cards.
+  const EVENTS = {
+    rush: { title: 'TIME RUSH', say: 'Each right answer adds 2 seconds', n: 5 },
+    double: { title: 'DOUBLE POINTS', say: 'The next 5 are worth double', n: 5 },
+    blitz: { title: 'BLITZ', say: '3 seconds each, or it slips away', n: 3 },
+  }
+  /** An event every 7 to 10 cards after the warm-up, none twice in a row. */
+  function maybeEvent(count, lastAt, lastName, mix, r) {
+    if (!mix || count < 6) return null
+    if (count - lastAt < 7 + Math.floor(r() * 4)) return null
+    const names = Object.keys(EVENTS).filter(n => n !== lastName)
+    return pick(r, names)
+  }
+
+  // Ramp: a staircase, like math-me's Adaptive. Until the first miss, a quick right answer jumps a whole level,
+  // so a strong player reaches their level in a few cards; after that small steps up and a bigger step down.
+  const TARGET = (kind, level) => (kind === 'tf' || kind === 'bigger' ? 1500 + 300 * (level - 1) : 2200 + 650 * (level - 1)) * (kind === 'boss' ? 2 : 1)
+  function ramp(level, kind, correct, ms, placing) {
+    if (!correct) return clamp(level - 0.9)
+    const fast = ms <= TARGET(kind, Math.round(level))
+    if (placing && fast) return clamp(Math.floor(level) + 1)
+    return clamp(level + (fast ? 0.35 : 0.1))
+  }
+
+  const comboMult = (run) => (run >= 10 ? 4 : run >= 6 ? 3 : run >= 3 ? 2 : 1)
+  /** Points for one right card: its level, times the combo, times the event and boss bonus. */
+  function points(level, run, kind, event) {
+    return Math.round(level) * comboMult(run) * (kind === 'boss' ? 3 : 1) * (event === 'double' ? 2 : 1)
+  }
+
+  const check = (c, given) => (c.input === undefined ? given === c.answer : given === c.answer)
+
+  return { int, pick, sum, show, nearMiss, KINDS, card, nextKind, EVENTS, maybeEvent, ramp, TARGET, comboMult, points, check }
+})()
+if (typeof module !== 'undefined') module.exports = Core
+</script><script>
+// Surprise Sprint prototype UI. Uses Core (core.js). Nothing is saved: the ghost lives only for this visit.
+(() => {
+  const $ = (s, el = document) => el.querySelector(s)
+  const app = $('#app')
+  const R = Math.random
+  const esc = (s) => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
+
+  // ---------- sound ----------
+  let ac = null, soundOn = true
+  const tone = (f, d = 0.09, type = 'triangle', v = 0.08, at = 0) => {
+    if (!soundOn) return
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)()
+      const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain()
+      o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d)
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.02)
+    } catch { /* no audio */ }
+  }
+  const sfx = {
+    tap: () => tone(520, 0.04, 'sine', 0.04),
+    right: (run) => tone(600 + Math.min(run, 12) * 40, 0.1),
+    wrong: () => { tone(220, 0.18, 'sawtooth', 0.05); tone(160, 0.2, 'sawtooth', 0.04, 0.08) },
+    flip: () => { tone(380, 0.05, 'sine', 0.05); tone(560, 0.06, 'sine', 0.05, 0.05) },
+    level: () => [523, 659, 784].forEach((f, i) => tone(f, 0.12, 'triangle', 0.07, i * 0.07)),
+    event: () => [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, 0.1, 'square', 0.035, i * 0.05)),
+    boss: () => [196, 147, 196].forEach((f, i) => tone(f, 0.18, 'sawtooth', 0.05, i * 0.12)),
+    tick: () => tone(900, 0.03, 'square', 0.03),
+    end: () => [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.16, 'triangle', 0.07, i * 0.09)),
+  }
+
+  // ---------- settings ----------
+  const OPS = [['add', '+'], ['sub', '−'], ['mul', '×'], ['div', '÷'], ['sq', 'x²']]
+  const set = { ops: ['add', 'sub', 'mul', 'div'], clock: 60, mix: true, only: 'mix', start: 1, twist: 'auto' }
+  let ghost = {} // clock -> [{t, p}] from your best run this visit
+
+  // ---------- setup screen ----------
+  function setup() {
+    stop()
+    const seg = (name, opts, val) => `<div class="seg" data-seg="${name}">${opts.map(([v, l]) => `<button aria-pressed="${String(v) === String(val)}" data-v="${v}">${l}</button>`).join('')}</div>`
+    const g = ghost[set.clock]
+    app.innerHTML = `
+      <h1>Sprint</h1>
+      <p class="sub">Start easy. The sums climb with you, and you never know what the next card will be.</p>
+      <div class="box">
+        <h3 style="margin-top:0">Operations</h3>
+        <div class="chips">${OPS.map(([o, s]) => `<button class="chip" data-op="${o}" aria-pressed="${set.ops.includes(o)}">${s}</button>`).join('')}</div>
+        <h3>Clock</h3>
+        ${seg('clock', [[60, '1 min'], [120, '2 min'], ['bank', 'Time bank']], set.clock)}
+        <p class="sub" style="margin:6px 0 0;font-size:13px">${set.clock === 'bank' ? 'Start with 30 seconds. Each right answer adds 2, each miss takes 5.' : 'A fixed countdown.'}</p>
+        <h3>Cards</h3>
+        ${seg('mix', [['true', 'Surprise mix'], ['false', 'Plain sums']], set.mix)}
+      </div>
+      <h3>What the mix can deal</h3>
+      <div class="kinds">
+        <div class="kind"><span class="tag">SUM</span>A plain sum, typed in</div>
+        <div class="kind"><span class="tag">MISSING</span>7 × ? = 56</div>
+        <div class="kind"><span class="tag">TRUE/FALSE</span>Is 47 × 6 = 272? Tap yes or no</div>
+        <div class="kind"><span class="tag">BIGGER</span>Tap the bigger of two close sums</div>
+        <div class="kind"><span class="tag">REMEMBER</span>The sum shows for a moment, then hides</div>
+        <div class="kind"><span class="tag">BOSS</span>Two steps, worth 3 times the points</div>
+        <div class="kind"><span class="tag" style="background:#22c493;color:#fff">TWISTS</span>Time rush, double points or a 3-second blitz, for a few cards</div>
+        <div class="kind"><span class="tag" style="background:#ff8fb8;color:#5a1230">GHOST</span>${g ? `Race your best run this visit: ${g.at(-1).p} points` : 'After your first run, you race your own best'}</div>
+      </div>
+      <p class="sub" style="margin-top:10px;font-size:13px">Each right answer scores its level (a level 6 sum is 6 points), times your combo.</p>
+      <button class="btn big" id="go" style="--f:#22c493;--sd:#138a66;--tx:#0b3d2e;margin-top:12px">START</button>
+      <div class="lab"><b>Prototype controls</b> (not part of the game)
+        <h3>See one kind on its own</h3>
+        ${seg('only', [['mix', 'All mixed'], ['calc', 'Sum'], ['missing', 'Missing'], ['tf', 'T/F'], ['bigger', 'Bigger'], ['flash', 'Remember'], ['boss', 'Boss']], set.only)}
+        <h3>Twist on the 3rd card</h3>
+        ${seg('twist', [['auto', 'When it comes'], ['rush', 'Rush'], ['double', 'Double'], ['blitz', 'Blitz']], set.twist)}
+        <h3>Start at level</h3>
+        ${seg('start', [[1, '1 (normal)'], [4, '4'], [7, '7']], set.start)}
+        <div style="margin-top:10px;display:flex;gap:8px"><button class="btn" id="snd" style="--f:var(--soft);--sd:var(--side);--tx:var(--ink)">Sound ${soundOn ? 'on' : 'off'}</button></div>
+        <p style="margin:8px 0 0">Level climbs: until your first miss, a quick right answer jumps a whole level; after that it moves in small steps up and a bigger step down, so it settles where you get about 3 in 4 right. Kinds join as the level climbs: missing numbers from the start, true or false from level 2, bigger and remember from 3, boss sums from 4. The first 3 cards are always plain sums. Keys: digits, Backspace, Enter checks, Esc skips, Y or N for true or false, left and right arrows for bigger.</p>
+      </div>`
+    app.querySelectorAll('[data-op]').forEach(b => b.onclick = () => {
+      const o = b.dataset.op, ops = set.ops.includes(o) ? set.ops.filter(x => x !== o) : [...set.ops, o]
+      if (ops.length) set.ops = ops; sfx.tap(); setup()
+    })
+    app.querySelectorAll('[data-seg] button').forEach(b => b.onclick = () => {
+      const k = b.parentElement.dataset.seg, v = b.dataset.v
+      set[k] = k === 'clock' ? (v === 'bank' ? 'bank' : Number(v)) : k === 'mix' ? v === 'true' : k === 'start' ? Number(v) : v
+      sfx.tap(); setup()
+    })
+    $('#snd').onclick = () => { soundOn = !soundOn; setup() }
+    $('#go').onclick = () => play()
+  }
+
+  // ---------- the run ----------
+  let S = null, timer = null
+  const stop = () => { if (timer) clearInterval(timer); timer = null; if (S) S.over = true; document.onkeydown = null }
+
+  function play() {
+    stop()
+    const bank = set.clock === 'bank'
+    S = {
+      level: set.start, placing: true, peak: set.start, points: 0, run: 0, best: 0,
+      left: bank ? 30000 : set.clock * 1000, total: bank ? 30000 : set.clock * 1000, bank,
+      kinds: [], seen: {}, right: {}, trail: [{ t: 0, p: 0, l: set.start }],
+      event: null, eventLeft: 0, lastEventAt: 0, lastEvent: null,
+      card: null, input: '', shownAt: 0, startedAt: performance.now(), lock: false, over: false, blitzAt: 0, hidden: false,
+    }
+    render()
+    next()
+    let lastTick = performance.now()
+    timer = setInterval(() => {
+      if (S.over) return
+      const now = performance.now(), dt = now - lastTick; lastTick = now
+      if (!S.lock) S.left -= dt
+      if (S.left <= 0) { S.left = 0; return finish() }
+      if (S.event === 'blitz' && !S.lock && S.card && now - S.blitzAt > 3000) miss('', true)
+      if (S.card?.kind === 'flash' && !S.hidden && now - S.shownAt > flashMs()) { S.hidden = true; paintCard() }
+      paintTop()
+    }, 100)
+    document.onkeydown = onKey
+  }
+  const flashMs = () => 1300 + 120 * Math.round(S.level)
+  const elapsed = () => performance.now() - S.startedAt
+
+  function next() {
+    // A twist?
+    const forced = set.twist !== 'auto' && S.kinds.length === 2 && !S.lastEvent ? set.twist : null
+    const ev = forced || (set.twist === 'auto' ? Core.maybeEvent(S.kinds.length, S.lastEventAt, S.lastEvent, set.mix && set.only === 'mix', R) : null)
+    if (ev && !S.event) { S.event = ev; S.eventLeft = Core.EVENTS[ev].n; S.lastEventAt = S.kinds.length; S.lastEvent = ev; sfx.event(); paintEvent(true) }
+    const kind = set.only !== 'mix' ? set.only : Core.nextKind(S.kinds, S.level, set.mix, R)
+    const prev = S.kinds.at(-1)
+    S.kinds.push(kind)
+    S.card = Core.card(kind, set.ops, S.level, R)
+    S.seen[kind] = (S.seen[kind] || 0) + 1
+    S.input = ''; S.hidden = false; S.lock = false
+    S.shownAt = S.blitzAt = performance.now()
+    renderInput()
+    paintCard(kind !== prev)
+    if (kind !== prev) kind === 'boss' ? sfx.boss() : sfx.flip()
+  }
+
+  function answer(given) {
+    if (S.lock || S.over || !S.card) return
+    const c = S.card, ms = performance.now() - S.shownAt
+    if (given !== c.answer) return miss(given)
+    S.run++; S.best = Math.max(S.best, S.run)
+    const gained = Core.points(S.level, S.run, c.kind, S.event)
+    S.points += gained
+    S.right[c.kind] = (S.right[c.kind] || 0) + 1
+    let extra = ''
+    if (S.bank || S.event === 'rush') { S.left += 2000; S.total = Math.max(S.total, S.left); extra = ' +2s' }
+    float(`+${gained}${extra}`, Core.comboMult(S.run) > 1 ? '#d6702e' : '#138a66')
+    const before = Math.floor(S.level)
+    S.level = Core.ramp(S.level, c.kind, true, ms, S.placing)
+    S.peak = Math.max(S.peak, S.level)
+    if (Math.floor(S.level) > before) { lvlUp(Math.floor(S.level)) } else sfx.right(S.run)
+    pi(ms < 1500 ? 'wow' : 'hop')
+    $('.card')?.classList.remove('good'); void $('.card')?.offsetWidth; $('.card')?.classList.add('good')
+    afterCard()
+  }
+
+  function miss(given, slipped) {
+    if (S.lock || S.over || !S.card) return
+    const c = S.card
+    S.run = 0; S.placing = false
+    if (S.bank) S.left = Math.max(0, S.left - 5000)
+    S.level = Core.ramp(S.level, c.kind, false, 0, false)
+    sfx.wrong(); pi('sad'); try { navigator.vibrate?.(60) } catch { /* no */ }
+    S.lock = true
+    const card = $('.card'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake')
+    const right = c.kind === 'tf' ? (c.answer ? 'True' : 'False') : c.kind === 'bigger' ? `${c.answer === 'L' ? c.left : c.right} (${Math.max(...c.values)} vs ${Math.min(...c.values)})` : c.answer
+    const line = c.kind === 'bigger' ? `Bigger: ${right}` : c.kind === 'tf' ? `${c.text} is ${right.toLowerCase()}` : c.kind === 'missing' ? c.text.replace('?', String(c.answer)) : `${c.text} = ${right}`
+    sheet(`<b>${slipped ? 'Too slow!' : given === '' ? 'Skipped' : 'Not quite!'}</b>${esc(line)}${S.bank ? ' · −5s' : ''}`)
+    setTimeout(() => { sheet(null); if (!S.over) afterCard() }, 1100)
+  }
+
+  function afterCard() {
+    S.trail.push({ t: elapsed(), p: S.points, l: S.level })
+    if (S.event) { S.eventLeft--; if (S.eventLeft <= 0) { S.event = null; paintEvent() } else paintEvent() }
+    paintTop()
+    next()
+  }
+
+  function finish() {
+    if (S.over) return
+    S.over = true; clearInterval(timer); timer = null; document.onkeydown = null
+    S.trail.push({ t: elapsed(), p: S.points, l: S.level })
+    const g = ghost[set.clock], beat = S.points > 0 && (!g || S.points > g.at(-1).p)
+    if (beat) ghost[set.clock] = S.trail.map(x => ({ t: x.t, p: x.p }))
+    sfx.end()
+    results(beat, g)
+  }
+
+  // ---------- painting ----------
+  function render() {
+    app.innerHTML = `
+      <div class="top"><button class="x" id="quit" aria-label="Quit">×</button><div class="bar" id="bar"><i></i></div><div class="pts num" id="pts">0</div></div>
+      <div class="row"><span class="pill t num" id="time"></span><span class="pill c" id="combo" hidden></span><span class="pill" id="ghost" hidden></span></div>
+      <div class="meter" id="meter">${Array.from({ length: 10 }, (_, i) => `<span style="height:${10 + i * 2.6}px"><i></i></span>`).join('')}</div>
+      <div class="mlabel" id="mlabel"></div>
+      <div class="event" id="event"></div>
+      <div class="stage"><div class="pi" id="pi">π</div><div class="card" id="card"></div></div>
+      <div id="input"></div>
+      <div class="sheet" id="sheet"><div></div></div>`
+    $('#quit').onclick = setup
+    paintTop()
+  }
+
+  function paintTop() {
+    if (!$('#bar')) return
+    const low = S.left < 10000
+    $('#bar').className = 'bar' + (low ? ' low' : '')
+    $('#bar i').style.width = `${Math.max(2, Math.min(100, (S.left / S.total) * 100))}%`
+    $('#pts').textContent = S.points
+    const t = $('#time'); t.textContent = `${Math.ceil(S.left / 1000)}s`; t.className = 'pill t num' + (low ? ' low' : '')
+    const c = $('#combo'), m = Core.comboMult(S.run)
+    c.hidden = S.run === 0; c.innerHTML = `🔥 ${S.run} in a row${m > 1 ? `<b>x${m}</b>` : ''}`
+    const meter = $('#meter').children, L = S.level
+    for (let i = 0; i < 10; i++) meter[i].firstChild.style.height = `${Math.max(0, Math.min(1, L - i)) * 100}%`
+    $('#mlabel').textContent = `Level ${Math.floor(L)}${S.placing ? ' · finding your level' : ''}`
+    const g = ghost[set.clock], gp = $('#ghost')
+    if (g) {
+      const now = elapsed(); let gpts = 0
+      for (const x of g) { if (x.t <= now) gpts = x.p; else break }
+      const d = S.points - gpts
+      gp.hidden = false
+      gp.textContent = d === 0 ? '👻 level with your ghost' : d > 0 ? `👻 ${d} ahead of your ghost` : `👻 ${-d} behind your ghost`
+      gp.style.background = d >= 0 ? 'var(--grnbg)' : 'var(--redbg)'; gp.style.color = d >= 0 ? 'var(--grn)' : 'var(--red)'
+    }
+    if (S.event === 'blitz' && S.card && !S.lock) {
+      const ring = $('#ring'); if (ring) { const f = Math.max(0, 1 - (performance.now() - S.blitzAt) / 3000); ring.querySelector('circle:last-child').setAttribute('stroke-dashoffset', String(113 * (1 - f))) }
+    }
+  }
+
+  function paintEvent(fresh) {
+    const el = $('#event'); if (!el) return
+    if (!S.event) { el.innerHTML = ''; $('#card')?.classList.remove('double'); return }
+    const e = Core.EVENTS[S.event]
+    el.innerHTML = `<div class="ev ${S.event}" ${fresh ? '' : 'style="animation:none"'}>${e.title} <small>${e.say} · ${S.eventLeft} left</small></div>`
+    $('#card')?.classList.toggle('double', S.event === 'double')
+  }
+
+  function paintCard(flip) {
+    const c = S.card, el = $('#card'); if (!el) return
+    const K = Core.KINDS[c.kind]
+    let q = ''
+    if (c.kind === 'missing') q = `<div class="q">${esc(c.text).replace('?', `<span class="hole">${S.input || '?'}</span>`)}</div>`
+    else if (c.kind === 'tf') q = `<div class="q ${c.text.length > 14 ? 'sm' : ''}">${esc(c.text)}</div>`
+    else if (c.kind === 'bigger') q = `<div class="vs"><div class="side">${esc(c.left)}</div><em>or</em><div class="side">${esc(c.right)}</div></div>`
+    else if (c.kind === 'flash' && S.hidden) q = `<div class="q" style="color:var(--muted)">? ? ?</div>`
+    else q = `<div class="q ${c.text.length > 12 ? 'sm' : ''}">${esc(c.text)}</div>`
+    const box = K.input === 'num' && c.kind !== 'missing' ? `<div class="ans ${S.input ? 'on' : ''}">${S.input || '?'}</div>` : ''
+    const label = c.kind === 'flash' && S.hidden ? 'WHAT WAS IT?' : K.label
+    const ring = S.event === 'blitz' ? `<svg class="ring" id="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="none" stroke="var(--line)" stroke-width="4"/><circle cx="20" cy="20" r="18" fill="none" stroke="#ff6b6b" stroke-width="4" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="0" transform="rotate(-90 20 20)"/></svg>` : ''
+    el.innerHTML = `${ring}<div class="label ${flip ? 'new' : ''}">${label}</div>${q}${box}`
+    el.className = 'card' + (c.kind === 'boss' ? ' boss' : '') + (S.event === 'double' ? ' double' : '') + (flip ? ' flip' : '')
+  }
+
+  function renderInput() {
+    const c = S.card, el = $('#input'), K = Core.KINDS[c.kind]
+    if (K.input === 'yn') {
+      el.innerHTML = `<div class="two"><button class="btn" data-a="t" style="--f:#22c493;--sd:#138a66;--tx:#0b3d2e">✓ True<small>Y</small></button><button class="btn" data-a="f" style="--f:#ff6b6b;--sd:#c43d3d">✗ False<small>N</small></button></div><div class="hint"><button class="k s" style="height:40px;width:120px" id="skip">Skip</button></div>`
+      el.querySelector('[data-a=t]').onclick = () => { sfx.tap(); answer(true) }
+      el.querySelector('[data-a=f]').onclick = () => { sfx.tap(); answer(false) }
+    } else if (K.input === 'lr') {
+      el.innerHTML = `<div class="two"><button class="btn" data-a="L" style="--f:#6fd3ff;--sd:#2a9fd0;--tx:#0b2f45">${esc(c.left)}<small>← is bigger</small></button><button class="btn" data-a="R" style="--f:#ffc83d;--sd:#d99a00;--tx:#4a2c00">${esc(c.right)}<small>is bigger →</small></button></div><div class="hint"><button class="k s" style="height:40px;width:120px" id="skip">Skip</button></div>`
+      el.querySelector('[data-a=L]').onclick = () => { sfx.tap(); answer('L') }
+      el.querySelector('[data-a=R]').onclick = () => { sfx.tap(); answer('R') }
+    } else {
+      el.innerHTML = `<div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button class="k" data-d="${d}">${d}</button>`).join('')}<button class="k s" id="skip">Skip</button><button class="k" data-d="0">0</button><button class="k s" id="del">⌫</button></div>`
+      el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { sfx.tap(); type(S.input + b.dataset.d) })
+      $('#del').onclick = () => { sfx.tap(); type(S.input.slice(0, -1)) }
+    }
+    $('#skip').onclick = () => miss('')
+  }
+
+  function type(v) {
+    if (S.lock || S.over) return
+    S.input = v.replace(/\D/g, '').slice(0, 7)
+    paintCard(false)
+    if (S.input !== '' && Number(S.input) === S.card.answer) answer(S.card.answer)
+  }
+
+  function onKey(e) {
+    if (!S || S.over || e.metaKey || e.ctrlKey || e.altKey) return
+    const K = Core.KINDS[S.card?.kind]?.input
+    if (e.key === 'Escape') { miss(''); e.preventDefault(); return }
+    if (K === 'num') {
+      if (/^\d$/.test(e.key)) type(S.input + e.key)
+      else if (e.key === 'Backspace') type(S.input.slice(0, -1))
+      else if (e.key === 'Enter' && S.input) miss(S.input)
+      else return
+    } else if (K === 'yn') {
+      if (/^[yt]$/i.test(e.key)) answer(true); else if (/^[nf]$/i.test(e.key)) answer(false); else return
+    } else if (K === 'lr') {
+      if (e.key === 'ArrowLeft' || e.key === '1') answer('L'); else if (e.key === 'ArrowRight' || e.key === '2') answer('R'); else return
+    }
+    e.preventDefault()
+  }
+
+  function float(text, color) {
+    const el = $('#card'); if (!el) return
+    const f = document.createElement('div'); f.className = 'float'; f.textContent = text; f.style.color = color
+    el.appendChild(f); setTimeout(() => f.remove(), 900)
+  }
+  function lvlUp(n) {
+    sfx.level()
+    const st = $('.stage'); const f = document.createElement('div'); f.className = 'lvup'; f.textContent = `Level ${n}!`
+    st.appendChild(f); setTimeout(() => f.remove(), 1100)
+  }
+  function pi(mood) {
+    const p = $('#pi'); if (!p) return
+    p.className = 'pi ' + mood; p.textContent = mood === 'sad' ? '😬' : mood === 'wow' ? '😮' : 'π'
+    clearTimeout(pi.t); pi.t = setTimeout(() => { if ($('#pi')) { $('#pi').className = 'pi'; $('#pi').textContent = 'π' } }, 700)
+  }
+  function sheet(html) {
+    const s = $('#sheet'); if (!s) return
+    if (html) { s.firstChild.innerHTML = html; s.classList.add('on') } else s.classList.remove('on')
+  }
+
+  // ---------- results ----------
+  const NAMES = { calc: 'Sums', missing: 'Missing number', tf: 'True or false', bigger: 'Which is bigger', flash: 'Remember it', boss: 'Boss sums' }
+  function results(beat, g) {
+    const seen = Object.values(S.seen).reduce((a, b) => a + b, 0), right = Object.values(S.right).reduce((a, b) => a + b, 0)
+    const pts = S.trail, maxT = Math.max(pts.at(-1).t, 1)
+    const path = pts.map((x, i) => `${i ? 'L' : 'M'}${(x.t / maxT * 300).toFixed(1)},${(84 - (x.l - 1) / 9 * 78).toFixed(1)}`).join(' ')
+    app.innerHTML = `
+      <div class="kick" style="margin-top:20px">${beat && g ? 'NEW BEST · YOU BEAT YOUR GHOST' : beat ? 'FIRST SCORE' : 'SPRINT SCORE'}</div>
+      <div class="big num">${S.points}</div>
+      <p class="sub" style="text-align:center">${g ? (beat ? `Your ghost had ${g.at(-1).p}. Next time you race this run.` : `Your ghost still leads with ${g.at(-1).p}.`) : beat ? 'Next run, you race this one as a ghost.' : 'Score a point and your next run races this one.'}</p>
+      <div class="tiles"><div class="tile"><b class="num">${Math.floor(S.peak)}</b><span>top level</span></div><div class="tile"><b class="num">${right}/${seen}</b><span>right</span></div><div class="tile"><b class="num">${S.best}</b><span>best combo</span></div></div>
+      <div class="box"><h3 style="margin-top:0">Your level through the run</h3>
+        <svg class="spark" viewBox="0 0 300 90" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="#7b61ff" stroke-width="3" stroke-linejoin="round"/></svg>
+        <p class="sub" style="margin:4px 0 0;font-size:13px">It climbs while you're quick and right, and drops a little after a miss, so it ends near your level.</p></div>
+      <div class="box" style="margin-top:12px"><h3 style="margin-top:0">By kind of card</h3>
+        <table>${Object.keys(NAMES).filter(k => S.seen[k]).map(k => `<tr><td>${NAMES[k]}</td><td>${S.right[k] || 0} / ${S.seen[k]}</td></tr>`).join('')}</table></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px">
+        <button class="btn" id="again" style="--f:#22c493;--sd:#138a66;--tx:#0b3d2e">Play again</button>
+        <button class="btn" id="back">Settings</button></div>`
+    $('#again').onclick = play
+    $('#back').onclick = setup
+  }
+
+  setup()
+})()
+</script></body></html>
