@@ -25,9 +25,10 @@ When a design choice comes up, ask: *does this make it more fun **and** keep it 
 5. **Animate feedback, not decoration.** Motion should tell the player something: a move landed, a piece is home, a row is done, par is still in reach, a solve. Use `motion/react` springs (see `Btn` in `src/components/ui.tsx`) and keep in-play animations fast so they never slow the player down.
 6. **Never block the player's thinking.** No confirm steps, long transitions or modals in the middle of a puzzle or run. Undo is cheap. The immersive mode (`src/lib/immersive.ts`) hides the tab bar during play; keep it that way.
 7. **Every mode needs juice.** Sound (`sfx` in `src/lib/sound.ts`), haptics (`buzz`), confetti (`Celebrate.tsx`) and Pi's moods (`Mascot.tsx`) are shared. Reuse them in new modes instead of writing one-off versions.
-8. **Respect everyone.** Support light and dark themes (role-named tokens in `src/index.css`, night values under `html.dark`), touch, mouse and keyboard, reduced motion, and the sound toggle. Keep text readable on candy colours (`text-deep`).
-9. **Honest claims.** Say what a puzzle practises (planning, parity, deduction, spatial reasoning), never that the app raises IQ or "trains your brain": controlled studies find puzzle skills carry over to close cousins, not to intelligence in general.
-10. **Correct math, always.** Solvers, checkers and par must be exact and tested against brute force on small boards (see `src/lib/glow.ts` and the rational solver in `src/lib/target.ts`; no `eval`). Training problems have whole, non-negative answers unless a mode says otherwise.
+8. **Show the rules, don't write them.** Every puzzle has a How to play sheet: 2 to 4 self-playing mini boards made from its real pieces, with a ghost hand doing the taps and one short caption per step. It opens by itself on a first visit and from the **?** button afterwards. No image files and no paragraphs of rules. Each demo is plain data in `src/lib/<mode>Howto.ts`, replayed against the real rules in its test. Build one with `/add-howto`; Pour has the reference version.
+9. **Respect everyone.** Support light and dark themes (role-named tokens in `src/index.css`, night values under `html.dark`), touch, mouse and keyboard, reduced motion, and the sound toggle. Keep text readable on candy colours (`text-deep`).
+10. **Honest claims.** Say what a puzzle practises (planning, parity, deduction, spatial reasoning), never that the app raises IQ or "trains your brain": controlled studies find puzzle skills carry over to close cousins, not to intelligence in general.
+11. **Correct math, always.** Solvers, checkers and par must be exact and tested against brute force on small boards (see `src/lib/glow.ts` and the rational solver in `src/lib/target.ts`; no `eval`). Training problems have whole, non-negative answers unless a mode says otherwise.
 
 ## Tech and layout
 
@@ -59,6 +60,7 @@ Project commands for Claude Code live in `.claude/commands/`. Each one keeps the
 - `/check`: run what CI runs (type check, tests with coverage, build) and report failures without changing anything.
 - `/add-mode <idea>`: add a game mode in two stages. First design it: prototypes, look, animations and sounds that match the current style, shown in the dev-only lab, then stop for approval. Only then build it the way the existing modes are built, with its logic in `src/lib/`, tests and a coverage threshold.
 - `/prototype-mode <idea>`: just the design stage of `/add-mode`: brainstorm the mode's look, flow, animations and sounds, and build throwaway prototypes at `/lab/<mode>` under `npm run dev`.
+- `/add-howto <puzzle>`: give a puzzle its How to play sheet (self-playing mini boards made from its real pieces, a ghost hand, one caption per step), with tests that replay every demo against the real rules. `/add-mode` runs it for every new puzzle.
 - `/add-trick <technique>`: add a trick to `src/lib/tricks.ts`, explained from first principles, with tests.
 - `/test-math <module>`: add or strengthen tests for a `src/lib` module without touching app code.
 - `/change-math <rule>`: change a rule on purpose and update the tests that pin it, in the same change.
