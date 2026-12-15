@@ -65,7 +65,7 @@ Pi waits in a **base** mood that loops, and plays a **reaction** once before goi
 
 ### Puzzles
 
-The heart of the app, and the top of Home.
+The heart of the app, and the top of Home. Each puzzle (and each word game below) is a wide banner with a tiny still board of the game on the right, drawn in `src/components/MiniArt.tsx`.
 
 | Mode | What it trains | How |
 |---|---|---|

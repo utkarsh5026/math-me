@@ -3,9 +3,7 @@ import { motion } from 'motion/react'
 import Mascot from '../components/Mascot'
 import { BtnLink, Pill, Ring } from '../components/ui'
 import { Icon } from '../components/icons'
-import MiniFlower from '../components/MiniFlower'
-import MiniGrid from '../components/MiniGrid'
-import MiniTrace from '../components/MiniTrace'
+import MiniArt from '../components/MiniArt'
 import { PUZZLES, TRAINING, WORDS, type Game } from '../components/games'
 import { PALETTE } from '../components/ui'
 import { freezesUsedOnOpen, streak, update, useData } from '../lib/storage'
@@ -18,25 +16,16 @@ import { newPuzzles, startHere } from '../lib/onboarding'
 const stagger = { s: { transition: { staggerChildren: 0.05 } } }
 const rise = { h: { y: 16, opacity: 0 }, s: { y: 0, opacity: 1 } }
 
-/**
- * A game card. `big` is a puzzle card in the 2-column grid; `wide` is a puzzle
- * card spanning both columns, used for the last card when the count is odd so
- * the grid always ends flush, however many puzzles there are.
- */
-function GameCard({ g, big, wide, fresh }: { g: Game; big?: boolean; wide?: boolean; fresh?: boolean }) {
+/** A small Training card in the 3-column grid: icon, name and a short line. */
+function GameCard({ g }: { g: Game }) {
   const [face, side, text] = PALETTE[g.tone]
-  const layout = wide ? 'flex h-full items-center gap-4 rounded-3xl p-4'
-    : big ? 'flex h-full flex-col rounded-3xl p-4' : 'flex h-full flex-col items-center rounded-3xl px-2 pt-4 pb-3 text-center'
   return (
-    <motion.div variants={rise} whileHover={{ y: -3, rotate: wide ? -0.5 : -1 }} whileTap={{ y: 4, scale: 0.97 }}
-      className={`relative rounded-3xl${wide ? ' col-span-2' : ''}`} style={{ boxShadow: `0 5px 0 ${side}` }}>
-      {fresh && <span className="pointer-events-none absolute top-3 right-3 z-10 rounded-full bg-card px-2 py-0.5 text-[11px] font-extrabold tracking-wider text-violet-d shadow-[0_2px_0_var(--color-side)]">NEW</span>}
-      <Link to={g.to} onClick={() => sfx.tap()} style={{ background: face, color: text }} className={layout} aria-label={fresh ? `${g.title}, new: ${g.sub}` : undefined}>
-        <Icon name={g.icon} size={big || wide ? 40 : 34} className="shrink-0" />
-        <span className={wide ? 'flex flex-col' : 'contents'}>
-          <span className={`font-display font-bold leading-tight ${big || wide ? 'text-xl' : 'mt-1 text-base'}${big && !wide ? ' mt-3' : ''}`}>{g.title}</span>
-          <span className={big || wide ? 'mt-0.5 text-sm font-bold opacity-80' : 'text-[11px] font-bold opacity-80'}>{g.sub}</span>
-        </span>
+    <motion.div variants={rise} whileHover={{ y: -3, rotate: -1 }} whileTap={{ y: 4, scale: 0.97 }}
+      className="relative rounded-3xl" style={{ boxShadow: `0 5px 0 ${side}` }}>
+      <Link to={g.to} onClick={() => sfx.tap()} style={{ background: face, color: text }} className="flex h-full flex-col items-center rounded-3xl px-2 pt-4 pb-3 text-center">
+        <Icon name={g.icon} size={34} className="shrink-0" />
+        <span className="mt-1 font-display text-base font-bold leading-tight">{g.title}</span>
+        <span className="text-[11px] font-bold opacity-80">{g.sub}</span>
       </Link>
     </motion.div>
   )
@@ -67,32 +56,23 @@ function StartHere({ g }: { g: Game }) {
   )
 }
 
-/** A word game's banner: wide, with the game's little picture on the right (Ladder's words, Hive's flower, Fill-in's grid, Trace's traced letters). */
-function WordCard({ g, fresh }: { g: Game; fresh?: boolean }) {
+/** A puzzle's banner: wide, with the game's little picture on the right (Slide's tiles, Pour's jugs, Hive's flower...). */
+function PuzzleCard({ g, fresh }: { g: Game; fresh?: boolean }) {
   const [face, side, text] = PALETTE[g.tone]
   return (
     <motion.div variants={rise} whileHover={{ y: -3, rotate: -0.5 }} whileTap={{ y: 4, scale: 0.98 }} className="relative rounded-3xl" style={{ boxShadow: `0 6px 0 ${side}` }}>
-      {fresh && <span className="pointer-events-none absolute top-3 right-3 z-10 rounded-full bg-card px-2 py-0.5 text-[11px] font-extrabold tracking-wider text-violet-d shadow-[0_2px_0_var(--color-side)]">NEW</span>}
+      {fresh && <span className="pointer-events-none absolute -top-2.5 right-4 z-10 rounded-full bg-card px-2 py-0.5 text-[11px] font-extrabold tracking-wider text-violet-d shadow-[0_2px_0_var(--color-side)]">NEW</span>}
       <Link to={g.to} onClick={() => sfx.tap()} style={{ background: face, color: text }} className="flex items-center gap-4 rounded-3xl p-4" aria-label={fresh ? `${g.title}, new: ${g.sub}` : undefined}>
         <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white/40"><Icon name={g.icon} size={36} /></span>
         <span className="flex flex-1 flex-col">
           <span className="font-display text-2xl font-bold leading-tight">{g.title}</span>
           <span className="text-sm font-bold opacity-80">{g.sub}</span>
         </span>
-        {g.to === '/hive' ? <span className="mr-1"><MiniFlower /></span> : g.to === '/fillin' ? <span className="mr-1"><MiniGrid /></span> : g.to === '/trace' ? <span className="mr-1"><MiniTrace /></span> : (
-          <span aria-hidden className="mr-1 flex flex-col gap-1">
-            {['warm', 'ward', 'card', 'cold'].map((w, i) => (
-              <span key={w} className="rounded-lg px-1.5 text-center font-display text-xs font-bold uppercase tracking-widest" style={{ background: 'rgba(255,255,255,.7)', opacity: 1 - i * 0.15 }}>{w}</span>
-            ))}
-          </span>
-        )}
+        <MiniArt to={g.to} />
       </Link>
     </motion.div>
   )
 }
-
-/** The last card spans both columns when the count is odd. */
-const spansRow = (i: number, count: number) => count % 2 === 1 && i === count - 1
 
 export default function Home() {
   const d = useData()
@@ -159,14 +139,14 @@ export default function Home() {
           <span className="text-sm">today</span>
         </span>
       </div>
-      <motion.div initial="h" animate="s" variants={stagger} className="mt-3 grid grid-cols-2 gap-3">
-        {PUZZLES.map((g, i) => <GameCard key={g.to} g={g} big wide={spansRow(i, PUZZLES.length)} fresh={fresh.has(g.mode)} />)}
+      <motion.div initial="h" animate="s" variants={stagger} className="mt-3 grid gap-3">
+        {PUZZLES.map(g => <PuzzleCard key={g.to} g={g} fresh={fresh.has(g.mode)} />)}
       </motion.div>
 
       <h2 className="mt-9 font-display text-2xl font-bold">Words</h2>
       <p className="font-semibold text-muted">The same fair puzzles, played with letters.</p>
       <motion.div initial="h" animate="s" variants={stagger} className="mt-3 grid gap-3">
-        {WORDS.map(g => <WordCard key={g.to} g={g} fresh={fresh.has(g.mode)} />)}
+        {WORDS.map(g => <PuzzleCard key={g.to} g={g} fresh={fresh.has(g.mode)} />)}
       </motion.div>
 
       <h2 className="mt-9 font-display text-xl font-bold">Training</h2>
