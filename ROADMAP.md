@@ -100,6 +100,32 @@ In the order I'd build them. Each line names the idea, where impossible boards c
 | 💭 | **Streaks count puzzles, gently.** Keep freezes; consider "5 of 7 days" so a hard puzzle near midnight isn't a threat. | Streak anxiety pushes players to easy games, which works against real challenge. |
 | 💭 | **Lessons for one-time insights.** Conway's Soldiers, the mutilated chessboard and similar "aha" puzzles become interactive lessons (play, fail, see the proof) next to Tricks. | They're brilliant once, but don't replay as games. |
 
+## Phase 5: Reasoning and memory puzzles
+
+From a review (December 2026) of an outside design doc proposing 24 reasoning and memory games. Each idea was checked against `CLAUDE.md`: real maths underneath, boards that are fair by construction or an exact solver, no luck in the score, and a rule a newcomer gets from one screen. The doc was written for software engineers (microservice outages, regex, circuit wiring), so the keepers below are reskinned for anyone, and its effect sizes stay out of the app's text (principle 10).
+
+| | Puzzle | Player does | Idea to discover | Impossible boards | Par / solver | Size |
+|---|---|---|---|---|---|---|
+| 💭 1 | **Odds** (Bayes) | Clues arrive one by one (a test result, a coin flip, a door Monty opens); drag a slider to your probability after each. Then 100 dots split to show the exact answer. | Natural frequencies: out of 100 cases, how many fit the clue? Base rates matter; "always switch" breaks when Monty's rule changes. | None. | Exact posterior by Bayes' rule with rational numbers; the score is distance from the exact answer, never the random outcome, so luck plays no part. | Small |
+| 💭 2 | **Liars** (knights and knaves grid) | A grid of characters; one is revealed with a clue about rows, neighbours or who lies. Mark each as honest or liar; every correct, forced call reveals a new clue. | Chains of deduction, proof by contradiction, liars' statements flip. | None; every board has exactly one solution. | Exact search over all assignments (bitmasks up to ~20 cells): each revealed cell must be forced. A wrong mark costs, an unforced one is refused with a gentle "not proven yet". | Medium |
+| 💭 3 | **Fold** (cube nets) | Which flat net folds into this cube? Which face ends up opposite? Fold it in your head, then watch it fold. | Mental rotation; opposite faces never share an edge in the net. Spatial, the skill with the best evidence of carrying over to maths. | Nets that can't fold into the shown cube; the fold animation shows the clash. | Exact: 11 nets × 24 orientations. | Medium |
+| 💭 4 | **Lasers** (Black Box) | Hidden atoms sit in a box; fire beams from the edge and see where they come out (hit, bounce, pass). Place the atoms. | Inference to the best explanation; which beam tells you the most. | None. Layouts that no beam can tell apart are both accepted; a wrong answer shows the one beam that disproves it. | Exact beam simulation. Par: fewest beams that pin down the layout (exact on small boxes). | Small–Medium |
+| 💭 5 | **Rule** (2-4-6) | A hidden rule about number triples. Test any triple you like (yes or no), then prove you found it on a short set of tricky triples. | Test examples that could prove you wrong, not only ones you expect to pass. Different from Code, which is deduction from fixed answers. | None. | Rules from a small grammar (increasing, all even, sum is odd, …); the test set is chosen to separate the rule from simpler look-alikes. Par: fewest tests that rule out every other rule in the grammar. | Medium |
+| 💭 6 | **Dominate** (game matrices against Pi) | You and Pi each pick a row or a column of a payoff table at the same time. | Cross out choices that are always worse, then the ones that become worse, until one cell is left. | None. | Tables built backward from a single answer by adding dominated rows and columns (1–4 steps). Leave out the doc's Liar's Dice and Blotto: they bring luck in. | Medium |
+| 💭 7 | **Rematch** (memory) | A board you solved days ago comes back; match par again. | Remembering a strategy, not a picture: spaced retrieval. | Whatever the original puzzle has. | Reuses `srs.ts` and the date seeds of the original boards. | Small |
+
+Later, or reshaped first:
+
+- **Common knowledge** (muddy children): exact, but needs a way to show "what each child knows" in one screen.
+- **Switches and lamps** (causal discovery): flip a switch to see which lamps really depend on it, rather than the doc's causal graphs and telemetry.
+- **Same shape?** (graph isomorphism): are these two drawings the same network?
+- **Find the broken step** (flawed proofs, misleading charts): hand-written content, so it belongs with the Lessons in Phase 4, not as a generated puzzle.
+
+Memory, in Training and Tricks rather than as puzzles:
+
+- **Digit span gets a grid mode**: numbers flash in grid cells, then tap them in order, and a list-change variant ("now swap the 2nd and 5th"). Part of Memory in Training.
+- **Tricks for remembering numbers**: chunking and the method of loci, explained from first principles. The doc's Major System and person-action-object codes depend on English words, so they're left out.
+
 ## Not planned, and why
 
 | Idea | Why not (for now) |
@@ -109,6 +135,12 @@ In the order I'd build them. Each line names the idea, where impossible boards c
 | Knots (tricolouring) | Fascinating, but a large build for a narrow audience. |
 | Fold-and-cut | Very large build (paper folding geometry). |
 | Dual n-back | The research shows it doesn't transfer beyond itself, and it's a drill, not a puzzle. Memory already covers working memory. |
+| Circuit building (Gatecraft) | Wiring gates on a phone is a large build and steep for "anyone". |
+| ARC / Bongard picture rules | Large build that needs dozens of hand-made rule generators. |
+| Calibration trivia (Credence Arena) | Trivia decks aren't maths and are English-only; single bets are partly luck. A procedural "guess the correlation" round could come back inside Odds. |
+| Memory-size drills (complex span, object tracking, disappearing boards) | Same reason as dual n-back: they don't carry over beyond themselves, and they're drills, not puzzles. |
+| Reminders under load (Interrupt Handler) | Interrupting play breaks principle 6. |
+| Glyph ciphers and source monitoring | Language and recall of wording, not maths. |
 | Cryptic crossword clues | Language, not math, and English-only. |
 | Attention / inspection games (*Papers, Please*-style) | Not math, and too close to a specific commercial game. |
 | Laser optics and quantum interference | Physics rather than math, and a large build. |
