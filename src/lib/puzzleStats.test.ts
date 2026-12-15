@@ -125,3 +125,19 @@ describe('puzzle stats', () => {
     expect(stat('target').notes).toEqual([{ label: 'Fraction traps', text: '1' }])
   })
 })
+
+describe('Ladder stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts ladders climbed, par over them, and the longest words climbed', () => {
+    expect(stat('ladder')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('ladder', { tag: 'ladder:3', par: true }),
+        s('ladder', { tag: 'ladder:5', par: false }),
+        s('ladder', { tag: 'ladder:4', correct: 0 }),
+      ]
+    })
+    expect(stat('ladder')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Longest words', text: '5 letters' }] })
+  })
+})

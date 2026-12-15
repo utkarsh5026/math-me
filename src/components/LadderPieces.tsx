@@ -1,0 +1,150 @@
+import { AnimatePresence, motion } from 'motion/react'
+import { forwardRef, type Ref } from 'react'
+import { PALETTE } from './ui'
+import type { Network } from '../lib/ladder'
+
+/**
+ * Ladder's pieces, shared by the page and its How to play: the letter tiles,
+ * a word as a row of tiles, the on-screen keyboard, the par pips and the
+ * after-solve word network.
+ */
+
+export type TileState = 'plain' | 'match' | 'sel' | 'ghost' | 'draft' | 'lit' | 'hint'
+
+const TILE: Record<TileState, [string, string, string]> = {
+  plain: ['var(--color-card)', 'var(--color-side)', 'var(--color-ink)'],
+  match: [PALETTE.mint[0], PALETTE.mint[1], PALETTE.mint[2]],
+  sel: [PALETTE.violet[0], PALETTE.violet[1], PALETTE.violet[2]],
+  ghost: ['transparent', 'transparent', 'var(--color-lilac-d)'],
+  draft: ['var(--color-soft)', 'var(--color-side)', 'var(--color-ink)'],
+  lit: [PALETTE.sun[0], PALETTE.sun[1], PALETTE.sun[2]],
+  hint: ['var(--color-card)', PALETTE.sun[1], 'var(--color-ink)'],
+}
+
+/**
+ * One letter tile. A new letter turns over like a split-flap board (well
+ * under 0.2 s); a picked tile lifts; a letter that matches the goal pops mint.
+ * With reduced motion the letter and colour just change.
+ */
+export const LetterTile = forwardRef<HTMLElement, { ch: string; size: number; state: TileState; onClick?: () => void; label?: string }>(
+  function LetterTile({ ch, size, state, onClick, label }, ref) {
+    const [face, side, text] = TILE[state]
+    const lifted = state === 'sel'
+    const common = {
+      animate: { y: lifted ? -5 : 0, scale: state === 'match' || state === 'lit' ? [1.12, 1] : 1 },
+      transition: { type: 'spring' as const, stiffness: 700, damping: 30 },
+      className: `relative grid shrink-0 place-items-center rounded-2xl font-display font-bold uppercase [perspective:300px] ${state === 'hint' ? 'outline-4 outline-offset-2 outline-sun' : ''}`,
+      style: {
+        width: size, height: Math.round(size * 1.1), fontSize: size * 0.52, background: face, color: text,
+        boxShadow: state === 'ghost' ? 'none' : `0 ${lifted ? 9 : 4}px 0 ${side}`,
+        border: state === 'ghost' ? '3px dashed var(--color-lilac-d)' : state === 'plain' || state === 'draft' || state === 'hint' ? '2px solid var(--color-line)' : undefined,
+      },
+    }
+    const face2 = (
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span key={ch} initial={{ rotateX: -90, opacity: 0.4 }} animate={{ rotateX: 0, opacity: 1 }} exit={{ rotateX: 90, opacity: 0 }}
+          transition={{ duration: 0.08, ease: 'easeOut' }} className="block">{ch || ' '}</motion.span>
+      </AnimatePresence>
+    )
+    return onClick
+      ? <motion.button ref={ref as Ref<HTMLButtonElement>} type="button" onClick={onClick} aria-label={label} aria-pressed={lifted} {...common}>{face2}</motion.button>
+      : <motion.div ref={ref as Ref<HTMLDivElement>} aria-hidden={label ? undefined : true} {...common}>{face2}</motion.div>
+  })
+
+/**
+ * A word as a row of tiles. Letters that already match `aim` are mint. `shake`
+ * (a counter) shakes the row once, for a step that isn't allowed.
+ */
+export function WordRow({ word, aim, size, state, sel, hintAt, onTile, shake, tileRef, label }: {
+  word: string; aim?: string; size: number; state?: TileState; sel?: number | null; hintAt?: number | null
+  onTile?: (i: number) => void; shake?: number; tileRef?: (i: number) => (el: HTMLElement | null) => void; label?: string
+}) {
+  const len = aim?.length ?? word.length
+  return (
+    <motion.div key={shake} animate={shake ? { x: [0, -10, 10, -6, 6, 0] } : undefined} transition={{ duration: 0.32 }}
+      className="flex justify-center gap-1.5" role={label ? 'group' : undefined} aria-label={label}>
+      {Array.from({ length: len }, (_, i) => {
+        const ch = word[i] ?? ''
+        const s: TileState = state ?? (sel === i ? 'sel' : aim && ch === aim[i] ? 'match' : hintAt === i ? 'hint' : 'plain')
+        return <LetterTile key={i} ref={tileRef?.(i)} ch={ch} size={size} state={s}
+          onClick={onTile ? () => onTile(i) : undefined} label={onTile ? `Letter ${i + 1}: ${ch.toUpperCase()}` : undefined} />
+      })}
+    </motion.div>
+  )
+}
+
+export const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'] as const
+
+/** The on-screen keyboard: QWERTY rows of chunky keys. `dim` shows it can't be used yet (tap mode with no tile picked). */
+export function Keys({ onKey, onBack, dim, disabled, keyRef, compact }: {
+  onKey: (k: string) => void; onBack?: () => void; dim?: boolean; disabled?: boolean
+  keyRef?: (k: string) => (el: HTMLElement | null) => void; compact?: boolean
+}) {
+  const h = compact ? 'h-8 text-sm rounded-lg' : 'h-11 text-lg rounded-xl'
+  return (
+    <div className={`grid gap-1.5 transition-opacity ${dim ? 'opacity-45' : ''}`} role="group" aria-label="Letters">
+      {KEY_ROWS.map((r, ri) => (
+        <div key={r} className="flex justify-center gap-1">
+          {[...r].map(k => (
+            <motion.button key={k} ref={keyRef?.(k)} type="button" disabled={disabled} onClick={() => onKey(k)} aria-label={k.toUpperCase()}
+              whileTap={{ y: 3, boxShadow: '0 1px 0 var(--color-side)' }} transition={{ type: 'spring', stiffness: 700, damping: 30 }}
+              className={`${h} w-[8.6%] min-w-0 bg-card font-display font-bold uppercase text-ink shadow-[0_4px_0_var(--color-side)]`}>{k}</motion.button>
+          ))}
+          {ri === 2 && onBack && (
+            <motion.button type="button" disabled={disabled} onClick={onBack} whileTap={{ y: 3 }} aria-label="Delete letter"
+              className={`${h} w-[15%] bg-lilac font-display font-bold text-deep shadow-[0_4px_0_#9a85e6]`}>⌫</motion.button>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Steps against par: one pip per par step, filled sun as you climb; a step past par adds a lilac pip, calm rather than alarming. */
+export function ParPips({ steps, par }: { steps: number; par: number }) {
+  const n = Math.max(par, steps)
+  return (
+    <div className="flex items-center gap-2">
+      <span className="num text-sm font-extrabold text-muted">Steps <b className="font-display text-lg text-ink">{steps}</b> · par <b className="font-display text-lg text-ink">{par}</b></span>
+      <div className="flex flex-wrap gap-1" aria-hidden>
+        {Array.from({ length: n }, (_, i) => (
+          <motion.span key={i} initial={false} animate={{ scale: i === steps - 1 ? [1.5, 1] : 1, backgroundColor: i < steps ? (i < par ? '#ffc83d' : '#c9b8ff') : 'rgba(0,0,0,0)' }}
+            className="size-3 rounded-full border-2" style={{ borderColor: i < par ? '#d99a00' : '#9a85e6' }} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The after-solve picture: every shortest ladder found (mint) with yours drawn
+ * over it (violet), each word in the row of its distance from the start, the
+ * start at the bottom like the ladder you climbed.
+ */
+export function NetworkPic({ net, len, still }: { net: Network; len: number; still?: boolean }) {
+  const nodeW = 14 * len + 18, gap = 12, rowH = 56
+  const widest = Math.max(...net.rows.map(r => r.length))
+  const W = Math.max(320, widest * (nodeW + gap) + gap), H = net.rows.length * rowH + 10
+  const pos = new Map<string, { x: number; y: number }>()
+  net.rows.forEach((r, d) => r.forEach((w, i) => pos.set(w, { x: (W * (i + 1)) / (r.length + 1), y: H - 30 - d * rowH })))
+  const you = new Set(net.edges.filter(e => e.kind === 'you').flatMap(e => [e.a, e.b]))
+  const t = (delay: number, duration = 0.3) => (still ? { duration: 0 } : { delay, duration })
+  let k = 0
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: W }} className="mx-auto block" role="img" aria-label="The word network: the shortest ladders, and yours">
+      {net.edges.map((e, i) => {
+        const p = pos.get(e.a)!, q = pos.get(e.b)!
+        const par = e.kind === 'par'
+        return <motion.line key={i} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={par ? '#22c493' : '#7b61ff'} strokeWidth={par ? 4 : 6} strokeLinecap="round"
+          strokeOpacity={par ? 0.55 : 1} initial={still ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={t(par ? 0.1 : 0.5 + k++ * 0.12)} />
+      })}
+      {[...pos].map(([w, p], i) => (
+        <motion.g key={w} initial={still ? false : { opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={t(i * 0.03, 0.25)} style={{ transformOrigin: `${p.x}px ${p.y}px` }}>
+          <rect x={p.x - nodeW / 2} y={p.y - 14} width={nodeW} height={28} rx={10} fill={you.has(w) ? '#7b61ff' : '#22c493'} />
+          <text x={p.x} y={p.y + 6} textAnchor="middle" fontFamily="Fredoka, Nunito, sans-serif" fontWeight={700} fontSize={15}
+            fill={you.has(w) ? '#ffffff' : '#0b3d2e'} style={{ textTransform: 'uppercase', letterSpacing: 2 }}>{w}</text>
+        </motion.g>
+      ))}
+    </svg>
+  )
+}
