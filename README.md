@@ -100,7 +100,7 @@ The same fair, par-scored puzzles, played with letters. A row of their own on Ho
 
 ### Training
 
-The mental-math gym, lower on Home: warm-ups for the arithmetic the puzzles lean on.
+The mental-math gym, lower on Home: quick games for the arithmetic the puzzles lean on. They get the same wide banners as the puzzles, each with its own tiny picture (Sprint's stopwatch, Survival's hearts, Adaptive's staircase, Memory's flashing digits, a ×11 trick worked out, today's date on the Daily Mix), drawn in `src/components/MiniTraining.tsx`.
 
 | Mode | What it trains | How |
 |---|---|---|

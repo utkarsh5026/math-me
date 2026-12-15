@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
 import Mascot from '../components/Mascot'
-import { BtnLink, Pill, Ring } from '../components/ui'
+import { Pill, Ring } from '../components/ui'
 import { Icon } from '../components/icons'
 import MiniArt from '../components/MiniArt'
+import { MiniDaily } from '../components/MiniTraining'
 import { PUZZLES, TRAINING, WORDS, type Game } from '../components/games'
 import { PALETTE } from '../components/ui'
 import { freezesUsedOnOpen, streak, update, useData } from '../lib/storage'
@@ -15,21 +16,6 @@ import { newPuzzles, startHere } from '../lib/onboarding'
 
 const stagger = { s: { transition: { staggerChildren: 0.05 } } }
 const rise = { h: { y: 16, opacity: 0 }, s: { y: 0, opacity: 1 } }
-
-/** A small Training card in the 3-column grid: icon, name and a short line. */
-function GameCard({ g }: { g: Game }) {
-  const [face, side, text] = PALETTE[g.tone]
-  return (
-    <motion.div variants={rise} whileHover={{ y: -3, rotate: -1 }} whileTap={{ y: 4, scale: 0.97 }}
-      className="relative rounded-3xl" style={{ boxShadow: `0 5px 0 ${side}` }}>
-      <Link to={g.to} onClick={() => sfx.tap()} style={{ background: face, color: text }} className="flex h-full flex-col items-center rounded-3xl px-2 pt-4 pb-3 text-center">
-        <Icon name={g.icon} size={34} className="shrink-0" />
-        <span className="mt-1 font-display text-base font-bold leading-tight">{g.title}</span>
-        <span className="text-[11px] font-bold opacity-80">{g.sub}</span>
-      </Link>
-    </motion.div>
-  )
-}
 
 /**
  * Shown only to a player who hasn't played any puzzle yet: one clear first
@@ -56,8 +42,8 @@ function StartHere({ g }: { g: Game }) {
   )
 }
 
-/** A puzzle's banner: wide, with the game's little picture on the right (Slide's tiles, Pour's jugs, Hive's flower...). */
-function PuzzleCard({ g, fresh }: { g: Game; fresh?: boolean }) {
+/** A game's banner, used for puzzles, word games and Training alike: wide, with the game's little picture on the right (Slide's tiles, Hive's flower, Sprint's stopwatch...). */
+function GameBanner({ g, fresh, art }: { g: Game; fresh?: boolean; art?: React.ReactNode }) {
   const [face, side, text] = PALETTE[g.tone]
   return (
     <motion.div variants={rise} whileHover={{ y: -3, rotate: -0.5 }} whileTap={{ y: 4, scale: 0.98 }} className="relative rounded-3xl" style={{ boxShadow: `0 6px 0 ${side}` }}>
@@ -68,7 +54,7 @@ function PuzzleCard({ g, fresh }: { g: Game; fresh?: boolean }) {
           <span className="font-display text-2xl font-bold leading-tight">{g.title}</span>
           <span className="text-sm font-bold opacity-80">{g.sub}</span>
         </span>
-        <MiniArt to={g.to} />
+        {art ? <span aria-hidden className="mr-1 grid min-w-14 shrink-0 place-items-center">{art}</span> : <MiniArt to={g.to} />}
       </Link>
     </motion.div>
   )
@@ -140,28 +126,22 @@ export default function Home() {
         </span>
       </div>
       <motion.div initial="h" animate="s" variants={stagger} className="mt-3 grid gap-3">
-        {PUZZLES.map(g => <PuzzleCard key={g.to} g={g} fresh={fresh.has(g.mode)} />)}
+        {PUZZLES.map(g => <GameBanner key={g.to} g={g} fresh={fresh.has(g.mode)} />)}
       </motion.div>
 
       <h2 className="mt-9 font-display text-2xl font-bold">Words</h2>
       <p className="font-semibold text-muted">The same fair puzzles, played with letters.</p>
       <motion.div initial="h" animate="s" variants={stagger} className="mt-3 grid gap-3">
-        {WORDS.map(g => <PuzzleCard key={g.to} g={g} fresh={fresh.has(g.mode)} />)}
+        {WORDS.map(g => <GameBanner key={g.to} g={g} fresh={fresh.has(g.mode)} />)}
       </motion.div>
 
-      <h2 className="mt-9 font-display text-xl font-bold">Training</h2>
-      <p className="font-semibold text-muted">Mental-math warm-ups for the arithmetic the puzzles use.</p>
+      <h2 className="mt-9 font-display text-2xl font-bold">Training</h2>
+      <p className="font-semibold text-muted">Quick mental-math games for the arithmetic the puzzles use.</p>
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-stretch">
-        <div className="flex items-center gap-4 rounded-3xl bg-violet p-4 text-white shadow-[0_6px_0_#4a2fc4]">
-          <span className="grid size-12 place-items-center rounded-2xl bg-white/20"><Icon name="calendar" size={26} /></span>
-          <div className="flex-1">
-            <div className="font-display text-xl font-bold">{dailyDone ? 'Daily Mix done!' : 'Daily Mix'}</div>
-            <div className="text-sm font-semibold text-[#e4dcff]">{dailyDone ? 'Replay to beat your time' : '20 problems · same for everyone today'}</div>
-          </div>
-        </div>
-        <div className="sm:w-40"><BtnLink to="/daily" tone="mint" className="py-4 text-lg sm:flex sm:h-full sm:items-center sm:justify-center">{dailyDone ? 'REPLAY' : 'PLAY'}</BtnLink></div>
-      </div>
+      <motion.div initial="h" animate="s" variants={stagger} className="mt-3 grid gap-3">
+        <GameBanner g={{ to: '/daily', title: dailyDone ? 'Daily Mix done!' : 'Daily Mix', sub: dailyDone ? 'Replay to beat your time' : 'Same 20 problems for all', icon: 'calendar', tone: 'violet' }}
+          art={<MiniDaily day={new Date().getDate()} done={dailyDone} />} />
+      </motion.div>
 
       {due > 0 && (
         <Link to="/review" className="mt-4 flex items-center gap-3 rounded-3xl bg-card p-3.5 shadow-[0_4px_0_var(--color-side)]">
@@ -171,8 +151,8 @@ export default function Home() {
         </Link>
       )}
 
-      <motion.div initial="h" animate="s" variants={stagger} className="mt-4 grid grid-cols-3 gap-3">
-        {TRAINING.map(g => <GameCard key={g.to} g={g} />)}
+      <motion.div initial="h" animate="s" variants={stagger} className="mt-4 grid gap-3">
+        {TRAINING.map(g => <GameBanner key={g.to} g={g} />)}
       </motion.div>
     </div>
   )

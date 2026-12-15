@@ -35,12 +35,12 @@ export const WORDS: (Game & { mode: PuzzleMode })[] = [
 /** Every puzzle, maths and words, for Stats. */
 export const ALL_PUZZLES = [...PUZZLES, ...WORDS]
 
-/** Training: the mental-math warm-ups, shown below the puzzles. */
+/** Training: the mental-math games, shown below the puzzles as the same banners with a little picture. */
 export const TRAINING: Game[] = [
-  { to: '/sprint', title: 'Sprint', sub: 'Beat the clock', icon: 'clock', tone: 'sun' },
-  { to: '/survival', title: 'Survival', sub: '3 hearts. How far?', icon: 'heart', tone: 'coral' },
-  { to: '/zen', title: 'Adaptive', sub: 'Grows with you', icon: 'infinity', tone: 'lilac' },
-  { to: '/compare', title: 'Bigger?', sub: 'Quick estimates', icon: 'swap', tone: 'sky' },
-  { to: '/memory', title: 'Memory', sub: 'Digit span', icon: 'grid', tone: 'orange' },
-  { to: '/tricks', title: 'Tricks', sub: '12 shortcuts', icon: 'book', tone: 'lime' },
+  { to: '/sprint', title: 'Sprint', sub: 'Race the clock', icon: 'clock', tone: 'sun' },
+  { to: '/survival', title: 'Survival', sub: 'Three hearts. How far?', icon: 'heart', tone: 'coral' },
+  { to: '/zen', title: 'Adaptive', sub: 'Always at your level', icon: 'infinity', tone: 'lilac' },
+  { to: '/compare', title: 'Bigger?', sub: 'Spot the bigger side, fast', icon: 'swap', tone: 'sky' },
+  { to: '/memory', title: 'Memory', sub: 'Remember the digits', icon: 'grid', tone: 'orange' },
+  { to: '/tricks', title: 'Tricks', sub: '12 shortcuts, explained', icon: 'book', tone: 'lime' },
 ]

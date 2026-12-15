@@ -2,10 +2,11 @@ import { PALETTE, type Tone } from './ui'
 import MiniFlower from './MiniFlower'
 import MiniGrid from './MiniGrid'
 import MiniTrace from './MiniTrace'
+import { MiniAdaptive, MiniCompare, MiniMemory, MiniSprint, MiniSurvival, MiniTricks } from './MiniTraining'
 
 /**
  * The little picture on each Home banner: a tiny, still board of the game in
- * its own pieces (Slide's tiles, Glow's bulbs, Pour's jugs...). Plain shapes
+ * its own pieces (Slide's tiles, Glow's bulbs, Pour's jugs, Sprint's stopwatch...). Plain shapes
  * only, kept apart from the games so Home doesn't load them.
  */
 
@@ -188,6 +189,7 @@ const ART: Record<string, () => React.ReactNode> = {
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
   '/wrap': Wrap, '/mines': Mines, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace,
+  '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/memory': MiniMemory, '/tricks': MiniTricks,
 }
 
 /** The picture for a game's banner, by its route; nothing for a game without one. */
