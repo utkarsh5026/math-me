@@ -9,6 +9,7 @@ import { levelKey as pancakesKey, LEVELS as PANCAKES_LEVELS } from './pancakes'
 import { levelKey as robotsKey, LEVELS as ROBOTS_LEVELS } from './robots'
 import { levelKey as dollarKey, LEVELS as DOLLAR_LEVELS } from './dollar'
 import { levelKey as codeKey, LEVELS as CODE_LEVELS } from './code'
+import { LEVELS as MINES_LEVELS } from './mines'
 import { formatMs } from './dates'
 
 /**
@@ -21,7 +22,7 @@ import { formatMs } from './dates'
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'target'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'mines', 'target'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -109,6 +110,12 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         // Codes cracked; par over all of them, and the hardest level cracked.
         const top = [...CODE_LEVELS].reverse().find(l => ss.some(s => s.tag === codeKey(l)))
         return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+      }
+      case 'mines': {
+        // Boards cleared, the hardest level cleared (any twist), and boards cleared without a pop or any help.
+        const top = [...MINES_LEVELS].reverse().find(l => ss.some(s => s.tag?.split(':')[1] === l))
+        const flawless = ss.filter(s => s.stars === 3).length
+        return { mode, solves: ss.length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(flawless ? [{ label: 'Flawless boards', text: `${flawless}` }] : [])] }
       }
       case 'target': {
         const traps = ss.filter(s => s.tag && needsFraction(s.tag.split(',').map(Number))).length

@@ -24,6 +24,7 @@ const Pancakes = lazy(() => import('./pages/Pancakes'))
 const Robots = lazy(() => import('./pages/Robots'))
 const Dollar = lazy(() => import('./pages/Dollar'))
 const Code = lazy(() => import('./pages/Code'))
+const Mines = lazy(() => import('./pages/Mines'))
 const Stats = lazy(() => import('./pages/Stats'))
 const Trophies = lazy(() => import('./pages/Trophies'))
 // Dev-only prototype lab for designing new modes; left out of production builds.
@@ -74,6 +75,7 @@ export default function App() {
             <Route path="/robots" element={<Robots />} />
             <Route path="/dollar" element={<Dollar />} />
             <Route path="/code" element={<Code />} />
+            <Route path="/mines" element={<Mines />} />
             <Route path="/stats" element={<Stats />} />
             <Route path="/trophies" element={<Trophies />} />
             {Lab && <Route path="/lab/*" element={<Lab />} />}
