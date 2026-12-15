@@ -24,6 +24,7 @@ const Pancakes = lazy(() => import('./pages/Pancakes'))
 const Robots = lazy(() => import('./pages/Robots'))
 const Dollar = lazy(() => import('./pages/Dollar'))
 const Code = lazy(() => import('./pages/Code'))
+const Wrap = lazy(() => import('./pages/Wrap'))
 const Stats = lazy(() => import('./pages/Stats'))
 const Trophies = lazy(() => import('./pages/Trophies'))
 // Prototype lab for designing new modes: in dev and Vercel previews only (see vite.config.ts).
@@ -72,6 +73,7 @@ export default function App() {
             <Route path="/roll" element={<Roll />} />
             <Route path="/pancakes" element={<Pancakes />} />
             <Route path="/robots" element={<Robots />} />
+            <Route path="/wrap" element={<Wrap />} />
             <Route path="/dollar" element={<Dollar />} />
             <Route path="/code" element={<Code />} />
             <Route path="/stats" element={<Stats />} />

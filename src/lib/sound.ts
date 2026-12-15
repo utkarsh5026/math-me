@@ -118,6 +118,17 @@ export const sfx = {
   /** Code: the whole parliament of owls hoots together at the end, a rising chord. */
   hootChorus() { if (!on()) return; [440, 554, 659, 880].forEach((f, i) => tone(f, i * 0.08, 0.3, 'sine', 0.08, f * 1.06)) },
   allLeft() { if (!on()) return; [659, 880, 1109, 1319].forEach((f, i) => tone(f, i * 0.07, 0.2, 'sine', 0.1)) },
+  /** Wrap: a gumdrop rides over the edge and back in, a little "wheee" that glides up about an octave (a touch higher for each row). */
+  wheee(row = 0) { if (!on()) return; const f = 640 + row * 60; tone(f, 0, 0.16, 'triangle', 0.06, f * 2.1) },
+  /** Wrap: a gumdrop's voice, a squeaky blip pitched by its row; it rises when happy and droops when worried. */
+  gum(row = 0, happy = true) {
+    if (!on()) return
+    const f = 700 + row * 70
+    tone(f, 0, 0.06, 'square', 0.025, happy ? f * 1.3 : f * 0.8)
+    tone(happy ? f * 1.5 : f * 0.75, 0.07, 0.07, 'triangle', 0.05, happy ? f * 1.7 : f * 0.6)
+  },
+  /** A proof lands ("Can't be done" was right): a low note, a fourth up, then a held fifth, like a lock clicking shut. */
+  proved() { if (!on()) return; tone(392, 0, 0.12, 'triangle', 0.12); tone(523, 0.1, 0.12, 'triangle', 0.12); tone(784, 0.2, 0.4, 'sine', 0.12, 800) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }

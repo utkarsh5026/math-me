@@ -9,6 +9,7 @@ import { levelKey as pancakesKey, LEVELS as PANCAKES_LEVELS } from './pancakes'
 import { levelKey as robotsKey, LEVELS as ROBOTS_LEVELS } from './robots'
 import { levelKey as dollarKey, LEVELS as DOLLAR_LEVELS } from './dollar'
 import { levelKey as codeKey, LEVELS as CODE_LEVELS } from './code'
+import { levelKey as wrapKey, LEVELS as WRAP_LEVELS } from './wrap'
 import { formatMs } from './dates'
 
 /**
@@ -21,7 +22,7 @@ import { formatMs } from './dates'
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'target'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'target'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -109,6 +110,11 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         // Codes cracked; par over all of them, and the hardest level cracked.
         const top = [...CODE_LEVELS].reverse().find(l => ss.some(s => s.tag === codeKey(l)))
         return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+      }
+      case 'wrap': {
+        // Boards solved or proved impossible; par over the solved ones, and the hardest level cleared.
+        const top = [...WRAP_LEVELS].reverse().find(l => ss.some(s => s.tag === wrapKey(l)))
+        return { mode, solves: ss.length, par: parOf(ss.filter(s => !s.proved)), proved: ss.filter(s => s.proved).length, notes: top ? [{ label: 'Hardest level', text: top }] : [] }
       }
       case 'target': {
         const traps = ss.filter(s => s.tag && needsFraction(s.tag.split(',').map(Number))).length
