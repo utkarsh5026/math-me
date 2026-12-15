@@ -60,6 +60,16 @@ export const MiniCompare = () => (
   </span>
 )
 
+/** Three number bubbles drifting up. */
+const bubble = (t: Tone, size: number) => ({ width: size, height: size, background: `radial-gradient(circle at 32% 28%, rgba(255,255,255,.9) 0 14%, rgba(255,255,255,0) 15%), ${PALETTE[t][0]}`, boxShadow: `inset 0 -2px 0 ${PALETTE[t][1]}` })
+export const MiniPop = () => (
+  <span className="relative block h-[46px] w-[50px] shrink-0">
+    <span className={`${chip} absolute rounded-full`} style={{ left: 0, top: 14, ...bubble('sky', 22) }}>7</span>
+    <span className={`${chip} absolute rounded-full`} style={{ right: 0, top: 0, ...bubble('sun', 26) }}>14</span>
+    <span className={`${chip} absolute rounded-full !text-[9px]`} style={{ left: 22, bottom: 0, ...bubble('lime', 17) }}>9</span>
+  </span>
+)
+
 /** Digits shown one at a time: one lit, the rest already gone. */
 const SPAN: Tone[] = ['violet', 'pink', 'mint', 'orange']
 export const MiniMemory = () => (
