@@ -4,7 +4,7 @@ import { CantBtn } from './PuzzleKit'
 import Mascot from './Mascot'
 import { Icon } from './icons'
 import { Jug, Station } from './PourPieces'
-import { amounts, gcd, solve } from '../lib/pour'
+import { amounts, gcdOf, solve } from '../lib/pour'
 import type { Shot } from '../lib/howto'
 import { POUR_HOWTO, type PourDemo, type PourStep, type PourTarget } from '../lib/pourHowto'
 
@@ -17,9 +17,10 @@ const JUGS = 116
 
 function Board(step: PourStep, { demo }: Shot<PourDemo, PourTarget>, aim: Aim<PourTarget>, still: boolean) {
   const unit = JUGS / Math.max(...step.caps)
-  const par = step.target === null ? null : solve(step.caps, [0, 0], step.target)?.length ?? null
+  const trio = step.caps.length === 3, last = step.caps.length - 1
+  const par = step.target === null ? null : solve(step.caps, step.caps.map(() => 0), step.target)?.length ?? null
   // The reveal for an impossible board: every amount the jugs can make, then the target that never comes up.
-  const reach = amounts(...step.caps), d = gcd(...step.caps)
+  const reach = amounts(...step.caps), d = gcdOf(step.caps)
   const pop = (k: number) => (still ? {} : { initial: { opacity: 0, scale: 0.6 }, animate: { opacity: 1, scale: 1 }, transition: { delay: 0.1 + k * 0.15 } })
 
   return (
@@ -46,14 +47,14 @@ function Board(step: PourStep, { demo }: Shot<PourDemo, PourTarget>, aim: Aim<Po
 
       <div className="mt-2 flex flex-col gap-3">
         <div ref={aim('faucet')} className="mx-auto"><Station kind="faucet" active={demo.lifted !== null} nudge={0} onClick={() => {}} /></div>
-        <div className="relative flex items-end justify-center gap-8" style={{ minHeight: JUGS + 12 }}>
+        <div className={`relative flex items-end justify-center ${trio ? 'gap-3' : 'gap-8'}`} style={{ minHeight: JUGS + 12 }}>
           <div className="pointer-events-none absolute bottom-8 right-0"><Mascot mood={demo.pi} size={52} /></div>
-          {([0, 1] as const).map(i => (
+          {step.caps.map((cap, i) => (
             <div key={i} className="flex flex-col items-center">
-              <span ref={aim(i === 0 ? 'jug0' : 'jug1')} className="block">
-                <Jug cap={step.caps[i]} amount={demo.s[i]} unit={unit} lifted={demo.lifted === i}
-                  tilt={demo.pour === i ? (i === 0 ? 24 : -24) : 0} glow={demo.glow && demo.s[i] === step.target} pulse={false}
-                  look={i === 0 ? 1 : -1} flow={demo.pour === i ? 'out' : demo.pour === 1 - i ? 'in' : null}
+              <span ref={aim(`jug${i}` as PourTarget)} className="block">
+                <Jug cap={cap} amount={demo.s[i]} unit={unit} width={trio ? 64 : 84} lifted={demo.lifted === i}
+                  tilt={demo.pour === i ? ((demo.to ?? 1 - i) > i ? 24 : -24) : 0} glow={demo.glow && (trio || demo.s[i] === step.target)} pulse={false}
+                  look={i === 0 ? 1 : i === last ? -1 : 0} flow={demo.pour === i ? 'out' : demo.pour !== null && demo.to === i ? 'in' : null}
                   end={demo.glow ? (demo.s[i] === step.target ? 'won' : 'cheer') : null} />
               </span>
               <span className="num mt-1 font-display text-xl font-bold leading-none">{demo.s[i]} L</span>
