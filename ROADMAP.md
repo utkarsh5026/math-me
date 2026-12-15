@@ -136,6 +136,77 @@ Memory, in Training and Tricks rather than as puzzles:
 - **Digit span gets a grid mode**: numbers flash in grid cells, then tap them in order, and a list-change variant ("now swap the 2nd and 5th"). Part of Memory in Training.
 - **Tricks for remembering numbers**: chunking and the method of loci, explained from first principles. The doc's Major System and person-action-object codes depend on English words, so they're left out.
 
+## Phase 6: One game, not a menu
+
+The ambitious step. By now MathMe has 20+ puzzles; a grid of separate modes stops scaling. This phase turns them into one game with a ceiling that keeps rising, still without a backend. Lessons from the best puzzle games (The Witness, Baba Is You, Stephen's Sausage Roll, Simon Tatham's collection, Zachtronics), via the December 2026 research docs.
+
+| | Item | Why |
+|---|---|---|
+| 💭 | **A shared grid-logic engine.** One tiered deduction solver (Tatham-style: each tier allows more kinds of deduction) used to generate, grade and hint every grid puzzle: Picture logic, Bridges, Loop, Mines and the logic pack in Phase 7. A board's difficulty is the lowest tier that solves it with no guessing. | Write the fairness and grading once; each new grid puzzle then costs a rules file and a page. |
+| 💭 | **Regions instead of a grid of cards.** Home becomes a map of regions (Logic, Chance, Space, Games against Pi, Memory). Each region is a path of boards across its puzzles. | Gives a newcomer one obvious next step and a strong player a long road. |
+| 💭 | **Isolate, test, combine.** Every new rule debuts on a few tiny boards with only that rule, then appears combined with rules already learned. | The Witness's onboarding loop; fits "show the rules, don't write them". |
+| 💭 | **Parallel unlocks.** A region opens when you finish most of the previous one, not all of it. | A brutal board never stalls progress, and stepping away from it often brings the answer. |
+| 💭 | **Mixed boards.** Late boards in a region combine two puzzles' ideas: Liars clues that use parity, Lasers inside a Bridges grid, Odds rounds about Dots cards. | The ceiling for strong players, and something no other puzzle app does. |
+| 💭 | **One skill rating per idea.** A hidden rating for each idea (parity, deduction, probability, spatial, strategy) that picks every generated board, aiming at 70–80% success. Puzzles report difficulty through the Phase 2 kit. | Keeps everyone at the edge of their ability across the whole app, not per mode. |
+| 💭 | **Proof shortcuts.** Once you've used an argument by hand a few times, it becomes a one-tap tool: "count the gaps" in Pancakes, "run the burn" in Dollar Game, "colour the board" in tiling puzzles. | Rewards understanding with power, as Euclidea does, and frees attention for harder boards. |
+| 💭 | **A weekly hard board.** Alongside Phase 4's daily board: one very hard generated board a week, the same for everyone (seeded by the date), with an exact par. | A shared target for strong players with no server. |
+| 💭 | **Puzzle maker.** Build a board in any puzzle with an exact solver; the solver checks it is fair, sets par and grades it; share it as a link (the board is encoded in the URL). | The solvers already exist; this turns players into designers. |
+
+## Phase 7: The puzzle library
+
+A pool to draw on once the kit (Phase 2) and the grid engine (Phase 6) make each puzzle cheap. From two December 2026 research docs (a 56-game thinking-skills catalog and a 75-game maths catalog). Most of their top picks are already in MathMe or in Phases 3–5 (Dots, Robots, Roll, Code, Dollar Game, Pour, Wrap, Pancakes, Balance, Make 24, Wythoff, Loop, Mines, Cut, Hex) or deliberately not planned (Kelly, Reverse Life, Knots, Fold-and-cut, lasers, Papers-style inspection, dual n-back, cryptic clues). These are the new ones that fit `CLAUDE.md`. Each would still go through `/prototype-mode` first.
+
+**Impossible boards with a visible proof** (the app's signature move):
+
+| | Puzzle | Player does | Idea to discover | Impossible boards | Par / solver | Size |
+|---|---|---|---|---|---|---|
+| 💭 | **Dominoes** (tiling with holes) | Cover a board with holes in it using dominoes. | Every domino covers one dark and one light square. Later: equal counts aren't enough when a region is cut off (Hall's theorem). | Unequal colour counts; later, balanced boards with a bottleneck, shown by the cut-off region. | Exact matching algorithm. | Small |
+| 💭 | **Coins** (Frobenius) | Pay exact amounts with only two coin sizes, say 5 and 7. | Past a certain amount every price can be paid (23 is the largest you can't pay with 5 and 7); gcd decides whether that's ever true. | Amounts no combination reaches; the reveal shows the number line repeating in steps of the smaller coin. | Exact (small dynamic programming). Pairs well with Pour. | Small |
+| 💭 | **Untangle** (planar graphs) | Drag dots so no lines cross. | Euler's formula: a flat drawing with V dots has at most 3V − 6 lines. | Networks hiding five all-linked dots or the 3-houses-3-utilities pattern; the reveal counts lines against 3V − 6 or lights up the hidden pattern. | Exact planarity test on small graphs. | Medium |
+| 💭 | **Map colours** | Colour regions so neighbours differ, using as few colours as you can. | Four always suffice; an odd ring around one region forces a fourth. | "Do it in 3" maps that can't be; the reveal lights the odd ring. | Exact colouring search; par is the fewest colours. | Medium |
+| 💭 | **Pegs** (peg solitaire variants) | Jump pegs to finish on a target hole. | Colour the board in three diagonal colours: each jump changes every colour count by one, so their parities are locked. | Targets the colour counts rule out; the reveal colours the board. | Exact search on small boards. | Small–Medium |
+| 💭 | **Escape** (pebbles that clone) | A pebble moves by splitting into two (right and up); clear the corner. | Give each square a weight that halves away from the corner: a move never changes the total, and the whole board holds too little. | The classic corner region; the reveal shows the weights adding up. | Potential argument (exact); small boards searched exactly. | Small |
+| 💭 | **Shapes** (polyomino packing) | Fit a set of pieces into a frame. | Checkerboard and stripe colourings count what each piece can cover. | Frames a colouring count rules out. | Exact cover (dancing links). | Medium |
+
+**Grid logic pack** (one solution, no guessing, all on the Phase 6 engine):
+
+| | Puzzle | Rule in one line | Idea |
+|---|---|---|---|
+| 💭 | **Lamps** (Akari) | Place lamps that light every empty cell; no lamp lights another; numbers count neighbouring lamps. | Visibility and local counts. |
+| 💭 | **Stars** (Star Battle) | One star per row, column and region; stars never touch. | Pigeonhole across regions. |
+| 💭 | **Islands** (Nurikabe) | Shade cells so each number is an island of that size and the sea is connected, with no 2×2 pools. | Connectivity and area. |
+| 💭 | **Towers** (Skyscrapers) | Fill a Latin square of heights; edge numbers say how many towers you can see. | Prefix maxima. |
+| 💭 | **Bigger than** (Futoshiki) | Fill a Latin square that obeys the < and > signs. | Order chains. |
+| 💭 | **Galaxies** | Split the grid into regions each symmetric about its dot. | 180° rotational symmetry. |
+
+**Games against Pi** (exact win/lose tables, as in Nim):
+
+| | Puzzle | Player does | Idea to discover | Size |
+|---|---|---|---|---|
+| 💭 | **Chomp** | Take a bite of a chocolate grid (everything up and right); whoever takes the poisoned corner loses. | You always win going first on any rectangle (strategy stealing), yet no one knows a general winning move. Pi plays perfectly on small boards. | Small |
+| 💭 | **Boxes endgames** (dots and boxes) | Finish a dots-and-boxes game from a set position. | Long-chain parity and the double-cross sacrifice. | Small |
+| 💭 | **Euclid's game** | Two numbers; subtract any multiple of the smaller from the larger; reach 0 to win. | The golden ratio decides who wins, as in Wythoff. | Small |
+| 💭 | **Coins in a row** (Kayles and coin-turning games) | Knock down one or two adjacent pins, or flip coins by rule. | Splitting a game into parts that add with XOR (Sprague–Grundy), the next step after Nim. | Small |
+| 💭 | **Connect or cut** (Shannon switching game) | You claim links to connect two points; Pi cuts links. | The winner is fixed by whether the network holds two separate spanning trees (Lehman's theorem). | Medium |
+| 💭 | **Catch Pi** (cops and robber) | Chase Pi around a network until you land on it. | One chaser wins exactly on networks you can dismantle corner by corner. | Medium |
+| 💭 | **Odd dice** (nontransitive dice) | Pi picks a die; you pick yours. Win probabilities are exact, no rolling needed. | A beats B, B beats C, C beats A: "better" isn't always transitive. | Small |
+
+**Planning with exact par** (breadth-first search, as in Pour):
+
+| | Puzzle | Player does | Idea to discover | Size |
+|---|---|---|---|---|
+| 💭 | **Traffic** (sliding blocks) | Slide cars and trucks to free one car. | Which blocker to move first. Exact par; generated boards graded by par. | Small |
+| 💭 | **Crates** (box pushing) | Push crates onto targets; you can't pull. | Dead squares: a crate in a corner that isn't a target is lost. Small rooms, not big mazes. | Medium |
+| 💭 | **Chaser** (logic maze) | Every step you take, a monster takes two steps towards you. | Use walls to trap a greedy chaser. | Small |
+| 💭 | **Towers of Hanoi** | Move the stack; never a big disc on a small one; then four pegs. | Par is 2ⁿ − 1, and the moves trace a binary Gray code. | Small |
+| 💭 | **Flood** | Change the colour of your region to swallow neighbours; fill the board in few moves. | Greedy isn't optimal. Exact par on small boards. | Small |
+| 💭 | **Few comparisons** (sorting) | Sort hidden weights with a two-pan scale in as few weighings as possible; Pi picks the worst answers. | 5 items have 120 orders, each weighing at most halves them, so 7 is the floor, and 7 is enough. | Small |
+| 💭 | **Countdown** | Reach a three-digit target from six numbers. | Work backwards from the target; extends Make 24's exact solver. | Small |
+| 💭 | **Tangles** (Conway's rational tangles) | Two ropes: "twist" adds 1, "turn" sends x to −1/x. Get back to 0. | Continued fractions: undoing a tangle is Euclid's algorithm. | Medium |
+| 💭 | **Wrap-around mazes** | Mazes whose edges glue together, one with a mirror twist (Klein bottle). | Torus vs. Klein bottle; exact par. | Medium |
+
+For Lessons (Phase 4), not replayable games: Josephus circle (binary rotation), Bulgarian solitaire (triangular numbers), place-value "exploding dots", Conway's soldiers.
+
 ## Not planned, and why
 
 | Idea | Why not (for now) |
@@ -150,6 +221,12 @@ Memory, in Training and Tricks rather than as puzzles:
 | Calibration trivia (Credence Arena) | Trivia decks aren't maths and are English-only; single bets are partly luck. A procedural "guess the correlation" round could come back inside Odds. |
 | Reminders under load (Interrupt Handler) | Interrupting play breaks principle 6. |
 | Glyph ciphers and source monitoring | Language and recall of wording, not maths. |
+| Programming puzzles (regex, string rewriting, function pipelines, gate wiring) | Steep for "anyone", like RoboZZle above. |
+| Speed and attention drills (divided-field flash, object tracking, Tetris drills) | Drills that practise themselves; Training already has the speed modes. |
+| Dice-luck games (Pig, secretary problem) | Outcomes are mostly luck; "Odd dice" keeps the maths without rolling. |
+| Simulations (Braess traffic, prisoner's dilemma tournaments) | Interesting to watch, but no puzzle to solve with a par. |
+| Large geometry builds (straightedge and compass, dissections, aperiodic tiles, Sprouts) | Each is a major build; revisit after Phase 6. |
+| Copies of specific commercial games (snake-bird, rule-pushing, colour-mixing trains, 3D picross) | Our rule: build genres and our own designs, not recreations of a particular game. |
 | Cryptic crossword clues | Language, not math, and English-only. |
 | Attention / inspection games (*Papers, Please*-style) | Not math, and too close to a specific commercial game. |
 | Laser optics and quantum interference | Physics rather than math, and a large build. |
