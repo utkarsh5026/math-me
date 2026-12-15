@@ -165,7 +165,7 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: { boa
 
   if (won && celebrate) return (
     <Celebrate reward={won.reward} kicker={kicker}
-      headline={end === 'cant' ? "Can't be done!" : `${target} litres!`}
+      headline={end === 'cant' ? "Can't be done!" : `${target} ${target === 1 ? 'litre' : 'litres'}!`}
       sub={end === 'cant' ? `Every amount is a multiple of ${g}, so ${target} never comes up.` : won.newBest ? 'New best for this board' : parMoves !== null && moves > parMoves ? `Par is ${parMoves}. Can you match it?` : 'Right on par'}
       onAgain={onNext} againLabel="Next board"
       tiles={<>
