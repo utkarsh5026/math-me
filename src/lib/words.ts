@@ -1,0 +1,101 @@
+/**
+ * Words for the word games: fast lookup, one-letter neighbours and exact
+ * shortest distances over the bundled word lists (src/data/words.json, built
+ * by scripts/build-words.mjs from SCOWL).
+ *
+ * Each word length is its own network: two words are joined when they differ
+ * in exactly one letter (COLD–CORD). A word ladder is a path in it, so the
+ * fewest steps between two words is a breadth-first search, which is exact.
+ *
+ * Two lists per length: `all`, every word a player may type, and `common`,
+ * the everyday words boards start and end on (a subset of `all`).
+ */
+
+export const WORD_LENGTHS = [3, 4, 5, 6] as const
+export type WordLength = (typeof WORD_LENGTHS)[number]
+
+/** The shape of src/data/words.json: space-separated words per length. */
+export interface WordData { all: Record<string, string>; common: Record<string, string> }
+
+export interface Dict {
+  len: number
+  /** Every playable word, sorted. */
+  all: readonly string[]
+  /** The everyday words, sorted; every one is also in `all`. */
+  common: readonly string[]
+  has(w: string): boolean
+  isCommon(w: string): boolean
+  /** Every word that differs from `w` in exactly one letter, in a fixed order. */
+  neighbours(w: string): string[]
+}
+
+/** How many places two words of the same length differ in. */
+export function hamming(a: string, b: string): number {
+  let n = 0
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) n++
+  return n
+}
+
+/** Builds one length's dictionary. Neighbours come from wildcard buckets (c_ld holds cold, cord...), so a lookup is a few small lists, not a scan. */
+export function makeDict(len: number, all: readonly string[], common: readonly string[]): Dict {
+  const words = [...new Set(all.filter(w => w.length === len))].sort()
+  const set = new Set(words)
+  const usual = [...new Set(common.filter(w => set.has(w)))].sort()
+  const usualSet = new Set(usual)
+  const buckets = new Map<string, string[]>()
+  for (const w of words) for (let i = 0; i < len; i++) {
+    const k = w.slice(0, i) + '_' + w.slice(i + 1)
+    const b = buckets.get(k)
+    if (b) b.push(w); else buckets.set(k, [w])
+  }
+  return {
+    len, all: words, common: usual,
+    has: w => set.has(w),
+    isCommon: w => usualSet.has(w),
+    neighbours(w) {
+      const out: string[] = []
+      for (let i = 0; i < len; i++) for (const x of buckets.get(w.slice(0, i) + '_' + w.slice(i + 1)) ?? []) if (x !== w) out.push(x)
+      return out
+    },
+  }
+}
+
+/** All lengths' dictionaries from the bundled JSON. */
+export function parseWords(data: WordData): Record<WordLength, Dict> {
+  const split = (s: string | undefined) => (s ? s.split(' ') : [])
+  return Object.fromEntries(WORD_LENGTHS.map(n => [n, makeDict(n, split(data.all[n]), split(data.common[n]))])) as Record<WordLength, Dict>
+}
+
+let loading: Promise<Record<WordLength, Dict>> | null = null
+/** Loads the word lists once, on first use (a separate chunk, so the rest of the app stays small). */
+export function loadWords(): Promise<Record<WordLength, Dict>> {
+  loading ??= import('../data/words.json').then(m => parseWords(m.default as WordData))
+  return loading
+}
+
+/**
+ * Exact fewest one-letter steps from `from` to every word it can reach
+ * (breadth-first search). With `only`, the path may use only those words
+ * (the start always counts).
+ */
+export function distances(dict: Dict, from: string, only?: (w: string) => boolean): Map<string, number> {
+  const d = new Map([[from, 0]])
+  const q = [from]
+  for (let h = 0; h < q.length; h++) {
+    const w = q[h], dw = d.get(w)! + 1
+    for (const n of dict.neighbours(w)) if (!d.has(n) && (!only || only(n))) { d.set(n, dw); q.push(n) }
+  }
+  return d
+}
+
+/** Why a step from `from` to `to` is or isn't allowed. */
+export type StepCheck = 'ok' | 'same' | 'length' | 'two' | 'word'
+
+/** A step changes exactly one letter and lands on a real word. Checked in that order, so the message names the first rule broken. */
+export function checkStep(dict: Dict, from: string, to: string): StepCheck {
+  if (to.length !== from.length) return 'length'
+  const h = hamming(from, to)
+  if (h === 0) return 'same'
+  if (h > 1) return 'two'
+  return dict.has(to) ? 'ok' : 'word'
+}
