@@ -114,14 +114,24 @@ From a review (December 2026) of an outside design doc proposing 24 reasoning an
 | 💭 6 | **Dominate** (game matrices against Pi) | You and Pi each pick a row or a column of a payoff table at the same time. | Cross out choices that are always worse, then the ones that become worse, until one cell is left. | None. | Tables built backward from a single answer by adding dominated rows and columns (1–4 steps). Leave out the doc's Liar's Dice and Blotto: they bring luck in. | Medium |
 | 💭 7 | **Rematch** (memory) | A board you solved days ago comes back; match par again. | Remembering a strategy, not a picture: spaced retrieval. | Whatever the original puzzle has. | Reuses `srs.ts` and the date seeds of the original boards. | Small |
 
-Later, or reshaped first:
+| 💭 8 | **Hats** (common knowledge) | Pi's friends each see the others' hats but not their own. Each round, Pi asks "Does anyone know their colour?" Predict who will speak up, and when. | Silence is information: after k quiet rounds, everyone knows there are more than k red hats. | None. | Exact model checking over every possible hat assignment (2ⁿ worlds, n ≤ 6). Needs a one-screen way to show what each friend can see before it's built. | Medium |
+| 💭 9 | **Switches** (cause and effect) | A panel of switches and lamps with hidden wires. Flip a switch to see which lamps really depend on it, then draw the wiring. | Two lamps that light together don't mean one causes the other: only flipping a switch separates a shared cause from a chain. | None; each panel's wiring is pinned down by the flips allowed. | Wiring sampled from small networks (3–6 parts); exact search over all wirings checks that passive watching alone can't settle it, and gives par as the fewest flips. | Medium |
+| 💭 10 | **Same shape?** (graph isomorphism) | Two drawings of dots and lines, tangled differently. Drag the dots of one to match the other, or call "Different". | What stays the same when a drawing moves: number of lines at each dot, triangles, loops. | Pairs that differ; the reveal shows the count that tells them apart (a dot with 3 lines here, none there). | Exact check over all relabellings on small graphs (≤ 8 dots); "different" pairs always differ in a count the player can see. | Medium |
+| 💭 11 | **Broken step** (flawed proofs) | A short "proof" (that 1 = 2, that every triangle is isosceles, a misleading chart). Tap the line where it breaks, or stamp "Valid". | Dividing by zero, a hidden assumption, Simpson's paradox. About a third are valid, so doubting everything doesn't pay. | n/a | Hand-written content, so it may fit best with the Lessons in Phase 4. | Small–Medium |
 
-- **Common knowledge** (muddy children): exact, but needs a way to show "what each child knows" in one screen.
-- **Switches and lamps** (causal discovery): flip a switch to see which lamps really depend on it, rather than the doc's causal graphs and telemetry.
-- **Same shape?** (graph isomorphism): are these two drawings the same network?
-- **Find the broken step** (flawed proofs, misleading charts): hand-written content, so it belongs with the Lessons in Phase 4, not as a generated puzzle.
+New ideas (not from the doc), in the same spirit:
+
+| | Puzzle | Player does | Idea to discover | Impossible boards | Par / solver | Size |
+|---|---|---|---|---|---|---|
+| 💭 12 | **Liar's twenty questions** (Ulam's game) | Find Pi's secret number from 1 to N with yes/no questions; Pi may lie once. | Each answer at most halves the possibilities; a possible lie costs extra questions you can count in advance (a Hamming-style bound). | Too few questions for N and one lie; the count proves it. | Exact minimax over (candidates, lie used) states on small N. | Medium |
+| 💭 13 | **Picture logic** (nonograms) | Fill grid cells so each row and column matches its run numbers; a picture appears. | Overlap: a run of 7 in a row of 10 must cover the middle 4. | None; every board has one solution and needs no guessing. | Line-by-line solver that also grades difficulty; generator keeps only boards it solves without guessing. | Medium |
+| 💭 14 | **Bridges** (Hashiwokakero) | Connect islands with bridges; each island's number is how many bridges touch it; everything must link up. | Degree counting (the sum of the numbers is twice the bridges) and connectivity. | Boards whose numbers add up to an odd total; the count shows it. | Exact search; generator guarantees one solution. | Medium |
+| 💭 15 | **Pairs** (memory with maths) | Flip cards to find matching pairs, where a pair is equal values written differently (½ and 3⁄6, 2³ and 8). | Memory plus recognising equal values. | None. | Score against perfect-memory play on the same flips: the luck of first flips is cancelled out; only flips a perfect memory wouldn't have needed cost you. | Small |
+| 💭 16 | **Echo** (sequence with a pattern) | Watch a sequence of lit pads, play it back; it grows each round. The sequence follows a hidden rule (steps of 2, a mirror, a repeat). | Spotting structure turns ten items into one rule: chunking. | None. | Rules generated from a small grammar; length grows until the player misses. | Small |
 
 Memory, in Training and Tricks rather than as puzzles:
+
+- **Memory drills as Training modes**: complex span (remember letters while checking sums), object tracking (follow marked balls as they shuffle) and disappearing boards. Training only, with the same honest note as Digit span: they practise themselves, nothing more.
 
 - **Digit span gets a grid mode**: numbers flash in grid cells, then tap them in order, and a list-change variant ("now swap the 2nd and 5th"). Part of Memory in Training.
 - **Tricks for remembering numbers**: chunking and the method of loci, explained from first principles. The doc's Major System and person-action-object codes depend on English words, so they're left out.
@@ -138,7 +148,6 @@ Memory, in Training and Tricks rather than as puzzles:
 | Circuit building (Gatecraft) | Wiring gates on a phone is a large build and steep for "anyone". |
 | ARC / Bongard picture rules | Large build that needs dozens of hand-made rule generators. |
 | Calibration trivia (Credence Arena) | Trivia decks aren't maths and are English-only; single bets are partly luck. A procedural "guess the correlation" round could come back inside Odds. |
-| Memory-size drills (complex span, object tracking, disappearing boards) | Same reason as dual n-back: they don't carry over beyond themselves, and they're drills, not puzzles. |
 | Reminders under load (Interrupt Handler) | Interrupting play breaks principle 6. |
 | Glyph ciphers and source monitoring | Language and recall of wording, not maths. |
 | Cryptic crossword clues | Language, not math, and English-only. |
