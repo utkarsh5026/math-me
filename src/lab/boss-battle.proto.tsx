@@ -21,11 +21,17 @@ import { buzz, sfx } from '../lib/sound'
  * operation up, a miss steps it down. So the card the boss is weak to gets
  * harder the more you lean on it, and the choice stays a choice.
  *
- * Three ways to play it, to compare:
+ * Chosen design: Hand. Three cards with their sums showing; pick one and
+ * type its answer. Seeing every sum is what makes the pick a real trade-off
+ * (the weak-spot card for ×2, or an easier card answered faster).
  *
- *  A  Hand   Three cards with their sums showing. Pick one, type its answer.
- *  B  Moves  One move per operation, its sum hidden until you commit to it.
- *  C  Turns  Like A with no clock: the boss strikes after every 3 answers.
+ *  Clock     The default: the boss strikes when its red bar fills.
+ *  No clock  The relaxed option: the boss strikes after every 3 answers, so
+ *            speed only adds damage. For calmer sessions and younger players.
+ *
+ * The Moves idea (one move per operation, its sum hidden until you commit)
+ * stays behind a link at the bottom of the page for comparison only: with the
+ * sum hidden there is nothing to weigh, so you'd always pick the weak spot.
  *
  * Fake runs only: nothing is saved or rewarded. The How to play sheet opens
  * on every visit here; in the real mode it opens once (useHowTo).
@@ -763,11 +769,11 @@ function DemoBoard(_step: Step, { demo: d }: Shot<Demo, Target>, aim: Aim<Target
 
 // ---------- the page ----------
 
-const DIRS: { v: Dir; label: string }[] = [{ v: 'hand', label: 'A Hand' }, { v: 'moves', label: 'B Moves' }, { v: 'turns', label: 'C Turns' }]
+const MODES: { v: Dir; label: string }[] = [{ v: 'hand', label: 'Clock' }, { v: 'turns', label: 'No clock' }]
 const NOTE: Record<Dir, ReactNode> = {
-  hand: <>Three cards with their sums showing. Pick one and type its answer. The choice: an easy card, or the one the boss is weak to, which gets harder the more you use it.</>,
-  moves: <>One move per operation, its sum hidden until you pick it, and then you must answer it (or skip). You choose by what you're good at, not by the sum you see.</>,
-  turns: <>Like A, with no clock. The boss strikes after every {TURNS} answers, so speed only adds damage. Calmer, for younger players.</>,
+  hand: <>Pick a card and type its answer before the boss's red bar fills. The choice: an easy card, or the one the boss is weak to, which gets harder the more you use it.</>,
+  moves: <>The older Moves idea, for comparison: one move per operation, its sum hidden until you pick it, and then you must answer it (or skip).</>,
+  turns: <>The same cards with no clock. The boss strikes after every {TURNS} answers, so speed only adds damage. Calmer, for younger players.</>,
 }
 
 export default function BossBattleProto() {
@@ -779,13 +785,18 @@ export default function BossBattleProto() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageTitle title="Boss Battle" back="/lab" sub="Answer sums to hit the boss before it hits you." action={<HowToBtn onClick={() => setHelp(true)} />} />
-      <div className="mb-2 flex justify-center"><Segmented value={dir} onChange={setDir} options={DIRS} /></div>
+      {dir !== 'moves' && <div className="mb-2 flex justify-center"><Segmented value={dir} onChange={setDir} options={MODES} /></div>}
       <p className="mb-3 text-center text-sm font-semibold text-muted">{NOTE[dir]}</p>
       <div className="mb-4 flex flex-wrap items-center justify-center gap-2 text-sm font-bold text-muted">
         {ALL_OPS.map(o => <Chip key={o} on={ops.includes(o)} tone={OP_TONE[o]} onClick={() => toggle(o)}>{SYM[o]}</Chip>)}
         {dir !== 'turns' && <Chip on={paused} tone="sky" onClick={() => setPaused(p => !p)}>{paused ? 'Clock paused' : 'Pause clock'}</Chip>}
       </div>
       <Play key={`${dir}:${ops.join()}`} dir={dir} ops={ops} paused={paused} />
+      <div className="mt-6 text-center">
+        <button type="button" className="text-sm font-bold text-muted underline underline-offset-4 hover:text-deep" onClick={() => setDir(d => (d === 'moves' ? 'hand' : 'moves'))}>
+          {dir === 'moves' ? 'Back to the cards' : 'Compare the Moves idea'}
+        </button>
+      </div>
       <AnimatePresence>{help && <HowTo<Demo, Target, Step> title="Boss Battle" steps={HOWTO} board={DemoBoard} onClose={() => setHelp(false)} />}</AnimatePresence>
     </div>
   )
