@@ -4,7 +4,7 @@ import { PALETTE, type Tone } from './ui'
  * Tiny still pictures for the Training banners on Home, in the same plain
  * shapes as the puzzles' (MiniArt): Sprint's ticking card, Survival's last
  * heart, Adaptive's staircase, Bigger?'s two sides, Memory's flashing digits,
- * Gate Runner's two gates and a Tricks shortcut worked out, plus the Daily Mix's calendar page.
+ * Gate Runner's two gates, Boss Battle's blob and a Tricks shortcut worked out, plus the Daily Mix's calendar page.
  * Kept apart from the modes so Home doesn't load them.
  */
 
@@ -78,6 +78,21 @@ export const MiniGates = () => (
     <span className="num grid h-[30px] w-[26px] place-items-center text-[11px] font-bold" style={arch('sky')}>+40</span>
   </span>
 )
+
+/** Boss Battle: a little candy blob boss with a dent in its health bar. */
+export const MiniBoss = () => {
+  const [face, side] = PALETTE.lime
+  return (
+    <span className="flex shrink-0 flex-col items-center gap-[3px]">
+      <span className="block h-[5px] w-[34px] overflow-hidden rounded-full" style={DIM}><span className="block h-full w-[60%] rounded-full bg-[#ff5d73]" /></span>
+      <svg width="40" height="34" viewBox="0 0 40 34" aria-hidden>
+        <path d="M5 31 C1 18 9 3 20 3 C31 3 39 18 35 31 Q30 34 26 31 Q20 34 14 31 Q10 34 5 31Z" fill={side} transform="translate(0 2)" />
+        <path d="M5 31 C1 18 9 3 20 3 C31 3 39 18 35 31 Q30 34 26 31 Q20 34 14 31 Q10 34 5 31Z" fill={face} />
+        {[14, 26].map(x => <g key={x}><circle cx={x} cy="17" r="4" fill="#fff" /><circle cx={x} cy="18" r="2" fill="#2a1f5c" /></g>)}
+      </svg>
+    </span>
+  )
+}
 
 /** Digits shown one at a time: one lit, the rest already gone. */
 const SPAN: Tone[] = ['violet', 'pink', 'mint', 'orange']
