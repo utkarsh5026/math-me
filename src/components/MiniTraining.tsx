@@ -4,7 +4,7 @@ import { PALETTE, type Tone } from './ui'
  * Tiny still pictures for the Training banners on Home, in the same plain
  * shapes as the puzzles' (MiniArt): Sprint's ticking card, Survival's last
  * heart, Adaptive's staircase, Bigger?'s two sides, Memory's flashing digits,
- * Gate Runner's two gates and a Tricks shortcut worked out, plus the Daily Mix's calendar page.
+ * Gate Runner's two gates, Checkout's dartboard and a Tricks shortcut worked out, plus the Daily Mix's calendar page.
  * Kept apart from the modes so Home doesn't load them.
  */
 
@@ -76,6 +76,18 @@ export const MiniGates = () => (
   <span className="flex shrink-0 items-end gap-1">
     <span className="num grid h-[30px] w-[26px] place-items-center text-[11px] font-bold" style={arch('sun')}>×3</span>
     <span className="num grid h-[30px] w-[26px] place-items-center text-[11px] font-bold" style={arch('sky')}>+40</span>
+  </span>
+)
+
+/** Checkout: a candy dartboard with a dart in the double ring, and the D20 it scored. */
+export const MiniCheckout = () => (
+  <span className="relative block h-[46px] w-[52px] shrink-0">
+    <span className="absolute left-0 top-0 block size-[44px] rounded-full" style={{
+      background: `radial-gradient(circle, ${PALETTE.coral[0]} 0 9%, ${PALETTE.mint[0]} 10% 19%, #fff 20% 47%, ${PALETTE.mint[0]} 48% 60%, #fff 61% 79%, ${PALETTE.coral[0]} 80% 92%, #4a2fc4 93%)`,
+      boxShadow: '0 2px 0 #2a1f5c',
+    }} />
+    <span className="absolute left-[19px] top-[1px] block size-[6px] rounded-full border-[1.5px] border-[#2a1f5c] bg-white" />
+    <span className={`${chip} absolute bottom-0 right-0 h-[16px] text-[10px]`} style={tile('sun')}>D20</span>
   </span>
 )
 
