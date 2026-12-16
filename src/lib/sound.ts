@@ -207,6 +207,14 @@ export const sfx = {
   womp() { if (!on()) return; tone(330, 0, 0.24, 'triangle', 0.11, 290); tone(262, 0.24, 0.42, 'triangle', 0.11, 196) },
   /** Sprint: the level steps up, a short major arpeggio (lighter than levelUp, which is for XP levels). */
   stepUp() { if (!on()) return; [523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.12, 'triangle', 0.1)) },
+  /** Pattern: the note of one pad. Pentatonic, rising to the right and up the grid, so every pattern plays as a short tune. */
+  patternNote(r: number, c: number, n: number) { if (!on()) return; const p = c + (n - 1 - r), s = [0, 2, 4, 7, 9][p % 5] + 12 * Math.floor(p / 5); tone(220 * Math.pow(2, s / 12), 0, 0.26, 'triangle', 0.11) },
+  /** Pattern: the pads go dark, a soft falling breath. */
+  patternHush() { if (!on()) return; tone(700, 0, 0.22, 'sine', 0.05, 330) },
+  /** Pattern: a cleared pattern, a bright arpeggio a semitone higher each round, so a long run climbs. */
+  patternClear(round = 0) { if (!on()) return; const b = 523 * Math.pow(2, Math.min(round, 12) / 12); [1, 1.25, 1.5, 2].forEach((m, i) => tone(b * m, i * 0.06, 0.18, 'triangle', 0.11)) },
+  /** Pattern: the hidden shape is drawn over the pads, a shimmer sweeping up with a sparkle on top. */
+  patternShimmer() { if (!on()) return; tone(600, 0, 0.38, 'sine', 0.06, 1500); tone(1975, 0.32, 0.18, 'sine', 0.05) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }

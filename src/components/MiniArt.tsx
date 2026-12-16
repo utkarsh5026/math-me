@@ -122,6 +122,16 @@ const Curtain = () => (
   </span>
 )
 
+const PAD_LIT = new Set([1, 3, 5, 6, 8])
+const Pattern = () => (
+  <span className="grid shrink-0 grid-cols-3 gap-[3px] rounded-md p-[3px]" style={{ background: '#2a1f5c' }}>
+    {Array.from({ length: 9 }, (_, i) => {
+      const [face, side] = PALETTE[(['pink', 'sun', 'mint'] as Tone[])[Math.floor(i / 3)]]
+      return <span key={i} className="size-[13px] rounded-[3px]" style={{ background: face, boxShadow: PAD_LIT.has(i) ? `0 1.5px 0 ${side}, 0 0 5px ${face}` : `0 1.5px 0 ${side}`, opacity: PAD_LIT.has(i) ? 1 : 0.35 }} />
+    })}
+  </span>
+)
+
 const Robots = () => (
   <span className="relative grid shrink-0 grid-cols-4 gap-[2px] rounded-md bg-white/40 p-[3px]">
     {Array.from({ length: 16 }, (_, i) => <span key={i} className="size-[11px] rounded-[2px]" style={{ background: (i + Math.floor(i / 4)) % 2 ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.8)' }} />)}
@@ -196,7 +206,7 @@ const Ladder = () => (
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
-  '/wrap': Wrap, '/mines': Mines, '/curtain': Curtain, '/target': Target,
+  '/wrap': Wrap, '/mines': Mines, '/curtain': Curtain, '/pattern': Pattern, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/memory': MiniMemory, '/tricks': MiniTricks,
 }

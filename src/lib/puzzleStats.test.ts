@@ -88,6 +88,17 @@ describe('puzzle stats', () => {
     expect(stat('curtain')).toMatchObject({ solves: 0, notes: [] })
   })
 
+  it('Pattern: runs that cleared a pattern, the hardest level played that far, and the longest pattern there', () => {
+    update(d => {
+      d.sessions = [s('pattern', { tag: 'pattern:Learn', correct: 4, score: 6 }), s('pattern', { tag: 'pattern:Turn', correct: 2, score: 4 }), s('pattern', { tag: 'pattern:Mix', correct: 0, score: 0 })]
+      d.best = { 'pattern:Learn': 6, 'pattern:Turn': 4 }
+    })
+    expect(stat('pattern')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'Turn' }, { label: 'Longest pattern', text: '4 pads' }] })
+    expect(stat('pattern').par).toBeUndefined()
+    update(d => { d.sessions = [] })
+    expect(stat('pattern')).toMatchObject({ solves: 0, notes: [] })
+  })
+
   it('Pancakes: stacks sorted, par, and the hardest level cleared', () => {
     update(d => { d.sessions = [s('pancakes', { tag: 'pancakes:Learn', par: true }), s('pancakes', { tag: 'pancakes:Easy', par: false }), s('pancakes', { tag: 'pancakes:Hard', correct: 0 })] })
     expect(stat('pancakes')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Easy' }] })
