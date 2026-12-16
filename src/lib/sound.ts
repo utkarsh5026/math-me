@@ -112,6 +112,14 @@ export const sfx = {
     else for (let k = 0; k < (unhappy ? 2 : 4); k++) tone(k % 2 ? 1500 : 1180, k * 0.035, 0.03, 'square', 0.025)
   },
   /** Dots: the deck has run out, so everything left on the table is one group. A shimmering rise. */
+  /** Gate Runner: the crowd grows through a gate, a quick rising pair: a fifth for +, an octave for ×, so you hear which grew more. */
+  grow(mult = false) { if (!on()) return; tone(523, 0, 0.08, 'triangle', 0.11); tone(mult ? 1046 : 784, 0.06, 0.12, 'triangle', 0.11) },
+  /** Gate Runner: the crowd shrinks through − or ÷, a falling glide, then a few tiny ticks as the stragglers drop off. */
+  shrink() { if (!on()) return; tone(620, 0, 0.18, 'sine', 0.1, 260); [880, 760, 640].forEach((f, i) => tone(f, 0.1 + i * 0.045, 0.03, 'triangle', 0.04)) },
+  /** Gate Runner: n², a power-up jump of two octaves. */
+  square() { if (!on()) return; [392, 784, 1568].forEach((f, i) => tone(f, i * 0.05, 0.1, 'triangle', 0.12)) },
+  /** Gate Runner: the wall breaks, a low boom and a crumble of short knocks (win or levelUp follows). */
+  crumble() { if (!on()) return; tone(130, 0, 0.25, 'sine', 0.2, 55); [300, 240, 280, 200, 260].forEach((f, i) => tone(f, 0.05 + i * 0.04, 0.04, 'square', 0.035)) },
   /** Dollar Game: money leaves a villager, a soft whoosh that dips lower the more lines it goes down. */
   give(lines = 1) { if (!on()) return; tone(540, 0, 0.09, 'sine', 0.08, Math.max(360 - lines * 20, 200)) },
   /** Dollar Game: a coin lands, a ding a little higher for each coin of the same tap. */
