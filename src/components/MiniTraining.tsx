@@ -3,8 +3,8 @@ import { PALETTE, type Tone } from './ui'
 /**
  * Tiny still pictures for the Training banners on Home, in the same plain
  * shapes as the puzzles' (MiniArt): Sprint's ticking card, Survival's last
- * heart, Adaptive's staircase, Bigger?'s two sides, Memory's flashing digits
- * and a Tricks shortcut worked out, plus the Daily Mix's calendar page.
+ * heart, Adaptive's staircase, Bigger?'s two sides, Memory's flashing digits,
+ * Gate Runner's two gates and a Tricks shortcut worked out, plus the Daily Mix's calendar page.
  * Kept apart from the modes so Home doesn't load them.
  */
 
@@ -67,6 +67,15 @@ export const MiniPop = () => (
     <span className={`${chip} absolute rounded-full`} style={{ left: 0, top: 14, ...bubble('sky', 22) }}>7</span>
     <span className={`${chip} absolute rounded-full`} style={{ right: 0, top: 0, ...bubble('sun', 26) }}>14</span>
     <span className={`${chip} absolute rounded-full !text-[9px]`} style={{ left: 22, bottom: 0, ...bubble('lime', 17) }}>9</span>
+  </span>
+)
+
+/** Gate Runner: two candy gates side by side, ×3 and +40. */
+const arch = (t: Tone) => ({ background: PALETTE[t][0], color: PALETTE[t][2], borderRadius: '13px 13px 5px 5px', boxShadow: `0 2px 0 ${PALETTE[t][1]}` })
+export const MiniGates = () => (
+  <span className="flex shrink-0 items-end gap-1">
+    <span className="num grid h-[30px] w-[26px] place-items-center text-[11px] font-bold" style={arch('sun')}>×3</span>
+    <span className="num grid h-[30px] w-[26px] place-items-center text-[11px] font-bold" style={arch('sky')}>+40</span>
   </span>
 )
 
