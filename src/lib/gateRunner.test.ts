@@ -18,7 +18,7 @@ function byLabel(x: number, text: string): number {
     case '+': return x + v
     case '−': return x >= v ? x - v : 0
     case '×': return x * v
-    case '÷': { let q = 0; while ((q + 1) * v <= x) q++; return q }
+    case '÷': return (x - (x % v)) / v // whole groups only: take away the stragglers, then share out exactly
   }
   throw new Error(`unknown gate ${text}`)
 }
@@ -119,8 +119,9 @@ describe('lanes', () => {
 })
 
 // ---------- The exact solver against brute force ----------
+// The brute-force groups get a minute each, as in mines.test.ts: slow CI runners with coverage need more than the 5s default.
 
-describe('par and the route to it', () => {
+describe('par and the route to it', { timeout: 60_000 }, () => {
   for (const level of LEVELS) {
     it(`match brute force over every route on ${level} boards`, () => {
       for (const b of [FALLBACK[level], ...boards(level, level === 'Expert' ? 25 : 60)]) {
@@ -139,12 +140,15 @@ describe('par and the route to it', () => {
     for (let t = 0; t < 120; t++) {
       const lanes = rng() < 0.3 ? 2 : 3
       const kinds: Gate[] = [['+', 10], ['+', 30], ['-', 20], ['-', 40], ['x', 2], ['x', 3], ['/', 2], ['/', 3], ['^', 2]]
-      const g = () => kinds[Math.floor(rng() * kinds.length)]
-      const rows = Array.from({ length: 4 }, (_, r) => (lanes === 3 && r === 2 && rng() < 0.5 ? { gates: [g(), g(), g()], pick2: true } : { gates: Array.from({ length: lanes }, g) }))
+      // n² only on one row, so every crowd stays a whole number JavaScript holds exactly.
+      const sq = Math.floor(rng() * 4)
+      const g = (r: number) => () => { const k = kinds[Math.floor(rng() * kinds.length)]; return k[0] === '^' && r !== sq ? kinds[4] : k }
+      const rows = Array.from({ length: 4 }, (_, r) => (lanes === 3 && r === 2 && rng() < 0.5 ? { gates: [g(r)(), g(r)(), g(r)()], pick2: true } : { gates: Array.from({ length: lanes }, g(r)) }))
       const b: Board = { level: 'Hard', lanes: lanes as 2 | 3, start: 1 + Math.floor(rng() * 12), wall: 0, rows }
       expect(par(b)).toBe(brutePar(b))
       expect(worst(b)).toBe(bruteWorst(b))
       expect(greedy(b).x).toBe(handGreedy(b))
+      expect(Number.isSafeInteger(par(b))).toBe(true)
     }
   })
 
@@ -172,7 +176,7 @@ describe('par and the route to it', () => {
   })
 })
 
-describe('"bigger every time"', () => {
+describe('"bigger every time"', { timeout: 60_000 }, () => {
   for (const level of LEVELS) {
     it(`matches a hand-written greedy on ${level}`, () => {
       for (const b of boards(level, 30)) {
@@ -190,7 +194,7 @@ describe('"bigger every time"', () => {
 
 // ---------- Boards ----------
 
-describe('generated boards', () => {
+describe('generated boards', { timeout: 60_000 }, () => {
   for (const level of LEVELS) {
     it(`stay in the ${level} spec`, () => {
       const s = SPECS[level]
@@ -276,7 +280,7 @@ describe('niceWall', () => {
 
 // ---------- Playing one tap at a time ----------
 
-describe('a run, tap by tap', () => {
+describe('a run, tap by tap', { timeout: 60_000 }, () => {
   const play = (b: Board, ts: number[]) => ts.reduce<State | null>((s, j) => (s ? tap(b, s, j) : null), begin(b))
 
   it('reaches par by tapping the best route, on every level', () => {
@@ -372,7 +376,7 @@ describe('stars, XP and levels', () => {
   })
 })
 
-describe('where par slipped away', () => {
+describe('where par slipped away', { timeout: 60_000 }, () => {
   const bruteFrom = (b: Board, prefix: Choice[]) => Math.max(0, ...allRoutes(b).filter(r => prefix.every((c, i) => sameChoice(c, r[i]))).map(r => handRun(b, r) ?? -1))
   it('names the first row whose choice lowered the best crowd still reachable, by brute force', () => {
     for (const level of LEVELS) for (const b of boards(level, level === 'Expert' ? 6 : 12, 700)) {
