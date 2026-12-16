@@ -13,6 +13,7 @@ const Compare = lazy(() => import('./pages/Compare'))
 const Pop = lazy(() => import('./pages/Pop'))
 const GateRunner = lazy(() => import('./pages/GateRunner'))
 const Checkout = lazy(() => import('./pages/Checkout'))
+const BossBattle = lazy(() => import('./pages/BossBattle'))
 const Target = lazy(() => import('./pages/Target'))
 const Memory = lazy(() => import('./pages/Memory'))
 const Slide = lazy(() => import('./pages/Slide'))
@@ -73,6 +74,7 @@ export default function App() {
             <Route path="/pop" element={<Pop />} />
             <Route path="/gates" element={<GateRunner />} />
             <Route path="/checkout" element={<Checkout />} />
+            <Route path="/boss" element={<BossBattle />} />
             <Route path="/target" element={<Target />} />
             <Route path="/memory" element={<Memory />} />
             <Route path="/slide" element={<Slide />} />

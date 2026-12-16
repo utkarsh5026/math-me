@@ -2,7 +2,7 @@ import { PALETTE, type Tone } from './ui'
 import MiniFlower from './MiniFlower'
 import MiniGrid from './MiniGrid'
 import MiniTrace from './MiniTrace'
-import { MiniAdaptive, MiniCheckout, MiniCompare, MiniGates, MiniPop, MiniMemory, MiniSprint, MiniSurvival, MiniTricks } from './MiniTraining'
+import { MiniAdaptive, MiniBoss, MiniCheckout, MiniCompare, MiniGates, MiniPop, MiniMemory, MiniSprint, MiniSurvival, MiniTricks } from './MiniTraining'
 
 /**
  * The little picture on each Home banner: a tiny, still board of the game in
@@ -198,7 +198,7 @@ const ART: Record<string, () => React.ReactNode> = {
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
   '/wrap': Wrap, '/mines': Mines, '/curtain': Curtain, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace,
-  '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/checkout': MiniCheckout, '/memory': MiniMemory, '/tricks': MiniTricks,
+  '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/checkout': MiniCheckout, '/boss': MiniBoss, '/memory': MiniMemory, '/tricks': MiniTricks,
 }
 
 /** The picture for a game's banner, by its route; nothing for a game without one. */

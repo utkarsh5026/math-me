@@ -10,7 +10,7 @@ import { ALL_PUZZLES } from '../components/games'
 import { Icon } from '../components/icons'
 import { PALETTE } from '../components/ui'
 
-const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', survival: 'Survival', zen: 'Adaptive', daily: 'Daily', trick: 'Trick', review: 'Review', compare: 'Compare', target: 'Make 24', memory: 'Digit span', slide: 'Slide', glow: 'Glow', sumtrail: 'Sum Trail', pour: 'Pour', nim: 'Nim', balance: 'Balance', dots: 'Dots', roll: 'Roll', pancakes: 'Pancakes', robots: 'Robots', dollar: 'Dollar Game', code: 'Code', wrap: 'Wrap', mines: 'Mines', ladder: 'Ladder', hive: 'Hive', fillin: 'Fill-in', trace: 'Trace', curtain: 'Curtain', pop: 'Pop', gates: 'Gate Runner', checkout: 'Checkout' }
+const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', survival: 'Survival', zen: 'Adaptive', daily: 'Daily', trick: 'Trick', review: 'Review', compare: 'Compare', target: 'Make 24', memory: 'Digit span', slide: 'Slide', glow: 'Glow', sumtrail: 'Sum Trail', pour: 'Pour', nim: 'Nim', balance: 'Balance', dots: 'Dots', roll: 'Roll', pancakes: 'Pancakes', robots: 'Robots', dollar: 'Dollar Game', code: 'Code', wrap: 'Wrap', mines: 'Mines', ladder: 'Ladder', hive: 'Hive', fillin: 'Fill-in', trace: 'Trace', curtain: 'Curtain', pop: 'Pop', gates: 'Gate Runner', checkout: 'Checkout', boss: 'Boss Battle' }
 
 export default function Stats() {
   const d = useData()

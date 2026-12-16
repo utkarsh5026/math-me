@@ -27,6 +27,13 @@ const on = () => { try { return getData().sound && typeof window !== 'undefined'
 /** Mines: seconds from a wrong dig to the bomb's pop. The page times its animation to this. */
 export const BOMB_FUSE = 0.45
 
+/** Boss Battle's hit: a low thump and a short swipe, with a bright ping on a very fast one. */
+function thump(speed: 'plain' | 'fast' | 'fast2') {
+  tone(150, 0, 0.09, 'sine', 0.18, 70)
+  tone(speed === 'plain' ? 900 : 1200, 0, 0.05, 'sawtooth', 0.035, 300)
+  if (speed === 'fast2') tone(1760, 0.04, 0.12, 'triangle', 0.08)
+}
+
 export const sfx = {
   /** Rising pitch with the combo, so a streak literally sounds like it is building. */
   correct(run = 0) { if (!on()) return; const base = 520 * Math.pow(2, Math.min(run, 12) / 12); tone(base, 0, 0.12, 'triangle'); tone(base * 1.5, 0.06, 0.14, 'triangle', 0.12) },
@@ -221,6 +228,26 @@ export const sfx = {
   oche() { if (!on()) return; tone(1318, 0, 0.09, 'triangle', 0.11); tone(1318, 0.1, 0.09, 'triangle', 0.11); [523, 659, 784, 1046].forEach(f => tone(f, 0.2, 0.5, 'sine', 0.07)) },
   /** Checkout: a bust, the score snaps back with a quick falling slide and a soft low note. */
   bust() { if (!on()) return; tone(660, 0, 0.16, 'sine', 0.09, 200); tone(196, 0.14, 0.26, 'triangle', 0.1, 150) },
+  /** Boss Battle: a hit lands, a low thump and a short swipe, with a bright ping on a very fast one. */
+  bossHit(speed: 'plain' | 'fast' | 'fast2' = 'plain') { if (!on()) return; thump(speed) },
+  /** Boss Battle: a hit on the weak spot, the thump, then three quick notes up (G-C-E). */
+  bossWeak() { if (!on()) return; thump('fast'); [784, 1046, 1318].forEach((f, i) => tone(f, 0.05 + i * 0.04, 0.1, 'triangle', 0.09)) },
+  /** Boss Battle: a shielded hit, a metal clank, high and short, with almost no thump. */
+  bossClank() { if (!on()) return; tone(1250, 0, 0.06, 'square', 0.035); tone(1800, 0.01, 0.14, 'triangle', 0.05, 1500); tone(150, 0, 0.05, 'sine', 0.08) },
+  /** Boss Battle: the red bar is nearly full, a low growl that rises. */
+  bossWindup() { if (!on()) return; tone(110, 0, 0.6, 'sawtooth', 0.03, 220) },
+  /** Boss Battle: the boss strikes you, a falling swoosh and a heavy thud. */
+  bossStrike() { if (!on()) return; tone(320, 0, 0.25, 'sawtooth', 0.05, 80); tone(90, 0.06, 0.28, 'sine', 0.22, 50) },
+  /** Boss Battle: a boss is beaten, four notes tumbling down, then a soft flop. */
+  bossKo() { if (!on()) return; [523, 440, 349, 262].forEach((f, i) => tone(f, i * 0.09, 0.14, 'triangle', 0.11)); tone(200, 0.4, 0.4, 'sine', 0.12, 60) },
+  /** Boss Battle: the combo grows, a ping that climbs a semitone with each link. */
+  bossCombo(n = 2) { if (!on()) return; tone(660 * Math.pow(2, Math.min(n, 10) / 12), 0, 0.09, 'triangle', 0.08) },
+  /** Boss Battle: the combo breaks, a short slide down. */
+  bossComboBreak() { if (!on()) return; tone(440, 0, 0.2, 'triangle', 0.07, 160) },
+  /** Boss Battle: a parry chance, two sharp alarm beeps. */
+  bossParryCall() { if (!on()) return; tone(1046, 0, 0.07, 'square', 0.04); tone(1046, 0.11, 0.07, 'square', 0.04) },
+  /** Boss Battle: a parry, a bright ring, then the counter hit. */
+  bossParry() { if (!on()) return; tone(2093, 0, 0.3, 'triangle', 0.08, 1760); tone(1568, 0.02, 0.22, 'sine', 0.06); thump('fast2') },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }
