@@ -495,7 +495,6 @@ function Results({ r, onAgain, onSame, onSetup }: { r: Result; onAgain: () => vo
 const DW = ['bark', 'bird', 'card', 'dark', 'dirt', 'hard']
 const DS = makeSolver(DW, 'common')
 const ix = (w: string) => DW.indexOf(w)
-const maskOf = (...ws: string[]) => ws.reduce((m, w) => m | (1 << ix(w)), 0)
 const D_FULL = (1 << DW.length) - 1
 const PILES_1 = DS.piles(D_FULL, ix('bark'))
 const KEEP_1 = PILES_1.reduce((a, b) => (DS.f(b.mask) * 100 + bits(b.mask) > DS.f(a.mask) * 100 + bits(a.mask) ? b : a))
