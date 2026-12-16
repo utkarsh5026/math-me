@@ -161,7 +161,7 @@ const BODY: Record<Shape, string> = {
 const EYES: Record<Shape, [number, number, number]> = { blob: [46, 58, 9], crab: [48, 34, 8], owl: [47, 58, 12], golem: [46, 56, 8] }
 
 /** A boss, drawn in the candy style: the body twice (the darker "side" under it), eyes that tell its mood. */
-function BossArt({ shape, tone: t, mood, size = 120 }: { shape: Shape; tone: Tone; mood: BossMood; size?: number }) {
+function BossArt({ shape, tone: t, mood, size = 120 }: { shape: Shape; tone: Tone; mood: BossMood; size?: number | string }) {
   const [face, side] = PALETTE[t]
   const [ex, ey, er] = EYES[shape]
   const eyes = [ex, 120 - ex]
@@ -267,14 +267,14 @@ function CardFace({ op, text, lv, match, picked, hidden }: { op: Op4; text: stri
       <Tag match={match} />
       <div className="mx-auto grid size-8 place-items-center rounded-xl font-display text-xl font-bold text-deep" style={{ background: face, boxShadow: `0 3px 0 ${side}` }}>{SYM[op]}</div>
       <div className="num mt-1.5 whitespace-nowrap font-display text-[clamp(15px,4.6vw,22px)] font-bold leading-tight">{hidden ? '?' : text}</div>
-      {lv !== undefined && <div className="mt-0.5 text-[10px] font-extrabold tracking-widest text-muted">LEVEL {Math.round(lv)}</div>}
+      {lv !== undefined && <div className="mt-0.5 text-[10px] short:hidden font-extrabold tracking-widest text-muted">LEVEL {Math.round(lv)}</div>}
     </div>
   )
 }
 
 function AnswerBox({ value, reveal, active }: { value: string; reveal?: string | null; active: boolean }) {
   return (
-    <div className={`num mx-auto flex h-14 w-full max-w-56 items-center justify-center rounded-2xl border-[3px] text-3xl font-bold transition-colors ${reveal ? 'border-coral bg-coral-l text-bad' : value ? 'border-violet bg-soft text-ink' : 'border-line bg-soft text-lilac'}`}>
+    <div className={`num mx-auto flex h-[clamp(44px,7dvh,56px)] w-full max-w-56 items-center justify-center rounded-2xl border-[3px] text-3xl font-bold transition-colors ${reveal ? 'border-coral bg-coral-l text-bad' : value ? 'border-violet bg-soft text-ink' : 'border-line bg-soft text-lilac'}`}>
       {reveal ?? (value || (active ? '?' : '·'))}
     </div>
   )
@@ -285,7 +285,7 @@ function Keypad({ onKey, disabled, skip }: { onKey: (k: string) => void; disable
   const key = (k: string, label: ReactNode, aria?: string) => (
     <motion.button key={k} type="button" aria-label={aria} disabled={disabled} onClick={() => { sfx.tap(); onKey(k) }}
       whileTap={disabled ? undefined : { y: 3, boxShadow: '0 1px 0 var(--color-side)' }} transition={{ type: 'spring', stiffness: 800, damping: 30 }}
-      className="h-13 rounded-2xl border-2 border-line bg-card font-display text-2xl font-semibold text-ink shadow-[0_4px_0_var(--color-side)] disabled:opacity-40">
+      className="h-[clamp(40px,6.5dvh,52px)] rounded-2xl border-2 border-line bg-card font-display text-2xl font-semibold text-ink shadow-[0_4px_0_var(--color-side)] disabled:opacity-40">
       {label}
     </motion.button>
   )
@@ -315,7 +315,9 @@ const freshRun = (): Run => ({
 })
 interface Floater { id: number; text: string; sub: string; color: string }
 
-function Play({ dir, ops, paused }: { dir: Dir; ops: Op4[]; paused: boolean }) {
+function Play({ dir, ops }: { dir: Dir; ops: Op4[] }) {
+  const [paused, setPaused] = useState(false)
+  const [testing, setTesting] = useState(false)
   const reduce = useReducedMotion()
   const [run, setRun] = useState<Run>(freshRun)
   const latest = useRef(run)
@@ -338,6 +340,14 @@ function Play({ dir, ops, paused }: { dir: Dir; ops: Op4[]; paused: boolean }) {
   const matchOf = (op: Op4): Match => (op === weak ? 'weak' : op === shield ? 'shield' : 'plain')
   const strikeMs = boss.pace * avgTarget(ops, run.levels)
   const timed = dir !== 'turns'
+  // While the fight covers the screen, the page under it stays still.
+  const fighting = run.phase === 'fight' || run.phase === 'ko' || run.phase === 'down'
+  useEffect(() => {
+    if (!fighting) return
+    const before = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = before }
+  }, [fighting])
 
   // The boss's attack bar fills on a clock (Hand and Moves).
   useEffect(() => {
@@ -512,7 +522,7 @@ function Play({ dir, ops, paused }: { dir: Dir; ops: Op4[]; paused: boolean }) {
     ['Win the tower', () => { const r = latest.current; setRun(koSequence({ ...startFight({ ...r, boss: BOSSES.length - 1 }), beaten: BOSSES.length - 1 })) }],
   ]
   const momentsCard = (
-    <Card className="mt-6">
+    <Card className={run.phase === 'intro' ? 'mt-6' : 'shadow-xl'}>
       <div className="mb-2 text-[11px] font-extrabold tracking-widest text-muted">TRY EVERY MOMENT (DURING A FIGHT)</div>
       <div className="flex flex-wrap gap-2">{moments.map(([label, fn]) => <Chip key={label} on={false} onClick={fn}>{label}</Chip>)}</div>
       <div className="mb-2 mt-4 text-[11px] font-extrabold tracking-widest text-muted">NEW SOUNDS</div>
@@ -594,73 +604,96 @@ function Play({ dir, ops, paused }: { dir: Dir; ops: Op4[]; paused: boolean }) {
   const hint = run.phase !== 'fight' ? '' : run.reveal ? 'Missed: no damage' : picked ? 'Type the answer' : dir === 'moves' ? 'Pick a move. Its sum shows once you commit' : 'Pick a card to attack with'
 
   return (
-    <div className="select-none">
-      <Card className="relative !p-4">
-        <div className="flex items-center gap-2">
-          <span className="font-display text-lg font-bold">{boss.name}</span>
-          <div className="flex-1"><HpBar hp={run.hp} max={boss.hp} /></div>
-          <span className="num w-16 text-right font-display font-bold">{run.hp}/{boss.hp}</span>
+    // The fight takes the whole screen (over the app's bottom bar), as one column that never scrolls:
+    // the boss grows and shrinks with the space left, and the cards, answer and keypad keep their size.
+    <div className="fixed inset-0 z-40 flex justify-center bg-bg">
+      <div className="relative flex h-dvh w-full max-w-md select-none flex-col gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.5rem,env(safe-area-inset-top))]">
+        <div className="flex shrink-0 items-center gap-2">
+          <button type="button" aria-label="Leave the fight" onClick={() => { timers.current.forEach(clearTimeout); timers.current = []; setTesting(false); setRun(r => ({ ...r, phase: 'intro' })) }}
+            className="grid size-9 place-items-center rounded-xl border-2 border-line bg-card text-muted shadow-[0_3px_0_var(--color-side)]">
+            <Icon name="x" size={20} />
+          </button>
+          <Hearts n={run.hearts} hurt={hurt} />
+          <Mascot {...pi} size={34} />
+          <div className="min-w-0 flex-1 truncate text-right text-sm font-bold text-muted">{hint}</div>
+          {timed && (
+            <button type="button" aria-label={paused ? 'Resume the clock' : 'Pause the clock'} aria-pressed={paused} onClick={() => setPaused(v => !v)}
+              className={`grid size-9 place-items-center rounded-xl border-2 shadow-[0_3px_0_var(--color-side)] ${paused ? 'border-sky bg-sky text-deep' : 'border-line bg-card text-muted'}`}>
+              <Icon name={paused ? 'skip' : 'clock'} size={20} />
+            </button>
+          )}
+          <button type="button" aria-label="Test moments and sounds" aria-pressed={testing} onClick={() => setTesting(v => !v)}
+            className={`grid size-9 place-items-center rounded-xl border-2 shadow-[0_3px_0_var(--color-side)] ${testing ? 'border-violet bg-violet text-white' : 'border-line bg-card text-muted'}`}>
+            <Icon name="spark" size={20} />
+          </button>
         </div>
-        <div className="relative mt-1 flex items-end justify-center">
-          <motion.div animate={flinch}>
-            <motion.div animate={bossMood === 'wind' && !reduce ? { scale: [1, 1.06, 1] } : bossMood === 'ko' && !reduce ? { scaleY: 0.3, y: 40, opacity: 0 } : { scale: 1 }}
-              transition={bossMood === 'ko' ? { duration: 0.6, delay: 0.3 } : { duration: 0.5, repeat: bossMood === 'wind' ? Infinity : 0 }}>
-              <BossArt shape={boss.shape} tone={boss.tone} mood={bossMood} size={116} />
-            </motion.div>
-          </motion.div>
-          <div className="pointer-events-none absolute inset-x-0 top-2" aria-live="polite">
-            <AnimatePresence>
-              {floaters.map(f => (
-                <motion.div key={f.id} initial={{ y: 20, opacity: 0, scale: 0.5 }} animate={{ y: -10, opacity: [0, 1, 1, 0], scale: 1.15 }} exit={{ opacity: 0 }}
-                  transition={{ duration: 0.95, ease: 'easeOut' }} className="absolute inset-x-0 text-center">
-                  <div className="num font-display text-4xl font-bold" style={{ color: f.color, WebkitTextStroke: '1.5px white' }}>{f.text}</div>
-                  {f.sub && <div className="font-display text-sm font-bold" style={{ color: f.color }}>{f.sub}</div>}
-                </motion.div>
-              ))}
-            </AnimatePresence>
+
+        <Card className="relative flex min-h-0 flex-1 flex-col !p-3 short:!p-2">
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="font-display text-lg font-bold">{boss.name}</span>
+            <div className="flex-1"><HpBar hp={run.hp} max={boss.hp} /></div>
+            <span className="num w-16 text-right font-display font-bold">{run.hp}/{boss.hp}</span>
           </div>
-          {run.phase === 'ko' && <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="absolute inset-0 grid place-items-center font-display text-4xl font-bold text-mint-d">Beaten!</motion.div>}
+          <div className="relative flex min-h-0 flex-1 items-center justify-center py-1">
+            <motion.div animate={flinch} className="aspect-square h-full max-h-36">
+              <motion.div className="size-full" animate={bossMood === 'wind' && !reduce ? { scale: [1, 1.06, 1] } : bossMood === 'ko' && !reduce ? { scaleY: 0.3, y: 40, opacity: 0 } : { scale: 1 }}
+                transition={bossMood === 'ko' ? { duration: 0.6, delay: 0.3 } : { duration: 0.5, repeat: bossMood === 'wind' ? Infinity : 0 }}>
+                <BossArt shape={boss.shape} tone={boss.tone} mood={bossMood} size="100%" />
+              </motion.div>
+            </motion.div>
+            <div className="pointer-events-none absolute inset-x-0 top-2" aria-live="polite">
+              <AnimatePresence>
+                {floaters.map(f => (
+                  <motion.div key={f.id} initial={{ y: 20, opacity: 0, scale: 0.5 }} animate={{ y: -10, opacity: [0, 1, 1, 0], scale: 1.15 }} exit={{ opacity: 0 }}
+                    transition={{ duration: 0.95, ease: 'easeOut' }} className="absolute inset-x-0 text-center">
+                    <div className="num font-display text-4xl font-bold" style={{ color: f.color, WebkitTextStroke: '1.5px white' }}>{f.text}</div>
+                    {f.sub && <div className="font-display text-sm font-bold" style={{ color: f.color }}>{f.sub}</div>}
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            </div>
+            {run.phase === 'ko' && <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="absolute inset-0 grid place-items-center font-display text-4xl font-bold text-mint-d">Beaten!</motion.div>}
+          </div>
+          <div className="flex shrink-0 flex-wrap justify-center gap-1.5 text-xs font-extrabold tiny:hidden">
+            <span className="rounded-full bg-[light-dark(#fff3d1,#3a2d0d)] px-2.5 py-1 text-[light-dark(#8a5a00,#ffd36b)]">Weak to {SYM[weak]} · ×2</span>
+            {shield && <span className="rounded-full bg-soft px-2.5 py-1 text-muted">Shielded against {SYM[shield]} · ½</span>}
+          </div>
+          <div className="mt-2 shrink-0"><Charge charge={run.charge} turns={timed ? undefined : run.turns} /></div>
+        </Card>
+
+        <div className={`grid shrink-0 gap-2 pt-2 ${run.hand.length === 4 ? 'grid-cols-4' : run.hand.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+          <AnimatePresence mode="popLayout" custom={exitHow.current}>
+            {run.hand.map((s, i) => (
+              <motion.button key={s.id} type="button" layout custom={exitHow.current} onClick={() => choose(i)} aria-pressed={run.sel === i}
+                aria-label={dir === 'moves' && run.sel !== i ? `${SYM[s.op]} move` : `${s.p.text}`}
+                initial={reduce ? { opacity: 0 } : { y: 40, opacity: 0, scale: 0.8 }} animate={{ y: run.sel === i ? -6 : 0, opacity: 1, scale: 1 }}
+                exit="gone" variants={{ gone: (how: 'hit' | 'miss') => (how === 'hit' ? { y: -240, scale: 0.4, rotate: 18, opacity: 0, transition: { duration: 0.28 } } : { y: 50, rotate: -8, opacity: 0, transition: { duration: 0.25 } }) }}
+                transition={{ type: 'spring', stiffness: 500, damping: 26 }} className="text-left">
+                <CardFace op={s.op} text={s.p.text} lv={s.lv} match={matchOf(s.op)} picked={run.sel === i} hidden={dir === 'moves' && run.sel !== i} />
+              </motion.button>
+            ))}
+          </AnimatePresence>
         </div>
-        <div className="mt-1 flex flex-wrap justify-center gap-1.5 text-xs font-extrabold">
-          <span className="rounded-full bg-[light-dark(#fff3d1,#3a2d0d)] px-2.5 py-1 text-[light-dark(#8a5a00,#ffd36b)]">Weak to {SYM[weak]} · ×2</span>
-          {shield && <span className="rounded-full bg-soft px-2.5 py-1 text-muted">Shielded against {SYM[shield]} · ½</span>}
+        <div className="h-4 shrink-0 text-center text-xs font-bold leading-4 text-muted">
+          <AnimatePresence mode="wait">
+            {toast
+              ? <motion.span key={toast.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="text-violet-d">{toast.text}</motion.span>
+              : <motion.span key="legend" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>Fast ×1.5 · very fast ×2 · weak spot ×2 · shield ½</motion.span>}
+          </AnimatePresence>
         </div>
-        <div className="mt-3"><Charge charge={run.charge} turns={timed ? undefined : run.turns} /></div>
-      </Card>
 
-      <div className="mt-3 flex items-center gap-2">
-        <Mascot {...pi} size={52} />
-        <Hearts n={run.hearts} hurt={hurt} />
-        <div className="ml-auto text-right text-sm font-bold text-muted">{hint}</div>
-      </div>
+        <div className="shrink-0"><AnswerBox value={run.input} reveal={run.reveal} active={!!picked} /></div>
+        <div className="shrink-0"><Keypad onKey={key} disabled={!picked || !!run.reveal || run.phase !== 'fight'} skip={dir === 'moves' && !run.input ? 'Skip' : undefined} /></div>
+        <p className="hidden shrink-0 text-center text-xs font-bold text-muted sm:block">
+          {dir === 'moves' ? 'Keys 1–4 pick a move' : '← → pick a card'} · right answers hit instantly · Enter checks a wrong one
+        </p>
 
-      <div className={`mt-3 grid gap-2.5 ${run.hand.length === 4 ? 'grid-cols-4' : run.hand.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
-        <AnimatePresence mode="popLayout" custom={exitHow.current}>
-          {run.hand.map((s, i) => (
-            <motion.button key={s.id} type="button" layout custom={exitHow.current} onClick={() => choose(i)} aria-pressed={run.sel === i}
-              aria-label={dir === 'moves' && run.sel !== i ? `${SYM[s.op]} move` : `${s.p.text}`}
-              initial={reduce ? { opacity: 0 } : { y: 40, opacity: 0, scale: 0.8 }} animate={{ y: run.sel === i ? -8 : 0, opacity: 1, scale: 1 }}
-              exit="gone" variants={{ gone: (how: 'hit' | 'miss') => (how === 'hit' ? { y: -240, scale: 0.4, rotate: 18, opacity: 0, transition: { duration: 0.28 } } : { y: 50, rotate: -8, opacity: 0, transition: { duration: 0.25 } }) }}
-              transition={{ type: 'spring', stiffness: 500, damping: 26 }} className="text-left">
-              <CardFace op={s.op} text={s.p.text} lv={s.lv} match={matchOf(s.op)} picked={run.sel === i} hidden={dir === 'moves' && run.sel !== i} />
-            </motion.button>
-          ))}
-        </AnimatePresence>
+        {testing && (
+          <div className="absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-h-[60%] overflow-y-auto">
+            {momentsCard}
+          </div>
+        )}
       </div>
-      <div className="mt-1.5 h-5 text-center text-xs font-bold text-muted">
-        <AnimatePresence mode="wait">
-          {toast
-            ? <motion.span key={toast.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="text-violet-d">{toast.text}</motion.span>
-            : <motion.span key="legend" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>Fast ×1.5 · very fast ×2 · weak spot ×2 · shield ½</motion.span>}
-        </AnimatePresence>
-      </div>
-
-      <div className="mt-2"><AnswerBox value={run.input} reveal={run.reveal} active={!!picked} /></div>
-      <div className="mt-3"><Keypad onKey={key} disabled={!picked || !!run.reveal || run.phase !== 'fight'} skip={dir === 'moves' && !run.input ? 'Skip' : undefined} /></div>
-      <p className="mt-2 hidden text-center text-xs font-bold text-muted sm:block">
-        {dir === 'moves' ? 'Keys 1–4 pick a move' : '← → pick a card'} · right answers hit instantly · Enter checks a wrong one
-      </p>
-      {momentsCard}
     </div>
   )
 }
@@ -779,7 +812,6 @@ const NOTE: Record<Dir, ReactNode> = {
 export default function BossBattleProto() {
   const [dir, setDir] = useState<Dir>('hand')
   const [ops, setOps] = useState<Op4[]>(ALL_OPS)
-  const [paused, setPaused] = useState(false)
   const [help, setHelp] = useState(true)
   const toggle = (o: Op4) => setOps(cur => (cur.includes(o) ? (cur.length > 2 ? cur.filter(x => x !== o) : cur) : ALL_OPS.filter(x => x === o || cur.includes(x))))
   return (
@@ -789,9 +821,8 @@ export default function BossBattleProto() {
       <p className="mb-3 text-center text-sm font-semibold text-muted">{NOTE[dir]}</p>
       <div className="mb-4 flex flex-wrap items-center justify-center gap-2 text-sm font-bold text-muted">
         {ALL_OPS.map(o => <Chip key={o} on={ops.includes(o)} tone={OP_TONE[o]} onClick={() => toggle(o)}>{SYM[o]}</Chip>)}
-        {dir !== 'turns' && <Chip on={paused} tone="sky" onClick={() => setPaused(p => !p)}>{paused ? 'Clock paused' : 'Pause clock'}</Chip>}
       </div>
-      <Play key={`${dir}:${ops.join()}`} dir={dir} ops={ops} paused={paused} />
+      <Play key={`${dir}:${ops.join()}`} dir={dir} ops={ops} />
       <div className="mt-6 text-center">
         <button type="button" className="text-sm font-bold text-muted underline underline-offset-4 hover:text-deep" onClick={() => setDir(d => (d === 'moves' ? 'hand' : 'moves'))}>
           {dir === 'moves' ? 'Back to the cards' : 'Compare the Moves idea'}
