@@ -29,6 +29,12 @@ import { buzz, sfx } from '../lib/sound'
  *  No clock  The relaxed option: the boss strikes after every 3 answers, so
  *            speed only adds damage. For calmer sessions and younger players.
  *
+ * Combo: fast right answers in a row multiply damage (×1.2 from 2, ×1.5 from
+ * 4, ×2 from 6); a miss or a strike ends it. Parry (Clock only): just before
+ * the bar fills it stops, and an easy sum replaces the cards for 2.5 seconds;
+ * answer it to block the strike and hit back. Both make every fight tense:
+ * a streak is worth protecting, and the scariest moment becomes a chance.
+ *
  * The Moves idea (one move per operation, its sum hidden until you commit)
  * stays behind a link at the bottom of the page for comparison only: with the
  * sum hidden there is nothing to weigh, so you'd always pick the weak spot.
@@ -76,6 +82,20 @@ const TURNS = 3
 /** Time allowed for picking a card before the answer clock counts against you. */
 const CHOOSE_MS = 700
 const START_LEVEL = 2
+/**
+ * Combo: fast right answers in a row (within the staircase's target time). A plain right answer keeps
+ * it; a miss or a strike you take ends it. It multiplies all damage: ×1.2 from 2, ×1.5 from 4, ×2 from 6.
+ */
+const COMBO_STEPS: [number, number][] = [[6, 2], [4, 1.5], [2, 1.2]]
+const comboMult = (c: number) => COMBO_STEPS.find(([n]) => c >= n)?.[1] ?? 1
+/**
+ * Parry (with the clock on): when the red bar reaches PARRY_AT it stops, and an easy sum (your lowest
+ * operation, one level down) takes the place of the cards. Answer it within PARRY_MS to block the strike
+ * and hit back for COUNTER (times the combo, which the parry also adds to). Miss it and the boss strikes.
+ */
+const PARRY_AT = 0.85
+const PARRY_MS = 2500
+const COUNTER = 15
 
 /** Damage: from speed only (×1, ×1.5, ×2 of 10), then the boss's weakness or shield. Wrong answers do nothing. */
 const BASE = { fast2: 20, fast: 15, plain: 10 } as const
@@ -146,6 +166,14 @@ const proto = {
   strike() { tone(320, 0, 0.25, 'sawtooth', 0.05, 80); tone(90, 0.06, 0.28, 'sine', 0.22, 50) },
   /** Boss beaten: four notes tumbling down, then a soft flop. */
   ko() { [523, 440, 349, 262].forEach((f, i) => tone(f, i * 0.09, 0.14, 'triangle', 0.11)); tone(200, 0.4, 0.4, 'sine', 0.12, 60) },
+  /** The combo grows: a ping that climbs a semitone with each link. */
+  combo(n: number) { tone(660 * Math.pow(2, Math.min(n, 10) / 12), 0, 0.09, 'triangle', 0.08) },
+  /** The combo breaks: a short slide down. */
+  comboBreak() { tone(440, 0, 0.2, 'triangle', 0.07, 160) },
+  /** A parry chance: two sharp alarm beeps. */
+  parryCall() { tone(1046, 0, 0.07, 'square', 0.04); tone(1046, 0.11, 0.07, 'square', 0.04) },
+  /** A parry: a bright ring, then the counter hit. */
+  parry() { tone(2093, 0, 0.3, 'triangle', 0.08, 1760); tone(1568, 0.02, 0.22, 'sine', 0.06); this.hit('fast2') },
 }
 
 // ---------- pieces (move to src/components/BossPieces.tsx when built) ----------
@@ -307,11 +335,13 @@ interface Run {
   phase: Phase; boss: number; hp: number; hearts: number; charge: number; turns: number
   hand: Slot[]; sel: number | null; input: string; levels: Levels; reveal: string | null
   hits: number; misses: number; dmg: number; best: number; beaten: number
+  combo: number; bestCombo: number; parries: number; parry: Parry | null
 }
+interface Parry { id: number; op: Op4; p: Problem; input: string }
 const freshRun = (): Run => ({
   phase: 'intro', boss: 0, hp: BOSSES[0].hp, hearts: HEARTS, charge: 0, turns: 0, hand: [], sel: null, input: '',
   levels: { add: START_LEVEL, sub: START_LEVEL, mul: START_LEVEL, div: START_LEVEL }, reveal: null,
-  hits: 0, misses: 0, dmg: 0, best: 0, beaten: 0,
+  hits: 0, misses: 0, dmg: 0, best: 0, beaten: 0, combo: 0, bestCombo: 0, parries: 0, parry: null,
 })
 interface Floater { id: number; text: string; sub: string; color: string }
 
@@ -352,13 +382,15 @@ function Play({ dir, ops }: { dir: Dir; ops: Op4[] }) {
   // The boss's attack bar fills on a clock (Hand and Moves).
   useEffect(() => {
     if (!timed || paused || run.phase !== 'fight') return
-    const t = window.setInterval(() => setRun(r => (r.phase === 'fight' ? { ...r, charge: r.charge + 100 / (BOSSES[r.boss].pace * avgTarget(ops, r.levels)) } : r)), 100)
+    const t = window.setInterval(() => setRun(r => (r.phase === 'fight' && !r.parry ? { ...r, charge: r.charge + 100 / (BOSSES[r.boss].pace * avgTarget(ops, r.levels)) } : r)), 100)
     return () => clearInterval(t)
   }, [timed, paused, run.phase, ops])
   useEffect(() => {
     if (run.phase !== 'fight') return
     if (run.charge >= 0.8 && !wound.current) { wound.current = true; proto.windup(); setBossMood('wind') }
+    if (run.parry) return
     if (run.charge >= 1) setRun(strike(latest.current))
+    else if (timed && run.charge >= PARRY_AT) setRun(startParry(latest.current))
   }, [run.charge]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** The boss hits you: a heart goes. Returns the run after the hit. */
@@ -367,9 +399,43 @@ function Play({ dir, ops }: { dir: Dir; ops: Op4[] }) {
     wound.current = false
     proto.strike(); buzz(120); setHurt(h => h + 1); setBossMood('idle')
     react(hearts <= 0 ? 'deflated' : 'oops')
-    if (hearts > 0) return { ...r, hearts, charge: 0, turns: 0 }
+    if (r.combo >= 2) later(() => proto.comboBreak(), 250)
+    const after = { ...r, charge: 0, turns: 0, combo: 0, parry: null }
+    if (hearts > 0) return { ...after, hearts }
     later(() => setRun(x => ({ ...x, phase: 'lost' })), 1100)
-    return { ...r, hearts: 0, charge: 0, turns: 0, phase: 'down' }
+    return { ...after, hearts: 0, phase: 'down' }
+  }
+
+  /** The boss reels from a hit: a shake, a squash and a hurt face. */
+  function reel() {
+    flinch.start(reduce ? { opacity: [1, 0.5, 1], transition: { duration: 0.2 } } : { x: [0, 12, -8, 4, 0], scale: [1, 0.92, 1], transition: { duration: 0.3 } })
+    setBossMood('hurt'); later(() => setBossMood(b => (b === 'hurt' ? (latest.current.charge >= 0.8 ? 'wind' : 'idle') : b)), 380)
+  }
+
+  /** The bar is nearly full: an easy sum replaces the cards, on its own short clock. */
+  function startParry(r: Run): Run {
+    const op = ops.reduce((a, b) => (r.levels[b] < r.levels[a] ? b : a))
+    const id = ++uid
+    proto.parryCall(); buzz(30)
+    later(() => { const x = latest.current; if (x.phase === 'fight' && x.parry?.id === id) setRun(failParry(x)) }, PARRY_MS)
+    return { ...r, sel: null, input: '', parry: { id, op, p: generate(op, Math.max(1, r.levels[op] - 1)), input: '' } }
+  }
+  function failParry(r: Run): Run {
+    lastAt.current = performance.now()
+    return strike({ ...r, parry: null })
+  }
+  function blockParry(r: Run): Run {
+    const combo = r.combo + 1, mult = comboMult(combo)
+    const d = Math.round(COUNTER * mult)
+    proto.parry(); buzz(50); react('impressed')
+    if (combo >= 2) later(() => proto.combo(combo), 120)
+    float(`−${d}`, ['Parried!', mult > 1 ? `Combo ×${mult}` : ''].filter(Boolean).join(' · '), '#2a9fd6')
+    wound.current = false
+    reel()
+    lastAt.current = performance.now()
+    const hp = Math.max(0, r.hp - d)
+    const next: Run = { ...r, parry: null, charge: 0, hp, combo, bestCombo: Math.max(r.bestCombo, combo), parries: r.parries + 1, dmg: r.dmg + Math.min(d, r.hp), best: Math.max(r.best, d) }
+    return hp === 0 ? koSequence(next) : next
   }
 
   function float(text: string, sub: string, color: string) {
@@ -388,7 +454,7 @@ function Play({ dir, ops }: { dir: Dir; ops: Op4[] }) {
     lastAt.current = performance.now()
     setBossMood('idle')
     const m = matchup(r.boss, ops)
-    return { ...r, phase: 'fight', charge: 0, turns: 0, sel: null, input: '', reveal: null, hand: dealHand(dir, ops, r.levels, m.weak) }
+    return { ...r, phase: 'fight', charge: 0, turns: 0, sel: null, input: '', reveal: null, parry: null, hand: dealHand(dir, ops, r.levels, m.weak) }
   }
 
   /** A card leaves the hand and a new one takes its place. */
@@ -423,7 +489,10 @@ function Play({ dir, ops }: { dir: Dir; ops: Op4[] }) {
   function land(r: Run, i: number) {
     const s = r.hand[i]
     const ms = performance.now() - lastAt.current
-    const sp = speedOf(s.op, s.lv, ms), m = matchOf(s.op), d = damage(sp, m)
+    const sp = speedOf(s.op, s.lv, ms), m = matchOf(s.op)
+    const combo = sp === 'plain' ? r.combo : r.combo + 1, mult = comboMult(combo)
+    const d = Math.round(damage(sp, m) * mult)
+    if (combo > r.combo && combo >= 2) later(() => proto.combo(combo), 110)
     const lv = nextLevel(r.levels[s.op], s.op, true, answerMs(ms))
     const levels = { ...r.levels, [s.op]: lv }
     stepToast(s.op, r.levels[s.op], lv)
@@ -431,12 +500,11 @@ function Play({ dir, ops }: { dir: Dir; ops: Op4[] }) {
     lastAt.current = performance.now()
     if (m === 'shield') proto.clank(); else if (m === 'weak') proto.weak(); else proto.hit(sp)
     buzz(m === 'weak' ? 40 : 20)
-    float(`−${d}`, [SPEED_WORD[sp], m === 'weak' ? 'Weak spot ×2' : m === 'shield' ? 'Shielded ½' : ''].filter(Boolean).join(' · '), m === 'weak' ? '#d99a00' : m === 'shield' ? '#9a85e6' : '#d64545')
-    flinch.start(reduce ? { opacity: [1, 0.5, 1], transition: { duration: 0.2 } } : { x: [0, 12, -8, 4, 0], scale: [1, 0.92, 1], transition: { duration: 0.3 } })
-    setBossMood('hurt'); later(() => setBossMood(b => (b === 'hurt' ? (latest.current.charge >= 0.8 ? 'wind' : 'idle') : b)), 380)
+    float(`−${d}`, [SPEED_WORD[sp], m === 'weak' ? 'Weak spot ×2' : m === 'shield' ? 'Shielded ½' : '', mult > 1 ? `Combo ×${mult}` : ''].filter(Boolean).join(' · '), m === 'weak' ? '#d99a00' : m === 'shield' ? '#9a85e6' : '#d64545')
+    reel()
     react(m === 'weak' || sp === 'fast2' ? 'impressed' : 'correct')
     const hp = Math.max(0, r.hp - d)
-    let next: Run = { ...r, hp, levels, hand: replace(r, i, levels), sel: null, input: '', turns: r.turns + 1, hits: r.hits + 1, dmg: r.dmg + Math.min(d, r.hp), best: Math.max(r.best, d) }
+    let next: Run = { ...r, hp, levels, hand: replace(r, i, levels), sel: null, input: '', turns: r.turns + 1, hits: r.hits + 1, dmg: r.dmg + Math.min(d, r.hp), best: Math.max(r.best, d), combo, bestCombo: Math.max(r.bestCombo, combo) }
     next = hp === 0 ? koSequence(next) : afterTurn(next)
     setRun(next)
   }
@@ -450,8 +518,9 @@ function Play({ dir, ops }: { dir: Dir; ops: Op4[] }) {
     const levels = { ...r.levels, [s.op]: lv }
     stepToast(s.op, r.levels[s.op], lv)
     sfx.wrong(); buzz(60); react('oops')
+    if (r.combo >= 2) later(() => proto.comboBreak(), 150)
     const sel = r.sel
-    const next = afterTurn({ ...r, levels, reveal: `${s.p.text} = ${s.p.answer}`, input: '', misses: r.misses + 1, turns: r.turns + 1, charge: timed ? Math.min(0.99, r.charge + MISS_CHARGE) : r.charge })
+    const next = afterTurn({ ...r, levels, reveal: `${s.p.text} = ${s.p.answer}`, input: '', misses: r.misses + 1, turns: r.turns + 1, combo: 0, charge: timed ? Math.min(0.99, r.charge + MISS_CHARGE) : r.charge })
     setRun(next)
     later(() => {
       exitHow.current = 'miss'
@@ -462,7 +531,7 @@ function Play({ dir, ops }: { dir: Dir; ops: Op4[] }) {
 
   function choose(i: number) {
     const r = latest.current
-    if (r.phase !== 'fight' || r.reveal) return
+    if (r.phase !== 'fight' || r.reveal || r.parry) return
     if (dir === 'moves' && r.sel !== null) return // a move is locked in once picked
     sfx.tap()
     setRun({ ...r, sel: i, input: '' })
@@ -470,6 +539,15 @@ function Play({ dir, ops }: { dir: Dir; ops: Op4[] }) {
 
   function key(k: string) {
     const r = latest.current
+    if (r.phase === 'fight' && r.parry) {
+      const pr = r.parry
+      if (k === 'del') { setRun({ ...r, parry: { ...pr, input: pr.input.slice(0, -1) } }); return }
+      if (k === 'ok') { if (pr.input) setRun(failParry(r)); return }
+      const v = (pr.input + k).slice(0, 7)
+      if (Number(v) === pr.p.answer) setRun(blockParry(r))
+      else setRun({ ...r, parry: { ...pr, input: v } })
+      return
+    }
     if (r.phase !== 'fight' || r.sel === null || r.reveal) return
     if (k === 'del') { setRun({ ...r, input: r.input.slice(0, -1) }); return }
     if (k === 'ok') { if (r.input || dir === 'moves') miss(r); return }
@@ -515,6 +593,9 @@ function Play({ dir, ops }: { dir: Dir; ops: Op4[] }) {
     ['Weak spot', () => fake('weak')],
     ['Shielded', () => fake('shield')],
     ['Miss', () => { const r = latest.current; if (r.phase === 'fight') miss({ ...r, sel: r.sel ?? 0, input: r.input || '1' }) }],
+    ['Combo ×1.5', () => setRun(r => (r.phase === 'fight' ? { ...r, combo: 4, bestCombo: Math.max(r.bestCombo, 4) } : r))],
+    ['Combo breaks', () => { const r = latest.current; if (r.phase === 'fight' && !r.parry) miss({ ...r, combo: 4, sel: r.sel ?? 0, input: r.input || '1' }) }],
+    ['Parry', () => setRun(r => (r.phase === 'fight' && timed && !r.parry ? { ...r, charge: PARRY_AT } : r))],
     ['Wind-up', () => setRun(r => (r.phase === 'fight' ? { ...r, charge: 0.8, turns: TURNS - 1 } : r))],
     ['Boss strikes', () => { const r = latest.current; if (r.phase === 'fight') setRun(strike(r)) }],
     ['Boss KO', () => { const r = latest.current; if (r.phase === 'fight') { float(`−${r.hp}`, 'Very fast!', '#d64545'); setRun(koSequence({ ...r, dmg: r.dmg + r.hp })) } }],
@@ -534,6 +615,10 @@ function Play({ dir, ops }: { dir: Dir; ops: Op4[] }) {
         <Chip on={false} onClick={() => proto.windup()}>Wind-up</Chip>
         <Chip on={false} onClick={() => proto.strike()}>Boss strikes</Chip>
         <Chip on={false} onClick={() => proto.ko()}>Boss KO</Chip>
+        <Chip on={false} onClick={() => proto.combo(4)}>Combo up</Chip>
+        <Chip on={false} onClick={() => proto.comboBreak()}>Combo breaks</Chip>
+        <Chip on={false} onClick={() => proto.parryCall()}>Parry chance</Chip>
+        <Chip on={false} onClick={() => proto.parry()}>Parry</Chip>
       </div>
     </Card>
   )
@@ -547,10 +632,12 @@ function Play({ dir, ops }: { dir: Dir; ops: Op4[] }) {
         <Mascot mood={won ? 'party' : 'encourage'} size={110} className="mx-auto" />
         <div className="mt-1 text-[11px] font-extrabold tracking-widest text-muted">{won ? 'TOWER CLEARED' : `${boss.name.toUpperCase()} WON THIS ONE`}</div>
         <div className="font-display text-4xl font-bold">{won ? 'Every boss beaten!' : `${run.beaten} of ${BOSSES.length} bosses beaten`}</div>
-        <motion.div initial="h" animate="s" transition={{ staggerChildren: 0.08 }} className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <motion.div initial="h" animate="s" transition={{ staggerChildren: 0.08 }} className="mt-4 grid grid-cols-3 gap-3">
           <PopTile label="BOSSES" tone="mint">{run.beaten}</PopTile>
           <PopTile label="DAMAGE" tone="pink">{run.dmg}</PopTile>
           <PopTile label="BEST HIT" tone="sun">{run.best}</PopTile>
+          <PopTile label="BEST COMBO" tone="orange">{run.bestCombo}</PopTile>
+          <PopTile label="PARRIES" tone="lilac">{run.parries}</PopTile>
           <PopTile label="RIGHT" tone="sky">{answered ? `${Math.round((run.hits / answered) * 100)}%` : '–'}</PopTile>
         </motion.div>
         <Card className="mt-4 text-left">
@@ -591,6 +678,16 @@ function Play({ dir, ops }: { dir: Dir; ops: Op4[] }) {
               <span className="text-coral"><Icon name="heart" size={26} fill="currentColor" weight={0} /></span>
               <span className="font-semibold">{timed ? `It strikes about every ${Math.round(strikeMs / 1000)} seconds, when its red bar fills.` : `It strikes after every ${TURNS} answers.`} You have {HEARTS} hearts.</span>
             </div>
+            {timed && (
+              <div className="flex items-center gap-3 rounded-2xl bg-soft p-3">
+                <span className="rounded-full bg-sky px-2.5 py-1 font-display font-bold text-deep shadow-[0_2px_0_#2a9fd6]">Parry</span>
+                <span className="font-semibold">Just before it strikes, a quick sum appears. <b>Answer it in time</b> to block the hit and strike back.</span>
+              </div>
+            )}
+            <div className="flex items-center gap-3 rounded-2xl bg-soft p-3">
+              <span className="rounded-full bg-orange px-2.5 py-1 font-display font-bold text-deep shadow-[0_2px_0_#d6702e]">Combo</span>
+              <span className="font-semibold"><b>Fast answers in a row</b> multiply your damage, up to ×2. A miss or a strike ends the combo.</span>
+            </div>
           </div>
           <Btn tone="coral" className="mt-4 w-full" onClick={() => setRun(startFight(latest.current))}>Fight!</Btn>
         </Card>
@@ -601,7 +698,7 @@ function Play({ dir, ops }: { dir: Dir; ops: Op4[] }) {
 
   // ---- the fight ----
   const picked = run.sel !== null ? run.hand[run.sel] : null
-  const hint = run.phase !== 'fight' ? '' : run.reveal ? 'Missed: no damage' : picked ? 'Type the answer' : dir === 'moves' ? 'Pick a move. Its sum shows once you commit' : 'Pick a card to attack with'
+  const hint = run.phase !== 'fight' ? '' : run.parry ? 'Parry! Answer to block' : run.reveal ? 'Missed: no damage' : picked ? 'Type the answer' : dir === 'moves' ? 'Pick a move. Its sum shows once you commit' : 'Pick a card to attack with'
 
   return (
     // The fight takes the whole screen (over the app's bottom bar), as one column that never scrolls:
@@ -617,7 +714,7 @@ function Play({ dir, ops }: { dir: Dir; ops: Op4[] }) {
           <Mascot {...pi} size={34} />
           <div className="min-w-0 flex-1 truncate text-right text-sm font-bold text-muted">{hint}</div>
           {timed && (
-            <button type="button" aria-label={paused ? 'Resume the clock' : 'Pause the clock'} aria-pressed={paused} onClick={() => setPaused(v => !v)}
+            <button type="button" aria-label={paused ? 'Resume the clock' : 'Pause the clock'} aria-pressed={paused} disabled={!!run.parry} onClick={() => setPaused(v => !v)}
               className={`grid size-9 place-items-center rounded-xl border-2 shadow-[0_3px_0_var(--color-side)] ${paused ? 'border-sky bg-sky text-deep' : 'border-line bg-card text-muted'}`}>
               <Icon name={paused ? 'skip' : 'clock'} size={20} />
             </button>
@@ -635,6 +732,18 @@ function Play({ dir, ops }: { dir: Dir; ops: Op4[] }) {
             <span className="num w-16 text-right font-display font-bold">{run.hp}/{boss.hp}</span>
           </div>
           <div className="relative flex min-h-0 flex-1 items-center justify-center py-1">
+            <AnimatePresence>
+              {run.combo >= 2 && (
+                <motion.div key="combo" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={reduce ? { opacity: 0 } : { y: 24, rotate: -12, opacity: 0 }}
+                  className="absolute left-0 top-1 z-10" aria-label={`Combo ${run.combo}, damage times ${comboMult(run.combo)}`}>
+                  <motion.div key={run.combo} initial={reduce ? false : { scale: 1.35 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 600, damping: 14 }}
+                    className="rounded-2xl bg-orange px-2.5 py-1 text-center font-display font-bold leading-tight text-deep shadow-[0_3px_0_#d6702e]">
+                    <div className="text-[10px] tracking-widest">COMBO {run.combo}</div>
+                    <div className="num text-lg">×{comboMult(run.combo)}</div>
+                  </motion.div>
+                </motion.div>
+              )}
+            </AnimatePresence>
             <motion.div animate={flinch} className="aspect-square h-full max-h-36">
               <motion.div className="size-full" animate={bossMood === 'wind' && !reduce ? { scale: [1, 1.06, 1] } : bossMood === 'ko' && !reduce ? { scaleY: 0.3, y: 40, opacity: 0 } : { scale: 1 }}
                 transition={bossMood === 'ko' ? { duration: 0.6, delay: 0.3 } : { duration: 0.5, repeat: bossMood === 'wind' ? Infinity : 0 }}>
@@ -661,7 +770,8 @@ function Play({ dir, ops }: { dir: Dir; ops: Op4[] }) {
           <div className="mt-2 shrink-0"><Charge charge={run.charge} turns={timed ? undefined : run.turns} /></div>
         </Card>
 
-        <div className={`grid shrink-0 gap-2 pt-2 ${run.hand.length === 4 ? 'grid-cols-4' : run.hand.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+        <div className="relative shrink-0 pt-2">
+        <div className={`grid gap-2 transition-opacity ${run.parry ? 'pointer-events-none opacity-20' : ''} ${run.hand.length === 4 ? 'grid-cols-4' : run.hand.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
           <AnimatePresence mode="popLayout" custom={exitHow.current}>
             {run.hand.map((s, i) => (
               <motion.button key={s.id} type="button" layout custom={exitHow.current} onClick={() => choose(i)} aria-pressed={run.sel === i}
@@ -674,6 +784,20 @@ function Play({ dir, ops }: { dir: Dir; ops: Op4[] }) {
             ))}
           </AnimatePresence>
         </div>
+        <AnimatePresence>
+          {run.parry && (
+            <motion.div key={run.parry.id} role="alert" initial={reduce ? { opacity: 0 } : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={reduce ? { opacity: 0 } : { scale: 1.25, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 520, damping: 18 }}
+              className="absolute inset-x-4 bottom-0 top-2 flex flex-col items-center justify-center rounded-2xl border-[3px] border-sky-d bg-card shadow-[0_5px_0_var(--color-sky-d)]">
+              <div className="text-[11px] font-extrabold tracking-widest text-sky-d">PARRY! BLOCK THE STRIKE</div>
+              <div className="num font-display text-[clamp(22px,6.5vw,32px)] font-bold leading-tight">{run.parry.p.text}</div>
+              <div className="mt-1 h-2 w-3/4 overflow-hidden rounded-full bg-soft">
+                <motion.div className="h-full rounded-full bg-sky-d" initial={{ width: '100%' }} animate={{ width: '0%' }} transition={{ duration: PARRY_MS / 1000, ease: 'linear' }} />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        </div>
         <div className="h-4 shrink-0 text-center text-xs font-bold leading-4 text-muted">
           <AnimatePresence mode="wait">
             {toast
@@ -682,8 +806,8 @@ function Play({ dir, ops }: { dir: Dir; ops: Op4[] }) {
           </AnimatePresence>
         </div>
 
-        <div className="shrink-0"><AnswerBox value={run.input} reveal={run.reveal} active={!!picked} /></div>
-        <div className="shrink-0"><Keypad onKey={key} disabled={!picked || !!run.reveal || run.phase !== 'fight'} skip={dir === 'moves' && !run.input ? 'Skip' : undefined} /></div>
+        <div className="shrink-0"><AnswerBox value={run.parry ? run.parry.input : run.input} reveal={run.reveal} active={!!picked || !!run.parry} /></div>
+        <div className="shrink-0"><Keypad onKey={key} disabled={(!picked && !run.parry) || !!run.reveal || run.phase !== 'fight'} skip={dir === 'moves' && !run.input ? 'Skip' : undefined} /></div>
         <p className="hidden shrink-0 text-center text-xs font-bold text-muted sm:block">
           {dir === 'moves' ? 'Keys 1–4 pick a move' : '← → pick a card'} · right answers hit instantly · Enter checks a wrong one
         </p>
@@ -724,7 +848,7 @@ const D3: Demo = {
 const HOWTO: Step[] = [
   {
     caption: 'Pick a card, then type its answer',
-    sub: 'A right answer hits the boss. **Faster** answers hit harder.',
+    sub: 'A right answer hits the boss. **Faster** answers hit harder, and fast ones in a row build a **combo**.',
     start: D1,
     frames: [
       { hand: 'c1', ms: 650 }, { tap: true, set: { sel: 1 }, ms: 500 }, { hand: 'box', ms: 450 },
@@ -748,7 +872,7 @@ const HOWTO: Step[] = [
   },
   {
     caption: 'Beat it before its red bar fills',
-    sub: 'A full bar costs you a **heart**. Lose all 3 and the boss wins.',
+    sub: 'A full bar costs a **heart**. Answer the **parry** sum that pops up to block it.',
     start: D3,
     frames: [
       { set: { charge: 0.8, mood: 'wind', pi: 'nervous' }, ms: 600 }, { set: { charge: 1 }, ms: 350 },
