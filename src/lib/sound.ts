@@ -248,6 +248,14 @@ export const sfx = {
   bossParryCall() { if (!on()) return; tone(1046, 0, 0.07, 'square', 0.04); tone(1046, 0.11, 0.07, 'square', 0.04) },
   /** Boss Battle: a parry, a bright ring, then the counter hit. */
   bossParry() { if (!on()) return; tone(2093, 0, 0.3, 'triangle', 0.08, 1760); tone(1568, 0.02, 0.22, 'sine', 0.06); thump('fast2') },
+  /** Pattern: the note of one pad. Pentatonic, rising to the right and up the grid, so every pattern plays as a short tune. */
+  patternNote(r: number, c: number, n: number) { if (!on()) return; const p = c + (n - 1 - r), s = [0, 2, 4, 7, 9][p % 5] + 12 * Math.floor(p / 5); tone(220 * Math.pow(2, s / 12), 0, 0.26, 'triangle', 0.11) },
+  /** Pattern: the pads go dark, a soft falling breath. */
+  patternHush() { if (!on()) return; tone(700, 0, 0.22, 'sine', 0.05, 330) },
+  /** Pattern: a cleared pattern, a bright arpeggio a semitone higher each round, so a long run climbs. */
+  patternClear(round = 0) { if (!on()) return; const b = 523 * Math.pow(2, Math.min(round, 12) / 12); [1, 1.25, 1.5, 2].forEach((m, i) => tone(b * m, i * 0.06, 0.18, 'triangle', 0.11)) },
+  /** Pattern: the hidden shape is drawn over the pads, a shimmer sweeping up with a sparkle on top. */
+  patternShimmer() { if (!on()) return; tone(600, 0, 0.38, 'sine', 0.06, 1500); tone(1975, 0.32, 0.18, 'sine', 0.05) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }
