@@ -222,6 +222,12 @@ export const sfx = {
   womp() { if (!on()) return; tone(330, 0, 0.24, 'triangle', 0.11, 290); tone(262, 0.24, 0.42, 'triangle', 0.11, 196) },
   /** Sprint: the level steps up, a short major arpeggio (lighter than levelUp, which is for XP levels). */
   stepUp() { if (!on()) return; [523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.12, 'triangle', 0.1)) },
+  /** Checkout: a dart lands, a low thump plus a short click, brighter on a treble or double. */
+  dart(ring: 'S' | 'D' | 'T' = 'S') { if (!on()) return; tone(170, 0, 0.07, 'sine', 0.15, 95); tone(ring === 'T' ? 2400 : ring === 'D' ? 2000 : 1500, 0, 0.025, 'triangle', 0.05) },
+  /** Checkout at par: a bright double "ding-ding", then C-E-G-C held, like a scoreboard bell. */
+  oche() { if (!on()) return; tone(1318, 0, 0.09, 'triangle', 0.11); tone(1318, 0.1, 0.09, 'triangle', 0.11); [523, 659, 784, 1046].forEach(f => tone(f, 0.2, 0.5, 'sine', 0.07)) },
+  /** Checkout: a bust, the score snaps back with a quick falling slide and a soft low note. */
+  bust() { if (!on()) return; tone(660, 0, 0.16, 'sine', 0.09, 200); tone(196, 0.14, 0.26, 'triangle', 0.1, 150) },
   /** Boss Battle: a hit lands, a low thump and a short swipe, with a bright ping on a very fast one. */
   bossHit(speed: 'plain' | 'fast' | 'fast2' = 'plain') { if (!on()) return; thump(speed) },
   /** Boss Battle: a hit on the weak spot, the thump, then three quick notes up (G-C-E). */
