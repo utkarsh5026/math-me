@@ -129,22 +129,25 @@ function dodge(s: Solver, live: number, g: number, rng: Rng): { caught: true } |
 // ---------- boards ----------
 
 type Level = 'easy' | 'normal' | 'hard'
-const LEVELS: Record<Level, { label: string; size: number; par: [number, number] }> = {
-  easy: { label: 'Easy', size: 7, par: [3, 3] },
-  normal: { label: 'Normal', size: 10, par: [3, 4] },
-  hard: { label: 'Hard', size: 13, par: [4, 5] },
+/** A run's first board size; boards grow one word every two catches, up to MAX_SIZE. */
+const LEVELS: Record<Level, { label: string; start: number }> = {
+  easy: { label: 'Easy', start: 6 },
+  normal: { label: 'Normal', start: 8 },
+  hard: { label: 'Hard', start: 10 },
 }
+const MAX_SIZE = 13
+const HEARTS = 3
+const sizeFor = (level: Level, caught: number) => Math.min(MAX_SIZE, LEVELS[level].start + Math.floor(caught / 2))
 
 type Board = { words: string[]; par: number; solver: Solver }
 
 /**
  * A board of related four-letter everyday words (each shares at least two
- * letters with a seed word, no two are anagrams) whose par is in the level's
- * range and where at most half the opening guesses are best, so the first
- * choice matters. Keeps the closest board if none fits in 60 tries.
+ * letters with a seed word, no two are anagrams) with par of at least 3, where
+ * at most half the opening guesses are best, so the first choice matters.
+ * Keeps the closest board if none fits in 60 tries.
  */
-function makeBoard(dict: Dict, level: Level, rule: Rule, rng: Rng): Board {
-  const { size, par: [lo, hi] } = LEVELS[level]
+function makeBoard(dict: Dict, size: number, rule: Rule, rng: Rng): Board {
   const sorted = (w: string) => [...w].sort().join('')
   let best: { board: Board; miss: number } | null = null
   for (let t = 0; t < 60; t++) {
@@ -158,7 +161,7 @@ function makeBoard(dict: Dict, level: Level, rule: Rule, rng: Rng): Board {
     const full = (1 << size) - 1
     const par = solver.f(full)
     const openers = words.filter((_, g) => solver.val(full, g) === par).length / size
-    const miss = (par < lo ? lo - par : par > hi ? par - hi : 0) * 10 + Math.max(0, openers - 0.5)
+    const miss = Math.max(0, 3 - par) * 10 + Math.max(0, openers - 0.5)
     if (!best || miss < best.miss) best = { board: { words, par, solver }, miss }
     if (miss === 0) break
   }
@@ -243,18 +246,30 @@ function PiSays({ mood, play, rest, size, children }: { mood: Mood; play?: numbe
   )
 }
 
-/** Guesses against par, the way Ladder shows steps: a sun pip per guess up to par, lilac past it. */
-function GuessPips({ n, par }: { n: number; par: number }) {
-  const total = Math.max(par, n)
+/** Guesses left this board: a sun pip per guess you still have. Pi escapes when they run out. */
+function GuessesLeft({ used, par }: { used: number; par: number }) {
+  const left = par - used
   return (
     <div className="flex items-center gap-2">
-      <span className="num text-sm font-extrabold text-muted">Guesses <b className="font-display text-lg text-ink">{n}</b> · par <b className="font-display text-lg text-ink">{par}</b></span>
+      <span className="num text-sm font-extrabold text-muted">Guesses left <b className={`font-display text-lg ${left <= 1 ? 'text-coral' : 'text-ink'}`}>{left}</b></span>
       <div className="flex gap-1" aria-hidden>
-        {Array.from({ length: total }, (_, i) => (
-          <motion.span key={i} initial={false} animate={{ scale: i === n - 1 ? [1.5, 1] : 1, backgroundColor: i < n ? (i < par ? '#ffc83d' : '#c9b8ff') : 'rgba(0,0,0,0)' }}
-            className="size-3 rounded-full border-2" style={{ borderColor: i < par ? '#d99a00' : '#9a85e6' }} />
+        {Array.from({ length: par }, (_, i) => (
+          <motion.span key={i} initial={false} animate={{ scale: i === left ? [1.5, 1] : 1, backgroundColor: i < left ? '#ffc83d' : 'rgba(0,0,0,0)' }}
+            className="size-3 rounded-full border-2" style={{ borderColor: i < left ? '#d99a00' : 'var(--color-line)' }} />
         ))}
       </div>
+    </div>
+  )
+}
+
+function Hearts({ n }: { n: number }) {
+  return (
+    <div className="flex gap-0.5" aria-label={`${n} hearts left`}>
+      {Array.from({ length: HEARTS }, (_, i) => (
+        <motion.span key={i} initial={false} animate={{ scale: i === n ? [1.4, 0.8, 1] : 1 }} transition={{ duration: 0.4 }}>
+          <Icon name="heart" size={18} className={i < n ? 'text-coral' : 'text-muted'} fill={i < n ? 'currentColor' : 'none'} />
+        </motion.span>
+      ))}
     </div>
   )
 }
@@ -263,11 +278,20 @@ function GuessPips({ n, par }: { n: number; par: number }) {
 
 type Dir = 'piles' | 'notebook'
 type Turn = { g: number; score: number; before: number; after: number }
-type Result = { board: Board; rule: Rule; dir: Dir; turns: Turn[]; word: string }
+/** How one board of a run ended. */
+type Outcome = { caught: boolean; size: number; par: number }
+type End = { caught: true } | { caught: false; out: boolean; slip: { t: Turn; g: number; sizes: number[] } | null }
 
 const SPLIT_MS = 1100
 
-function Play({ board, rule, dir, onDone, onQuit, onHelp }: { board: Board; rule: Rule; dir: Dir; onDone: (r: Result) => void; onQuit: () => void; onHelp: () => void }) {
+/**
+ * One board. You get exactly par guesses: the fewest that always corner Pi
+ * with smart splits. Pi escapes when you run out, or as soon as it can dodge
+ * past the guesses you have left (then the result is already settled).
+ */
+function Play({ board, rule, dir, hearts, no, onNext, onQuit, onHelp }: {
+  board: Board; rule: Rule; dir: Dir; hearts: number; no: number; onNext: (o: Outcome) => void; onQuit: () => void; onHelp: () => void
+}) {
   const { words, solver, par } = board
   const full = (1 << words.length) - 1
   const reduced = !!useReducedMotion()
@@ -278,7 +302,9 @@ function Play({ board, rule, dir, onDone, onQuit, onHelp }: { board: Board; rule
   const [crossed, setCrossed] = useState(0)
   const [split, setSplit] = useState<{ g: number; piles: Pile[]; keep: number; score: number; before: number } | null>(null)
   const [caught, setCaught] = useState<number | null>(null)
-  const [pi, react] = usePi(bits(live) <= 2 && turns.length ? 'nervous' : 'smug')
+  const [end, setEnd] = useState<End | null>(null)
+  const left = par - turns.length
+  const [pi, react] = usePi(end ? (end.caught ? 'dizzy' : 'smug') : turns.length && (left <= 1 || bits(live) <= 2) ? 'nervous' : 'smug')
   const timer = useRef(0)
   useImmersive(true)
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -290,24 +316,40 @@ function Play({ board, rule, dir, onDone, onQuit, onHelp }: { board: Board; rule
     clearTimeout(timer.current)
     setSplit(null)
     setLive(s.keep)
-    setTurns(t => [...t, { g: s.g, score: s.score, before: s.before, after: s.keep }])
-    proto.dodge()
+    const t: Turn = { g: s.g, score: s.score, before: s.before, after: s.keep }
+    setTurns(ts => [...ts, t])
     if (showPiles) proto.drop(bits(s.before) - bits(s.keep))
-    if (bits(s.keep) <= 2) { proto.cornered(); react('oops') } else react('giggle')
-  }, [react, showPiles])
+    const leftNow = par - (turns.length + 1)
+    if (solver.f(s.keep) > leftNow) {
+      // Pi can dodge past every guess you have left, so it's away. Find where it slipped.
+      const all = [...turns, t]
+      const at = all.find(x => solver.val(x.before, x.g) > solver.f(x.before))
+      let slip = null
+      if (at) {
+        const bestV = solver.f(at.before)
+        const okLive = words.findIndex((_, k) => has(at.before, k) && solver.val(at.before, k) === bestV)
+        const g = okLive >= 0 ? okLive : words.findIndex((_, k) => solver.val(at.before, k) === bestV)
+        slip = { t: at, g, sizes: solver.piles(at.before, g).map(p => bits(p.mask)).sort((a, b) => b - a) }
+      }
+      setEnd({ caught: false, out: leftNow === 0, slip })
+      sfx.piWins(); react('giggle'); buzz(25)
+      return
+    }
+    proto.dodge()
+    if (bits(s.keep) <= 2 || leftNow === 1) { proto.cornered(); react('oops') } else react('giggle')
+  }, [react, showPiles, par, turns, solver, words])
 
   const guess = () => {
-    if (sel === null || split || caught !== null) return
+    if (sel === null || split || end) return
     const g = sel
     setSel(null)
     const res = dodge(solver, live, g, rng)
     if (res.caught) {
-      const t = [...turns, { g, score: words[g].length, before: live, after: live }]
-      setTurns(t)
+      setTurns(t => [...t, { g, score: words[g].length, before: live, after: live }])
       setCaught(g)
+      setEnd({ caught: true })
       sfx.win(); blast(0.9); buzz(40)
       react('deflated')
-      timer.current = window.setTimeout(() => onDone({ board, rule, dir, turns: t, word: words[g] }), reduced ? 900 : 1700)
       return
     }
     const s = { g, keep: res.keep, score: res.score, before: live }
@@ -318,43 +360,56 @@ function Play({ board, rule, dir, onDone, onQuit, onHelp }: { board: Board; rule
     } else commit(s)
   }
 
-  const lit = (w: number) => (showPiles && last && caught === null ? marks(rule, words[last.g], words[w]) : undefined)
+  const escaped = end !== null && !end.caught
+  const lit = (w: number) => (showPiles && last && !end ? marks(rule, words[last.g], words[w]) : undefined)
   const chipState = (w: number): ChipState => {
     if (caught === w) return 'caught'
+    if (escaped && has(live, w)) return 'keep'
     if (sel === w) return 'sel'
-    if (showPiles && !has(live, w)) return 'dead'
+    if ((showPiles || escaped) && !has(live, w)) return 'dead'
     if (!showPiles && has(crossed, w)) return 'crossed'
     return 'live'
   }
-  const left = bits(live)
+  const nLive = bits(live)
   const probe = sel !== null && showPiles && !has(live, sel)
+  const s1 = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 'es'}`
 
   const bubble: ReactNode = caught !== null
     ? <span>You caught me! It was <b className="font-display uppercase text-ink">{words[caught]}</b>.</span>
-    : split
-      ? <span>Hmm, which pile shall I hide in…</span>
-      : last
-        ? <span className="flex items-baseline gap-2">
-            <motion.b key={turns.length} initial={reduced ? false : { scale: 1.8, rotate: -12 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 14 }}
-              className="num font-display text-3xl text-violet-d">{last.score}</motion.b>
-            <span><span className="font-display uppercase text-ink">{words[last.g]}</span> has {last.score} {RULE_TEXT[rule].long} with my word. It isn’t my word.</span>
-          </span>
-        : <span>I picked one of these words. Guess it! I'll tell you how many {RULE_TEXT[rule].long}.</span>
+    : end && !end.caught
+      ? end.out
+        ? <span>Out of guesses! I got away. I could still be any gold word, and every answer fits them.</span>
+        : <span>Ha! With {s1(left, 'guess')} left you can’t corner me any more. I could be any gold word.</span>
+      : split
+        ? <span>Hmm, which pile shall I hide in…</span>
+        : last
+          ? <span className="flex items-baseline gap-2">
+              <motion.b key={turns.length} initial={reduced ? false : { scale: 1.8, rotate: -12 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 14 }}
+                className="num font-display text-3xl text-violet-d">{last.score}</motion.b>
+              <span><span className="font-display uppercase text-ink">{words[last.g]}</span> has {last.score} {RULE_TEXT[rule].long} with my word. It isn’t my word.</span>
+            </span>
+          : <span>I picked one of these. You have {s1(par, 'guess')} to catch me. I’ll say how many {RULE_TEXT[rule].long}.</span>
+
+  const next = () => onNext({ caught: !!end?.caught, size: words.length, par })
+  const heartsAfter = escaped ? hearts - 1 : hearts
 
   return (
     <div className="fixed inset-0 z-40 flex justify-center bg-bg">
       <div className="relative flex h-dvh w-full max-w-md select-none flex-col gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.5rem,env(safe-area-inset-top))]">
         <div className="flex items-center gap-2">
           <button type="button" onClick={onQuit} aria-label="Quit" className="grid size-10 place-items-center rounded-2xl bg-card text-muted shadow-[0_3px_0_var(--color-side)]"><Icon name="x" size={18} /></button>
-          <div className="flex flex-1 justify-center"><GuessPips n={turns.length} par={par} /></div>
+          <div className="flex flex-1 flex-col items-center gap-0.5">
+            <div className="flex items-center gap-2"><Hearts n={heartsAfter} /><span className="text-xs font-extrabold tracking-wide text-muted">BOARD {no} · {words.length} WORDS</span></div>
+            <GuessesLeft used={turns.length} par={par} />
+          </div>
           <HowToBtn onClick={onHelp} />
         </div>
 
-        <PiSays mood={caught !== null ? 'dizzy' : pi.mood} play={pi.play} rest={pi.rest} size={58}>{bubble}</PiSays>
+        <PiSays mood={pi.mood} play={pi.play} rest={pi.rest} size={58}>{bubble}</PiSays>
 
-        {showPiles && (
+        {showPiles && !end && (
           <div className="text-center text-xs font-extrabold tracking-wide text-muted">
-            {caught !== null ? 'CAUGHT' : <>PI COULD STILL BE HIDING IN <b className="num font-display text-base text-ink">{split ? bits(split.before) - (has(split.before, split.g) ? 1 : 0) : left}</b> {left === 1 && !split ? 'WORD' : 'WORDS'}</>}
+            PI COULD STILL BE HIDING IN <b className="num font-display text-base text-ink">{split ? bits(split.before) - (has(split.before, split.g) ? 1 : 0) : nLive}</b> {nLive === 1 && !split ? 'WORD' : 'WORDS'}
           </div>
         )}
 
@@ -366,8 +421,8 @@ function Play({ board, rule, dir, onDone, onQuit, onHelp }: { board: Board; rule
                 <div className="grid content-center gap-x-2 gap-y-2.5 py-1" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
                   {words.map((w, i) => (
                     <WordChip key={w} word={w} layoutId={showPiles ? `w-${w}` : undefined} state={chipState(i)} lit={lit(i)}
-                      onClick={caught === null ? () => { sfx.tap(); setSel(s => (s === i ? null : i)) } : undefined}
-                      onCross={!showPiles && caught === null ? () => setCrossed(c => c ^ (1 << i)) : undefined} crossed={!showPiles && has(crossed, i)} />
+                      onClick={!end ? () => { sfx.tap(); setSel(s => (s === i ? null : i)) } : undefined}
+                      onCross={!showPiles && !end ? () => setCrossed(c => c ^ (1 << i)) : undefined} crossed={!showPiles && !end && has(crossed, i)} />
                   ))}
                 </div>
               )}
@@ -387,12 +442,32 @@ function Play({ board, rule, dir, onDone, onQuit, onHelp }: { board: Board; rule
           </div>
         )}
 
-        <div className="min-h-5 text-center text-xs font-bold text-muted">
-          {probe ? 'That word is ruled out, so it can’t catch Pi. It can still split the others.' : !showPiles && turns.length === 0 ? 'Tap a word to pick it. Tap its ✕ to cross it off in your notes.' : ''}
-        </div>
-        <Btn tone={probe ? 'lilac' : 'mint'} onClick={guess} disabled={sel === null || !!split || caught !== null} silent className="w-full text-xl">
-          {sel === null ? 'Pick a word' : <>{probe ? 'Test with' : 'Guess'} <span className="uppercase">{words[sel]}</span></>}
-        </Btn>
+        {end
+          ? (
+            <motion.div initial={reduced ? false : { y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 26, delay: end.caught ? 0.5 : 0.2 }}
+              className="rounded-3xl bg-card p-3 shadow-[0_4px_0_var(--color-side)]">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className={`font-display text-2xl font-bold ${end.caught ? 'text-mint-d' : 'text-coral'}`}>{end.caught ? 'Caught!' : 'Pi got away'}</span>
+                <span className="text-sm font-bold text-muted">{end.caught ? `${s1(par, 'guess')}, the fewest possible` : heartsAfter > 0 ? `You lose a heart. ${heartsAfter} left.` : 'No hearts left.'}</span>
+              </div>
+              {!end.caught && end.slip && (
+                <p className="mt-1 text-sm font-semibold text-body">
+                  Pi slipped away on <b className="font-display uppercase text-ink">{words[end.slip.t.g]}</b>. <b className="font-display uppercase text-ink">{words[end.slip.g]}</b>{!has(end.slip.t.before, end.slip.g) && ' (a ruled-out word)'} would split its {bits(end.slip.t.before)} words into piles of {end.slip.sizes.join(', ')}.
+                </p>
+              )}
+              <Btn tone={end.caught ? 'mint' : heartsAfter > 0 ? 'lilac' : 'coral'} onClick={next} className="mt-2 w-full text-xl">{heartsAfter > 0 ? 'Next board' : 'See your run'}</Btn>
+            </motion.div>
+          )
+          : (
+            <>
+              <div className="min-h-5 text-center text-xs font-bold text-muted">
+                {probe ? 'That word is ruled out, so it can’t catch Pi. It can still split the others.' : !showPiles && turns.length === 0 ? 'Tap a word to pick it. Tap its ✕ to cross it off in your notes.' : left === 1 && nLive > 1 ? 'Last guess!' : ''}
+              </div>
+              <Btn tone={probe ? 'lilac' : 'mint'} onClick={guess} disabled={sel === null || !!split} silent className="w-full text-xl">
+                {sel === null ? 'Pick a word' : <>{probe ? 'Test with' : 'Guess'} <span className="uppercase">{words[sel]}</span></>}
+              </Btn>
+            </>
+          )}
       </div>
     </div>
   )
@@ -420,70 +495,43 @@ function Piles({ words, split, rule }: { words: string[]; split: { g: number; pi
   )
 }
 
-// ---------- results ----------
+// ---------- run results ----------
 
-function Results({ r, onAgain, onSame, onSetup }: { r: Result; onAgain: () => void; onSame: () => void; onSetup: () => void }) {
-  const { board: { words, par, solver }, turns, rule } = r
-  const n = turns.length
-  const stars = n <= par ? 3 : n === par + 1 ? 2 : 1
-  // Where Pi slipped away: a guess that let Pi need more guesses than the best guess at that moment.
-  const slips = turns.slice(0, -1).flatMap((t, i) => {
-    const best = solver.f(t.before), got = solver.val(t.before, t.g)
-    if (got <= best) return []
-    const g = words.findIndex((_, k) => solver.val(t.before, k) === best)
-    const sizes = solver.piles(t.before, g).map(p => bits(p.mask)).sort((a, b) => b - a)
-    return [{ i, t, best, got, g, sizes }]
-  })
+function RunResults({ boards, best, onAgain, onSetup }: { boards: Outcome[]; best: number; onAgain: () => void; onSetup: () => void }) {
+  const caught = boards.filter(b => b.caught)
+  let streak = 0, run = 0
+  for (const b of boards) { run = b.caught ? run + 1 : 0; streak = Math.max(streak, run) }
+  const biggest = caught.reduce((m, b) => Math.max(m, b.size), 0)
+  const record = caught.length > 0 && caught.length >= best
   return (
     <div className="mx-auto max-w-md pb-6">
       <div className="text-center">
         <motion.div initial={{ scale: 0.3, y: 40 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 14 }} className="inline-block">
-          <Mascot mood="dizzy" loop size={110} />
+          <Mascot mood="smug" loop size={110} />
         </motion.div>
-        <div className="mt-1 text-sm font-extrabold tracking-widest text-lilac-d">PI CAUGHT</div>
-        <div className="font-display text-5xl font-bold leading-tight text-violet-d">{n <= par ? 'On par!' : n === par + 1 ? 'Close!' : 'Got there!'}</div>
-        <div className="mt-1 font-bold text-muted">Pi ended up with <b className="font-display uppercase text-ink">{r.word}</b></div>
-        <div className="mt-2 flex justify-center gap-1">{[0, 1, 2].map(i => <Icon key={i} name="star" size={30} weight={2} style={{ fill: i < stars ? '#ffc83d' : 'transparent', color: i < stars ? '#d99a00' : 'var(--color-line)' }} />)}</div>
+        <div className="mt-1 text-sm font-extrabold tracking-widest text-lilac-d">PI ESCAPED {HEARTS} TIMES</div>
+        <div className="font-display text-5xl font-bold leading-tight text-violet-d">{caught.length === 0 ? 'Pi wins this time' : `${caught.length} caught!`}</div>
+        <div className="mt-1 font-bold text-muted">{record ? 'Your best run this visit.' : `Best run this visit: ${best} caught.`}</div>
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-2.5">
-        <div className="rounded-3xl bg-sun p-3 text-center text-[#4a2c00] shadow-[0_4px_0_#d99a00]"><div className="text-xs font-extrabold tracking-widest">GUESSES</div><div className="num font-display text-4xl font-bold">{n}</div></div>
-        <div className="rounded-3xl bg-sky p-3 text-center text-[#063a52] shadow-[0_4px_0_#2a9fd6]"><div className="text-xs font-extrabold tracking-widest">PAR</div><div className="num font-display text-4xl font-bold">{par}</div></div>
+      <div className="mt-4 grid grid-cols-3 gap-2.5">
+        <div className="rounded-3xl bg-mint p-3 text-center text-[#0b3d2e] shadow-[0_4px_0_#138a66]"><div className="text-xs font-extrabold tracking-widest">CAUGHT</div><div className="num font-display text-4xl font-bold">{caught.length}</div></div>
+        <div className="rounded-3xl bg-sun p-3 text-center text-[#4a2c00] shadow-[0_4px_0_#d99a00]"><div className="text-xs font-extrabold tracking-widest">STREAK</div><div className="num font-display text-4xl font-bold">{streak}</div></div>
+        <div className="rounded-3xl bg-sky p-3 text-center text-[#063a52] shadow-[0_4px_0_#2a9fd6]"><div className="text-xs font-extrabold tracking-widest">BIGGEST</div><div className="num font-display text-4xl font-bold">{biggest || '–'}</div></div>
       </div>
-
       <div className="mt-4 rounded-3xl bg-card p-4 shadow-[0_4px_0_var(--color-side)]">
-        <div className="font-display text-lg font-bold">Pi never lied</div>
-        <p className="text-sm font-semibold text-muted">Every answer fits {r.word.toUpperCase()}, the word Pi was left with:</p>
-        <ul className="mt-2 space-y-1">
-          {turns.slice(0, -1).map((t, i) => (
-            <li key={i} className="flex items-center gap-2 text-sm font-bold">
-              <span className="w-12 font-display uppercase text-ink">{words[t.g]}</span>
-              <span className="text-muted">Pi said</span><b className="num font-display text-ink">{t.score}</b>
-              <span className="text-muted">· {r.word.toUpperCase()} has</span><b className="num font-display text-ink">{score(rule, words[t.g], r.word)}</b>
-              <Icon name="check" size={16} weight={3} className="text-mint" />
-            </li>
+        <div className="mb-2 font-display text-lg font-bold">Your boards</div>
+        <div className="flex flex-wrap gap-1.5">
+          {boards.map((b, i) => (
+            <span key={i} className={`flex items-center gap-1 rounded-full py-1 pl-2.5 pr-2 text-sm font-bold ${b.caught ? 'bg-mint text-[#0b3d2e]' : 'bg-coral-l text-coral'}`}>
+              <Icon name={b.caught ? 'check' : 'x'} size={13} weight={3.4} />{b.size} words
+            </span>
           ))}
-        </ul>
-      </div>
-
-      <div className="mt-3 rounded-3xl bg-card p-4 shadow-[0_4px_0_var(--color-side)]">
-        <div className="font-display text-lg font-bold">{slips.length ? 'Where Pi slipped away' : 'Every guess was a best guess'}</div>
-        {slips.length === 0
-          ? <p className="text-sm font-semibold text-muted">No guess let Pi stretch the game. That's the idea: split Pi's words so no pile stays big.</p>
-          : <ul className="mt-1 space-y-2">
-              {slips.map(s => (
-                <li key={s.i} className="text-sm font-semibold text-body">
-                  Guess {s.i + 1}, <b className="font-display uppercase text-ink">{words[s.t.g]}</b>, let Pi need <b>{s.got}</b> more guesses. <b className="font-display uppercase text-ink">{words[s.g]}</b> would split its {bits(s.t.before)} words into piles of {s.sizes.join(', ')}, holding Pi to <b>{s.best}</b>.
-                </li>
-              ))}
-            </ul>}
-      </div>
-
-      <div className="mt-5 flex flex-col gap-3">
-        <Btn tone="mint" onClick={onAgain} className="w-full text-xl">New board</Btn>
-        <div className="grid grid-cols-2 gap-3">
-          <Btn tone="white" onClick={onSame}>Same board</Btn>
-          <Btn tone="white" onClick={onSetup}>Change setup</Btn>
         </div>
+        <p className="mt-2 text-sm font-semibold text-muted">Boards grow one word every two catches. Bigger boards need sharper splits.</p>
+      </div>
+      <div className="mt-5 flex flex-col gap-3">
+        <Btn tone="mint" onClick={onAgain} className="w-full text-xl">New run</Btn>
+        <Btn tone="white" onClick={onSetup}>Change setup</Btn>
       </div>
     </div>
   )
@@ -501,13 +549,14 @@ const KEEP_1 = PILES_1.reduce((a, b) => (DS.f(b.mask) * 100 + bits(b.mask) > DS.
 const PILES_2 = DS.piles(KEEP_1.mask, ix('card'))
 const KEEP_2 = PILES_2[0] // both piles are single words; Pi takes either
 const LAST = DW.findIndex((_, i) => has(KEEP_2.mask, i))
+const D_PAR = DS.f(D_FULL)
 
-type Demo = { live: number; sel: number | null; said: number | null; litBy: number | null; piles: Pile[] | null; keep: number | null; caught: number | null; pi: Mood }
+type Demo = { used: number; live: number; sel: number | null; said: number | null; litBy: number | null; piles: Pile[] | null; keep: number | null; caught: number | null; pi: Mood }
 type Target = 'w0' | 'w1' | 'w2' | 'w3' | 'w4' | 'w5' | 'go'
 type Step = HowToStep<Demo, Target>
 const tgt = (w: string) => `w${ix(w)}` as Target
 
-const D0: Demo = { live: D_FULL, sel: null, said: null, litBy: null, piles: null, keep: null, caught: null, pi: 'smug' }
+const D0: Demo = { used: 0, live: D_FULL, sel: null, said: null, litBy: null, piles: null, keep: null, caught: null, pi: 'smug' }
 
 const HOWTO: Step[] = [
   {
@@ -516,45 +565,46 @@ const HOWTO: Step[] = [
     start: D0,
     frames: [
       { hand: tgt('bark'), ms: 700 }, { tap: true, set: { sel: ix('bark') }, ms: 450 }, { hand: 'go', ms: 500 },
-      { tap: true, set: { sel: null, said: KEEP_1.score, litBy: ix('bark'), pi: 'giggle' }, ms: 1800 },
+      { tap: true, set: { sel: null, used: 1, said: KEEP_1.score, litBy: ix('bark'), pi: 'giggle' }, ms: 1800 },
       { hand: null, ms: 600 },
     ],
-    still: { said: KEEP_1.score, litBy: ix('bark'), hand: 'go' },
+    still: { used: 1, said: KEEP_1.score, litBy: ix('bark'), hand: 'go' },
   },
   {
     caption: 'Pi switches words to dodge you',
     sub: 'Pi can hop to any word that fits **every** answer so far. It never lies, so the rest drop out.',
     start: { ...D0, sel: ix('bark') },
     frames: [
-      { hand: 'go', ms: 600 }, { tap: true, set: { sel: null, piles: PILES_1, pi: 'think' }, ms: 1000 },
+      { hand: 'go', ms: 600 }, { tap: true, set: { sel: null, used: 1, piles: PILES_1, pi: 'think' }, ms: 1000 },
       { set: { keep: KEEP_1.mask, said: KEEP_1.score, pi: 'smug' }, ms: 1300 },
       { hand: null, set: { piles: null, keep: null, live: KEEP_1.mask, pi: 'giggle' }, ms: 1600 },
     ],
-    still: { sel: null, piles: PILES_1, keep: KEEP_1.mask, said: KEEP_1.score, hand: 'go' },
+    still: { sel: null, used: 1, piles: PILES_1, keep: KEEP_1.mask, said: KEEP_1.score, hand: 'go' },
   },
   {
-    caption: 'Corner Pi in the fewest guesses',
-    sub: 'Split Pi’s words into **small piles** so it has nowhere to hide. Beat **par**!',
-    start: { ...D0, live: KEEP_1.mask, said: KEEP_1.score },
+    caption: 'Catch Pi before your guesses run out',
+    sub: 'You get **par** guesses: just enough if you split Pi’s words into **small piles**. If Pi escapes, you lose a heart.',
+    start: { ...D0, used: 1, live: KEEP_1.mask, said: KEEP_1.score },
     frames: [
       { hand: tgt('card'), ms: 650 }, { tap: true, set: { sel: ix('card') }, ms: 400 }, { hand: 'go', ms: 450 },
-      { tap: true, set: { sel: null, live: KEEP_2.mask, said: KEEP_2.score, litBy: ix('card'), pi: 'nervous' }, ms: 1300 },
+      { tap: true, set: { sel: null, used: 2, live: KEEP_2.mask, said: KEEP_2.score, litBy: ix('card'), pi: 'nervous' }, ms: 1300 },
       { hand: `w${LAST}` as Target, ms: 600 }, { tap: true, set: { sel: LAST }, ms: 400 }, { hand: 'go', ms: 450 },
-      { tap: true, set: { sel: null, caught: LAST, litBy: null, pi: 'dizzy' }, ms: 1700 },
+      { tap: true, set: { sel: null, used: 3, caught: LAST, litBy: null, pi: 'dizzy' }, ms: 1700 },
       { hand: null, ms: 500 },
     ],
-    still: { live: KEEP_2.mask, caught: LAST, pi: 'dizzy' },
+    still: { used: 3, live: KEEP_2.mask, caught: LAST, pi: 'dizzy' },
   },
 ]
 
 function DemoBoard(_s: Step, { demo: d }: Shot<Demo, Target>, aim: Aim<Target>) {
   const bubble = d.caught !== null ? 'You got me!' : d.said !== null ? `${d.said} letters in common` : 'Guess my word!'
   return (
-    <div style={{ minHeight: 300 }} className="flex flex-col gap-2">
+    <div style={{ minHeight: 324 }} className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <Mascot mood={d.pi} size={44} />
         <div className="rounded-2xl bg-card px-3 py-1.5 font-display text-lg font-bold text-ink shadow-[0_3px_0_var(--color-side)]">{bubble}</div>
       </div>
+      <div className="flex justify-center"><GuessesLeft used={d.used} par={D_PAR} /></div>
       <div className="min-h-[148px]">
         {d.piles
           ? <div className="flex items-start justify-center gap-2">
@@ -596,35 +646,51 @@ export default function PiCheatsProto() {
   const [dict, setDict] = useState<Dict | null>(null)
   const [board, setBoard] = useState<Board | null>(null)
   const [game, setGame] = useState(0)
-  const [result, setResult] = useState<Result | null>(null)
+  const [run, setRun] = useState<{ hearts: number; boards: Outcome[]; over: boolean } | null>(null)
+  const [best, setBest] = useState(0)
   const [help, setHelp] = useState(true)
   useEffect(() => { loadWords().then(d => setDict(d[4])) }, [])
 
-  const start = (same = false) => {
+  const deal = (caught: number) => {
     if (!dict) return
-    if (!same || !board) setBoard(makeBoard(dict, level, rule, seeded((Date.now() ^ (Math.random() * 1e9)) >>> 0)))
-    setResult(null)
+    setBoard(makeBoard(dict, sizeFor(level, caught), rule, seeded((Date.now() ^ (Math.random() * 1e9)) >>> 0)))
     setGame(g => g + 1)
   }
-  const playing = board && !result && game > 0
+  const startRun = () => { setRun({ hearts: HEARTS, boards: [], over: false }); deal(0) }
+  const next = (o: Outcome) => {
+    if (!run) return
+    const boards = [...run.boards, o]
+    const hearts = o.caught ? run.hearts : run.hearts - 1
+    const caught = boards.filter(b => b.caught).length
+    if (hearts <= 0) { setBest(b => Math.max(b, caught)); setRun({ hearts, boards, over: true }); return }
+    setRun({ hearts, boards, over: false })
+    deal(caught)
+  }
+  const toSetup = () => { setRun(null); setGame(0) }
+  const playing = board && run && !run.over
 
   return (
     <div className="mx-auto max-w-2xl">
-      {result
-        ? <Results r={result} onAgain={() => start()} onSame={() => start(true)} onSetup={() => { setResult(null); setGame(0) }} />
+      {run?.over
+        ? <RunResults boards={run.boards} best={best} onAgain={startRun} onSetup={toSetup} />
         : (
           <>
-            <PageTitle title="Pi cheats" back="/lab" sub="Guess Pi's word. Pi keeps switching to dodge you, but it never lies." action={<HowToBtn onClick={() => setHelp(true)} />} />
+            <PageTitle title="Pi cheats" back="/lab" sub="Catch Pi's word before your guesses run out. Pi keeps switching to dodge you, but it never lies." action={<HowToBtn onClick={() => setHelp(true)} />} />
+            <div className="mb-4 flex items-center justify-center gap-3 rounded-3xl bg-card px-4 py-3 text-sm font-bold text-body shadow-[0_4px_0_var(--color-side)]">
+              <Hearts n={HEARTS} />
+              <span>Each board gives you <b>par</b> guesses. Pi escapes and you lose a heart if they run out. Boards grow as you go.</span>
+            </div>
             <div className="mb-2 flex justify-center"><Segmented value={dir} onChange={setDir} options={DIRS} /></div>
             <p className="mb-4 text-center text-sm font-semibold text-muted">{NOTE[dir]}</p>
             <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
-              {(Object.keys(LEVELS) as Level[]).map(l => <Chip key={l} on={level === l} onClick={() => setLevel(l)}>{LEVELS[l].label} · {LEVELS[l].size}</Chip>)}
+              {(Object.keys(LEVELS) as Level[]).map(l => <Chip key={l} on={level === l} onClick={() => setLevel(l)}>{LEVELS[l].label} · starts at {LEVELS[l].start}</Chip>)}
             </div>
             <div className="mb-5 flex flex-col items-center gap-1">
               <span className="text-xs font-extrabold tracking-widest text-muted">PI COUNTS</span>
               <Segmented value={rule} onChange={setRule} options={[{ v: 'common', label: 'Letters in common' }, { v: 'spot', label: 'Same spot' }]} />
             </div>
-            <Btn tone="mint" onClick={() => start()} disabled={!dict} className="w-full text-2xl">{dict ? 'Play' : 'Loading words…'}</Btn>
+            <Btn tone="mint" onClick={startRun} disabled={!dict} className="w-full text-2xl">{dict ? 'Start a run' : 'Loading words…'}</Btn>
+            {best > 0 && <p className="mt-2 text-center text-sm font-bold text-muted">Best run this visit: {best} caught</p>}
             <div className="mt-6 rounded-3xl bg-card p-4 shadow-[0_4px_0_var(--color-side)]">
               <div className="mb-2 text-xs font-extrabold tracking-widest text-muted">PROPOSED NEW SOUNDS</div>
               <div className="flex flex-wrap gap-2">
@@ -635,7 +701,7 @@ export default function PiCheatsProto() {
             </div>
           </>
         )}
-      {playing && <Play key={game} board={board} rule={rule} dir={dir} onDone={setResult} onQuit={() => setGame(0)} onHelp={() => setHelp(true)} />}
+      {playing && <Play key={game} board={board} rule={rule} dir={dir} hearts={run.hearts} no={run.boards.length + 1} onNext={next} onQuit={toSetup} onHelp={() => setHelp(true)} />}
       <AnimatePresence>{help && <HowTo<Demo, Target, Step> title="Pi cheats" steps={HOWTO} board={DemoBoard} onClose={() => setHelp(false)} />}</AnimatePresence>
     </div>
   )
