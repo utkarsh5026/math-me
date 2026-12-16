@@ -13,6 +13,12 @@ export default defineConfig({
   // the Pages deploy leave it out (Vercel sets VERCEL_ENV to 'preview' only there).
   define: { 'import.meta.env.VITE_LAB': JSON.stringify(process.env.VERCEL_ENV === 'preview') },
   test: {
+    // The solver tests check par against brute force, which takes seconds per
+    // test once coverage instruments the code on a shared CI runner. Vitest's
+    // 5 s default timed out a different one of them on three branches, so give
+    // each test room. This changes no assertion; it only stops a slow runner
+    // failing a correct test.
+    testTimeout: 30_000,
     coverage: {
       provider: 'v8',
       // The game logic. Pages and components are UI and are not unit-tested.
@@ -22,7 +28,7 @@ export default defineConfig({
       // The math itself must stay fully tested: generators, tricks, solver,
       // staircase and review deck. Coverage dropping here fails CI.
       thresholds: {
-        'src/lib/{problems,rng,tricks,target,compare,adaptive,srs,play,dates,slide,glow,sumtrail,pour,nim,balance,dots,roll,pancakes,curtain,curtainHowto,pattern,patternHowto,robots,dollar,code,wrap,puzzle,puzzleStats,onboarding,howto,pourHowto,wrapHowto,mines,minesHowto,words,ladder,ladderHowto,sprint,hive,hiveHowto,fillin,fillinHowto,trace,traceHowto,sumtrailHowto,pop}.ts': {
+        'src/lib/{problems,rng,tricks,target,compare,adaptive,srs,play,dates,slide,glow,sumtrail,pour,nim,balance,dots,roll,pancakes,curtain,curtainHowto,pattern,patternHowto,robots,dollar,code,wrap,puzzle,puzzleStats,onboarding,howto,pourHowto,wrapHowto,mines,minesHowto,words,ladder,ladderHowto,sprint,hive,hiveHowto,fillin,fillinHowto,trace,traceHowto,sumtrailHowto,pop,gateRunner,gateRunnerHowto,checkout,checkoutHowto,bossBattle,bossHowto}.ts': {
           lines: 100, functions: 100, statements: 100, branches: 95,
         },
       },

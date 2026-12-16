@@ -3,8 +3,8 @@ import { PALETTE, type Tone } from './ui'
 /**
  * Tiny still pictures for the Training banners on Home, in the same plain
  * shapes as the puzzles' (MiniArt): Sprint's ticking card, Survival's last
- * heart, Adaptive's staircase, Bigger?'s two sides, Memory's flashing digits
- * and a Tricks shortcut worked out, plus the Daily Mix's calendar page.
+ * heart, Adaptive's staircase, Bigger?'s two sides, Memory's flashing digits,
+ * Gate Runner's two gates, Checkout's dartboard, Boss Battle's blob and a Tricks shortcut worked out, plus the Daily Mix's calendar page.
  * Kept apart from the modes so Home doesn't load them.
  */
 
@@ -69,6 +69,42 @@ export const MiniPop = () => (
     <span className={`${chip} absolute rounded-full !text-[9px]`} style={{ left: 22, bottom: 0, ...bubble('lime', 17) }}>9</span>
   </span>
 )
+
+/** Gate Runner: two candy gates side by side, ×3 and +40. */
+const arch = (t: Tone) => ({ background: PALETTE[t][0], color: PALETTE[t][2], borderRadius: '13px 13px 5px 5px', boxShadow: `0 2px 0 ${PALETTE[t][1]}` })
+export const MiniGates = () => (
+  <span className="flex shrink-0 items-end gap-1">
+    <span className="num grid h-[30px] w-[26px] place-items-center text-[11px] font-bold" style={arch('sun')}>×3</span>
+    <span className="num grid h-[30px] w-[26px] place-items-center text-[11px] font-bold" style={arch('sky')}>+40</span>
+  </span>
+)
+
+/** Checkout: a candy dartboard with a dart in the double ring, and the D20 it scored. */
+export const MiniCheckout = () => (
+  <span className="relative block h-[46px] w-[52px] shrink-0">
+    <span className="absolute left-0 top-0 block size-[44px] rounded-full" style={{
+      background: `radial-gradient(circle, ${PALETTE.coral[0]} 0 9%, ${PALETTE.mint[0]} 10% 19%, #fff 20% 47%, ${PALETTE.mint[0]} 48% 60%, #fff 61% 79%, ${PALETTE.coral[0]} 80% 92%, #4a2fc4 93%)`,
+      boxShadow: '0 2px 0 #2a1f5c',
+    }} />
+    <span className="absolute left-[19px] top-[1px] block size-[6px] rounded-full border-[1.5px] border-[#2a1f5c] bg-white" />
+    <span className={`${chip} absolute bottom-0 right-0 h-[16px] text-[10px]`} style={tile('sun')}>D20</span>
+  </span>
+)
+
+/** Boss Battle: a little candy blob boss with a dent in its health bar. */
+export const MiniBoss = () => {
+  const [face, side] = PALETTE.lime
+  return (
+    <span className="flex shrink-0 flex-col items-center gap-[3px]">
+      <span className="block h-[5px] w-[34px] overflow-hidden rounded-full" style={DIM}><span className="block h-full w-[60%] rounded-full bg-[#ff5d73]" /></span>
+      <svg width="40" height="34" viewBox="0 0 40 34" aria-hidden>
+        <path d="M5 31 C1 18 9 3 20 3 C31 3 39 18 35 31 Q30 34 26 31 Q20 34 14 31 Q10 34 5 31Z" fill={side} transform="translate(0 2)" />
+        <path d="M5 31 C1 18 9 3 20 3 C31 3 39 18 35 31 Q30 34 26 31 Q20 34 14 31 Q10 34 5 31Z" fill={face} />
+        {[14, 26].map(x => <g key={x}><circle cx={x} cy="17" r="4" fill="#fff" /><circle cx={x} cy="18" r="2" fill="#2a1f5c" /></g>)}
+      </svg>
+    </span>
+  )
+}
 
 /** Digits shown one at a time: one lit, the rest already gone. */
 const SPAN: Tone[] = ['violet', 'pink', 'mint', 'orange']
