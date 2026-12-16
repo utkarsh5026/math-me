@@ -27,6 +27,13 @@ const on = () => { try { return getData().sound && typeof window !== 'undefined'
 /** Mines: seconds from a wrong dig to the bomb's pop. The page times its animation to this. */
 export const BOMB_FUSE = 0.45
 
+/** Boss Battle's hit: a low thump and a short swipe, with a bright ping on a very fast one. */
+function thump(speed: 'plain' | 'fast' | 'fast2') {
+  tone(150, 0, 0.09, 'sine', 0.18, 70)
+  tone(speed === 'plain' ? 900 : 1200, 0, 0.05, 'sawtooth', 0.035, 300)
+  if (speed === 'fast2') tone(1760, 0.04, 0.12, 'triangle', 0.08)
+}
+
 export const sfx = {
   /** Rising pitch with the combo, so a streak literally sounds like it is building. */
   correct(run = 0) { if (!on()) return; const base = 520 * Math.pow(2, Math.min(run, 12) / 12); tone(base, 0, 0.12, 'triangle'); tone(base * 1.5, 0.06, 0.14, 'triangle', 0.12) },
@@ -112,6 +119,14 @@ export const sfx = {
     else for (let k = 0; k < (unhappy ? 2 : 4); k++) tone(k % 2 ? 1500 : 1180, k * 0.035, 0.03, 'square', 0.025)
   },
   /** Dots: the deck has run out, so everything left on the table is one group. A shimmering rise. */
+  /** Gate Runner: the crowd grows through a gate, a quick rising pair: a fifth for +, an octave for ×, so you hear which grew more. */
+  grow(mult = false) { if (!on()) return; tone(523, 0, 0.08, 'triangle', 0.11); tone(mult ? 1046 : 784, 0.06, 0.12, 'triangle', 0.11) },
+  /** Gate Runner: the crowd shrinks through − or ÷, a falling glide, then a few tiny ticks as the stragglers drop off. */
+  shrink() { if (!on()) return; tone(620, 0, 0.18, 'sine', 0.1, 260); [880, 760, 640].forEach((f, i) => tone(f, 0.1 + i * 0.045, 0.03, 'triangle', 0.04)) },
+  /** Gate Runner: n², a power-up jump of two octaves. */
+  square() { if (!on()) return; [392, 784, 1568].forEach((f, i) => tone(f, i * 0.05, 0.1, 'triangle', 0.12)) },
+  /** Gate Runner: the wall breaks, a low boom and a crumble of short knocks (win or levelUp follows). */
+  crumble() { if (!on()) return; tone(130, 0, 0.25, 'sine', 0.2, 55); [300, 240, 280, 200, 260].forEach((f, i) => tone(f, 0.05 + i * 0.04, 0.04, 'square', 0.035)) },
   /** Dollar Game: money leaves a villager, a soft whoosh that dips lower the more lines it goes down. */
   give(lines = 1) { if (!on()) return; tone(540, 0, 0.09, 'sine', 0.08, Math.max(360 - lines * 20, 200)) },
   /** Dollar Game: a coin lands, a ding a little higher for each coin of the same tap. */
@@ -207,6 +222,32 @@ export const sfx = {
   womp() { if (!on()) return; tone(330, 0, 0.24, 'triangle', 0.11, 290); tone(262, 0.24, 0.42, 'triangle', 0.11, 196) },
   /** Sprint: the level steps up, a short major arpeggio (lighter than levelUp, which is for XP levels). */
   stepUp() { if (!on()) return; [523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.12, 'triangle', 0.1)) },
+  /** Checkout: a dart lands, a low thump plus a short click, brighter on a treble or double. */
+  dart(ring: 'S' | 'D' | 'T' = 'S') { if (!on()) return; tone(170, 0, 0.07, 'sine', 0.15, 95); tone(ring === 'T' ? 2400 : ring === 'D' ? 2000 : 1500, 0, 0.025, 'triangle', 0.05) },
+  /** Checkout at par: a bright double "ding-ding", then C-E-G-C held, like a scoreboard bell. */
+  oche() { if (!on()) return; tone(1318, 0, 0.09, 'triangle', 0.11); tone(1318, 0.1, 0.09, 'triangle', 0.11); [523, 659, 784, 1046].forEach(f => tone(f, 0.2, 0.5, 'sine', 0.07)) },
+  /** Checkout: a bust, the score snaps back with a quick falling slide and a soft low note. */
+  bust() { if (!on()) return; tone(660, 0, 0.16, 'sine', 0.09, 200); tone(196, 0.14, 0.26, 'triangle', 0.1, 150) },
+  /** Boss Battle: a hit lands, a low thump and a short swipe, with a bright ping on a very fast one. */
+  bossHit(speed: 'plain' | 'fast' | 'fast2' = 'plain') { if (!on()) return; thump(speed) },
+  /** Boss Battle: a hit on the weak spot, the thump, then three quick notes up (G-C-E). */
+  bossWeak() { if (!on()) return; thump('fast'); [784, 1046, 1318].forEach((f, i) => tone(f, 0.05 + i * 0.04, 0.1, 'triangle', 0.09)) },
+  /** Boss Battle: a shielded hit, a metal clank, high and short, with almost no thump. */
+  bossClank() { if (!on()) return; tone(1250, 0, 0.06, 'square', 0.035); tone(1800, 0.01, 0.14, 'triangle', 0.05, 1500); tone(150, 0, 0.05, 'sine', 0.08) },
+  /** Boss Battle: the red bar is nearly full, a low growl that rises. */
+  bossWindup() { if (!on()) return; tone(110, 0, 0.6, 'sawtooth', 0.03, 220) },
+  /** Boss Battle: the boss strikes you, a falling swoosh and a heavy thud. */
+  bossStrike() { if (!on()) return; tone(320, 0, 0.25, 'sawtooth', 0.05, 80); tone(90, 0.06, 0.28, 'sine', 0.22, 50) },
+  /** Boss Battle: a boss is beaten, four notes tumbling down, then a soft flop. */
+  bossKo() { if (!on()) return; [523, 440, 349, 262].forEach((f, i) => tone(f, i * 0.09, 0.14, 'triangle', 0.11)); tone(200, 0.4, 0.4, 'sine', 0.12, 60) },
+  /** Boss Battle: the combo grows, a ping that climbs a semitone with each link. */
+  bossCombo(n = 2) { if (!on()) return; tone(660 * Math.pow(2, Math.min(n, 10) / 12), 0, 0.09, 'triangle', 0.08) },
+  /** Boss Battle: the combo breaks, a short slide down. */
+  bossComboBreak() { if (!on()) return; tone(440, 0, 0.2, 'triangle', 0.07, 160) },
+  /** Boss Battle: a parry chance, two sharp alarm beeps. */
+  bossParryCall() { if (!on()) return; tone(1046, 0, 0.07, 'square', 0.04); tone(1046, 0.11, 0.07, 'square', 0.04) },
+  /** Boss Battle: a parry, a bright ring, then the counter hit. */
+  bossParry() { if (!on()) return; tone(2093, 0, 0.3, 'triangle', 0.08, 1760); tone(1568, 0.02, 0.22, 'sine', 0.06); thump('fast2') },
   /** Pattern: the note of one pad. Pentatonic, rising to the right and up the grid, so every pattern plays as a short tune. */
   patternNote(r: number, c: number, n: number) { if (!on()) return; const p = c + (n - 1 - r), s = [0, 2, 4, 7, 9][p % 5] + 12 * Math.floor(p / 5); tone(220 * Math.pow(2, s / 12), 0, 0.26, 'triangle', 0.11) },
   /** Pattern: the pads go dark, a soft falling breath. */

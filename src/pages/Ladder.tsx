@@ -268,11 +268,13 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
         </div>
       </div>
 
-      <p className={`mt-1 min-h-6 text-center text-sm font-extrabold ${msg ? 'text-bad' : 'text-muted'}`} aria-live="polite">{guide}</p>
-
-      <div className="mt-3">
-        <Keys onKey={k => { sfx.tap(); press(k) }} onBack={input === 'type' ? () => { sfx.tap(); back() } : undefined}
-          dim={input === 'tap' && sel === null} disabled={done} />
+      {/* Docked to the bottom while playing: each step adds a rung above, which would otherwise push the keys off screen. */}
+      <div className={done ? '' : 'sticky bottom-0 z-20 -mx-4 bg-bg/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1 backdrop-blur'}>
+        <p className={`mt-1 min-h-6 text-center text-sm font-extrabold ${msg ? 'text-bad' : 'text-muted'}`} aria-live="polite">{guide}</p>
+        <div className="mt-2">
+          <Keys onKey={k => { sfx.tap(); press(k) }} onBack={input === 'type' ? () => { sfx.tap(); back() } : undefined}
+            dim={input === 'tap' && sel === null} disabled={done} />
+        </div>
       </div>
 
       <AnimatePresence>
