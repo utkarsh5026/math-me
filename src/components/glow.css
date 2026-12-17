@@ -4,7 +4,7 @@
  * An awake light glows sun-yellow (face #ffc83d, side #d99a00, the app's
  * chunky 3D edge), bobs and blinks. A sleeping one is dusk-lilac, eyes shut,
  * breathing slowly. The goal is a sky of sleeping lights; when it's reached,
- * some of them become the eyes and smile of one big face (.won, .big-*).
+ * every sleepy face says "good job": it winks (a ^), grins and hops (.win).
  *
  * A tap sends sparks along the threads; each neighbour switches when its
  * spark lands (--glow-land). Waking: a hop and a "!". Nodding off: a little
@@ -12,8 +12,8 @@
  * copies (…0 / …1), picked by the press count's parity, so the same firefly
  * re-animates on the next tap.
  *
- * Wrappers, outside in: .glow-bulb (the button: press, aim and the big
- * face's smile curve), .fly-hop (wake, sleep, the grin's bounce),
+ * Wrappers, outside in: .glow-bulb (the button: press and aim), .fly-hop
+ * (wake, sleep, the good-job hop),
  * .fly-bob (idle bob while awake), svg.
  */
 .glow-board {
@@ -28,7 +28,6 @@
   box-shadow: inset 0 4px 0 #15113a;
 }
 .glow-moon { position: absolute; right: 4%; top: 3%; width: 9%; aspect-ratio: 1; border-radius: 50%; box-shadow: inset -5px -2px 0 #ffe9a8; opacity: .85; pointer-events: none; transition: transform 400ms; }
-.glow-board.won .glow-moon { opacity: 0; transition: opacity 400ms 800ms; }
 
 .glow-wire { position: absolute; border-radius: 999px; background: #ffffff1f; transition: background 150ms; pointer-events: none; }
 .glow-wire.hot { background: #ffc83d; }
@@ -81,40 +80,29 @@
 .press1 { animation: glow-press1 220ms ease-out; }
 
 /*
- * Good job: a z drifts up from everyone in a wave, then (from 800ms, FACE_MS
- * in Glow.tsx) the lights make one big face. Its eye and grin lights turn moon
- * cream and glow (their own little faces fade so the big one reads), the
- * grin's corners rise, the rest dim. Then the second eye winks with a
- * sparkle, the grin bounces, and a "Good job!" bubble pops up.
+ * Good job: a z drifts up from everyone in a wave, then (from --wd: 800ms plus
+ * 70ms a step from the top-left corner, FACE_MS in GlowBoard.tsx) each sleepy
+ * face opens one eye, winks the other as a ^, grins, glows and hops, with a
+ * little sparkle. A "Good job!" bubble pops up over the board.
  */
 .glow-bulb.win .fly-z { animation: fly-z0 1.1s ease-out both; animation-delay: inherit; }
-.glow-board.won .glow-bulb { transition: transform 450ms cubic-bezier(.3, 1.5, .5, 1) 800ms, opacity 450ms 800ms; }
-/* Keyframes, not transitions: the lights the last tap flips still fall asleep at once; only then (800ms) do the face's lights turn cream. */
-.glow-bulb.big-eye, .glow-bulb.big-wink, .glow-bulb.big-mouth { transform: translateY(var(--lift, 0)) scale(1.08); }
-:is(.big-eye, .big-wink, .big-mouth) .fly-body { animation: big-body 450ms 800ms both; }
-:is(.big-eye, .big-wink, .big-mouth) .fly-side { animation: big-side 450ms 800ms both; }
-:is(.big-eye, .big-wink, .big-mouth) .fly-halo { animation: big-halo 450ms 800ms both; }
-:is(.big-eye, .big-wink, .big-mouth) :is(.fly-asleep, .fly-shine) { animation: big-hide 300ms 800ms both; }
-@keyframes big-body { to { fill: #fff1c4 } }
-@keyframes big-side { to { fill: #e0c27a } }
-@keyframes big-halo { to { opacity: .75 } }
-@keyframes big-hide { to { opacity: 0 } }
-.glow-bulb.big-rest { opacity: .3; transform: scale(.88); }
-.fly-wink { opacity: 0; }
-/* The wink: the round eye folds away as a glowing ^ springs up in its place, holds, then the eye opens again. */
-.big-wink .fly-blob { transform-origin: 50px 52px; animation: wink-blob 1.5s ease-in-out 1.3s both; }
-.big-wink .fly-wink { transform-origin: 50px 50px; animation: wink-arc 1.5s cubic-bezier(.3, 1.5, .5, 1) 1.3s both; }
-.big-mouth > .fly-hop { animation: big-grin 700ms ease-out 1.35s both; }
-.glow-sparkle { position: absolute; width: 0; height: 0; font-size: clamp(16px, 6vw, 30px); line-height: 0; color: #fff1c4; text-shadow: 0 0 8px #ffc83d; pointer-events: none; animation: big-sparkle 1.2s ease-out 1.35s both; }
+.fly-proud { opacity: 0; }
+.win .fly-asleep { animation: proud-out 200ms var(--wd) both; }
+.win .fly-proud { animation: proud-in 200ms var(--wd) both; }
+.win .fly-halo { animation: proud-glow 700ms var(--wd) both; }
+.win > .fly-hop { animation: proud-hop 650ms cubic-bezier(.3, 1.4, .5, 1) var(--wd) both; }
+.fly-star { left: 70%; top: 0; color: #fff1c4; text-shadow: 0 0 6px #ffc83d; }
+.win .fly-star { animation: proud-star 900ms ease-out calc(var(--wd) + 120ms) both; }
 .glow-bubble {
   position: absolute; left: 50%; top: 0; z-index: 2; translate: -50% -55%; white-space: nowrap; pointer-events: none;
   padding: .4rem 1rem; border-radius: 999px; background: #fff1c4; color: #4a2c00; box-shadow: 0 4px 0 #e0c27a;
-  font: 800 1.05rem/1.2 var(--font-display, sans-serif); animation: big-bubble 500ms cubic-bezier(.3, 1.6, .5, 1) 1.3s both;
+  font: 800 1.05rem/1.2 var(--font-display, sans-serif); animation: big-bubble 500ms cubic-bezier(.3, 1.6, .5, 1) 1.1s both;
 }
-@keyframes wink-blob { 0%, 100% { opacity: 1; transform: none } 15%, 80% { opacity: 0; transform: scaleY(.2) } }
-@keyframes wink-arc { 0%, 100% { opacity: 0; transform: scaleY(.3) } 15%, 80% { opacity: 1; transform: none } }
-@keyframes big-grin { 0%, 60%, 100% { transform: none } 30% { transform: translateY(-14%) } 80% { transform: translateY(-5%) } }
-@keyframes big-sparkle { 0% { opacity: 0; transform: scale(0) rotate(-40deg) } 35% { opacity: 1; transform: scale(1.3) rotate(10deg) } 100% { opacity: 0; transform: scale(.8) rotate(30deg) } }
+@keyframes proud-out { to { opacity: 0 } }
+@keyframes proud-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes proud-glow { to { opacity: .45 } }
+@keyframes proud-hop { 0%, 100% { transform: none } 35% { transform: translateY(-16%) rotate(-7deg) } 70% { transform: rotate(4deg) } }
+@keyframes proud-star { 0% { opacity: 0; transform: scale(0) rotate(-40deg) } 35% { opacity: 1; transform: scale(1.3) rotate(10deg) } 100% { opacity: 0; transform: scale(.8) translateY(-40%) rotate(30deg) } }
 @keyframes big-bubble { from { opacity: 0; scale: .4 } to { opacity: 1; scale: 1 } }
 
 /* A spark is a slot-sized box carrying a dot at its centre: moving it by 100% of its own size moves it exactly one slot. */
@@ -154,11 +142,8 @@
 /* Reduced motion: fireflies still switch (colour and face), but nothing bobs, hops, flies or blinks. */
 @media (prefers-reduced-motion: reduce) {
   .glow-board { --glow-land: 0ms; }
-  .glow-bulb, .glow-bulb *, .glow-spark, .glow-band, .glow-sparkle { animation: none !important; }
-  .glow-sparkle { opacity: 0; }
-  /* The big face still forms, just without motion. */
-  :is(.big-eye, .big-wink, .big-mouth) .fly-body { fill: #fff1c4; }
-  :is(.big-eye, .big-wink, .big-mouth) .fly-side { fill: #e0c27a; }
-  :is(.big-eye, .big-wink, .big-mouth) .fly-halo { opacity: .75; }
-  :is(.big-eye, .big-wink, .big-mouth) :is(.fly-asleep, .fly-shine) { opacity: 0; }
+  .glow-bulb, .glow-bulb *, .glow-spark, .glow-band { animation: none !important; }
+  /* Every face still says good job, just without motion. */
+  .win .fly-asleep { opacity: 0; }
+  .win .fly-proud { opacity: 1; }
 }

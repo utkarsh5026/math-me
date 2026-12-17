@@ -10,12 +10,13 @@ import './glow.css'
  * It only draws: the page owns the game. A tap's animations come from `last`
  * (the light just tapped) and `presses` (its parity picks the …0 / …1 copy of
  * each keyframe so the same light re-animates on the next tap). `solved`
- * plays the "good job" ending.
+ * plays the "good job" ending: every sleepy face, in a wave across the board,
+ * opens one eye, winks the other (a curved ^), grins and hops with a sparkle.
  */
 
 /** How long a spark takes to reach a neighbour; the neighbour switches as it lands (matches --glow-land in glow.css). */
 export const LAND_MS = 170
-/** When the big face forms after a solve (matches the 800ms delays on .won in glow.css). */
+/** When the faces start their "good job" wink after a solve; each light adds 70ms per step from the top-left corner (--wd in glow.css). */
 export const FACE_MS = 800
 
 const pct = (x: number) => `${x * 100}%`
@@ -57,7 +58,7 @@ export default function GlowBoard({ n, board, last, presses, solved, perfect = f
   return (
     <div className="relative">
       {solved && <div aria-hidden className="glow-bubble">{perfect ? 'Perfect par! Good job!' : 'Good job!'}</div>}
-      <div role="group" aria-label={`Lights, ${n} by ${n}, ${lit} awake${solved ? ', all asleep: they make one big face that winks and grins, good job' : ''}`} onPointerLeave={() => setAim(null)}
+      <div role="group" aria-label={`Lights, ${n} by ${n}, ${lit} awake${solved ? ', all asleep, and every face winks and grins: good job' : ''}`} onPointerLeave={() => setAim(null)}
         className={`glow-board mx-auto aspect-square w-full max-w-md select-none rounded-2xl${solved ? ' won' : ''}`}>
         <span aria-hidden className="glow-moon" />
         <div className="absolute inset-[3%]">
@@ -69,26 +70,22 @@ export default function GlowBoard({ n, board, last, presses, solved, perfect = f
             let cls = `glow-bulb ${on ? 'on' : 'off'}`
             if (hit) cls += ` ${on ? 'ign' : 'out'}${parity} ${pressed ? `press${parity}` : 'late'}`
             if (!solved && pos === aim) cls += ' aim'
-            const big = solved ? bigPart(n, pos) : null
-            if (big) cls += ' win' + big.cls
+            if (solved) cls += ' win'
             if (pos === ring) cls += ' hint'
             return (
               <div key={`${n}-${pos}`} className="glow-slot" style={{ left: pct(c / n), top: pct(r / n), width: pct(1 / n), height: pct(1 / n) }}>
                 <button type="button" className={cls} onClick={() => onTap?.(pos)} disabled={disabled}
-                  style={{ '--d': `${-((pos * 0.37) % 1.6).toFixed(2)}s`, ...(big ? { '--lift': `${big.lift * 100}%`, animationDelay: `${(r + c) * 60 + LAND_MS}ms` } : {}) } as CSSProperties}
+                  style={{ '--d': `${-((pos * 0.37) % 1.6).toFixed(2)}s`, ...(solved ? { '--wd': `${FACE_MS + (r + c) * 70}ms`, animationDelay: `${(r + c) * 60 + LAND_MS}ms` } : {}) } as CSSProperties}
                   onPointerEnter={e => { if (e.pointerType === 'mouse') setAim(pos) }}
                   onFocus={() => setAim(pos)} onBlur={() => setAim(null)}
                   aria-label={`Row ${r + 1}, column ${c + 1}, ${on ? 'awake' : 'asleep'}${odd?.[pos] ? ', tapped an odd number of times' : ''}${pos === ring && ringLabel ? `, ${ringLabel}` : ''}`} aria-pressed={!!on}>
                   <span className="fly-hop"><span className="fly-bob"><Face /></span></span>
-                  <span aria-hidden className="fly-say fly-pop">!</span><span aria-hidden className="fly-say fly-z">z</span>
+                  <span aria-hidden className="fly-say fly-pop">!</span><span aria-hidden className="fly-say fly-z">z</span><span aria-hidden className="fly-say fly-star">✦</span>
                   {odd?.[pos] === 1 && <span className="glow-mark" />}
                 </button>
               </div>
             )
           })}
-          {solved && BIG_FACE[n] && (() => { const w = BIG_FACE[n].eyes[1]; return (
-            <span aria-hidden className="glow-sparkle" style={{ left: pct((w % n + 0.72) / n), top: pct(Math.max(0.02, Math.floor(w / n) - 0.05) / n) }}>✦</span>
-          ) })()}
           {last !== null && changed.filter(q => q !== last).map(q => (
             <span key={`${presses}-${q}`} aria-hidden className={`glow-spark ${DIR[q - last] ?? (q - last === n ? 'D' : 'U')}${parity}`}
               style={{ left: pct((last % n) / n), top: pct(Math.floor(last / n) / n), width: pct(1 / n), height: pct(1 / n) }} />
@@ -99,7 +96,7 @@ export default function GlowBoard({ n, board, last, presses, solved, perfect = f
   )
 }
 
-/** One light: a round glowing blob with a tiny face (dot eyes and a smile awake, closed eyes asleep) that cross-fade, plus the ^ the big face winks with. Colours come from CSS. */
+/** One light: a round glowing blob with a tiny face (dot eyes and a smile awake, closed eyes asleep) that cross-fade, plus the "good job" face (a wink and a grin) it makes on a solve. Colours come from CSS. */
 function Face() {
   const halo = useId()
   return (
@@ -107,7 +104,6 @@ function Face() {
       <defs>
         <radialGradient id={halo}><stop offset="0" stopColor="#fff3a6" stopOpacity=".9" /><stop offset=".55" stopColor="#ffc83d" stopOpacity=".35" /><stop offset="1" stopColor="#ffc83d" stopOpacity="0" /></radialGradient>
       </defs>
-      <g className="fly-blob">
       <circle className="fly-halo" cx="50" cy="52" r="50" fill={`url(#${halo})`} />
       <circle className="fly-side" cx="50" cy="56" r="34" />
       <circle className="fly-body" cx="50" cy="51" r="34" />
@@ -119,33 +115,13 @@ function Face() {
       <g className="fly-asleep">
         <path className="fly-line" d="M36 51 Q41 55 46 51" /><path className="fly-line" d="M54 51 Q59 55 64 51" />
       </g>
-      </g>
-      {/* The big face's wink: the eye folds into a glowing ^ (only the winking light shows it). */}
-      <g className="fly-wink">
-        <path d="M22 66 Q50 26 78 66" stroke="#e0c27a" strokeWidth="14" strokeLinecap="round" fill="none" transform="translate(0 5)" />
-        <path d="M22 66 Q50 26 78 66" stroke="#fff1c4" strokeWidth="14" strokeLinecap="round" fill="none" />
+      {/* "Good job!": one eye open, the other winking as a ^, and a big grin. Only shown on a solve. */}
+      <g className="fly-proud">
+        <circle className="fly-ink" cx="41" cy="49" r="4.4" />
+        <path className="fly-line" d="M54 51 Q59 44 64 51" />
+        <path className="fly-ink" d="M40 57 Q50 57 60 57 Q58 69 50 69 Q42 69 40 57 Z" />
       </g>
     </svg>
   )
-}
-
-/**
- * The "good job" face: once every light is asleep, some of them become one big
- * face across the board (the rest dim). The first eye stays open, the second
- * winks with a sparkle, and the mouth grins and bounces. `lift` raises a mouth
- * light, in its own heights, to bend the grin.
- */
-const BIG_FACE: Record<number, { eyes: number[]; mouth: [number, number][] }> = {
-  3: { eyes: [0, 2], mouth: [[6, -0.3], [7, 0], [8, -0.3]] },
-  4: { eyes: [0, 3], mouth: [[8, 0], [11, 0], [13, 0], [14, 0]] },
-  5: { eyes: [6, 8], mouth: [[15, 0], [19, 0], [21, 0], [22, 0], [23, 0]] },
-}
-function bigPart(n: number, pos: number): { cls: string; lift: number } {
-  const f = BIG_FACE[n]
-  if (!f) return { cls: ' big-rest', lift: 0 }
-  if (pos === f.eyes[0]) return { cls: ' big-eye', lift: 0 }
-  if (pos === f.eyes[1]) return { cls: ' big-wink', lift: 0 }
-  const m = f.mouth.find(([p]) => p === pos)
-  return m ? { cls: ' big-mouth', lift: m[1] } : { cls: ' big-rest', lift: 0 }
 }
 

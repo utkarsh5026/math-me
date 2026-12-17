@@ -77,7 +77,7 @@ export default function GlowShow() {
       </Card>
       <Card className="mt-4 text-sm font-semibold leading-relaxed text-body">
         <p><b>Tap a light</b> or use <b>Auto-tap</b>: sparks run down the threads, a woken light hops with "!", a light nodding off squashes with "z". Hover a light (mouse) or Tab to it to see its threads.</p>
-        <p className="mt-2"><b>Play ending</b>: everyone falls asleep, then the big face forms, winks (the eye folds into a ^ with a sparkle), grins and says "Good job!".</p>
+        <p className="mt-2"><b>Play ending</b>: everyone falls asleep, then every sleepy face in turn opens one eye, winks the other (a ^), grins and hops with a sparkle, and "Good job!" pops up.</p>
         <p className="mt-2"><b>Show hint look</b>: the shaded row, the ringed light and the odd-tap dots that hints and Pi's solve use (placed at random here, not a real hint).</p>
         <p className="mt-2">Turn on your system's reduced motion setting to check the calm version.</p>
       </Card>
