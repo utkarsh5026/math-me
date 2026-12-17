@@ -36,6 +36,12 @@ const KIND_EXAMPLE: Record<Kind, string> = {
   bigger: 'Tap the bigger of two close sums',
   flash: 'The sum shows for a moment, then hides',
   boss: 'Two steps, worth 3 times the points',
+  sign: '6 ? 4 = 24: tap + − × or ÷',
+  parity: 'Is 47 × 23 + 18 odd or even? No need to work it out',
+  last: 'The last digit of 47 × 23: only 7 × 3 matters',
+  estimate: '48 × 21 is closest to 800, 1000 or 1200?',
+  chain: 'In a chain, ans is your last answer: ans + 7',
+  which: 'Upside down: here is 42, tap the sum that makes it',
 }
 
 export default function Sprint() {
@@ -85,7 +91,7 @@ export default function Sprint() {
             <ul className="space-y-1">
               {KIND_ORDER.map(k => <li key={k}><span className="mr-2 rounded-md bg-lilac px-1.5 py-0.5 text-[11px] font-extrabold text-deep">{KINDS[k].name.toUpperCase()}</span>{KIND_EXAMPLE[k]}</li>)}
             </ul>
-            <p>New kinds of card join as your level climbs. Every 7 to 10 cards a twist changes the rules for a few cards: a time rush, double points, or a 3-second blitz.</p>
+            <p>New kinds of card join as your level climbs. Every 7 to 10 cards a twist changes the rules for a few cards: a time rush, double points, a 3-second blitz, a chain where each sum starts from your last answer, or upside down, where you get the answer and find the sum.</p>
             <p>{ghost ? 'You race your best run with this clock, shown as ahead or behind.' : 'After your first score, you race your best run.'}</p>
           </div>
         </details>
