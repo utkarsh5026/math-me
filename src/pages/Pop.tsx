@@ -5,7 +5,7 @@ import { Btn, Card, PageTitle, PALETTE, type Tone } from '../components/ui'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import { Icon } from '../components/icons'
 import Mascot, { usePi } from '../components/Mascot'
-import { driftMs, levelFor, makeWave, pickRule, popPoints, typeKey, waveBonus, type Rule } from '../lib/pop'
+import { afterWave, budget, canRelease, driftMs, example, familyOf, holdMs, levelFor, makeWave, newPlan, nextRule, popPoints, RELEASE_GAP, typeKey, waveBonus, type Plan, type Rule } from '../lib/pop'
 import { comboMult, xpForAnswer, type Reward } from '../lib/game'
 import { completeOther } from '../lib/play'
 import { getData, setBest } from '../lib/storage'
@@ -13,22 +13,28 @@ import { buzz, sfx } from '../lib/sound'
 import { useImmersive } from '../lib/immersive'
 
 /**
- * Pop (Training): Pi blows a batch of number bubbles; tap the ones that fit
- * the wave's rule before they float away. A wrong pop costs a heart (3 in a
- * run), a right one that gets away breaks the combo. The wave ends the moment
- * its last right bubble is gone, so there's no waiting for the misses to drift
- * off, and a clean, fast wave earns a bonus. Rules, batches and scoring live
- * in src/lib/pop.ts.
+ * Pop (Training): Pi holds up the wave's rule at the bottom of the tank, right
+ * where the bubbles are born, so reading the rule and the bubbles is one
+ * glance. Bubbles float up a few at a time (as much as the level's reading
+ * budget allows: one or two sums, a handful of numbers); tap the ones that fit
+ * before they float away. A wrong pop costs a heart (3 in a run), a right one
+ * that gets away breaks the combo. The wave ends the moment its last right
+ * bubble is gone, and a clean, quick wave earns a bonus. Rules, families and
+ * tiers, batches, the reading budget and scoring live in src/lib/pop.ts.
  */
 
 const HEARTS = 3
-const H = 420, S = 64
+const H = 460, S = 64
+/** Where bubbles are born: just above the rule banner. */
+const BORN = H - 130
 const COLS = [15, 38, 62, 85]
+/** Sum bubbles are bigger, so they get three wider lanes. */
+const SUM_COLS = [20, 50, 80]
 const TONES: Tone[] = ['sky', 'pink', 'lime', 'lilac', 'mint', 'orange']
 const GOLD: Tone = 'sun'
 
-type St = 'live' | 'pop' | 'bad' | 'fizz' | 'gone'
-interface Bub { id: number; wave: number; text: string; note: string; n?: number; hit: boolean; golden: boolean; size: number; x: number; ry: number; delay: number; dur: number; tone: Tone; st: St; gain?: number }
+type St = 'wait' | 'live' | 'pop' | 'bad' | 'fizz' | 'gone'
+interface Bub { id: number; wave: number; text: string; note: string; n?: number; hit: boolean; golden: boolean; cost: number; size: number; x: number; ry: number; dur: number; tone: Tone; st: St; at: number; gain?: number }
 interface Slip { text: string; label: string; why: string }
 interface Final { wave: number; score: number; popped: number; wrong: number; best: number; xp: number; slips: Slip[] }
 
@@ -45,13 +51,19 @@ function Face({ n, t, size = S, dim, golden }: { n: number | string; t: Tone; si
   )
 }
 
-function Sticker({ k, children }: { k: string | number; children: ReactNode }) {
+/** The rule card. In play it is the banner Pi holds up at the bottom; a new rule bounces in with its family's name. */
+function Sticker({ k, kicker = 'POP', ex, children }: { k: string | number; kicker?: string; ex?: { hit: string; miss: string } | null; children: ReactNode }) {
   return (
     <AnimatePresence mode="popLayout" initial={false}>
-      <motion.div key={k} initial={{ scale: 0.6, opacity: 0, rotate: -4 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} exit={{ opacity: 0, y: -16, transition: { duration: 0.1 } }}
-        transition={{ type: 'spring', stiffness: 500, damping: 22 }} className="rounded-2xl bg-card px-4 py-2 text-center shadow-[0_5px_0_var(--color-side)]">
-        <div className="text-[11px] font-extrabold tracking-widest text-pink-d">POP</div>
+      <motion.div key={k} initial={{ scale: 0.6, opacity: 0, rotate: -4, y: 12 }} animate={{ scale: 1, opacity: 1, rotate: 0, y: 0 }} exit={{ opacity: 0, y: 16, transition: { duration: 0.1 } }}
+        transition={{ type: 'spring', stiffness: 500, damping: 20 }} className="rounded-2xl bg-card px-4 py-2 text-center shadow-[0_5px_0_var(--color-side)]">
+        <div className="text-[11px] font-extrabold uppercase tracking-widest text-pink-d">{kicker}</div>
         <div className="font-display text-2xl font-bold leading-tight" aria-live="polite">{children}</div>
+        {ex && (
+          <div className="num mt-0.5 flex justify-center gap-3 text-sm font-extrabold">
+            <span className="text-mint-d">e.g. {ex.hit} ✓</span><span className="text-bad">{ex.miss} ✗</span>
+          </div>
+        )}
       </motion.div>
     </AnimatePresence>
   )
@@ -61,11 +73,13 @@ function Play({ onEnd, onQuit }: { onEnd: (f: Final) => void; onQuit: () => void
   const reduce = useReducedMotion()
   const [, render] = useReducer((c: number) => c + 1, 0)
   const g = useRef({ wave: 0, hearts: HEARTS, run: 0, best: 0, score: 0, popped: 0, wrong: 0, xp: 0, last: performance.now(),
-    start: 0, lastHit: 0, drift: 8000, rule: null as Rule | null, miss: 0, bad: 0, ending: false, over: false, id: 0, prev: '', aha: new Set<string>(), slips: [] as Slip[] })
+    start: 0, drift: 8000, rule: null as Rule | null, miss: 0, bad: 0, ending: false, over: false, id: 0, plan: newPlan() as Plan, aha: new Set<string>(), slips: [] as Slip[],
+    level: 1, ready: 0, lastRelease: 0, quick: [] as number[], lanes: COLS, cols: COLS.map(() => 0) })
   const bubs = useRef<Bub[]>([])
   const timers = useRef<number[]>([])
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   const [rule, setRule] = useState<Rule | null>(null)
+  const [ex, setEx] = useState<{ hit: string; miss: string } | null>(null)
   const [burst, setBurst] = useState(0)
   const [chip, setChip] = useState<{ id: number; text: string; tone: Tone } | null>(null)
   const [aha, setAha] = useState<string | null>(null)
@@ -81,30 +95,40 @@ function Play({ onEnd, onQuit }: { onEnd: (f: Final) => void; onQuit: () => void
 
   function startWave(w: number) {
     const level = levelFor(w)
-    const r = pickRule(level, Math.random, s.prev)
-    s.wave = w; s.rule = r; s.prev = r.id; s.ending = false; s.miss = 0; s.bad = 0; s.drift = driftMs(level, r.kind === 'expr')
-    setRule(r); sfx.wave()
+    const next = nextRule(s.plan, level)
+    const r = next.rule
+    s.plan = next.plan
+    s.wave = w; s.rule = r; s.level = level; s.ending = false; s.miss = 0; s.bad = 0; s.quick = []; s.lanes = r.kind === 'expr' ? SUM_COLS : COLS; s.cols = s.lanes.map(() => 0); s.drift = driftMs(level, r.kind === 'expr')
+    setRule(r); setEx(next.fresh ? example(r) : null); sfx.wave()
     if (w > 0 && levelFor(w - 1) < level) { sfx.levelUp(); react('proud'); flash(`Level ${level}!`, 'pink', 1100) }
-    later(() => spawn(w, r, level), 250)
+    // The whole batch waits below the banner, and the first bubble comes once the rule has been read (longer with an example to read).
+    const size = r.kind === 'expr' ? 84 : S
+    const dur = s.drift / 1000
+    const fresh: Bub[] = makeWave(r, level).map(b => ({
+      id: ++s.id, wave: w, ...b, size, x: 50, ry: 0, dur, tone: b.golden ? GOLD : TONES[Math.floor(Math.random() * TONES.length)], st: 'wait', at: 0,
+    }))
+    set([...bubs.current.filter(b => b.st === 'bad'), ...fresh])
+    s.ready = performance.now() + (next.fresh ? 1300 : 750)
+    s.start = s.ready
   }
 
-  function spawn(w: number, r: Rule, level: number) {
-    const wave = makeWave(r, level)
-    const dur = s.drift / 1000
-    // Rows rise far enough apart not to overlap: about 80px of travel.
-    const size = r.kind === 'expr' ? 78 : S
-    const gap = ((size + 16) / (H + size + 30)) * dur
-    const fresh: Bub[] = []
-    for (let row = 0; row * 4 < wave.length; row++) {
-      const cols = [...COLS].sort(() => Math.random() - 0.5)
-      wave.slice(row * 4, row * 4 + 4).forEach((b, i) => fresh.push({
-        id: ++s.id, wave: w, ...b, size, x: cols[i] + Math.round(Math.random() * 6 - 3), ry: 40 + row * 110 + Math.round(Math.random() * 30),
-        delay: row * gap + i * 0.06, dur, tone: b.golden ? GOLD : TONES[Math.floor(Math.random() * TONES.length)], st: 'live',
-      }))
-    }
-    s.start = performance.now(); s.lastHit = s.start
-    set([...bubs.current.filter(b => b.st === 'bad'), ...fresh])
-    fresh.forEach(b => later(() => escape(b.id), (b.delay + b.dur) * 1000))
+  /** Floats up the next waiting bubble once the reading budget has room for it. */
+  function release() {
+    if (s.over || s.ending) return
+    const now = performance.now()
+    if (now < s.ready || now - s.lastRelease < RELEASE_GAP) return
+    const next = bubs.current.find(b => b.wave === s.wave && b.st === 'wait')
+    if (!next) return
+    const live = bubs.current.filter(b => b.wave === s.wave && b.st === 'live').map(b => ({ cost: b.cost, age: now - b.at }))
+    if (!canRelease(live, next.cost, budget(s.level), holdMs(s.drift))) return
+    s.lastRelease = now
+    // The column that has been free longest takes the next bubble, so bubbles never sit on each other.
+    const free = Math.min(...s.cols)
+    const pick = s.cols.map((t, i) => (t === free ? i : -1)).filter(i => i >= 0)
+    const col = pick[Math.floor(Math.random() * pick.length)]
+    s.cols[col] = now
+    patch([next.id], { st: 'live', at: now, x: s.lanes[col] + Math.round(Math.random() * 6 - 3), ry: 40 + Math.round(Math.random() * (BORN - 120)) })
+    later(() => escape(next.id), next.dur * 1000)
   }
 
   function escape(id: number) {
@@ -127,7 +151,7 @@ function Play({ onEnd, onQuit }: { onEnd: (f: Final) => void; onQuit: () => void
     const now = performance.now()
     if (b.hit) {
       s.run++; s.best = Math.max(s.best, s.run); s.popped++
-      s.xp += xpForAnswer(s.run, now - s.last); s.last = now; s.lastHit = now
+      s.xp += xpForAnswer(s.run, now - s.last); s.last = now; s.quick.push(now - b.at)
       const gain = popPoints(s.run, b.golden)
       s.score += gain
       sfx.pop(s.run); if (b.golden) sfx.brim()
@@ -149,7 +173,7 @@ function Play({ onEnd, onQuit }: { onEnd: (f: Final) => void; onQuit: () => void
 
   function gameOver() {
     s.over = true; s.ending = true
-    patch(bubs.current.filter(b => b.st === 'live').map(b => b.id), { st: 'fizz' })
+    set(bubs.current.map(b => (b.st === 'live' ? { ...b, st: 'fizz' } : b.st === 'wait' ? { ...b, st: 'gone' } : b)))
     later(() => onEnd({ wave: s.wave + 1, score: s.score, popped: s.popped, wrong: s.wrong, best: s.best, xp: s.xp, slips: s.slips }), 1000)
   }
 
@@ -158,13 +182,15 @@ function Play({ onEnd, onQuit }: { onEnd: (f: Final) => void; onQuit: () => void
     const rule = s.rule
     if (s.ending || !rule) return
     const cur = bubs.current.filter(b => b.wave === s.wave)
-    if (!cur.length || cur.some(b => b.st === 'live' && b.hit)) return
+    if (!cur.length || cur.some(b => (b.st === 'live' || b.st === 'wait') && b.hit)) return
     s.ending = true
     const left = cur.filter(b => b.st === 'live').map(b => b.id)
-    patch(left, { st: 'fizz' })
+    set(bubs.current.map(b => (left.includes(b.id) ? { ...b, st: 'fizz' } : b.wave === s.wave && b.st === 'wait' ? { ...b, st: 'gone' } : b)))
     later(() => patch(left, { st: 'gone' }), 300)
     const clean = s.miss === 0 && s.bad === 0
-    const bonus = waveBonus(clean, s.lastHit - s.start, s.drift)
+    s.plan = afterWave(s.plan, rule.family, s.miss + s.bad)
+    const quick = s.quick.length ? s.quick.reduce((a, b) => a + b, 0) / s.quick.length : s.drift
+    const bonus = waveBonus(clean, quick, s.drift)
     s.score += bonus
     if (clean) { sfx.allLeft(); react('impressed'); flash(`Clean! +${bonus}`, 'mint') }
     else if (s.miss) flash(`${s.miss} got away`, 'sun')
@@ -179,7 +205,8 @@ function Play({ onEnd, onQuit }: { onEnd: (f: Final) => void; onQuit: () => void
   useEffect(() => {
     const t = timers.current
     startWave(0)
-    return () => t.forEach(clearTimeout)
+    const tick = window.setInterval(release, 100)
+    return () => { t.forEach(clearTimeout); clearInterval(tick) }
   }, [])
 
   // Type a bubble's number to pop it.
@@ -197,10 +224,11 @@ function Play({ onEnd, onQuit }: { onEnd: (f: Final) => void; onQuit: () => void
   })
 
   const cur = bubs.current.filter(b => b.wave === s.wave)
-  const hitsLeft = cur.filter(b => b.hit && b.st === 'live').length
+  const hitsLeft = cur.filter(b => b.hit && (b.st === 'live' || b.st === 'wait')).length
   const hitsAll = cur.filter(b => b.hit).length
   const mult = comboMult(s.run)
   const lastHeart = s.hearts === 1
+  const shown = bubs.current.filter(b => b.st !== 'gone' && b.st !== 'wait')
 
   return (
     <div className="mx-auto flex max-w-md flex-col select-none">
@@ -233,24 +261,26 @@ function Play({ onEnd, onQuit }: { onEnd: (f: Final) => void; onQuit: () => void
         </AnimatePresence>
       </div>
 
-      <div className="mt-4 flex justify-center">{rule && <Sticker k={s.wave}>{rule.label}</Sticker>}</div>
-
       <div className={`relative mt-4 overflow-hidden rounded-[28px] border-[3px] bg-soft transition-colors ${lastHeart ? 'border-coral' : 'border-line'}`} style={{ height: H }}>
-        <div className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2"><Mascot {...pi} combo={mult} size={70} /></div>
+        {/* The rule, held up by Pi where the bubbles are born: read it and the bubbles in one glance. */}
+        <div className="pointer-events-none absolute inset-x-2 bottom-2 z-20 flex items-end justify-center gap-1">
+          <div className="shrink-0"><Mascot {...pi} combo={mult} size={60} /></div>
+          <div className="min-w-0 pb-1">{rule && <Sticker k={s.wave} kicker={familyOf(rule).name} ex={ex}>{rule.label}</Sticker>}</div>
+        </div>
 
-        {bubs.current.filter(b => b.st !== 'gone').map(b => (
+        {shown.map(b => (
           <motion.div key={b.id} className="absolute top-0 z-10" style={{ marginLeft: -b.size / 2, left: `${b.x}%` }}
-            initial={reduce ? { y: b.ry, opacity: 0 } : { y: H - 70, left: '50%' }}
+            initial={reduce ? { y: b.ry, opacity: 0 } : { y: BORN - b.size / 2, left: '50%' }}
             animate={reduce ? { y: b.ry, opacity: [0, 1, 1, 0] } : { y: -b.size - 30, left: `${b.x}%` }}
-            transition={reduce ? { opacity: { duration: b.dur, delay: b.delay, times: [0, 0.04, 0.8, 1] } }
-              : { y: { duration: b.dur, delay: b.delay, ease: [0.35, 0.15, 0.7, 1] }, left: { duration: 0.5, delay: b.delay, ease: 'easeOut' } }}>
+            transition={reduce ? { opacity: { duration: b.dur, times: [0, 0.04, 0.8, 1] } }
+              : { y: { duration: b.dur, ease: [0.35, 0.15, 0.7, 1] }, left: { duration: 0.5, ease: 'easeOut' } }}>
             <motion.div animate={reduce ? undefined : { x: [0, 6, -6, 0] }} transition={{ duration: 2.4 + (b.id % 3) * 0.4, repeat: Infinity, ease: 'easeInOut' }}>
               <motion.button type="button" aria-label={`Bubble ${b.text}`} disabled={b.st !== 'live'} tabIndex={-1}
                 onPointerDown={() => tap(b.id)}
                 initial={{ scale: reduce ? 1 : 0.25 }}
                 animate={b.st === 'pop' ? { scale: 1.45, opacity: 0 } : b.st === 'fizz' ? { scale: 0, opacity: 0 }
                   : b.st === 'bad' ? (reduce ? { scale: 1 } : { scale: 1, scaleX: [1, 1.3, 0.85, 1.08, 1], scaleY: [1, 0.75, 1.15, 0.95, 1] }) : { scale: 1 }}
-                transition={b.st === 'pop' ? { duration: 0.16 } : b.st === 'fizz' ? { duration: 0.22 } : b.st === 'bad' ? { duration: 0.35 } : { type: 'spring', stiffness: 400, damping: 15, delay: b.delay }}
+                transition={b.st === 'pop' ? { duration: 0.16 } : b.st === 'fizz' ? { duration: 0.22 } : b.st === 'bad' ? { duration: 0.35 } : { type: 'spring', stiffness: 400, damping: 15 }}
                 className="block cursor-pointer touch-manipulation rounded-full">
                 <Face n={b.text} t={b.tone} size={b.size} dim={b.st === 'bad'} golden={b.golden && b.st === 'live'} />
               </motion.button>
@@ -362,16 +392,16 @@ export default function Pop() {
 
   return (
     <div className="mx-auto max-w-md">
-      <PageTitle title="Pop" sub="Pop the bubbles that fit the rule. Practises divisibility, factors, primes and squares." />
+      <PageTitle title="Pop" sub="Pop the bubbles that fit the rule. Practises divisibility, factors, primes, digits and quick sums." />
       <Card>
-        <div className="flex justify-center"><Sticker k="demo">Multiples of 7</Sticker></div>
+        <div className="flex justify-center"><Sticker k="demo" kicker="Multiples">Multiples of 7</Sticker></div>
         <div className="mt-4 flex h-24 items-end justify-around">
           {DEMO.map(([n, t], i) => (
             <motion.div key={n} animate={reduce ? undefined : { y: [0, -12, 0] }} transition={{ duration: 2.2 + i * 0.3, repeat: Infinity, ease: 'easeInOut' }}><Face n={n} t={t} size={56} /></motion.div>
           ))}
         </div>
         <ul className="mt-4 grid gap-1.5 font-bold text-body">
-          <li className="flex items-center gap-2"><span className="text-mint-d"><Icon name="check" size={18} /></span>Tap the ones that fit. Clear a wave fast for a bonus.</li>
+          <li className="flex items-center gap-2"><span className="text-mint-d"><Icon name="check" size={18} /></span>Tap the ones that fit the rule under the bubbles. Clear a wave fast for a bonus.</li>
           <li className="flex items-center gap-2"><span className="text-coral"><Icon name="heart" size={18} fill="currentColor" weight={0} /></span>A wrong pop costs a heart. You have 3.</li>
           <li className="flex items-center gap-2"><span className="text-orange"><Icon name="flame" size={18} /></span>Let a right one go and your combo resets.</li>
           <li className="flex items-center gap-2"><span className="text-sun-d"><Icon name="star" size={18} fill="currentColor" weight={0} /></span>Golden bubbles score double, if they fit.</li>
