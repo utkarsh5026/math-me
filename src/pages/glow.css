@@ -65,8 +65,15 @@
 @keyframes glow-D0 { from { opacity: 1 } to { opacity: 1; transform: translateY(100%) } } @keyframes glow-D1 { from { opacity: 1 } to { opacity: 1; transform: translateY(100%) } }
 @keyframes glow-U0 { from { opacity: 1 } to { opacity: 1; transform: translateY(-100%) } } @keyframes glow-U1 { from { opacity: 1 } to { opacity: 1; transform: translateY(-100%) } }
 
+/* Hints. The band shades the row that holds a best press; the ring circles the one press; a dot marks a bulb pressed an odd number of times (only the parity of presses matters). */
+.glow-band { position: absolute; left: 0; right: 0; border-radius: 999px; background: light-dark(rgba(255, 200, 61, .35), rgba(255, 200, 61, .18)); pointer-events: none; animation: glow-band 300ms ease-out both; }
+.glow-bulb.hint { outline: 4px solid #ffc83d; outline-offset: 4px; animation: glow-hint 1.1s ease-in-out infinite; }
+.glow-bulb > .glow-mark { left: 50%; top: 50%; width: 22%; height: 22%; margin: -11% 0 0 -11%; background: light-dark(#7b61ff, #b4a5ff); box-shadow: 0 0 0 2px var(--color-card); }
+@keyframes glow-band { from { opacity: 0; transform: scaleX(.6) } to { opacity: 1; transform: none } }
+@keyframes glow-hint { 50% { outline-offset: 8px } }
+
 /* Reduced motion: bulbs still switch, but nothing pops, flies or bounces. */
 @media (prefers-reduced-motion: reduce) {
   .glow-board { --glow-land: 0ms; }
-  .glow-bulb, .glow-bulb > span, .glow-spark { animation: none !important; }
+  .glow-bulb, .glow-bulb > span, .glow-spark, .glow-band { animation: none !important; }
 }

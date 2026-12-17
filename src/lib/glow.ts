@@ -121,3 +121,33 @@ export const xpForSolve = (n: number, atPar: boolean, newBest: boolean) =>
   40 + ({ 3: 0, 4: 40, 5: 100 } as Record<number, number>)[n] + (atPar ? 30 : 0) + (newBest ? 20 : 0)
 
 export const bestKey = (n: number) => `glow:${n}`
+
+/**
+ * Going round in circles: how many presses ago the board last looked exactly
+ * like `board`, or null if it is new. `history` holds every board of this
+ * attempt, oldest first, starting with the board you were dealt.
+ *
+ * When this is a number k, the last k presses changed nothing: every bulb was
+ * flipped an even number of times by them. That is the mod 2 rule showing
+ * itself, and the page says so instead of letting the player keep looping.
+ */
+export function loopBack(history: readonly (readonly number[])[], board: readonly number[]): number | null {
+  for (let i = history.length - 1; i >= 0; i--) {
+    const h = history[i]
+    if (h.length === board.length && h.every((v, j) => v === board[j])) return history.length - i
+  }
+  return null
+}
+
+/**
+ * A hint from where the player stands now, not from the board they were dealt:
+ * `left` is the fewest presses that clear it from here, and `cell` is one
+ * press of such a best set (the first one, reading row by row), with `row` its
+ * row. Pressing `cell` always brings `left` down by exactly one. Null if the
+ * board is dark or can't be cleared.
+ */
+export function hint(b: readonly number[], n: number): { left: number; cell: number; row: number } | null {
+  const best = solve(b, n)
+  if (!best || best.length === 0) return null
+  return { left: best.length, cell: best[0], row: Math.floor(best[0] / n) }
+}
