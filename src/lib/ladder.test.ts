@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import data from '../data/words.json'
 import { seeded } from './rng'
 import { makeDict, parseWords, type WordData } from './words'
-import { changedAt, floor, fromGoal, generate, LEVELS, levelKey, network, nextWord, RULES, shortestLadders, starsFor, xpForBoard, type Board } from './ladder'
+import { changedAt, deck, floor, fromGoal, generate, LEVELS, levelKey, network, nextWord, oppositeLevels, opposites, PAIR_TONES, pairPar, PAIRS, RULES, shortestLadders, starsFor, xpForBoard, type Board, type Level, type Pair } from './ladder'
 
 // Independent model: one-letter neighbours by scanning the list, and the
 // fewest steps by growing the reached set a layer at a time (no queue, no buckets).
@@ -151,5 +151,112 @@ describe('scoring', () => {
     expect(xpForBoard('3', 3)).toBe(50)
     expect(xpForBoard('6', 1)).toBe(90)
     expect(LEVELS.map(levelKey)).toEqual(['ladder:3', 'ladder:4', 'ladder:5', 'ladder:6'])
+  })
+})
+
+describe('opposite ladders', () => {
+  const levelOf = (p: Pair) => LEVELS.find(l => RULES[l].len === p.start.length) as Level
+
+  it('keeps every listed pair: everyday ends, par in range and exact, a shortest ladder of everyday words', () => {
+    for (const p of PAIRS) {
+      const level = levelOf(p), d = dictFor(level), { par: [lo, hi] } = RULES[level]
+      expect(level, p.start).toBeDefined()
+      expect(d.isCommon(p.start) && d.isCommon(p.goal), p.start).toBe(true)
+      const par = steps(d.all, p.start, p.goal)
+      expect(par, `${p.start}-${p.goal}`).not.toBeNull()
+      expect(par! >= lo && par! <= hi, `${p.start}-${p.goal} par ${par}`).toBe(true)
+      // Independent check that par never needs an odd word: the same search over everyday words plus the pair's own.
+      const usual = (w: string) => d.isCommon(w) || !!p.also?.includes(w)
+      expect(steps(d.all, p.start, p.goal, usual), `${p.start}-${p.goal}`).toBe(par)
+      expect(pairPar(d, level, p)).toBe(par)
+    }
+  })
+
+  it('needs each extra everyday word: it is a real word the list leaves out, and the pair fails without it', () => {
+    for (const p of PAIRS) {
+      if (!p.also) continue
+      const level = levelOf(p), d = dictFor(level)
+      for (const w of p.also) {
+        expect(d.has(w), w).toBe(true)
+        expect(d.isCommon(w), w).toBe(false)
+      }
+      expect(pairPar(d, level, { ...p, also: [] }), `${p.start}-${p.goal}`).toBeNull()
+    }
+  })
+
+  it('lists each pair once, with two known tones', () => {
+    const keys = PAIRS.map(p => `${p.start}-${p.goal}`)
+    expect(new Set(keys).size).toBe(keys.length)
+    for (const p of PAIRS) {
+      expect(p.goal.length).toBe(p.start.length)
+      expect(p.tones).toHaveLength(2)
+      for (const t of p.tones) expect(PAIR_TONES).toContain(t)
+    }
+  })
+
+  it('turns pairs into boards for their level only', () => {
+    for (const level of oppositeLevels()) {
+      const boards = opposites(dictFor(level), level)
+      expect(boards.length).toBe(PAIRS.filter(p => p.start.length === RULES[level].len).length)
+      for (const b of boards) {
+        expect(b.level).toBe(level)
+        expect(b.par).toBe(fromGoal(dictFor(level), b.goal).get(b.start))
+        expect(b.tones).toBeDefined()
+      }
+    }
+    expect(oppositeLevels()).toEqual(['3', '4'])
+    expect(oppositeLevels([])).toEqual([])
+  })
+
+  it('turns down pairs that are not fair', () => {
+    const d3 = dictFor('3'), d4 = dictFor('4')
+    const pair = (start: string, goal: string, also?: string[]): Pair => ({ start, goal, tones: ['sky', 'orange'], also })
+    expect(pairPar(d4, '4', pair('love', 'hate'))).toBeNull() // par 3 is below the 4-letter range
+    expect(pairPar(d3, '3', pair('wet', 'dry'))).toBeNull() // par 5 is above the 3-letter range
+    expect(pairPar(d4, '4', pair('cold', 'warm'))).toBeNull() // every par ladder needs CORD or WOLD
+    expect(pairPar(d4, '4', pair('cold', 'warm', ['zzzz']))).toBeNull() // an extra word must be in the list
+    expect(pairPar(d4, '4', pair('cold', 'warm', ['cord']))).toBe(4)
+    expect(pairPar(d4, '4', pair('cold', 'cold'))).toBeNull()
+    expect(pairPar(d4, '4', pair('dog', 'cat'))).toBeNull() // wrong length for the level
+    expect(pairPar(d3, '4', pair('cold', 'warm', ['cord']))).toBeNull() // wrong dictionary for the level
+    expect(pairPar(d4, '4', pair('cold', 'wold', ['cord']))).toBeNull() // the goal must be an everyday word
+    expect(opposites(d4, '4', [pair('love', 'hate'), pair('head', 'tail'), pair('dog', 'cat', ['cot'])]).map(b => b.start)).toEqual(['head'])
+  })
+
+  it("Pi's hints climb every pair in par legal steps, and pick a pair's own everyday word first", () => {
+    for (const p of PAIRS) {
+      const level = levelOf(p), d = dictFor(level), toGoal = fromGoal(d, p.goal)
+      const path = [p.start]
+      while (path[path.length - 1] !== p.goal) path.push(nextWord(d, toGoal, path[path.length - 1], p.also)!)
+      expect(path.length - 1).toBe(toGoal.get(p.start))
+      expect(legal(d.all, path, p.start, p.goal)).toBe(true)
+    }
+    // In the small list, CORD and WOLD are both a step closer and neither is everyday: A–Z picks CORD, a pair's own word wins.
+    const fix = makeDict(4, ['cold', 'cord', 'wold', 'word', 'ward', 'warm'], ['cold', 'warm', 'word', 'ward'])
+    expect(nextWord(fix, fromGoal(fix, 'warm'), 'cold')).toBe('cord')
+    expect(nextWord(fix, fromGoal(fix, 'warm'), 'cold', ['wold'])).toBe('wold')
+  })
+
+  it("puts a pair's own everyday words first in the reveal", () => {
+    const d = dictFor('4')
+    const [first] = shortestLadders(d, 'cold', 'warm', 3, ['cord'])
+    expect(first).toEqual(['cold', 'cord', 'card', 'ward', 'warm'])
+    const net = network(d, { level: '4', start: 'cold', goal: 'warm', par: 4, also: ['cord'] }, ['cold', 'cord', 'word', 'ward', 'warm'])
+    expect(net.rows[1]).toContain('cord')
+  })
+
+  it('deals a shuffled deck: every board once, the same for a seed, never the board just played first', () => {
+    const boards = opposites(dictFor('4'), '4')
+    const a = deck(boards, seeded(3)), b = deck(boards, seeded(3))
+    expect(a.map(x => x.start)).toEqual(b.map(x => x.start))
+    expect([...a].map(x => x.start).sort()).toEqual(boards.map(x => x.start).sort())
+    for (let s = 1; s <= 30; s++) {
+      const avoid = boards[s % boards.length]
+      const order = deck(boards, seeded(s), avoid)
+      expect(order[0].start === avoid.start && order[0].goal === avoid.goal).toBe(false)
+      expect(order).toHaveLength(boards.length)
+    }
+    expect(deck([boards[0]], seeded(1), boards[0])).toEqual([boards[0]])
+    expect(deck([])).toEqual([])
   })
 })

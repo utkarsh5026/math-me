@@ -14,7 +14,7 @@ Random start and goal words feel arbitrary, and each ladder stands alone.
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| ladder-1 | Opposite ladders | delight | 🧪 | `claude/ladder-opposites` |
+| ladder-1 | Opposite ladders | delight | ✅ | #79 |
 | ladder-2 | Relays | session | 💡 |  |
 | ladder-3 | Daily ladder | habit | 💡 |  |
 | ladder-4 | Word count | collection | 💡 |  |
@@ -27,7 +27,7 @@ Items marked 💡 have an idea and an approach. Write the full spec (see [`_temp
 
 ## ladder-1 · Opposite ladders
 
-**Status:** 🧪 · **Pull:** delight
+**Status:** ✅ (PR #79) · **Pull:** delight
 
 **What the player sees.** Start and goal words that mean something together: COLD to WARM, HEAD to TAIL, BOAT to SHIP, GIVE to TAKE, HOPE to FEAR. The pair is the board's title, so the climb has a point and an ending worth telling someone about ("I got from HOPE to FEAR in 6").
 
@@ -53,12 +53,12 @@ Checked out of tree on 2026-12-17 against today's word lists: of about 150 candi
 **Tests.** Every pair: both words in the list for its length, reachable, par equals the full-list distance, par equals the everyday-only distance, par in its level's range. An opposite board's par equals `fromGoal(dict, goal).get(start)`. Brute force: for 3-letter pairs, compare par against an exhaustive search of all paths up to par + 1.
 
 **Done when.**
-- [ ] A look is picked in the lab and built.
-- [ ] Every listed pair passes the fairness test; the test fails if a listed pair stops being fair.
-- [ ] Opposite boards reach the player the way the user picked.
-- [ ] `npm test` and `npm run build` pass; README's Ladder section mentions opposite ladders.
+- [x] A look is picked in the lab and built (Banner).
+- [x] Every listed pair passes the fairness test; the test fails if a listed pair stops being fair.
+- [x] Opposite boards reach the player the way the user picked (the proposed switch; see below).
+- [x] `npm test` and `npm run build` pass; README's Ladder section mentions opposite ladders.
 
-**Open questions.**
+**Open questions** (built with the proposed answer for each; the user picked the Banner look and left these open, so any can still change).
 1. **How opposites reach the player.** *Proposed:* a switch on the setup, Random or Opposites, where Opposites deals the pairs for the level in a shuffled order with no repeats until all are climbed. Other options: every third board is an opposite; or opposites only (random boards go away).
 2. **Which words count as everyday for a pair.** *Proposed:* keep today's rule, but let the pair list name a few extra words a person checked as everyday (CORD, COT), used only for that pair's fairness check. That brings in COLD→WARM and DOG→CAT. The stricter option keeps only the 19 pairs above.
 3. **Rewards.** *Proposed:* the normal stars and level XP, no new badge. Option: a badge for climbing every pair of one length at par.
@@ -103,6 +103,7 @@ Checked out of tree on 2026-12-17 against today's word lists: of about 150 candi
 
 ## Log
 
+- 2026-12-17 · #79 · ladder-1 built with the Banner look the user picked: a Random / Opposites switch, 31 pairs (9 of 3 letters, 22 of 4) with hand-checked extra everyday words, normal stars and XP, no badge. Lab prototype removed.
 - 2026-12-17 · `claude/ladder-opposites` · ladder-1 specced; three looks in the lab at /lab/opposites; open questions for the user.
 - 2026-12-17 · `claude/ladder-opposites` · Claimed ladder-1.
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.

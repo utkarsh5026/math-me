@@ -1,3 +1,4 @@
+import pairData from '../data/opposites.json'
 import { boardXp, starsFor } from './puzzle'
 import type { Rng } from './rng'
 import { distances, hamming, type Dict, type WordLength } from './words'
@@ -27,7 +28,23 @@ export const RULES: Record<Level, { len: WordLength; par: readonly [number, numb
   '6': { len: 6, par: [3, 6], xp: 60 },
 }
 
-export interface Board { level: Level; start: string; goal: string; par: number }
+/** The candy colours an opposite pair is drawn in: names from PALETTE in src/components/ui.tsx. */
+export const PAIR_TONES = ['violet', 'mint', 'sun', 'pink', 'sky', 'lime', 'orange', 'lilac', 'coral'] as const
+export type PairTone = (typeof PAIR_TONES)[number]
+
+/**
+ * An opposite ladder (docs/hooks/ladder.md, ladder-1): a start and goal that
+ * mean something together, like COLD and WARM, drawn in two colours. `also`
+ * names words a person checked as everyday that the everyday list leaves out
+ * (CORD for COLD to WARM); they count as everyday for this pair only.
+ */
+export interface Pair { start: string; goal: string; tones: readonly [PairTone, PairTone]; also?: readonly string[] }
+
+/** The hand-made list in src/data/opposites.json. */
+export const PAIRS: readonly Pair[] = (pairData as unknown as { pairs: Pair[] }).pairs
+
+/** A board. `tones` and `also` mark an opposite ladder: its two colours and the extra everyday words of its pair. */
+export interface Board { level: Level; start: string; goal: string; par: number; tones?: readonly [PairTone, PairTone]; also?: readonly string[] }
 
 /**
  * A random board for the level. Tries everyday start words until one has an
@@ -55,19 +72,72 @@ export function generate(dict: Dict, level: Level, rng: Rng = Math.random, avoid
   throw new Error(`no ${level}-letter board found`)
 }
 
+/**
+ * Par for an opposite pair on a level, or null if the pair isn't fair there.
+ * Fair means what `generate` promises for every board: start and goal are
+ * everyday words of the level's length, par (the fewest steps over the whole
+ * list) is in the level's range, and some shortest ladder uses only everyday
+ * words, here with the pair's `also` words counted as everyday. Every `also`
+ * word must be in the list.
+ */
+export function pairPar(dict: Dict, level: Level, pair: Pair): number | null {
+  const { len, par: [lo, hi] } = RULES[level]
+  if (dict.len !== len || pair.start.length !== len || pair.goal.length !== len || pair.start === pair.goal) return null
+  if (!dict.isCommon(pair.start) || !dict.isCommon(pair.goal)) return null
+  const also = new Set(pair.also ?? [])
+  if ([...also].some(w => !dict.has(w))) return null
+  const par = distances(dict, pair.start).get(pair.goal)
+  if (par === undefined || par < lo || par > hi) return null
+  const usual = distances(dict, pair.start, w => dict.isCommon(w) || also.has(w)).get(pair.goal)
+  return usual === par ? par : null
+}
+
+/** The level's fair opposite ladders, as boards, in list order. Pairs of another length are skipped. */
+export function opposites(dict: Dict, level: Level, pairs: readonly Pair[] = PAIRS): Board[] {
+  const out: Board[] = []
+  for (const p of pairs) {
+    if (p.start.length !== RULES[level].len) continue
+    const par = pairPar(dict, level, p)
+    if (par !== null) out.push({ level, start: p.start, goal: p.goal, par, tones: p.tones, ...(p.also?.length ? { also: p.also } : {}) })
+  }
+  return out
+}
+
+/** The levels that have at least one opposite pair in the list (by word length). */
+export const oppositeLevels = (pairs: readonly Pair[] = PAIRS): Level[] =>
+  LEVELS.filter(l => pairs.some(p => p.start.length === RULES[l].len))
+
+/**
+ * A shuffled order to deal boards in, so none repeats until all have been
+ * played. `avoid` (the board just played) never comes first when there's a choice.
+ */
+export function deck(boards: readonly Board[], rng: Rng = Math.random, avoid?: Board): Board[] {
+  const out = [...boards]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]]
+  }
+  if (avoid && out.length > 1 && out[0].start === avoid.start && out[0].goal === avoid.goal) [out[0], out[out.length - 1]] = [out[out.length - 1], out[0]]
+  return out
+}
+
+/** Whether a word counts as everyday on this board: the list's everyday words plus an opposite pair's `also` words. */
+const usualOn = (dict: Dict, also?: readonly string[]) => (w: string) => dict.isCommon(w) || !!also?.includes(w)
+
 /** Exact steps left from each word to the goal (the network goes both ways, so this is a search from the goal). */
 export const fromGoal = (dict: Dict, goal: string) => distances(dict, goal)
 
 /**
  * One best next word toward the goal, for the last hint: a neighbour one step
- * closer, an everyday word if there is one, else the first in A–Z order.
+ * closer, an everyday word if there is one (counting an opposite pair's
+ * `also` words), else the first in A–Z order.
  * Null at the goal or if the goal can't be reached from here.
  */
-export function nextWord(dict: Dict, toGoal: ReadonlyMap<string, number>, word: string): string | null {
+export function nextWord(dict: Dict, toGoal: ReadonlyMap<string, number>, word: string, also?: readonly string[]): string | null {
   const d = toGoal.get(word)
   if (!d) return null
   const closer = dict.neighbours(word).filter(n => toGoal.get(n) === d - 1).sort()
-  return closer.find(dict.isCommon) ?? closer[0]
+  return closer.find(usualOn(dict, also)) ?? closer[0]
 }
 
 /** Which letter (0-based) the next best word changes. */
@@ -77,8 +147,8 @@ export const changedAt = (a: string, b: string) => [...b].findIndex((c, i) => c 
  * A few shortest ladders from start to goal, everyday words first, for the
  * after-solve reveal. Each is a real ladder of exactly par steps.
  */
-export function shortestLadders(dict: Dict, start: string, goal: string, max = 3): string[][] {
-  const toGoal = fromGoal(dict, goal), par = toGoal.get(start)
+export function shortestLadders(dict: Dict, start: string, goal: string, max = 3, also?: readonly string[]): string[][] {
+  const toGoal = fromGoal(dict, goal), par = toGoal.get(start), usual = usualOn(dict, also)
   if (par === undefined) return []
   const out: string[][] = []
   const walk = (path: string[]) => {
@@ -86,7 +156,7 @@ export function shortestLadders(dict: Dict, start: string, goal: string, max = 3
     const w = path[path.length - 1], d = toGoal.get(w)!
     if (d === 0) { out.push(path); return }
     const next = dict.neighbours(w).filter(n => toGoal.get(n) === d - 1)
-      .sort((a, b) => Number(dict.isCommon(b)) - Number(dict.isCommon(a)) || (a < b ? -1 : 1))
+      .sort((a, b) => Number(usual(b)) - Number(usual(a)) || (a < b ? -1 : 1))
     for (const n of next) walk([...path, n])
   }
   walk([start])
@@ -106,7 +176,7 @@ export interface Network {
  */
 export function network(dict: Dict, board: Board, path: readonly string[], max = 3): Network {
   const fromStart = distances(dict, board.start)
-  const ladders = shortestLadders(dict, board.start, board.goal, max)
+  const ladders = shortestLadders(dict, board.start, board.goal, max, board.also)
   const rows: string[][] = []
   const add = (w: string) => {
     const r = fromStart.get(w)!
