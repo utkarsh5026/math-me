@@ -52,6 +52,8 @@ const P: Record<string, string> = {
   pads: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6zM16.5 6.5h1M6.5 16.5h1',
   /** Untangle: four dots joined as a bow tie, its two lines crossing. */
   untangle: 'M5 5a2 2 0 1 0 0 .1M19 5a2 2 0 1 0 0 .1M19 19a2 2 0 1 0 0 .1M5 19a2 2 0 1 0 0 .1M7 5h10M7 19h10M6.5 6.5l11 11M17.5 6.5l-11 11',
+  /** Keys: a key, its round bow and two teeth. */
+  keys: 'M7.5 8.5a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM11.5 12.5H21M17.5 12.5v3M20.5 12.5v2.5M6.5 12.5h.01',
   ladder: 'M7 3v18M17 3v18M7 7.5h10M7 12h10M7 16.5h10',
   crossword: 'M3 9h18v6H3zM9 3h6v6H9zM9 15h6v6H9zM9 9v6M15 9v6',
   flower: 'M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5zM12 9.5a3 3 0 1 1 0-6 3 3 0 1 1 0 6zM12 14.5a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM9.6 10.6a3 3 0 1 1-5.2-3 3 3 0 1 1 5.2 3zM14.4 13.4a3 3 0 1 0 5.2 3 3 3 0 1 0-5.2-3zM14.4 10.6a3 3 0 1 1 5.2-3 3 3 0 1 1-5.2 3zM9.6 13.4a3 3 0 1 0-5.2 3 3 3 0 1 0 5.2-3z',

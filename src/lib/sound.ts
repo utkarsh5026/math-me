@@ -316,6 +316,14 @@ export const sfx = {
   loopHop(i = 0) { if (!on()) return; tone(500 + i * 90, 0, 0.08, 'sine', 0.1, 760 + i * 90) },
   /** Loop: the ray's answer, two high notes for inside, one low slide for outside. */
   loopVerdict(inside: boolean) { if (!on()) return; if (inside) [784, 1046].forEach((f, i) => tone(f, i * 0.07, 0.2, 'triangle', 0.12)); else tone(300, 0, 0.22, 'triangle', 0.1, 240) },
+  /** Keys: the keys flip face down, a soft falling tick per key, 45 ms apart. */
+  keysFlip(n = 4) { if (!on()) return; for (let i = 0; i < Math.min(n, 7); i++) tone(900, i * 0.045, 0.04, 'triangle', 0.05, 600) },
+  /** Keys: a lock opens, a low click and two bright notes. */
+  keysUnlock() { if (!on()) return; tone(220, 0, 0.05, 'square', 0.05); tone(1320, 0.06, 0.06, 'triangle', 0.08); tone(1760, 0.11, 0.14, 'triangle', 0.08) },
+  /** Keys: a key wears out, a soft drooping note. */
+  keysWorn() { if (!on()) return; tone(520, 0, 0.16, 'sine', 0.07, 260) },
+  /** Keys: the vault is stuck, the lock rattles but won't turn: three quick low clicks. */
+  keysJam() { if (!on()) return; [0, 0.07, 0.14].forEach(t => tone(150, t, 0.05, 'square', 0.05)) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }
