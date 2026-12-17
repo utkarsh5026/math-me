@@ -126,6 +126,14 @@ describe('puzzle stats', () => {
     expect(stat('pancakes')).toMatchObject({ solves: 0, notes: [] })
   })
 
+  it('Loop: loops closed, the hardest level closed, and flawless loops', () => {
+    update(d => { d.sessions = [s('loop', { tag: 'loop:Easy', stars: 3 }), s('loop', { tag: 'loop:Medium', stars: 2 }), s('loop', { tag: 'loop:Hard', correct: 0 })] })
+    expect(stat('loop')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'Medium' }, { label: 'Flawless loops', text: '1' }] })
+    expect(stat('loop').par).toBeUndefined()
+    update(d => { d.sessions = [] })
+    expect(stat('loop')).toMatchObject({ solves: 0, notes: [] })
+  })
+
   it('Robots: boards solved, par, and the hardest level cleared', () => {
     update(d => { d.sessions = [s('robots', { tag: 'robots:Easy', par: true }), s('robots', { tag: 'robots:Medium', par: false }), s('robots', { tag: 'robots:Hard', correct: 0 })] })
     expect(stat('robots')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Medium' }] })
