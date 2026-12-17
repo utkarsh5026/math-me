@@ -17,10 +17,12 @@ import { buzz, sfx } from '../lib/sound'
 import GlowBoard, { FACE_MS, LAND_MS } from '../components/GlowBoard'
 
 /** `seen` is every board of this attempt (the start first), to spot a player going round in circles; `odd` marks the bulbs pressed an odd number of times. */
-interface Game { n: Size; start: number[]; board: number[]; par: number; presses: number; startedAt: number | null; last: number | null; seen: number[][]; odd: number[] }
+interface Game { n: Size; start: number[]; board: number[]; par: number; presses: number; startedAt: number | null; last: number | null; seen: number[][]; odd: number[]; deal: number }
+/** Counts boards dealt, so each new board's lights pop in (a restart keeps the same deal). */
+let deals = 0
 const newGame = (n: Size): Game => {
   const board = scramble(Math.random, n)
-  return { n, start: board, board, par: par(board, n)!, presses: 0, startedAt: null, last: null, seen: [board], odd: Array(n * n).fill(0) }
+  return { n, start: board, board, par: par(board, n)!, presses: 0, startedAt: null, last: null, seen: [board], odd: Array(n * n).fill(0), deal: ++deals }
 }
 
 /** Pi's solve: one press every DEMO_MS, after a longer first pause to read how it chose the top row. */
@@ -46,7 +48,7 @@ export default function Glow() {
   const [hintLevel, setHintLevel] = useState(0)
   // Set when a press brings back a board seen earlier in this attempt: the presses in between cancelled out.
   const [loop, setLoop] = useState<null | { back: number; key: number }>(null)
-  // Watching Pi solve the board plays its presses from the start; a solve of this board after that is a helped one.
+  // Watching Pi solve plays its presses from the board as it is now; a solve of this board after that is a helped one.
   const [demo, setDemo] = useState<Demo | null>(null)
   const [watched, setWatched] = useState(false)
   const fresh = (n = g.n) => { tried(); if (n !== g.n) savePref(SIZE_KEY, n); setG(newGame(n)); setWon(null); setCelebrate(false); setHintLevel(0); setLoop(null); setDemo(null); setWatched(false) }
@@ -110,7 +112,7 @@ export default function Glow() {
       const reward = completeOther('glow', { correct: 1, attempted: 1, durationMs: ms, score: next.presses, xp: xpForSolve(g.n, atPar, newBest), tag: `${g.n}`, par: atPar, helped: hintLevel > 0 || watched })
       // Everyone nods off, then the lights come together as one big face that winks "good job", then the results.
       setWon({ ms, reward, newBest }); window.setTimeout(() => sfx.win(), LAND_MS + 150)
-      window.setTimeout(() => sfx.trio(), FACE_MS); window.setTimeout(() => sfx.clink(), FACE_MS + 550)
+      window.setTimeout(() => { sfx.trio(); buzz(40) }, FACE_MS); window.setTimeout(() => { sfx.clink(); buzz(20) }, FACE_MS + 550)
       window.setTimeout(() => setCelebrate(true), FACE_MS + 2000)
     }
   }
@@ -144,7 +146,7 @@ export default function Glow() {
       <PageTitle title="Glow" sub="Bedtime for the lights! Tap one to flip it and its neighbours: awake ones nod off, sleeping ones wake up. Get them all to sleep in as few taps as you can." />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Segmented value={n} onChange={v => fresh(v)} options={[{ v: 3, label: '3×3' }, { v: 4, label: '4×4' }, { v: 5, label: '5×5' }]} />
-        <span className="num rounded-2xl bg-card px-3 py-1.5 text-sm font-bold text-muted shadow-[0_3px_0_var(--color-side)]">{lit} awake · {formatClock(elapsed)}</span>
+        <span className="num rounded-2xl bg-card px-3 py-1.5 text-sm font-bold text-muted shadow-[0_3px_0_var(--color-side)]"><Bump value={lit} /> awake · {formatClock(elapsed)}</span>
       </div>
       <div className="mb-4 grid grid-cols-3 gap-2.5">
         <Stat label="PRESSES" face="#ffc83d" side="#d99a00" ink="#4a2c00" text={overPar ? 'var(--color-bad)' : 'light-dark(#8a5a00, #ffc83d)'}>{g.presses}</Stat>
@@ -154,7 +156,7 @@ export default function Glow() {
       <Card className="p-4">
         <GlowBoard n={n} board={g.board} last={g.last} presses={g.presses} solved={solved} perfect={perfect}
           ring={ring} ringLabel={demo ? 'Pi taps this next' : 'hint: press this'} band={band} odd={markOdd ? g.odd : null}
-          onTap={tap} disabled={solved || demo !== null} />
+          deal={g.deal} onTap={tap} disabled={solved || demo !== null} />
         <div className="mt-5 flex gap-3">
           <Btn tone="white" onClick={restart} className="flex-1 whitespace-nowrap px-3 text-base" disabled={solved || g.presses === 0}>
             <Icon name="back" size={20} className="mr-1 inline" />Restart
@@ -243,11 +245,16 @@ function DemoPanel({ demo, n, par, onPlay, onStep, onBack, onRestart }: { demo: 
 
 const formatClock = (ms: number) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 
+/** A number that gives a little springy bump each time it changes. */
+function Bump({ value }: { value: number }) {
+  return <motion.span key={value} className="inline-block" initial={{ scale: 1.35, y: -2 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 600, damping: 18 }}>{value}</motion.span>
+}
+
 function Stat({ label, face, side, ink, text, children }: { label: string; face: string; side: string; ink: string; text: string; children: ReactNode }) {
   return (
     <div className="overflow-hidden rounded-2xl text-center" style={{ background: face, boxShadow: `0 4px 0 ${side}` }}>
       <div className="pt-1 pb-0.5 text-[11px] font-extrabold tracking-wider" style={{ color: ink }}>{label}</div>
-      <div className="num mx-1 mb-1 rounded-xl bg-card py-1.5 text-xl font-bold tabular-nums" style={{ color: text }}>{children}</div>
+      <div className="num mx-1 mb-1 rounded-xl bg-card py-1.5 text-xl font-bold tabular-nums" style={{ color: text }}>{typeof children === 'number' ? <Bump value={children} /> : children}</div>
     </div>
   )
 }

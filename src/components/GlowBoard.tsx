@@ -38,11 +38,13 @@ export interface GlowBoardProps {
   band?: number | null
   /** Dots on lights tapped an odd number of times, or null for none. */
   odd?: readonly number[] | null
+  /** Changes with every new board, so its lights pop in one after another. */
+  deal?: number
   onTap?: (pos: number) => void
   disabled?: boolean
 }
 
-export default function GlowBoard({ n, board, last, presses, solved, perfect = false, ring = null, ringLabel = '', band = null, odd = null, onTap, disabled }: GlowBoardProps) {
+export default function GlowBoard({ n, board, last, presses, solved, perfect = false, ring = null, ringLabel = '', band = null, odd = null, deal = 0, onTap, disabled }: GlowBoardProps) {
   const [aim, setAim] = useState<number | null>(null)
   const lit = board.reduce((s, v) => s + v, 0)
   const parity = presses % 2
@@ -72,10 +74,13 @@ export default function GlowBoard({ n, board, last, presses, solved, perfect = f
             if (!solved && pos === aim) cls += ' aim'
             if (solved) cls += ' win'
             if (pos === ring) cls += ' hint'
+            // The lights a tap here would flip react while you aim: awake ones look over, sleeping ones stir.
+            const near = !solved && aim !== null && aim !== pos && Math.abs(aim - pos) === (Math.floor(aim / n) === r ? 1 : n) ? aim : null
+            if (near !== null) cls += ' near'
             return (
-              <div key={`${n}-${pos}`} className="glow-slot" style={{ left: pct(c / n), top: pct(r / n), width: pct(1 / n), height: pct(1 / n) }}>
+              <div key={`${deal}-${n}-${pos}`} className="glow-slot" style={{ left: pct(c / n), top: pct(r / n), width: pct(1 / n), height: pct(1 / n), animationDelay: `${(r + c) * 40}ms` }}>
                 <button type="button" className={cls} onClick={() => onTap?.(pos)} disabled={disabled}
-                  style={{ '--d': `${-((pos * 0.37) % 1.6).toFixed(2)}s`, ...(solved ? { '--wd': `${FACE_MS + (r + c) * 70}ms`, animationDelay: `${(r + c) * 60 + LAND_MS}ms` } : {}) } as CSSProperties}
+                  style={{ '--d': `${-((pos * 0.37) % 1.6).toFixed(2)}s`, ...(near !== null ? { '--lx': `${(near % n - c) * 4}px`, '--ly': `${(Math.floor(near / n) - r) * 4}px` } : {}), ...(solved ? { '--wd': `${FACE_MS + (r + c) * 70}ms`, animationDelay: `${(r + c) * 60 + LAND_MS}ms` } : {}) } as CSSProperties}
                   onPointerEnter={e => { if (e.pointerType === 'mouse') setAim(pos) }}
                   onFocus={() => setAim(pos)} onBlur={() => setAim(null)}
                   aria-label={`Row ${r + 1}, column ${c + 1}, ${on ? 'awake' : 'asleep'}${odd?.[pos] ? ', tapped an odd number of times' : ''}${pos === ring && ringLabel ? `, ${ringLabel}` : ''}`} aria-pressed={!!on}>
@@ -86,6 +91,10 @@ export default function GlowBoard({ n, board, last, presses, solved, perfect = f
               </div>
             )
           })}
+          {last !== null && (
+            <span key={`ripple-${presses}`} aria-hidden className={`glow-ripple ${board[last] ? 'on' : 'off'}`}
+              style={{ left: pct((last % n) / n), top: pct(Math.floor(last / n) / n), width: pct(1 / n), height: pct(1 / n) }} />
+          )}
           {last !== null && changed.filter(q => q !== last).map(q => (
             <span key={`${presses}-${q}`} aria-hidden className={`glow-spark ${DIR[q - last] ?? (q - last === n ? 'D' : 'U')}${parity}`}
               style={{ left: pct((last % n) / n), top: pct(Math.floor(last / n) / n), width: pct(1 / n), height: pct(1 / n) }} />
@@ -108,18 +117,22 @@ function Face() {
       <circle className="fly-side" cx="50" cy="56" r="34" />
       <circle className="fly-body" cx="50" cy="51" r="34" />
       <ellipse className="fly-shine" cx="37" cy="35" rx="7" ry="4.5" transform="rotate(-30 37 35)" />
-      <g className="fly-awake">
-        <g className="fly-eyes"><circle className="fly-ink" cx="41" cy="50" r="4.2" /><circle className="fly-ink" cx="59" cy="50" r="4.2" /></g>
-        <path className="fly-line" d="M45 59 Q50 64 55 59" />
-      </g>
-      <g className="fly-asleep">
-        <path className="fly-line" d="M36 51 Q41 55 46 51" /><path className="fly-line" d="M54 51 Q59 55 64 51" />
-      </g>
-      {/* "Good job!": one eye open, the other winking as a ^, and a big grin. Only shown on a solve. */}
-      <g className="fly-proud">
-        <circle className="fly-ink" cx="41" cy="49" r="4.4" />
-        <path className="fly-line" d="M54 51 Q59 44 64 51" />
-        <path className="fly-ink" d="M40 57 Q50 57 60 57 Q58 69 50 69 Q42 69 40 57 Z" />
+      {/* The face shifts a little to look toward a light you aim at (--lx, --ly). */}
+      <g className="fly-face">
+        <g className="fly-awake">
+          <g className="fly-eyes"><circle className="fly-ink" cx="41" cy="50" r="4.2" /><circle className="fly-ink" cx="59" cy="50" r="4.2" /></g>
+          <path className="fly-line" d="M45 59 Q50 64 55 59" />
+        </g>
+        <g className="fly-asleep">
+          <g className="fly-shut"><path className="fly-line" d="M36 51 Q41 55 46 51" /><path className="fly-line" d="M54 51 Q59 55 64 51" /></g>
+          <ellipse className="fly-ink fly-yawn" cx="50" cy="61" rx="3.6" ry="4.6" />
+        </g>
+        {/* "Good job!": one eye open, the other winking as a ^ that draws itself on, and a big grin that pops in. Only shown on a solve. */}
+        <g className="fly-proud">
+          <circle className="fly-ink" cx="41" cy="49" r="4.4" />
+          <path className="fly-line proud-wink" d="M54 51 Q59 44 64 51" pathLength={1} />
+          <path className="fly-ink proud-grin" d="M40 57 Q50 57 60 57 Q58 69 50 69 Q42 69 40 57 Z" />
+        </g>
       </g>
     </svg>
   )

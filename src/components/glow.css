@@ -32,7 +32,7 @@
 .glow-wire { position: absolute; border-radius: 999px; background: #ffffff1f; transition: background 150ms; pointer-events: none; }
 .glow-wire.hot { background: #ffc83d; }
 
-.glow-slot { position: absolute; display: grid; place-items: center; }
+.glow-slot { position: absolute; display: grid; place-items: center; animation: glow-deal 420ms cubic-bezier(.3, 1.5, .5, 1) both; }
 .glow-bulb {
   --body: #8f86d6; --side: #5b52a6;
   position: relative; width: 84%; height: 84%; border-radius: 50%; border: 0; padding: 0; background: none; cursor: pointer;
@@ -59,6 +59,31 @@
 .on .fly-asleep { opacity: 0; }
 .fly-eyes { transform-box: fill-box; transform-origin: 50% 50%; }
 .on .fly-eyes { animation: fly-blink 4.2s infinite; animation-delay: var(--d, 0s); }
+.fly-face { transform: translate(var(--lx, 0px), var(--ly, 0px)); transition: transform 180ms ease-out; }
+.fly-shut, .fly-yawn { transform-box: fill-box; transform-origin: 50% 50%; }
+.fly-yawn { opacity: 0; }
+
+/*
+ * Faces react to the switch. Waking: the eyes pop open, then blinking carries
+ * on (the pop is listed last and only fills backwards, so it never pins the
+ * eyes). Nodding off: the eyes squeeze shut and a little yawn comes and goes.
+ * --pd waits for the spark on a neighbour.
+ */
+.late { --pd: var(--glow-land); }
+.ign0 .fly-eyes { animation: fly-blink 4.2s var(--d, 0s) infinite, eyes-pop0 340ms cubic-bezier(.3, 1.6, .5, 1) var(--pd, 0ms) backwards; }
+.ign1 .fly-eyes { animation: fly-blink 4.2s var(--d, 0s) infinite, eyes-pop1 340ms cubic-bezier(.3, 1.6, .5, 1) var(--pd, 0ms) backwards; }
+.out0 .fly-shut { animation: eyes-shut0 360ms ease-out var(--pd, 0ms) backwards; }
+.out1 .fly-shut { animation: eyes-shut1 360ms ease-out var(--pd, 0ms) backwards; }
+.out0 .fly-yawn { animation: fly-yawn0 750ms ease-in-out var(--pd, 0ms) both; }
+.out1 .fly-yawn { animation: fly-yawn1 750ms ease-in-out var(--pd, 0ms) both; }
+
+/* Aiming: lights a tap would flip look over (awake) or stir in their sleep. */
+.glow-bulb.near.off .fly { animation: fly-stir 500ms ease-in-out; transform-origin: 50% 80%; }
+
+/* A ripple rings out from the light you tapped, in the colour it turned. */
+.glow-ripple { position: absolute; display: grid; place-items: center; pointer-events: none; }
+.glow-ripple::after { content: ''; width: 76%; height: 76%; border-radius: 50%; border: 3px solid #ffe27a; opacity: 0; animation: glow-ripple 480ms ease-out; }
+.glow-ripple.off::after { border-color: #cfc8ff; }
 
 /* Idle life: awake fireflies bob; sleeping ones breathe. */
 .on .fly-bob { animation: fly-bob 1.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
@@ -89,6 +114,10 @@
 .fly-proud { opacity: 0; }
 .win .fly-asleep { animation: proud-out 200ms var(--wd) both; }
 .win .fly-proud { animation: proud-in 200ms var(--wd) both; }
+.proud-wink { stroke-dasharray: 1; }
+.win .proud-wink { animation: proud-draw 320ms ease-out calc(var(--wd) + 60ms) both; }
+.proud-grin { transform-box: fill-box; transform-origin: 50% 0; }
+.win .proud-grin { animation: proud-grin 420ms cubic-bezier(.3, 1.7, .5, 1) var(--wd) both; }
 .win .fly-halo { animation: proud-glow 700ms var(--wd) both; }
 .win > .fly-hop { animation: proud-hop 650ms cubic-bezier(.3, 1.4, .5, 1) var(--wd) both; }
 .fly-star { left: 70%; top: 0; color: #fff1c4; text-shadow: 0 0 6px #ffc83d; }
@@ -99,6 +128,17 @@
   font: 800 1.05rem/1.2 var(--font-display, sans-serif); animation: big-bubble 500ms cubic-bezier(.3, 1.6, .5, 1) 1.1s both;
 }
 @keyframes proud-out { to { opacity: 0 } }
+@keyframes proud-draw { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+@keyframes proud-grin { from { transform: scale(.2, 0) } 60% { transform: scale(1.12, 1.2) } to { transform: none } }
+@keyframes eyes-pop0 { 0% { transform: scaleY(.1) } 60% { transform: scale(1.18, 1.3) } 100% { transform: none } }
+@keyframes eyes-pop1 { 0% { transform: scaleY(.1) } 60% { transform: scale(1.18, 1.3) } 100% { transform: none } }
+@keyframes eyes-shut0 { 0% { transform: scale(1.25, 2.2) } 45% { transform: scale(1.1, .6) } 100% { transform: none } }
+@keyframes eyes-shut1 { 0% { transform: scale(1.25, 2.2) } 45% { transform: scale(1.1, .6) } 100% { transform: none } }
+@keyframes fly-yawn0 { 0%, 100% { opacity: 0; transform: scale(.3) } 30%, 65% { opacity: 1; transform: none } }
+@keyframes fly-yawn1 { 0%, 100% { opacity: 0; transform: scale(.3) } 30%, 65% { opacity: 1; transform: none } }
+@keyframes fly-stir { 25% { transform: rotate(-5deg) } 60% { transform: rotate(4deg) } }
+@keyframes glow-ripple { from { opacity: .8; transform: scale(.7) } to { opacity: 0; transform: scale(1.7) } }
+@keyframes glow-deal { from { opacity: 0; transform: scale(.4) } }
 @keyframes proud-in { from { opacity: 0 } to { opacity: 1 } }
 @keyframes proud-glow { to { opacity: .45 } }
 @keyframes proud-hop { 0%, 100% { transform: none } 35% { transform: translateY(-16%) rotate(-7deg) } 70% { transform: rotate(4deg) } }
@@ -142,7 +182,8 @@
 /* Reduced motion: fireflies still switch (colour and face), but nothing bobs, hops, flies or blinks. */
 @media (prefers-reduced-motion: reduce) {
   .glow-board { --glow-land: 0ms; }
-  .glow-bulb, .glow-bulb *, .glow-spark, .glow-band { animation: none !important; }
+  .glow-bulb, .glow-bulb *, .glow-spark, .glow-band, .glow-slot, .glow-ripple::after { animation: none !important; }
+  .fly-face { transition: none; }
   /* Every face still says good job, just without motion. */
   .win .fly-asleep { opacity: 0; }
   .win .fly-proud { opacity: 1; }
