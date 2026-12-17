@@ -14,7 +14,7 @@ Random start and goal words feel arbitrary, and each ladder stands alone.
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| ladder-1 | Opposite ladders | delight | 💡 |  |
+| ladder-1 | Opposite ladders | delight | 🔨 | `claude/ladder-opposites` |
 | ladder-2 | Relays | session | 💡 |  |
 | ladder-3 | Daily ladder | habit | 💡 |  |
 | ladder-4 | Word count | collection | 💡 |  |
@@ -77,4 +77,5 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ## Log
 
+- 2026-12-17 · `claude/ladder-opposites` · Claimed ladder-1.
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
