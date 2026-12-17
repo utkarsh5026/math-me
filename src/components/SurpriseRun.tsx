@@ -6,7 +6,7 @@ import { comboMult, toNextMult, xpForAnswer } from '../lib/game'
 import type { Answer } from '../lib/play'
 import { buzz, sfx } from '../lib/sound'
 import {
-  BANK_GAIN, BANK_LOSS, BLITZ_MS, card as deal, flashMs, ghostAt, isRight, KINDS, maybeTwist, nextKind, points, ramp, solution,
+  BANK_GAIN, BANK_LOSS, BLITZ_MS, card as deal, check, flashMs, ghostAt, isRight, KINDS, maybeTwist, nextKind, points, ramp, solution,
   startMs, toProblem, TWISTS, type Card, type Clock, type Given, type Kind, type Mark, type SprintOp, type Twist,
 } from '../lib/sprint'
 import Mascot, { usePi } from './Mascot'
@@ -202,7 +202,10 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
     if (r.lock || r.over || !c || KINDS[c.kind].input !== 'num') return
     r.input = v.replace(/\D/g, '').slice(0, 7)
     paint()
-    if (r.input !== '' && Number(r.input) === c.answer) answer(c.answer)
+    if (typeof c.answer !== 'number') return
+    const verdict = check(r.input, c.answer)
+    if (verdict === 'right') answer(c.answer)
+    else if (verdict === 'wrong') miss(Number(r.input))
   }
 
   // Handlers change every render; the clock and the keyboard read the latest through a ref.

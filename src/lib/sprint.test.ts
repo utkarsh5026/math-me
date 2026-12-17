@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BANK_START, BLITZ_MS, bump, card, DOWN, flashMs, ghostAt, isRight, KIND_ORDER, KINDS, maybeTwist, nearMiss, nextKind, points, ramp,
+  BANK_START, BLITZ_MS, bump, card, check, DOWN, flashMs, ghostAt, isRight, KIND_ORDER, KINDS, maybeTwist, nearMiss, nextKind, points, ramp,
   show, solution, SPRINT_OPS, startMs, sum, targetMs, thin, toProblem, TWISTS, UP_FAST, UP_SLOW, type Card, type Kind, type SprintOp, type Sum, type Twist,
 } from './sprint'
 import { seeded } from './rng'
@@ -183,6 +183,30 @@ describe('checking and showing answers', () => {
     expect(isRight(tfF, true)).toBe(false)
     expect(isRight(bigL, 'R')).toBe(true)
     expect(isRight(bigL, 'L')).toBe(false)
+  })
+  it('check accepts the answer the moment it is typed', () => {
+    expect(check('12', 12)).toBe('right')
+    expect(check('0', 0)).toBe('right')
+    expect(check('8', 8)).toBe('right')
+  })
+  it('check waits while the input is shorter than the answer', () => {
+    expect(check('', 12)).toBe('pending')
+    expect(check('1', 12)).toBe('pending')
+    expect(check('9', 120)).toBe('pending')
+    expect(check('99', 120)).toBe('pending')
+  })
+  it('check calls a full-length wrong answer a miss, so guessing digit by digit is not free', () => {
+    expect(check('13', 12)).toBe('wrong')
+    expect(check('7', 8)).toBe('wrong')
+    expect(check('1', 0)).toBe('wrong')
+    expect(check('0', 5)).toBe('wrong')
+    expect(check('123', 12)).toBe('wrong')
+  })
+  it('check never lets a run through every one-digit guess for a one-digit answer', () => {
+    for (let ans = 0; ans <= 9; ans++) {
+      const firstWrong = [...'0123456789'].find(d => Number(d) !== ans)!
+      expect(check(firstWrong, ans)).toBe('wrong')
+    }
   })
   it('solution fills in the right answer for each kind', () => {
     expect(solution(calc)).toBe('7 + 5 = 12')

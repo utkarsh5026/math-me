@@ -155,6 +155,17 @@ export function card(kind: Kind, ops: SprintOp[], level: number, rng: Rng): Card
 /** Was this the right answer? */
 export const isRight = (c: Card, given: Given) => given === c.answer
 
+/**
+ * Where a typed answer stands. It is right the moment it matches, and wrong once it
+ * has as many digits as the answer and still doesn't match, so tapping digits until
+ * one sticks counts as a miss instead of a free retry. Shorter input is still pending.
+ */
+export function check(input: string, answer: number): 'right' | 'wrong' | 'pending' {
+  if (input === '') return 'pending'
+  if (Number(input) === answer) return 'right'
+  return input.length >= String(answer).length ? 'wrong' : 'pending'
+}
+
 /** The line the miss sheet shows: the card with its right answer filled in. */
 export function solution(c: Card): string {
   switch (c.kind) {
