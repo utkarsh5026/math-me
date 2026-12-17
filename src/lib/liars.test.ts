@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
 import {
   begin, clueText, colCells, compile, generate, holds, judge, learn, LEVELS, levelKey, nbrs, proven, refs, rowCells, RULES,
-  starsFor, truthText, unmarked, waves, xpForBoard, type Board, type Clue,
+  starsFor, truthText, unmarked, waves, xpForBoard, type Board, type Clue, lineFor, HONEST_LINES, LIAR_LINES, PROVE_LINE, WRONG_LINE,
 } from './liars'
 
 // Independent model: clues checked person by person with plain arrays, and the proof found by
@@ -208,5 +208,15 @@ describe('liars: scoring', () => {
   it('gives more XP on harder levels and for 3 stars, and tags levels', () => {
     expect([xpForBoard('Learn', 2), xpForBoard('Easy', 2), xpForBoard('Hard', 2), xpForBoard('Hard', 3)]).toEqual([30, 60, 100, 120])
     expect(levelKey('Hard')).toBe('liars:Hard')
+  })
+})
+
+describe('liars: lines', () => {
+  it('gives honest people and liars their own lines, in turn', () => {
+    expect(lineFor(false, 0)).toBe(HONEST_LINES[0])
+    expect(lineFor(true, 1)).toBe(LIAR_LINES[1])
+    expect(lineFor(true, LIAR_LINES.length)).toBe(LIAR_LINES[0])
+    expect(new Set([...HONEST_LINES, ...LIAR_LINES, PROVE_LINE, WRONG_LINE]).size).toBe(HONEST_LINES.length + LIAR_LINES.length + 2)
+    for (const l of [...HONEST_LINES, ...LIAR_LINES]) expect(l.split(' ').length).toBeLessThanOrEqual(3)
   })
 })

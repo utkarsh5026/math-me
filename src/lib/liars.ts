@@ -320,6 +320,20 @@ export function generate(level: Level, rng: Rng = Math.random): Board {
   }
 }
 
+// ---------- What people say when they're marked ----------
+
+/** What an honest person says once they're proven honest. */
+export const HONEST_LINES = ['Told you so!', 'Cross my heart!', 'Truth wins!', 'Nothing to hide!', 'Honest, always!', 'Knew you would!'] as const
+/** What a liar says once they're caught. Some are caught out, and some are one last lie. */
+export const LIAR_LINES = ['Busted…', 'Who, me?', "I'm totally honest!", 'Rats!', 'Never lied once!', 'You got me…'] as const
+/** What someone says to a mark the clues don't prove yet. */
+export const PROVE_LINE = 'Prove it!'
+/** What someone says to a wrong mark. */
+export const WRONG_LINE = 'Nope!'
+
+/** The line for the nth person marked, so lines vary through a solve. */
+export const lineFor = (liar: boolean, n: number) => (liar ? LIAR_LINES : HONEST_LINES)[n % (liar ? LIAR_LINES.length : HONEST_LINES.length)]
+
 // ---------- Scoring ----------
 
 /** Stars by mistakes, like Mines: 3 with none, one fewer per mistake, never below 1. */
