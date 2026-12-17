@@ -23,6 +23,12 @@ export { starsFor }
  * out from the sorted row therefore gives exact par for every row of that size
  * (24, 120 or 720 rows), and the solver walks downhill through those
  * distances. Every row can be sorted, so Curtain has no impossible boards.
+ *
+ * Pi's trick (hook curtain-1 in docs/hooks/curtain.md): once the row hides,
+ * Pi does a few of the same moves on the face-down cards while you watch, and
+ * you sort the row that comes out. The trick is always a shortest way from the
+ * row you studied to the hidden one (so it is never padded), and par is the
+ * exact distance from the hidden row.
  */
 
 export type Move = { k: 'swap'; i: number } | { k: 'left' } | { k: 'right' } | { k: 'rev' }
@@ -80,6 +86,40 @@ export function solve(row: readonly number[]): Move[] {
   return path
 }
 
+/** A move and the one straight after it cancel out (a swap twice, Reverse twice, or the two shifts). */
+export const undoes = (a: Move, b: Move) =>
+  (a.k === 'swap' && b.k === 'swap' && a.i === b.i) || (a.k === 'rev' && b.k === 'rev') || (a.k === 'left' && b.k === 'right') || (a.k === 'right' && b.k === 'left')
+
+/**
+ * Fewest moves from row `a` to row `b` (same cards). The moves act on places,
+ * not on card values, so going from a to b takes as many moves as going from
+ * sorted to the row that lists, for each place of b, where its card sits in a.
+ * That row's distance is in the sorted-row table.
+ */
+export function between(a: readonly number[], b: readonly number[]): number {
+  return distances(a.length).get(b.map(v => a.indexOf(v) + 1).join())!
+}
+
+/**
+ * Pi's trick on `row`: k moves, none undoing the one before, that are a
+ * shortest way to the row they make, and that leave a row `accept` likes
+ * (by default, any row that isn't sorted). Tries random tricks until one fits;
+ * returns null if none did in `tries`.
+ */
+export function shuffleShow(row: readonly number[], k: number, rng: Rng = Math.random, accept: (end: number[]) => boolean = end => !isSorted(end), tries = 400): { pi: Move[]; row: number[] } | null {
+  const all = movesFor(row.length)
+  for (let t = 0; t < tries; t++) {
+    const pi: Move[] = []
+    while (pi.length < k) {
+      const ok = pi.length ? all.filter(m => !undoes(pi[pi.length - 1], m)) : all
+      pi.push(ok[Math.floor(rng() * ok.length)])
+    }
+    const end = applyAll(row, pi)
+    if (between(row, end) === k && accept(end)) return { pi, row: end }
+  }
+  return null
+}
+
 export const LEVELS = ['Learn', 'Easy', 'Hard'] as const
 export type Level = (typeof LEVELS)[number]
 
@@ -90,7 +130,11 @@ export const RULES: Record<Level, { n: number; par: readonly [number, number] }>
   Hard: { n: 6, par: [3, 5] },
 }
 
-export interface Board { level: Level; row: readonly number[]; par: number }
+/** How many moves Pi's trick has on each level. */
+export const PI_MOVES: Record<Level, number> = { Learn: 1, Easy: 2, Hard: 3 }
+
+/** `shown` is the row you study, `pi` Pi's trick on it, `row` the hidden row you sort, `par` its fewest moves. */
+export interface Board { level: Level; shown: readonly number[]; pi: readonly Move[]; row: readonly number[]; par: number }
 
 /** Every row a level can deal, as keys like "3,1,2,4". */
 export function pool(level: Level): string[] {
@@ -98,15 +142,23 @@ export function pool(level: Level): string[] {
   return [...distances(n)].filter(([, v]) => v >= lo && v <= hi).map(([k]) => k)
 }
 
-/** A random row whose par is in the level's range, and not the `avoid` row. */
+/**
+ * A board: a row to study from the level's pool (not the `avoid` row), and
+ * Pi's trick on it, ending on a row whose par is also in the level's range.
+ */
 export function generate(level: Level, rng: Rng = Math.random, avoid?: readonly number[]): Board {
+  const { n, par: [lo, hi] } = RULES[level], d = distances(n)
   const keys = pool(level).filter(k => !avoid || k !== avoid.join())
-  const key = keys[Math.floor(rng() * keys.length)]
-  return { level, row: key.split(',').map(Number), par: distances(RULES[level].n).get(key)! }
+  for (;;) {
+    const shown = keys[Math.floor(rng() * keys.length)].split(',').map(Number)
+    const t = shuffleShow(shown, PI_MOVES[level], rng, end => { const p = d.get(end.join())!; return p >= lo && p <= hi }, 60)
+    if (t) return { level, shown, pi: t.pi, row: t.row, par: d.get(t.row.join())! }
+  }
 }
 
 const LEVEL_XP: Record<Level, number> = { Learn: 0, Easy: 30, Hard: 70 }
-export const xpForBoard = (level: Level, stars: number) => boardXp(LEVEL_XP[level], stars)
+/** Board XP, with 10 more for each of Pi's moves on the level. */
+export const xpForBoard = (level: Level, stars: number) => boardXp(LEVEL_XP[level] + 10 * PI_MOVES[level], stars)
 
 /** The session tag that marks which level a solve was on. */
 export const levelKey = (level: Level) => `curtain:${level}`
