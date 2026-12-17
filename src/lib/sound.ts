@@ -334,6 +334,8 @@ export const sfx = {
   keysWorn() { if (!on()) return; tone(520, 0, 0.16, 'sine', 0.07, 260) },
   /** Keys: the vault is stuck, the lock rattles but won't turn: three quick low clicks. */
   keysJam() { if (!on()) return; [0, 0.07, 0.14].forEach(t => tone(150, t, 0.05, 'square', 0.05)) },
+  /** Fold: the flaps crease up, a papery tick per flap falling 1400 to 800 Hz, 35 ms apart and a little lower each time. */
+  foldCrease(flaps = 5) { if (!on()) return; for (let i = 0; i < Math.min(flaps, 6); i++) tone(1400 - i * 90, i * 0.035, 0.05, 'triangle', 0.05, 800 - i * 40) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }

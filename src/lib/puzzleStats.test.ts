@@ -269,3 +269,17 @@ describe('Keys stats', () => {
     expect(stat('keys').notes).toEqual([{ label: 'Hardest level', text: 'Hard' }])
   })
 })
+
+describe('Fold stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts runs finished, the hardest level finished and runs with no wrong net', () => {
+    expect(stat('fold')).toMatchObject({ solves: 0, notes: [] })
+    expect(stat('fold').par).toBeUndefined()
+    update(d => { d.sessions = [s('fold', { tag: 'fold:Easy', stars: 3 }), s('fold', { tag: 'fold:Normal', stars: 1 }), s('fold', { tag: 'fold:Hard', correct: 0 })] })
+    // Hard was started but not finished, so the hardest level is Normal.
+    expect(stat('fold')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'Normal' }, { label: 'Flawless runs', text: '1' }] })
+    update(d => { d.sessions = [s('fold', { tag: 'fold:Hard', stars: 2 })] })
+    expect(stat('fold').notes).toEqual([{ label: 'Hardest level', text: 'Hard' }])
+  })
+})

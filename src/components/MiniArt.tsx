@@ -182,6 +182,17 @@ const Keys = () => (
   </svg>
 )
 
+const NET_SQS: [number, number, Tone][] = [[1, 0, 'sun'], [0, 1, 'mint'], [1, 1, 'pink'], [2, 1, 'sky'], [1, 2, 'violet'], [1, 3, 'coral']]
+/** Fold: a flat cross of six coloured squares next to the cube it folds into, showing pink in front, yellow on top and blue on the right. */
+const Fold = () => (
+  <svg width={44} height={32} viewBox="0 0 44 32" className="shrink-0" aria-hidden>
+    {NET_SQS.map(([x, y, t]) => <rect key={t} x={2 + x * 6.5} y={3 + y * 6.5} width={6} height={6} rx={1.2} fill={PALETTE[t][0]} stroke={PALETTE[t][1]} strokeWidth={0.8} />)}
+    <path d="M32 6.5l8.5 4.5-8.5 4.5-8.5-4.5z" fill={PALETTE.sun[0]} stroke={PALETTE.sun[1]} strokeWidth={0.8} strokeLinejoin="round" />
+    <path d="M23.5 11l8.5 4.5v10L23.5 21z" fill={PALETTE.pink[0]} stroke={PALETTE.pink[1]} strokeWidth={0.8} strokeLinejoin="round" />
+    <path d="M40.5 11L32 15.5v10l8.5-4.5z" fill={PALETTE.sky[0]} stroke={PALETTE.sky[1]} strokeWidth={0.8} strokeLinejoin="round" />
+  </svg>
+)
+
 const PAD_LIT = new Set([1, 3, 5, 6, 8])
 const Pattern = () => (
   <span className="grid shrink-0 grid-cols-3 gap-[3px] rounded-md p-[3px]" style={{ background: '#2a1f5c' }}>
@@ -277,7 +288,7 @@ const Ladder = () => (
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
-  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/untangle': Untangle, '/keys': Keys, '/target': Target,
+  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/untangle': Untangle, '/keys': Keys, '/fold': Fold, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/checkout': MiniCheckout, '/boss': MiniBoss, '/memory': MiniMemory, '/tricks': MiniTricks,
 }
