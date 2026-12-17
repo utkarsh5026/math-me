@@ -61,7 +61,7 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 **Open questions (the user's call).**
 1. Which look: A Top hat, B Spotlight, C Gloves.
-2. Always on (every row has a trick), or a "Pi's magic" switch next to the levels, off at first so the first board stays as easy to start?
+2. Proposed: part of Curtain itself, no switch (every row has Pi's trick), as the user asked for Ladder's hook on 2026-12-17. Confirm.
 3. Pi's moves per level: 1 / 2 / 3?
 4. Does Pi's list of moves stay on screen while you sort, or is it hidden (you remember it)?
 5. Stars and XP: same as now from the hidden row's par, plus extra XP for each of Pi's moves (proposed +10 a move)? A badge for a perfect Hard trick, or none?
