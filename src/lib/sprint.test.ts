@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BANK_START, BLITZ_MS, bump, card, DOWN, flashMs, ghostAt, isRight, KIND_ORDER, KINDS, maybeTwist, nearMiss, nextKind, points, ramp,
+  BANK_START, BLITZ_MS, bump, card, chainable, check, DEALT, DOWN, niceStep, SIGNS, step, twistKind, flashMs, ghostAt, isRight, KIND_ORDER, KINDS, maybeTwist, nearMiss, nextKind, points, ramp,
   show, solution, SPRINT_OPS, startMs, sum, targetMs, thin, toProblem, TWISTS, UP_FAST, UP_SLOW, type Card, type Kind, type SprintOp, type Sum, type Twist,
 } from './sprint'
 import { seeded } from './rng'
@@ -16,6 +16,21 @@ function boss(text: string): number {
   const v = parse(m[1]).value, k = Number(m[3])
   return m[2] === '×' ? v * k : m[2] === '+' ? v + k : m[2] === '−' ? v - k : v / k
 }
+
+/** Works out "47 × 23 + 18", "11 + 52 + 9", "47² + 3": × and ² before + and −, left to right. Independent of the code under test. */
+function evaluate(text: string): number {
+  const terms = text.split(' ')
+  const val = (t: string) => (t.endsWith('²') ? Number(t.slice(0, -1)) ** 2 : Number(t))
+  // Fold × first into a list of [sign, product] parts, then add them up.
+  const parts: [string, number][] = [['+', val(terms[0])]]
+  for (let i = 1; i < terms.length; i += 2) {
+    const op = terms[i], n = val(terms[i + 1])
+    if (op === '×') parts[parts.length - 1][1] *= n
+    else parts.push([op, n])
+  }
+  return parts.reduce((t, [op, n]) => (op === '+' ? t + n : t - n), 0)
+}
+const SIGN_FN: Record<string, (a: number, b: number) => number> = { '+': (a, b) => a + b, '−': (a, b) => a - b, '×': (a, b) => a * b, '÷': (a, b) => a / b }
 
 /** Fills the ? in a missing-number card and checks the equation holds. */
 function holds(text: string, n: number): boolean {
@@ -82,7 +97,7 @@ describe('card', () => {
     for (const kind of KIND_ORDER) for (const op of SPRINT_OPS) for (const L of LEVELS) for (let i = 0; i < N; i++) {
       const c = card(kind, [op], L, rng)
       expect(c.kind).toBe(kind)
-      expect(c.op).toBe(op)
+      if (['calc', 'missing', 'tf', 'bigger', 'flash', 'boss', 'which'].includes(kind)) expect(c.op).toBe(op)
       expect(c.level).toBe(L)
       switch (c.kind) {
         case 'calc': case 'flash':
@@ -113,6 +128,53 @@ describe('card', () => {
           expect(whole(c.answer)).toBe(true)
           expect(boss(c.text)).toBe(c.answer)
           break
+        case 'sign': {
+          const m = /^(\d+) \? (\d+) = (\d+)$/.exec(c.text)!
+          const [a, b, v] = [Number(m[1]), Number(m[2]), Number(m[3])]
+          expect([a, b, v]).toEqual([c.a, c.b, c.c])
+          // Exactly one sign fits, and it's the answer.
+          expect(SIGNS.filter(g => SIGN_FN[g](a, b) === v)).toEqual([c.answer])
+          break
+        }
+        case 'parity':
+          expect(evaluate(c.text)).toBe(c.value)
+          expect(c.value).toBeGreaterThanOrEqual(0)
+          expect(c.answer).toBe(c.value % 2 ? 'odd' : 'even')
+          // The reason has the same shape as the sum, with each number's own parity.
+          expect(c.why).toBe(c.text.replace(/\d+/g, n => (Number(n) % 2 ? 'odd' : 'even')))
+          break
+        case 'last':
+          expect(evaluate(c.text)).toBe(c.value)
+          expect(c.answer).toBe(c.value % 10)
+          expect(Number(c.why.split(' = ')[1]) % 10).toBe(c.answer)
+          // No factor ends in 0, which would make it trivial.
+          for (const n of c.text.match(/\d+/g)!) expect(Number(n) % 10).not.toBe(0)
+          break
+        case 'estimate': {
+          expect(evaluate(c.text)).toBe(c.value)
+          expect(c.options).toContain(c.answer)
+          const d = c.options.map(o => Math.abs(o - c.value))
+          const near = Math.min(...d), stepSize = c.options[1] - c.options[0]
+          expect(Math.abs(c.answer - c.value)).toBe(near)
+          // Clearly nearest: every other option is at least 0.4 of a step further away.
+          for (const x of d) if (x !== near) expect(x - near).toBeGreaterThanOrEqual(0.4 * stepSize)
+          expect(c.options[2] - c.options[1]).toBe(stepSize)
+          expect(c.options[0]).toBeGreaterThan(0)
+          break
+        }
+        case 'chain': {
+          const m = /^ans ([+−×÷]) (\d+)$/.exec(c.text)!
+          expect(SIGN_FN[m[1]](c.prev, Number(m[2]))).toBe(c.answer)
+          expect(whole(c.answer)).toBe(true)
+          break
+        }
+        case 'which': {
+          expect(c.options.length).toBe(3)
+          expect(new Set(c.options).size).toBe(3)
+          expect(Number(c.text)).toBe(c.target)
+          c.options.forEach((o, i) => expect(parse(o).value === c.target).toBe(i === c.answer))
+          break
+        }
       }
     }
   })
@@ -184,6 +246,30 @@ describe('checking and showing answers', () => {
     expect(isRight(bigL, 'R')).toBe(true)
     expect(isRight(bigL, 'L')).toBe(false)
   })
+  it('check accepts the answer the moment it is typed', () => {
+    expect(check('12', 12)).toBe('right')
+    expect(check('0', 0)).toBe('right')
+    expect(check('8', 8)).toBe('right')
+  })
+  it('check waits while the input is shorter than the answer', () => {
+    expect(check('', 12)).toBe('pending')
+    expect(check('1', 12)).toBe('pending')
+    expect(check('9', 120)).toBe('pending')
+    expect(check('99', 120)).toBe('pending')
+  })
+  it('check calls a full-length wrong answer a miss, so guessing digit by digit is not free', () => {
+    expect(check('13', 12)).toBe('wrong')
+    expect(check('7', 8)).toBe('wrong')
+    expect(check('1', 0)).toBe('wrong')
+    expect(check('0', 5)).toBe('wrong')
+    expect(check('123', 12)).toBe('wrong')
+  })
+  it('check never lets a run through every one-digit guess for a one-digit answer', () => {
+    for (let ans = 0; ans <= 9; ans++) {
+      const firstWrong = [...'0123456789'].find(d => Number(d) !== ans)!
+      expect(check(firstWrong, ans)).toBe('wrong')
+    }
+  })
   it('solution fills in the right answer for each kind', () => {
     expect(solution(calc)).toBe('7 + 5 = 12')
     expect(solution(miss)).toBe('7 × 8 = 56')
@@ -191,6 +277,27 @@ describe('checking and showing answers', () => {
     expect(solution(tfF)).toBe("7 × 8 = 54 is false. It's 56")
     expect(solution(bigL)).toBe('8 × 8 is bigger: 64 vs 63')
     expect(solution(bigR)).toBe('8 × 8 is bigger: 64 vs 63')
+  })
+  it('solution shows the reason on the structure cards', () => {
+    const par: Card = { kind: 'parity', op: 'mul', text: '47 × 23 + 18', answer: 'odd', value: 1099, why: 'odd × odd + even', level: 3 }
+    expect(solution(par)).toBe('ODD: odd × odd + even is odd')
+    const last: Card = { kind: 'last', op: 'mul', text: '47 × 23', answer: 1, value: 1081, why: '7 × 3 = 21', level: 3 }
+    expect(solution(last)).toBe('47 × 23 ends in 1, because 7 × 3 = 21')
+    const est: Card = { kind: 'estimate', op: 'mul', text: '48 × 21', answer: 1000, options: [800, 1000, 1200], value: 1008, level: 4 }
+    expect(solution(est)).toBe('48 × 21 = 1008, closest to 1000')
+    const sg: Card = { kind: 'sign', op: 'mul', text: '6 ? 4 = 24', answer: '×', a: 6, b: 4, c: 24, level: 2 }
+    expect(solution(sg)).toBe('6 × 4 = 24')
+    const ch: Card = { kind: 'chain', op: 'add', text: 'ans + 7', answer: 23, prev: 16, level: 2 }
+    expect(solution(ch)).toBe('16 + 7 = 23')
+    const wh: Card = { kind: 'which', op: 'mul', text: '42', answer: 1, options: ['5 × 9', '6 × 7', '8 × 6'], target: 42, level: 2 }
+    expect(solution(wh)).toBe('6 × 7 = 42')
+    expect(toProblem(par)).toEqual({ problem: { text: '47 × 23 + 18', answer: 1099, op: 'mul' }, review: false })
+    expect(toProblem(last).review).toBe(false)
+    expect(toProblem(est).problem.answer).toBe(1008)
+    expect(toProblem(sg)).toEqual({ problem: { text: '6 ? 4 = 24', answer: 24, op: 'mul' }, review: false })
+    // A chain step goes to review as the plain sum it was.
+    expect(toProblem(ch)).toEqual({ problem: { text: '16 + 7', answer: 23, op: 'add' }, review: true })
+    expect(toProblem(wh)).toEqual({ problem: { text: '6 × 7', answer: 42, op: 'mul' }, review: false })
   })
   it('toProblem sends only plain typed sums to the review deck', () => {
     expect(toProblem(calc)).toEqual({ problem: { text: '7 + 5', answer: 12, op: 'add' }, review: true })
@@ -222,11 +329,13 @@ describe('nextKind', () => {
         h.push(k)
         seen.add(k)
       }
-      expect(seen.size).toBe(KIND_ORDER.filter(k => L >= KINDS[k].from).length)
+      expect(seen.size).toBe(DEALT.filter(k => L >= KINDS[k].from).length)
+      for (const k of seen) expect(KINDS[k].twist).toBeUndefined()
     }
   })
   it('falls back to the last kind in the pool if rounding leaves nothing picked', () => {
     expect(nextKind(['calc', 'calc', 'calc'], 1, true, () => 1)).toBe('missing')
+    expect(nextKind(['calc', 'calc', 'calc'], 10, true, () => 1)).toBe('estimate')
   })
 })
 
@@ -237,17 +346,19 @@ describe('maybeTwist', () => {
     expect(maybeTwist(5, -100, null, true, rng)).toBe(null)
     expect(maybeTwist(12, 6, 'rush', true, rng)).toBe(null)
     for (let i = 0; i < 200; i++) {
-      const last = (['rush', 'double', 'blitz'] as Twist[])[i % 3]
+      const last = (['rush', 'double', 'blitz', 'chain', 'flip'] as Twist[])[i % 5]
       const t = maybeTwist(30, 0, last, true, rng)
       expect(t).not.toBe(null)
       expect(t).not.toBe(last)
     }
     expect(maybeTwist(16, 6, null, true, () => 0)).toBe('rush')
     expect(maybeTwist(15, 6, null, true, () => 0.99)).toBe(null)
-    expect(maybeTwist(16, 6, null, true, () => 0.99)).toBe('blitz')
+    expect(maybeTwist(16, 6, null, true, () => 0.99)).toBe('flip')
   })
-  it('has three twists of a few cards each', () => {
-    expect(Object.keys(TWISTS)).toEqual(['rush', 'double', 'blitz'])
+  it('has five twists of a few cards each', () => {
+    expect(Object.keys(TWISTS)).toEqual(['rush', 'double', 'blitz', 'chain', 'flip'])
+    expect(TWISTS.chain.cards).toBe(4)
+    expect(TWISTS.flip.cards).toBe(4)
     expect(TWISTS.blitz.cards).toBe(3)
     expect(BLITZ_MS).toBe(3000)
   })
@@ -335,6 +446,93 @@ describe('a whole surprise run', () => {
       expect(L).toBeLessThanOrEqual(10)
       expect(c.level).toBeGreaterThanOrEqual(1)
     }
-    for (const k of KIND_ORDER) expect(count[k]).toBeGreaterThan(50)
+    for (const k of DEALT) expect(count[k]).toBeGreaterThan(50)
+  })
+})
+
+describe('structure cards', () => {
+  it('niceStep rounds up to 1, 2 or 5 times a power of ten', () => {
+    expect([0.5, 1, 1.5, 3, 7, 12, 121, 2001].map(niceStep)).toEqual([1, 1, 2, 5, 10, 20, 200, 5000])
+  })
+  it('deals odd and even about evenly', () => {
+    const rng = seeded(21)
+    let odd = 0
+    for (let i = 0; i < 2000; i++) { const c = card('parity', SPRINT_OPS, 1 + (i % 10), rng); if (c.kind === 'parity' && c.answer === 'odd') odd++ }
+    expect(odd).toBeGreaterThan(800)
+    expect(odd).toBeLessThan(1200)
+  })
+  it('uses numbers too big to just work out, growing with the level', () => {
+    const rng = seeded(22)
+    const biggest = (L: number) => {
+      let m = 0
+      for (let i = 0; i < 200; i++) for (const k of ['parity', 'last'] as Kind[]) m = Math.max(m, ...card(k, SPRINT_OPS, L, rng).text.match(/\d+/g)!.map(Number))
+      return m
+    }
+    expect(biggest(2)).toBeLessThan(100)
+    expect(biggest(5)).toBeGreaterThan(100)
+    expect(biggest(8)).toBeGreaterThan(1000)
+  })
+  it('puts the right estimate in every position', () => {
+    const rng = seeded(23), at = new Set<number>()
+    for (let i = 0; i < 300; i++) { const c = card('estimate', SPRINT_OPS, 5, rng); if (c.kind === 'estimate') at.add(c.options.indexOf(c.answer)) }
+    expect(at).toEqual(new Set([0, 1, 2]))
+  })
+  it('asks every sign, and settles a sum two signs fit (2 ? 2 = 4) by changing it', () => {
+    const rng = seeded(24), signs = new Set<string>()
+    for (let i = 0; i < 400; i++) { const c = card('sign', SPRINT_OPS, 1 + (i % 10), rng); if (c.kind === 'sign') signs.add(c.answer) }
+    expect(signs).toEqual(new Set(SIGNS))
+    // Every draw the same: 2 + 2 and 2 × 2 both make 4 until the sum is bumped.
+    const c = card('sign', ['mul'], 1, () => 0)
+    expect(c.kind === 'sign' && SIGNS.filter(g => SIGN_FN[g](c.a, c.b) === c.c)).toEqual([c.kind === 'sign' && c.answer])
+  })
+  it('steps on a value without going negative or fractional', () => {
+    const rng = seeded(25)
+    for (let v = 0; v <= 300; v++) for (const L of [1, 6]) {
+      const [sg, k, r] = step(v, L, rng)
+      expect(SIGN_FN[sg](v, k)).toBe(r)
+      expect(whole(r)).toBe(true)
+    }
+  })
+  it('puts the right sum of an upside-down card in every position, and falls back to bigger sums', () => {
+    const rng = seeded(26), at = new Set<number>()
+    for (let i = 0; i < 300; i++) { const c = card('which', SPRINT_OPS, 1 + (i % 10), rng); if (c.kind === 'which') at.add(c.answer) }
+    expect(at).toEqual(new Set([0, 1, 2]))
+    // Chance deals the same sum every time, so nothing close turns up: the decoys are the next sums up.
+    const c = card('which', ['add'], 1, () => 0)
+    expect(c.kind === 'which' && c.options.filter((_, i) => i !== c.answer).map(o => parse(o).value)).toEqual([5, 6])
+  })
+})
+
+describe('twists that deal their own cards', () => {
+  const calc: Card = { kind: 'calc', op: 'add', text: '7 + 5', answer: 12, level: 1 }
+  const tf: Card = { kind: 'tf', op: 'mul', text: '7 × 8 = 54', answer: false, shown: 54, truth: 56, level: 2 }
+  it('chains from the last number answer, or starts from a plain sum', () => {
+    expect(twistKind('chain', calc)).toBe('chain')
+    expect(twistKind('chain', tf)).toBe('calc')
+    expect(twistKind('chain', null)).toBe('calc')
+    expect(twistKind('flip', tf)).toBe('which')
+    for (const t of ['rush', 'double', 'blitz'] as Twist[]) expect(twistKind(t, calc)).toBe(null)
+    expect(twistKind(null, calc)).toBe(null)
+  })
+  it('knows which answers a chain can build on', () => {
+    expect(chainable(calc)).toBe(12)
+    expect(chainable({ ...calc, kind: 'boss', answer: 30 })).toBe(30)
+    expect(chainable(tf)).toBe(null)
+    expect(chainable(null)).toBe(null)
+  })
+  it('builds a chain card on the last answer, or on a fresh sum without one', () => {
+    const c = card('chain', ['add'], 3, seeded(27), 16)
+    expect(c.kind === 'chain' && c.prev).toBe(16)
+    const d = card('chain', ['add'], 3, seeded(27))
+    expect(d.kind === 'chain' && d.prev).toBeGreaterThan(0)
+  })
+  it('a run of chain cards stays whole and not negative', () => {
+    const rng = seeded(28)
+    let v = 12
+    for (let i = 0; i < 2000; i++) {
+      const c = card('chain', SPRINT_OPS, 1 + (i % 10), rng, v)
+      expect(whole(c.answer as number)).toBe(true)
+      v = i % 4 === 3 ? 12 : (c.answer as number)
+    }
   })
 })

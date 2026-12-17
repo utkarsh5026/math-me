@@ -6,8 +6,8 @@ import { comboMult, toNextMult, xpForAnswer } from '../lib/game'
 import type { Answer } from '../lib/play'
 import { buzz, sfx } from '../lib/sound'
 import {
-  BANK_GAIN, BANK_LOSS, BLITZ_MS, card as deal, flashMs, ghostAt, isRight, KINDS, maybeTwist, nextKind, points, ramp, solution,
-  startMs, toProblem, TWISTS, type Card, type Clock, type Given, type Kind, type Mark, type SprintOp, type Twist,
+  BANK_GAIN, BANK_LOSS, BLITZ_MS, card as deal, chainable, check, flashMs, ghostAt, isRight, KINDS, maybeTwist, nextKind, points, ramp, solution,
+  SIGNS, startMs, toProblem, twistKind, TWISTS, type Sign, type Card, type Clock, type Given, type Kind, type Mark, type SprintOp, type Twist,
 } from '../lib/sprint'
 import Mascot, { usePi } from './Mascot'
 import { Icon } from './icons'
@@ -66,7 +66,11 @@ const TWIST_STYLE: Record<Twist, string> = {
   rush: 'bg-mint text-[#0b3d2e] shadow-[0_4px_0_var(--color-mint-d)]',
   double: 'bg-sun text-[#4a2c00] shadow-[0_4px_0_var(--color-sun-d)]',
   blitz: 'bg-coral text-white shadow-[0_4px_0_#c43d3d]',
+  chain: 'bg-sky text-[#063a52] shadow-[0_4px_0_var(--color-sky-d)]',
+  flip: 'bg-violet text-white shadow-[0_4px_0_#5a3fd6]',
 }
+/** Keys for the sign buttons: the sign itself, or what a keyboard has for it. */
+const SIGN_KEYS: Record<string, Sign> = { '+': '+', '-': '−', '*': '×', x: '×', X: '×', '/': '÷' }
 /** Long sums get a smaller font so they fit a phone. */
 const size = (text: string) => (text.length <= 9 ? 'text-5xl sm:text-6xl tiny:text-4xl' : text.length <= 13 ? 'text-4xl sm:text-5xl tiny:text-3xl' : 'text-3xl sm:text-4xl tiny:text-2xl')
 
@@ -118,10 +122,11 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
       const tw = maybeTwist(r.kinds.length, r.lastTwistAt, r.lastTwist, mix, Math.random)
       if (tw) { r.twist = tw; r.twistLeft = TWISTS[tw].cards; r.lastTwistAt = r.kinds.length; r.lastTwist = tw; sfx.twist() }
     }
-    const kind = nextKind(r.kinds, r.level, mix, Math.random)
+    // Chain and Upside down deal their own cards; a chain builds on the last answer.
+    const kind = twistKind(r.twist, r.card) ?? nextKind(r.kinds, r.level, mix, Math.random)
     const prev = r.kinds.at(-1)
     r.kinds.push(kind)
-    r.card = deal(kind, ops, r.level, Math.random)
+    r.card = deal(kind, ops, r.level, Math.random, chainable(r.card) ?? undefined)
     r.seen[kind] = (r.seen[kind] ?? 0) + 1
     r.input = ''
     r.hidden = false
@@ -202,7 +207,10 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
     if (r.lock || r.over || !c || KINDS[c.kind].input !== 'num') return
     r.input = v.replace(/\D/g, '').slice(0, 7)
     paint()
-    if (r.input !== '' && Number(r.input) === c.answer) answer(c.answer)
+    if (typeof c.answer !== 'number') return
+    const verdict = check(r.input, c.answer)
+    if (verdict === 'right') answer(c.answer)
+    else if (verdict === 'wrong') miss(Number(r.input))
   }
 
   // Handlers change every render; the clock and the keyboard read the latest through a ref.
@@ -233,7 +241,7 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
     }, 100)
   }, [])
 
-  // Physical keyboard: digits, Backspace, Enter (check), Esc (skip), Y/N or T/F, ←/→ or 1/2.
+  // Physical keyboard: digits, Backspace, Enter (check), Esc (skip), Y/N or T/F, ←/→ or 1/2, O/E, + − × ÷, 1/2/3 for a choice.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -250,6 +258,18 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
       } else if (input === 'lr') {
         if (e.key === 'ArrowLeft' || e.key === '1') { api.current.answer('L'); k = 'L' }
         else if (e.key === 'ArrowRight' || e.key === '2') { api.current.answer('R'); k = 'R' }
+      } else if (input === 'oe') {
+        if (/^[o1]$/i.test(e.key)) { api.current.answer('odd'); k = 'odd' }
+        else if (/^[e2]$/i.test(e.key)) { api.current.answer('even'); k = 'even' }
+      } else if (input === 'sign') {
+        const g = SIGN_KEYS[e.key] ?? (SIGNS.includes(e.key as Sign) ? (e.key as Sign) : null)
+        if (g) { api.current.answer(g); k = g }
+      } else if (input === 'pick') {
+        const c = r.card
+        if (/^[123]$/.test(e.key) && c && (c.kind === 'estimate' || c.kind === 'which')) {
+          const i = Number(e.key) - 1
+          api.current.answer(c.kind === 'which' ? i : c.options[i]); k = `opt${i}`
+        }
       }
       if (k) { e.preventDefault(); setPressed(k); setTimeout(() => setPressed(p => (p === k ? null : p)), 110) }
     }
@@ -286,11 +306,18 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
       question = <>{a}<span className={`mx-1 inline-block min-w-[1.6em] rounded-xl border-[3px] px-1 ${s.lock ? 'border-coral bg-coral-l text-bad' : s.input ? 'border-violet bg-soft' : 'border-dashed border-lilac-d bg-soft text-lilac'}`}>{s.lock ? c.answer : s.input || '?'}</span>{b}</>
     } else if (c.kind === 'bigger') {
       question = <span className="text-lilac-d">?</span>
+    } else if (c.kind === 'sign') {
+      const [a, b] = c.text.split('?')
+      question = <>{a}<span className={`mx-1 inline-block min-w-[1.4em] rounded-xl border-[3px] px-1 ${s.lock ? 'border-coral bg-coral-l text-bad' : 'border-dashed border-lilac-d bg-soft text-lilac'}`}>{s.lock ? c.answer : '?'}</span>{b}</>
+    } else if (c.kind === 'chain') {
+      question = <><span className="mr-1 inline-block rounded-xl bg-sky px-2 text-[0.7em] text-[#063a52]" aria-label="your last answer">ans</span>{c.text.slice(3)}</>
+    } else if (c.kind === 'estimate') {
+      question = <>{c.text} <span className="text-lilac-d">≈</span></>
     } else if (c.kind === 'flash' && s.hidden) {
       question = <span className="tracking-[0.3em] text-lilac">? ? ?</span>
     } else question = c.text
   }
-  const label = c?.kind === 'flash' && s.hidden ? 'WHAT WAS IT?' : kind?.label
+  const label = c?.kind === 'flash' && s.hidden ? 'WHAT WAS IT?' : s.twist === 'chain' && c?.kind === 'calc' ? 'START THE CHAIN · KEEP THIS ANSWER' : kind?.label
 
   return (
     <div className="mx-auto flex max-w-md flex-col select-none">
@@ -406,6 +433,24 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
           {big('L', <><span className={`num ${c.left.length > 9 ? 'text-xl' : 'text-2xl'}`}>{c.left}</span><span className="text-xs opacity-70">← is bigger</span></>, () => api.current.answer('L'), 'bg-sky text-[#063a52]', 'var(--color-sky-d)')}
           {big('R', <><span className={`num ${c.right.length > 9 ? 'text-xl' : 'text-2xl'}`}>{c.right}</span><span className="text-xs opacity-70">is bigger →</span></>, () => api.current.answer('R'), 'bg-sun text-[#4a2c00]', 'var(--color-sun-d)')}
         </div>
+      ) : kind?.input === 'oe' ? (
+        <div className="mt-5 grid grid-cols-2 gap-3 short:mt-3">
+          {big('odd', <><span className="text-3xl">Odd</span><span className="text-xs opacity-70">O</span></>, () => api.current.answer('odd'), 'bg-sky text-[#063a52]', 'var(--color-sky-d)')}
+          {big('even', <><span className="text-3xl">Even</span><span className="text-xs opacity-70">E</span></>, () => api.current.answer('even'), 'bg-sun text-[#4a2c00]', 'var(--color-sun-d)')}
+        </div>
+      ) : kind?.input === 'sign' ? (
+        <div className="mt-5 grid grid-cols-4 gap-2.5 short:mt-3">
+          {SIGNS.map((g, i) => big(g, <span className="text-5xl leading-none">{g}</span>, () => api.current.answer(g),
+            ['bg-mint text-[#0b3d2e]', 'bg-sky text-[#063a52]', 'bg-sun text-[#4a2c00]', 'bg-pink text-[#5c1030]'][i],
+            ['var(--color-mint-d)', 'var(--color-sky-d)', 'var(--color-sun-d)', 'var(--color-pink-d)'][i]))}
+        </div>
+      ) : kind?.input === 'pick' && (c?.kind === 'estimate' || c?.kind === 'which') ? (
+        <div className="mt-5 grid grid-cols-3 gap-2.5 short:mt-3">
+          {(c.kind === 'which' ? c.options : c.options.map(o => o.toLocaleString('en-US'))).map((o, i) => big(`opt${i}`,
+            <><span className={`num ${o.length > 7 ? 'text-xl' : 'text-2xl'}`}>{o}</span><span className="text-xs opacity-70">{i + 1}</span></>,
+            () => api.current.answer(c.kind === 'which' ? i : c.options[i]),
+            ['bg-sky text-[#063a52]', 'bg-sun text-[#4a2c00]', 'bg-mint text-[#0b3d2e]'][i], ['var(--color-sky-d)', 'var(--color-sun-d)', 'var(--color-mint-d)'][i]))}
+        </div>
       ) : (
         <div className="mt-5 grid grid-cols-3 gap-2.5 short:mt-3 short:gap-2 tiny:mt-2 tiny:gap-1.5">
           {KEYS.map(d => key(d, d, () => api.current.type(s.input + d)))}
@@ -417,7 +462,7 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
       {kind?.input !== 'num' && (
         <button type="button" onClick={() => api.current.miss('')} className="mx-auto mt-3 rounded-xl px-4 py-2 font-extrabold text-muted hover:text-ink">Skip</button>
       )}
-      <p className="mt-3 hidden text-center text-xs font-bold text-muted sm:block">Type on your keyboard · Y or N for true or false · ← or → for bigger · Esc skips</p>
+      <p className="mt-3 hidden text-center text-xs font-bold text-muted sm:block">Type on your keyboard · Y or N for true or false · ← or → for bigger · O or E · + − * / for a sign · 1 2 3 to choose · Esc skips</p>
 
       {/* Miss sheet */}
       <AnimatePresence>
