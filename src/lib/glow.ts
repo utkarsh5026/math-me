@@ -121,3 +121,72 @@ export const xpForSolve = (n: number, atPar: boolean, newBest: boolean) =>
   40 + ({ 3: 0, 4: 40, 5: 100 } as Record<number, number>)[n] + (atPar ? 30 : 0) + (newBest ? 20 : 0)
 
 export const bestKey = (n: number) => `glow:${n}`
+
+/**
+ * Going round in circles: how many presses ago the board last looked exactly
+ * like `board`, or null if it is new. `history` holds every board of this
+ * attempt, oldest first, starting with the board you were dealt.
+ *
+ * When this is a number k, the last k presses changed nothing: every bulb was
+ * flipped an even number of times by them. That is the mod 2 rule showing
+ * itself, and the page says so instead of letting the player keep looping.
+ */
+export function loopBack(history: readonly (readonly number[])[], board: readonly number[]): number | null {
+  for (let i = history.length - 1; i >= 0; i--) {
+    const h = history[i]
+    if (h.length === board.length && h.every((v, j) => v === board[j])) return history.length - i
+  }
+  return null
+}
+
+/**
+ * A hint from where the player stands now, not from the board they were dealt:
+ * `left` is the fewest presses that clear it from here, and `cell` is one
+ * press of such a best set (the first one, reading row by row), with `row` its
+ * row. Pressing `cell` always brings `left` down by exactly one. Null if the
+ * board is dark or can't be cleared.
+ */
+export function hint(b: readonly number[], n: number): { left: number; cell: number; row: number } | null {
+  const best = solve(b, n)
+  if (!best || best.length === 0) return null
+  return { left: best.length, cell: best[0], row: Math.floor(best[0] / n) }
+}
+
+/** One press of Pi's solve: a top-row press Pi chose first, or a chase press forced by the lit bulb right above it. */
+export interface ChaseStep { pos: number; kind: 'seed' | 'chase' }
+
+/**
+ * How Pi solves a board, in a way a person can follow and repeat: light
+ * chasing.
+ *
+ * Chasing: go down the rows; under every lit bulb, press the bulb right below
+ * it. That press turns the lit bulb off and touches nothing in the rows above,
+ * so each row goes dark and stays dark. Only the last row can be left lit,
+ * because nothing is below it.
+ *
+ * The key fact: once you decide which top-row bulbs to press, every other
+ * press is forced (a lit bulb in row r can only be fixed from row r + 1 without
+ * spoiling the rows above). So every solution is "some top-row presses, then
+ * chase", and there are only 2ⁿ ways to press the top row. Pi tries them all,
+ * keeps the ones whose chase ends dark, and plays the shortest. Each bulb is
+ * pressed at most once, so that shortest is exactly par.
+ *
+ * Returns the presses in order, how many top rows Pi tried and how many ended
+ * dark, or null if no top row works (the board can't be cleared).
+ */
+export function chasePlan(b: readonly number[], n: number): { steps: ChaseStep[]; tried: number; working: number } | null {
+  if (b.length !== n * n) return null
+  let best: ChaseStep[] | null = null, working = 0
+  for (let seed = 0; seed < 1 << n; seed++) {
+    let x = b.slice()
+    const steps: ChaseStep[] = []
+    for (let c = 0; c < n; c++) if ((seed >> c) & 1) { x = press(x, n, c)!; steps.push({ pos: c, kind: 'seed' }) }
+    for (let r = 0; r < n - 1; r++) for (let c = 0; c < n; c++) {
+      if (x[r * n + c]) { const pos = (r + 1) * n + c; x = press(x, n, pos)!; steps.push({ pos, kind: 'chase' }) }
+    }
+    if (!isDark(x)) continue
+    working++
+    if (!best || steps.length < best.length) best = steps
+  }
+  return best && { steps: best, tried: 1 << n, working }
+}

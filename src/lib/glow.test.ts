@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
-import { bestKey, darkBoard, isDark, litCount, par, press, reach, scramble, SIZES, solve, xpForSolve } from './glow'
+import { bestKey, chasePlan, darkBoard, hint, isDark, litCount, loopBack, par, press, reach, scramble, SIZES, solve, xpForSolve } from './glow'
 
 /**
  * Independent check: for small boards, try every set of presses (2^n² of
@@ -129,5 +129,125 @@ describe('Glow: rewards', () => {
     expect(xpForSolve(4, false, false)).toBe(80)
     expect(xpForSolve(5, true, true)).toBe(190)
     expect(bestKey(4)).toBe('glow:4')
+  })
+})
+
+describe('Glow: going round in circles', () => {
+  it('finds how many presses ago the board was the same', () => {
+    const n = 3, start = toBoard(0b101010101, n)
+    const a = press(start, n, 4)!, b = press(a, n, 0)!
+    const history = [start, a, b]
+    expect(loopBack(history, press(b, n, 0)!)).toBe(2) // undid the last press: back to a
+    expect(loopBack(history, press(a, n, 4)!)).toBe(3) // back to the start
+    expect(loopBack(history, press(b, n, 8)!)).toBeNull()
+    expect(loopBack([], start)).toBeNull()
+  })
+
+  it('a loop always means every bulb was flipped an even number of times', () => {
+    const rng = seeded(7)
+    for (const n of SIZES) for (let t = 0; t < 200; t++) {
+      const history = [scramble(rng, n)], pressed: number[] = []
+      for (let k = 0; k < 30; k++) {
+        const pos = Math.floor(rng() * n * n), next = press(history[history.length - 1], n, pos)!
+        pressed.push(pos)
+        const back = loopBack(history, next)
+        if (back !== null) {
+          // The last `back` presses flipped every bulb an even number of times.
+          const flips = Array(n * n).fill(0)
+          for (const q of pressed.slice(-back)) for (const c of reach(q, n)) flips[c]++
+          expect(flips.every(f => f % 2 === 0)).toBe(true)
+        }
+        history.push(next)
+      }
+    }
+  })
+})
+
+describe('Glow: hints', () => {
+  it('is null on a dark board and on one that cannot be cleared', () => {
+    expect(hint(darkBoard(4), 4)).toBeNull()
+    const min = bruteMin(4)
+    const stuck = Array.from({ length: 1 << 16 }, (_, m) => m).find(m => !min.has(m))!
+    expect(hint(toBoard(stuck, 4), 4)).toBeNull()
+  })
+
+  it('every 3×3 board: the hinted press is one step closer to dark, and left is the true minimum', () => {
+    const min = bruteMin(3)
+    for (const [mask, m] of min) {
+      if (mask === 0) continue
+      const b = toBoard(mask, 3), h = hint(b, 3)!
+      expect(h.left).toBe(m)
+      expect(h.row).toBe(Math.floor(h.cell / 3))
+      expect(min.get(Number.parseInt(press(b, 3, h.cell)!.slice().reverse().join(''), 2))).toBe(m - 1)
+    }
+  })
+
+  it('on 4×4 and 5×5, following the hints clears the board in exactly par presses', () => {
+    const rng = seeded(11)
+    for (const n of [4, 5]) for (let t = 0; t < 100; t++) {
+      let b = scramble(rng, n)
+      const p = par(b, n)!
+      for (let k = 0; k < p; k++) {
+        const h = hint(b, n)!
+        expect(h.left).toBe(p - k)
+        b = press(b, n, h.cell)!
+      }
+      expect(isDark(b)).toBe(true)
+      expect(hint(b, n)).toBeNull()
+    }
+  })
+})
+
+describe('Glow: Pi solves by chasing the lights', () => {
+  const check = (b: number[], n: number) => {
+    const plan = chasePlan(b, n)!
+    let x = b
+    plan.steps.forEach((s, i) => {
+      if (s.kind === 'seed') {
+        expect(s.pos).toBeLessThan(n) // top row only, and all before any chase press
+        expect(plan.steps.slice(0, i).every(t => t.kind === 'seed')).toBe(true)
+      } else {
+        expect(s.pos).toBeGreaterThanOrEqual(n)
+        expect(x[s.pos - n]).toBe(1) // forced: the bulb right above is lit
+      }
+      x = press(x, n, s.pos)!
+    })
+    expect(isDark(x)).toBe(true)
+    expect(new Set(plan.steps.map(s => s.pos)).size).toBe(plan.steps.length) // no bulb twice
+    expect(plan.steps.length).toBe(par(b, n))
+    expect(plan.tried).toBe(1 << n)
+    return plan
+  }
+
+  it('every 3×3 board: clears in exactly par, and exactly one top row works', () => {
+    for (const [mask, m] of bruteMin(3)) {
+      const plan = check(toBoard(mask, 3), 3)
+      expect(plan.steps.length).toBe(m)
+      expect(plan.working).toBe(1)
+    }
+  })
+
+  it('every clearable 4×4 board works from 16 top rows, and par matches brute force', () => {
+    const min = bruteMin(4)
+    let k = 0
+    for (const [mask, m] of min) {
+      if (k++ % 37) continue // a spread-out sample of the 4,096 clearable boards
+      const plan = check(toBoard(mask, 4), 4)
+      expect(plan.steps.length).toBe(m)
+      expect(plan.working).toBe(16)
+    }
+  })
+
+  it('5×5 boards: 4 of the 32 top rows work, and the plan meets par', () => {
+    const rng = seeded(5)
+    for (let t = 0; t < 200; t++) expect(check(scramble(rng, 5), 5).working).toBe(4)
+  })
+
+  it('is null on a board that cannot be cleared, and empty on a dark one', () => {
+    const min = bruteMin(4)
+    const stuck = Array.from({ length: 1 << 16 }, (_, m) => m).find(m => !min.has(m))!
+    expect(chasePlan(toBoard(stuck, 4), 4)).toBeNull()
+    expect(chasePlan(darkBoard(3), 3)!.steps).toEqual([])
+    expect(chasePlan([1, 0], 3)).toBeNull()
   })
 })
