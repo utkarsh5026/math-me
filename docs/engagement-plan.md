@@ -1,373 +1,382 @@
-# Making MathMe hard to put down
+# Making every MathMe game hard to put down
 
-An analysis of every game in MathMe, and what would make each one more fun and harder to stop playing, without breaking the rules in `CLAUDE.md`. Written December 2026 from the code, `README.md` and `ROADMAP.md`. There is no playtest data in the repo, so where the analysis says which games are working, it reads that from their design, not from numbers. Part 5 covers how to measure this.
+What would make each game in MathMe more fun and harder to stop playing, without breaking the rules in `CLAUDE.md` (fair boards, skill not luck, no countdowns in puzzles unless opt-in, a newcomer starts in seconds). Written December 2026 from the code, `README.md` and `ROADMAP.md`. There's no playtest data in the repo, so "why people stop" is read from each game's design; check it against what your testers do.
 
----
-
-## 1. The diagnosis in one page
-
-A game holds people on three timescales. MathMe is strong on the first, partly there on the second and weak on the third.
-
-| Timescale | The question the player asks | What MathMe has | Grade |
-|---|---|---|---|
-| **The move** (seconds) | "Did that feel good?" | Springs, sounds, haptics, Pi's 27 moods, characters with faces (owls, robots, villagers, gumdrops), fair boards, instant feedback | **A** |
-| **The board and the session** (minutes) | "One more?" | "Next board" on every results screen, stars against par, combos in some modes | **B−** |
-| **The day and the week** (return visits) | "Why open the app tomorrow?" | A daily goal of games played, a chest with random gems, a streak, one Daily Mix in Training | **D** |
-
-What's missing between boards and between days:
-
-1. **Nothing shows you how close you came.** "Par was 7, you took 8" is the strongest pull a puzzle game has, but most results screens only offer a *new* board. Curtain's results screen has "Try again" on the same row, and Glow, Pour, Mines and Dollar have some way to restart, but no puzzle leads its results with the near miss and a "Retry for ★★★" button.
-2. **No sense of a journey inside a puzzle.** Levels are a picker (Easy / Medium / Hard). Nothing says "you've mastered Easy, Medium is next", and nothing fills up. The Dollar Game's rung ladder is the exception, and it is the best design in the app.
-3. **No shared daily board.** There's no reason to open the app on a particular day other than the streak. A daily puzzle is in Phase 4 of the roadmap and should be first.
-4. **Rewards don't buy anything you want.** Gems only buy streak freezes. XP only moves a level number. There's nothing to collect, show or customise.
-5. **Home is a flat list of about 35 equal banners.** It shows no progress on any of them and has no "continue" or "play this next". For a returning player the first screen says nothing about *their* game.
-6. **Only 6 of the 24 puzzles have a badge of their own** (Glow, Pour, Make 24, Slide, Nim, Dots). Sum Trail, Balance, Roll, Pancakes, Robots, Dollar, Code, Wrap, Mines, Liars, Loop, Curtain, Pattern, Untangle and all four word games have none ("Not yet: a badge" appears all over `ROADMAP.md`).
-
-The good news: these are app-wide systems, not 24 separate fixes. Build them once (Part 3) and every game gets them. Part 4 then goes game by game.
+Part 1 is the shared layer, kept short. **Part 2 is the main thing: every game, one by one, with a hook of its own.**
 
 ---
 
-## 2. What "addictive" should mean here
+## Part 1. The shared layer, in brief
 
-The aim is the pull of **mastery and curiosity**: "I was one move off par", "I want to see what the Hard twist does", "I almost cracked it before Pi". The principles in `CLAUDE.md` already rule out the cheap kind, and they should keep doing so:
+These help every game, and each game's entry in Part 2 says which of them matter most for it.
 
-- **Yes:** near misses against par, personal bests, things to collect that you earn by skill, a fresh shared board every day, difficulty that follows you, new rules that unlock, characters you get attached to.
-- **No:** random rewards that stand in for skill (the chest is fine because it's earned by playing, but don't grow it into loot boxes), countdown pressure in puzzle modes, punishing a missed day hard (streak anxiety pushes people onto easy games: the roadmap already says so), notifications that nag, interrupting play to ask for anything.
-
-A useful test for every idea below: **does it make the player want to play the next board because they want to get better, or because they're afraid of losing something?** Keep the first kind.
-
-One existing line breaks principle 10: the level-up overlay says **"Your brain just got an upgrade."** (`src/components/Celebrate.tsx`). Replace it with something honest about the game, such as "New title unlocked" or the title's meaning ("Planner: you think several moves ahead").
-
----
-
-## 3. App-wide systems (build these first)
-
-Ordered by impact per effort. Each one lifts every game at once.
-
-### 3.1 "Retry for ★★★" on every par puzzle (small, highest impact)
-
-On the results screen of every puzzle with par, when the solve was over par, put the **near miss in the headline** and a **Retry this board** button next to "Next board":
-
-> **1 move off par!** You took 8. Par is 7.
-> [ Retry this board ]  [ Next board ]
-
-- The board is already in state, so this is a button and a reset, not new logic.
-- Keep it fair: a retry shouldn't earn first-try XP twice, but it *should* be able to raise the board's best stars (as Pour already does with "Best stars saved per board").
-- When the player hits par on a retry, play a bigger celebration than a normal solve. Coming back to beat a board is the best moment the game can give.
-- Applies to: Pour, Glow, Roll, Pancakes, Robots, Dollar, Code, Wrap, Curtain, Ladder, Gate Runner, and Slide once it has par.
-
-### 3.2 A Daily Puzzle at the top of Home (medium)
-
-Already planned (ROADMAP Phase 4). Make it the first thing on Home, above everything else.
-
-- One board a day, seeded by the date, the same for everyone. Rotate through puzzles with exact par (Monday Pour, Tuesday Loop, Wednesday Code...), so every day is a little different and players try puzzles they would skip.
-- **A share line** that gives nothing away: "MathMe #142 · Loop · ★★★ · 3:41". Copy to clipboard. No backend needed; this is how puzzle habits spread by word of mouth.
-- Count the **daily streak** separately from the "any game" streak, and show the last 7 days as a row of dots on the card.
-- Add a **Weekly Hard** board on Sundays (Phase 6 idea) for strong players.
-
-### 3.3 A mastery track for each puzzle (medium)
-
-Give every puzzle a visible journey, shown as a ring or bar on its Home banner and as a strip at the top of its page:
-
-| Medal | Example rule (Pour) | Example rule (Mines) |
+| | System | What it is |
 |---|---|---|
-| Bronze | Solve 5 boards | Clear 5 boards |
-| Silver | 10 boards at par on Medium | 10 boards with no pops on Medium |
-| Gold | 10 different Hard boards at ★★★ | 10 Hard boards with no pops and no lucky guess |
-| Proof | 5 correct "Can't be done" calls | Replay the proof on 5 Hard boards |
+| G1 | **Retry for ★★★** | On results, lead with the near miss ("1 move off par!") and a Retry this board button. |
+| G2 | **Daily board** | One seeded board a day per game (or one rotating Daily Puzzle on Home), with a share line like "Loop #142 · ★★★ · 3:41". |
+| G3 | **Mastery medals** | Bronze / Silver / Gold per game, earned by par, no-help and Hard solves. Shown as a ring on the Home banner. Gives every game a badge. |
+| G4 | **Auto ladder** | The Dollar Game's rung climb (up on par, hold on 2★, down on 1★) for every puzzle, with "Next board: harder ↑" on results. |
+| G5 | **Two results** | Moves against par *and* time, each with a best and a ghost during play. |
+| G6 | **Home about you** | Continue, Today's three, progress on every banner. |
+| G7 | **Proof Book** | Every "why" reveal you've seen, collected as a card, replayable. |
+| G8 | **Something to buy** | Gems buy Pi outfits and board themes; Gold medals unlock a golden theme that can't be bought. |
 
-- Every medal is skill-based (principle 3) and works off data already recorded in `sessions` (par, stars, proved, helped, tag).
-- This is where the missing badges come from: one Gold medal per puzzle gives the 18 puzzles without a badge one each.
-- The mastery ring on the Home banner turns the flat list into a map of where you've been.
-
-### 3.4 An adaptive ladder in every puzzle, like the Dollar Game (medium, per puzzle)
-
-The Dollar Game climbs a rung after par with no help, holds after 2 stars and drops after 1. That keeps a player at the 70–80% success edge that `CLAUDE.md` asks for, and the end screen says which way the next board goes. That arrow ("Next board: harder ↑") is a small promise that pulls you into the next board.
-
-- Generalise it into the shared puzzle kit (`src/lib/puzzle.ts`): a rung per level, climbed by the shared star rule.
-- Keep the level picker for people who want it, but default to **Auto**.
-- This is a first step towards Phase 6's "one skill rating per idea".
-
-### 3.5 A Home screen that's about the player (medium)
-
-Above the list, add:
-
-- **Continue** (the last puzzle played, with its level and rung): one tap back in.
-- **Daily Puzzle** (3.2).
-- **Today's three**: one puzzle you play often, one you haven't played lately, one you've never tried. A fresh nudge every day without anything being locked.
-
-On each banner, show the mastery ring (3.3) and, where there is one, your best ("Best: ★★★ ×14", "Best streak 6"). Consider grouping the 20 maths puzzles by idea (Logic, Planning, Strategy vs Pi, Memory, Space) as a first step to Phase 6's regions.
-
-### 3.6 A Proof Book (medium, unique to MathMe)
-
-MathMe's signature moment is *seeing why*: the gcd ladder, the chessboard colouring in Roll, the loops in Wrap, Euler's 3V − 6 in Untangle, the gap count in Pancakes, the pigeonhole in Dots. Right now each reveal plays once and is gone.
-
-Collect them. The first time a player meets an idea in a reveal, it goes into a **Proof Book** as a card (a little animated replay of the reveal on *their* board, with one line of why). Cards come in sets by idea: Parity (Roll, Wrap, Glow), Divisibility (Pour, Trio), Counting (Balance, Untangle, Pancakes), XOR (Nim, Dots), Logic (Mines, Liars, Loop).
-
-- It turns "I learned something" into "I collected something", which is a pull no other puzzle app has, and it's exactly what principle 4 wants players to value.
-- Empty slots show the puzzle's name and a "?" so the player knows where to look ("There's a Parity card in Roll").
-
-### 3.7 Give gems something worth buying (small to medium)
-
-Gems only buy freezes, so after a couple of freezes they stop meaning anything. Add a cosmetic shop, with no effect on play:
-
-- **Pi's wardrobe**: hats, glasses, scarves (Pi already wears a crown when it beats you at Nim).
-- **Board themes** per puzzle: night candy, chalkboard, paper, neon. Each must pass the light/dark and `text-deep` contrast rules.
-- Some items only come from **skill**, not gems: a Gold medal gives that puzzle's golden theme. Something you can *show* is worth more when it can't be bought.
-
-### 3.8 Two results on every solve (small, already planned)
-
-ROADMAP Phase 2: save **moves against par and time**, each with its own best per level. "New best time!" happens much more often than "new par", so a player gets a small win on most boards even after they've mastered par. Show a ghost bar or ghost time during play (Sprint's ghost already does this well).
-
-### 3.9 "If you liked this, try that" (small)
-
-After a results screen, suggest one related puzzle by the idea underneath: Nim → Dots (both XOR), Pour → Make 24 (both number building), Wrap → Slide, Mines → Liars → Loop (logic), Curtain → Pattern (memory). One small card, never a modal. It spreads players across the catalogue instead of letting them tire of one game.
-
-### 3.10 Streaks that don't punish puzzles (small)
-
-As the roadmap suggests: count a week as kept at **5 of 7 days**, and let the Daily Puzzle count on its own. A hard Loop at 11pm should never feel like a threat.
+One fix to make regardless: the level-up screen says **"Your brain just got an upgrade."** (`src/components/Celebrate.tsx`), which breaks principle 10.
 
 ---
 
-## 4. Game by game
+## Part 2. Game by game
 
-Each entry: what already hooks, the gap, and ideas in priority order. "Kit" means the shared systems in Part 3 (retry, mastery, ladder, daily, two results); they're not repeated for every game.
+Each game gets:
+
+- **The fun:** the core pleasure to protect.
+- **Why people stop:** the leak.
+- **Its own hook:** one idea only this game can do. This is the thing to build.
+- **More ideas:** smaller ones, in priority order.
+- **Shared systems that matter most:** from Part 1.
+
+---
 
 ### Puzzles
 
 #### Pour
-- **Hooks now:** The model puzzle. Faces on the jugs, exact par, a provable "Can't be done", a three-step hint, Trio's trap boards and their arc reveal, four badges.
-- **Gap:** Boards are endless but anonymous. Nothing to aim for beyond the next one.
-- **Ideas:**
-  1. Kit: retry, ladder, mastery. Pour has the most data to build on, so build the kit here first.
-  2. **Fixed water** level (no tap or sink), already planned, with a reveal that shows the billiard diagram.
-  3. **Pour streak**: consecutive ★★★ boards, shown live as a flame on the page.
-  4. Make the Daily Puzzle's first-day board a Pour Trio trap: it's the best "aha" in the app.
+
+- **The fun:** The glug, the jugs' faces, and the click of a sequence you worked out.
+- **Why people stop:** Once you get the gcd, every board feels the same, just with new numbers. Boards are anonymous and nothing ties one to the next.
+- **Its own hook: Pi's Café, a shift of orders.** Customers queue up, each wanting an amount ("4 L please", then "7 L", then "2 L") from the *same* jugs, and the water stays where you left it between orders. The question becomes "where should I leave the water to be ready for the next order?", which is a deeper planning puzzle than one target. Par is for the whole shift, worked out by the same BFS over (jug state, order number). A shift of 5 orders is a session with a beginning and an end, and "a perfect shift" is a goal worth a retry. Customers can have faces and lines like the jugs.
+- **More ideas:**
+  1. **Pour golf:** a "course" of 9 boards with a scorecard, strokes over or under par for each hole, and a total to beat. The same boards for everyone on a given day.
+  2. **A jug collection:** every new jug pair you solve at par adds that pair to a shelf. Rare pairs (the Trio traps) get a shiny jug.
+  3. **Fixed water** (already planned) as an unlocked level after Gold on Hard.
+- **Shared systems that matter most:** G1, G2, G4.
 
 #### Glow
-- **Hooks now:** Lovely sparks, a mod-2 solver with par, two badges.
-- **Gap:** No stars (only "at par" or not), no hints, no "Can't be done", only three sizes.
-- **Ideas:**
-  1. Bring it onto the kit (already planned): stars against par, a retry button.
-  2. **Hint ladder:** a way of looking ("press only the bulb under a lit one, row by row"), where to look (the bottom row's pattern), then a move. Chasing the lights down is a real strategy players love discovering.
-  3. **"Can't be done"** on 4×4 and 5×5, where some boards are unclearable, but only if the reveal can show why on the board (the quiet patterns: pressing them changes nothing, and the board doesn't add up with them). If the reason can't be made visible, don't offer it (principle 1).
-  4. **Wiring variants** as new levels: wrap-around edges, X-shaped wires (diagonals), one-way wires. The same maths, a fresh feel, and new pars to chase.
+
+- **The fun:** Sparks running down wires, the board going dark.
+- **Why people stop:** Random boards look like noise, and once you learn to chase the lights down row by row, it's mechanical.
+- **Its own hook: Pictures.** Two new goals that use the same mod-2 solver:
+  - **Light it up:** start dark and make a target picture (a heart, a star, Pi's face, a letter). Par is exact, as now.
+  - **Hidden picture:** boards built by pressing the cells of a picture on a dark board, so the *solution itself* draws a picture. When you clear the board, the presses you made light up as the picture. Chasing par then has a reward you can see.
+
+  A picture is far more motivating to finish than "all dark", and a gallery of pictures you've made is a collection.
+- **More ideas:**
+  1. **Each bulb plays a note** from its row and column, so a par solution plays a little tune and a sloppy one sounds sloppy.
+  2. **New wiring as new levels:** wrap-around edges, diagonal (X) wires, knight wires. The same maths, a fresh puzzle, and the chasing trick stops working, which brings back the "aha".
+  3. Stars and a hint ladder (chasing the lights, where the bottom row ends up, then one press).
+- **Shared systems that matter most:** G1, G5.
 
 #### Slide
-- **Hooks now:** Feels great to drag; rows shine and hop; Maths mode is a clever twist.
-- **Gap:** The only big puzzle with **no par**, so no stars, no "1 off par" pull. Just "fewest moves saved".
-- **Ideas:**
-  1. **Exact par on 3×3** (9!/2 = 181,440 states, the same size Wrap already searches). Stars and retry follow from the kit.
-  2. On 4×4 and 5×5, where exact par is too slow, score **time and moves** against your own bests with a ghost, and say so honestly.
-  3. **Blind Slide** (roadmap Blind mode): study, hide, solve. A strong twist for players who've got good at it.
-  4. **Picture mode**: tiles make a little Pi illustration instead of numbers. Same puzzle, a different sense of reward when it comes together.
+
+- **The fun:** Dragging whole lines, rows clicking into place and hopping.
+- **Why people stop:** No par, so no stars. A 4×4 solve is long, with no sense of getting better.
+- **Its own hook: Splits.** The sliding-tile crowd loves speedrunning, and the hook there is the *split*: a time for each row as it's finished ("Row 1: 0:07, Row 2: 0:19..."), shown against your best splits in green or red as you go. A finished row already shines and hops, so the split pops out of it. It gives a sense of improvement inside every single solve, not just at the end.
+- **More ideas:**
+  1. **Exact par on 3×3** (181,440 states, as in Wrap) so 3×3 gets stars and retry.
+  2. **Picture tiles:** the tiles make an illustration that only comes together at the end. Unlock pictures with medals.
+  3. **Other goal shapes:** spiral order, snake order, columns. Each one needs a different plan and stops the solve becoming muscle memory.
+  4. **Harder sums in Maths mode** as a ladder (powers, fractions, percents).
+- **Shared systems that matter most:** G5, G3.
 
 #### Sum Trail
-- **Hooks now:** Fast, tactile, combos, long-chain "aha" from Pi.
-- **Gap:** Every round feels the same; the board just refills.
-- **Ideas:**
-  1. **Gravity refill**: cleared cells fall from above instead of refilling in place, so one clear sets up the next. Chain reactions are the most satisfying thing in this genre.
-  2. **Special tiles** that reward planning: a gold number worth double, a ×2 that doubles the trail's XP if it's in it. Never random luck: they're on the board for everyone to see.
-  3. **Daily board** with a fixed seed and the same targets, scored against your ghost.
-  4. A **Calm puzzle level**: clear the whole board in the fewest trails, with par from a solver on small boards.
+
+- **The fun:** Drawing a line through numbers and watching it snap or clear.
+- **Why people stop:** The board refills in place, so every round is the same loop with nothing to build up.
+- **Its own hook: Gravity and chain reactions.** Cleared numbers fall away and the numbers above drop down, with new ones coming in at the top. A clear changes what touches what, so a good player sets up the next trail with the current one. Then reward big trails: **a trail of 5 or more numbers pops the numbers touching it as well** (worth their value in points). Planning a long trail now pays off twice. It's the thing that makes falling-block puzzles hard to put down, and it stays all skill because every number is on the board in plain view.
+- **More ideas:**
+  1. **Target ladder:** targets climb one by one (10, 11, 12...), and a round ends when you can't make the next one. Best target reached is a clean score to beat.
+  2. **Golden numbers:** a few tiles worth double, visible from the start, so choosing which trail to take is a decision.
+  3. **Clear the board:** a calm puzzle level with a small board and par for the fewest trails.
+- **Shared systems that matter most:** G2 (same board for everyone), G5 (ghost).
 
 #### Make 24
-- **Hooks now:** The idea is a classic, and the exact solver is excellent.
-- **Gap:** The weakest loop in the app. "Show me" gives the whole answer (teaching people to give up), there's no par, no progression, and a streak that ends on one hard hand.
-- **Ideas:**
-  1. **Hint ladder** (already planned): a factor pair of 24, the first operation, then the answer.
-  2. **Rated hands** from the solver: Easy (many solutions), Medium, Hard (needs division), Trap (needs a fraction: the 16 hands). A ladder through them.
-  3. **Find another way**: after a solve, a bonus for a second, really different solution (the solver can tell them apart). It adds depth without adding difficulty to the first solve.
-  4. **Changing targets**: Make 10, Make 36, Make the date.
-  5. Caution on "Can't be done": 458 hands can't make 24, but the reason is an exhaustive search, not something the player can see. Principle 1 rules out offering it unless a visible reason can be found. Leave it out.
+
+- **The fun:** The moment four numbers suddenly make 24.
+- **Why people stop:** "Show me" gives the answer away, there's no progression, and the streak breaks on one hard hand.
+- **Its own hook: The hand album.** Of the 1,820 hands from 1 to 13, 1,362 can make 24. Keep an album: every hand you solve gets stamped, with a counter ("412 / 1,362"). Then the sets inside it: **the 16 fraction traps** as a special page of 16 empty slots (the badge already exists for one; complete the set), hands that need division, hands with a 1 in them, and so on. Completionists can't leave a page with one slot empty, and each slot is earned by thinking.
+- **More ideas:**
+  1. **Hint ladder** (already planned): a pair that makes 24, the first operation, then the answer.
+  2. **Find another way:** after a solve, a bonus for a really different second solution (the solver can tell them apart). It deepens each hand.
+  3. **24 Rush,** opt-in and timed: how many hands in 2 minutes, with skipping allowed but costing time.
+  4. **Other targets:** Make 10, Make 36, make today's date.
+  5. Don't add "Can't be done": the only proof is exhaustive search, which the player can't see (principle 1).
+- **Shared systems that matter most:** G3, G1.
 
 #### Nim
-- **Hooks now:** Pi as a rival, candies that arc into bowls, the 8-4-2-1 view, a dizzy Pi when you win.
-- **Gap:** Once you know the XOR trick, Hard is solved and the game is over.
-- **Ideas:**
-  1. **A tower of opponents** like Boss Battle: Pi Jr. (slips a lot), Pi (slips sometimes), Professor Pi (never slips), each with a look. Beating the tower is a clear goal.
-  2. **New rules that unlock** (already planned): one-pile take 1–3, Wythoff's queen, then **misère** (last candy loses). Each makes the XOR trick wrong again, which is exactly the "aha" loop.
-  3. Make Pi's rivalry stronger: Pi remembers your record ("You're 3–5 against me this week") and reacts more when you end its streak.
+
+- **The fun:** Beating Pi, and Pi's reactions.
+- **Why people stop:** Once you know the XOR trick, Hard is solved and the game is over.
+- **Its own hook: Pi's rule book.** Every few wins, Pi "changes the rules" to get even: **misère** (last candy *loses*), **take up to 3**, **take from two heaps at once**, **Wythoff's queen**. Each new rule breaks the strategy you just learned, so the "aha" happens again and again, and Pi gets to be a sore loser ("Fine. New rules!"). Lay them out as a path of rule cards, each beaten on Hard to unlock the next.
+- **More ideas:**
+  1. **A rivalry record:** "You 14 – Pi 9" on the Nim banner, and Pi's mood on Home reflects it. Pi sulks after a losing streak and gloats after a winning one.
+  2. **A tower of Pis:** Pi Jr. (slips often), Pi, Professor Pi (never slips), each with a look.
+  3. **A candy jar:** every candy you win goes into a jar that fills across games, so a long win streak is something you can see.
+- **Shared systems that matter most:** G3, G6.
 
 #### Balance
-- **Hooks now:** An adversarial Pi that picks the worst answer, three-path preview, critter coins.
-- **Gap:** Three levels, then nothing new.
-- **Ideas:**
-  1. **"Can't be done"** for too many coins (already planned): 14 coins in 3 weighings, proved by counting 3³ = 27 against 2 × 14 = 28 cases.
-  2. **A fourth weighing** (up to 39 coins, or 40 with a known-real coin) for the ceiling.
-  3. **Your plan as a tree**: after a win, show every branch your plan covers, filling in as a tree. It's a lovely picture of what you just proved.
+
+- **The fun:** Out-thinking a Pi who picks the worst answer.
+- **Why people stop:** Three levels, then nothing new.
+- **Its own hook: How far can you push it?** A ladder that adds one coin at a time: 3 coins in 1 weighing, then up to 9 in 2, up to 12 heavy-or-light in 3, 13 with a known-real coin, and then **14, which can't be done**. At the top you press "Can't be done" and the proof counts it out (3 weighings give 27 outcomes, but 14 coins heavy-or-light make 28 cases). The climb ends on the app's signature move, and you understand exactly why it ends there. Then do it again with 4 weighings (up to 39 coins).
+- **More ideas:**
+  1. **Pi narrates the dodge:** "Ha! It wasn't on the left," so the adversary feels like a character.
+  2. **Your plan as a tree:** after a win, a tree of every branch your plan covers fills in. It's a picture of a proof.
+  3. **Two fakes** as an expert level.
+- **Shared systems that matter most:** G3, G7.
 
 #### Dots
-- **Hooks now:** The prism stack, cancelling pops, the pigeonhole banner, a badge.
-- **Gap:** A best time is only shown afterwards, so there's no tension during play.
-- **Ideas:**
-  1. **A ghost bar** during play: where you were at this card in your best run.
-  2. **Daily deck** with a fixed order, the same for everyone.
-  3. **Perfect deck**: no take-backs and no hints, shown as a separate best.
+
+- **The fun:** The prism stack, colours cancelling with a pop, clearing the table.
+- **Why people stop:** The best time only shows at the end, so the middle of a deck has no tension.
+- **Its own hook: Big groups score more.** Score each group by its number of cards (or square it), so a 2-card group is quick but cheap and a 5-card group is slow but worth a lot. Now each table is a choice between "grab the quick pair" and "hunt for the big one", which turns a race into a decision. The pigeonhole guarantee still holds, so a group is always there.
+- **More ideas:**
+  1. **A ghost bar** during play: where you were at this point in your best deck.
+  2. **A rhythm combo:** groups found within a few seconds of each other build a chain with a rising tone.
+  3. **Perfect deck** (no take-backs, no hints) as its own best.
+- **Shared systems that matter most:** G5, G2.
 
 #### Roll
-- **Hooks now:** A 3D die, live goal ticks, the chessboard reveal.
-- **Gap:** No badge, only two hint steps.
-- **Ideas:**
-  1. Kit (retry, mastery, ladder).
-  2. **Stamp variant**: roll so a given face touches each marked square. Same die, a new kind of route puzzle.
-  3. A bigger Expert board (6×6, more walls).
+
+- **The fun:** Tipping a 3D die with a satisfying knock.
+- **Why people stop:** No badge, and one goal type gets old.
+- **Its own hook: Stamp the board.** The die has ink on one face. Some squares are marked, and the goal is to roll so the inked face presses onto every marked square, then finish anywhere. Watching ink stamps appear is satisfying, and it's a much richer route puzzle about orientation. Par comes from the same BFS with a "stamped so far" set added to the state, which is small for a few marks. Unlock die skins (wooden, candy, gold) with medals.
+- **More ideas:**
+  1. **Roll golf courses:** 9 holes, a scorecard against par.
+  2. **Ice squares** where the die slides one extra square without turning.
+  3. **Expert 6×6** with more walls.
+- **Shared systems that matter most:** G1, G3.
 
 #### Pancakes
-- **Hooks now:** Lovely flips, the gap count as a floor.
-- **Gap:** No badge, three levels.
-- **Ideas:**
-  1. **Burnt side** (already planned): each pancake must end burnt side down. It roughly doubles the depth with the same controls.
-  2. **Expert** with 11 pancakes.
-  3. A "gap count" badge: solve 10 Hard stacks where par equals the gap count, without a hint.
+
+- **The fun:** The flip, with pancakes hopping one by one.
+- **Why people stop:** Three levels and a goal that's always the same.
+- **Its own hook: Toppings that build.** Each ★★★ stack in a row earns a topping that stays on your plate across boards: butter, then syrup, strawberries, cream, a candle, sprinkles. Miss par and the plate is cleared. The stack you see at the end is a picture of your current streak, which is both a skill reward and a funny-looking tower to protect.
+- **More ideas:**
+  1. **Burnt side** (already planned): every pancake must end burnt side down. Roughly doubles the depth with the same controls.
+  2. **Diner orders:** a customer wants an exact order (not just smallest on top), so the gap count changes meaning.
+  3. **Expert** with 11 pancakes.
+- **Shared systems that matter most:** G1, G4.
 
 #### Robots
-- **Hooks now:** The best cast in the app (Zip, Bop, Pip), every board needs a helper.
-- **Gap:** No badge, no daily, a low ceiling at Hard (6×6, par 4–6).
-- **Ideas:**
-  1. **Expert**: 8×8, three helpers, par 7–10. Fans of this genre want long chains.
-  2. Give the robots more to say across boards (Bop warming to you after 10 helps, running jokes), so the cast becomes a reason to come back.
-  3. Kit.
+
+- **The fun:** The cast (Zip, Bop, Pip), slides and thuds, needing a helper.
+- **Why people stop:** Hard tops out at par 4–6, and every board has the same parts.
+- **Its own hook: New pieces, one at a time.** Add board pieces that each debut on tiny boards first: **bumpers** that turn a robot 90°, **one-way doors**, **portals**, **sticky pads** that stop a robot mid-slide. Each new piece is an unlock moment ("Bop found a bumper!") and a new kind of trick shot. All of them keep moves deterministic, so the BFS still gives exact par.
+- **More ideas:**
+  1. **Trick shots:** a hand-picked set of boards where par is surprisingly long (8–12 moves) and the solution looks like a Rube Goldberg machine. Watch Pi's way at the end is part of the fun.
+  2. **The robots remember you:** Bop warms up after you've used him as a helper 10 times, Pip gets a new line after 20 wins.
+  3. **Expert 8×8** with three helpers.
+- **Shared systems that matter most:** G1, G3.
 
 #### Dollar Game
-- **Hooks now:** The rung ladder (the best progression in the app), villagers with moods, tight money.
-- **Gap:** The village resets each board, so it feels the same.
-- **Ideas:**
-  1. Move its ladder into the kit, so every puzzle gets one (3.4).
-  2. **The burning proof** (Dhar's algorithm) for boards with enough money but too little for their loops, as a visible reveal.
-  3. A **village that grows**: each rung adds a house and a new villager with their own lines, so the climb is also a story.
+
+- **The fun:** Coins flying between villagers, faces cheering out of debt.
+- **Why people stop:** The village resets every board, so the characters don't add up to anything.
+- **Its own hook: A village that grows.** Each rung you climb adds a house and a new villager (with their own hat, voice and lines) to *your* village, and you keep it. Climbing rungs builds something you can see, and later boards use the villagers you've met. The ladder is already there, so this mostly turns it into a story.
+- **More ideas:**
+  1. **The burning proof** (Dhar's algorithm) for boards with enough money but too few loops' worth, shown as a fire that spreads.
+  2. **Village events:** a festival board where everyone must end exactly at $0, a debt crisis with a tighter par.
+  3. **Gossip lines:** villagers comment on the last board ("Ada still owes me from last time").
+- **Shared systems that matter most:** G4 (Dollar is the model), G3.
 
 #### Code
-- **Hooks now:** The owls are wonderful; exact minimax par.
-- **Gap:** Par is high-ceiling but the codes don't build to anything.
-- **Ideas:**
-  1. **Daily code**: the same owls and code for everyone, shared as "Code #142: 4 questions (par 4)".
-  2. **Expert**: four dials, six owls.
-  3. A badge for a par streak.
+
+- **The fun:** The owls, and the click when the code is cracked.
+- **Why people stop:** Each code stands alone, with nothing building across them.
+- **Its own hook: Stump Pi.** A reverse mode: *you* choose the secret code and the owls' rules, and Pi has to find it, asking the owls with its exact best strategy while you watch. Your score is how many questions Pi needed. To score well you have to understand which codes are hardest to pin down, which is the same idea as the main game seen from the other side. Pi getting frustrated is fun to watch.
+- **More ideas:**
+  1. **Owl detective cases:** a short story per set of boards ("Someone took Sage's nightcap, and the code opens the drawer").
+  2. **Expert:** four dials, six owls.
+  3. **A par streak**, with the owls getting more excited the longer it runs.
+- **Shared systems that matter most:** G2, G3.
 
 #### Wrap
-- **Hooks now:** Gumdrop families with hats and voices, "Wheee!", a strong parity reveal.
-- **Gap:** No badge.
-- **Ideas:**
-  1. Kit.
-  2. A **Daily Wrap**: 4×4 boards are never impossible, so they make a clean daily.
-  3. A "Prover" set in the Proof Book: the loops-and-swaps reveal is one of the best.
+
+- **The fun:** Gumdrops riding over the edge, "Wheee!", families cheering.
+- **Why people stop:** Boards are numbers to sort, and there's nothing to collect.
+- **Its own hook: Family reunions.** A colour goal: instead of numbers in order, get each family (a colour and a hat) into its own row, in any order within the row. It's easier to read at a glance and feels like a party, and harder variants mix the goal ("families in rows, but the bobble hats must be in the corners"). Each family reunited plays its family line together.
+- **More ideas:**
+  1. **Picture wraps:** the tiles make a picture of a gumdrop family portrait.
+  2. **Daily 4×4:** 4×4 boards are never impossible, so they make a clean daily.
+  3. **Expert 5×5** with par 9–10.
+- **Shared systems that matter most:** G1, G2.
 
 #### Mines
-- **Hooks now:** No-guess boards, twists, a proof replay, hearts.
-- **Gap:** Each board stands alone.
-- **Ideas:**
-  1. **Sweep Run**: boards one after another, hearts carry over and don't refill, each board a bit harder. Score = boards cleared. This "run" structure is one of the strongest one-more pulls in games, and it stays all-skill because boards never need a guess.
-  2. **Twist pairs** on Expert (All mines touch *and* No three in a row).
-  3. Collect the twists: a card per twist, earned the first time the twist was needed for a deduction.
+
+- **The fun:** Opening a region by logic, the proof replay.
+- **Why people stop:** Each board stands alone, and once you win it's done.
+- **Its own hook: Sweep Run.** Boards one after another, getting a little harder each time. Your 3 hearts carry over between boards and don't refill. Score is boards cleared. It's the "run" structure that makes people play "just one more", and it stays all skill because every board can be solved with no guess, so a lost heart is always your own mistake. Add an extra heart as the reward for every 5 flawless boards.
+- **More ideas:**
+  1. **Twist pairs** on Expert (All mines touch *and* No three in a row).
+  2. **A twist collection:** a card for each twist the first time it's needed for one of your deductions.
+  3. **Flawless streak:** boards in a row with no pops and no lucky guess.
+- **Shared systems that matter most:** G3, G2.
 
 #### Liars
-- **Hooks now:** "Prove it!", the chain feed, halos and horns, spoken lines.
-- **Gap:** Three levels; the clue types are all there from the start.
-- **Ideas:**
-  1. **Isolate, test, combine** (Phase 6): a new clue type debuts on tiny boards that use only it ("New clue: odd counts!"), then mixes in. Each new clue is an unlock moment.
-  2. **Bigger grids** (5×5, 5×6) for the ceiling.
-  3. Daily board, and a ghost time.
+
+- **The fun:** "Prove it!", the chain of reveals, halos and horns.
+- **Why people stop:** Three levels, and every clue type is there from the start.
+- **Its own hook: Cases with a culprit.** Wrap each board in a tiny mystery: "Someone ate Pi's cake." Once you've worked out who's honest and who lies, the honest ones' statements name the culprit, and the last step is to point at them. Clue types unlock as case files ("New clue: odd counts!") on small boards first, then mix in. A mystery gives the deductions a payoff and makes a set of cases feel like a story.
+- **More ideas:**
+  1. **Bigger grids** (5×5, 5×6) for the ceiling.
+  2. **Characters who recur:** Tia is always a liar in the same way; seeing her again is funny.
+  3. **A ghost time** for no-mistake boards.
+- **Shared systems that matter most:** G2, G3.
 
 #### Loop
-- **Hooks now:** Rope, sweets that cheer, the inside/outside ray.
-- **Gap:** Slitherlink fans will want much bigger boards.
-- **Ideas:**
-  1. **8×8 and 10×10** levels. The no-guess generator is already there; bigger boards need a pinch-to-zoom or a scrolling board on phones.
-  2. A **Daily Loop**: this genre's players are used to a daily habit.
-  3. Time as a second result (3.8), since there's no par.
+
+- **The fun:** Drawing rope, sweets cheering, the loop filling with candy.
+- **Why people stop:** Slitherlink fans run out of big boards fast.
+- **Its own hook: The loop draws a picture.** Build boards from a picture's outline (a fish, a star, Pi's head) as the inside region, then cut the clues down to a unique answer, as the board maker already does for random regions. When you close the loop, it's revealed to be a picture, and it fills with candy. Collect the pictures in a gallery. The board still has exactly one answer and stays fair, but solving it now reveals something.
+- **More ideas:**
+  1. **8×8 and 10×10** boards with zoom. Experienced players want long sessions.
+  2. **A daily loop:** players of this genre are used to a daily habit.
+  3. **A time as a second result,** since there's no par.
+- **Shared systems that matter most:** G2, G5.
 
 #### Curtain
-- **Hooks now:** The drumroll, cards turning up one by one, "Watch Pi's way".
-- **Gap:** Untimed study means there's little reason to get better at remembering.
-- **Ideas:**
-  1. **Timed study** as an opt-in level for more stars (already planned).
+
+- **The fun:** A magic trick: sort cards you can't see, then the drumroll reveal.
+- **Why people stop:** Study is untimed, so there's little reason to get better at remembering.
+- **Its own hook: Pi the magician shuffles.** Before the curtain drops, Pi does a quick visible shuffle (a swap, a reverse, a shift) while you watch. You must track it, then sort blind. Each level adds a move to the shuffle. It plays like a shell game but it's all memory and planning, and Pi in a magician's hat with a "Ta-da!" fits the reveal the game already has.
+- **More ideas:**
+  1. **Timed study** for a fourth star (opt-in).
   2. **Seven cards** for experts.
-  3. A streak of perfect reveals.
+  3. **A streak of perfect reveals,** with the drumroll getting longer and grander as the streak grows.
+- **Shared systems that matter most:** G1, G3.
 
 #### Pattern
-- **Hooks now:** Every pattern is a little tune; the hidden shape is drawn afterwards.
-- **Gap:** You only see your best at the end.
-- **Ideas:**
-  1. Show **"2 to beat your best"** during the run, and a special sound when you pass it.
-  2. Suggest the next level when the player plateaus ("You've hit 12 on Learn three times. Try Mirror: it's easier once you see it").
-  3. Daily pattern seed.
+
+- **The fun:** Every pattern is a little tune, and the hidden shape is revealed afterwards.
+- **Why people stop:** Your best only shows at the end, so a run has no milestones.
+- **Its own hook: Songs.** Since the pads already play notes, make the patterns *real melodies*: on a Songs level, each round's pattern plays the next phrase of a simple public-domain tune (nursery rhymes, folk songs), so as the run grows you hear more of the song. Finishing a song unlocks the next one and a new instrument (bells, marimba, synth). You keep playing because you want to hear the rest.
+- **More ideas:**
+  1. **"2 to beat your best"** during the run, with a special sound when you pass it.
+  2. **Checkpoints** every 5 pads in long runs, so a run can be resumed from the last checkpoint once.
+  3. **A nudge to Mirror and Turn** when you plateau on Learn.
+- **Shared systems that matter most:** G5, G2.
 
 #### Untangle
-- **Hooks now:** The most toy-like puzzle: rubber bands, dot faces, the win wave.
-- **Gap:** No par, so only time.
-- **Ideas:**
-  1. **Ghost time** during play, and fewest drags as a second result.
-  2. **Bigger networks** (14 and 18 dots) for experts.
-  3. A **Free play** toy for fun with no goal, since people like pulling the bands.
+
+- **The fun:** The most toy-like puzzle: rubber bands, faces, the win wave.
+- **Why people stop:** No par, only time, and the networks all look alike.
+- **Its own hook: Untangle into a picture.** Solvable boards are already built from a drawing with no crossings. Make that drawing a picture (a house, a star, a fish, Pi), so when it's untangled, the dots snap the last few pixels into place and the picture appears. You get a payoff for finishing and a gallery to fill. The networks stay fair, because the drawing proves it can be done.
+- **More ideas:**
+  1. **Bands that sing:** a band's pitch rises as it stretches, and a crossing coming undone plays a chord. It makes dragging a toy in itself.
+  2. **Bigger networks** (14 and 18 dots).
+  3. **Free play,** a toy with no goal, for fidgeting.
+- **Shared systems that matter most:** G5, G2.
 
 ### Word games
 
 #### Ladder
-- **Hooks now:** The split-flap letters, Pi climbing, the word network.
-- **Ideas:** Daily ladder with a share line ("Ladder #142: COLD → WARM in 4, par 4"); the kit; a badge for a 6-letter ladder at par.
+
+- **The fun:** Split-flap letters turning over, climbing toward the goal.
+- **Why people stop:** Random start and goal words feel arbitrary.
+- **Its own hook: Opposite ladders and relays.** Pick start and goal pairs that *mean* something: COLD→WARM, LOVE→HATE, DOG→CAT, SHIP→DOCK. A ladder between opposites is funny and memorable. Then **relays**: the goal of one ladder is the start of the next, in a chain of 5, with a total par. A relay is a session with an ending.
+- **More ideas:**
+  1. **Daily ladder** with a share line.
+  2. **A word collection:** every new word you climb through is added to your word count ("You've used 312 words").
+- **Shared systems that matter most:** G2, G1.
 
 #### Hive
-- **Hooks now:** The flower, the seven-letter burst, stages.
-- **Gap:** Hive's genre is a daily habit, and Hive has no daily.
-- **Ideas:** **One daily board** for everyone, with the stage you reached carried across the day (come back at lunch to push from Sharp to Every word). That is the single most effective hook in this genre. Add a badge for Every word on Hard.
+
+- **The fun:** The flower, the seven-letter burst.
+- **Why people stop:** A new board every time means no reason to come back to one.
+- **Its own hook: One board a day you keep returning to.** The same seven letters for everyone, all day, with your stage saved. You come back at lunch to push from Sharp to Every word, and the next morning yesterday's full list is shown. That's the strongest hook in this genre. Name the top stage for something only the best get, and show yesterday's seven-letter word as a reveal.
+- **More ideas:**
+  1. **A word of the day** hidden on each board, with its own celebration.
+  2. **Badge for Every word on Hard.**
+- **Shared systems that matter most:** G2, G3.
 
 #### Trace
-- **Hooks now:** The hidden six-letter word, the gold path, the heat map.
-- **Ideas:** A ghost in 3-minute mode, a daily board, and lifting the 6-letter cap once the word lists go longer.
+
+- **The fun:** Dragging paths, the hidden word turning gold.
+- **Why people stop:** Every board feels like the last one.
+- **Its own hook: Combos for shared tiles.** Words found one after another that reuse a tile from the last word build a chain ("PLAN → PLANE → PLANET" lights up the same path growing). It rewards spotting families of words on the same path, which is exactly what the game teaches.
+- **More ideas:**
+  1. **A ghost** in 3-minute mode.
+  2. **A daily board** for everyone.
+  3. **Longer words** once the word lists go past 6 letters.
+- **Shared systems that matter most:** G2, G5.
 
 #### Fill-in
-- **Hooks now:** Cards that drop in, sure moves only.
-- **Ideas:** Time as a second result, a daily grid, an Expert grid of 16+ words.
+
+- **The fun:** Cards dropping into gaps that glow.
+- **Why people stop:** Grids are random, so they have no personality.
+- **Its own hook: Themed grids.** Every word on a grid is from one theme (animals, food, space, colours), shown as a title. When the grid is full, the theme pops up with a picture. Themes make each grid feel made rather than generated and give a set to collect.
+- **More ideas:**
+  1. **Time as a second result.**
+  2. **Expert** with 16+ words.
+- **Shared systems that matter most:** G5, G2.
 
 ### Training
 
-| Mode | Hooks now | What would help most |
-|---|---|---|
-| **Sprint** | The ramp, surprise cards, twists, a ghost. The best-designed Training mode. | A badge; a weekly best shown on Home. |
-| **Survival** | Hearts and a climb. | Milestones every 25 ("New zone!" with a colour change) so a long run has chapters; a best shown during play. |
-| **Adaptive** | Always at your level. | Visible per-operation levels moving during play, so progress is felt rather than hidden. |
-| **Daily Mix** | Same 20 for everyone. | A share line with time; a 7-day row of dots. |
-| **Pop** | 13 rule families, near-miss traps, "Aha!" cards. | A How to play sheet (missing); a badge for clearing a level with no wrong pops. |
-| **Gate Runner** | Par in reach, Watch Pi's way, par streak. | A badge; Plan & run (Blind mode). |
-| **Checkout** | A real dartboard, exact par, provable bogey numbers. | A ghost of your best run's score during play. |
-| **Boss Battle** | A tower of four bosses, weak spots, parries. | More bosses after the fourth (an endless tower with a best floor); new boss looks as a collection. |
-| **Bigger?** | Quick. | Combos and a streak sound; a How to play. |
-| **Digit span** | Classic. | Chunking tips from the Tricks page shown after a plateau. |
-| **Tricks** | Explained from first principles. | Mark a trick "mastered" after 3 perfect drills and show the set filling up. |
-| **Review** | Spaced repetition. | Celebrate an empty queue ("All caught up!") with Pi asleep and a small XP bonus. |
+#### Sprint
+- **The fun:** The ramp, surprise cards and twists, racing your ghost.
+- **Its own hook: Weekly twist.** Each week one twist (chain, upside down, blitz) appears twice as often, and a best for that week is kept, so even a strong player has a new number to chase.
+- **More:** a badge; show your ghost's score on the Home banner.
+
+#### Survival
+- **The fun:** How far can you go?
+- **Its own hook: Zones.** Every 25 answers the background and music change ("Zone 3: the Jungle") with a boss problem worth a bonus heart, so a long run has chapters and a reason to push to the next.
+- **More:** your best shown live during the run.
+
+#### Adaptive
+- **The fun:** Always at your level.
+- **Its own hook: Visible levels.** Show each operation's level as a little bar that moves during play, with a fanfare when it goes up a whole level ("× is now level 7!"). Progress you can't see doesn't feel like progress.
+
+#### Daily Mix
+- **Its own hook: A share line** with time and misses, and a row of the last 7 days.
+
+#### Pop
+- **The fun:** Bubbles, near-miss traps, "Aha!" cards.
+- **Its own hook: Mystery rule waves.** The banner says "???": work out the rule from which bubbles pop and which don't (the first pops are free), then keep going. It turns Pop into a deduction game and uses the 13 rule families as they are.
+- **More:** rule-flip waves (the rule changes halfway); a How to play sheet (missing).
+
+#### Gate Runner
+- **The fun:** Watching your crowd of Pis grow.
+- **Its own hook: Your crowd, on show.** A huge crowd at the wall should look huge: Pis pile up, wear party hats past 1,000, and the wall explodes into confetti on par. A personal best crowd per level shown on the banner.
+- **More:** Plan & run (study the track, then run it hidden).
+
+#### Checkout
+- **The fun:** A real-feeling dartboard, exact par.
+- **Its own hook: A full leg.** Start at 501, three darts a turn, finish on a double. Par is 9 darts (the perfect leg), from the same solver. Count turns, show your best leg. It's the most famous challenge in darts and fits the game's maths exactly.
+- **More:** a ghost of your best run's score.
+
+#### Boss Battle
+- **The fun:** Weak spots, parries, knocking a boss out.
+- **Its own hook: An endless tower.** After the four bosses, the tower goes on with stronger versions, and your best floor is your score. Each new boss beaten goes into a boss collection with its look.
+- **More:** a badge per boss.
+
+#### Bigger?
+- **Its own hook: Sudden death.** One wrong and the run ends, with the closest pairs at the top of the ladder.
+
+#### Digit span
+- **Its own hook: Chunking unlocks.** After a plateau, show the chunking trick, then give a level where digits come in groups of 3, so the player feels the trick work.
+
+#### Tricks
+- **Its own hook: Mastered stamps.** A trick is mastered after 3 perfect drills, and the Tricks page fills up with stamps.
+
+#### Review
+- **Its own hook: All caught up.** Celebrate an empty queue with Pi asleep and a small XP bonus, so clearing it is a win.
 
 ---
 
-## 5. Measure it before and after
+## Part 3. Where to start
 
-The repo has no analytics and no backend, so right now "people like some games" is the only signal. Before building much of the above, add **anonymous, privacy-friendly event counts** (for example Vercel Web Analytics custom events, which needs no accounts or cookies) for:
+The hook for each game is the thing to build. Ordered by how much fun it adds against how much work it is:
 
-- `board_start` and `board_solve` per puzzle and level, which gives the **solve rate**. Aim for 70–80% (principle in `CLAUDE.md`); much lower means the default level is too hard.
-- `board_quit` (left mid-board), which shows where people get stuck.
-- `next_tapped` vs `home_tapped` on results, which is the "one more" rate and the best single measure of a hook.
-- `retry_tapped`, once 3.1 exists.
-- Day-1 and day-7 return, from a first-seen date in `localStorage`.
-
-Never send the player's boards, names or anything personal: counts per puzzle are enough. Tell players in a line on the Stats page.
-
----
-
-## 6. Suggested order
-
-| # | Item | Effort | Why first |
+| # | Game | Hook | Effort |
 |---|---|---|---|
-| 1 | Event counts (Part 5) | Small | Tells you which of the rest worked |
-| 2 | Retry for ★★★ with the near-miss headline (3.1) | Small | The strongest pull, nearly free |
-| 3 | Fix "Your brain just got an upgrade." | Tiny | Principle 10 |
-| 4 | Daily Puzzle with share line (3.2) | Medium | The return-visit hook the app lacks |
-| 5 | Continue + mastery rings on Home (3.5, 3.3) | Medium | Makes Home about the player |
-| 6 | Mastery medals, giving every puzzle a badge (3.3) | Medium | Goals inside each puzzle |
-| 7 | Dollar's ladder moved into the kit (3.4) | Medium | Keeps everyone at their edge |
-| 8 | Glow and Make 24 onto the kit, with hint ladders | Medium | The two weakest loops |
-| 9 | Hive daily board | Small | The biggest single win in the word games |
-| 10 | Mines Sweep Run | Medium | A run structure, all skill |
-| 11 | Proof Book (3.6) | Large | MathMe's own hook, built on its best moments |
-| 12 | Cosmetic shop for gems (3.7) | Medium | Gives the economy a point |
+| 1 | Mines | Sweep Run | Small (boards and hearts exist) |
+| 2 | Hive | One board a day you keep returning to | Small |
+| 3 | Untangle | Untangle into a picture | Small–medium (the board maker already starts from a drawing) |
+| 4 | Nim | Pi's rule book (misère first) | Medium |
+| 5 | Pour | Pi's Café shifts | Medium |
+| 6 | Glow | Pictures | Medium |
+| 7 | Balance | How far can you push it? | Small–medium (the solver has the limits) |
+| 8 | Checkout | A full 501 leg | Medium |
+| 9 | Make 24 | The hand album | Small |
+| 10 | Loop | The loop draws a picture | Medium–large (a generator from outlines) |
 
-Every item keeps boards fair, rewards skill over luck, and leaves the first board of every puzzle exactly as easy to start as it is today.
+Along with them, the shared G1 (Retry for ★★★) and G2 (Daily board) systems lift every game for little work. Add anonymous event counts (board started, solved, quit, Next tapped vs Home tapped) so you can see which hooks actually keep people playing.
