@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'motion/react'
-import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
-import { Btn, Card, Chip, PALETTE, PageTitle, Segmented } from '../components/ui'
+import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { Btn, Card, Chip, PALETTE, PageTitle } from '../components/ui'
 import Mascot, { usePi } from '../components/Mascot'
 import { blast } from '../components/Celebrate'
 import { getData } from '../lib/storage'
@@ -8,30 +8,31 @@ import { useTheme } from '../lib/theme'
 import { buzz } from '../lib/sound'
 
 /**
- * Loop (Slitherlink) prototype: three looks for the same puzzle.
+ * Loop (Slitherlink) prototype, round 2: Licorice, made sweeter.
  *
- * Draw one closed loop along the dots; each number says how many of its four
- * sides the loop uses. Drag from a dot to draw (drag back to rub out), or tap
- * the gap between two dots: line, then ✕ (no line here), then empty.
+ * Kirti picked the Licorice look and asked for it to be more fun. This round
+ * keeps only that look and turns the board into a candy shop:
+ *  - a candy-cane frame and a cream tray with a few sprinkles;
+ *  - the dots are gumdrops that squish when a rope reaches them and take the
+ *    rope's colour once it passes through;
+ *  - the rope is twisted licorice in a flavour you pick (strawberry, blue
+ *    raspberry, lemon, grape or rainbow), and drawing puffs out sprinkles;
+ *  - numbers are wrapped sweets: they smile and say "Yum!" when met, frown and
+ *    wobble when they have too many sides;
+ *  - a wrong closed loop turns sour green and jiggles like jelly;
+ *  - a solve rolls a gumball round the loop, then fills the inside with
+ *    candies ring by ring and counts them.
  *
- *  A Lights   a string of fairy lights on a calm lilac board; a spark runs
- *             round the closed loop and the inside lights up.
- *  B Licorice a chunky 3D candy rope on a white board; numbers sit on candy
- *             chips that turn mint when they're met; the inside pops up as
- *             candy tiles.
- *  C Fence    Pi's garden: posts and planks on grass, ✕ is a flower; the pen
- *             blooms and Pi hops in.
- *
- * Shared: after a solve, tap any square to send a ray out to the edge and
- * count the crossings (odd means inside), the idea the puzzle is built on.
+ * After a solve, tap any candy to send a ray out to the edge and count the
+ * crossings (odd means inside), the idea the puzzle is built on.
  *
  * Fake boards only (both checked unique by an exact search). Nothing here
  * touches storage, XP or real game logic.
  */
 
-type Look = 'lights' | 'licorice' | 'fence'
 type Size = '5×5' | '6×6'
 type Ed = 0 | 1 | 2 // empty, line, ✕
+type Flavor = 'strawberry' | 'blue' | 'lemon' | 'grape' | 'rainbow'
 
 const BOARDS: Record<Size, { w: number; h: number; ins: string[]; clues: string[] }> = {
   '5×5': { w: 5, h: 5, ins: ['00000', '00100', '11110', '00111', '01111'], clues: ['..1.0', '...20', '320..', '.3102', '13...'] },
@@ -40,6 +41,23 @@ const BOARDS: Record<Size, { w: number; h: number; ins: string[]; clues: string[
 
 const S = 60 // cell size in SVG units
 const P = 26 // padding
+
+const FLAVORS: { v: Flavor; label: string; tone: 'pink' | 'sky' | 'sun' | 'violet' | 'orange' }[] = [
+  { v: 'strawberry', label: 'Strawberry', tone: 'pink' },
+  { v: 'blue', label: 'Blue raspberry', tone: 'sky' },
+  { v: 'lemon', label: 'Lemon', tone: 'sun' },
+  { v: 'grape', label: 'Grape', tone: 'violet' },
+  { v: 'rainbow', label: 'Rainbow', tone: 'orange' },
+]
+type Trio = readonly [string, string, string]
+const RAINBOW: Trio[] = [PALETTE.pink, PALETTE.orange, PALETTE.sun, PALETTE.mint, PALETTE.sky, PALETTE.violet]
+const ROPE: Record<Exclude<Flavor, 'rainbow'>, Trio> = {
+  strawberry: PALETTE.pink, blue: PALETTE.sky, lemon: PALETTE.sun, grape: PALETTE.violet,
+}
+const ropeColor = (f: Flavor, i: number): Trio => (f === 'rainbow' ? RAINBOW[i % RAINBOW.length] : ROPE[f])
+const SOUR: Trio = PALETTE.lime
+const YUM = ['Yum!', 'Sweet!', 'Tasty!', 'Nice!', 'Sugar!']
+const SPRINKLE = [PALETTE.pink[0], PALETTE.sky[0], PALETTE.sun[0], PALETTE.mint[0], PALETTE.violet[0], PALETTE.orange[0]]
 
 // ---------- tiny local sounds (same style as src/lib/sound.ts) ----------
 
@@ -59,26 +77,32 @@ function tone(freq: number, start: number, dur: number, type: OscillatorType = '
 }
 const on = () => { try { return getData().sound } catch { return false } }
 const snd = {
-  /** A segment joins the loop: a soft note that climbs a whole tone every few segments, so a long loop sounds like it's building. */
-  draw(len: number) { if (!on()) return; tone(392 * Math.pow(2, (Math.min(len, 24) * 0.5) / 12), 0, 0.07, 'triangle', 0.1) },
-  /** Rubbing a segment out: the same note sliding down. */
-  erase() { if (!on()) return; tone(620, 0, 0.09, 'sine', 0.09, 300) },
-  /** ✕ placed: a dry tick. */
-  cross() { if (!on()) return; tone(1300, 0, 0.025, 'square', 0.03) },
-  /** A number has exactly its count: two bright bell notes. */
-  met() { if (!on()) return; tone(784, 0, 0.1, 'sine', 0.1); tone(1175, 0.05, 0.16, 'sine', 0.09) },
-  /** A number has too many sides, or a dot has three lines: a low bump. */
-  over() { if (!on()) return; tone(210, 0, 0.12, 'square', 0.06, 160) },
-  /** The loop closes but the numbers disagree: wah-wah. */
-  womp() { if (!on()) return; tone(330, 0, 0.2, 'square', 0.06, 290); tone(260, 0.2, 0.32, 'square', 0.06, 200) },
-  /** Solved: a glide up timed to the spark's lap, then a chord. */
+  /** A rope piece goes down: a springy pluck that climbs as the loop grows. */
+  draw(len: number) { if (!on()) return; const f = 392 * Math.pow(2, (Math.min(len, 24) * 0.5) / 12); tone(f, 0, 0.09, 'triangle', 0.11, f * 1.35) },
+  /** Rubbing a piece out: the pluck sliding down. */
+  erase() { if (!on()) return; tone(620, 0, 0.1, 'sine', 0.09, 280) },
+  /** ✕ placed: a sprinkle tick. */
+  cross() { if (!on()) return; tone(1500, 0, 0.03, 'square', 0.03); tone(1900, 0.03, 0.03, 'square', 0.025) },
+  /** A sweet is happy: a pop, then two bells (one step higher for each sweet in a row). */
+  met(streak: number) {
+    if (!on()) return
+    const k = Math.pow(2, (Math.min(streak, 6) * 2) / 12)
+    tone(700, 0, 0.05, 'sine', 0.14, 1400); tone(784 * k, 0.05, 0.1, 'sine', 0.1); tone(1175 * k, 0.1, 0.18, 'sine', 0.09)
+  },
+  /** Too many sides, or a gumdrop with three ropes: a low boing. */
+  over() { if (!on()) return; tone(330, 0, 0.22, 'sine', 0.14, 130) },
+  /** The loop closes but the sweets disagree: a sour wah-wah. */
+  womp() { if (!on()) return; tone(330, 0, 0.2, 'square', 0.06, 290); tone(260, 0.2, 0.34, 'square', 0.06, 190) },
+  /** Solved: a gumball roll timed to its lap, then a chord. */
   zip(lap: number) { if (!on()) return; tone(330, 0, lap, 'triangle', 0.08, 1320); [523, 659, 784, 1046].forEach((f, i) => tone(f, lap + i * 0.06, 0.4, 'triangle', 0.12)) },
-  /** Inside wave: one note per ring, rising. */
-  ring(i: number) { if (!on()) return; tone(523 * Math.pow(2, (i * 4) / 12), 0, 0.14, 'sine', 0.08) },
-  /** The ray hops a line. */
+  /** Candies popping in: one bright pop per ring, rising. */
+  ring(i: number) { if (!on()) return; const f = 600 * Math.pow(2, (i * 4) / 12); tone(f, 0, 0.08, 'sine', 0.1, f * 1.6) },
+  /** Tapping a candy. */
+  pop() { if (!on()) return; tone(500, 0, 0.06, 'sine', 0.12, 1100) },
+  /** The ray hops a rope. */
   hop(i: number) { if (!on()) return; tone(500 + i * 90, 0, 0.08, 'sine', 0.1, 760 + i * 90) },
   /** The ray's verdict: high for inside, low for outside. */
-  verdict(inside: boolean) { if (!on()) return; inside ? [784, 1046].forEach((f, i) => tone(f, i * 0.07, 0.2, 'triangle', 0.12)) : tone(300, 0, 0.22, 'triangle', 0.1, 240) },
+  verdict(inside: boolean) { if (!on()) return; if (inside) [784, 1046].forEach((f, i) => tone(f, i * 0.07, 0.2, 'triangle', 0.12)); else tone(300, 0, 0.22, 'triangle', 0.1, 240) },
 }
 
 // ---------- board geometry ----------
@@ -101,9 +125,9 @@ function dotEdges(r: number, c: number, w: number, h: number) {
 }
 
 interface Info {
-  count: number[][] // lines around each cell
-  deg: number[][] // lines at each dot
-  closed: boolean // the lines make exactly one closed loop
+  count: number[][] // ropes around each cell
+  deg: number[][] // ropes at each dot
+  closed: boolean // the ropes make exactly one closed loop
   path: [number, number][] // dots in loop order when closed
   solved: boolean
 }
@@ -132,7 +156,7 @@ function analyse(e: Record<string, Ed>, w: number, h: number, clue: (number | nu
   return { count, deg, closed, path, solved: closed && met }
 }
 
-/** How far each inside square is from the loop (0 = touching it), for the inside wave. */
+/** How far each inside square is from the loop (0 = touching it), for the candy wave. */
 function rings(ins: boolean[][]) {
   const h = ins.length, w = ins[0].length
   const d = ins.map(row => row.map(() => -1))
@@ -153,63 +177,40 @@ function rings(ins: boolean[][]) {
   return d
 }
 
-// ---------- looks ----------
-
-interface Skin {
-  board: string; boardSide: string; dot: string; dotSide: string
-  line: string; lineSide: string; halo?: string; width: number
-  cross: string; clue: string; met: string; over: string; inside: string; ray: string; spark: string
-}
-const skinFor = (look: Look, d: boolean): Skin => ({
-  lights: {
-    board: (d ? '#1a1438' : '#f1ecff'), boardSide: (d ? '#0c0920' : '#d9cffc'), dot: (d ? '#3a3070' : '#c9b8ff'), dotSide: (d ? '#0c0920' : '#9a85e6'),
-    line: '#ffc83d', lineSide: '#d99a00', halo: (d ? 'rgba(255,200,61,.22)' : 'rgba(255,200,61,.35)'), width: 7,
-    cross: (d ? '#6b5fa3' : '#9a85e6'), clue: 'var(--color-ink)', met: '#138a66', over: '#d64545', inside: (d ? '#4a3a12' : '#fff1c4'), ray: '#7b61ff', spark: '#ffffff',
-  },
-  licorice: {
-    board: 'var(--color-card)', boardSide: 'var(--color-side)', dot: (d ? '#3a3070' : '#e2d9ff'), dotSide: (d ? '#0c0920' : '#c9b8ff'),
-    line: PALETTE.pink[0], lineSide: PALETTE.pink[1], width: 12,
-    cross: (d ? '#6b5fa3' : '#c9b8ff'), clue: 'var(--color-ink)', met: PALETTE.mint[0], over: PALETTE.coral[0], inside: PALETTE.mint[0], ray: PALETTE.violet[0], spark: '#ffffff',
-  },
-  fence: {
-    board: (d ? '#1f3a18' : '#d9f7c2'), boardSide: (d ? '#0f220b' : '#9fd47a'), dot: PALETTE.orange[0], dotSide: PALETTE.orange[1],
-    line: '#e0a070', lineSide: '#a8683a', width: 9,
-    cross: PALETTE.pink[0], clue: (d ? '#eaffd8' : '#244a08'), met: '#138a66', over: '#d64545', inside: (d ? '#5a4a12' : '#fff3b0'), ray: PALETTE.violet[0], spark: PALETTE.sun[0],
-  },
-})[look]
-
-const LOOKS: { v: Look; label: string }[] = [{ v: 'lights', label: 'A Lights' }, { v: 'licorice', label: 'B Licorice' }, { v: 'fence', label: 'C Fence' }]
-const BLURB: Record<Look, string> = {
-  lights: 'A string of fairy lights on a calm board. A spark runs round the finished loop and the inside lights up.',
-  licorice: 'A chunky candy rope with a 3D edge. Numbers sit on candy chips: mint when met, coral when over. The inside pops up as candy.',
-  fence: "Pi's garden: posts and planks on grass, ✕ is a flower. The pen blooms and Pi hops inside.",
-}
+/** A small stable "random" number from a few integers, so sprinkles stay put between renders. */
+const hash = (...n: number[]) => { let x = 2166136261; for (const v of n) x = Math.imul(x ^ (v + 97), 16777619); return ((x >>> 0) % 1000) / 1000 }
 
 // ---------- the page ----------
 
 export default function LoopProto() {
-  const [look, setLook] = useState<Look>('licorice')
   const [size, setSize] = useState<Size>('5×5')
+  const [flavor, setFlavor] = useState<Flavor>('strawberry')
   const [round, setRound] = useState(0)
   return (
     <div className="mx-auto max-w-2xl">
-      <PageTitle title="Loop" sub="Prototype: three looks. Draw one loop; numbers count its sides." back="/lab" />
-      <div className="mb-2 flex justify-center"><Segmented value={look} onChange={setLook} options={LOOKS} /></div>
-      <p className="mb-3 text-center text-sm font-semibold text-muted">{BLURB[look]}</p>
-      <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
-        {(Object.keys(BOARDS) as Size[]).map(s => <Chip key={s} on={size === s} tone="orange" onClick={() => { setSize(s); setRound(r => r + 1) }}>{s}</Chip>)}
+      <PageTitle title="Loop" sub="Prototype round 2: Licorice, made sweeter. Draw one loop; numbers count its sides." back="/lab" />
+      <p className="mb-3 text-center text-sm font-semibold text-muted">
+        A candy shop: gumdrop dots, twisted licorice in the flavour you pick, wrapped sweets that cheer when they're happy, a sour jelly wobble for a wrong loop, and a jar of candy when you solve it.
+      </p>
+      <div className="mb-2 flex flex-wrap items-center justify-center gap-2">
+        {FLAVORS.map(f => <Chip key={f.v} on={flavor === f.v} tone={f.tone} onClick={() => setFlavor(f.v)}>{f.label}</Chip>)}
       </div>
-      <Game key={`${size}:${round}:${look}`} look={look} size={size} onNew={() => setRound(r => r + 1)} />
+      <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
+        {(Object.keys(BOARDS) as Size[]).map(s => <Chip key={s} on={size === s} tone="lilac" onClick={() => { setSize(s); setRound(r => r + 1) }}>{s}</Chip>)}
+      </div>
+      <Game key={`${size}:${round}`} size={size} flavor={flavor} onNew={() => setRound(r => r + 1)} />
       <HomeCards />
     </div>
   )
 }
 
 type Moment = { m: 'met' | 'over' | 'dead' | 'womp' | 'won' | null; n: number }
+type Yum = { r: number; c: number; word: string; id: number }
+type Puff = { x: number; y: number; id: number }
 
-function Game({ look, size, onNew }: { look: Look; size: Size; onNew: () => void }) {
+function Game({ size, flavor, onNew }: { size: Size; flavor: Flavor; onNew: () => void }) {
   const d = useTheme() === 'dark'
-  const B = BOARDS[size], sk = skinFor(look, d)
+  const B = BOARDS[size]
   const { w, h } = B
   const clue = useMemo(() => B.clues.map(row => [...row].map(ch => (ch === '.' ? null : Number(ch)))), [B])
   const ins = useMemo(() => B.ins.map(row => [...row].map(ch => ch === '1')), [B])
@@ -222,20 +223,43 @@ function Game({ look, size, onNew }: { look: Look; size: Size; onNew: () => void
   }, [ins, w, h])
   const ring = useMemo(() => rings(ins), [ins])
   const maxRing = Math.max(...ring.flat())
+  const candies = ins.flat().filter(Boolean).length
 
   const [e, setE] = useState<Record<string, Ed>>({})
   const [hist, setHist] = useState<Record<string, Ed>[]>([])
   const origin = useRef<Record<string, [number, number]>>({})
+  const order = useRef<Record<string, number>>({}) // draw order, for the rainbow rope
+  const drawn = useRef(0)
   const info = useMemo(() => analyse(e, w, h, clue), [e, w, h, clue])
   const [moment, setMoment] = useState<Moment>({ m: null, n: 0 })
   const fire = (m: Moment['m']) => setMoment(x => ({ m, n: x.n + 1 }))
+  const [streak, setStreak] = useState(0)
+  const [yums, setYums] = useState<Yum[]>([])
+  const [puffs, setPuffs] = useState<Puff[]>([])
+  const ids = useRef(0)
   const [ray, setRay] = useState<{ r: number; c: number; n: number } | null>(null)
   const [pi, react] = usePi('focus')
   const shake = useAnimationControls()
   const reduce = useReducedMotion()
   const lap = reduce ? 0 : Math.min(1.6, 0.5 + info.path.length * 0.035)
+  const sour = moment.m === 'womp' && info.closed && !info.solved
 
-  // Sounds and Pi for the changes each edit makes.
+  function puff(r: number, c: number) {
+    if (reduce) return
+    const id = ++ids.current, [x, y] = xy(r, c)
+    setPuffs(ps => [...ps.slice(-6), { x, y, id }])
+    window.setTimeout(() => setPuffs(ps => ps.filter(p => p.id !== id)), 600)
+  }
+  function addLine(next: Record<string, Ed>, k: string, from: [number, number], to: [number, number]) {
+    next[k] = 1
+    origin.current[k] = from
+    order.current[k] = drawn.current++
+    snd.draw(Object.values(next).filter(v => v === 1).length)
+    puff(to[0], to[1])
+  }
+  const stamp = (keys: string[]) => keys.forEach(k => { order.current[k] = drawn.current++ })
+
+  // Sounds, words and Pi for the changes each edit makes.
   const prev = useRef<Info>(info)
   useEffect(() => {
     const was = prev.current
@@ -243,28 +267,35 @@ function Game({ look, size, onNew }: { look: Look; size: Size; onNew: () => void
     if (info.solved && !was.solved) {
       snd.zip(lap); buzz(40); react('party'); fire('won')
       const t1 = window.setTimeout(() => blast(1), lap * 1000)
-      const ts = Array.from({ length: maxRing + 1 }, (_, i) => window.setTimeout(() => snd.ring(i), (lap + 0.15 + i * 0.12) * 1000))
+      const ts = Array.from({ length: maxRing + 1 }, (_, i) => window.setTimeout(() => snd.ring(i), (lap + 0.15 + i * 0.14) * 1000))
       return () => { clearTimeout(t1); ts.forEach(clearTimeout) }
     }
     if (info.closed && !was.closed && !info.solved) {
-      snd.womp(); buzz(80); react('oops'); fire('womp')
-      shake.start({ x: [0, -8, 8, -5, 5, 0], transition: { duration: 0.35 } })
+      snd.womp(); buzz(80); react('oops'); fire('womp'); setStreak(0)
+      shake.start({ scaleX: [1, 1.04, 0.97, 1.02, 1], scaleY: [1, 0.95, 1.03, 0.98, 1], transition: { duration: 0.5 } })
       return
     }
-    let gotMet = false, gotOver = false
+    const newlyMet: [number, number][] = []
+    let gotOver = false
     clue.forEach((row, r) => row.forEach((v, c) => {
       if (v === null) return
       const a = was.count[r][c], b = info.count[r][c]
-      if (b === v && a !== v) gotMet = true
+      if (b === v && a !== v) newlyMet.push([r, c])
       if (b > v && a <= v) gotOver = true
     }))
-    const dead = info.deg.some((row, r) => row.some((d, c) => d > 2 && was.deg[r][c] <= 2))
-    if (gotOver || dead) { snd.over(); buzz(30); fire(dead ? 'dead' : 'over') }
-    else if (gotMet) { snd.met(); fire('met') }
+    const dead = info.deg.some((row, r) => row.some((x, c) => x > 2 && was.deg[r][c] <= 2))
+    if (gotOver || dead) { snd.over(); buzz(30); fire(dead ? 'dead' : 'over'); setStreak(0); react('oops') }
+    else if (newlyMet.length) {
+      const s = streak + newlyMet.length
+      setStreak(s); snd.met(s); fire('met')
+      if (s >= 3 && s % 3 === 0) react('cheer')
+      const add = newlyMet.map(([r, c], i) => ({ r, c, word: YUM[(s + i) % YUM.length], id: ++ids.current }))
+      setYums(ys => [...ys, ...add])
+      window.setTimeout(() => setYums(ys => ys.filter(y => !add.some(a => a.id === y.id))), 1000)
+    }
   }, [info])
 
   function edit(next: Record<string, Ed>) { setHist(hs => [...hs.slice(-60), e]); setE(next); setRay(null) }
-  const lineCount = Object.values(e).filter(v => v === 1).length
 
   // ----- pointer: drag from dot to dot, or tap a gap to cycle -----
   const svg = useRef<SVGSVGElement>(null)
@@ -292,32 +323,32 @@ function Game({ look, size, onNew }: { look: Look; size: Size; onNew: () => void
     drag.current = { dot: nearDot ? [dr, dc] : null, tap: nearDot ? null : nearestEdge(gr, gc), moved: false, base: e, cur: e }
   }
   function move(ev: RPointerEvent) {
-    const d = drag.current
-    if (!d) return
+    const dg = drag.current
+    if (!dg) return
     const [gr, gc] = toGrid(ev)
     const dr = Math.round(gr), dc = Math.round(gc)
-    if (!d.dot) {
+    if (!dg.dot) {
       // A tap that wandered onto a dot becomes a drag from there.
-      if (inDots(dr, dc) && Math.hypot(gr - dr, gc - dc) < 0.3) { d.dot = [dr, dc]; d.tap = null }
+      if (inDots(dr, dc) && Math.hypot(gr - dr, gc - dc) < 0.3) { dg.dot = [dr, dc]; dg.tap = null }
       return
     }
     if (!inDots(dr, dc) || Math.hypot(gr - dr, gc - dc) > 0.36) return
-    const [r0, c0] = d.dot
+    const [r0, c0] = dg.dot
     if (Math.abs(dr - r0) + Math.abs(dc - c0) !== 1) return
     const k = dr === r0 ? hk(r0, Math.min(c0, dc)) : vk(Math.min(r0, dr), c0)
-    const next = { ...d.cur }
-    if (next[k] === 1) { delete next[k]; snd.erase() } else { next[k] = 1; origin.current[k] = [r0, c0]; snd.draw(Object.values(next).filter(v => v === 1).length) }
-    if (!d.moved) setHist(hs => [...hs.slice(-60), d.base])
-    d.moved = true; d.cur = next; d.dot = [dr, dc]
+    const next = { ...dg.cur }
+    if (next[k] === 1) { delete next[k]; snd.erase() } else addLine(next, k, [r0, c0], [dr, dc])
+    if (!dg.moved) setHist(hs => [...hs.slice(-60), dg.base])
+    dg.moved = true; dg.cur = next; dg.dot = [dr, dc]
     setE(next); setRay(null)
   }
   function up() {
-    const d = drag.current
+    const dg = drag.current
     drag.current = null
-    if (!d || d.moved || !d.tap) return
-    const k = d.tap, cur = e[k] ?? 0
+    if (!dg || dg.moved || !dg.tap) return
+    const k = dg.tap, cur = e[k] ?? 0
     const next = { ...e }
-    if (cur === 0) { next[k] = 1; origin.current[k] = ends(k)[0]; snd.draw(lineCount + 1) }
+    if (cur === 0) { const [a, b] = ends(k); addLine(next, k, a, b) }
     else if (cur === 1) { next[k] = 2; snd.cross() }
     else { delete next[k]; snd.erase() }
     edit(next)
@@ -325,118 +356,154 @@ function Game({ look, size, onNew }: { look: Look; size: Size; onNew: () => void
 
   function tapCell(r: number, c: number) {
     if (!info.solved) return
+    snd.pop()
     const n = Array.from({ length: w - c }, (_, i) => c + 1 + i).filter(cc => e[vk(r, cc)] === 1).length
     setRay(x => ({ r, c, n: (x?.n ?? 0) + 1 }))
     for (let i = 0; i < n; i++) window.setTimeout(() => snd.hop(i), 250 + i * 220)
     window.setTimeout(() => snd.verdict(n % 2 === 1), 300 + n * 220)
   }
 
-  const status = info.solved ? 'One loop, every number happy!'
-    : moment.m === 'womp' && info.closed ? "That's a loop, but some numbers disagree."
-    : info.deg.flat().some(d => d > 2) ? 'A dot can only take two lines.'
-    : 'Draw one loop. Each number counts its sides.'
+  const status = info.solved ? 'Sweet! One loop, every number happy.'
+    : sour ? "Sour! That's a loop, but some sweets disagree."
+    : info.deg.flat().some(x => x > 2) ? 'A gumdrop can only hold two ropes.'
+    : 'Draw one loop. Each sweet counts its sides.'
 
   const W = w * S + 2 * P, H = h * S + 2 * P
   const cellXY = (r: number, c: number) => [P + c * S, P + r * S] as const
-  const inner = info.solved
+  const solved = info.solved
+  const tray = d ? '#2a1838' : '#fff6fa'
+  const frame = d ? `repeating-linear-gradient(45deg, ${PALETTE.pink[1]} 0 12px, #3a2050 12px 24px)` : `repeating-linear-gradient(45deg, ${PALETTE.pink[0]} 0 12px, #ffffff 12px 24px)`
 
   return (
     <div>
       <div className="mb-2 flex items-center gap-3">
         <Mascot {...pi} size={72} />
-        <motion.p key={status} initial={reduce ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="font-display text-lg font-bold">{status}</motion.p>
+        <div className="min-w-0">
+          <motion.p key={status} initial={reduce ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="font-display text-lg font-bold">{status}</motion.p>
+          <AnimatePresence>
+            {streak >= 2 && !solved && (
+              <motion.span key={streak} initial={reduce ? false : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 600, damping: 16 }}
+                className="mt-1 inline-block rounded-full px-3 py-0.5 text-sm font-bold" style={{ background: PALETTE.mint[0], color: PALETTE.mint[2] }}>
+                {streak} sweets in a row
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
 
-      <motion.div animate={shake} className="mx-auto w-full max-w-[440px] rounded-3xl p-2" style={{ background: sk.board, boxShadow: `0 6px 0 ${sk.boardSide}` }}>
-        <svg ref={svg} viewBox={`0 0 ${W} ${H}`} className="block w-full touch-none select-none" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null }}>
-          {look === 'fence' && <Grass w={w} h={h} />}
+      <motion.div animate={shake} className="mx-auto w-full max-w-[440px] rounded-[28px] p-2.5" style={{ background: frame, boxShadow: `0 6px 0 ${PALETTE.pink[1]}` }}>
+        <div className="rounded-[20px]" style={{ background: tray }}>
+          <svg ref={svg} viewBox={`0 0 ${W} ${H}`} className="block w-full touch-none select-none" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null }}>
+            <Sprinkles w={w} h={h} clue={clue} dim={solved} />
 
-          {/* inside fill, after a solve */}
-          {inner && ins.flatMap((row, r) => row.map((isIn, c) => {
-            if (!isIn) return null
-            const [x, y] = cellXY(r, c)
-            const delay = lap + 0.12 + ring[r][c] * 0.12
-            return look === 'licorice'
-              ? <motion.rect key={`in${r},${c}`} x={x + 6} y={y + 6} width={S - 12} height={S - 12} rx={12} fill={sk.inside} style={{ filter: `drop-shadow(0 4px 0 ${PALETTE.mint[1]})`, transformOrigin: `${x + S / 2}px ${y + S / 2}px` }}
-                  initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 520, damping: 18, delay }} />
-              : <motion.rect key={`in${r},${c}`} x={x} y={y} width={S} height={S} fill={sk.inside}
-                  initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25, delay }} />
-          }))}
-          {inner && look === 'fence' && ins.flatMap((row, r) => row.map((isIn, c) => isIn && clue[r][c] === null
-            ? <Flower key={`fl${r},${c}`} x={cellXY(r, c)[0] + S / 2} y={cellXY(r, c)[1] + S / 2} delay={lap + 0.2 + ring[r][c] * 0.12} big /> : null))}
+            {/* the candy jar: the inside fills ring by ring after a solve */}
+            {solved && ins.flatMap((row, r) => row.map((isIn, c) => isIn
+              ? <Candy key={`in${r},${c}`} x={cellXY(r, c)[0] + S / 2} y={cellXY(r, c)[1] + S / 2} kind={(r * 3 + c * 5) % 4} color={RAINBOW[(r + c * 2) % RAINBOW.length]}
+                  delay={lap + 0.12 + ring[r][c] * 0.14} bump={ray && ray.r === r && ray.c === c ? ray.n : 0} />
+              : null))}
 
-          {/* tap targets for the ray, after a solve */}
-          {inner && ins.flatMap((row, r) => row.map((_, c) => {
-            const [x, y] = cellXY(r, c)
-            return <rect key={`t${r},${c}`} x={x} y={y} width={S} height={S} fill="transparent" style={{ cursor: 'pointer' }} onPointerDown={ev => { ev.stopPropagation(); tapCell(r, c) }} />
-          }))}
+            {/* tap targets for the ray, after a solve */}
+            {solved && ins.flatMap((row, r) => row.map((_, c) => {
+              const [x, y] = cellXY(r, c)
+              return <rect key={`t${r},${c}`} x={x} y={y} width={S} height={S} fill="transparent" style={{ cursor: 'pointer' }} onPointerDown={ev => { ev.stopPropagation(); tapCell(r, c) }} />
+            }))}
 
-          {/* ✕ marks */}
-          {Object.entries(e).filter(([, v]) => v === 2).map(([k]) => {
-            const [[r1, c1], [r2, c2]] = ends(k)
-            const [x1, y1] = xy(r1, c1), [x2, y2] = xy(r2, c2), mx = (x1 + x2) / 2, my = (y1 + y2) / 2
-            return look === 'fence'
-              ? <Flower key={k} x={mx} y={my} delay={0} />
-              : <motion.g key={k} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 600, damping: 20 }} style={{ transformOrigin: `${mx}px ${my}px` }}>
-                  <path d={`M${mx - 6} ${my - 6}L${mx + 6} ${my + 6}M${mx + 6} ${my - 6}L${mx - 6} ${my + 6}`} stroke={sk.cross} strokeWidth={3.5} strokeLinecap="round" />
+            {/* ✕ marks: two crossed sprinkles */}
+            {Object.entries(e).filter(([, v]) => v === 2).map(([k]) => {
+              const [[r1, c1], [r2, c2]] = ends(k)
+              const [x1, y1] = xy(r1, c1), [x2, y2] = xy(r2, c2), mx = (x1 + x2) / 2, my = (y1 + y2) / 2
+              const col = d ? PALETTE.lilac[1] : PALETTE.lilac[0]
+              return (
+                <motion.g key={k} initial={reduce ? false : { scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 600, damping: 16 }} style={{ transformOrigin: `${mx}px ${my}px` }} pointerEvents="none">
+                  <path d={`M${mx - 6} ${my - 6}L${mx + 6} ${my + 6}M${mx + 6} ${my - 6}L${mx - 6} ${my + 6}`} stroke={col} strokeWidth={4.5} strokeLinecap="round" />
                 </motion.g>
-          })}
+              )
+            })}
 
-          {/* lines */}
-          {Object.entries(e).filter(([, v]) => v === 1).map(([k]) => {
-            const o = origin.current[k] ?? ends(k)[0]
-            const [a, b] = ends(k)
-            const far = a[0] === o[0] && a[1] === o[1] ? b : a
-            const [x1, y1] = xy(o[0], o[1]), [x2, y2] = xy(far[0], far[1])
-            return <Segment key={k} look={look} sk={sk} x1={x1} y1={y1} x2={x2} y2={y2} bad={moment.m === 'womp' && info.closed && !info.solved} />
-          })}
+            {/* rope */}
+            <motion.g animate={sour && !reduce ? { y: [0, -3, 2, -1, 0] } : { y: 0 }} transition={{ duration: 0.45 }}>
+              {Object.entries(e).filter(([, v]) => v === 1).map(([k]) => {
+                const o = origin.current[k] ?? ends(k)[0]
+                const [a, b] = ends(k)
+                const far = a[0] === o[0] && a[1] === o[1] ? b : a
+                const [x1, y1] = xy(o[0], o[1]), [x2, y2] = xy(far[0], far[1])
+                const col = sour ? SOUR : ropeColor(flavor, order.current[k] ?? 0)
+                return <Rope key={k} x1={x1} y1={y1} x2={x2} y2={y2} face={col[0]} side={col[1]} />
+              })}
+            </motion.g>
 
-          {/* spark lap, after a solve */}
-          {inner && !reduce && info.path.length > 0 && (
-            <motion.circle r={look === 'licorice' ? 8 : 7} fill={sk.spark} stroke={look === 'lights' ? sk.line : 'none'} strokeWidth={3}
-              initial={{ cx: xy(...info.path[0])[0], cy: xy(...info.path[0])[1], opacity: 1 }}
-              animate={{ cx: [...info.path, info.path[0]].map(p => xy(p[0], p[1])[0]), cy: [...info.path, info.path[0]].map(p => xy(p[0], p[1])[1]), opacity: [1, 1, 0] }}
-              transition={{ duration: lap, ease: 'linear', opacity: { duration: lap + 0.2, times: [0, 0.9, 1] } }} />
-          )}
+            {/* gumball lap, after a solve */}
+            {solved && !reduce && info.path.length > 0 && (
+              <motion.g initial={{ x: xy(...info.path[0])[0], y: xy(...info.path[0])[1], opacity: 1 }}
+                animate={{ x: [...info.path, info.path[0]].map(p => xy(p[0], p[1])[0]), y: [...info.path, info.path[0]].map(p => xy(p[0], p[1])[1]), opacity: [1, 1, 0] }}
+                transition={{ duration: lap, ease: 'linear', opacity: { duration: lap + 0.2, times: [0, 0.9, 1] } }}>
+                <motion.g animate={{ rotate: 720 }} transition={{ duration: lap, ease: 'linear' }}>
+                  <circle r={11} fill={PALETTE.sun[0]} />
+                  <path d="M-11 0a11 11 0 0 0 22 0" fill={PALETTE.coral[0]} />
+                  <circle cx={-4} cy={-4} r={3} fill="#fff" opacity={0.8} />
+                </motion.g>
+              </motion.g>
+            )}
 
-          {/* dots */}
-          {Array.from({ length: h + 1 }, (_, r) => Array.from({ length: w + 1 }, (_, c) => {
-            const [x, y] = xy(r, c)
-            const d = info.deg[r][c]
-            return <Dot key={`d${r},${c}`} look={look} sk={sk} x={x} y={y} deg={d} />
-          }))}
+            {/* gumdrop dots */}
+            {Array.from({ length: h + 1 }, (_, r) => Array.from({ length: w + 1 }, (_, c) => {
+              const [x, y] = xy(r, c)
+              const deg = info.deg[r][c]
+              const thru = dotEdges(r, c, w, h).filter(k => e[k] === 1)
+              const col = sour && deg ? SOUR : thru.length ? ropeColor(flavor, Math.max(...thru.map(k => order.current[k] ?? 0))) : null
+              return <Gumdrop key={`d${r},${c}`} x={x} y={y} deg={deg} col={col} dark={d} />
+            }))}
 
-          {/* clues */}
-          {clue.flatMap((row, r) => row.map((v, c) => {
-            if (v === null) return null
-            const [x, y] = cellXY(r, c)
-            const n = info.count[r][c]
-            const state = n === v ? 'met' : n > v ? 'over' : 'open'
-            return <Clue key={`c${r},${c}`} look={look} sk={sk} x={x + S / 2} y={y + S / 2} v={v} state={state} inside={inner && ins[r][c]} />
-          }))}
+            {/* sprinkle puffs while drawing */}
+            {puffs.map(p => <SprinklePuff key={p.id} x={p.x} y={p.y} seed={p.id} />)}
 
-          {/* the crossing ray */}
-          <AnimatePresence>{ray && <Ray key={`ray${ray.n}`} r={ray.r} c={ray.c} w={w} e={e} sk={sk} look={look} />}</AnimatePresence>
-          {look === 'fence' && inner && <PiInPen ins={ins} ring={ring} delay={lap + 0.4} />}
-        </svg>
+            {/* wrapped sweets (the numbers) */}
+            {clue.flatMap((row, r) => row.map((v, c) => {
+              if (v === null) return null
+              const [x, y] = cellXY(r, c)
+              const n = info.count[r][c]
+              const state = n === v ? 'met' : n > v ? 'over' : 'open'
+              return <Sweet key={`c${r},${c}`} x={x + S / 2} y={y + S / 2} v={v} state={state} dark={d} hidden={solved && ins[r][c]} />
+            }))}
+
+            {/* "Yum!" words */}
+            <AnimatePresence>
+              {yums.map(y => {
+                const [x, yy] = cellXY(y.r, y.c)
+                return <YumWord key={y.id} x={x + S / 2} y={yy + 6} word={y.word} />
+              })}
+            </AnimatePresence>
+
+            {/* the crossing ray */}
+            <AnimatePresence>{ray && <Ray key={`ray${ray.n}`} r={ray.r} c={ray.c} w={w} e={e} />}</AnimatePresence>
+          </svg>
+        </div>
       </motion.div>
 
-      {inner && <p className="mt-3 text-center font-bold text-muted">Tap any square: count the lines between it and the edge. Odd means inside.</p>}
+      <AnimatePresence>
+        {solved && (
+          <motion.div initial={reduce ? false : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 16, delay: lap + 0.3 + maxRing * 0.14 }}
+            className="mx-auto mt-3 w-fit rounded-full px-4 py-1.5 font-display text-lg font-bold" style={{ background: PALETTE.sun[0], color: PALETTE.sun[2], boxShadow: `0 4px 0 ${PALETTE.sun[1]}` }}>
+            You boxed in {candies} candies!
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {solved && <p className="mt-2 text-center font-bold text-muted">Tap any candy: count the ropes between it and the edge. Odd means inside.</p>}
 
       <div className="mt-4 flex flex-wrap justify-center gap-2">
         <Btn tone="white" depth={5} className="px-4 text-base" disabled={!hist.length} onClick={() => { setE(hist[hist.length - 1]); setHist(hs => hs.slice(0, -1)); setRay(null) }}>Undo</Btn>
         <Btn tone="white" depth={5} className="px-4 text-base" onClick={() => edit({})}>Clear</Btn>
-        <Btn tone="orange" depth={5} className="px-4 text-base" onClick={onNew}>New board</Btn>
+        <Btn tone="pink" depth={5} className="px-4 text-base" onClick={onNew}>New board</Btn>
       </div>
 
       <Card className="mt-6">
         <p className="mb-2 font-display text-lg font-bold">Try the moments</p>
-        <p className="mb-3 text-sm font-semibold text-muted">Drag from a dot to draw, drag back to rub out. Tap a gap: line, ✕, empty.</p>
+        <p className="mb-3 text-sm font-semibold text-muted">Drag from a gumdrop to lay rope, drag back to take it up. Tap a gap: rope, ✕, empty.</p>
         <div className="flex flex-wrap gap-2">
-          <Chip on={false} tone="mint" onClick={() => { const r = clue.findIndex(row => row.some(v => v !== null && v > 0)); const c = clue[r].findIndex(v => v !== null && v > 0); const need = clue[r][c]!; const next = { ...e }; sides(r, c).filter(k => solution[k]).slice(0, need).forEach(k => { next[k] = 1 }); edit(next) }}>Meet a number</Chip>
-          <Chip on={false} tone="coral" onClick={() => { const r = clue.findIndex(row => row.some(v => v !== null && v < 3)); const c = clue[r].findIndex(v => v !== null && v < 3); const next = { ...e }; sides(r, c).forEach(k => { next[k] = 1 }); edit(next) }}>Too many sides</Chip>
-          <Chip on={false} tone="sun" onClick={() => { const next: Record<string, Ed> = {}; for (let c = 0; c < w; c++) { next[hk(0, c)] = 1; next[hk(h, c)] = 1 } for (let r = 0; r < h; r++) { next[vk(r, 0)] = 1; next[vk(r, w)] = 1 } edit(next) }}>Wrong loop</Chip>
-          <Chip on={false} tone="violet" onClick={() => edit({ ...solution })}>Solve it</Chip>
+          <Chip on={false} tone="mint" onClick={() => { const r = clue.findIndex(row => row.some(v => v !== null && v > 0)); const c = clue[r].findIndex(v => v !== null && v > 0); const need = clue[r][c]!; const next = { ...e }; const ks = sides(r, c).filter(k => solution[k]).slice(0, need); ks.forEach(k => { next[k] = 1 }); stamp(ks); edit(next) }}>Make a sweet happy</Chip>
+          <Chip on={false} tone="coral" onClick={() => { const r = clue.findIndex(row => row.some(v => v !== null && v < 3)); const c = clue[r].findIndex(v => v !== null && v < 3); const next = { ...e }; sides(r, c).forEach(k => { next[k] = 1 }); stamp(sides(r, c)); edit(next) }}>Too many sides</Chip>
+          <Chip on={false} tone="lime" onClick={() => { const next: Record<string, Ed> = {}; for (let c = 0; c < w; c++) { next[hk(0, c)] = 1; next[hk(h, c)] = 1 } for (let r = 0; r < h; r++) { next[vk(r, 0)] = 1; next[vk(r, w)] = 1 } stamp(Object.keys(next)); edit(next) }}>Sour loop</Chip>
+          <Chip on={false} tone="violet" onClick={() => { stamp(Object.keys(solution)); edit({ ...solution }) }}>Solve it</Chip>
         </div>
       </Card>
     </div>
@@ -445,92 +512,147 @@ function Game({ look, size, onNew }: { look: Look; size: Size; onNew: () => void
 
 // ---------- pieces ----------
 
-function Segment({ look, sk, x1, y1, x2, y2, bad }: { look: Look; sk: Skin; x1: number; y1: number; x2: number; y2: number; bad: boolean }) {
+/** Twisted licorice: a darker underside, the rope, twist bands and a shine. Springs fat as it lands. */
+function Rope({ x1, y1, x2, y2, face, side }: { x1: number; y1: number; x2: number; y2: number; face: string; side: string }) {
   const reduce = useReducedMotion()
-  const grow = reduce ? false : { pathLength: 0 }
-  const face = bad ? PALETTE.coral[0] : sk.line, side = bad ? PALETTE.coral[1] : sk.lineSide
-  if (look === 'lights') {
-    const n = 3
-    return (
-      <g>
-        <motion.line x1={x1} y1={y1} x2={x2} y2={y2} stroke={sk.halo} strokeWidth={18} strokeLinecap="round" initial={grow} animate={{ pathLength: 1 }} transition={{ duration: 0.09 }} />
-        <motion.line x1={x1} y1={y1} x2={x2} y2={y2} stroke={face} strokeWidth={sk.width} strokeLinecap="round" initial={grow} animate={{ pathLength: 1 }} transition={{ duration: 0.09 }} />
-        {Array.from({ length: n }, (_, i) => {
-          const t = (i + 1) / (n + 1)
-          return <motion.circle key={i} cx={x1 + (x2 - x1) * t} cy={y1 + (y2 - y1) * t} r={4.5} fill="#fff8dc"
-            initial={reduce ? false : { scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.05 + t * 0.06, type: 'spring', stiffness: 700, damping: 14 }}
-            style={{ transformOrigin: `${x1 + (x2 - x1) * t}px ${y1 + (y2 - y1) * t}px` }} />
-        })}
-      </g>
-    )
-  }
-  if (look === 'licorice') {
-    return (
-      <g>
-        <motion.line x1={x1} y1={y1 + 3.5} x2={x2} y2={y2 + 3.5} stroke={side} strokeLinecap="round" initial={reduce ? false : { pathLength: 0, strokeWidth: 4 }} animate={{ pathLength: 1, strokeWidth: sk.width }} transition={{ pathLength: { duration: 0.09 }, strokeWidth: { type: 'spring', stiffness: 600, damping: 12 } }} />
-        <motion.line x1={x1} y1={y1} x2={x2} y2={y2} stroke={face} strokeLinecap="round" initial={reduce ? false : { pathLength: 0, strokeWidth: 4 }} animate={{ pathLength: 1, strokeWidth: sk.width }} transition={{ pathLength: { duration: 0.09 }, strokeWidth: { type: 'spring', stiffness: 600, damping: 12 } }} />
-        <motion.line x1={x1} y1={y1 - 2.5} x2={x2} y2={y2 - 2.5} stroke="rgba(255,255,255,.45)" strokeWidth={2.5} strokeLinecap="round" strokeDasharray="4 9" initial={grow} animate={{ pathLength: 1 }} transition={{ duration: 0.09 }} />
-      </g>
-    )
-  }
-  // fence: two planks that drop into place
-  const nx = y2 - y1 ? 1 : 0, ny = x2 - x1 ? 1 : 0
+  const fat = { type: 'spring' as const, stiffness: 600, damping: 11 }
+  const init = reduce ? false : { pathLength: 0, strokeWidth: 4 }
   return (
-    <motion.g initial={reduce ? false : { y: -10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 700, damping: 18 }}>
-      {[-4, 4].map(o => (
-        <g key={o}>
-          <line x1={x1 + nx * o} y1={y1 + ny * o + 2.5} x2={x2 + nx * o} y2={y2 + ny * o + 2.5} stroke={side} strokeWidth={5} strokeLinecap="round" />
-          <line x1={x1 + nx * o} y1={y1 + ny * o} x2={x2 + nx * o} y2={y2 + ny * o} stroke={face} strokeWidth={5} strokeLinecap="round" />
-        </g>
-      ))}
-    </motion.g>
+    <g pointerEvents="none">
+      <motion.line x1={x1} y1={y1 + 4} x2={x2} y2={y2 + 4} strokeLinecap="round" initial={init} animate={{ pathLength: 1, strokeWidth: 13, stroke: side }} transition={{ pathLength: { duration: 0.09 }, strokeWidth: fat }} />
+      <motion.line x1={x1} y1={y1} x2={x2} y2={y2} strokeLinecap="round" initial={init} animate={{ pathLength: 1, strokeWidth: 13, stroke: face }} transition={{ pathLength: { duration: 0.09 }, strokeWidth: fat }} />
+      <motion.line x1={x1} y1={y1} x2={x2} y2={y2} stroke="rgba(255,255,255,.3)" strokeWidth={13} strokeDasharray="3 7" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.09 }} />
+      <motion.line x1={x1} y1={y1 - 3} x2={x2} y2={y2 - 3} stroke="rgba(255,255,255,.55)" strokeWidth={2.5} strokeLinecap="round" strokeDasharray="5 11" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.09 }} />
+    </g>
   )
 }
 
-function Dot({ look, sk, x, y, deg }: { look: Look; sk: Skin; x: number; y: number; deg: number }) {
+/** A gumdrop dot: squishes whenever a rope arrives or leaves, takes the rope's colour, pulses coral with three ropes. */
+function Gumdrop({ x, y, deg, col, dark }: { x: number; y: number; deg: number; col: Trio | null; dark: boolean }) {
+  const reduce = useReducedMotion()
   const bad = deg > 2
-  const reduce = useReducedMotion()
-  const pulse = bad && !reduce ? { scale: [1, 1.35, 1] } : { scale: 1 }
-  const t = { duration: 0.6, repeat: bad && !reduce ? Infinity : 0 }
-  if (look === 'fence') {
-    return (
-      <motion.g animate={pulse} transition={t} style={{ transformOrigin: `${x}px ${y}px` }}>
-        <rect x={x - 6} y={y - 6} width={12} height={14} rx={3} fill={bad ? PALETTE.coral[1] : sk.dotSide} />
-        <rect x={x - 6} y={y - 9} width={12} height={13} rx={3} fill={bad ? PALETTE.coral[0] : sk.dot} />
-      </motion.g>
-    )
-  }
-  const r = look === 'licorice' ? 6.5 : 5
+  const face = bad ? PALETTE.coral[0] : col ? col[0] : dark ? '#4a3a6a' : '#efe6ff'
+  const side = bad ? PALETTE.coral[1] : col ? col[1] : dark ? '#1c1030' : '#cdbcf5'
+  const dome = (dy: number) => `M${x - 8} ${y + 5 + dy}Q${x - 8} ${y - 8 + dy} ${x} ${y - 8 + dy}Q${x + 8} ${y - 8 + dy} ${x + 8} ${y + 5 + dy}Z`
   return (
-    <motion.g animate={pulse} transition={t} style={{ transformOrigin: `${x}px ${y}px` }}>
-      <circle cx={x} cy={y + 2} r={r} fill={bad ? PALETTE.coral[1] : sk.dotSide} />
-      <circle cx={x} cy={y} r={r} fill={bad ? PALETTE.coral[0] : deg === 2 && look === 'lights' ? sk.line : sk.dot} />
+    <motion.g key={deg} pointerEvents="none" style={{ transformOrigin: `${x}px ${y + 7}px` }}
+      initial={reduce || deg === 0 ? false : { scaleX: 1.35, scaleY: 0.65 }}
+      animate={bad && !reduce ? { scaleX: [1, 1.3, 1], scaleY: [1, 1.3, 1] } : { scaleX: 1, scaleY: 1 }}
+      transition={bad && !reduce ? { duration: 0.6, repeat: Infinity } : { type: 'spring', stiffness: 700, damping: 10 }}>
+      <path d={dome(3)} fill={side} />
+      <path d={dome(0)} fill={face} />
+      <circle cx={x - 3} cy={y - 3} r={1.6} fill="#fff" opacity={0.85} />
+      <circle cx={x + 2.5} cy={y + 1} r={1} fill="#fff" opacity={0.7} />
     </motion.g>
   )
 }
 
-function Clue({ look, sk, x, y, v, state, inside }: { look: Look; sk: Skin; x: number; y: number; v: number; state: 'met' | 'over' | 'open'; inside: boolean }) {
-  const d = useTheme() === 'dark'
+/** A number on a wrapped sweet. Happy (mint, smile, a hop) when met; grumpy (coral, frown, a wobble) when over. */
+function Sweet({ x, y, v, state, dark, hidden }: { x: number; y: number; v: number; state: 'met' | 'over' | 'open'; dark: boolean; hidden: boolean }) {
   const reduce = useReducedMotion()
-  const anim = reduce ? {} : state === 'met' ? { scale: [1, 1.3, 1] } : state === 'over' ? { x: [0, -4, 4, -3, 3, 0] } : {}
-  const color = state === 'met' ? sk.met : state === 'over' ? sk.over : sk.clue
-  let chip: ReactNode = null
-  if (look === 'licorice') {
-    const [face, side] = state === 'met' ? PALETTE.mint : state === 'over' ? PALETTE.coral : ['var(--color-soft)', 'var(--color-line)']
-    chip = <><rect x={x - 16} y={y - 14} width={32} height={32} rx={10} fill={side} /><rect x={x - 16} y={y - 17} width={32} height={32} rx={10} fill={face} /></>
-  } else if (look === 'fence') {
-    chip = <><ellipse cx={x} cy={y + 4} rx={17} ry={13} fill={d ? '#0c0920' : '#b9b2d6'} /><ellipse cx={x} cy={y} rx={17} ry={13} fill={state === 'met' ? '#d3f8ea' : state === 'over' ? '#ffe1e1' : (d ? '#3a3070' : '#ffffff')} /></>
-  }
-  const textFill = look === 'licorice' ? (state === 'open' ? 'var(--color-ink)' : state === 'met' ? PALETTE.mint[2] : PALETTE.coral[2]) : look === 'fence' ? (state === 'met' ? '#138a66' : state === 'over' ? '#d64545' : (d ? '#f1ecff' : '#2a1f5c')) : inside ? '#4a2c00' : color
+  const [face, side, ink] = state === 'met' ? PALETTE.mint : state === 'over' ? PALETTE.coral : [dark ? '#3a2a58' : '#ffffff', dark ? '#1c1030' : '#e7dcfb', 'var(--color-ink)']
+  const anim = hidden ? { scale: 0, opacity: 0 }
+    : reduce ? { scale: 1, opacity: 1 }
+    : state === 'met' ? { y: [0, -9, 0], rotate: [0, -8, 8, 0], scale: 1, opacity: 1 }
+    : state === 'over' ? { x: [0, -4, 4, -3, 3, 0], rotate: [0, 6, -6, 0], scale: 1, opacity: 1 }
+    : { scale: 1, opacity: 1 }
+  const wrap = (dir: 1 | -1, dy: number) => `M${x + dir * 14} ${y - 4 + dy}L${x + dir * 26} ${y - 13 + dy}L${x + dir * 26} ${y + 5 + dy}Z`
   return (
-    <motion.g key={state} animate={anim} transition={{ duration: 0.3 }} style={{ transformOrigin: `${x}px ${y}px` }} pointerEvents="none">
-      {chip}
-      <text x={x} y={look === 'licorice' ? y - 1 : y} textAnchor="middle" dominantBaseline="central" className="num font-display" fontSize={look === 'lights' ? 30 : 24} fontWeight={700} fill={textFill}>{v}</text>
+    <motion.g key={state} animate={anim} transition={{ duration: hidden ? 0.2 : 0.42 }} style={{ transformOrigin: `${x}px ${y}px` }} pointerEvents="none">
+      <path d={wrap(-1, 3)} fill={side} /><path d={wrap(1, 3)} fill={side} />
+      <path d={wrap(-1, 0)} fill={face} stroke={side} strokeWidth={1.5} strokeLinejoin="round" /><path d={wrap(1, 0)} fill={face} stroke={side} strokeWidth={1.5} strokeLinejoin="round" />
+      <circle cx={x} cy={y - 1} r={17} fill={side} />
+      <circle cx={x} cy={y - 4} r={17} fill={face} />
+      {state === 'open' && <path d={`M${x - 12} ${y - 12}q4 -5 9 -6`} stroke={dark ? 'rgba(255,255,255,.25)' : PALETTE.pink[0]} strokeWidth={2.5} strokeLinecap="round" fill="none" opacity={0.6} />}
+      <text x={x} y={state === 'open' ? y - 4 : y - 7} textAnchor="middle" dominantBaseline="central" className="num font-display" fontSize={state === 'open' ? 22 : 19} fontWeight={700} fill={ink}>{v}</text>
+      {state === 'met' && <path d={`M${x - 5} ${y + 4}q5 4 10 0`} stroke={ink} strokeWidth={2} strokeLinecap="round" fill="none" />}
+      {state === 'over' && <path d={`M${x - 5} ${y + 7}q5 -4 10 0`} stroke={ink} strokeWidth={2} strokeLinecap="round" fill="none" />}
+      {state === 'met' && !reduce && !hidden && <SprinkleBurst x={x} y={y - 4} />}
     </motion.g>
   )
 }
 
-function Ray({ r, c, w, e, sk, look }: { r: number; c: number; w: number; e: Record<string, Ed>; sk: Skin; look: Look }) {
+/** One candy for the jar: a swirl lolly, a wrapped bonbon, a heart gummy or a star. */
+function Candy({ x, y, kind, color, delay, bump }: { x: number; y: number; kind: number; color: Trio; delay: number; bump: number }) {
+  const reduce = useReducedMotion()
+  const [face, side] = color
+  const heart = `M${x} ${y + 16}C${x - 22} ${y + 2} ${x - 14} ${y - 17} ${x} ${y - 7}C${x + 14} ${y - 17} ${x + 22} ${y + 2} ${x} ${y + 16}Z`
+  const star = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? 8 : 18; return `${x + Math.cos(a) * rr},${y + Math.sin(a) * rr}` }).join(' ')
+  const body = kind === 0
+    ? <><circle cx={x} cy={y + 3} r={17} fill={side} /><circle cx={x} cy={y} r={17} fill={face} /><path d={`M${x} ${y}m-2 0a2 2 0 1 1 4 0a5 5 0 1 1 -9 0a8 8 0 1 1 15 0a11 11 0 1 1 -20 0`} stroke="#fff" strokeWidth={2.5} fill="none" opacity={0.75} strokeLinecap="round" /></>
+    : kind === 1
+    ? <><rect x={x - 13} y={y - 10} width={26} height={22} rx={8} fill={side} /><path d={`M${x - 13} ${y - 2}l-9 -7v14zM${x + 13} ${y - 2}l9 -7v14z`} fill={face} stroke={side} strokeWidth={1.5} strokeLinejoin="round" /><rect x={x - 13} y={y - 13} width={26} height={22} rx={8} fill={face} /><rect x={x - 8} y={y - 10} width={6} height={4} rx={2} fill="#fff" opacity={0.7} /></>
+    : kind === 2
+    ? <><path d={heart} fill={side} transform="translate(0 3)" /><path d={heart} fill={face} /><circle cx={x - 7} cy={y - 5} r={3} fill="#fff" opacity={0.7} /></>
+    : <><polygon points={star} fill={side} transform="translate(0 3)" strokeLinejoin="round" stroke={side} strokeWidth={3} /><polygon points={star} fill={face} strokeLinejoin="round" stroke={face} strokeWidth={3} /><circle cx={x - 3} cy={y - 5} r={2.5} fill="#fff" opacity={0.75} /></>
+  return (
+    <motion.g key={bump} pointerEvents="none" style={{ transformOrigin: `${x}px ${y}px` }}
+      initial={reduce ? false : bump ? { scale: 1 } : { scale: 0, rotate: -50 }}
+      animate={bump && !reduce ? { scale: [1, 1.25, 1], rotate: [0, -10, 10, 0] } : { scale: 1, rotate: 0 }}
+      transition={bump ? { duration: 0.35 } : { type: 'spring', stiffness: 520, damping: 13, delay }}>
+      {body}
+    </motion.g>
+  )
+}
+
+/** A few sprinkles on the tray, away from the numbers. */
+function Sprinkles({ w, h, clue, dim }: { w: number; h: number; clue: (number | null)[][]; dim: boolean }) {
+  const bits: { x: number; y: number; a: number; col: string }[] = []
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+    if (clue[r][c] !== null || hash(r, c) > 0.55) continue
+    bits.push({ x: P + c * S + 16 + hash(r, c, 1) * 28, y: P + r * S + 16 + hash(r, c, 2) * 28, a: hash(r, c, 3) * 180, col: SPRINKLE[Math.floor(hash(r, c, 4) * SPRINKLE.length)] })
+  }
+  return (
+    <g pointerEvents="none" opacity={dim ? 0 : 0.45} style={{ transition: 'opacity .3s' }}>
+      {bits.map((b, i) => <rect key={i} x={b.x - 4} y={b.y - 1.5} width={8} height={3} rx={1.5} fill={b.col} transform={`rotate(${b.a} ${b.x} ${b.y})`} />)}
+    </g>
+  )
+}
+
+/** Sprinkles that puff out of a gumdrop when a rope reaches it. */
+function SprinklePuff({ x, y, seed }: { x: number; y: number; seed: number }) {
+  return (
+    <g pointerEvents="none">
+      {Array.from({ length: 5 }, (_, i) => {
+        const a = hash(seed, i) * Math.PI * 2, dist = 14 + hash(seed, i, 1) * 10
+        return (
+          <motion.rect key={i} x={x - 3.5} y={y - 1.25} width={7} height={2.5} rx={1.25} fill={SPRINKLE[(seed + i) % SPRINKLE.length]}
+            initial={{ x: 0, y: 0, opacity: 1, rotate: 0 }} animate={{ x: Math.cos(a) * dist, y: Math.sin(a) * dist, opacity: 0, rotate: 200 }}
+            transition={{ duration: 0.5, ease: 'easeOut' }} style={{ transformOrigin: `${x}px ${y}px` }} />
+        )
+      })}
+    </g>
+  )
+}
+
+/** A ring of sprinkles when a sweet becomes happy. */
+function SprinkleBurst({ x, y }: { x: number; y: number }) {
+  return (
+    <g>
+      {Array.from({ length: 8 }, (_, i) => {
+        const a = (i * Math.PI) / 4
+        return (
+          <motion.rect key={i} x={x - 3.5} y={y - 1.25} width={7} height={2.5} rx={1.25} fill={SPRINKLE[i % SPRINKLE.length]}
+            initial={{ x: 0, y: 0, opacity: 1, rotate: (a * 180) / Math.PI }} animate={{ x: Math.cos(a) * 30, y: Math.sin(a) * 30, opacity: 0, rotate: (a * 180) / Math.PI }}
+            transition={{ duration: 0.45, ease: 'easeOut' }} style={{ transformOrigin: `${x}px ${y}px` }} />
+        )
+      })}
+    </g>
+  )
+}
+
+/** "Yum!" rising off a sweet that just got happy. */
+function YumWord({ x, y, word }: { x: number; y: number; word: string }) {
+  const reduce = useReducedMotion()
+  return (
+    <motion.g pointerEvents="none" initial={reduce ? { opacity: 1 } : { opacity: 0, y: 6, scale: 0.6 }} animate={{ opacity: 1, y: -22, scale: 1 }} exit={{ opacity: 0, y: -34 }}
+      transition={{ type: 'spring', stiffness: 400, damping: 14 }} style={{ transformOrigin: `${x}px ${y}px` }}>
+      <text x={x} y={y} textAnchor="middle" dominantBaseline="central" className="font-display" fontSize={17} fontWeight={800} fill={PALETTE.mint[1]} stroke="#fff" strokeWidth={4} paintOrder="stroke">{word}</text>
+    </motion.g>
+  )
+}
+
+function Ray({ r, c, w, e }: { r: number; c: number; w: number; e: Record<string, Ed> }) {
   const reduce = useReducedMotion()
   const y = P + r * S + S / 2, x0 = P + c * S + S / 2, x1 = P + w * S + P - 4
   const hits = Array.from({ length: w - c }, (_, i) => c + 1 + i).filter(cc => e[vk(r, cc)] === 1)
@@ -538,10 +660,8 @@ function Ray({ r, c, w, e, sk, look }: { r: number; c: number; w: number; e: Rec
   const dur = 0.25 + hits.length * 0.22
   return (
     <motion.g initial={{ opacity: 1 }} exit={{ opacity: 0 }} pointerEvents="none">
-      {look === 'fence'
-        ? <motion.circle cx={x0} cy={y} r={9} fill={PALETTE.violet[0]} initial={reduce ? false : { cx: x0 }} animate={{ cx: x1 }} transition={{ duration: dur, ease: 'linear' }} />
-        : <motion.line x1={x0} y1={y} x2={x1} y2={y} stroke={sk.ray} strokeWidth={4} strokeDasharray="2 7" strokeLinecap="round" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: dur, ease: 'linear' }} />}
-      <circle cx={x0} cy={y} r={6} fill={sk.ray} />
+      <motion.line x1={x0} y1={y} x2={x1} y2={y} stroke={PALETTE.violet[0]} strokeWidth={4} strokeDasharray="2 7" strokeLinecap="round" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: dur, ease: 'linear' }} />
+      <circle cx={x0} cy={y} r={6} fill={PALETTE.violet[0]} />
       {hits.map((cc, i) => {
         const hx = P + cc * S
         return (
@@ -561,43 +681,9 @@ function Ray({ r, c, w, e, sk, look }: { r: number; c: number; w: number; e: Rec
   )
 }
 
-function Flower({ x, y, delay, big }: { x: number; y: number; delay: number; big?: boolean }) {
-  const reduce = useReducedMotion()
-  const s = big ? 1.4 : 1
-  return (
-    <motion.g initial={reduce ? false : { scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 14, delay }} style={{ transformOrigin: `${x}px ${y}px` }} pointerEvents="none">
-      {[0, 72, 144, 216, 288].map(a => <circle key={a} cx={x + Math.cos((a * Math.PI) / 180) * 5 * s} cy={y + Math.sin((a * Math.PI) / 180) * 5 * s} r={3.6 * s} fill={big ? PALETTE.pink[0] : '#ffffff'} />)}
-      <circle cx={x} cy={y} r={3 * s} fill={PALETTE.sun[0]} />
-    </motion.g>
-  )
-}
-
-function Grass({ w, h }: { w: number; h: number }) {
-  const d = useTheme() === 'dark'
-  const tufts: [number, number][] = []
-  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) if ((r * 7 + c * 3) % 4 === 0) tufts.push([P + c * S + 14 + ((r * 13) % 30), P + r * S + 44])
-  return <g pointerEvents="none">{tufts.map(([x, y], i) => <path key={i} d={`M${x} ${y}l-3 -7M${x} ${y}l0 -9M${x} ${y}l3 -7`} stroke={d ? '#2f5a24' : '#9fd47a'} strokeWidth={2} strokeLinecap="round" />)}</g>
-}
-
-/** Fence look: Pi's face hops into the middle of the pen after a solve. */
-function PiInPen({ ins, ring, delay }: { ins: boolean[][]; ring: number[][]; delay: number }) {
-  const reduce = useReducedMotion()
-  let best: [number, number] = [0, 0], d = -1
-  ring.forEach((row, r) => row.forEach((v, c) => { if (ins[r][c] && v > d) { d = v; best = [r, c] } }))
-  const x = P + best[1] * S + S / 2, y = P + best[0] * S + S / 2
-  return (
-    <motion.g initial={reduce ? false : { y: -120, opacity: 0 }} animate={{ y: [-120, 0, -14, 0], opacity: 1 }} transition={{ delay, duration: 0.7, times: [0, 0.6, 0.8, 1] }} pointerEvents="none">
-      <circle cx={x} cy={y + 2} r={17} fill={PALETTE.violet[1]} />
-      <circle cx={x} cy={y} r={17} fill={PALETTE.violet[0]} />
-      <circle cx={x - 6} cy={y - 3} r={2.6} fill="#fff" /><circle cx={x + 6} cy={y - 3} r={2.6} fill="#fff" />
-      <path d={`M${x - 6} ${y + 5}q6 6 12 0`} stroke="#fff" strokeWidth={2.4} fill="none" strokeLinecap="round" />
-    </motion.g>
-  )
-}
-
-/** How the Home card could look in each tone (the real card is built from games.ts). */
+/** How the Home card could look (the real card is built from games.ts). */
 function HomeCards() {
-  const tones = ['orange', 'sky', 'lime'] as const
+  const tones = ['orange', 'pink', 'sky'] as const
   return (
     <Card className="mt-6">
       <p className="mb-3 font-display text-lg font-bold">Home card</p>
@@ -616,7 +702,7 @@ function HomeCards() {
           )
         })}
       </div>
-      <p className="mt-2 text-sm font-semibold text-muted">Orange, sky or lime. Orange is only used by Nim among the puzzles, so it stands apart best.</p>
+      <p className="mt-2 text-sm font-semibold text-muted">Orange, pink or sky. Orange is used by only two modes, so it stands apart best; pink matches the licorice but four modes already use it.</p>
     </Card>
   )
 }
