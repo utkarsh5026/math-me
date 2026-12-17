@@ -1,182 +1,203 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion, useAnimationControls } from 'motion/react'
-import confetti from 'canvas-confetti'
-import { Btn, Card, PageTitle, Segmented } from '../components/ui'
-import { CELL, centre, R, TargetCard, TrailBoard, type Floater } from '../components/SumTrailPieces'
+import { Btn, Card, PageTitle, PALETTE } from '../components/ui'
+import { CELL, centre, ParReveal, ParStrip, R, RUNG_TONES, RunSlots, Stamp, TargetCard, TrailBoard } from '../components/SumTrailPieces'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import SumTrailHowTo from '../components/SumTrailHowTo'
 import Strategy from '../components/Strategy'
-import Celebrate, { PopTile } from '../components/Celebrate'
+import Celebrate, { blast, PopTile } from '../components/Celebrate'
 import { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
-import { bestKey, hits, N, pickTarget, randomBoard, refill, step, xpForTrail, type Level, type Seconds } from '../lib/sumtrail'
-import { comboMult, toNextMult, type Reward } from '../lib/game'
+import {
+  BEST_KEY, HINT_AFTER_MS, HINTS, hits, huntBoard, N, pickTarget, randomBoard, refill, RUN, rungOf, RUNGS, solve, starCap, starsFor, step, xpForTarget,
+  type Reveal, type Solution,
+} from '../lib/sumtrail'
+import type { Reward } from '../lib/game'
 import { getData, setBest } from '../lib/storage'
 import { completeOther } from '../lib/play'
+import { formatMs } from '../lib/dates'
 import { useImmersive } from '../lib/immersive'
 import { buzz, sfx } from '../lib/sound'
 
-interface Settings { level: Level; seconds: Seconds }
-const KEY = 'mathme:sumtrail'
-const DEFAULTS: Settings = { level: 'small', seconds: 60 }
-const loadSettings = (): Settings => { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } } catch { return DEFAULTS } }
-
-interface Result { trails: number; misses: number; longest: number; xp: number; bestCombo: number; durationMs: number }
+interface Result { stars: number; atPar: number; hints: number; xp: number; durationMs: number }
 
 export default function SumTrail() {
-  const [s, setS] = useState<Settings>(loadSettings)
   const [phase, setPhase] = useState<'setup' | 'play' | 'done'>('setup')
   const [run, setRun] = useState(0)
   const [out, setOut] = useState<{ r: Result; reward: Reward; isNew: boolean; prev?: number } | null>(null)
   const help = useHowTo('sumtrail')
   useImmersive(phase === 'play')
 
-  const save = (n: Settings) => { setS(n); localStorage.setItem(KEY, JSON.stringify(n)) }
-  const key = bestKey(s.level, s.seconds)
   const start = () => { setRun(r => r + 1); setPhase('play') }
   const done = useCallback((r: Result) => {
-    const prev = getData().best[key]
-    const isNew = r.trails > 0 && setBest(key, r.trails)
-    const reward = completeOther('sumtrail', { correct: r.trails, attempted: r.trails + r.misses, durationMs: r.durationMs, score: r.trails, xp: r.xp, bestCombo: r.bestCombo, tag: key })
+    const prev = getData().best[BEST_KEY]
+    const isNew = setBest(BEST_KEY, r.stars)
+    const reward = completeOther('sumtrail', {
+      correct: RUN, attempted: RUN, durationMs: r.durationMs, score: r.stars, xp: r.xp, tag: BEST_KEY,
+      par: r.atPar === RUN, helped: r.hints > 0,
+    })
     setOut({ r, reward, isNew, prev })
     setPhase('done')
-  }, [key])
+  }, [])
 
-  if (phase === 'play') return <Board key={run} level={s.level} seconds={s.seconds} onDone={done} />
-  if (phase === 'done' && out) return (
-    <Celebrate reward={out.reward} mood={out.isNew ? 'starstruck' : 'party'} kicker={out.isNew ? 'NEW BEST!' : 'SUM TRAIL'} headline={`${out.r.trails} ${out.r.trails === 1 ? 'trail' : 'trails'}!`}
-      sub={out.isNew ? (out.prev !== undefined ? `Beat your old best of ${out.prev}` : 'First score with these settings') : `Best: ${getData().best[key] ?? out.r.trails}`}
-      onAgain={start}
-      tiles={<>
-        <PopTile label="TRAILS" tone="mint">{out.r.trails}</PopTile>
-        <PopTile label="LONGEST" tone="sky">{out.r.longest}</PopTile>
-        <PopTile label="BEST" tone="sun">{getData().best[key] ?? out.r.trails}</PopTile>
-      </>} />
-  )
+  if (phase === 'play') return <Run key={run} onDone={done} />
+  if (phase === 'done' && out) {
+    const best = getData().best[BEST_KEY] ?? out.r.stars
+    return (
+      <Celebrate reward={out.reward} mood={out.isNew ? 'starstruck' : out.r.stars >= 24 ? 'party' : 'proud'} kicker={out.isNew ? 'NEW BEST!' : 'SUM TRAIL'}
+        headline={`${out.r.stars} stars!`}
+        sub={out.isNew ? (out.prev !== undefined ? `Beat your old best of ${out.prev}` : 'Your first full run') : `Best: ${best} of ${RUN * 3}`}
+        onAgain={start}
+        tiles={<>
+          <PopTile label="STARS" tone="sun">{out.r.stars}/{RUN * 3}</PopTile>
+          <PopTile label="AT PAR" tone="mint">{out.r.atPar}/{RUN}</PopTile>
+          <PopTile label="TIME" tone="sky">{formatMs(out.r.durationMs)}</PopTile>
+        </>}>
+        <Card className="mt-5 text-left">
+          <div className="font-display text-lg font-semibold">Why the longest trail is hard</div>
+          <p className="mt-1 text-sm font-semibold leading-relaxed text-body">Small numbers stretch a trail and big ones end it, so the longest trail strings together the smallest numbers it can reach, and its last few numbers must land exactly on the target. Each target was checked against every trail on its board, so par is always the true longest.</p>
+        </Card>
+      </Celebrate>
+    )
+  }
 
   return (
     <div className="mx-auto max-w-md">
       <AnimatePresence>{help.open && <SumTrailHowTo onClose={help.close} />}</AnimatePresence>
-      <PageTitle title="Sum Trail" sub="Make the target with one line." action={<HowToBtn onClick={help.show} />} />
-      <Card className="space-y-5">
+      <PageTitle title="Sum Trail" sub="Make the target with the longest line." action={<HowToBtn onClick={help.show} />} />
+      <Card className="space-y-4">
         <div>
-          <div className="mb-2 font-display text-lg font-semibold">Numbers</div>
-          <Segmented value={s.level} onChange={v => save({ ...s, level: v })} options={[{ v: 'small', label: '1 to 9' }, { v: 'big', label: 'Up to 20' }]} />
+          <div className="mb-2 font-display text-lg font-semibold">The climb</div>
+          <div className="grid grid-cols-4 gap-2">
+            {RUNGS.map((r, i) => {
+              const [face, side, ink] = PALETTE[RUNG_TONES[i]]
+              return (
+                <div key={r.label} className="rounded-2xl py-2 text-center text-xs font-extrabold" style={{ background: face, color: ink, boxShadow: `0 4px 0 ${side}` }}>
+                  <div className="num text-lg">{['1–3', '4–6', '7–9', '10'][i]}</div>{i === 3 ? 'The hunt' : r.label}
+                </div>
+              )
+            })}
+          </div>
         </div>
-        <div>
-          <div className="mb-2 font-display text-lg font-semibold">Time</div>
-          <Segmented value={s.seconds} onChange={v => save({ ...s, seconds: v })} options={[{ v: 60, label: '60s' }, { v: 90, label: '90s' }, { v: 0, label: 'Calm' }]} />
-        </div>
-        <p className="text-sm font-semibold text-muted">Touching includes diagonals. Go past the target and the line snaps. Longer trails score more, and the target changes after every clear.</p>
+        <p className="text-sm font-semibold text-muted">Ten targets. Use as many numbers as you can: the most possible is par, worth 3 stars. The badge says how many longest trails there are. On target 10 there's only one, and it waits until you find it. Stuck? A hint appears after a miss or 20 seconds.</p>
       </Card>
-      <div className="mt-3 text-center font-bold text-muted">Best with these settings: <span className="num text-ink">{getData().best[key] ?? '—'}</span></div>
+      <div className="mt-3 text-center font-bold text-muted">Best: <span className="num text-ink">{getData().best[BEST_KEY] !== undefined ? `${getData().best[BEST_KEY]} ★` : '—'}</span></div>
       <Btn tone="mint" onClick={start} className="mt-4 w-full py-4 text-2xl" autoFocus>START</Btn>
       <Strategy mode="sumtrail">
-        <p className="mt-2 font-semibold leading-relaxed text-body">Start from a big number and ask what it still needs. For 17, a 9 needs 8 more, so look around the 9 for an 8, or for two neighbours like 5 and 3. Working out the gap is quicker than adding up guesses.</p>
-        <p className="mt-2 font-semibold leading-relaxed text-body">Long trails pay more, so once you see a short one, try stretching it: swap a 7 for a 4 and a 3 that sit side by side. Every target has at least one trail on the board.</p>
+        <p className="mt-2 font-semibold leading-relaxed text-body">Small numbers stretch a trail; big ones end it. Look for a chain of small numbers that touch, then work out the gap: for 23, a chain worth 17 needs 6 more at one of its ends.</p>
+        <p className="mt-2 font-semibold leading-relaxed text-body">Rule numbers out before you draw. A 9 boxed in by 8s can rarely be part of a long trail, so start somewhere it can't block you. That's what the first hint shows.</p>
       </Strategy>
     </div>
   )
 }
 
 // ---------------------------------------------------------------------------
-// The board: one game, from START to time up (or End game in Calm).
+// One run: ten targets, START to the hunt.
 // ---------------------------------------------------------------------------
 const SIZE = N * CELL
-
-interface Play { board: number[]; ids: number[]; target: number }
 let nextId = 0
-function freshPlay(level: Level): Play {
-  const board = randomBoard(Math.random, level)
-  return { board, ids: board.map(() => ++nextId), target: pickTarget(Math.random, board, level).target }
-}
 
-function Board({ level, seconds, onDone }: { level: Level; seconds: Seconds; onDone: (r: Result) => void }) {
-  const [play, setPlay] = useState<Play>(() => freshPlay(level))
+interface Target extends Solution { board: number[]; ids: number[]; target: number; rung: number }
+function deal(k: number, board: number[], ids: number[]): Target {
+  const { target, rung } = pickTarget(Math.random, board, k)
+  return { board, ids, target, rung, ...solve(Math.random, board, target) }
+}
+const freshIds = (n: number) => Array.from({ length: n }, () => ++nextId)
+
+function Run({ onDone }: { onDone: (r: Result) => void }) {
+  const [k, setK] = useState(0)
+  const [t, setT] = useState<Target>(() => { const b = randomBoard(Math.random); return deal(0, b, freshIds(b.length)) })
   const [chain, setChainState] = useState<number[]>([])
   const [tip, setTip] = useState<{ x: number; y: number } | null>(null)
   const [over, setOver] = useState(false)
-  const [run, setRun] = useState(0)
-  const [xp, setXp] = useState(0)
-  const [trails, setTrails] = useState(0)
-  const [left, setLeft] = useState(seconds * 1000)
-  const [pi, react] = usePi(seconds && left < 10000 ? 'nervous' : 'focus')
-  const [burst, setBurst] = useState<number | null>(null)
-  const [floaters, setFloaters] = useState<Floater[]>([])
-  const [done, setDone] = useState(false)
+  const [stars, setStars] = useState<number[]>([])
+  const [stamp, setStamp] = useState<{ len: number; par: number; stars: number } | null>(null)
+  const [reveal, setReveal] = useState<Reveal | null>(null)
+  const [found, setFound] = useState<number[] | null>(null)
+  const [rung, setRung] = useState<string | null>(null)
+  const [hint, setHint] = useState(0)
+  const [hintOpen, setHintOpen] = useState(false)
+  const [now, setNow] = useState(() => performance.now())
+  const [pi, react] = usePi(hintOpen && hint === 0 ? 'think' : 'focus')
 
   const svg = useRef<SVGSVGElement>(null)
   const chainRef = useRef<number[]>([])
   const active = useRef<number | null>(null)
   const penSeen = useRef(false)
+  const reached = useRef(false)
   const card = useAnimationControls()
-  const board = useAnimationControls()
+  const shake = useAnimationControls()
   const startedAt = useRef(performance.now())
+  const targetAt = useRef(performance.now())
   const finished = useRef(false)
-  const floaterId = useRef(0)
-  const stats = useRef({ trails: 0, misses: 0, longest: 0, xp: 0, run: 0, bestCombo: 0 })
+  const stats = useRef({ stars: 0, atPar: 0, hints: 0, xp: 0 })
   const onDoneRef = useRef(onDone)
   onDoneRef.current = onDone
 
+  const hunt = k === RUN - 1
   const setChain = (c: number[]) => { chainRef.current = c; setChainState(c) }
-  const sum = chain.reduce((a, i) => a + play.board[i], 0)
+  const sum = chain.reduce((a, i) => a + t.board[i], 0)
 
-  const finish = useCallback(() => {
-    if (finished.current) return
-    finished.current = true
-    setDone(true)
-    const st = stats.current
-    onDoneRef.current({ trails: st.trails, misses: st.misses, longest: st.longest, xp: st.xp, bestCombo: st.bestCombo, durationMs: performance.now() - startedAt.current })
+  // One clock: the run's time counting up, and how long this target has been up (hints open after HINT_AFTER_MS).
+  useEffect(() => {
+    const id = setInterval(() => {
+      const n = performance.now()
+      setNow(n)
+      if (n - targetAt.current >= HINT_AFTER_MS) setHintOpen(true)
+    }, 250)
+    return () => clearInterval(id)
   }, [])
 
-  useEffect(() => {
-    if (!seconds) return
-    const end = startedAt.current + seconds * 1000
-    const id = setInterval(() => {
-      const ms = end - performance.now()
-      setLeft(Math.max(0, ms))
-      if (ms <= 0) { clearInterval(id); finish() }
-    }, 100)
-    return () => clearInterval(id)
-  }, [seconds, finish])
+  const showStamp = (s: typeof stamp) => { setStamp(s); setTimeout(() => setStamp(null), 1000) }
+  const banner = (text: string) => { setRung(text); setTimeout(() => setRung(null), 1300) }
 
-  const float = (text: string, color: string) => {
-    const id = ++floaterId.current
-    setFloaters(f => [...f, { id, text, color }])
-    setTimeout(() => setFloaters(f => f.filter(x => x.id !== id)), 900)
+  const next = (cells: number[], got: number) => {
+    const st = stats.current
+    st.stars += got; st.xp += xpForTarget(got); if (got === 3) st.atPar++
+    setStars(s => [...s, got])
+    setReveal({ board: t.board, target: t.target, mine: cells, trail: t.trail, par: t.par })
+    const n = k + 1
+    if (n >= RUN) {
+      finished.current = true
+      setTimeout(() => onDoneRef.current({ ...stats.current, durationMs: performance.now() - startedAt.current }), 900)
+      return
+    }
+    // The hunt gets a fresh board, dealt so its target has exactly one longest trail.
+    let nt: Target
+    if (n === RUN - 1) { const b = huntBoard(Math.random); nt = deal(n, b, freshIds(b.length)) }
+    else {
+      const gone = new Set(cells)
+      const b = refill(Math.random, t.board, cells)
+      nt = deal(n, b, t.ids.map((id, i) => (gone.has(i) ? ++nextId : id)))
+    }
+    if (rungOf(n) > rungOf(k)) {
+      sfx.tighten(); react('aha')
+      banner(n === RUN - 1 ? 'The hunt: only one longest trail' : `Next rung: ${RUNGS[rungOf(n)].label.toLowerCase()} longest trails`)
+    }
+    setK(n); setT(nt); setFound(null)
+    setHint(0); setHintOpen(false); targetAt.current = performance.now()
   }
 
-  const breakRun = () => { stats.current.run = 0; stats.current.misses++; setRun(0) }
-
-  const clear = (cells: number[]) => {
-    const st = stats.current
-    const r = st.run + 1
-    const gained = xpForTrail(cells.length, r)
-    st.run = r; st.trails++; st.xp += gained
-    st.bestCombo = Math.max(st.bestCombo, r); st.longest = Math.max(st.longest, cells.length)
-    setRun(r); setXp(st.xp); setTrails(st.trails)
-    float(`+${gained}`, comboMult(r) > 1 ? '#d6702e' : '#138a66')
-    if (comboMult(r) > comboMult(r - 1)) {
-      sfx.combo(); setBurst(comboMult(r)); setTimeout(() => setBurst(null), 1100); react('cheer')
-      confetti({ particleCount: 40 + 20 * comboMult(r), spread: 70, origin: { y: 0.45 }, colors: ['#ffc83d', '#ff8fb8', '#6fd3ff', '#22c493', '#7b61ff'], scalar: 0.9, disableForReducedMotion: true })
-    } else { sfx.correct(r); react(cells.length >= 4 ? 'aha' : 'correct') }
+  const land = (cells: number[]) => {
+    const len = cells.length, atPar = len >= t.par, got = starsFor(len, t.par, hint)
+    showStamp({ len, par: t.par, stars: got })
+    // The hunt waits for its one longest trail: a shorter one stays drawn, and its stars can be taken.
+    if (hunt && !atPar) { sfx.retract(); react('aha'); setFound(cells); return }
+    if (got === 3) { sfx.par(); react('cheer'); blast(0.6) } else { sfx.correct(got); react('correct') }
     card.start({ scale: [1, 1.04, 1], transition: { duration: 0.25 } })
-    const gone = new Set(cells)
-    const nextBoard = refill(Math.random, play.board, cells, level)
-    setPlay({ board: nextBoard, ids: play.ids.map((id, i) => (gone.has(i) ? ++nextId : id)), target: pickTarget(Math.random, nextBoard, level).target })
+    next(cells, got)
   }
 
   const overshoot = () => {
-    sfx.wrong(); buzz(); react('oops'); setOver(true); breakRun()
-    board.start({ x: [0, -14, 14, -10, 10, -4, 0], transition: { duration: 0.45 } })
+    sfx.wrong(); buzz(); react('oops'); setOver(true); setHintOpen(true)
+    shake.start({ x: [0, -14, 14, -10, 10, -4, 0], transition: { duration: 0.45 } })
     setTimeout(() => { setOver(false); setChain([]); setTip(null) }, 420)
   }
 
-  const skip = () => {
-    if (over || finished.current) return
-    sfx.tap(); breakRun(); react('shrug'); setChain([]); setTip(null); active.current = null
-    setPlay(p => ({ ...p, target: pickTarget(Math.random, p.board, level).target }))
+  const takeHint = () => {
+    if (hint >= HINTS) return
+    sfx.tap(); setHint(h => h + 1); stats.current.hints++
   }
 
   const toBoard = (e: { clientX: number; clientY: number }) => {
@@ -184,7 +205,7 @@ function Board({ level, seconds, onDone }: { level: Level; seconds: Seconds; onD
     return { x: ((e.clientX - r.left) / r.width) * SIZE, y: ((e.clientY - r.top) / r.height) * SIZE }
   }
   // Only the inner part of a bubble counts, so cutting a corner between two bubbles doesn't grab a diagonal by accident.
-  const hit = (p: { x: number; y: number }) => play.board.findIndex((_, i) => { const c = centre(i); return Math.hypot(c.x - p.x, c.y - p.y) < R * 0.8 })
+  const hit = (p: { x: number; y: number }) => t.board.findIndex((_, i) => { const c = centre(i); return Math.hypot(c.x - p.x, c.y - p.y) < R * 0.8 })
 
   const down = (e: PointerEvent<SVGSVGElement>) => {
     if (e.pointerType === 'pen') penSeen.current = true
@@ -195,7 +216,8 @@ function Board({ level, seconds, onDone }: { level: Level; seconds: Seconds; onD
     e.preventDefault()
     active.current = e.pointerId
     e.currentTarget.setPointerCapture(e.pointerId)
-    setChain([i]); setTip(p); sfx.plink(0)
+    reached.current = false
+    setFound(null); setChain([i]); setTip(p); sfx.plink(0)
   }
   const move = (e: PointerEvent<SVGSVGElement>) => {
     if (e.pointerId !== active.current || over) return
@@ -203,78 +225,93 @@ function Board({ level, seconds, onDone }: { level: Level; seconds: Seconds; onD
     setTip(p)
     const i = hit(p)
     if (i < 0) return
-    const r = step(play.board, chainRef.current, i, play.target)
+    const r = step(t.board, chainRef.current, i, t.target)
     if (r.kind === 'ignore') return
     setChain(r.chain)
-    if (r.kind === 'over') { active.current = null; overshoot() }
-    else sfx.plink(r.chain.length - 1)
+    if (r.kind === 'over') { active.current = null; overshoot(); return }
+    sfx.plink(r.chain.length - 1)
+    if (r.chain.length === t.par && !reached.current) { reached.current = true; sfx.reach() }
   }
   const up = (e: PointerEvent<SVGSVGElement>) => {
     if (e.pointerId !== active.current) return
     active.current = null
     const c = chainRef.current
-    if (!finished.current && hits(play.board, c, play.target)) clear(c)
+    if (!finished.current && hits(t.board, c, t.target)) land(c)
     else if (c.length) sfx.retract()
     setChain([]); setTip(null)
   }
 
-  if (done) return null
+  const takeFound = () => {
+    if (!found || finished.current) return
+    const got = starsFor(found.length, t.par, hint)
+    sfx.correct(got); react('correct')
+    next(found, got)
+  }
 
-  const timed = seconds > 0
-  const low = timed && left < 10000
-  const mult = comboMult(run)
-
+  const shown = chain.length ? chain : found ?? []
+  const elapsed = now - startedAt.current
   return (
     <div className="mx-auto flex max-w-md flex-col select-none">
-      {/* Top bar: quit, time, XP (the same as Drill's) */}
+      {/* Top bar: quit, progress through the run, time counting up */}
       <div className="flex items-center gap-3">
         <Link to="/" aria-label="Quit" className="grid size-11 place-items-center rounded-xl text-lilac-d hover:text-ink"><Icon name="x" size={24} weight={3} /></Link>
         <div className="h-[18px] flex-1 overflow-hidden rounded-full bg-line">
-          {timed ? (
-            <motion.div className="h-full rounded-full" animate={{ width: `${Math.max(left / (seconds * 1000), 0.02) * 100}%`, backgroundColor: low ? '#ff6b6b' : '#22c493' }}
-              transition={{ duration: 0.1, ease: 'linear' }} style={{ boxShadow: 'inset 0 -5px 0 rgba(0,0,0,.12), inset 0 4px 0 rgba(255,255,255,.35)' }} />
-          ) : <div className="h-full w-full rounded-full bg-lilac" />}
+          <motion.div className="h-full rounded-full bg-lilac" animate={{ width: `${Math.max(k / RUN, 0.02) * 100}%` }}
+            style={{ boxShadow: 'inset 0 -5px 0 rgba(0,0,0,.12), inset 0 4px 0 rgba(255,255,255,.35)' }} />
         </div>
-        <div className="num flex items-center gap-1 text-lg font-bold text-sun-d" aria-label={`${xp} XP this game`}>
-          <Icon name="star" size={20} fill="currentColor" weight={0} />
-          <motion.span key={xp} initial={{ scale: 1.4 }} animate={{ scale: 1 }}>{xp}</motion.span>
+        <div className="num flex items-center gap-1 text-lg font-bold text-sun-d" aria-label={`Time ${formatMs(elapsed)}`}>
+          <Icon name="clock" size={18} />{Math.floor(elapsed / 60000)}:{String(Math.floor((elapsed % 60000) / 1000)).padStart(2, '0')}
         </div>
       </div>
 
-      {/* Chips */}
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm font-extrabold">
-        <span className={`num rounded-full px-3 py-1 ${low ? 'bg-coral-l text-bad' : 'bg-[light-dark(#fff3d1,#3a2d0d)] text-[light-dark(#8a5a00,#ffd36b)]'}`}>
-          {timed ? `${Math.ceil(left / 1000)}s` : `${trails} ${trails === 1 ? 'trail' : 'trails'}`}
-        </span>
-        <AnimatePresence mode="popLayout">
-          {run > 0 && (
-            <motion.span key={mult} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }}
-              className="flex items-center gap-1 rounded-full bg-[light-dark(#ffe3d1,#3d2112)] px-3 py-1 text-[light-dark(#b8460c,#ffa76b)]">
-              <Icon name="flame" size={15} />{run} in a row{mult > 1 && <span className="ml-1 rounded-full bg-[#d6702e] px-1.5 text-white">x{mult}</span>}
-            </motion.span>
-          )}
-        </AnimatePresence>
-      </div>
-      <div className="mt-1 h-4 text-center text-xs font-bold text-muted">{run > 0 && toNextMult(run) > 0 ? `${toNextMult(run)} more for x${mult + 1}` : ''}</div>
+      <RunSlots stars={stars} at={k} rungOf={rungOf} />
 
-      <TargetCard pi={{ ...pi, combo: mult }} sum={sum} target={play.target} targetKey={`${play.target}-${trails}-${stats.current.misses}`}
-        parts={chain.map(i => play.board[i])} over={over} card={card} floaters={floaters}>
+      <TargetCard pi={pi} sum={sum} target={t.target} targetKey={`${t.target}-${k}`} parts={chain.map(i => t.board[i])} over={over} card={card} floaters={[]}>
+        <Stamp s={stamp} />
         <AnimatePresence>
-          {burst && (
-            <motion.div initial={{ scale: 0.3, opacity: 0, rotate: -10 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} exit={{ scale: 1.6, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 400, damping: 14 }} className="pointer-events-none absolute inset-x-0 -top-12 z-20 flex justify-center" aria-hidden="true">
-              <div className="font-display text-4xl font-bold text-orange drop-shadow-[0_4px_0_#d6702e]" style={{ WebkitTextStroke: '2px white' }}>COMBO x{burst}!</div>
+          {rung && (
+            <motion.div initial={{ y: 10, opacity: 0, scale: 0.8 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ opacity: 0, y: -10 }} transition={{ type: 'spring', stiffness: 500, damping: 22 }}
+              className="pointer-events-none absolute inset-x-0 -bottom-4 z-20 flex justify-center" aria-live="polite">
+              <div className="flex items-center gap-1 rounded-full bg-violet px-3 py-1 text-sm font-extrabold text-white shadow-[0_3px_0_#4a2fc4]"><Icon name="ladder" size={15} />{rung}</div>
             </motion.div>
           )}
         </AnimatePresence>
       </TargetCard>
+      <ParStrip parWays={t.parWays} par={t.par} len={chain.length} pop={`${t.target}-${k}`} />
 
-      <TrailBoard board={play.board} ids={play.ids} chain={chain} over={over} tip={tip} shake={board} svgRef={svg}
-        onDown={down} onMove={move} onUp={up} label={`Number grid, 4 by 4. Make ${play.target}. Numbers row by row: ${play.board.join(', ')}.`} />
-      <p className="mt-3 text-center text-xs font-bold text-muted">Touching includes diagonals · draw back over a number to undo · lift on the target to clear</p>
-      <div className="mt-2 flex justify-center gap-2">
-        <button onClick={skip} className="rounded-xl px-3 py-2 font-extrabold text-muted hover:text-ink">Skip target</button>
-        {!timed && <button onClick={finish} className="rounded-xl px-3 py-2 font-extrabold text-muted hover:text-ink">End game</button>}
+      <TrailBoard board={t.board} ids={t.ids} chain={shown} over={over} tip={tip} shake={shake} svgRef={svg}
+        onDown={down} onMove={move} onUp={up}
+        faded={hint >= 1 ? t.dead : undefined} ring={hint >= 2 ? t.trail[0] : null} next={hint >= 3 ? t.trail[1] : null}
+        label={`Number grid, 4 by 4. Make ${t.target} with as many numbers as you can; par is ${t.par}. Numbers row by row: ${t.board.join(', ')}.`} />
+
+      {/* Hints: nothing until a miss or 20 seconds on this target, then one step at a time. */}
+      <div className="mt-3 flex min-h-12 flex-col items-center justify-center gap-1">
+        <AnimatePresence mode="popLayout">
+          {hint > 0 && (
+            <motion.p key={`say${hint}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="text-center text-sm font-bold text-ink" aria-live="polite">
+              {hint === 1 ? (t.dead.length ? `Faded numbers aren't in any longest trail for ${t.target}.` : 'Every number is in some longest trail here.')
+                : hint === 2 ? 'A longest trail starts on the ringed number.' : 'That trail goes here next. The rest is yours.'}
+            </motion.p>
+          )}
+          {hintOpen && hint < HINTS && !found && (
+            <motion.div key={`btn${hint}`} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 22 }} className="flex items-center gap-2">
+              <Btn tone="sun" depth={4} className="flex items-center gap-1.5 px-3 py-2 text-sm" silent onClick={takeHint}>
+                <Icon name="lightbulb" size={16} />Hint {hint + 1}/{HINTS}: {['Rule out', 'Where to start', 'First step'][hint]}
+              </Btn>
+              <span className="text-xs font-bold text-muted">{starCap(hint + 1) === 3 ? 'free' : `max ${'★'.repeat(starCap(hint + 1))} here`}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        {hunt && (found
+          ? <div className="flex items-center gap-2">
+              <span className="text-sm font-bold text-muted">{found.length} of {t.par}: a longer one exists</span>
+              <Btn tone="white" depth={4} className="px-3 py-2 text-sm" onClick={takeFound}>Take {'★'.repeat(starsFor(found.length, t.par, hint))}</Btn>
+            </div>
+          : <span className="text-center text-sm font-bold text-muted">The hunt: make {t.target} with {t.par} numbers. Shorter trails stay on the board.</span>)}
+      </div>
+
+      <div className="mt-2 min-h-24">
+        <AnimatePresence mode="wait">{reveal && <ParReveal key={`${reveal.target}-${k}`} r={reveal} />}</AnimatePresence>
       </div>
     </div>
   )
