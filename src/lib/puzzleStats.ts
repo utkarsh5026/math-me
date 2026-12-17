@@ -2,6 +2,7 @@ import type { Data, Mode, Session } from './storage'
 import { FULL_MARKS, LEVELS as POUR_LEVELS, pool, threeStars } from './pour'
 import { needsFraction } from './target'
 import { bestKey as nimKey, LEVELS as NIM_LEVELS } from './nim'
+import { boardLabel as hexBoard, FULL_KEY as HEX_FULL, LADDER as HEX_LADDER, levelKey as hexKey, TOP as HEX_TOP } from './hex'
 import { bestKey as balanceKey, LEVELS as BALANCE_LEVELS } from './balance'
 import { bestKey as dotsKey, LEVELS as DOTS_LEVELS } from './dots'
 import { levelKey as rollKey, LEVELS as ROLL_LEVELS } from './roll'
@@ -22,6 +23,9 @@ import { levelKey as hiveKey, LEVELS as HIVE_LEVELS } from './hive'
 import { levelKey as fillinKey, LEVELS as FILLIN_LEVELS } from './fillin'
 import { levelKey as traceKey, LEVELS as TRACE_LEVELS } from './trace'
 import { formatMs } from './dates'
+import { BEST_KEY as SUMTRAIL_RUN, RUN as SUMTRAIL_TARGETS } from './sumtrail'
+
+const SUMTRAIL_STARS = 3 * SUMTRAIL_TARGETS
 
 /**
  * Progress per puzzle, for the Stats page: how many solves, how often they
@@ -33,12 +37,12 @@ import { formatMs } from './dates'
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'untangle', 'keys', 'target', 'ladder', 'hive', 'fillin', 'trace'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'untangle', 'keys', 'target', 'ladder', 'hive', 'fillin', 'trace'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
   mode: PuzzleMode
-  /** Boards solved (Sum Trail: trails drawn). */
+  /** Boards solved (Sum Trail: trails cleared). */
   solves: number
   /** Solves at par, out of solves that recorded par. Only for puzzles with an exact par. */
   par?: { hit: number; of: number }
@@ -68,8 +72,19 @@ export function puzzleStats(d: Data): PuzzleStat[] {
       case 'glow':
         return { mode, solves: ss.length, par: parOf(ss), notes: sizeNote(largest(ss)) }
       case 'sumtrail': {
-        const best = Math.max(0, ...ss.map(s => s.correct))
-        return { mode, solves: ss.reduce((a, s) => a + s.correct, 0), notes: best ? [{ label: 'Best run', text: `${best} trail${best > 1 ? 's' : ''}` }] : [] }
+        // Trails cleared, from both versions. Runs of ten targets against par (tag BEST_KEY) show their best stars
+        // and how many runs hit par on all ten; the old timed games, saved before, keep their best trail count.
+        const runs = ss.filter(s => s.tag === SUMTRAIL_RUN)
+        const timed = ss.filter(s => s.tag !== SUMTRAIL_RUN)
+        const best = Math.max(0, ...timed.map(s => s.correct))
+        const stars = Math.max(0, ...runs.map(s => s.score))
+        const perfect = runs.filter(s => s.par).length
+        const notes = [
+          ...(runs.length ? [{ label: 'Best run', text: `${stars}/${SUMTRAIL_STARS} stars` }] : []),
+          ...(perfect ? [{ label: 'All ten at par', text: `${perfect}` }] : []),
+          ...(best ? [{ label: runs.length ? 'Best timed game' : 'Best run', text: `${best} trail${best > 1 ? 's' : ''}` }] : []),
+        ]
+        return { mode, solves: ss.reduce((a, s) => a + s.correct, 0), notes }
       }
       case 'pour': {
         // Boards are generated, so there is no fixed total of stars: count the boards finished with 3.
@@ -85,6 +100,12 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         // Wins against Pi; the hardest level beaten and the longest win streak there.
         const top = [...NIM_LEVELS].reverse().find(l => ss.some(s => s.tag === nimKey(l)))
         return { mode, solves: ss.length, notes: top ? [{ label: 'Beaten on', text: top }, { label: 'Best streak', text: `${d.best[nimKey(top)] ?? 1}` }] : [] }
+      }
+      case 'hex': {
+        // Duels won, the biggest board beaten, and the best streak against Pi at full strength.
+        const top = HEX_LADDER.map((_, k) => k).reverse().find(k => ss.some(s => s.tag === hexKey(k)))
+        const full = d.best[HEX_FULL]
+        return { mode, solves: ss.length, notes: [...(top !== undefined ? [{ label: 'Biggest board beaten', text: top === HEX_TOP ? 'Full strength' : hexBoard(top) }] : []), ...(full ? [{ label: 'Full strength streak', text: `${full}` }] : [])] }
       }
       case 'balance': {
         // Fakes found against Pi; the hardest level won and the best streak there.

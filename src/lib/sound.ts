@@ -47,6 +47,12 @@ export const sfx = {
   plink(step = 0) { if (!on()) return; tone(392 * Math.pow(2, (Math.min(step, 12) * 2) / 12), 0, 0.09, 'triangle', 0.1) },
   /** Sum Trail: the line pulls back when you lift short of the target. */
   retract() { if (!on()) return; tone(620, 0, 0.14, 'sine', 0.1, 300) },
+  /** Sum Trail: a trail at par. Four quick triangle notes up G major (G5 B5 D6 G6), then a soft high sparkle. */
+  par() { if (!on()) return; [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.05, 0.14, 'triangle', 0.12)); tone(2093, 0.22, 0.3, 'sine', 0.06) },
+  /** Sum Trail: the run climbs a rung. A low square tick, then a triangle note a fourth higher, like a ratchet clicking. */
+  tighten() { if (!on()) return; tone(330, 0, 0.06, 'square', 0.05); tone(440, 0.08, 0.16, 'triangle', 0.1) },
+  /** Sum Trail: the line reaches par length. A tiny bright ding, once per line. */
+  reach() { if (!on()) return; tone(1318, 0, 0.07, 'triangle', 0.06) },
   /** Pour: the tap fills a jug, a rising sweep like a bottle filling up. */
   fill() { if (!on()) return; tone(300, 0, 0.42, 'sine', 0.1, 900) },
   /** Pour: the sink empties a jug, the same sweep falling. */
@@ -91,6 +97,10 @@ export const sfx = {
   swish(up = false) { if (!on()) return; tone(up ? 500 : 900, 0, 0.18, 'sine', 0.06, up ? 1100 : 380) },
   /** Nim: Pi lights up the candies it is about to take, a tiny "hmm" blip. */
   aim() { if (!on()) return; tone(660, 0, 0.06, 'triangle', 0.06); tone(880, 0.08, 0.06, 'triangle', 0.06) },
+  /** Hex: your hex lands, a short wooden clack falling 420 to 260 Hz with a bright tick on top. */
+  hexPlace() { if (!on()) return; tone(420, 0, 0.07, 'sine', 0.14, 260); tone(1320, 0, 0.03, 'triangle', 0.04) },
+  /** Hex: Pi's hex lands, the same clack a fifth lower, so you can hear whose move it was without looking. */
+  hexPiPlace() { if (!on()) return; tone(280, 0, 0.08, 'sine', 0.14, 175); tone(880, 0, 0.03, 'triangle', 0.035) },
   /** Balance: a coin hops onto the seesaw or back to the tray, a bright metal clink. */
   clink() { if (!on()) return; tone(1900, 0, 0.07, 'triangle', 0.06); tone(2600, 0.02, 0.09, 'sine', 0.04) },
   /** Balance: the seesaw wobbles while Pi decides, a low wooden creak. */

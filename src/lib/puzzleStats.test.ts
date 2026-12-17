@@ -39,6 +39,13 @@ describe('puzzle stats', () => {
     expect(stat('sumtrail').notes).toEqual([{ label: 'Best run', text: '1 trail' }])
   })
 
+  it('Sum Trail runs against par show their best stars and perfect runs, alongside the old timed games', () => {
+    update(d => { d.sessions = [s('sumtrail', { correct: 10, attempted: 10, score: 22, tag: 'sumtrail:stars', par: false }), s('sumtrail', { correct: 10, attempted: 10, score: 30, tag: 'sumtrail:stars', par: true })] })
+    expect(stat('sumtrail')).toMatchObject({ solves: 20, notes: [{ label: 'Best run', text: '30/30 stars' }, { label: 'All ten at par', text: '1' }] })
+    update(d => { d.sessions.push(s('sumtrail', { correct: 7, attempted: 7 })) })
+    expect(stat('sumtrail').notes).toEqual([{ label: 'Best run', text: '30/30 stars' }, { label: 'All ten at par', text: '1' }, { label: 'Best timed game', text: '7 trails' }])
+  })
+
   it('Pour: 3-star boards and Hard progress toward Full Marks, par leaves proofs out, proofs counted', () => {
     const [h0, h1] = pool('Hard').solvable, [l0] = pool('Learn').solvable
     update(d => {
@@ -54,6 +61,15 @@ describe('puzzle stats', () => {
     expect(stat('nim')).toMatchObject({ solves: 2, notes: [{ label: 'Beaten on', text: 'Easy' }, { label: 'Best streak', text: '4' }] })
     update(d => { d.sessions.push(s('nim', { tag: 'nim:Hard' })) })
     expect(stat('nim').notes).toEqual([{ label: 'Beaten on', text: 'Hard' }, { label: 'Best streak', text: '1' }]) // no saved best yet
+  })
+
+  it('Hex: wins, the biggest board beaten and the best streak at full strength', () => {
+    update(d => { d.sessions = [] })
+    expect(stat('hex')).toMatchObject({ solves: 0, notes: [] })
+    update(d => { d.sessions = [s('hex', { tag: 'hex:0' }), s('hex', { tag: 'hex:2' }), s('hex', { tag: 'hex:1' })] })
+    expect(stat('hex')).toMatchObject({ solves: 3, notes: [{ label: 'Biggest board beaten', text: '5×5' }] })
+    update(d => { d.best['hex:full'] = 2; d.sessions.push(s('hex', { tag: 'hex:5' })) })
+    expect(stat('hex').notes).toEqual([{ label: 'Biggest board beaten', text: 'Full strength' }, { label: 'Full strength streak', text: '2' }])
   })
 
   it('Balance: fakes found, the hardest level won and the best streak there', () => {

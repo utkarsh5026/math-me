@@ -2,7 +2,8 @@ import type { ComponentProps, ReactNode, Ref, PointerEvent } from 'react'
 import { AnimatePresence, motion, type LegacyAnimationControls, type TargetAndTransition } from 'motion/react'
 import Mascot from './Mascot'
 import { PALETTE, Ring, type Tone } from './ui'
-import { N } from '../lib/sumtrail'
+import { Icon } from './icons'
+import { N, rungForWays, RUN, type Reveal } from '../lib/sumtrail'
 
 /**
  * Sum Trail's pieces, shared by the game and its How to play: the target card
@@ -65,8 +66,8 @@ export function TargetCard({ pi, sum, target, targetKey, parts, over, card, floa
   )
 }
 
-/** The board of number bubbles and the line through the trail, in its tray. */
-export function TrailBoard({ board, ids, chain, over, tip, n = N, shake, svgRef, onDown, onMove, onUp, label, aim, still }: {
+/** The board of number bubbles and the line through the trail, in its tray, with the hint marks drawn on it. */
+export function TrailBoard({ board, ids, chain, over, tip, n = N, shake, svgRef, onDown, onMove, onUp, label, aim, still, faded, ring, next }: {
   board: readonly number[]; ids: readonly number[]
   /** The cells drawn so far, in order. */
   chain: readonly number[]
@@ -85,6 +86,12 @@ export function TrailBoard({ board, ids, chain, over, tip, n = N, shake, svgRef,
   aim?: (i: number) => (el: HTMLElement | null) => void
   /** Reduced motion in How to play: bubbles start where they end. */
   still?: boolean
+  /** Hint 1: numbers in no longest trail, drawn faint (a number in the line stays bright). */
+  faded?: readonly number[]
+  /** Hint 2: where a longest trail starts, ringed. */
+  ring?: number | null
+  /** Hint 3: the number that trail goes to next, ringed with a dashed line from the start. */
+  next?: number | null
 }) {
   const size = n * CELL
   const line = [...chain.map(i => centre(i, n)), ...(tip && !over ? [tip] : [])].map(p => `${p.x},${p.y}`).join(' ')
@@ -99,8 +106,9 @@ export function TrailBoard({ board, ids, chain, over, tip, n = N, shake, svgRef,
         <AnimatePresence initial={!still}>
           {board.map((v, i) => {
             const c = centre(i, n), [face, side, text] = PALETTE[toneFor(v)], inChain = chain.includes(i)
+            const faint = !inChain && !!faded?.includes(i)
             return (
-              <motion.g key={ids[i]} initial={{ y: -60, opacity: 0 }} animate={{ y: 0, opacity: 1, scale: inChain ? 1.12 : 1 }} exit={{ scale: 0, opacity: 0, transition: { duration: 0.18 } }}
+              <motion.g key={ids[i]} initial={{ y: -60, opacity: 0 }} animate={{ y: 0, opacity: faint ? 0.25 : 1, scale: inChain ? 1.12 : 1 }} exit={{ scale: 0, opacity: 0, transition: { duration: 0.18 } }}
                 transition={{ type: 'spring', stiffness: 500, damping: 26 }} style={{ originX: `${c.x}px`, originY: `${c.y}px` }}>
                 <circle cx={c.x} cy={c.y + 5} r={R} fill={side} />
                 <circle cx={c.x} cy={c.y} r={R} fill={face} stroke={inChain ? (over ? CORAL : VIOLET) : 'none'} strokeWidth={6} />
@@ -109,6 +117,7 @@ export function TrailBoard({ board, ids, chain, over, tip, n = N, shake, svgRef,
             )
           })}
         </AnimatePresence>
+        <HintMarks ring={ring} next={next} n={n} />
       </svg>
       {aim && (
         <div className="pointer-events-none absolute inset-2" aria-hidden="true">
@@ -117,6 +126,125 @@ export function TrailBoard({ board, ids, chain, over, tip, n = N, shake, svgRef,
           ))}
         </div>
       )}
+    </motion.div>
+  )
+}
+
+/** Hints 2 and 3 on the board: a pulsing gold ring where a longest trail starts, then a dashed ring and a line to its next number. */
+function HintMarks({ ring, next, n }: { ring?: number | null; next?: number | null; n: number }) {
+  if (ring == null) return null
+  const a = centre(ring, n)
+  const b = next != null ? centre(next, n) : null
+  // The line runs between the two rings, so it never covers a number.
+  const gap = R + 10
+  const d = b ? Math.hypot(b.x - a.x, b.y - a.y) : 1, ux = b ? (b.x - a.x) / d : 0, uy = b ? (b.y - a.y) / d : 0
+  return (
+    <g pointerEvents="none" aria-hidden="true">
+      <motion.circle key={`ring${ring}`} cx={a.x} cy={a.y} r={R + 9} fill="none" stroke={GOLD} strokeWidth={7}
+        initial={{ opacity: 0, scale: 1.4 }} animate={{ opacity: 1, scale: [1, 1.1, 1] }}
+        transition={{ scale: { duration: 1.2, repeat: Infinity }, opacity: { duration: 0.2 } }} style={{ originX: `${a.x}px`, originY: `${a.y}px` }} />
+      {b && <>
+        <motion.line x1={a.x + ux * gap} y1={a.y + uy * gap} x2={b.x - ux * gap} y2={b.y - uy * gap} stroke={GOLD} strokeWidth={10} strokeLinecap="round"
+          initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.3 }} />
+        <circle cx={b.x} cy={b.y} r={R + 9} fill="none" stroke={GOLD} strokeWidth={5} strokeDasharray="10 8" />
+      </>}
+    </g>
+  )
+}
+const GOLD = '#ffc83d'
+
+/** Each rung of the climb has a colour, from many longest trails (mint) to only one (coral). */
+export const RUNG_TONES: Tone[] = ['mint', 'sky', 'sun', 'coral']
+
+/** Under the MAKE card: how many longest trails the target has, and the par dots that fill as the line grows (gold at par). */
+export function ParStrip({ parWays, par, len, pop }: { parWays: number; par: number; len: number; pop: number | string }) {
+  const [face, side, ink] = PALETTE[RUNG_TONES[rungForWays(parWays)]]
+  return (
+    <div className="mt-3 flex min-h-7 items-center justify-between gap-2">
+      <motion.div key={pop} initial={{ scale: 0.6, rotate: -8 }} animate={{ scale: 1, rotate: parWays === 1 ? [0, -6, 6, -3, 0] : 0 }}
+        transition={{ type: 'spring', stiffness: 500, damping: 18 }} data-testid="ways"
+        className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-xs font-extrabold" style={{ background: face, color: ink, boxShadow: `0 3px 0 ${side}` }}>
+        <Icon name="target" size={14} />{parWays === 1 ? 'Only 1 longest' : `${parWays} longest`}
+      </motion.div>
+      <div className="flex items-center gap-1" role="img" aria-label={`Par ${par} numbers; the line has ${len}`}>
+        <span className="mr-1 text-xs font-extrabold tracking-widest text-lilac-d">PAR</span>
+        {Array.from({ length: par }, (_, i) => (
+          <motion.span key={i} animate={{ scale: i < len ? [1, 1.35, 1] : 1 }} transition={{ duration: 0.18 }}
+            className={`${par > 8 ? 'size-2' : 'size-3'} rounded-full`}
+            style={{ background: i < len ? (len >= par ? GOLD : VIOLET) : 'var(--color-line)', boxShadow: i < len && len >= par ? '0 0 0 2px #d99a00' : undefined }} />
+        ))}
+        <span className="num ml-1 text-sm font-bold text-muted" data-testid="par">{par}</span>
+      </div>
+    </div>
+  )
+}
+
+/** Over the MAKE card after a clear: PAR! in gold, or how far short, with the stars. */
+export function Stamp({ s }: { s: { len: number; par: number; stars: number } | null }) {
+  return (
+    <AnimatePresence>
+      {s && (
+        <motion.div initial={{ scale: 2.2, opacity: 0, rotate: -14 }} animate={{ scale: 1, opacity: 1, rotate: -6 }} exit={{ opacity: 0, scale: 0.8 }}
+          transition={{ type: 'spring', stiffness: 520, damping: 20 }} className="pointer-events-none absolute -top-5 right-2 z-20" aria-hidden="true">
+          <div className={`whitespace-nowrap rounded-2xl px-3 py-1 font-display text-xl font-bold ${s.len >= s.par ? 'bg-sun text-[#4a2c00] shadow-[0_4px_0_#d99a00]' : 'bg-card text-ink shadow-[0_4px_0_var(--color-side)]'}`}>
+            {s.len >= s.par ? 'PAR!' : `${s.len} of ${s.par}`}
+            <span className="ml-2 text-sun-d">{'★'.repeat(s.stars)}<span className="text-line">{'★'.repeat(3 - s.stars)}</span></span>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}
+
+/** The run's progress: one slot per target, filling with its stars in its rung's colour. The last slot, the hunt, wears a target. */
+export function RunSlots({ stars, at, rungOf }: { stars: number[]; at: number; rungOf: (k: number) => number }) {
+  return (
+    <div className="mt-4 mb-6 grid grid-cols-10 gap-1" role="img" aria-label={`Target ${Math.min(at + 1, RUN)} of ${RUN}, ${stars.reduce((a, b) => a + b, 0)} stars so far`}>
+      {Array.from({ length: RUN }, (_, i) => {
+        const [face, side, ink] = PALETTE[RUNG_TONES[rungOf(i)]], done = stars[i] !== undefined, hunt = i === RUN - 1
+        return (
+          <motion.div key={i} animate={{ y: i === at ? -3 : 0 }} className="flex h-9 items-center justify-center rounded-lg text-[10px] font-extrabold leading-none"
+            style={{ background: done ? face : hunt ? 'light-dark(#ffe1e1, #3d1f24)' : 'var(--color-soft)', boxShadow: i === at ? `0 0 0 2px ${VIOLET}` : `0 3px 0 ${done ? side : 'var(--color-line)'}`, color: done ? ink : 'var(--color-muted)' }}>
+            {done ? <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 18 }}>{'★'.repeat(stars[i])}</motion.span>
+              : hunt ? <Icon name="target" size={16} /> : i + 1}
+          </motion.div>
+        )
+      })}
+    </div>
+  )
+}
+
+/**
+ * After a clear: the last target's board in miniature, with the line drawn
+ * (violet) and a longest trail (gold), and par in words. It stays until the
+ * next clear and never blocks the board, so the player can look or carry on.
+ */
+export function ParReveal({ r, n = N }: { r: Reveal; n?: number }) {
+  const size = n * CELL
+  const pts = (cells: readonly number[]) => cells.map(i => centre(i, n)).map(p => `${p.x},${p.y}`).join(' ')
+  const atPar = r.mine.length >= r.par
+  const sumText = (cells: readonly number[]) => cells.map(i => r.board[i]).join(' + ')
+  return (
+    <motion.div key={`${r.target}-${r.mine.join()}`} initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+      className="flex items-center gap-3 rounded-2xl bg-card p-2.5 shadow-[0_4px_0_var(--color-side)]" data-testid="reveal">
+      <svg viewBox={`0 0 ${size} ${size}`} className="size-20 shrink-0 rounded-xl bg-soft" role="img"
+        aria-label={`Last target ${r.target}. A longest trail: ${sumText(r.trail)}. Yours: ${sumText(r.mine)}.`}>
+        {!atPar && <polyline points={pts(r.mine)} fill="none" stroke={VIOLET} strokeWidth={16} strokeLinecap="round" strokeLinejoin="round" opacity={0.5} />}
+        <motion.polyline points={pts(atPar ? r.mine : r.trail)} fill="none" stroke={GOLD} strokeWidth={22} strokeLinecap="round" strokeLinejoin="round"
+          initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5, delay: 0.15 }} />
+        {r.board.map((v, i) => {
+          const c = centre(i, n), on = (atPar ? r.mine : r.trail).includes(i)
+          return <g key={i}>
+            <circle cx={c.x} cy={c.y} r={R - 4} fill={on ? '#fff3d1' : 'var(--color-card)'} stroke={on ? '#d99a00' : 'var(--color-line)'} strokeWidth={5} />
+            <text x={c.x} y={c.y + 13} textAnchor="middle" fontFamily="Fredoka" fontWeight={700} fontSize={38} fill={on ? '#4a2c00' : 'var(--color-muted)'}>{v}</text>
+          </g>
+        })}
+      </svg>
+      <div className="min-w-0 text-left">
+        <div className="text-[11px] font-extrabold tracking-widest text-lilac-d">LAST TARGET · {r.target}</div>
+        <div className="font-display text-lg font-bold leading-tight">{atPar ? `You hit par: ${r.par} numbers` : `Par was ${r.par} numbers`}</div>
+        <div className="num text-sm font-bold leading-snug text-muted">{atPar ? sumText(r.mine) : <>{sumText(r.trail)} <span className="text-body">· yours had {r.mine.length}</span></>}</div>
+      </div>
     </motion.div>
   )
 }
