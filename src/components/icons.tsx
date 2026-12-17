@@ -47,6 +47,7 @@ const P: Record<string, string> = {
   owl: 'M6 4l2.5 3h7L18 4v9a6 6 0 0 1-12 0zM9.5 11a1.5 1.5 0 1 0 0 .01M14.5 11a1.5 1.5 0 1 0 0 .01M11 14l1 1.5 1-1.5M9 21h6',
   wrap: 'M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2M1 12h7M16 12h7M20 9l3 3-3 3M5 9l3 3-3 3',
   trace: 'M5 19l7-7h7V5M5 5h.01M12 5h.01M5 12h.01M12 19h.01M19 19h.01',
+  liars: 'M4 4h16v11H10l-4 4v-4H4zM10 8.5a2 2 0 1 1 3 1.7c-.6.4-1 .8-1 1.4M12 13.2v.1',
   curtain: 'M3 3h18M5 3v18M19 3v18M5 3c1 5 3 9 5 10.5M19 3c-1 5-3 9-5 10.5M3 21h18',
   pads: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6zM16.5 6.5h1M6.5 16.5h1',
   /** Untangle: four dots joined as a bow tie, its two lines crossing. */

@@ -122,6 +122,21 @@ const Curtain = () => (
   </span>
 )
 
+/** Liars: an honest face with a halo beside a liar with horns. */
+const Liars = () => (
+  <svg width="54" height="30" viewBox="0 0 54 30" className="shrink-0" aria-hidden="true">
+    <ellipse cx="14" cy="5" rx="7" ry="2.2" fill="none" stroke="#ffc83d" strokeWidth="2.2" />
+    <circle cx="14" cy="18" r="10" fill="#fff" />
+    <path d="M10 20 Q14 24 18 20" fill="none" stroke="#2a1f5c" strokeWidth="1.8" strokeLinecap="round" />
+    <circle cx="10.5" cy="16" r="1.3" fill="#2a1f5c" /><circle cx="17.5" cy="16" r="1.3" fill="#2a1f5c" />
+    <path d="M33 10 L31.5 3 L37 7.5 Z M47 10 L48.5 3 L43 7.5 Z" fill="#ff6b6b" stroke="#d64545" strokeWidth="1.2" strokeLinejoin="round" />
+    <circle cx="40" cy="18" r="10" fill="#fff" />
+    <path d="M35 14.5 L38.5 16 M45 14.5 L41.5 16" stroke="#2a1f5c" strokeWidth="1.6" strokeLinecap="round" />
+    <circle cx="37" cy="17.5" r="1.2" fill="#2a1f5c" /><circle cx="43" cy="17.5" r="1.2" fill="#2a1f5c" />
+    <path d="M36 22.5 Q41 23.5 44 20" fill="none" stroke="#2a1f5c" strokeWidth="1.8" strokeLinecap="round" />
+  </svg>
+)
+
 /** Four candy dots with faces on rubber bands, one pair still crossed. */
 const UNTANGLE_DOTS: [number, number, Tone][] = [[7, 7, 'violet'], [37, 7, 'sun'], [37, 25, 'pink'], [7, 25, 'sky']]
 const Untangle = () => (
@@ -231,7 +246,7 @@ const Ladder = () => (
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
-  '/wrap': Wrap, '/mines': Mines, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/untangle': Untangle, '/target': Target,
+  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/untangle': Untangle, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/checkout': MiniCheckout, '/boss': MiniBoss, '/memory': MiniMemory, '/tricks': MiniTricks,
 }
