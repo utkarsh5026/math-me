@@ -298,14 +298,14 @@ function tryStep(b: Pick<Board, 'w' | 'h' | 'clues'>, marks: ArrayLike<number>):
 
 /** Run simple rules on `m` in place. Returns the number or dot that breaks, if one does. */
 function settle(b: Pick<Board, 'w' | 'h' | 'clues'>, m: Int8Array): { cell: number | null; dot: number | null } | null {
-  for (let guard = 0; guard <= m.length; guard++) {
+  // Each simple step settles at least one open edge, so this always ends.
+  for (;;) {
     const bad = broken(b, m)
     if (bad) return bad
     const s = simpleStep(b, m)
     if (!s) return null
     for (const x of s.edges) m[x] = s.mark
   }
-  return null
 }
 
 /** A number or dot that can no longer be right, or a loop closed too soon. */
@@ -390,6 +390,7 @@ export function randomRegion(w: number, h: number, rng: Rng, share = 0.5): boole
   inside[Math.floor(rng() * n)] = true
   const target = Math.max(2, Math.round(n * share))
   let have = 1
+  // While short of the target there is always an outside square touching the inside, since the inside is one connected piece.
   for (let tries = 0; have < target && tries < n * 30; tries++) {
     const edge: number[] = []
     for (let i = 0; i < n; i++) {
@@ -397,7 +398,6 @@ export function randomRegion(w: number, h: number, rng: Rng, share = 0.5): boole
       const r = Math.floor(i / w), c = i % w
       if (NB.some(([dr, dc]) => { const rr = r + dr, cc = c + dc; return rr >= 0 && rr < h && cc >= 0 && cc < w && inside[rr * w + cc] })) edge.push(i)
     }
-    if (!edge.length) break
     const pickI = edge[Math.floor(rng() * edge.length)]
     inside[pickI] = true
     if (isLoopRegion(w, h, inside)) have++
@@ -417,8 +417,7 @@ export function generate(level: Level, rng: Rng = Math.random): Board {
   const { size, keep, logic } = SPEC[level]
   const w = size, h = size, n = w * h
   for (;;) {
-    const inside = randomRegion(w, h, rng, 0.4 + rng() * 0.2)
-    if (!isLoopRegion(w, h, inside)) continue
+    const inside = randomRegion(w, h, rng, 0.4 + rng() * 0.2) // always a loop shape
     const all = cluesOf(w, h, inside)
     const clues: (number | null)[] = all.slice()
     const loop = loopOf(w, h, inside)

@@ -70,7 +70,6 @@ function script(b: LoopBoard) {
       frames.push({ hand: edgeT(e), ms: GLIDE }, { tap: true, set: { ...after(), ...(pi ? { pi } : {}) }, ms: TAP })
       return s
     },
-    look(set: Partial<LoopDemo>, ms: number) { frames.push({ hand: null, set, ms }); return s },
     rest(ms: number) { frames.push({ hand: null, ms }); return s },
     frames,
   }
