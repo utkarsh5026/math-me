@@ -6,6 +6,8 @@ Each phase leaves the app shippable. Within a phase, items are in the order I'd 
 
 Status: ✅ done · 🔨 in progress · ⏳ next · 💭 later
 
+This file plans **new** puzzles and systems. Ideas that make the **existing** games more fun and more "one more board" (a hook for each game, daily boards, retry for ★★★, mastery medals) live in [`docs/hooks/`](docs/hooks/README.md), with their own status and specs.
+
 ### Two notes from the research
 
 - **No brain-training claims.** Controlled studies find that puzzle and brain games make you better at that game and close cousins of it, but not smarter in general (Simons et al. 2016; Sala & Gobet 2019; dual n-back in Redick et al. 2013). The one area with solid carry-over is **spatial** skill, which also gives a small, real boost to math (Uttal et al. 2013; Hawes et al. 2022). So MathMe never promises to raise IQ or "train your brain"; it says what a puzzle actually practises. It also gives spatial puzzles (like Roll, below) a real place.
