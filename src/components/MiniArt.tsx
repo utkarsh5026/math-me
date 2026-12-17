@@ -65,6 +65,18 @@ const Nim = () => (
   </span>
 )
 
+/** A 3×3 rhombus of hexes with your yellow chain running top to bottom and two of Pi's purple hexes. */
+const HEX_CELLS = [0, 2, 1, 2, 1, 0, 1, 2, 0]
+const Hex = () => (
+  <svg viewBox="0 0 54 34" width={54} height={34} className="shrink-0" aria-hidden>
+    {HEX_CELLS.map((v, i) => {
+      const r = Math.floor(i / 3), c = i % 3, x = 7 + 12.1 * (c + r / 2), y = 7 + 10.5 * r
+      const pts = Array.from({ length: 6 }, (_, k) => { const a = (Math.PI / 180) * (60 * k - 30); return `${x + 6.6 * Math.cos(a)},${y + 6.6 * Math.sin(a)}` }).join(' ')
+      return <polygon key={i} points={pts} fill={v === 1 ? PALETTE.sun[0] : v === 2 ? PALETTE.violet[0] : 'rgba(255,255,255,.9)'} stroke={v ? 'none' : 'rgba(0,0,0,.12)'} />
+    })}
+  </svg>
+)
+
 const coin = (x: number, y: number) => <g key={`${x}${y}`}><circle cx={x} cy={y + 1} r={3.6} fill={PALETTE.sun[1]} /><circle cx={x} cy={y} r={3.6} fill={PALETTE.sun[0]} /></g>
 const Balance = () => (
   <svg viewBox="0 0 60 50" width={58} height={48} className="shrink-0">
@@ -147,6 +159,25 @@ const Untangle = () => (
       <circle cx={x} cy={y + 1.2} r={5.5} fill={PALETTE[t][1]} /><circle cx={x} cy={y} r={5.5} fill={PALETTE[t][0]} />
       <circle cx={x - 1.8} cy={y - 0.6} r={0.9} fill="#2a1f5c" /><circle cx={x + 1.8} cy={y - 0.6} r={0.9} fill="#2a1f5c" />
       <path d={`M${x - 1.6} ${y + 1.6}q1.6 1.4 3.2 0`} fill="none" stroke="#2a1f5c" strokeWidth={0.8} strokeLinecap="round" />
+    </g>)}
+  </svg>
+)
+
+const KEY_TAGS: [number, Tone][] = [[19, 'pink'], [27, 'violet'], [35, 'sky']]
+/** Keys: a padlock showing 8, a key face up showing 3 and two face down, showing only their pictures. */
+const Keys = () => (
+  <svg width={44} height={32} viewBox="0 0 44 32" className="shrink-0" aria-hidden>
+    <path d="M5 12V9a4 4 0 0 1 8 0v3" fill="none" stroke="#a99ad8" strokeWidth={2.4} strokeLinecap="round" />
+    <rect x={2.5} y={13} width={13} height={11} rx={3} fill={PALETTE.sun[1]} /><rect x={2.5} y={12} width={13} height={11} rx={3} fill={PALETTE.sun[0]} />
+    <text x={9} y={20.6} textAnchor="middle" fontSize={8.5} fontWeight={800} fill={PALETTE.sun[2]} fontFamily="inherit">8</text>
+    {KEY_TAGS.map(([x, t], i) => <g key={t}>
+      <rect x={x - 3.5} y={9} width={7.5} height={13} rx={2} fill={PALETTE[t][1]} />
+      <rect x={x - 3.5} y={8} width={7.5} height={13} rx={2} fill={PALETTE[t][0]} />
+      <circle cx={x + 0.25} cy={10} r={0.9} fill="#fff" />
+      {i === 0
+        ? <text x={x + 0.25} y={18.4} textAnchor="middle" fontSize={7} fontWeight={800} fill={PALETTE[t][2]} fontFamily="inherit">3</text>
+        : <circle cx={x + 0.25} cy={15.6} r={2} fill="#fff" />}
+      <circle cx={x - 1.2} cy={25} r={0.9} fill="#ffc83d" /><circle cx={x + 1.7} cy={25} r={0.9} fill={i === 0 ? '#ffc83d' : '#e3dcf5'} />
     </g>)}
   </svg>
 )
@@ -244,9 +275,9 @@ const Ladder = () => (
 )
 
 const ART: Record<string, () => React.ReactNode> = {
-  '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/balance': Balance,
+  '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
-  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/untangle': Untangle, '/target': Target,
+  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/untangle': Untangle, '/keys': Keys, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/checkout': MiniCheckout, '/boss': MiniBoss, '/memory': MiniMemory, '/tricks': MiniTricks,
 }

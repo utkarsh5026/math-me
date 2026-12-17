@@ -9,9 +9,10 @@ export type Game = { to: string; title: string; sub: string; icon: IconName; ton
 export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'slide', to: '/slide', title: 'Slide', sub: 'Slide the tiles into order', icon: 'tiles', tone: 'violet' },
   { mode: 'glow', to: '/glow', title: 'Glow', sub: 'Switch every bulb off', icon: 'lightbulb', tone: 'sun' },
-  { mode: 'sumtrail', to: '/sumtrail', title: 'Sum Trail', sub: 'Draw a line that adds up', icon: 'trail', tone: 'mint' },
+  { mode: 'sumtrail', to: '/sumtrail', title: 'Sum Trail', sub: 'The longest line that adds up', icon: 'trail', tone: 'mint' },
   { mode: 'pour', to: '/pour', title: 'Pour', sub: 'Measure with two jugs', icon: 'jug', tone: 'sky' },
   { mode: 'nim', to: '/nim', title: 'Nim', sub: 'Take the last candy from Pi', icon: 'gem', tone: 'orange' },
+  { mode: 'hex', to: '/hex', title: 'Hex', sub: 'Link your sides before Pi does', icon: 'hex', tone: 'sky' },
   { mode: 'balance', to: '/balance', title: 'Balance', sub: "Find Pi's fake coin", icon: 'scale', tone: 'lilac' },
   { mode: 'dots', to: '/dots', title: 'Dots', sub: 'Make every colour even', icon: 'prism', tone: 'lime' },
   { mode: 'roll', to: '/roll', title: 'Roll', sub: 'Tip the die onto the goal', icon: 'die', tone: 'coral' },
@@ -26,6 +27,7 @@ export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'curtain', to: '/curtain', title: 'Curtain', sub: 'Remember the row, sort it blind', icon: 'curtain', tone: 'pink' },
   { mode: 'pattern', to: '/pattern', title: 'Pattern', sub: 'Pads light up, tap them back', icon: 'pads', tone: 'violet' },
   { mode: 'untangle', to: '/untangle', title: 'Untangle', sub: 'Drag dots till no lines cross', icon: 'untangle', tone: 'lime' },
+  { mode: 'keys', to: '/keys', title: 'Keys', sub: 'Remember the keys, open the locks', icon: 'keys', tone: 'sun' },
   { mode: 'target', to: '/target', title: 'Make 24', sub: 'Four numbers, one target', icon: 'plus', tone: 'pink' },
 ]
 

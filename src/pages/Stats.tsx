@@ -10,7 +10,7 @@ import { ALL_PUZZLES } from '../components/games'
 import { Icon } from '../components/icons'
 import { PALETTE } from '../components/ui'
 
-const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', survival: 'Survival', zen: 'Adaptive', daily: 'Daily', trick: 'Trick', review: 'Review', compare: 'Compare', target: 'Make 24', memory: 'Digit span', slide: 'Slide', glow: 'Glow', sumtrail: 'Sum Trail', pour: 'Pour', nim: 'Nim', balance: 'Balance', dots: 'Dots', roll: 'Roll', pancakes: 'Pancakes', robots: 'Robots', dollar: 'Dollar Game', code: 'Code', wrap: 'Wrap', mines: 'Mines', liars: 'Liars', loop: 'Loop', ladder: 'Ladder', hive: 'Hive', fillin: 'Fill-in', trace: 'Trace', curtain: 'Curtain', pattern: 'Pattern', untangle: 'Untangle', pop: 'Pop', gates: 'Gate Runner', checkout: 'Checkout', boss: 'Boss Battle' }
+const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', survival: 'Survival', zen: 'Adaptive', daily: 'Daily', trick: 'Trick', review: 'Review', compare: 'Compare', target: 'Make 24', memory: 'Digit span', slide: 'Slide', glow: 'Glow', sumtrail: 'Sum Trail', pour: 'Pour', nim: 'Nim', hex: 'Hex', balance: 'Balance', dots: 'Dots', roll: 'Roll', pancakes: 'Pancakes', robots: 'Robots', dollar: 'Dollar Game', code: 'Code', wrap: 'Wrap', mines: 'Mines', liars: 'Liars', loop: 'Loop', ladder: 'Ladder', hive: 'Hive', fillin: 'Fill-in', trace: 'Trace', curtain: 'Curtain', pattern: 'Pattern', untangle: 'Untangle', keys: 'Keys', pop: 'Pop', gates: 'Gate Runner', checkout: 'Checkout', boss: 'Boss Battle' }
 
 export default function Stats() {
   const d = useData()
@@ -167,7 +167,7 @@ function PuzzleRow({ p }: { p: PuzzleStat }) {
       </div>
       <div className="text-right">
         <div className="num font-display text-2xl font-bold leading-none">{p.solves}</div>
-        <div className="text-[11px] font-extrabold tracking-wider text-muted">{p.mode === 'sumtrail' ? 'TRAILS' : p.mode === 'nim' ? 'WINS' : p.mode === 'balance' ? 'FOUND' : 'SOLVED'}</div>
+        <div className="text-[11px] font-extrabold tracking-wider text-muted">{p.mode === 'sumtrail' ? 'TRAILS' : p.mode === 'nim' || p.mode === 'hex' ? 'WINS' : p.mode === 'balance' ? 'FOUND' : 'SOLVED'}</div>
       </div>
     </li>
   )

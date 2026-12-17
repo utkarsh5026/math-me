@@ -21,6 +21,7 @@ const Glow = lazy(() => import('./pages/Glow'))
 const SumTrail = lazy(() => import('./pages/SumTrail'))
 const Pour = lazy(() => import('./pages/Pour'))
 const Nim = lazy(() => import('./pages/Nim'))
+const Hex = lazy(() => import('./pages/Hex'))
 const Balance = lazy(() => import('./pages/Balance'))
 const Dots = lazy(() => import('./pages/Dots'))
 const Roll = lazy(() => import('./pages/Roll'))
@@ -28,6 +29,7 @@ const Pancakes = lazy(() => import('./pages/Pancakes'))
 const Curtain = lazy(() => import('./pages/Curtain'))
 const Liars = lazy(() => import('./pages/Liars'))
 const Untangle = lazy(() => import('./pages/Untangle'))
+const Keys = lazy(() => import('./pages/Keys'))
 const Pattern = lazy(() => import('./pages/Pattern'))
 const Robots = lazy(() => import('./pages/Robots'))
 const Dollar = lazy(() => import('./pages/Dollar'))
@@ -86,6 +88,7 @@ export default function App() {
             <Route path="/sumtrail" element={<SumTrail />} />
             <Route path="/pour" element={<Pour />} />
             <Route path="/nim" element={<Nim />} />
+            <Route path="/hex" element={<Hex />} />
             <Route path="/balance" element={<Balance />} />
             <Route path="/dots" element={<Dots />} />
             <Route path="/roll" element={<Roll />} />
@@ -93,6 +96,7 @@ export default function App() {
             <Route path="/curtain" element={<Curtain />} />
             <Route path="/liars" element={<Liars />} />
             <Route path="/untangle" element={<Untangle />} />
+            <Route path="/keys" element={<Keys />} />
             <Route path="/pattern" element={<Pattern />} />
             <Route path="/robots" element={<Robots />} />
             <Route path="/wrap" element={<Wrap />} />

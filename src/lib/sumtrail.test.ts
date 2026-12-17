@@ -1,35 +1,71 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
-import { bestKey, hits, isTrail, N, neighbours, pickTarget, RANGE, randomBoard, randomTrail, refill, step, touching, TRAIL_LEN, trailSum, xpForTrail, type Level } from './sumtrail'
+import {
+  fairTotals, hits, huntBoard, HUNT_CAP, isTrail, N, neighbours, pickTarget, RANGE, randomBoard, randomTrail, refill, RUN, rungForWays, rungOf, RUNGS,
+  solve, starCap, starsFor, step, touching, trailSum, xpForTarget,
+} from './sumtrail'
 
-// Independent helpers: row/column arithmetic written out, and a brute-force list of every trail.
-const rc = (i: number) => [Math.floor(i / N), i % N] as const
-const near = (a: number, b: number) => {
-  const [ra, ca] = rc(a), [rb, cb] = rc(b)
-  return a !== b && Math.abs(ra - rb) <= 1 && Math.abs(ca - cb) <= 1
+// Independent helpers: row/column arithmetic written out, and a brute force
+// that lists every trail on a small board by growing paths one cell at a time.
+const nearIn = (n: number) => (a: number, b: number) =>
+  a !== b && Math.abs(Math.floor(a / n) - Math.floor(b / n)) <= 1 && Math.abs((a % n) - (b % n)) <= 1
+const near = nearIn(N)
+
+/** Every trail of two or more cells on an n×n board, as [cells, total]. Only for small boards. Kept per board, since the tests ask often. */
+const trailCache = new Map<string, [number[], number][]>()
+function allTrails(board: number[], n: number): [number[], number][] {
+  const key = `${n}:${board}`
+  if (!trailCache.has(key)) trailCache.set(key, listTrails(board, n))
+  return trailCache.get(key)!
 }
-/**
- * Whether some trail of minLen..maxLen cells adds up to target, found by trying every path.
- * Every board number is at least 1, so a path whose total already reaches the target can't
- * grow into it, and the search stops at the first trail that works. (Listing every reachable
- * sum instead was slow enough under coverage to time the test out on CI.)
- */
-function canMake(board: number[], target: number, minLen: number, maxLen: number): boolean {
-  const used = Array<boolean>(N * N).fill(false)
-  const walk = (cell: number, len: number, total: number): boolean => {
-    if (len >= minLen && total === target) return true
-    if (len === maxLen || total >= target) return false
-    used[cell] = true
-    for (let j = 0; j < N * N; j++) {
-      if (!used[j] && near(cell, j) && walk(j, len + 1, total + board[j])) { used[cell] = false; return true }
+function listTrails(board: number[], n: number): [number[], number][] {
+  const close = nearIn(n)
+  const out: [number[], number][] = []
+  let frontier: number[][] = board.map((_, i) => [i])
+  while (frontier.length) {
+    const next: number[][] = []
+    for (const p of frontier) for (let j = 0; j < n * n; j++) {
+      if (p.includes(j) || !close(p[p.length - 1], j)) continue
+      const q = [...p, j]
+      out.push([q, q.reduce((s, c) => s + board[c], 0)])
+      next.push(q)
     }
-    used[cell] = false
-    return false
+    frontier = next
   }
-  for (let i = 0; i < N * N; i++) if (walk(i, 1, board[i])) return true
-  return false
+  return out
 }
-const LEVELS: Level[] = ['small', 'big']
+const setKey = (cells: number[]) => [...cells].sort((a, b) => a - b).join(',')
+
+/** The brute-force answer for one target: par, the distinct longest trails, and the cells in some longest trail. */
+function brute(board: number[], n: number, target: number) {
+  const making = allTrails(board, n).filter(([, t]) => t === target).map(([c]) => c)
+  const par = Math.max(0, ...making.map(c => c.length))
+  const longest = making.filter(c => c.length === par)
+  return { par, ways: new Set(longest.map(setKey)).size, cells: new Set(longest.flat()) }
+}
+
+/**
+ * The longest trail on a 4×4 board that makes target, by trying every path.
+ * Numbers are at least 1, so a path whose total reaches the target stops there.
+ */
+function longest4(board: number[], target: number): number {
+  const used = Array<boolean>(N * N).fill(false)
+  let best = 0
+  const walk = (cell: number, len: number, total: number) => {
+    if (total === target) { if (len >= 2) best = Math.max(best, len); return }
+    if (total > target) return
+    used[cell] = true
+    for (let j = 0; j < N * N; j++) if (!used[j] && near(cell, j)) walk(j, len + 1, total + board[j])
+    used[cell] = false
+  }
+  for (let i = 0; i < N * N; i++) walk(i, 1, board[i])
+  return best
+}
+
+const smallBoards = (seed: number, count: number) => {
+  const rng = seeded(seed)
+  return Array.from({ length: count }, () => randomBoard(rng, 3))
+}
 
 describe('sum trail board', () => {
   it('touching means next to each other, diagonals included, and matches the row/column check for every pair', () => {
@@ -52,115 +88,179 @@ describe('sum trail board', () => {
     expect(isTrail([0.5, 1])).toBe(false)
   })
 
-  it('boards only hold numbers in the chosen range', () => {
+  it('boards only hold whole numbers from 1 to 9', () => {
     const rng = seeded(1)
-    for (const level of LEVELS) for (let k = 0; k < 200; k++) {
-      const b = randomBoard(rng, level)
+    for (let k = 0; k < 300; k++) {
+      const b = randomBoard(rng)
       expect(b).toHaveLength(N * N)
-      for (const v of b) { expect(Number.isInteger(v)).toBe(true); expect(v).toBeGreaterThanOrEqual(RANGE[level][0]); expect(v).toBeLessThanOrEqual(RANGE[level][1]) }
+      for (const v of b) { expect(Number.isInteger(v)).toBe(true); expect(v).toBeGreaterThanOrEqual(RANGE[0]); expect(v).toBeLessThanOrEqual(RANGE[1]) }
     }
   })
 
-  it('random trails have the asked length and are real trails', () => {
+  it('random trails have the asked length and are real trails, and can be told where to start', () => {
     const rng = seeded(2)
     for (let len = 1; len <= 8; len++) for (let k = 0; k < 100; k++) {
       const t = randomTrail(rng, len)
       expect(t).toHaveLength(len)
-      expect(new Set(t).size).toBe(len)
-      t.forEach((c, i) => { if (i) expect(near(t[i - 1], c)).toBe(true) })
-    }
-  })
-
-  it('every target can be made: its trail is real, the right length, and a brute-force search finds the same sum', () => {
-    const rng = seeded(3)
-    for (const level of LEVELS) for (let k = 0; k < 300; k++) {
-      const board = randomBoard(rng, level)
-      const { target, trail } = pickTarget(rng, board, level)
-      const [lo, hi] = TRAIL_LEN[level]
-      expect(trail.length).toBeGreaterThanOrEqual(lo)
-      expect(trail.length).toBeLessThanOrEqual(hi)
-      trail.forEach((c, i) => { if (i) expect(near(trail[i - 1], c)).toBe(true) })
-      expect(trail.reduce((s, i) => s + board[i], 0)).toBe(target)
-      expect(canMake(board, target, 2, hi)).toBe(true)
-      expect(hits(board, trail, target)).toBe(true)
-    }
-  })
-
-  it('no single number on the board ever equals the target', () => {
-    const rng = seeded(6)
-    for (const level of LEVELS) for (let k = 0; k < 500; k++) {
-      const board = randomBoard(rng, level)
-      const { target } = pickTarget(rng, board, level)
-      expect(board).not.toContain(target)
-    }
-  })
-
-  it('still finds a fair target on boards where most trail totals are already numbers on the board', () => {
-    const rng = seeded(7)
-    // Every number from 1 to 9 is on these boards, and small totals are common, so random trails often miss.
-    const boards = [
-      [1, 2, 3, 4, 5, 6, 7, 8, 9, 1, 2, 3, 4, 5, 6, 7],
-      [1, 1, 1, 1, 1, 9, 1, 1, 1, 1, 1, 1, 2, 3, 4, 5],
-      [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 20],
-    ]
-    for (const board of boards) for (let k = 0; k < 200; k++) {
-      const { target, trail } = pickTarget(rng, board, 'small')
-      expect(board).not.toContain(target)
-      expect(isTrail(trail)).toBe(true)
-      expect(trailSum(board, trail)).toBe(target)
-    }
-  })
-
-  it('when every random trail lands on a number on the board, the target comes from a trail through the biggest number', () => {
-    // An rng stuck at 0 always draws the same two-cell trail, cells 0 and 1, whose total (2) is on this board.
-    const stuck = () => 0
-    const board = [1, 1, 2, 1, 1, 1, 1, 1, 1, 9, 1, 1, 1, 1, 1, 1]
-    const { target, trail } = pickTarget(stuck, board, 'small')
-    expect(trail[0]).toBe(9)
-    expect(isTrail(trail)).toBe(true)
-    expect(target).toBe(trailSum(board, trail))
-    expect(target).toBeGreaterThan(9)
-    expect(board).not.toContain(target)
-  })
-
-  it('a trail can be told where to start', () => {
-    const rng = seeded(8)
-    for (let k = 0; k < 100; k++) {
-      const start = k % (N * N)
-      const t = randomTrail(rng, 4, N, start)
-      expect(t[0]).toBe(start)
       expect(isTrail(t)).toBe(true)
     }
-  })
-
-  it('targets stay mental-maths sized', () => {
-    const rng = seeded(4)
-    for (const level of LEVELS) for (let k = 0; k < 300; k++) {
-      const { target } = pickTarget(rng, randomBoard(rng, level), level)
-      expect(target).toBeGreaterThanOrEqual(2)
-      expect(target).toBeLessThanOrEqual(RANGE[level][1] * TRAIL_LEN[level][1])
-    }
+    for (let k = 0; k < 100; k++) expect(randomTrail(rng, 4, N, k % 16)[0]).toBe(k % 16)
   })
 
   it('refill changes only the cleared cells, and keeps new numbers in range', () => {
     const rng = seeded(5)
-    for (const level of LEVELS) for (let k = 0; k < 200; k++) {
-      const board = randomBoard(rng, level)
+    for (let k = 0; k < 200; k++) {
+      const board = randomBoard(rng)
       const cleared = randomTrail(rng, 3)
-      const next = refill(rng, board, cleared, level)
+      const next = refill(rng, board, cleared)
       next.forEach((v, i) => {
         if (!cleared.includes(i)) expect(v).toBe(board[i])
-        expect(v).toBeGreaterThanOrEqual(RANGE[level][0])
-        expect(v).toBeLessThanOrEqual(RANGE[level][1])
+        expect(v).toBeGreaterThanOrEqual(RANGE[0])
+        expect(v).toBeLessThanOrEqual(RANGE[1])
       })
     }
   })
+})
 
-  it('the same seed gives the same board and target', () => {
+describe('the exact search, against brute force on 3×3 boards', () => {
+  const boards = [...smallBoards(11, 40), [1, 1, 1, 1, 1, 1, 1, 1, 1], [9, 9, 9, 9, 9, 9, 9, 9, 9], [1, 9, 1, 9, 1, 9, 1, 9, 1]]
+
+  it('par, the number of different longest trails and the cells no longest trail uses are all exact', () => {
+    let checked = 0
+    for (const board of boards) {
+      const totals = new Set(allTrails(board, 3).map(([, t]) => t))
+      for (const target of [...totals, 0, 1, 200]) {
+        const b = brute(board, 3, target)
+        const s = solve(seeded(target), board, target, 3)
+        expect(s.par, `${target} on [${board}]`).toBe(b.par)
+        expect(s.parWays).toBe(b.ways)
+        expect(s.dead).toEqual(board.map((_, i) => i).filter(i => !b.cells.has(i)))
+        if (b.par) {
+          expect(isTrail(s.trail, 3)).toBe(true)
+          expect(s.trail).toHaveLength(b.par)
+          expect(trailSum(board, s.trail)).toBe(target)
+        } else expect(s.trail).toEqual([])
+        checked++
+      }
+    }
+    expect(checked).toBeGreaterThan(500)
+  })
+
+  it('a fair total is made by three or more numbers, by no pair and no single number, with the right count of longest trails', () => {
+    for (const board of boards) {
+      const all = allTrails(board, 3)
+      const pairs = new Set(all.filter(([c]) => c.length === 2).map(([, t]) => t))
+      const triples = new Set(all.filter(([c]) => c.length >= 3).map(([, t]) => t))
+      const want = [...triples].filter(t => t <= 30 && !pairs.has(t) && !board.includes(t)).sort((a, b) => a - b)
+      const got = fairTotals(board, 30, 3)
+      expect([...got.keys()].sort((a, b) => a - b)).toEqual(want)
+      for (const [t, w] of got) expect(w).toBe(brute(board, 3, t).ways)
+    }
+  })
+
+  it('a trail and the same cells in another order are one longest trail, not several', () => {
+    // 1 1 1 / 1 1 1 / 1 1 1: the only trail making 9 uses all nine cells, in many orders.
+    const s = solve(seeded(1), [1, 1, 1, 1, 1, 1, 1, 1, 1], 9, 3)
+    expect(s.par).toBe(9)
+    expect(s.parWays).toBe(1)
+    expect(s.dead).toEqual([])
+  })
+
+  it('the trail shown is picked at random among the longest ones and drawn in random order', () => {
+    // On a board of 1s, 3 is made by any three touching cells in a row: many sets, each in several orders.
+    const board = [1, 1, 1, 1, 1, 1, 1, 1, 1]
+    const shown = new Set<string>()
+    for (let seed = 0; seed < 200; seed++) shown.add(solve(seeded(seed), board, 3, 3).trail.join(','))
+    expect(shown.size).toBeGreaterThan(20)
+  })
+})
+
+describe('targets for a run', () => {
+  it('has ten targets, climbing 3-3-3-1 through the rungs, with the hunt last', () => {
+    expect(RUN).toBe(10)
+    expect(Array.from({ length: RUN }, (_, k) => rungOf(k))).toEqual([0, 0, 0, 1, 1, 1, 2, 2, 2, 3])
+    expect(RUNGS[3].ways).toEqual([1, 1])
+    // The rungs split every count of longest trails between them, with no gaps or overlaps.
+    for (let w = 1; w <= 60; w++) expect(RUNGS.filter(r => w >= r.ways[0] && w <= r.ways[1])).toHaveLength(1)
+    expect([1, 2, 3, 4, 10, 11, 500].map(rungForWays)).toEqual([3, 2, 2, 1, 1, 0, 0])
+  })
+
+  it('every target is fair: a real trail of three or more makes it, and no single number or touching pair does', () => {
+    const rng = seeded(3)
+    for (let k = 0; k < 60; k++) {
+      const board = randomBoard(rng)
+      const { target } = pickTarget(rng, board, k % RUN)
+      expect(board).not.toContain(target)
+      for (let a = 0; a < N * N; a++) for (let b = a + 1; b < N * N; b++) if (near(a, b)) expect(board[a] + board[b]).not.toBe(target)
+      const s = solve(rng, board, target)
+      expect(s.par).toBeGreaterThanOrEqual(3)
+      expect(isTrail(s.trail)).toBe(true)
+      expect(trailSum(board, s.trail)).toBe(target)
+    }
+  })
+
+  it('par on a real board matches a brute-force search for the longest trail', () => {
+    const rng = seeded(4)
+    for (let k = 0; k < 15; k++) {
+      const board = randomBoard(rng)
+      const { target } = pickTarget(rng, board, k % RUN)
+      expect(solve(rng, board, target).par, `${target} on [${board}]`).toBe(longest4(board, target))
+    }
+  })
+
+  it('a target sits on its rung when it says so, and the hunt never goes over 32', () => {
+    const rng = seeded(6)
+    let onRung = 0
+    for (let k = 0; k < 80; k++) {
+      const i = k % RUN
+      const board = randomBoard(rng)
+      const { target, rung } = pickTarget(rng, board, i)
+      const s = solve(rng, board, target)
+      const r = RUNGS[rung]
+      if (rung === rungOf(i)) {
+        onRung++
+        expect(target).toBeGreaterThanOrEqual(r.target[0])
+        expect(target).toBeLessThanOrEqual(r.target[1])
+        expect(s.parWays).toBeGreaterThanOrEqual(r.ways[0])
+        expect(s.parWays).toBeLessThanOrEqual(r.ways[1])
+      }
+      if (i === RUN - 1) expect(target).toBeLessThanOrEqual(HUNT_CAP)
+    }
+    expect(onRung).toBeGreaterThan(60) // most boards have a target on the rung asked for
+  })
+
+  it('the hunt is dealt a board where its target has exactly one longest trail, from 22 to 32', () => {
+    const rng = seeded(7)
+    for (let k = 0; k < 30; k++) {
+      const board = huntBoard(rng)
+      const { target, rung } = pickTarget(rng, board, RUN - 1)
+      expect(rung).toBe(3)
+      expect(target).toBeGreaterThanOrEqual(22)
+      expect(target).toBeLessThanOrEqual(HUNT_CAP)
+      expect(solve(rng, board, target).parWays).toBe(1)
+    }
+  })
+
+  it('still finds a fair target on boards with no target on any rung', () => {
+    const rng = seeded(8)
+    for (const board of [Array(16).fill(1), Array(16).fill(9), [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 1]]) {
+      for (let k = 0; k < RUN; k++) {
+        const { target } = pickTarget(rng, board, k)
+        expect(board).not.toContain(target)
+        const s = solve(rng, board, target)
+        expect(s.par).toBeGreaterThanOrEqual(3)
+        expect(trailSum(board, s.trail)).toBe(target)
+      }
+    }
+  })
+
+  it('the same seed gives the same board, target and shown trail', () => {
     const a = seeded(99), b = seeded(99)
-    const ba = randomBoard(a, 'small'), bb = randomBoard(b, 'small')
+    const ba = randomBoard(a), bb = randomBoard(b)
     expect(ba).toEqual(bb)
-    expect(pickTarget(a, ba, 'small')).toEqual(pickTarget(b, bb, 'small'))
+    const ta = pickTarget(a, ba, 9), tb = pickTarget(b, bb, 9)
+    expect(ta).toEqual(tb)
+    expect(solve(a, ba, ta.target)).toEqual(solve(b, bb, tb.target))
   })
 })
 
@@ -202,17 +302,24 @@ describe('drawing a trail', () => {
 })
 
 describe('sum trail scoring', () => {
-  it('pays 5 XP per number, times the combo multiplier', () => {
-    expect(xpForTrail(2, 1)).toBe(10)
-    expect(xpForTrail(3, 2)).toBe(15)
-    expect(xpForTrail(3, 3)).toBe(30) // x2 from 3 in a row
-    expect(xpForTrail(4, 6)).toBe(60) // x3
-    expect(xpForTrail(5, 10)).toBe(100) // x4
+  it('3 stars at par, 2 one short, 1 otherwise', () => {
+    expect(starsFor(7, 7)).toBe(3)
+    expect(starsFor(6, 7)).toBe(2)
+    expect(starsFor(5, 7)).toBe(1)
+    expect(starsFor(3, 7)).toBe(1)
   })
 
-  it('keeps a separate best per numbers and time setting', () => {
-    expect(bestKey('small', 60)).toBe('sumtrail:small:60s')
-    expect(bestKey('big', 90)).toBe('sumtrail:big:90s')
-    expect(bestKey('small', 0)).toBe('sumtrail:small:calm')
+  it('hint 1 is free; hint 2 caps a target at 2 stars and hint 3 at 1', () => {
+    expect([0, 1, 2, 3].map(starCap)).toEqual([3, 3, 2, 1])
+    expect(starsFor(7, 7, 1)).toBe(3)
+    expect(starsFor(7, 7, 2)).toBe(2)
+    expect(starsFor(7, 7, 3)).toBe(1)
+    expect(starsFor(6, 7, 2)).toBe(2)
+    expect(starsFor(5, 7, 3)).toBe(1)
+  })
+
+  it('pays 5 XP per star, and 10 more for 3 stars', () => {
+    expect([1, 2, 3].map(xpForTarget)).toEqual([5, 10, 25])
+    expect(RUN * xpForTarget(3)).toBe(250) // a perfect run
   })
 })
