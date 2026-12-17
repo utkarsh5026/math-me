@@ -5,22 +5,18 @@ import { CELL, centre, R, TargetCard, TrailBoard, type Floater } from '../compon
 import { PopTile, blast } from '../components/Celebrate'
 import { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
-import { N, neighbours, pickTarget, step } from '../lib/sumtrail'
-import { comboMult } from '../lib/game'
+import { N, neighbours, step } from '../lib/sumtrail'
 import { getData } from '../lib/storage'
 import { buzz, sfx } from '../lib/sound'
 
 /**
  * Prototype: Sum Trail with a longest-trail par, scarce targets and a hint ladder.
  *
- * The mix chosen from the first round of directions:
- *   - Classic: today's timed game and today's targets, plus par dots and a
- *     PAR! bonus (+10) for a trail that uses the most numbers possible.
- *   - Par: ten targets, the clock counts up, stars against par. Targets 1–9
- *     climb from many longest trails to two or three; target 10 has exactly one
- *     and is held until you find it (or take the stars of a shorter trail).
- * Both get the same three-step hint ladder, opened by an overshoot or 20 s on
- * one target: rule out numbers, where to start, the first step.
+ * One version, replacing today's timed game: ten targets, the clock counts up,
+ * stars against par. Targets 1–9 climb from many longest trails to two or
+ * three; target 10 has exactly one and is held until you find it (or take the
+ * stars of a shorter trail). A three-step hint ladder opens after an overshoot
+ * or 20 s on one target: rule out numbers, where to start, the first step.
  *
  * Fake data only: nothing is saved and no XP is awarded. The solver below is a
  * throwaway copy of what would move into src/lib/sumtrail.ts once approved.
@@ -186,7 +182,7 @@ function Stamp({ s }: { s: StampData | null }) {
 /** Par's progress: ten slots, each filling with that target's stars. Slot 10, the hunt, wears a target icon. */
 function TenSlots({ stars, at }: { stars: number[]; at: number }) {
   return (
-    <div className="mt-4 mb-2 grid grid-cols-10 gap-1">
+    <div className="mt-4 mb-6 grid grid-cols-10 gap-1">
       {Array.from({ length: 10 }, (_, i) => {
         const t = TIERS[tierOf(i)], done = stars[i] !== undefined
         return (
@@ -237,70 +233,55 @@ const HINTS = [
   { btn: 'Where to start', say: () => 'A longest trail starts on the ringed number.' },
   { btn: 'First step', say: () => 'That trail goes here next. The rest is yours.' },
 ]
-const hintCost = (mode: Mode, next: number) =>
-  mode === 'classic' ? (next === 1 ? 'free' : 'resets the combo') : (next === 1 ? 'free' : next === 2 ? 'max ★★ on this target' : 'max ★ on this target')
+const hintCost = (next: number) => (next === 1 ? 'free' : next === 2 ? 'max ★★ on this target' : 'max ★ on this target')
 
 // ---------------------------------------------------------------------------
 // The playable board
 // ---------------------------------------------------------------------------
-type Mode = 'classic' | 'par'
 const SIZE = N * CELL
 const HINT_AFTER = 20
 let nextId = 0
 
 interface Round { board: number[]; ids: number[]; target: number; tier: number; par: number; parWays: number; trail: number[]; dead: number[] }
-function makeRound(mode: Mode, index: number, board = newBoard(), ids = board.map(() => ++nextId), force?: number): Round {
+function makeRound(index: number, board = newBoard(), ids = board.map(() => ++nextId), force?: number): Round {
   const tier = force ?? tierOf(index)
-  const target = mode === 'classic' ? pickTarget(Math.random, board, 'small').target : scarceTarget(board, tier)
+  const target = scarceTarget(board, tier)
   return { board, ids, target, tier, ...solve(board, target) }
 }
 
-function Game({ mode, moment, onFinish }: { mode: Mode; moment: { kind: string; n: number }; onFinish: () => void }) {
+function Game({ moment, onFinish }: { moment: { kind: string; n: number }; onFinish: () => void }) {
   const [index, setIndex] = useState(0)
-  const [round, setRound] = useState<Round>(() => makeRound(mode, 0))
+  const [round, setRound] = useState<Round>(() => makeRound(0))
   const [chain, setChainS] = useState<number[]>([])
   const [tip, setTip] = useState<{ x: number; y: number } | null>(null)
   const [over, setOver] = useState(false)
   const [stamp, setStamp] = useState<StampData | null>(null)
   const [found, setFound] = useState<number[] | null>(null)
   const [stars, setStars] = useState<number[]>([])
-  const [run, setRun] = useState(0)
-  const [parCount, setParCount] = useState(0)
   const [rung, setRung] = useState<string | null>(null)
   const [wobble, setWobble] = useState(0)
-  const [floaters, setFloaters] = useState<Floater[]>([])
-  const [left, setLeft] = useState(90)
   const [hint, setHint] = useState(0)
   const [hintOpen, setHintOpen] = useState(false)
   const [onTarget, setOnTarget] = useState(0)
-  const [pi, react] = usePi(mode === 'classic' && left < 10 ? 'nervous' : hintOpen && hint === 0 ? 'think' : 'focus')
+  const [pi, react] = usePi(hintOpen && hint === 0 ? 'think' : 'focus')
   const chainRef = useRef<number[]>([])
   const active = useRef<number | null>(null)
   const reached = useRef(false)
   const svg = useRef<SVGSVGElement>(null)
   const card = useAnimationControls(), shake = useAnimationControls()
-  const fid = useRef(0)
   const seenMoment = useRef(moment.n)
 
-  const hunt = mode === 'par' && index === 9
+  const hunt = index === 9
   const setChain = (c: number[]) => { chainRef.current = c; setChainS(c) }
   const sum = chain.reduce((a, i) => a + round.board[i], 0)
 
-  // One clock: the countdown in Classic, and the seconds on this target (hints open at 20).
+  // Seconds on this target: hints open at 20. (The run's clock counts up; faked in the top bar.)
   useEffect(() => {
-    const id = setInterval(() => {
-      if (mode === 'classic') setLeft(l => (l > 0 ? l - 1 : 90))
-      setOnTarget(s => s + 1)
-    }, 1000)
+    const id = setInterval(() => setOnTarget(s => s + 1), 1000)
     return () => clearInterval(id)
-  }, [mode])
+  }, [])
   useEffect(() => { if (onTarget >= HINT_AFTER) setHintOpen(true) }, [onTarget])
 
-  const float = (text: string, color: string) => {
-    const id = ++fid.current
-    setFloaters(f => [...f, { id, text, color }])
-    setTimeout(() => setFloaters(f => f.filter(x => x.id !== id)), 900)
-  }
   const showStamp = (s: StampData) => { setStamp(s); setTimeout(() => setStamp(null), 900) }
 
   const startTarget = (r: Round) => {
@@ -311,12 +292,12 @@ function Game({ mode, moment, onFinish }: { mode: Mode; moment: { kind: string; 
   const advance = (cells: number[], gained?: number) => {
     const n = index + 1
     if (gained !== undefined) setStars(s => [...s, gained])
-    if (mode === 'par' && n >= 10) { setTimeout(onFinish, 700); return }
+    if (n >= 10) { setTimeout(onFinish, 700); return }
     const gone = new Set(cells)
     const board = round.board.map((v, i) => (gone.has(i) ? rnd(1, 9) : v))
     const ids = round.ids.map((id, i) => (gone.has(i) ? ++nextId : id))
-    const next = makeRound(mode, n, board, ids)
-    if (mode === 'par' && next.tier > round.tier) {
+    const next = makeRound(n, board, ids)
+    if (next.tier > round.tier) {
       proto.tighten(); react('aha')
       setRung(n === 9 ? 'The hunt: only one longest trail' : `Next rung: ${TIERS[next.tier].label.toLowerCase()}`)
       setTimeout(() => setRung(null), 1300)
@@ -330,24 +311,15 @@ function Game({ mode, moment, onFinish }: { mode: Mode; moment: { kind: string; 
       sfx.retract(); react('aha'); setFound(cells); showStamp({ len, par: round.par, stars: starsFor(len, round.par, hint) })
       return
     }
-    if (atPar) { proto.par(); react('cheer'); blast(0.6); setParCount(c => c + 1) } else { sfx.correct(run + 1); react('correct') }
+    if (atPar) { proto.par(); react('cheer'); blast(0.6) } else { sfx.correct(len - 2); react('correct') }
     card.start({ scale: [1, 1.04, 1], transition: { duration: 0.25 } })
-    if (mode === 'classic') {
-      const r = run + 1
-      setRun(r)
-      const xp = 5 * len * comboMult(r) + (atPar ? 10 : 0)
-      float(`+${xp}`, atPar ? '#d99a00' : '#138a66')
-      showStamp({ len, par: round.par })
-      advance(cells)
-    } else {
-      const s = starsFor(len, round.par, hint)
-      showStamp({ len, par: round.par, stars: s })
-      advance(cells, s)
-    }
+    const s = starsFor(len, round.par, hint)
+    showStamp({ len, par: round.par, stars: s })
+    advance(cells, s)
   }
 
   const overshoot = () => {
-    sfx.wrong(); buzz(); react('oops'); setOver(true); setRun(0); setHintOpen(true)
+    sfx.wrong(); buzz(); react('oops'); setOver(true); setHintOpen(true)
     shake.start({ x: [0, -14, 14, -10, 10, -4, 0], transition: { duration: 0.45 } })
     setTimeout(() => { setOver(false); setChain([]); setTip(null) }, 420)
   }
@@ -355,7 +327,6 @@ function Game({ mode, moment, onFinish }: { mode: Mode; moment: { kind: string; 
   const takeHint = () => {
     const next = hint + 1
     sfx.tap(); setHint(next)
-    if (mode === 'classic' && next >= 2 && run > 0) { setRun(0); float('combo reset', '#d64545') }
   }
 
   // Buttons in the moments panel play each moment on demand.
@@ -364,11 +335,11 @@ function Game({ mode, moment, onFinish }: { mode: Mode; moment: { kind: string; 
     seenMoment.current = moment.n
     const k = moment.kind
     if (k === 'par') land(round.trail)
-    else if (k === 'short') { const len = Math.max(2, round.par - 1); showStamp({ len, par: round.par, stars: mode === 'par' ? starsFor(len, round.par, hint) : undefined }); sfx.correct(1); react('correct') }
+    else if (k === 'short') { const len = Math.max(3, round.par - 1); showStamp({ len, par: round.par, stars: starsFor(len, round.par, hint) }); sfx.correct(1); react('correct') }
     else if (k === 'over') overshoot()
     else if (k === 'hints') { setHintOpen(true); sfx.tap() }
-    else if (k === 'tighten' && mode === 'par') { const t = Math.min(3, round.tier + 1); proto.tighten(); react('aha'); setRung(`Next rung: ${TIERS[t].label.toLowerCase()}`); setTimeout(() => setRung(null), 1300); startTarget(makeRound(mode, index, round.board, round.ids, t)) }
-    else if (k === 'hunt' && mode === 'par') { proto.tighten(); setStars([3, 3, 2, 3, 2, 3, 3, 1, 2]); setIndex(9); setRung('The hunt: only one longest trail'); setTimeout(() => setRung(null), 1300); startTarget(makeRound(mode, 9, round.board, round.ids, 3)) }
+    else if (k === 'tighten') { const t = Math.min(3, round.tier + 1); proto.tighten(); react('aha'); setRung(`Next rung: ${TIERS[t].label.toLowerCase()}`); setTimeout(() => setRung(null), 1300); startTarget(makeRound(index, round.board, round.ids, t)) }
+    else if (k === 'hunt') { proto.tighten(); setStars([3, 3, 2, 3, 2, 3, 3, 1, 2]); setIndex(9); setRung('The hunt: only one longest trail'); setTimeout(() => setRung(null), 1300); startTarget(makeRound(9, round.board, round.ids, 3)) }
   }, [moment.n]) // eslint-disable-line
 
   const toBoard = (e: { clientX: number; clientY: number }) => {
@@ -404,30 +375,21 @@ function Game({ mode, moment, onFinish }: { mode: Mode; moment: { kind: string; 
   }
 
   const shown = chain.length ? chain : found ?? []
-  const mult = comboMult(run)
   return (
     <div className="select-none">
       {/* Top bar */}
       <div className="flex items-center gap-3">
         <div className="grid size-11 place-items-center text-lilac-d"><Icon name="x" size={24} weight={3} /></div>
         <div className="h-[18px] flex-1 overflow-hidden rounded-full bg-line">
-          {mode === 'classic'
-            ? <motion.div className="h-full rounded-full" animate={{ width: `${(left / 90) * 100}%`, backgroundColor: left < 10 ? '#ff6b6b' : '#22c493' }} transition={{ duration: 0.2 }} />
-            : <motion.div className="h-full rounded-full bg-lilac" animate={{ width: `${(index / 10) * 100}%` }} />}
+          <motion.div className="h-full rounded-full bg-lilac" animate={{ width: `${(index / 10) * 100}%` }} />
         </div>
         <div className="num flex items-center gap-1 text-lg font-bold text-sun-d">
-          {mode === 'classic' ? <>{left}s</> : <><Icon name="clock" size={18} />{Math.floor((40 + index * 18 + onTarget) / 60)}:{String((40 + index * 18 + onTarget) % 60).padStart(2, '0')}</>}
+          <Icon name="clock" size={18} />{Math.floor((40 + index * 18 + onTarget) / 60)}:{String((40 + index * 18 + onTarget) % 60).padStart(2, '0')}
         </div>
       </div>
-      {mode === 'classic' && (
-        <div className="mt-3 flex justify-center gap-2 text-sm font-extrabold">
-          <span className="rounded-full bg-[light-dark(#fff3d1,#3a2d0d)] px-3 py-1 text-[light-dark(#8a5a00,#ffd36b)]">{index} trails · {parCount} at par</span>
-          {run > 0 && <span className="flex items-center gap-1 rounded-full bg-[light-dark(#ffe3d1,#3d2112)] px-3 py-1 text-[light-dark(#b8460c,#ffa76b)]"><Icon name="flame" size={15} />{run} in a row{mult > 1 && <span className="ml-1 rounded-full bg-[#d6702e] px-1.5 text-white">x{mult}</span>}</span>}
-        </div>
-      )}
-      {mode === 'par' && <TenSlots stars={stars} at={index} />}
+      <TenSlots stars={stars} at={index} />
 
-      <TargetCard pi={pi} sum={sum} target={round.target} targetKey={`${round.target}-${index}-${wobble}`} parts={chain.map(i => round.board[i])} over={over} card={card} floaters={floaters}>
+      <TargetCard pi={pi} sum={sum} target={round.target} targetKey={`${round.target}-${index}-${wobble}`} parts={chain.map(i => round.board[i])} over={over} card={card} floaters={NO_FLOATERS}>
         <Stamp s={stamp} />
         <AnimatePresence>
           {rung && (
@@ -438,7 +400,7 @@ function Game({ mode, moment, onFinish }: { mode: Mode; moment: { kind: string; 
           )}
         </AnimatePresence>
       </TargetCard>
-      <ParStrip parWays={mode === 'par' ? round.parWays : undefined} par={round.par} len={chain.length} wobble={wobble} />
+      <ParStrip parWays={round.parWays} par={round.par} len={chain.length} wobble={wobble} />
 
       {/* flow-root keeps the board's top margin inside, so the hint layer lines up with it. */}
       <div className="relative flow-root">
@@ -460,7 +422,7 @@ function Game({ mode, moment, onFinish }: { mode: Mode; moment: { kind: string; 
               <Btn tone="sun" depth={4} className="flex items-center gap-1.5 px-3 py-2 text-sm" silent onClick={takeHint}>
                 <Icon name="lightbulb" size={16} />Hint {hint + 1}/3: {HINTS[hint].btn}
               </Btn>
-              <span className="text-xs font-bold text-muted">{hintCost(mode, hint + 1)}</span>
+              <span className="text-xs font-bold text-muted">{hintCost(hint + 1)}</span>
             </motion.div>
           )}
         </AnimatePresence>
@@ -476,7 +438,6 @@ function Game({ mode, moment, onFinish }: { mode: Mode; moment: { kind: string; 
             : <span className="text-sm font-bold text-muted">The hunt: make it with {round.par} numbers. Shorter trails stay on the board.</span>}
         </div>
       )}
-      {mode === 'classic' && <div className="mt-1 flex justify-center"><button className="rounded-xl px-3 py-2 font-extrabold text-muted">Skip target</button></div>}
       <p className="mt-3 text-center text-xs font-bold text-muted">Prototype cheat: a longest trail is {round.trail.map(i => round.board[i]).join(' + ')}</p>
     </div>
   )
@@ -485,58 +446,44 @@ function Game({ mode, moment, onFinish }: { mode: Mode; moment: { kind: string; 
 // ---------------------------------------------------------------------------
 // Setup and results mocks
 // ---------------------------------------------------------------------------
-const BLURB: Record<Mode, string> = {
-  classic: 'Today\'s timed game and targets. New: par dots, and a trail that uses the most numbers possible earns a PAR! stamp and +10.',
-  par: 'Ten targets, the clock counts up, stars against par. Targets 1–9 climb from many longest trails to two or three. Target 10 has only one, and it stays until you find it or take a shorter trail\'s stars.',
-}
+const NO_FLOATERS: Floater[] = []
 
-function Setup({ mode, setMode, onStart }: { mode: Mode; setMode: (m: Mode) => void; onStart: () => void }) {
+function Setup({ onStart }: { onStart: () => void }) {
   return (
     <div>
       <Card className="space-y-4">
         <div>
-          <div className="mb-2 font-display text-lg font-semibold">Game</div>
-          <Segmented value={mode} onChange={setMode} options={[{ v: 'classic', label: 'Classic' }, { v: 'par', label: 'Par' }]} />
-        </div>
-        {mode === 'classic'
-          ? <div><div className="mb-2 font-display text-lg font-semibold">Time</div><Segmented value={90} onChange={() => {}} options={[{ v: 60, label: '60s' }, { v: 90, label: '90s' }, { v: 0, label: 'Calm' }]} /></div>
-          : (
-            <div>
-              <div className="mb-2 font-display text-lg font-semibold">The climb</div>
-              <div className="grid grid-cols-4 gap-2">
-                {TIERS.map((t, i) => (
-                  <div key={i} className="rounded-2xl py-2 text-center text-xs font-extrabold" style={{ background: PALETTE[t.tone][0], color: PALETTE[t.tone][2], boxShadow: `0 4px 0 ${PALETTE[t.tone][1]}` }}>
-                    <div className="num text-lg">{['1–3', '4–6', '7–9', '10'][i]}</div>{i === 3 ? 'The hunt' : t.short}
-                  </div>
-                ))}
+          <div className="mb-2 font-display text-lg font-semibold">The climb</div>
+          <div className="grid grid-cols-4 gap-2">
+            {TIERS.map((t, i) => (
+              <div key={i} className="rounded-2xl py-2 text-center text-xs font-extrabold" style={{ background: PALETTE[t.tone][0], color: PALETTE[t.tone][2], boxShadow: `0 4px 0 ${PALETTE[t.tone][1]}` }}>
+                <div className="num text-lg">{['1–3', '4–6', '7–9', '10'][i]}</div>{i === 3 ? 'The hunt' : t.short}
               </div>
-            </div>
-          )}
-        <p className="text-sm font-semibold text-muted">Par is the most numbers any trail can use to make the target. Stuck? A hint appears after a miss or 20 seconds.</p>
+            ))}
+          </div>
+        </div>
+        <p className="text-sm font-semibold text-muted">Draw a line through touching numbers that adds up to the target. Use as many numbers as you can: the most possible is par, worth 3 stars. Stuck? A hint appears after a miss or 20 seconds.</p>
       </Card>
+      <div className="mt-3 text-center font-bold text-muted">Best: <span className="num text-ink">24 ★</span></div>
       <Btn tone="mint" onClick={onStart} className="mt-4 w-full py-4 text-2xl">START</Btn>
     </div>
   )
 }
 
-function Results({ mode }: { mode: Mode }) {
-  const tiles = mode === 'classic'
-    ? [['TRAILS', 'mint', 14], ['AT PAR', 'sun', 5], ['BEST', 'sky', 16]] as const
-    : [['STARS', 'sun', '24/30'], ['AT PAR', 'mint', '6/10'], ['TIME', 'sky', '3:42']] as const
+function Results() {
+  const tiles = [['STARS', 'sun', '24/30'], ['AT PAR', 'mint', '6/10'], ['TIME', 'sky', '3:42']] as const
   return (
     <div className="text-center">
-      <div className="text-sm font-extrabold tracking-widest text-lilac-d">{mode === 'classic' ? 'SUM TRAIL' : 'SUM TRAIL · PAR'}</div>
-      <div className="font-display text-4xl font-bold">{mode === 'classic' ? '14 trails!' : '24 stars!'}</div>
-      <div className="mt-1 font-bold text-muted">{mode === 'classic' ? '5 at par · 1 hint' : 'You found the only longest trail on target 10 · 2 hints'}</div>
+      <div className="text-sm font-extrabold tracking-widest text-lilac-d">SUM TRAIL</div>
+      <div className="font-display text-4xl font-bold">24 stars!</div>
+      <div className="mt-1 font-bold text-muted">You found the only longest trail on target 10 · 2 hints</div>
       <motion.div initial="h" animate="s" transition={{ staggerChildren: 0.08 }} className="mt-5 grid grid-cols-3 gap-3">
         {tiles.map(([l, t, v]) => <PopTile key={l} label={l} tone={t}>{v}</PopTile>)}
       </motion.div>
-      {mode === 'par' && (
-        <Card className="mt-5 text-left">
-          <div className="font-display text-lg font-semibold">Why the longest trail is hard</div>
-          <p className="mt-1 text-sm font-semibold text-body">Small numbers stretch a trail; big ones end it. The longest trail strings together the smallest numbers it can reach, and the last few must land exactly. Ruling out numbers first, as hint 1 does, shrinks the search.</p>
-        </Card>
-      )}
+      <Card className="mt-5 text-left">
+        <div className="font-display text-lg font-semibold">Why the longest trail is hard</div>
+        <p className="mt-1 text-sm font-semibold text-body">Small numbers stretch a trail; big ones end it. The longest trail strings together the smallest numbers it can reach, and the last few must land exactly. Ruling out numbers first, as hint 1 does, shrinks the search.</p>
+      </Card>
     </div>
   )
 }
@@ -545,25 +492,20 @@ function Results({ mode }: { mode: Mode }) {
 // The lab page
 // ---------------------------------------------------------------------------
 export default function SumTrailParProto() {
-  const [mode, setMode] = useState<Mode>('par')
   const [screen, setScreen] = useState<'setup' | 'play' | 'done'>('play')
   const [moment, setMoment] = useState({ kind: '', n: 0 })
   const [game, setGame] = useState(0)
   const fire = (kind: string) => setMoment(m => ({ kind, n: m.n + 1 }))
-  const moments: [string, string][] = [['par', 'Clear at par'], ['short', 'Clear 1 short'], ['over', 'Overshoot'], ['hints', 'Open hints now'],
-    ...(mode === 'par' ? [['tighten', 'Next rung'], ['hunt', 'Jump to the hunt']] as [string, string][] : [])]
+  const moments: [string, string][] = [['par', 'Clear at par'], ['short', 'Clear 1 short'], ['over', 'Overshoot'], ['hints', 'Open hints now'], ['tighten', 'Next rung'], ['hunt', 'Jump to the hunt']]
   return (
     <div className="mx-auto max-w-md">
-      <PageTitle title="Sum Trail: par" sub="Par, scarce targets and hints." back="/lab" />
-      <div className="space-y-2">
-        <Segmented value={mode} onChange={m => { setMode(m); setGame(g => g + 1) }} options={[{ v: 'classic', label: 'Classic + par' }, { v: 'par', label: 'Par (ten + hunt)' }]} />
-        <Segmented value={screen} onChange={s => { setScreen(s); setGame(g => g + 1) }} options={[{ v: 'setup', label: 'Setup' }, { v: 'play', label: 'Play' }, { v: 'done', label: 'Results' }]} />
-      </div>
-      <p className="mt-3 text-sm font-semibold text-muted">{BLURB[mode]}</p>
+      <PageTitle title="Sum Trail" sub="Make the target with the longest line." back="/lab" />
+      <Segmented value={screen} onChange={s => { setScreen(s); setGame(g => g + 1) }} options={[{ v: 'setup', label: 'Setup' }, { v: 'play', label: 'Play' }, { v: 'done', label: 'Results' }]} />
+      <p className="mt-3 text-sm font-semibold text-muted">The one version: ten targets, the clock counts up, stars against par. Targets 1–9 climb from many longest trails to two or three. Target 10 has only one, and it stays until you find it or take a shorter trail's stars.</p>
       <div className="mt-4">
-        {screen === 'setup' && <Setup mode={mode} setMode={setMode} onStart={() => setScreen('play')} />}
-        {screen === 'play' && <Game key={`${mode}-${game}`} mode={mode} moment={moment} onFinish={() => setScreen('done')} />}
-        {screen === 'done' && <Results mode={mode} />}
+        {screen === 'setup' && <Setup onStart={() => setScreen('play')} />}
+        {screen === 'play' && <Game key={game} moment={moment} onFinish={() => setScreen('done')} />}
+        {screen === 'done' && <Results />}
       </div>
       {screen === 'play' && (
         <Card className="mt-6">
