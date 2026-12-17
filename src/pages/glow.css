@@ -89,10 +89,16 @@
  */
 .glow-bulb.win .fly-z { animation: fly-z0 1.1s ease-out both; animation-delay: inherit; }
 .glow-board.won .glow-bulb { transition: transform 450ms cubic-bezier(.3, 1.5, .5, 1) 800ms, opacity 450ms 800ms; }
-.glow-board.won .fly * { transition: fill 450ms 800ms, opacity 450ms 800ms; }
-.glow-bulb.big-eye, .glow-bulb.big-wink, .glow-bulb.big-mouth { --body: #fff1c4; --side: #e0c27a; transform: translateY(var(--lift, 0)) scale(1.08); }
-.big-eye .fly-halo, .big-wink .fly-halo, .big-mouth .fly-halo { opacity: .75; }
-.big-eye .fly-asleep, .big-wink .fly-asleep, .big-mouth .fly-asleep, .big-eye .fly-shine, .big-wink .fly-shine, .big-mouth .fly-shine { opacity: 0; }
+/* Keyframes, not transitions: the lights the last tap flips still fall asleep at once; only then (800ms) do the face's lights turn cream. */
+.glow-bulb.big-eye, .glow-bulb.big-wink, .glow-bulb.big-mouth { transform: translateY(var(--lift, 0)) scale(1.08); }
+:is(.big-eye, .big-wink, .big-mouth) .fly-body { animation: big-body 450ms 800ms both; }
+:is(.big-eye, .big-wink, .big-mouth) .fly-side { animation: big-side 450ms 800ms both; }
+:is(.big-eye, .big-wink, .big-mouth) .fly-halo { animation: big-halo 450ms 800ms both; }
+:is(.big-eye, .big-wink, .big-mouth) :is(.fly-asleep, .fly-shine) { animation: big-hide 300ms 800ms both; }
+@keyframes big-body { to { fill: #fff1c4 } }
+@keyframes big-side { to { fill: #e0c27a } }
+@keyframes big-halo { to { opacity: .75 } }
+@keyframes big-hide { to { opacity: 0 } }
 .glow-bulb.big-rest { opacity: .3; transform: scale(.88); }
 .big-wink > .fly-hop { animation: big-wink 1.5s ease-in-out 1.3s both; }
 .big-mouth > .fly-hop { animation: big-grin 700ms ease-out 1.35s both; }
@@ -146,4 +152,9 @@
   .glow-board { --glow-land: 0ms; }
   .glow-bulb, .glow-bulb *, .glow-spark, .glow-band, .glow-sparkle { animation: none !important; }
   .glow-sparkle { opacity: 0; }
+  /* The big face still forms, just without motion. */
+  :is(.big-eye, .big-wink, .big-mouth) .fly-body { fill: #fff1c4; }
+  :is(.big-eye, .big-wink, .big-mouth) .fly-side { fill: #e0c27a; }
+  :is(.big-eye, .big-wink, .big-mouth) .fly-halo { opacity: .75; }
+  :is(.big-eye, .big-wink, .big-mouth) :is(.fly-asleep, .fly-shine) { opacity: 0; }
 }
