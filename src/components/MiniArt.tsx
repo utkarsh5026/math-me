@@ -122,6 +122,20 @@ const Curtain = () => (
   </span>
 )
 
+/** Four candy dots with faces on rubber bands, one pair still crossed. */
+const UNTANGLE_DOTS: [number, number, Tone][] = [[7, 7, 'violet'], [37, 7, 'sun'], [37, 25, 'pink'], [7, 25, 'sky']]
+const Untangle = () => (
+  <svg width={44} height={32} viewBox="0 0 44 32" className="shrink-0" aria-hidden>
+    {[[0, 1], [1, 3], [3, 2], [2, 0]].map(([a, b]) => <line key={`${a}${b}`} x1={UNTANGLE_DOTS[a][0]} y1={UNTANGLE_DOTS[a][1]} x2={UNTANGLE_DOTS[b][0]} y2={UNTANGLE_DOTS[b][1]} stroke="#9a85e6" strokeWidth={3} strokeLinecap="round" />)}
+    <circle cx={22} cy={16} r={2.6} fill="#ff6b6b" />
+    {UNTANGLE_DOTS.map(([x, y, t]) => <g key={t}>
+      <circle cx={x} cy={y + 1.2} r={5.5} fill={PALETTE[t][1]} /><circle cx={x} cy={y} r={5.5} fill={PALETTE[t][0]} />
+      <circle cx={x - 1.8} cy={y - 0.6} r={0.9} fill="#2a1f5c" /><circle cx={x + 1.8} cy={y - 0.6} r={0.9} fill="#2a1f5c" />
+      <path d={`M${x - 1.6} ${y + 1.6}q1.6 1.4 3.2 0`} fill="none" stroke="#2a1f5c" strokeWidth={0.8} strokeLinecap="round" />
+    </g>)}
+  </svg>
+)
+
 const PAD_LIT = new Set([1, 3, 5, 6, 8])
 const Pattern = () => (
   <span className="grid shrink-0 grid-cols-3 gap-[3px] rounded-md p-[3px]" style={{ background: '#2a1f5c' }}>
@@ -206,7 +220,7 @@ const Ladder = () => (
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
-  '/wrap': Wrap, '/mines': Mines, '/curtain': Curtain, '/pattern': Pattern, '/target': Target,
+  '/wrap': Wrap, '/mines': Mines, '/curtain': Curtain, '/pattern': Pattern, '/untangle': Untangle, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/checkout': MiniCheckout, '/boss': MiniBoss, '/memory': MiniMemory, '/tricks': MiniTricks,
 }
