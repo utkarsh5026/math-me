@@ -29,7 +29,7 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 **Status:** 💡 · **Pull:** choice
 
-**What the player sees.** Each group scores by how many cards it has (proposed: cards squared), so a quick pair is cheap and a 5-card group is worth a lot. The score shows beside the time.
+**What the player sees.** Each group scores by how many cards it has (proposed: cards squared), so a quick 3-card group (the smallest possible, since no two cards are alike) is cheap and a 5-card group is worth a lot. The score shows beside the time.
 
 **Why it hooks.** Turns a race into a decision every table: grab the quick group or hunt for the big one.
 
