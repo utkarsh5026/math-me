@@ -13,7 +13,7 @@
  * re-animates on the next tap.
  *
  * Wrappers, outside in: .glow-bulb (the button: press, aim and the big
- * face's smile curve), .fly-hop (wake, sleep, the big face's blink),
+ * face's smile curve), .fly-hop (wake, sleep, the grin's bounce),
  * .fly-bob (idle bob while awake), svg.
  */
 .glow-board {
@@ -100,7 +100,10 @@
 @keyframes big-halo { to { opacity: .75 } }
 @keyframes big-hide { to { opacity: 0 } }
 .glow-bulb.big-rest { opacity: .3; transform: scale(.88); }
-.big-wink > .fly-hop { animation: big-wink 1.5s ease-in-out 1.3s both; }
+.fly-wink { opacity: 0; }
+/* The wink: the round eye folds away as a glowing ^ springs up in its place, holds, then the eye opens again. */
+.big-wink .fly-blob { transform-origin: 50px 52px; animation: wink-blob 1.5s ease-in-out 1.3s both; }
+.big-wink .fly-wink { transform-origin: 50px 50px; animation: wink-arc 1.5s cubic-bezier(.3, 1.5, .5, 1) 1.3s both; }
 .big-mouth > .fly-hop { animation: big-grin 700ms ease-out 1.35s both; }
 .glow-sparkle { position: absolute; width: 0; height: 0; font-size: clamp(16px, 6vw, 30px); line-height: 0; color: #fff1c4; text-shadow: 0 0 8px #ffc83d; pointer-events: none; animation: big-sparkle 1.2s ease-out 1.35s both; }
 .glow-bubble {
@@ -108,7 +111,8 @@
   padding: .4rem 1rem; border-radius: 999px; background: #fff1c4; color: #4a2c00; box-shadow: 0 4px 0 #e0c27a;
   font: 800 1.05rem/1.2 var(--font-display, sans-serif); animation: big-bubble 500ms cubic-bezier(.3, 1.6, .5, 1) 1.3s both;
 }
-@keyframes big-wink { 0%, 100% { transform: none } 18%, 78% { transform: scaleY(.12) } }
+@keyframes wink-blob { 0%, 100% { opacity: 1; transform: none } 15%, 80% { opacity: 0; transform: scaleY(.2) } }
+@keyframes wink-arc { 0%, 100% { opacity: 0; transform: scaleY(.3) } 15%, 80% { opacity: 1; transform: none } }
 @keyframes big-grin { 0%, 60%, 100% { transform: none } 30% { transform: translateY(-14%) } 80% { transform: translateY(-5%) } }
 @keyframes big-sparkle { 0% { opacity: 0; transform: scale(0) rotate(-40deg) } 35% { opacity: 1; transform: scale(1.3) rotate(10deg) } 100% { opacity: 0; transform: scale(.8) rotate(30deg) } }
 @keyframes big-bubble { from { opacity: 0; scale: .4 } to { opacity: 1; scale: 1 } }

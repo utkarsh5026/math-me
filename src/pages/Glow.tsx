@@ -1,11 +1,11 @@
-import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
 import Strategy from '../components/Strategy'
 import { HoldBtn } from '../components/PuzzleKit'
 import { AnimatePresence, motion } from 'motion/react'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import { Icon } from '../components/icons'
-import { bestKey, chasePlan, hint as hintFrom, isDark, litCount, loopBack, par, press, reach, scramble, SIZES, xpForSolve, type ChaseStep, type Size } from '../lib/glow'
+import { bestKey, chasePlan, hint as hintFrom, isDark, litCount, loopBack, par, press, scramble, SIZES, xpForSolve, type ChaseStep, type Size } from '../lib/glow'
 import Mascot from '../components/Mascot'
 import { markTried, setBest, useData } from '../lib/storage'
 import { loadPref, savePref } from '../lib/onboarding'
@@ -14,7 +14,7 @@ import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
 import { formatMs } from '../lib/dates'
 import { buzz, sfx } from '../lib/sound'
-import './glow.css'
+import GlowBoard, { FACE_MS, LAND_MS } from '../components/GlowBoard'
 
 /** `seen` is every board of this attempt (the start first), to spot a player going round in circles; `odd` marks the bulbs pressed an odd number of times. */
 interface Game { n: Size; start: number[]; board: number[]; par: number; presses: number; startedAt: number | null; last: number | null; seen: number[][]; odd: number[] }
@@ -23,20 +23,13 @@ const newGame = (n: Size): Game => {
   return { n, start: board, board, par: par(board, n)!, presses: 0, startedAt: null, last: null, seen: [board], odd: Array(n * n).fill(0) }
 }
 
-/** How long a spark takes to reach a neighbour; the neighbour switches as it lands (matches --glow-land in glow.css). */
-const LAND_MS = 170
 /** Pi's solve: one press every DEMO_MS, after a longer first pause to read how it chose the top row. */
-/** When the goodnight face forms after a solve (matches the delays on .won in glow.css). */
-const FACE_MS = 800
 const DEMO_MS = 950, DEMO_FIRST_MS = 1800
 /** Pi's solve from `from`, the game exactly as the player left it, so Stop can hand it back. */
 interface Demo { steps: ChaseStep[]; i: number; tried: number; working: number; playing: boolean; from: Game }
 /** A first visit opens on 3×3; after that, the last size you picked. */
 const SIZE_KEY = 'mathme:glow:size'
 
-const pct = (x: number) => `${x * 100}%`
-/** Spark direction class for a neighbour 1 to the right or left (up and down depend on the board size). */
-const DIR: Record<number, string> = { 1: 'R', [-1]: 'L' }
 
 export default function Glow() {
   const d = useData()
@@ -57,7 +50,6 @@ export default function Glow() {
   const [demo, setDemo] = useState<Demo | null>(null)
   const [watched, setWatched] = useState(false)
   const fresh = (n = g.n) => { tried(); if (n !== g.n) savePref(SIZE_KEY, n); setG(newGame(n)); setWon(null); setCelebrate(false); setHintLevel(0); setLoop(null); setDemo(null); setWatched(false) }
-  const [aim, setAim] = useState<number | null>(null)
   const atStart = (x: Game): Game => ({ ...x, board: x.start, presses: 0, startedAt: null, last: null, seen: [x.start], odd: Array(x.n * x.n).fill(0) })
   const restart = () => { sfx.tap(); tried(); setLoop(null); setDemo(null); setG(atStart(g)) }
   // Pi carries on from the board as it is now, not from the start: it shows the way out of where you are.
@@ -141,23 +133,12 @@ export default function Glow() {
   const elapsed = g.startedAt === null ? 0 : (won ? won.ms : Math.max(0, now - g.startedAt))
   const lit = litCount(g.board)
   const overPar = g.presses > g.par
-  const parity = g.presses % 2
-  const changed = g.last === null ? [] : reach(g.last, n)
   const tip = hintLevel > 0 && !solved && !demo ? hintFrom(g.board, n) : null
   const markOdd = (hintLevel > 0 || demo !== null) && !solved
   // While Pi plays: the next press is ringed, and the band shows the row it is fixing (the top row while choosing it).
   const next = demo && demo.i < demo.steps.length ? demo.steps[demo.i] : null
   const ring = next ? next.pos : tip && hintLevel >= 3 ? tip.cell : null
   const band = next ? (next.kind === 'seed' ? 0 : Math.floor(next.pos / n) - 1) : tip && hintLevel >= 2 ? tip.row : null
-  // Threads join each light to the one to its right and the one below. A wire glows while you aim at either end.
-  const wires = g.board.flatMap((_, pos) => {
-    const r = Math.floor(pos / n), c = pos % n, out: { key: string; hot: boolean; style: CSSProperties }[] = []
-    const hot = (q: number) => !solved && aim !== null && (aim === pos || aim === q)
-    if (c < n - 1) out.push({ key: `h${pos}`, hot: hot(pos + 1), style: { left: pct((c + 0.5) / n), top: pct((r + 0.5) / n), width: pct(1 / n), height: 6, marginTop: -3 } })
-    if (r < n - 1) out.push({ key: `v${pos}`, hot: hot(pos + n), style: { left: pct((c + 0.5) / n), top: pct((r + 0.5) / n), height: pct(1 / n), width: 6, marginLeft: -3 } })
-    return out
-  })
-
   return (
     <div className="mx-auto max-w-xl">
       <PageTitle title="Glow" sub="Bedtime for the lights! Tap one to flip it and its neighbours: awake ones nod off, sleeping ones wake up. Get them all to sleep in as few taps as you can." />
@@ -171,47 +152,9 @@ export default function Glow() {
         <Stat label="BEST" face="#ffa76b" side="#d6702e" ink="#5c2400" text="light-dark(#a4500f, #ffa76b)">{best ?? '–'}</Stat>
       </div>
       <Card className="p-4">
-        <div className="relative">
-        {solved && <div aria-hidden className="glow-bubble">{perfect ? 'Perfect par! Good job!' : 'Good job!'}</div>}
-        <div role="group" aria-label={`Lights, ${n} by ${n}, ${lit} awake${solved ? ', all asleep: they make one big face that winks and grins, good job' : ''}`} onPointerLeave={() => setAim(null)}
-          className={`glow-board mx-auto aspect-square w-full max-w-md select-none rounded-2xl${solved ? ' won' : ''}`}>
-          <span aria-hidden className="glow-moon" />
-          <div className="absolute inset-[3%]">
-            {band !== null && <span key={`band-${band}`} aria-hidden className="glow-band" style={{ top: pct(band / n), height: pct(1 / n) }} />}
-            {wires.map(w => <span key={w.key} aria-hidden className={`glow-wire${w.hot ? ' hot' : ''}`} style={w.style} />)}
-            {g.board.map((on, pos) => {
-              const r = Math.floor(pos / n), c = pos % n
-              const hit = changed.includes(pos), pressed = pos === g.last
-              let cls = `glow-bulb ${on ? 'on' : 'off'}`
-              if (hit) cls += ` ${on ? 'ign' : 'out'}${parity} ${pressed ? `press${parity}` : 'late'}`
-              if (!solved && pos === aim) cls += ' aim'
-              const big = solved ? bigPart(n, pos) : null
-              if (big) cls += ' win' + big.cls
-              if (pos === ring) cls += ' hint'
-              return (
-                <div key={`${n}-${pos}`} className="glow-slot" style={{ left: pct(c / n), top: pct(r / n), width: pct(1 / n), height: pct(1 / n) }}>
-                  <button type="button" className={cls} onClick={() => tap(pos)} disabled={solved || demo !== null}
-                    style={{ '--d': `${-((pos * 0.37) % 1.6).toFixed(2)}s`, ...(big ? { '--lift': `${big.lift * 100}%`, animationDelay: `${(r + c) * 60 + LAND_MS}ms` } : {}) } as CSSProperties}
-                    onPointerEnter={e => { if (e.pointerType === 'mouse') setAim(pos) }}
-                    onFocus={() => setAim(pos)} onBlur={() => setAim(null)}
-                    aria-label={`Row ${r + 1}, column ${c + 1}, ${on ? 'awake' : 'asleep'}${markOdd && g.odd[pos] ? ', tapped an odd number of times' : ''}${pos === ring ? (demo ? ', Pi taps this next' : ', hint: press this') : ''}`} aria-pressed={!!on}>
-                    <span className="fly-hop"><span className="fly-bob"><Face /></span></span>
-                    <span aria-hidden className="fly-say fly-pop">!</span><span aria-hidden className="fly-say fly-z">z</span>
-                    {markOdd && g.odd[pos] === 1 && <span className="glow-mark" />}
-                  </button>
-                </div>
-              )
-            })}
-            {solved && BIG_FACE[n] && (() => { const w = BIG_FACE[n].eyes[1]; return (
-              <span aria-hidden className="glow-sparkle" style={{ left: pct((w % n + 0.72) / n), top: pct(Math.max(0.02, Math.floor(w / n) - 0.05) / n) }}>✦</span>
-            ) })()}
-            {g.last !== null && changed.filter(q => q !== g.last).map(q => (
-              <span key={`${g.presses}-${q}`} aria-hidden className={`glow-spark ${DIR[q - g.last!] ?? (q - g.last! === n ? 'D' : 'U')}${parity}`}
-                style={{ left: pct((g.last! % n) / n), top: pct(Math.floor(g.last! / n) / n), width: pct(1 / n), height: pct(1 / n) }} />
-            ))}
-          </div>
-        </div>
-        </div>
+        <GlowBoard n={n} board={g.board} last={g.last} presses={g.presses} solved={solved} perfect={perfect}
+          ring={ring} ringLabel={demo ? 'Pi taps this next' : 'hint: press this'} band={band} odd={markOdd ? g.odd : null}
+          onTap={tap} disabled={solved || demo !== null} />
         <div className="mt-5 flex gap-3">
           <Btn tone="white" onClick={restart} className="flex-1 whitespace-nowrap px-3 text-base" disabled={solved || g.presses === 0}>
             <Icon name="back" size={20} className="mr-1 inline" />Restart
@@ -296,49 +239,6 @@ function DemoPanel({ demo, n, par, onPlay, onStep, onBack, onRestart }: { demo: 
       </div>
     </div>
   )
-}
-
-/** One light: a round glowing blob with a tiny face (dot eyes and a smile awake, closed eyes asleep) that cross-fade. Colours come from CSS. */
-function Face() {
-  const halo = useId()
-  return (
-    <svg className="fly" viewBox="0 0 100 100" aria-hidden>
-      <defs>
-        <radialGradient id={halo}><stop offset="0" stopColor="#fff3a6" stopOpacity=".9" /><stop offset=".55" stopColor="#ffc83d" stopOpacity=".35" /><stop offset="1" stopColor="#ffc83d" stopOpacity="0" /></radialGradient>
-      </defs>
-      <circle className="fly-halo" cx="50" cy="52" r="50" fill={`url(#${halo})`} />
-      <circle className="fly-side" cx="50" cy="56" r="34" />
-      <circle className="fly-body" cx="50" cy="51" r="34" />
-      <ellipse className="fly-shine" cx="37" cy="35" rx="7" ry="4.5" transform="rotate(-30 37 35)" />
-      <g className="fly-awake">
-        <g className="fly-eyes"><circle className="fly-ink" cx="41" cy="50" r="4.2" /><circle className="fly-ink" cx="59" cy="50" r="4.2" /></g>
-        <path className="fly-line" d="M45 59 Q50 64 55 59" />
-      </g>
-      <g className="fly-asleep">
-        <path className="fly-line" d="M36 51 Q41 55 46 51" /><path className="fly-line" d="M54 51 Q59 55 64 51" />
-      </g>
-    </svg>
-  )
-}
-
-/**
- * The "good job" face: once every light is asleep, some of them become one big
- * face across the board (the rest dim). The first eye stays open, the second
- * winks with a sparkle, and the mouth grins and bounces. `lift` raises a mouth
- * light, in its own heights, to bend the grin.
- */
-const BIG_FACE: Record<number, { eyes: number[]; mouth: [number, number][] }> = {
-  3: { eyes: [0, 2], mouth: [[6, -0.3], [7, 0], [8, -0.3]] },
-  4: { eyes: [0, 3], mouth: [[8, 0], [11, 0], [13, 0], [14, 0]] },
-  5: { eyes: [6, 8], mouth: [[15, 0], [19, 0], [21, 0], [22, 0], [23, 0]] },
-}
-function bigPart(n: number, pos: number): { cls: string; lift: number } {
-  const f = BIG_FACE[n]
-  if (!f) return { cls: ' big-rest', lift: 0 }
-  if (pos === f.eyes[0]) return { cls: ' big-eye', lift: 0 }
-  if (pos === f.eyes[1]) return { cls: ' big-wink', lift: 0 }
-  const m = f.mouth.find(([p]) => p === pos)
-  return m ? { cls: ' big-mouth', lift: m[1] } : { cls: ' big-rest', lift: 0 }
 }
 
 const formatClock = (ms: number) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
