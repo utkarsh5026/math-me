@@ -278,6 +278,18 @@ export const sfx = {
   },
   /** Liars: the chain replays after a solve, one soft note per person in the order they were proven. */
   liarsStep(i = 0) { if (!on()) return; tone(392 * Math.pow(2, (Math.min(i, 14) * 2) / 12), 0, 0.1, 'triangle', 0.08) },
+  /** Untangle: a dot is picked up, a quick soft rising blip. */
+  untangleGrab() { if (!on()) return; tone(500, 0, 0.06, 'sine', 0.08, 640) },
+  /** Untangle: a dot is let go and its bands snap back, a low twang that wobbles down. */
+  untangleTwang() { if (!on()) return; tone(220, 0, 0.16, 'triangle', 0.12, 150); tone(330, 0.03, 0.1, 'triangle', 0.05, 260) },
+  /** Untangle: a crossing comes undone mid-drag, a pentatonic note a step higher for each one in the same drag. */
+  untangleClear(k = 0) { if (!on()) return; tone([523, 587, 659, 784, 880, 1046, 1175, 1318][Math.min(k, 7)], 0, 0.08, 'triangle', 0.1) },
+  /** Untangle: a new crossing appears mid-drag, a tiny low buzz. */
+  untangleKnot() { if (!on()) return; tone(260, 0, 0.05, 'square', 0.04, 200) },
+  /** Untangle: every crossing is gone, a quick arpeggio up and a bright chord, like bands humming in tune. */
+  untangleSolve() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.07, 0.18, 'triangle', 0.14)); [1046, 1318, 1568].forEach(f => tone(f, 0.32, 0.5, 'triangle', 0.08)) },
+  /** Untangle's count of the lines: a tick rising a semitone per line, and a low double thud on a line past the limit. */
+  untangleCount(i = 0, over = false) { if (!on()) return; if (over) { tone(150, 0, 0.3, 'square', 0.08); tone(110, 0.1, 0.35, 'square', 0.07) } else tone(392 * Math.pow(2, Math.min(i, 24) / 12), 0, 0.07, 'triangle', 0.09) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }

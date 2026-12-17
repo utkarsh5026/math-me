@@ -24,6 +24,7 @@ export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'liars', to: '/liars', title: 'Liars', sub: "Who's honest, and who lies?", icon: 'liars', tone: 'orange' },
   { mode: 'curtain', to: '/curtain', title: 'Curtain', sub: 'Remember the row, sort it blind', icon: 'curtain', tone: 'pink' },
   { mode: 'pattern', to: '/pattern', title: 'Pattern', sub: 'Pads light up, tap them back', icon: 'pads', tone: 'violet' },
+  { mode: 'untangle', to: '/untangle', title: 'Untangle', sub: 'Drag dots till no lines cross', icon: 'untangle', tone: 'lime' },
   { mode: 'target', to: '/target', title: 'Make 24', sub: 'Four numbers, one target', icon: 'plus', tone: 'pink' },
 ]
 
