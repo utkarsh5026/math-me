@@ -4,7 +4,7 @@ import { dayKey, dayNumberFromKey } from './dates'
 
 /** Everything the app remembers lives in one localStorage record. No account, no server. */
 
-export type Mode = 'sprint' | 'zen' | 'survival' | 'daily' | 'trick' | 'review' | 'compare' | 'target' | 'memory' | 'slide' | 'glow' | 'sumtrail' | 'pour' | 'nim' | 'balance' | 'dots' | 'roll' | 'pancakes' | 'robots' | 'dollar' | 'code' | 'wrap' | 'mines' | 'ladder' | 'hive' | 'fillin' | 'trace' | 'curtain' | 'pattern' | 'untangle' | 'pop' | 'gates' | 'checkout' | 'boss' | 'liars' | 'loop'
+export type Mode = 'sprint' | 'zen' | 'survival' | 'daily' | 'trick' | 'review' | 'compare' | 'target' | 'memory' | 'slide' | 'glow' | 'sumtrail' | 'pour' | 'nim' | 'hex' | 'balance' | 'dots' | 'roll' | 'pancakes' | 'robots' | 'dollar' | 'code' | 'wrap' | 'mines' | 'ladder' | 'hive' | 'fillin' | 'trace' | 'curtain' | 'pattern' | 'untangle' | 'pop' | 'gates' | 'checkout' | 'boss' | 'liars' | 'loop'
 
 export interface OpStat { n: number; correct: number; totalMs: number }
 

@@ -65,6 +65,18 @@ const Nim = () => (
   </span>
 )
 
+/** A 3×3 rhombus of hexes with your yellow chain running top to bottom and two of Pi's purple hexes. */
+const HEX_CELLS = [0, 2, 1, 2, 1, 0, 1, 2, 0]
+const Hex = () => (
+  <svg viewBox="0 0 54 34" width={54} height={34} className="shrink-0" aria-hidden>
+    {HEX_CELLS.map((v, i) => {
+      const r = Math.floor(i / 3), c = i % 3, x = 7 + 12.1 * (c + r / 2), y = 7 + 10.5 * r
+      const pts = Array.from({ length: 6 }, (_, k) => { const a = (Math.PI / 180) * (60 * k - 30); return `${x + 6.6 * Math.cos(a)},${y + 6.6 * Math.sin(a)}` }).join(' ')
+      return <polygon key={i} points={pts} fill={v === 1 ? PALETTE.sun[0] : v === 2 ? PALETTE.violet[0] : 'rgba(255,255,255,.9)'} stroke={v ? 'none' : 'rgba(0,0,0,.12)'} />
+    })}
+  </svg>
+)
+
 const coin = (x: number, y: number) => <g key={`${x}${y}`}><circle cx={x} cy={y + 1} r={3.6} fill={PALETTE.sun[1]} /><circle cx={x} cy={y} r={3.6} fill={PALETTE.sun[0]} /></g>
 const Balance = () => (
   <svg viewBox="0 0 60 50" width={58} height={48} className="shrink-0">
@@ -244,7 +256,7 @@ const Ladder = () => (
 )
 
 const ART: Record<string, () => React.ReactNode> = {
-  '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/balance': Balance,
+  '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
   '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/untangle': Untangle, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace,

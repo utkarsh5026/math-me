@@ -3,6 +3,8 @@ import type { SVGProps } from 'react'
 const P: Record<string, string> = {
   flame: 'M12 2c1.5 4.5 7 6 7 12a7 7 0 0 1-14 0c0-4 3-5.5 3-9 2.5 1.5 4 3.5 4 6',
   gem: 'M6 3h12l4 6-10 12L2 9zM2 9h20M12 21L8 9l4-6 4 6z',
+  /** Hex: one hexagon with a line running through it, top to bottom. */
+  hex: 'M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9zM12 7.5v9',
   heart: 'M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z',
   bolt: 'M13 2L4 14h7l-1 8 9-12h-7z',
   star: 'M12 2l3 6.5 7 .8-5.2 4.8 1.4 7-6.2-3.6-6.2 3.6 1.4-7L2 9.3l7-.8z',

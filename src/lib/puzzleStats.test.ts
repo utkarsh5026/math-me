@@ -63,6 +63,15 @@ describe('puzzle stats', () => {
     expect(stat('nim').notes).toEqual([{ label: 'Beaten on', text: 'Hard' }, { label: 'Best streak', text: '1' }]) // no saved best yet
   })
 
+  it('Hex: wins, the biggest board beaten and the best streak at full strength', () => {
+    update(d => { d.sessions = [] })
+    expect(stat('hex')).toMatchObject({ solves: 0, notes: [] })
+    update(d => { d.sessions = [s('hex', { tag: 'hex:0' }), s('hex', { tag: 'hex:2' }), s('hex', { tag: 'hex:1' })] })
+    expect(stat('hex')).toMatchObject({ solves: 3, notes: [{ label: 'Biggest board beaten', text: '5×5' }] })
+    update(d => { d.best['hex:full'] = 2; d.sessions.push(s('hex', { tag: 'hex:5' })) })
+    expect(stat('hex').notes).toEqual([{ label: 'Biggest board beaten', text: 'Full strength' }, { label: 'Full strength streak', text: '2' }])
+  })
+
   it('Balance: fakes found, the hardest level won and the best streak there', () => {
     update(d => { d.best['balance:Medium'] = 3; d.sessions = [s('balance', { tag: 'balance:Easy' }), s('balance', { tag: 'balance:Medium' })] })
     expect(stat('balance')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'Medium' }, { label: 'Best streak', text: '3' }] })
