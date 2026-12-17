@@ -4,9 +4,8 @@ import './glow.css'
 
 /**
  * Glow's board: round lights with tiny faces on a night sky, joined by
- * threads. Shared by the Glow page, its How to play (GlowHowTo.tsx) and its
- * animation showcase in the lab (`src/lab/glow-show.proto.tsx`), so all three
- * play exactly the same pieces and animations.
+ * threads. Shared by the Glow page and its How to play (GlowHowTo.tsx), so
+ * both play exactly the same pieces and animations.
  *
  * It only draws: the page owns the game. A tap's animations come from `last`
  * (the light just tapped) and `presses` (its parity picks the …0 / …1 copy of
