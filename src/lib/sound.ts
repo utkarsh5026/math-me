@@ -91,6 +91,10 @@ export const sfx = {
   swish(up = false) { if (!on()) return; tone(up ? 500 : 900, 0, 0.18, 'sine', 0.06, up ? 1100 : 380) },
   /** Nim: Pi lights up the candies it is about to take, a tiny "hmm" blip. */
   aim() { if (!on()) return; tone(660, 0, 0.06, 'triangle', 0.06); tone(880, 0.08, 0.06, 'triangle', 0.06) },
+  /** Hex: your hex lands, a short wooden clack falling 420 to 260 Hz with a bright tick on top. */
+  hexPlace() { if (!on()) return; tone(420, 0, 0.07, 'sine', 0.14, 260); tone(1320, 0, 0.03, 'triangle', 0.04) },
+  /** Hex: Pi's hex lands, the same clack a fifth lower, so you can hear whose move it was without looking. */
+  hexPiPlace() { if (!on()) return; tone(280, 0, 0.08, 'sine', 0.14, 175); tone(880, 0, 0.03, 'triangle', 0.035) },
   /** Balance: a coin hops onto the seesaw or back to the tray, a bright metal clink. */
   clink() { if (!on()) return; tone(1900, 0, 0.07, 'triangle', 0.06); tone(2600, 0.02, 0.09, 'sine', 0.04) },
   /** Balance: the seesaw wobbles while Pi decides, a low wooden creak. */

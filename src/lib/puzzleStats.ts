@@ -2,6 +2,7 @@ import type { Data, Mode, Session } from './storage'
 import { FULL_MARKS, LEVELS as POUR_LEVELS, pool, threeStars } from './pour'
 import { needsFraction } from './target'
 import { bestKey as nimKey, LEVELS as NIM_LEVELS } from './nim'
+import { boardLabel as hexBoard, FULL_KEY as HEX_FULL, LADDER as HEX_LADDER, levelKey as hexKey, TOP as HEX_TOP } from './hex'
 import { bestKey as balanceKey, LEVELS as BALANCE_LEVELS } from './balance'
 import { bestKey as dotsKey, LEVELS as DOTS_LEVELS } from './dots'
 import { levelKey as rollKey, LEVELS as ROLL_LEVELS } from './roll'
@@ -32,7 +33,7 @@ import { formatMs } from './dates'
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'untangle', 'target', 'ladder', 'hive', 'fillin', 'trace'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'untangle', 'target', 'ladder', 'hive', 'fillin', 'trace'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -84,6 +85,12 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         // Wins against Pi; the hardest level beaten and the longest win streak there.
         const top = [...NIM_LEVELS].reverse().find(l => ss.some(s => s.tag === nimKey(l)))
         return { mode, solves: ss.length, notes: top ? [{ label: 'Beaten on', text: top }, { label: 'Best streak', text: `${d.best[nimKey(top)] ?? 1}` }] : [] }
+      }
+      case 'hex': {
+        // Duels won, the biggest board beaten, and the best streak against Pi at full strength.
+        const top = HEX_LADDER.map((_, k) => k).reverse().find(k => ss.some(s => s.tag === hexKey(k)))
+        const full = d.best[HEX_FULL]
+        return { mode, solves: ss.length, notes: [...(top !== undefined ? [{ label: 'Biggest board beaten', text: top === HEX_TOP ? 'Full strength' : hexBoard(top) }] : []), ...(full ? [{ label: 'Full strength streak', text: `${full}` }] : [])] }
       }
       case 'balance': {
         // Fakes found against Pi; the hardest level won and the best streak there.
