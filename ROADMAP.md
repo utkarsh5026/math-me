@@ -54,7 +54,7 @@ Chosen (December 2026) from everything in Phases 3–8 by the test in `CLAUDE.md
 | ✅ 9 | **Fold** (cube nets) | Watching a flat net fold into a cube in 3D. | Spatial reasoning, the skill with the best evidence of helping maths. | "Which net makes this cube?" | Phase 5 |
 | ⏳ 10 | **Blind mode** for existing puzzles | Every puzzle you know gains a memory version. | Par already exists for each puzzle; you need it from memory. | "Study it, then solve it with the pieces hidden." | Phase 5 |
 
-Close behind: **Pi cheats** (Phase 8: guess Pi's word while Pi dodges; Pi as a cheeky cheater) and **Traffic** (Phase 7: sliding cars everyone already understands).
+Close behind: **Pi cheats** (Phase 8: guess Pi's word while Pi dodges; Pi as a cheeky cheater) and **Traffic** (Phase 7: sliding cars everyone already understands; **built**).
 
 Lower than their place in the phases suggests: Chime (tap timing and phone audio lag), Groups (rule-made groups may feel less clever than hand-made ones), Few comparisons, Tangles and Shapes (good maths, less toy-like), and the logic pack beyond one or two (Lamps, Stars, Islands feel alike; build them after the Phase 6 grid engine).
 
@@ -80,7 +80,7 @@ From a walk through the app as a first-time player on a phone. A newcomer's firs
 | ✅ | **Strategy cards open after a try.** "How to think about it" is locked until a finished game, a restart, a loss, a hint or two minutes on the page (`src/lib/onboarding.ts`, `Strategy.tsx`). | It named each puzzle's key idea before the first move, spoiling the discovery (principle 4). |
 | ✅ | **Start here.** A new player gets one card pointing at Pour; afterwards, unplayed puzzles are marked NEW, and zero streak and gem counters are hidden. | Eight equal choices give a newcomer nothing to choose by. |
 | ⏳ | **Board above the fold on phones.** A compact header and one thin row for moves, time and best. | On a phone the rules and counters push Slide's board and Pour's jugs off the first screen. |
-| 🔨 | **How to play, shown not told.** A sheet of 2 to 4 self-playing mini boards made from the real pieces, with a ghost hand and one caption per step, instead of a paragraph of rules (`src/lib/howto.ts`, `HowTo.tsx`, `/add-howto`). Opens by itself on a first visit and from the **?** button after. Done: Pour, Wrap, Mines, Ladder, Hive, Fill-in, Trace, Sum Trail, Curtain, Pattern, Untangle, Keys, Fold, Gate Runner, Boss Battle, Glow. Next, one at a time: Slide, Nim, Balance, Dots, Roll, Pancakes, Robots, Dollar Game, Code, Make 24. | Seeing one move teaches the rule faster than a sentence, and a newcomer shouldn't have to read before playing. |
+| 🔨 | **How to play, shown not told.** A sheet of 2 to 4 self-playing mini boards made from the real pieces, with a ghost hand and one caption per step, instead of a paragraph of rules (`src/lib/howto.ts`, `HowTo.tsx`, `/add-howto`). Opens by itself on a first visit and from the **?** button after. Done: Pour, Wrap, Mines, Ladder, Hive, Fill-in, Trace, Sum Trail, Curtain, Pattern, Untangle, Keys, Fold, Traffic, Gate Runner, Boss Battle, Glow. Next, one at a time: Slide, Nim, Balance, Dots, Roll, Pancakes, Robots, Dollar Game, Code, Make 24. | Seeing one move teaches the rule faster than a sentence, and a newcomer shouldn't have to read before playing. |
 | ⏳ | **Make 24 hint ladder.** Replace "Show me" (the whole answer) with three steps from the solver's expression tree: a factor pair of 24, the first operation, then the answer. Part of the Phase 2 hint ladder. | A one-tap full answer teaches giving up. |
 
 ## Phase 2: A shared puzzle kit 🔨
@@ -272,7 +272,7 @@ A pool to draw on once the kit (Phase 2) and the grid engine (Phase 6) make each
 
 | | Puzzle | Player does | Idea to discover | Size |
 |---|---|---|---|---|
-| 💭 | **Traffic** (sliding blocks) | Slide cars and trucks to free one car. | Which blocker to move first. Exact par; generated boards graded by par. | Small |
+| ✅ | **Traffic** (sliding blocks) | Slide cars and trucks to free one car. Built as Drag: one lot at a time, Easy, Normal and Hard graded by par, three-step hints and How to play. | Which blocker to move first. Exact par; generated boards graded by par. | Small |
 | 💭 | **Crates** (box pushing) | Push crates onto targets; you can't pull. | Dead squares: a crate in a corner that isn't a target is lost. Small rooms, not big mazes. | Medium |
 | 💭 | **Chaser** (logic maze) | Every step you take, a monster takes two steps towards you. | Use walls to trap a greedy chaser. | Small |
 | 💭 | **Towers of Hanoi** | Move the stack; never a big disc on a small one; then four pegs. | Par is 2ⁿ − 1, and the moves trace a binary Gray code. | Small |

@@ -157,6 +157,14 @@ describe('puzzle stats', () => {
     expect(stat('robots')).toMatchObject({ solves: 0, notes: [] })
   })
 
+  it('Traffic: lots cleared, par, and the hardest level cleared', () => {
+    update(d => { d.sessions = [s('traffic', { tag: 'traffic:Easy', par: true }), s('traffic', { tag: 'traffic:Normal', par: false }), s('traffic', { tag: 'traffic:Hard', correct: 0 })] })
+    // Hard was started but not cleared, so the hardest level is Normal.
+    expect(stat('traffic')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Normal' }] })
+    update(d => { d.sessions = [] })
+    expect(stat('traffic')).toMatchObject({ solves: 0, notes: [] })
+  })
+
   it('Wrap: boards solved, par over solvable ones only, proofs, and the hardest level cleared', () => {
     update(d => { d.sessions = [s('wrap', { tag: 'wrap:Learn', par: true }), s('wrap', { tag: 'wrap:Easy', par: false }), s('wrap', { tag: 'wrap:Easy', proved: true }), s('wrap', { tag: 'wrap:Hard', correct: 0 })] })
     expect(stat('wrap')).toMatchObject({ solves: 3, par: { hit: 1, of: 2 }, proved: 1, notes: [{ label: 'Hardest level', text: 'Easy' }] })
