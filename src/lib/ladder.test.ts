@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import data from '../data/words.json'
 import { seeded } from './rng'
 import { makeDict, parseWords, type WordData } from './words'
-import { changedAt, deck, floor, fromGoal, generate, LEVELS, levelKey, network, nextWord, oppositeLevels, opposites, PAIR_TONES, pairPar, PAIRS, RULES, shortestLadders, starsFor, xpForBoard, type Board, type Level, type Pair } from './ladder'
+import { changedAt, deck, OPPOSITE_EVERY, oppositeTurn, floor, fromGoal, generate, LEVELS, levelKey, network, nextWord, oppositeLevels, opposites, PAIR_TONES, pairPar, PAIRS, RULES, shortestLadders, starsFor, xpForBoard, type Board, type Level, type Pair } from './ladder'
 
 // Independent model: one-letter neighbours by scanning the list, and the
 // fewest steps by growing the reached set a layer at a time (no queue, no buckets).
@@ -155,6 +155,12 @@ describe('scoring', () => {
 })
 
 describe('opposite ladders', () => {
+  it('turns up as every third board of a run, never the first', () => {
+    expect(OPPOSITE_EVERY).toBe(3)
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9].filter(oppositeTurn)).toEqual([3, 6, 9])
+    expect(oppositeTurn(0)).toBe(false)
+  })
+
   const levelOf = (p: Pair) => LEVELS.find(l => RULES[l].len === p.start.length) as Level
 
   it('keeps every listed pair: everyday ends, par in range and exact, a shortest ladder of everyday words', () => {

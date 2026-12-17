@@ -121,6 +121,10 @@ export function deck(boards: readonly Board[], rng: Rng = Math.random, avoid?: B
   return out
 }
 
+/** Opposite boards are a surprise inside the normal deal: every third board, never the first. */
+export const OPPOSITE_EVERY = 3
+export const oppositeTurn = (n: number) => n > 0 && n % OPPOSITE_EVERY === 0
+
 /** Whether a word counts as everyday on this board: the list's everyday words plus an opposite pair's `also` words. */
 const usualOn = (dict: Dict, also?: readonly string[]) => (w: string) => dict.isCommon(w) || !!also?.includes(w)
 

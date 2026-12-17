@@ -9,7 +9,7 @@ import { Icon } from '../components/icons'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import LadderHowTo from '../components/LadderHowTo'
 import { Keys, NetworkPic, PairBanner, pairBlend, ParPips, WordRow } from '../components/LadderPieces'
-import { changedAt, deck, floor, fromGoal, generate, levelKey, LEVELS, network, nextWord, oppositeLevels, opposites, RULES, starsFor, xpForBoard, type Board, type Level } from '../lib/ladder'
+import { changedAt, deck, floor, fromGoal, generate, levelKey, LEVELS, network, nextWord, oppositeTurn, opposites, RULES, starsFor, xpForBoard, type Board, type Level } from '../lib/ladder'
 import { checkStep, loadWords, type Dict, type StepCheck, type WordLength } from '../lib/words'
 import { parRange } from '../lib/puzzle'
 import { loadPref, savePref } from '../lib/onboarding'
@@ -26,9 +26,9 @@ import { buzz, sfx } from '../lib/sound'
  * one, or type the whole next word. The rules, generator and par live in
  * src/lib/ladder.ts, the word lists in src/lib/words.ts.
  *
- * Opposite ladders (the Banner look): with Opposites picked, boards come from
- * the hand-made pair list (src/data/opposites.json), dealt in a shuffled deck
- * so none repeats until all are played. The pair is the board's title, the
+ * Opposite ladders (the Banner look): every third board at a level with pairs is
+ * one from the hand-made list (src/data/opposites.json), dealt from a shuffled
+ * deck so none repeats until all are played. The pair is the board's title, the
  * rails fade from the start's colour to the goal's, and the words meet on a solve.
  */
 
@@ -36,10 +36,6 @@ const LEVEL_KEY = 'mathme:ladder:level'
 const INPUT_KEY = 'mathme:ladder:input'
 type Input = 'tap' | 'type'
 const INPUTS = ['tap', 'type'] as const
-const KIND_KEY = 'mathme:ladder:kind'
-type Kind = 'random' | 'opposites'
-const KINDS = ['random', 'opposites'] as const
-const OPP_LEVELS = oppositeLevels()
 
 const FAIL: Record<Exclude<StepCheck, 'ok'>, string> = {
   same: 'Change a letter first.',
@@ -78,44 +74,31 @@ function Deal({ dicts, onHelp, paused }: { dicts: Record<WordLength, Dict>; onHe
   const dictOf = (l: Level) => dicts[RULES[l].len]
   // Opposite boards left to deal per level; a fresh shuffle when one runs out.
   const decks = useRef<Partial<Record<Level, Board[]>>>({})
-  const levelsFor = (k: Kind): readonly Level[] => (k === 'opposites' ? OPP_LEVELS : LEVELS)
-  const fit = (k: Kind, l: Level) => (levelsFor(k).includes(l) ? l : levelsFor(k).includes('4') ? '4' : levelsFor(k)[0])
-  const dealBoard = (k: Kind, l: Level, avoid?: Board): Board => {
-    if (k === 'random') return generate(dictOf(l), l, Math.random, avoid)
+  const dealBoard = (l: Level, n: number, avoid?: Board): Board => {
+    if (!oppositeTurn(n)) return generate(dictOf(l), l, Math.random, avoid)
     if (!decks.current[l]?.length) decks.current[l] = deck(opposites(dictOf(l), l), Math.random, avoid)
-    return decks.current[l]!.shift()!
+    return decks.current[l]!.shift() ?? generate(dictOf(l), l, Math.random, avoid)
   }
-  const [kind, setKindNow] = useState<Kind>(() => (OPP_LEVELS.length ? loadPref<Kind>(KIND_KEY, 'random', KINDS) : 'random'))
   const [run, setRun] = useState(() => {
-    const l = fit(kind, loadPref<Level>(LEVEL_KEY, '4', LEVELS))
-    return { level: l, board: dealBoard(kind, l), n: 1 }
+    const l = loadPref<Level>(LEVEL_KEY, '4', LEVELS)
+    return { level: l, board: dealBoard(l, 1), n: 1 }
   })
   const [input, setInputNow] = useState<Input>(() => loadPref<Input>(INPUT_KEY, 'tap', INPUTS))
   const setInput = (v: Input) => { savePref(INPUT_KEY, v); setInputNow(v) }
   const [round, setRound] = useState(0)
-  const deal = (l: Level, fresh: boolean, k: Kind = kind) => {
+  const deal = (l: Level, fresh: boolean) => {
     savePref(LEVEL_KEY, l)
-    const board = dealBoard(k, l, run.board)
-    setRun(e => ({ level: l, board, n: fresh ? 1 : e.n + 1 }))
+    const next = fresh ? 1 : run.n + 1
+    const board = dealBoard(l, next, run.board)
+    setRun({ level: l, board, n: next })
     setRound(r => r + 1)
   }
-  const setKind = (k: Kind) => { savePref(KIND_KEY, k); setKindNow(k); deal(fit(k, run.level), true, k) }
   const { level, board, n } = run, r = RULES[level]
-  // Opposite boards have their own pars, so the bar shows the range across the pair list.
-  const oppPar = useMemo(() => {
-    const pars = opposites(dictOf(level), level).map(b => b.par)
-    return [Math.min(...pars), Math.max(...pars)] as const
-  }, [level]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Game key={round} dict={dictOf(level)} board={board} level={level} kicker={`${level} LETTERS · ${board.tones ? 'OPPOSITE' : 'LADDER'} ${n}`} input={input} setInput={setInput}
       onHelp={onHelp} paused={paused} onNext={() => deal(level, false)} onRestart={() => { markTried('ladder'); setRound(x => x + 1) }}
-      picker={<>
-        {OPP_LEVELS.length > 0 && <div className="mb-2 flex justify-center">
-          <Segmented value={kind} onChange={setKind} options={[{ v: 'random', label: 'Random' }, { v: 'opposites', label: 'Opposites' }]} />
-        </div>}
-        <LevelBar levels={levelsFor(kind)} level={level} onLevel={l => deal(l, true)} newLabel="New ladder" tone="pink" onNew={() => { markTried('ladder'); deal(level, false) }}
-          info={<span className="whitespace-nowrap">{r.len}-letter words · par {kind === 'opposites' ? parRange(oppPar) : parRange(r.par)}</span>} />
-      </>} />
+      picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} newLabel="New ladder" tone="pink" onNew={() => { markTried('ladder'); deal(level, false) }}
+        info={<span className="whitespace-nowrap">{r.len}-letter words · par {parRange(r.par)}</span>} />} />
   )
 }
 

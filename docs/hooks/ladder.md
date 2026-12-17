@@ -55,11 +55,11 @@ Checked out of tree on 2026-12-17 against today's word lists: of about 150 candi
 **Done when.**
 - [x] A look is picked in the lab and built (Banner).
 - [x] Every listed pair passes the fairness test; the test fails if a listed pair stops being fair.
-- [x] Opposite boards reach the player the way the user picked (the proposed switch; see below).
+- [x] Opposite boards reach the player the way the user picked: mixed into the normal deal, every third board, with no separate mode.
 - [x] `npm test` and `npm run build` pass; README's Ladder section mentions opposite ladders.
 
 **Open questions** (built with the proposed answer for each; the user picked the Banner look and left these open, so any can still change).
-1. **How opposites reach the player.** *Proposed:* a switch on the setup, Random or Opposites, where Opposites deals the pairs for the level in a shuffled order with no repeats until all are climbed. Other options: every third board is an opposite; or opposites only (random boards go away).
+1. **How opposites reach the player.** *Answered:* the user wants one mode, not two, so opposites are mixed into the normal deal (every third board on levels that have pairs). The rest of this question was: *Proposed:* a switch on the setup, Random or Opposites, where Opposites deals the pairs for the level in a shuffled order with no repeats until all are climbed. Other options: every third board is an opposite; or opposites only (random boards go away).
 2. **Which words count as everyday for a pair.** *Proposed:* keep today's rule, but let the pair list name a few extra words a person checked as everyday (CORD, COT), used only for that pair's fairness check. That brings in COLD→WARM and DOG→CAT. The stricter option keeps only the 19 pairs above.
 3. **Rewards.** *Proposed:* the normal stars and level XP, no new badge. Option: a badge for climbing every pair of one length at par.
 
@@ -103,6 +103,7 @@ Checked out of tree on 2026-12-17 against today's word lists: of about 150 candi
 
 ## Log
 
+- 2026-12-17 · #79 · The user asked for one mode, not two: the switch is gone and every third board is an opposite pair.
 - 2026-12-17 · #79 · ladder-1 built with the Banner look the user picked: a Random / Opposites switch, 31 pairs (9 of 3 letters, 22 of 4) with hand-checked extra everyday words, normal stars and XP, no badge. Lab prototype removed.
 - 2026-12-17 · `claude/ladder-opposites` · ladder-1 specced; three looks in the lab at /lab/opposites; open questions for the user.
 - 2026-12-17 · `claude/ladder-opposites` · Claimed ladder-1.
