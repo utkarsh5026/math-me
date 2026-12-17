@@ -4,8 +4,9 @@ import './glow.css'
 
 /**
  * Glow's board: round lights with tiny faces on a night sky, joined by
- * threads. Shared by the Glow page and its animation showcase in the lab
- * (`src/lab/glow-show.proto.tsx`), so both play exactly the same animations.
+ * threads. Shared by the Glow page, its How to play (GlowHowTo.tsx) and its
+ * animation showcase in the lab (`src/lab/glow-show.proto.tsx`), so all three
+ * play exactly the same pieces and animations.
  *
  * It only draws: the page owns the game. A tap's animations come from `last`
  * (the light just tapped) and `presses` (its parity picks the …0 / …1 copy of
@@ -40,11 +41,13 @@ export interface GlowBoardProps {
   odd?: readonly number[] | null
   /** Changes with every new board, so its lights pop in one after another. */
   deal?: number
+  /** Lets How to play's ghost hand point at a light. */
+  lightRef?: (pos: number) => (el: HTMLElement | null) => void
   onTap?: (pos: number) => void
   disabled?: boolean
 }
 
-export default function GlowBoard({ n, board, last, presses, solved, perfect = false, ring = null, ringLabel = '', band = null, odd = null, deal = 0, onTap, disabled }: GlowBoardProps) {
+export default function GlowBoard({ n, board, last, presses, solved, perfect = false, ring = null, ringLabel = '', band = null, odd = null, deal = 0, lightRef, onTap, disabled }: GlowBoardProps) {
   const [aim, setAim] = useState<number | null>(null)
   const lit = board.reduce((s, v) => s + v, 0)
   const parity = presses % 2
@@ -79,7 +82,7 @@ export default function GlowBoard({ n, board, last, presses, solved, perfect = f
             if (near !== null) cls += ' near'
             return (
               <div key={`${deal}-${n}-${pos}`} className="glow-slot" style={{ left: pct(c / n), top: pct(r / n), width: pct(1 / n), height: pct(1 / n), animationDelay: `${(r + c) * 40}ms` }}>
-                <button type="button" className={cls} onClick={() => onTap?.(pos)} disabled={disabled}
+                <button type="button" ref={lightRef?.(pos)} className={cls} onClick={() => onTap?.(pos)} disabled={disabled}
                   style={{ '--d': `${-((pos * 0.37) % 1.6).toFixed(2)}s`, ...(near !== null ? { '--lx': `${(near % n - c) * 4}px`, '--ly': `${(Math.floor(near / n) - r) * 4}px` } : {}), ...(solved ? { '--wd': `${FACE_MS + (r + c) * 70}ms`, animationDelay: `${(r + c) * 60 + LAND_MS}ms` } : {}) } as CSSProperties}
                   onPointerEnter={e => { if (e.pointerType === 'mouse') setAim(pos) }}
                   onFocus={() => setAim(pos)} onBlur={() => setAim(null)}

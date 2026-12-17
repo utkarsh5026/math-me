@@ -182,7 +182,7 @@
 /* Reduced motion: fireflies still switch (colour and face), but nothing bobs, hops, flies or blinks. */
 @media (prefers-reduced-motion: reduce) {
   .glow-board { --glow-land: 0ms; }
-  .glow-bulb, .glow-bulb *, .glow-spark, .glow-band, .glow-slot, .glow-ripple::after { animation: none !important; }
+  .glow-bulb, .glow-bulb *, .glow-spark, .glow-band, .glow-slot, .glow-ripple::after, .glow-bubble { animation: none !important; }
   .fly-face { transition: none; }
   /* Every face still says good job, just without motion. */
   .win .fly-asleep { opacity: 0; }

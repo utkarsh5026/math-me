@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
 import Strategy from '../components/Strategy'
 import { HoldBtn } from '../components/PuzzleKit'
+import GlowHowTo from '../components/GlowHowTo'
+import { HowToBtn, useHowTo } from '../components/HowTo'
 import { AnimatePresence, motion } from 'motion/react'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import { Icon } from '../components/icons'
@@ -35,6 +37,8 @@ const SIZE_KEY = 'mathme:glow:size'
 
 export default function Glow() {
   const d = useData()
+  // How to play: opens by itself on a first visit to an unplayed Glow, and from the "?" after that.
+  const help = useHowTo('glow')
   const [g, setG] = useState(() => newGame(loadPref(SIZE_KEY, 3, SIZES)))
   const [now, setNow] = useState(0)
   const [won, setWon] = useState<null | { ms: number; reward: Reward; newBest: boolean }>(null)
@@ -143,7 +147,8 @@ export default function Glow() {
   const band = next ? (next.kind === 'seed' ? 0 : Math.floor(next.pos / n) - 1) : tip && hintLevel >= 2 ? tip.row : null
   return (
     <div className="mx-auto max-w-xl">
-      <PageTitle title="Glow" sub="Bedtime for the lights! Tap one to flip it and its neighbours: awake ones nod off, sleeping ones wake up. Get them all to sleep in as few taps as you can." />
+      <AnimatePresence>{help.open && <GlowHowTo onClose={help.close} />}</AnimatePresence>
+      <PageTitle title="Glow" sub="Put every light to sleep in as few taps as you can." action={<HowToBtn onClick={help.show} />} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Segmented value={n} onChange={v => fresh(v)} options={[{ v: 3, label: '3×3' }, { v: 4, label: '4×4' }, { v: 5, label: '5×5' }]} />
         <span className="num rounded-2xl bg-card px-3 py-1.5 text-sm font-bold text-muted shadow-[0_3px_0_var(--color-side)]"><Bump value={lit} /> awake · {formatClock(elapsed)}</span>
