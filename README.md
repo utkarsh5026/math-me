@@ -143,7 +143,7 @@ npm run build    # type-check + production build into dist/
 
 ### Claude Code commands
 
-`.claude/commands/` has slash commands for the common jobs: `/check`, `/add-mode`, `/prototype-mode`, `/add-howto`, `/add-trick`, `/test-math`, `/change-math`, `/review-change` and `/fix-ci`. They are listed with what each does in `CLAUDE.md`. `/add-mode` designs a new mode with you first (prototypes in a dev-only lab at `/lab`, plus any new animations and sounds) and only builds it once you approve a direction.
+`.claude/commands/` has slash commands for the common jobs: `/check`, `/add-mode`, `/prototype-mode`, `/add-howto`, `/add-trick`, `/test-math`, `/change-math`, `/review-change`, `/fix-ci` and `/hook`. They are listed with what each does in `CLAUDE.md`. `/add-mode` designs a new mode with you first (prototypes in a dev-only lab at `/lab`, plus any new animations and sounds) and only builds it once you approve a direction.
 
 ## Tests
 
@@ -273,7 +273,7 @@ npx vercel --prod
 
 ## Ideas for later
 
-See [`ROADMAP.md`](ROADMAP.md) for the plan: a shared puzzle kit, the next puzzles and a daily puzzle.
+See [`ROADMAP.md`](ROADMAP.md) for the plan: a shared puzzle kit, the next puzzles and a daily puzzle. Ideas for making each existing game more fun and harder to put down are in [`docs/hooks/`](docs/hooks/README.md).
 
 
 Leaderboards and sync (e.g. Supabase auth + a table), PWA/offline install, multiplayer races, fraction/decimal problems, Vedic-style cross-multiplication walkthroughs with step-by-step animations.
