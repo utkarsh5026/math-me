@@ -268,6 +268,32 @@ export const sfx = {
   untangleSolve() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.07, 0.18, 'triangle', 0.14)); [1046, 1318, 1568].forEach(f => tone(f, 0.32, 0.5, 'triangle', 0.08)) },
   /** Untangle's count of the lines: a tick rising a semitone per line, and a low double thud on a line past the limit. */
   untangleCount(i = 0, over = false) { if (!on()) return; if (over) { tone(150, 0, 0.3, 'square', 0.08); tone(110, 0.1, 0.35, 'square', 0.07) } else tone(392 * Math.pow(2, Math.min(i, 24) / 12), 0, 0.07, 'triangle', 0.09) },
+  /** Loop: a piece of rope goes down, a springy pluck that climbs a little as the loop grows. */
+  loopDraw(len = 0) { if (!on()) return; const f = 392 * Math.pow(2, (Math.min(len, 24) * 0.5) / 12); tone(f, 0, 0.09, 'triangle', 0.11, f * 1.35) },
+  /** Loop: a piece of rope comes up, the pluck sliding down. */
+  loopErase() { if (!on()) return; tone(620, 0, 0.1, 'sine', 0.09, 280) },
+  /** Loop: a ✕ goes down, two tiny sprinkle ticks. */
+  loopCross() { if (!on()) return; tone(1500, 0, 0.03, 'square', 0.03); tone(1900, 0.03, 0.03, 'square', 0.025) },
+  /** Loop: a sweet gets all its sides, a pop and two bells, a step higher for each sweet in a row. */
+  loopMet(streak = 1) {
+    if (!on()) return
+    const k = Math.pow(2, (Math.min(streak, 6) * 2) / 12)
+    tone(700, 0, 0.05, 'sine', 0.14, 1400); tone(784 * k, 0.05, 0.1, 'sine', 0.1); tone(1175 * k, 0.1, 0.18, 'sine', 0.09)
+  },
+  /** Loop: a sweet has too many sides, or a gumdrop three ropes, a low boing. */
+  loopOver() { if (!on()) return; tone(330, 0, 0.22, 'sine', 0.14, 130) },
+  /** Loop: the loop closes but some sweets disagree, a sour square-wave wah-wah. */
+  loopSour() { if (!on()) return; tone(330, 0, 0.2, 'square', 0.06, 290); tone(260, 0.2, 0.34, 'square', 0.06, 190) },
+  /** Loop: solved, a gumball rolls once round the loop (`lap` seconds), then a C-E-G-C chord. */
+  loopZip(lap = 1) { if (!on()) return; tone(330, 0, lap, 'triangle', 0.08, 1320); [523, 659, 784, 1046].forEach((f, i) => tone(f, lap + i * 0.06, 0.4, 'triangle', 0.12)) },
+  /** Loop: one ring of candies fills the jar, a bright pop a major third higher each ring. */
+  loopRing(i = 0) { if (!on()) return; const f = 600 * Math.pow(2, (Math.min(i, 8) * 4) / 12); tone(f, 0, 0.08, 'sine', 0.1, f * 1.6) },
+  /** Loop: tapping a candy in the jar, a quick upward pop. */
+  loopPop() { if (!on()) return; tone(500, 0, 0.06, 'sine', 0.12, 1100) },
+  /** Loop: the inside-or-outside ray hops a rope, a little higher each hop. */
+  loopHop(i = 0) { if (!on()) return; tone(500 + i * 90, 0, 0.08, 'sine', 0.1, 760 + i * 90) },
+  /** Loop: the ray's answer, two high notes for inside, one low slide for outside. */
+  loopVerdict(inside: boolean) { if (!on()) return; if (inside) [784, 1046].forEach((f, i) => tone(f, i * 0.07, 0.2, 'triangle', 0.12)); else tone(300, 0, 0.22, 'triangle', 0.1, 240) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }

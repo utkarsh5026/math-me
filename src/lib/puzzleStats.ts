@@ -14,6 +14,7 @@ import { levelKey as dollarKey, LEVELS as DOLLAR_LEVELS } from './dollar'
 import { levelKey as codeKey, LEVELS as CODE_LEVELS } from './code'
 import { levelKey as wrapKey, LEVELS as WRAP_LEVELS } from './wrap'
 import { LEVELS as MINES_LEVELS } from './mines'
+import { LEVELS as LOOP_LEVELS } from './loop'
 import { levelKey as ladderKey, LEVELS as LADDER_LEVELS } from './ladder'
 import { levelKey as hiveKey, LEVELS as HIVE_LEVELS } from './hive'
 import { levelKey as fillinKey, LEVELS as FILLIN_LEVELS } from './fillin'
@@ -30,7 +31,7 @@ import { formatMs } from './dates'
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'curtain', 'pattern', 'untangle', 'target', 'ladder', 'hive', 'fillin', 'trace'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'loop', 'curtain', 'pattern', 'untangle', 'target', 'ladder', 'hive', 'fillin', 'trace'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -146,6 +147,12 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         const top = [...MINES_LEVELS].reverse().find(l => ss.some(s => s.tag?.split(':')[1] === l))
         const flawless = ss.filter(s => s.stars === 3).length
         return { mode, solves: ss.length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(flawless ? [{ label: 'Flawless boards', text: `${flawless}` }] : [])] }
+      }
+      case 'loop': {
+        // Loops closed, the hardest level closed, and loops closed without a sour loop or the hint's last step.
+        const top = [...LOOP_LEVELS].reverse().find(l => ss.some(s => s.tag?.split(':')[1] === l))
+        const flawless = ss.filter(s => s.stars === 3).length
+        return { mode, solves: ss.length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(flawless ? [{ label: 'Flawless loops', text: `${flawless}` }] : [])] }
       }
       case 'ladder': {
         // Ladders climbed, par over them, and the longest words climbed.
