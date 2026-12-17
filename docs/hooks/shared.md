@@ -1,0 +1,242 @@
+# Shared systems
+
+Built once, used by every game. Each game's file says which of these matter most for it. Same workflow and status keys as the [README](README.md).
+
+## Items
+
+| ID | Item | Pull | Status | Branch / PR |
+|---|---|---|---|---|
+| F1 | Honest level-up line | (fix) | 📝 | |
+| M1 | Event counts | (measurement) | 📝 | |
+| G1 | Retry for ★★★ | near miss | 📝 | |
+| G2 | Daily board | habit | 📝 | |
+| G3 | Mastery medals | collection, goals | 📝 | |
+| G4 | Auto ladder | flow | 📝 | |
+| G5 | Two results, with ghosts | personal best | 💡 | |
+| G6 | A Home about the player | return | 💡 | |
+| G7 | Proof Book | collection, reveal | 💡 | |
+| G8 | Gems worth spending | collection | 💡 | |
+| G9 | "If you liked this, try that" | discovery | 💡 | |
+| G10 | Gentle streaks | habit without anxiety | 💡 | |
+
+---
+
+## F1 · Honest level-up line
+
+**Status:** 📝
+
+`LevelUp` in `src/components/Celebrate.tsx` says **"Your brain just got an upgrade."** That's the kind of claim principle 10 rules out. Replace it with something true about the game, for example the meaning of the new title: "Planner: you think several moves ahead." A title → line table can live next to `TITLES` in `src/lib/game.ts`, one short line per title, with a test that every title has one.
+
+**Done when:** the line is gone, every title has an honest line, `npm test` and `npm run build` pass.
+
+---
+
+## M1 · Event counts
+
+**Status:** 📝 · **Needs the user's OK before building** (it adds a dependency and sends data off the device, even if anonymous).
+
+**Why.** "People are liking some games" is the only signal today. Without counts, the order in the README is a guess.
+
+**Events** (counts only, never boards, words typed, names or anything personal):
+
+| Event | Props | Answers |
+|---|---|---|
+| `board_start` | `mode`, `level` | How often each game is opened and played |
+| `board_solve` | `mode`, `level`, `stars`, `atPar` | **Solve rate** per level. Target 70–80% (`CLAUDE.md`); much lower means the default level is too hard |
+| `board_quit` | `mode`, `level`, `moves` | Where people give up |
+| `results_next` / `results_home` / `results_retry` | `mode` | The **"one more" rate**: the single best measure of a hook |
+| `hint_used` | `mode`, `step` | Whether hints are where people get stuck |
+| `app_open` | `daysSinceFirst` (bucketed: 0, 1, 2–7, 8–30, 30+) | Day-1 and day-7 return |
+
+**Approach.** Vercel Web Analytics custom events (`@vercel/analytics`, `track()`) need no cookies or accounts, but only work on the Vercel deploy, not GitHub Pages. Put one `track(event, props)` wrapper in `src/lib/telemetry.ts` that does nothing when analytics isn't available, so pages never import the vendor directly. Store `firstSeen` (a day key) in `localStorage` for `daysSinceFirst`. Add one honest line to the Stats page saying what's counted, with an off switch saved in `Data`.
+
+**Fallback if the user says no to sending anything:** keep the same counts locally and show them on the Stats page; testers can export them with the existing backup export.
+
+**Open questions.** Vercel Analytics, something else, or local only? An off switch, or opt-in?
+
+---
+
+## G1 · Retry for ★★★
+
+**Status:** 📝 · **Pull:** near miss
+
+**What the player sees.** After a solve over par, the results headline is the near miss: **"1 move off par!"** with "You took 8. Par is 7." beneath, and two buttons: **Retry this board** and **Next board**. At par, nothing changes. Beating par on a retry gets a bigger party than a first solve ("Nailed it!", `party` mood, a stronger confetti `blast`).
+
+**Applies to:** every puzzle with par: Pour, Glow, Roll, Pancakes, Robots, Dollar, Code, Wrap, Ladder, Gate Runner (par = best crowd), Curtain (already has "Try again": align it), and Slide once it has par (`slide-2`).
+
+**Rules (proposed):**
+- A retry restarts the same board from its start state. Hints used before stay counted for that attempt only.
+- Stars: a retry can raise the board's **best** stars (Pour already keeps best stars per board). A retry's own solve still uses `starsFor` normally.
+- XP: a retry pays only the difference it makes (for example the 3-star bonus if it newly reaches 3 stars), so retrying can't farm XP. *Proposed; confirm with the user.*
+- Records: add `retry?: boolean` to `Session` in `src/lib/storage.ts`. Retries are left out of the par rate in `puzzleStats.ts` and out of "first try" badges like *Measured*. *Proposed.*
+- Curtain's existing rule (a retry caps at 2 stars because you've seen Pi's moves) stays: it applies only when the player has watched the solution. Same for any game with "Watch Pi's way".
+
+**Where it goes.**
+- `src/lib/puzzle.ts`: `nearMiss(moves, par)` → `{ off: number, line: string }` ("1 move off par!", "2 moves off par", wording per unit: moves, presses, flips, rolls, taps, questions, steps). `retryXp(before, after)`.
+- `src/components/Celebrate.tsx`: an optional `onRetry` prop that adds the second button; `Enter` stays "Next" (or make `R` retry).
+- Each page keeps its board's start state (most already do for restart or undo) and passes `onRetry`.
+
+**Tests.** `nearMiss` for 0, 1, 2 and many over par and each unit; `retryXp` never pays more than a first solve and never pays twice for the same improvement; puzzle stats ignore retries in the par rate.
+
+**Done when.** Every listed game shows the near-miss headline and Retry; retries never inflate XP or par rate; README's "Par, stars" row mentions retry.
+
+**Open questions.** XP for retries? Should a retry count toward the daily goal?
+
+---
+
+## G2 · Daily board
+
+**Status:** 📝 · **Pull:** habit
+
+**What the player sees.** A **Daily Puzzle** card at the very top of Home: today's game (rotating), its little picture, and a row of the last 7 days as dots (filled for a solve, gold for 3 stars). One tap plays it. After the solve, a **Share** button copies a line that gives nothing away:
+
+> MathMe #142 · Loop · ★★★ · 3:41
+
+Inside each game, a **Daily** entry in the level bar plays that game's own daily board (for games that want one, like Hive, see `hive-1`).
+
+**Rules (proposed):**
+- Seed: `hashSeed(`${mode}:${dayKey()}`)` with `seeded()` from `src/lib/rng.ts`, so every player gets the same board with no server.
+- Rotation for the Home card by weekday: Mon Pour, Tue Loop, Wed Code, Thu Wrap, Fri Liars, Sat Mines, Sun a harder board (the "Weekly Hard", Phase 6 in ROADMAP). Rotate only games with exact par or exact scoring.
+- Level: Medium (Hard on Sunday). The daily board ignores the auto ladder.
+- Number: days since a fixed launch date (`#142`).
+- One scored attempt: the first solve sets the day's result; replays allowed but don't change it (the share line says what you did first). *Proposed.*
+- A daily solve counts as a game toward the daily goal and keeps its own **daily streak**.
+
+**Where it goes.**
+- Daily Mix's set comes from `dailySet` in `src/pages/Daily.tsx` (tested in `src/lib/daily.test.ts`); leave it alone. Add `dailyPuzzle(day)` → `{ mode, level, seed, number }` and `shareLine(result)` in a new `src/lib/dailyPuzzle.ts`, tested.
+- Store results in their own key, `mathme:daily-puzzle`, as `{ [dayKey]: { mode, stars, moves, ms } }`, pruned to 60 days.
+- Each game's generator already takes an `rng`; pass `seeded(seed)`.
+
+**Tests.** Same date gives the same mode, level and seed; a year of dates follows the rotation; `shareLine` never contains the board; and, for each game in the rotation, the board for one fixed date is locked in, so a generator change that alters past dailies shows up as a failing test on purpose.
+
+**Caution.** Changing a generator or word list changes past and future daily boards. That's acceptable but should be deliberate: the locked-in test makes it visible.
+
+**Open questions.** Which games rotate? One scored attempt, or best of the day?
+
+---
+
+## G3 · Mastery medals
+
+**Status:** 📝 · **Pull:** collection, goals
+
+**What the player sees.** Every game has four medals: **Bronze, Silver, Gold** and **Proof** (where the game has "Can't be done" or a proof replay). Their progress is a ring on the game's Home banner and a strip at the top of its page ("Silver: 6 / 10 at par on Medium"). Earning one plays a badge moment on the results screen. Gold unlocks something you can show (a golden board theme, see G8).
+
+**Rules.** One table per game, all skill-based (principle 3). Examples:
+
+| Game | Bronze | Silver | Gold | Proof |
+|---|---|---|---|---|
+| Pour | Solve 5 boards | 10 at par on Medium | 3★ on 10 different Hard boards (the existing *Full Marks*) | 5 correct "Can't be done" |
+| Mines | Clear 5 | 10 with no pops on Medium | 10 Hard, no pops, no lucky guess | Replay the proof on 5 Hard boards |
+| Nim | Win 5 | Win 5 on Hard | Beat Hard Pi unaided 5 in a row | Win a tricky start by letting Pi go first |
+
+Each game file can propose its own table; numbers are *proposed* until the user agrees.
+
+**Where it goes.**
+- `src/lib/mastery.ts`: a table `MEDALS[mode]` of `{ id, tier, label, progress(d: Data) → { have, need } }`, and `medalsOf(d, mode)`.
+- **Important:** `sessions` is capped at `MAX_SESSIONS` (1000) in `src/lib/storage.ts`, so old sessions drop off. A medal must be stored once earned (reuse `d.badges`, keyed `medal:<mode>:<tier>`), and running counts that must survive should live in `d.best` keys, not be recounted from sessions.
+- Award through `award()` in `src/lib/game.ts` so medals reuse the badge flow and the results screen.
+- Existing puzzle badges (*Measured*, *Full Marks*, *Outplayed*, *Pigeonhole*...) map onto medals where they fit; don't award both for the same thing.
+
+**Tests.** Each medal's progress against hand-built `Data`; a medal stays earned after its sessions roll off the 1000 cap; no medal can be earned by a helped or retried solve where the rule says unaided.
+
+**Open questions.** The numbers for every game; whether medals replace or sit next to existing badges.
+
+---
+
+## G4 · Auto ladder
+
+**Status:** 📝 · **Pull:** flow (staying at the 70–80% edge)
+
+**What the player sees.** A level bar with **Auto** as the default (the old levels stay for people who want them). Results say where the next board goes: "Next board: harder ↑" / "same" / "easier ↓", with a rung meter (pips) as in the Dollar Game.
+
+**Rules.** The Dollar Game's rule: climb a rung after a solve at par with no help, hold after 2 stars, drop after 1 star or a capped solve (`nextRung` in `src/lib/dollar.ts`). Each game maps a rung to generator settings (a par range, a board size, a twist).
+
+**Where it goes.**
+- Move the climb rule into `src/lib/puzzle.ts` as a generic `nextRung(rung, stars, capped, rungs)`; Dollar keeps its behaviour and its tests still pass (`/change-math` is not needed if numbers don't change).
+- Each game adds a `RUNGS` table next to its `LEVELS`. Start with games whose generators already take a par range: Pour, Roll, Pancakes, Robots, Wrap, Code, Curtain.
+- Save the rung per game and level, as Dollar does (`mathme:dollar:rung:<level>` through `loadPref` in `src/pages/Dollar.tsx`).
+
+**Tests.** The generic rule matches Dollar's existing tests; each game's rungs never get easier going up (par ranges, sizes); a run of perfect solves reaches the top and a run of 1-star solves reaches the bottom.
+
+**Open questions.** Is Auto the default for new players, or only after the Learn level?
+
+---
+
+## G5 · Two results, with ghosts
+
+**Status:** 💡 · **Pull:** personal best
+
+ROADMAP Phase 2 already plans this: save **moves against par and time**, each with a best per level, and show a ghost (where you were at this point in your best) during play. "New best time!" happens far more often than "new par", so a mastered game still gives small wins. Matters most for games without par (Untangle, Loop, Liars, Mines, Dots, Fill-in). Sprint's ghost (`mathme:sprint-ghost`) is the model.
+
+**Approach.** Generic best helpers in `src/lib/puzzle.ts` (`bestKey(mode, level, kind)`), a small `Ghost` component for a thin progress line. Store ghost traces in their own key, one per game and level, pruned.
+
+---
+
+## G6 · A Home about the player
+
+**Status:** 💡 · **Pull:** return
+
+Above the list on `src/pages/Home.tsx`:
+
+- **Continue:** the last game played, with its level or rung. One tap back in.
+- **Daily Puzzle** (G2).
+- **Today's three:** one game you play often, one you haven't played in a while, one you've never tried, seeded by the day so it's stable for the day.
+
+On every banner: the G3 medal ring and a best where there is one. Later, group the 20 puzzles by idea (Logic, Planning, Strategy vs Pi, Memory, Space) as a first step to ROADMAP Phase 6's regions.
+
+**Approach.** `src/lib/home.ts` with `continueGame(d)` and `todaysThree(d, day)`, tested; the page stays thin. Keep the newcomer path exactly as now (the Start here card wins over everything for a first visit).
+
+---
+
+## G7 · Proof Book
+
+**Status:** 💡 · **Pull:** collection, reveal
+
+MathMe's best moments are its "why" reveals (Pour's gcd ladder, Roll's chessboard, Wrap's loops, Untangle's line count, Pancakes' gaps, Dots' pigeonhole, Mines' proof replay, Loop's crossing ray). Each plays once and is gone. Collect them: the first time a player sees a reveal, a **card** goes into a Proof Book (`/proofs`, linked from Trophies), in sets by idea:
+
+| Set | Cards from |
+|---|---|
+| Parity | Roll, Wrap, Glow (if `glow-3` ships), Sum Trail? |
+| Divisibility | Pour (two jugs, Trio) |
+| Counting | Balance, Untangle, Pancakes, Code |
+| XOR | Nim, Dots |
+| Logic | Mines, Liars, Loop |
+| Conservation | Dollar |
+
+Empty slots show the game and a "?", so the player knows where to look. Each card replays the reveal (v1: using the game's How to play pieces with a fixed board; later: the player's own board, saved as a tag).
+
+**Approach.** `src/lib/proofs.ts`: a registry `{ id, set, mode, title, line }` and `seeProof(id)` that pages call when their reveal plays; stored in `Data` (a new `proofs: string[]` field, which `load()` fills in for old saves via `{ ...empty(), ...parsed }`). Needs `/prototype-mode` for the book's look.
+
+---
+
+## G8 · Gems worth spending
+
+**Status:** 💡 · **Pull:** collection
+
+Gems only buy streak freezes today, so they stop meaning anything. Add a shop of looks that don't change play: **Pi's wardrobe** (hats, glasses, scarves; Pi already wears a crown in Nim) and **board themes** per game (night candy, chalk, paper). Some items are **skill-only**: a game's Gold medal (G3) unlocks its golden theme, which can't be bought.
+
+**Rules.** Every theme passes light and dark and `text-deep` contrast (principle 9). Prices in gems (*proposed*: 100–400). Nothing random to buy.
+
+**Approach.** `src/lib/shop.ts` (items, prices, `owned`, `equipped`), new `Data` fields, a shop section on Trophies next to the freeze shop. Mascot accessories are SVG layers in `Mascot.tsx`. Prototype the looks in the lab.
+
+---
+
+## G9 · "If you liked this, try that"
+
+**Status:** 💡 · **Pull:** discovery
+
+One small card on results suggesting a game with the same idea underneath: Nim → Dots (XOR), Pour → Make 24, Wrap → Slide, Mines → Liars → Loop, Curtain → Pattern. Only for games not played in the last week; never a modal. A table in `src/components/games.ts`.
+
+---
+
+## G10 · Gentle streaks
+
+**Status:** 💡 · **Pull:** habit without anxiety
+
+As ROADMAP Phase 4 suggests: a week is kept at **5 of 7 days**, and the daily-puzzle streak (G2) counts separately. Changes `streak()` in `src/lib/storage.ts`, so use `/change-math` and update its tests.
+
+---
+
+## Log
+
+- 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
