@@ -47,6 +47,12 @@ export const sfx = {
   plink(step = 0) { if (!on()) return; tone(392 * Math.pow(2, (Math.min(step, 12) * 2) / 12), 0, 0.09, 'triangle', 0.1) },
   /** Sum Trail: the line pulls back when you lift short of the target. */
   retract() { if (!on()) return; tone(620, 0, 0.14, 'sine', 0.1, 300) },
+  /** Sum Trail: a trail at par. Four quick triangle notes up G major (G5 B5 D6 G6), then a soft high sparkle. */
+  par() { if (!on()) return; [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.05, 0.14, 'triangle', 0.12)); tone(2093, 0.22, 0.3, 'sine', 0.06) },
+  /** Sum Trail: the run climbs a rung. A low square tick, then a triangle note a fourth higher, like a ratchet clicking. */
+  tighten() { if (!on()) return; tone(330, 0, 0.06, 'square', 0.05); tone(440, 0.08, 0.16, 'triangle', 0.1) },
+  /** Sum Trail: the line reaches par length. A tiny bright ding, once per line. */
+  reach() { if (!on()) return; tone(1318, 0, 0.07, 'triangle', 0.06) },
   /** Pour: the tap fills a jug, a rising sweep like a bottle filling up. */
   fill() { if (!on()) return; tone(300, 0, 0.42, 'sine', 0.1, 900) },
   /** Pour: the sink empties a jug, the same sweep falling. */

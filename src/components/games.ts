@@ -9,7 +9,7 @@ export type Game = { to: string; title: string; sub: string; icon: IconName; ton
 export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'slide', to: '/slide', title: 'Slide', sub: 'Slide the tiles into order', icon: 'tiles', tone: 'violet' },
   { mode: 'glow', to: '/glow', title: 'Glow', sub: 'Switch every bulb off', icon: 'lightbulb', tone: 'sun' },
-  { mode: 'sumtrail', to: '/sumtrail', title: 'Sum Trail', sub: 'Draw a line that adds up', icon: 'trail', tone: 'mint' },
+  { mode: 'sumtrail', to: '/sumtrail', title: 'Sum Trail', sub: 'The longest line that adds up', icon: 'trail', tone: 'mint' },
   { mode: 'pour', to: '/pour', title: 'Pour', sub: 'Measure with two jugs', icon: 'jug', tone: 'sky' },
   { mode: 'nim', to: '/nim', title: 'Nim', sub: 'Take the last candy from Pi', icon: 'gem', tone: 'orange' },
   { mode: 'balance', to: '/balance', title: 'Balance', sub: "Find Pi's fake coin", icon: 'scale', tone: 'lilac' },

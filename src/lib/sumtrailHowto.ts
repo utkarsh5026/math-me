@@ -1,12 +1,13 @@
 import type { Frame, HowToStep } from './howto'
-import { step, trailSum, xpForTrail } from './sumtrail'
+import { starsFor, step, trailSum, type Reveal } from './sumtrail'
 
 /**
- * Sum Trail's How to play: three self-playing steps on one 3 × 3 board (draw a
- * trail that makes the target, going too far and sliding back, and longer
- * trails scoring more). Plain data, so sumtrailHowto.test.ts can replay every
- * demo against the game's own drawing rule. The board that draws it is
- * src/components/SumTrailHowTo.tsx.
+ * Sum Trail's How to play: four self-playing steps on one 3 × 3 board
+ * (drawing a trail that makes the target, going too far and sliding back, par
+ * as the longest trail with the reveal after a short one, and a target with
+ * only one longest trail). Plain data, so sumtrailHowto.test.ts can replay
+ * every demo against the game's own drawing rule and exact solver. The board
+ * that draws it is src/components/SumTrailHowTo.tsx.
  *
  *   4 7 2
  *   5 3 9
@@ -23,17 +24,22 @@ export type SumTrailDemo = {
   /** One id per cell; a refilled cell gets a new one, so its bubble drops in. */
   ids: number[]
   target: number
+  /** The most numbers a trail making the target can use, and how many different trails that long there are. */
+  par: number
+  parWays: number
   /** The cells drawn so far, in order. */
   chain: number[]
   /** The line went past the target and snapped. */
   over: boolean
   /** Counts snaps; each one shakes the board. */
   shake: number
-  /** Trails cleared so far; each one replays the XP float. */
+  /** Trails cleared so far; each one replays the stamp. */
   clears: number
-  /** The XP the last clear paid (0 before any). */
-  gain: number
-  pi: 'focus' | 'correct' | 'aha' | 'oops'
+  /** The stamp after the last clear. */
+  stamp: { len: number; par: number; stars: number } | null
+  /** The last target's par, drawn on its board after a clear. */
+  reveal: Reveal | null
+  pi: 'focus' | 'correct' | 'cheer' | 'oops'
 }
 
 export type SumTrailStep = HowToStep<SumTrailDemo, SumTrailTarget>
@@ -45,13 +51,13 @@ const GLIDE = 380, TAP = 220
  * ones, lift. Every number the hand reaches goes through the game's own
  * drawing rule (`step`), so the demo can't show a move the game wouldn't take:
  * passing the target snaps the line, and drawing back undoes one number.
- * `lift` states the numbers that drop into the cleared cells and the next
- * target. The test checks every move and lift, so a demo that shows anything
- * the game wouldn't do fails there.
+ * `lift` states the numbers that drop into the cleared cells, the next target
+ * with its par, and a longest trail for the target just made. The test checks
+ * every move, lift and par against the game's solver.
  */
 function script(start: SumTrailDemo) {
   const frames: Frame<SumTrailDemo, SumTrailTarget>[] = []
-  let d = { ...start }, run = 0, nextId = Math.max(...start.ids)
+  let d = { ...start }, nextId = Math.max(...start.ids)
   const set = (s: Partial<SumTrailDemo>) => { d = { ...d, ...s }; return s }
   const b = {
     press(i: number) {
@@ -62,18 +68,17 @@ function script(start: SumTrailDemo) {
       const r = step(d.board, d.chain, i, d.target, DEMO_N)
       frames.push({ hand: `cell${i}`, ms: GLIDE })
       if (r.kind === 'over') {
-        run = 0
         frames.push({ tap: true, set: set({ chain: r.chain, over: true, shake: d.shake + 1, pi: 'oops' }), ms: 650 },
           { set: set({ chain: [], over: false }), ms: 500 })
       } else frames.push({ tap: true, set: set({ chain: r.kind === 'ignore' ? d.chain : r.chain }), ms: TAP })
       return b
     },
-    lift(fill: number[], target: number) {
-      run++
-      const len = d.chain.length
+    lift(trail: number[], fill: number[], next: { target: number; par: number; parWays: number }) {
+      const len = d.chain.length, stars = starsFor(len, d.par)
+      const reveal: Reveal = { board: d.board, target: d.target, mine: d.chain, trail, par: d.par }
       const board = [...d.board], ids = [...d.ids]
       d.chain.forEach((c, k) => { board[c] = fill[k]; ids[c] = ++nextId })
-      frames.push({ set: set({ board, ids, target, chain: [], gain: xpForTrail(len, run), clears: d.clears + 1, pi: len >= 4 ? 'aha' : 'correct' }), ms: 1100 })
+      frames.push({ set: set({ board, ids, ...next, chain: [], clears: d.clears + 1, stamp: { len, par: d.par, stars }, reveal, pi: stars === 3 ? 'cheer' : 'correct' }), ms: 1600 })
       return b
     },
     rest(ms: number) { frames.push({ hand: null, ms }); return b },
@@ -82,33 +87,46 @@ function script(start: SumTrailDemo) {
   return b
 }
 
-const at = (target: number): SumTrailDemo => ({
-  board: DEMO_BOARD, ids: DEMO_BOARD.map((_, i) => i + 1), target, chain: [], over: false, shake: 0, clears: 0, gain: 0, pi: 'focus',
+const at = (target: number, par: number, parWays: number): SumTrailDemo => ({
+  board: DEMO_BOARD, ids: DEMO_BOARD.map((_, i) => i + 1), target, par, parWays, chain: [], over: false, shake: 0, clears: 0, stamp: null, reveal: null, pi: 'focus',
 })
 
-const S1 = at(12), S2 = at(11), S3 = at(19)
+const S1 = at(13, 4, 2), S3 = at(18, 5, 1), S4 = at(22, 6, 1)
+
+// What each lift leaves behind: the refilled board's next target, with its par.
+const AFTER_1 = { target: 21, par: 4, parWays: 1 }
+const AFTER_2 = { target: 21, par: 4, parWays: 1 }
+const AFTER_3 = { target: 22, par: 5, parWays: 1 }
+const AFTER_4 = { target: 29, par: 4, parWays: 3 }
 
 export const SUMTRAIL_HOWTO: SumTrailStep[] = [
   {
     caption: 'Draw a line that makes the target',
     sub: 'Diagonals count too. Lift on the exact total to clear it.',
     start: S1,
-    frames: script(S1).press(0).to(3).to(4).lift([2, 8, 6], 13).rest(1400).frames,
-    still: { chain: [0, 3, 4], hand: 'cell4' },
+    frames: script(S1).press(0).to(3).to(6).to(4).lift([0, 3, 6, 4], [8, 9, 6, 7], AFTER_1).rest(1400).frames,
+    still: { chain: [0, 3, 6, 4], hand: 'cell4' },
   },
   {
     caption: 'Too far? Slide back, or it snaps',
-    sub: 'Draw back over a number to undo it. Going **past** the target breaks your combo.',
-    start: S2,
-    frames: script(S2).press(5).to(2).to(1).press(2).to(4).to(2).to(5).lift([4, 5], 10).rest(1400).frames,
-    still: { chain: [5, 2, 1], over: true, shake: 1, pi: 'oops', hand: 'cell1' },
+    sub: 'Draw back over a number to undo it. Going **past** the target snaps the line.',
+    start: S1,
+    frames: script(S1).press(0).to(1).to(4).press(0).to(1).to(0).to(3).to(4).to(6).lift([0, 3, 4, 6], [9, 8, 7, 6], AFTER_2).rest(1400).frames,
+    still: { chain: [0, 1, 4], over: true, shake: 1, pi: 'oops', hand: 'cell4' },
   },
   {
-    caption: 'Longer trails score more',
-    sub: '**5 XP** per number, times your combo. The target changes after every clear.',
+    caption: 'Par is the longest trail',
+    sub: 'Use the most numbers you can for **3 stars**. After a clear, par is drawn for you.',
     start: S3,
-    frames: script(S3).press(6).to(7).to(4).to(5).lift([3, 2, 9, 5], 14).rest(1800).frames,
-    still: { board: [4, 7, 2, 5, 9, 5, 3, 2, 8], ids: [1, 2, 3, 4, 12, 13, 10, 11, 9], target: 14, clears: 1, gain: xpForTrail(4, 1), pi: 'aha' },
+    frames: script(S3).press(5).to(4).to(7).lift([2, 1, 4, 6, 3], [8, 7, 9], AFTER_3).rest(2400).frames,
+    still: { board: [4, 7, 2, 5, 7, 8, 1, 9, 8], ids: [1, 2, 3, 4, 11, 10, 7, 12, 9], ...AFTER_3, clears: 1, stamp: { len: 3, par: 5, stars: 1 }, reveal: { board: DEMO_BOARD, target: 18, mine: [5, 4, 7], trail: [2, 1, 4, 6, 3], par: 5 }, pi: 'correct' },
+  },
+  {
+    caption: 'Some targets have just one',
+    sub: 'The badge says how many longest trails there are. Find the **only** one.',
+    start: S4,
+    frames: script(S4).press(2).to(1).to(0).to(3).to(6).to(4).lift([2, 1, 0, 3, 6, 4], [9, 8, 9, 7, 9, 8], AFTER_4).rest(1800).frames,
+    still: { chain: [2, 1, 0, 3, 6, 4], hand: 'cell4' },
   },
 ]
 

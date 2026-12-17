@@ -21,6 +21,9 @@ import { levelKey as hiveKey, LEVELS as HIVE_LEVELS } from './hive'
 import { levelKey as fillinKey, LEVELS as FILLIN_LEVELS } from './fillin'
 import { levelKey as traceKey, LEVELS as TRACE_LEVELS } from './trace'
 import { formatMs } from './dates'
+import { BEST_KEY as SUMTRAIL_RUN, RUN as SUMTRAIL_TARGETS } from './sumtrail'
+
+const SUMTRAIL_STARS = 3 * SUMTRAIL_TARGETS
 
 /**
  * Progress per puzzle, for the Stats page: how many solves, how often they
@@ -37,7 +40,7 @@ export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
   mode: PuzzleMode
-  /** Boards solved (Sum Trail: trails drawn). */
+  /** Boards solved (Sum Trail: trails cleared). */
   solves: number
   /** Solves at par, out of solves that recorded par. Only for puzzles with an exact par. */
   par?: { hit: number; of: number }
@@ -67,8 +70,19 @@ export function puzzleStats(d: Data): PuzzleStat[] {
       case 'glow':
         return { mode, solves: ss.length, par: parOf(ss), notes: sizeNote(largest(ss)) }
       case 'sumtrail': {
-        const best = Math.max(0, ...ss.map(s => s.correct))
-        return { mode, solves: ss.reduce((a, s) => a + s.correct, 0), notes: best ? [{ label: 'Best run', text: `${best} trail${best > 1 ? 's' : ''}` }] : [] }
+        // Trails cleared, from both versions. Runs of ten targets against par (tag BEST_KEY) show their best stars
+        // and how many runs hit par on all ten; the old timed games, saved before, keep their best trail count.
+        const runs = ss.filter(s => s.tag === SUMTRAIL_RUN)
+        const timed = ss.filter(s => s.tag !== SUMTRAIL_RUN)
+        const best = Math.max(0, ...timed.map(s => s.correct))
+        const stars = Math.max(0, ...runs.map(s => s.score))
+        const perfect = runs.filter(s => s.par).length
+        const notes = [
+          ...(runs.length ? [{ label: 'Best run', text: `${stars}/${SUMTRAIL_STARS} stars` }] : []),
+          ...(perfect ? [{ label: 'All ten at par', text: `${perfect}` }] : []),
+          ...(best ? [{ label: runs.length ? 'Best timed game' : 'Best run', text: `${best} trail${best > 1 ? 's' : ''}` }] : []),
+        ]
+        return { mode, solves: ss.reduce((a, s) => a + s.correct, 0), notes }
       }
       case 'pour': {
         // Boards are generated, so there is no fixed total of stars: count the boards finished with 3.
