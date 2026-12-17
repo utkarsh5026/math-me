@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
 import Strategy from '../components/Strategy'
 import { HoldBtn } from '../components/PuzzleKit'
@@ -115,7 +115,7 @@ export default function Glow() {
       const newBest = !helped && setBest(bestKey(g.n), next.presses, true)
       const reward = completeOther('glow', { correct: 1, attempted: 1, durationMs: ms, score: next.presses, xp: xpForSolve(g.n, atPar, newBest), tag: `${g.n}`, par: atPar, helped: hintLevel > 0 || watched })
       setWon({ ms, reward, newBest }); window.setTimeout(() => sfx.win(), LAND_MS + 150)
-      window.setTimeout(() => setCelebrate(true), 1100)
+      window.setTimeout(() => setCelebrate(true), 1500)
     }
   }
 
@@ -123,8 +123,8 @@ export default function Glow() {
   const atPar = g.presses <= g.par
   const perfect = atPar && !helped
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} mood={perfect ? 'party' : 'proud'} party kicker={`${g.n}×${g.n} GLOW · LIGHTS DOWN`} headline={perfect ? 'Perfect par!' : 'All dark!'}
-      sub={perfect ? `Cleared in the fewest presses possible: ${g.par}.` : atPar ? `Par with Pi's help. Try the next one on your own!` : `Par was ${g.par}. Can you find the shorter way?`}
+    <Celebrate reward={won.reward} mood={perfect ? 'party' : 'proud'} party kicker={`${g.n}×${g.n} GLOW · ALL ASLEEP`} headline={perfect ? 'Perfect par!' : 'Sweet dreams!'}
+      sub={perfect ? `Everyone asleep in the fewest presses possible: ${g.par}.` : atPar ? `Par with Pi's help. Try the next one on your own!` : `Par was ${g.par}. Can you find the shorter way?`}
       onAgain={() => fresh()} againLabel="Next board"
       tiles={<>
         <PopTile label="PRESSES" tone="sun">{g.presses}</PopTile>
@@ -145,7 +145,7 @@ export default function Glow() {
   const next = demo && demo.i < demo.steps.length ? demo.steps[demo.i] : null
   const ring = next ? next.pos : tip && hintLevel >= 3 ? tip.cell : null
   const band = next ? (next.kind === 'seed' ? 0 : Math.floor(next.pos / n) - 1) : tip && hintLevel >= 2 ? tip.row : null
-  // Wires join each bulb to the one to its right and the one below. A wire glows while you aim at either end.
+  // Threads join each firefly to the one to its right and the one below. A wire glows while you aim at either end.
   const wires = g.board.flatMap((_, pos) => {
     const r = Math.floor(pos / n), c = pos % n, out: { key: string; hot: boolean; style: CSSProperties }[] = []
     const hot = (q: number) => !solved && aim !== null && (aim === pos || aim === q)
@@ -156,10 +156,10 @@ export default function Glow() {
 
   return (
     <div className="mx-auto max-w-xl">
-      <PageTitle title="Glow" sub="Tap a bulb to flip it and the bulbs wired to it. Turn the whole board dark in as few presses as you can." />
+      <PageTitle title="Glow" sub="Bedtime for fireflies! Tap one to flip it and its neighbours: awake ones nod off, sleeping ones wake up. Get them all to sleep in as few taps as you can." />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Segmented value={n} onChange={v => fresh(v)} options={[{ v: 3, label: '3×3' }, { v: 4, label: '4×4' }, { v: 5, label: '5×5' }]} />
-        <span className="num rounded-2xl bg-card px-3 py-1.5 text-sm font-bold text-muted shadow-[0_3px_0_var(--color-side)]">{lit} lit · {formatClock(elapsed)}</span>
+        <span className="num rounded-2xl bg-card px-3 py-1.5 text-sm font-bold text-muted shadow-[0_3px_0_var(--color-side)]">{lit} awake · {formatClock(elapsed)}</span>
       </div>
       <div className="mb-4 grid grid-cols-3 gap-2.5">
         <Stat label="PRESSES" face="#ffc83d" side="#d99a00" ink="#4a2c00" text={overPar ? 'var(--color-bad)' : 'light-dark(#8a5a00, #ffc83d)'}>{g.presses}</Stat>
@@ -167,8 +167,9 @@ export default function Glow() {
         <Stat label="BEST" face="#ffa76b" side="#d6702e" ink="#5c2400" text="light-dark(#a4500f, #ffa76b)">{best ?? '–'}</Stat>
       </div>
       <Card className="p-4">
-        <div role="group" aria-label={`Light board, ${n} by ${n}, ${lit} lit`} onPointerLeave={() => setAim(null)}
-          className="glow-board mx-auto aspect-square w-full max-w-md select-none rounded-2xl bg-soft shadow-[inset_0_3px_0_var(--color-side)]">
+        <div role="group" aria-label={`Firefly meadow, ${n} by ${n}, ${lit} awake`} onPointerLeave={() => setAim(null)}
+          className={`glow-board mx-auto aspect-square w-full max-w-md select-none rounded-2xl${solved ? ' won' : ''}`}>
+          <span aria-hidden className="glow-moon" />
           <div className="absolute inset-[3%]">
             {band !== null && <span key={`band-${band}`} aria-hidden className="glow-band" style={{ top: pct(band / n), height: pct(1 / n) }} />}
             {wires.map(w => <span key={w.key} aria-hidden className={`glow-wire${w.hot ? ' hot' : ''}`} style={w.style} />)}
@@ -183,11 +184,12 @@ export default function Glow() {
               return (
                 <div key={`${n}-${pos}`} className="glow-slot" style={{ left: pct(c / n), top: pct(r / n), width: pct(1 / n), height: pct(1 / n) }}>
                   <button type="button" className={cls} onClick={() => tap(pos)} disabled={solved || demo !== null}
-                    style={solved ? { animationDelay: `${(r + c) * 60 + LAND_MS}ms` } : undefined}
+                    style={{ '--d': `${-((pos * 0.37) % 1.6).toFixed(2)}s`, ...(solved ? { animationDelay: `${(r + c) * 90 + LAND_MS}ms` } : {}) } as CSSProperties}
                     onPointerEnter={e => { if (e.pointerType === 'mouse') setAim(pos) }}
                     onFocus={() => setAim(pos)} onBlur={() => setAim(null)}
-                    aria-label={`Row ${r + 1}, column ${c + 1}, ${on ? 'lit' : 'dark'}${markOdd && g.odd[pos] ? ', pressed an odd number of times' : ''}${pos === ring ? (demo ? ', Pi presses this next' : ', hint: press this') : ''}`} aria-pressed={!!on}>
-                    <span className="glow-dimple" /><span className="glow-fill" /><span className="glow-shine" />
+                    aria-label={`Row ${r + 1}, column ${c + 1}, ${on ? 'awake' : 'asleep'}${markOdd && g.odd[pos] ? ', tapped an odd number of times' : ''}${pos === ring ? (demo ? ', Pi taps this next' : ', hint: press this') : ''}`} aria-pressed={!!on}>
+                    <span className="fly-hop"><span className="fly-bob"><Firefly /></span></span>
+                    <span aria-hidden className="fly-say fly-pop">!</span><span aria-hidden className="fly-say fly-z">z</span>
                     {markOdd && g.odd[pos] === 1 && <span className="glow-mark" />}
                   </button>
                 </div>
@@ -225,12 +227,12 @@ export default function Glow() {
               transition={{ type: 'spring', stiffness: 500, damping: 28 }} className="mt-3" aria-live="polite">
               <Card tone="sky" className="text-center text-sm font-bold">
                 <p>↺ Round in a circle! This board is the same as {loop.back === g.presses ? 'the start' : `${loop.back} presses ago`}.</p>
-                <p className="mt-1 font-semibold">Those {loop.back} presses cancelled out: two presses on a bulb undo each other. {hintLevel === 0 ? 'Stuck? Hold for a hint.' : 'The dots show which presses really count.'}</p>
+                <p className="mt-1 font-semibold">Those {loop.back} presses cancelled out: two taps on a firefly undo each other. {hintLevel === 0 ? 'Stuck? Hold for a hint.' : 'The dots show which presses really count.'}</p>
               </Card>
             </motion.div>
           ) : (
             <motion.p key="tip" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-3 text-center text-sm font-bold text-muted">
-              {overPar ? 'Over par. Restart to try the shorter way.' : 'Each press flips a bulb and the ones wired to it · hover or Tab to see its wires'}
+              {overPar ? 'Over par. Restart to try the shorter way.' : 'Each tap flips a firefly and the ones joined to it · hover or Tab to see who'}
             </motion.p>
           )}
         </AnimatePresence>
@@ -238,17 +240,17 @@ export default function Glow() {
           {tip && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-3">
               <Card tone="sun" className="grid gap-1 text-sm font-bold">
-                <p>Pressing a bulb twice is the same as not pressing it, and the order never matters. So the dots, the bulbs you've pressed an odd number of times, are all that count. From here, the best way takes <span className="num">{tip.left}</span> more press{tip.left === 1 ? '' : 'es'}.</p>
+                <p>Tapping a firefly twice is the same as not tapping it, and the order never matters. So the dots, the fireflies you've tapped an odd number of times, are all that count. From here, the best way takes <span className="num">{tip.left}</span> more press{tip.left === 1 ? '' : 'es'}.</p>
                 {hintLevel >= 2 && <p>One of those presses is in row {tip.row + 1} (shaded).</p>}
-                {hintLevel >= 3 && <p>Press the ringed bulb.</p>}
+                {hintLevel >= 3 && <p>Tap the ringed firefly.</p>}
               </Card>
             </motion.div>
           )}
         </AnimatePresence>
       </Card>
       <Strategy mode="glow">
-        <p className="mt-2 font-semibold leading-relaxed text-body">Each light only cares whether it has been flipped an odd or even number of times. That's counting mod 2: two flips cancel. So the order you press in never matters, and pressing a cell twice is wasted. A best solution is just a set of cells, each pressed once.</p>
-        <p className="mt-2 font-semibold leading-relaxed text-body">Chase the lights down: for every lit cell in a row, press the cell directly below it. That clears the row without touching anything above. Repeat to the bottom. Whatever is left on the last row tells you which top-row cells to press first; then chase again. Par is the fewest presses that can possibly work.</p>
+        <p className="mt-2 font-semibold leading-relaxed text-body">Each firefly only cares whether it has been flipped an odd or even number of times. That's counting mod 2: two flips cancel. So the order you press in never matters, and pressing a cell twice is wasted. A best solution is just a set of cells, each pressed once.</p>
+        <p className="mt-2 font-semibold leading-relaxed text-body">Chase them down: for every awake firefly in a row, tap the one directly below it. That clears the row without touching anything above. Repeat to the bottom. Whatever is left on the last row tells you which top-row cells to press first; then chase again. Par is the fewest presses that can possibly work.</p>
       </Strategy>
     </div>
   )
@@ -261,10 +263,10 @@ function DemoPanel({ demo, n, par, onPlay, onStep, onBack, onRestart }: { demo: 
   const next = done ? null : demo.steps[demo.i]
   const seeds = demo.steps.filter(s => s.kind === 'seed').length
   let say: ReactNode
-  if (done) say = <>All dark! From your board Pi needed <b className="num">{pi}</b> press{pi === 1 ? '' : 'es'}, the fewest possible from there. Your <b className="num">{yours}</b> plus Pi's <b className="num">{pi}</b> make <b className="num">{total}</b>; {total <= par ? <>that's par, so you were on a best path all along!</> : <>par from the start is <b className="num">{par}</b>, so a shorter way exists.</>} Go back and chase the lights yourself.</>
-  else if (demo.i === 0) say = <>Pi starts from your board. Its trick: once the top row is decided, every other press is forced. So Pi tried all <b className="num">{demo.tried}</b> ways to press the top row, chased the lights for each, and <b className="num">{demo.working}</b> of them ended dark. It plays the shortest: <b className="num">{pi}</b> press{pi === 1 ? '' : 'es'}{seeds === 0 ? ', none in the top row' : ''}.</>
-  else if (next!.kind === 'seed') say = <>Top row first: Pi presses the bulbs it chose ({seeds} in all).</>
-  else { const r = Math.floor(next!.pos / n); say = <>Now chase. Row {r} has lit bulbs, so press the bulb right under each one. Row {r} goes dark and stays dark: nothing below can reach it.</> }
+  if (done) say = <>All asleep! From your board Pi needed <b className="num">{pi}</b> press{pi === 1 ? '' : 'es'}, the fewest possible from there. Your <b className="num">{yours}</b> plus Pi's <b className="num">{pi}</b> make <b className="num">{total}</b>; {total <= par ? <>that's par, so you were on a best path all along!</> : <>par from the start is <b className="num">{par}</b>, so a shorter way exists.</>} Go back and chase them down yourself.</>
+  else if (demo.i === 0) say = <>Pi starts from your board. Its trick: once the top row is decided, every other press is forced. So Pi tried all <b className="num">{demo.tried}</b> ways to press the top row, chased down each row for each, and <b className="num">{demo.working}</b> of them put everyone to sleep. It plays the shortest: <b className="num">{pi}</b> press{pi === 1 ? '' : 'es'}{seeds === 0 ? ', none in the top row' : ''}.</>
+  else if (next!.kind === 'seed') say = <>Top row first: Pi taps the fireflies it chose ({seeds} in all).</>
+  else { const r = Math.floor(next!.pos / n); say = <>Now chase. Row {r} has awake fireflies, so tap the one right under each. Row {r} falls asleep and stays asleep: nothing below can reach it.</> }
   return (
     <div className="mt-3" aria-live="polite">
       <Card tone="sky" className="flex items-start gap-3 text-sm font-bold">
@@ -282,6 +284,38 @@ function DemoPanel({ demo, n, par, onPlay, onStep, onBack, onRestart }: { demo: 
         </>}
       </div>
     </div>
+  )
+}
+
+/** One firefly: wings, antennae, a round body with a lighter belly, and two faces (awake and asleep) that cross-fade. Colours come from CSS. */
+function Firefly() {
+  const halo = useId()
+  return (
+    <svg className="fly" viewBox="0 0 100 100" aria-hidden>
+      <defs>
+        <radialGradient id={halo}><stop offset="0" stopColor="#fff3a6" stopOpacity=".9" /><stop offset=".55" stopColor="#ffc83d" stopOpacity=".35" /><stop offset="1" stopColor="#ffc83d" stopOpacity="0" /></radialGradient>
+      </defs>
+      <circle className="fly-halo" cx="50" cy="57" r="50" fill={`url(#${halo})`} />
+      <g transform="rotate(-35 30 32)"><ellipse className="fly-wing" cx="30" cy="32" rx="12" ry="18" /></g>
+      <g transform="rotate(35 70 32)"><ellipse className="fly-wing r" cx="70" cy="32" rx="12" ry="18" /></g>
+      <path className="fly-ant" d="M42 30 Q38 14 28 10" /><path className="fly-ant" d="M58 30 Q62 14 72 10" />
+      <circle className="fly-tip" cx="28" cy="10" r="5" /><circle className="fly-tip" cx="72" cy="10" r="5" />
+      <circle className="fly-side" cx="50" cy="62" r="32" />
+      <circle className="fly-body" cx="50" cy="57" r="32" />
+      <ellipse className="fly-belly" cx="50" cy="70" rx="19" ry="12" />
+      <g className="fly-awake">
+        <g className="fly-eyes">
+          <ellipse className="fly-ink" cx="40" cy="52" rx="5" ry="6.5" /><ellipse className="fly-ink" cx="60" cy="52" rx="5" ry="6.5" />
+          <circle cx="41.8" cy="49.6" r="2" fill="#fff" /><circle cx="61.8" cy="49.6" r="2" fill="#fff" />
+        </g>
+        <ellipse className="fly-cheek" cx="31" cy="61" rx="5" ry="3.2" /><ellipse className="fly-cheek" cx="69" cy="61" rx="5" ry="3.2" />
+        <path className="fly-line" d="M44 62 Q50 68 56 62" />
+      </g>
+      <g className="fly-asleep">
+        <path className="fly-line" d="M34 53 Q40 58 46 53" /><path className="fly-line" d="M54 53 Q60 58 66 53" />
+        <ellipse className="fly-ink" cx="50" cy="64" rx="2.6" ry="2.2" />
+      </g>
+    </svg>
   )
 }
 

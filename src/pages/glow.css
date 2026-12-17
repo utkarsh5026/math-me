@@ -1,79 +1,132 @@
 /*
- * Glow's circuit board: candy bulbs joined by wires.
+ * Glow's night meadow: a grid of fireflies on a night sky.
  *
- * A lit bulb is a solid mint marble with the app's chunky 3D bottom edge
- * (mint face #22c493, side #138a66), like a Btn. An unlit bulb is a pale
- * empty socket. No glow, blur or flicker: lit and unlit differ by colour,
- * depth and a small shine, so the board stays calm to look at.
+ * An awake firefly glows sun-yellow (face #ffc83d, side #d99a00, the app's
+ * chunky 3D edge), bobs, flutters and blinks. A sleeping one is dusk-lilac,
+ * eyes shut, breathing slowly. The goal is a sky of sleeping fireflies.
  *
- * A press sends sparks down the wires; each neighbour switches when its spark
- * lands (--glow-land). On: the colour pops out from the centre. Off: it sinks
- * back into the socket. Every animation has two identical copies (…0 / …1),
- * picked by the press count's parity, so the same bulb re-animates on the
- * next press.
+ * A tap sends sparks along the threads; each neighbour switches when its
+ * spark lands (--glow-land). Waking: a hop and a "!". Nodding off: a little
+ * squash and a "z" drifting up. Every one-off animation has two identical
+ * copies (…0 / …1), picked by the press count's parity, so the same firefly
+ * re-animates on the next tap.
+ *
+ * Wrappers, outside in: .glow-bulb (the button: press and aim), .fly-hop
+ * (wake, sleep and goodnight), .fly-bob (idle bob while awake), svg.
  */
 .glow-board {
-  --glow-land: 170ms; position: relative;
-  --wire: light-dark(#d6ece3, #24463f); --spark: light-dark(#138a66, #3fd9a6);
-  --socket: light-dark(#e6f4ee, #1d3530); --socket-side: light-dark(#c6e2d7, #0f221e); --dimple: light-dark(#d2e9df, #172b27);
+  --glow-land: 170ms; position: relative; overflow: hidden;
+  background:
+    radial-gradient(circle at 12% 18%, #fff8 0 1px, transparent 2px),
+    radial-gradient(circle at 78% 9%, #fff9 0 1.2px, transparent 2.2px),
+    radial-gradient(circle at 91% 64%, #fff6 0 1px, transparent 2px),
+    radial-gradient(circle at 36% 93%, #fff6 0 1px, transparent 2px),
+    radial-gradient(circle at 55% 47%, #fff3 0 1px, transparent 2px),
+    linear-gradient(160deg, #2e2768, #1d1846 70%);
+  box-shadow: inset 0 4px 0 #15113a;
 }
+.glow-moon { position: absolute; right: 4%; top: 3%; width: 9%; aspect-ratio: 1; border-radius: 50%; box-shadow: inset -5px -2px 0 #ffe9a8; opacity: .85; pointer-events: none; transition: transform 400ms; }
+.glow-board.won .glow-moon { transform: rotate(-20deg) scale(1.15); }
 
-.glow-wire { position: absolute; border-radius: 999px; background: var(--wire); transition: background 150ms; pointer-events: none; }
-.glow-wire.hot { background: #22c493; }
+.glow-wire { position: absolute; border-radius: 999px; background: #ffffff1f; transition: background 150ms; pointer-events: none; }
+.glow-wire.hot { background: #ffc83d; }
 
 .glow-slot { position: absolute; display: grid; place-items: center; }
-.glow-bulb { position: relative; width: 72%; height: 72%; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: var(--socket); box-shadow: 0 5px 0 var(--socket-side); transition: transform 150ms, box-shadow 150ms; }
-.glow-bulb.on { box-shadow: 0 5px 0 #138a66; }
-.glow-bulb.late { transition-delay: 0ms, var(--glow-land); }
-.glow-bulb.aim { transform: translateY(-2px); }
-.glow-bulb:focus-visible { outline: 3px solid var(--color-violet); outline-offset: 4px; border-radius: 50%; }
+.glow-bulb {
+  --body: #8f86d6; --side: #5b52a6; --belly: #a69fe6;
+  position: relative; width: 88%; height: 88%; border-radius: 50%; border: 0; padding: 0; background: none; cursor: pointer;
+  transition: transform 150ms; -webkit-tap-highlight-color: transparent;
+}
+.glow-bulb.on { --body: #ffc83d; --side: #d99a00; --belly: #fff0a6; }
+.glow-bulb.aim { transform: translateY(-3px) scale(1.04); }
+.glow-bulb:focus-visible { outline: 3px solid #b4a5ff; outline-offset: 2px; }
+.glow-bulb:disabled { cursor: default; }
 
-.glow-bulb > span { position: absolute; border-radius: 50%; pointer-events: none; }
-.glow-dimple { inset: 38%; background: var(--dimple); }
-.glow-fill { inset: 0; background: #22c493; transform: scale(0); }
-.on > .glow-fill { transform: none; }
-.glow-shine { left: 22%; top: 16%; width: 24%; height: 14%; background: #fff; opacity: 0; transform: rotate(-30deg); transition: opacity 150ms; }
-.on > .glow-shine { opacity: .45; }
-.late > .glow-shine { transition-delay: var(--glow-land); }
+.fly-hop, .fly-bob { position: absolute; inset: 0; display: block; }
+.fly { width: 100%; height: 100%; overflow: visible; }
+.fly * { transition: fill 150ms, opacity 150ms; }
+.late .fly * { transition-delay: var(--glow-land); }
+.fly-body { fill: var(--body); }
+.fly-side { fill: var(--side); }
+.fly-belly { fill: var(--belly); }
+.fly-halo { opacity: 0; }
+.on .fly-halo { opacity: .55; animation: fly-halo 1.8s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.fly-wing { fill: #dfe9ff; opacity: .3; transform-box: fill-box; transform-origin: 50% 100%; }
+.on .fly-wing { opacity: .85; animation: fly-flap .32s ease-in-out infinite alternate; }
+.on .fly-wing.r { animation-delay: .16s; }
+.fly-ant { stroke: var(--side); stroke-width: 3; stroke-linecap: round; fill: none; }
+.fly-tip { fill: var(--side); }
+.on .fly-tip { fill: #fff5c2; }
+.fly-ink { fill: #2a1f55; }
+.fly-line { stroke: #2a1f55; stroke-width: 3.2; stroke-linecap: round; fill: none; }
+.fly-cheek { fill: #ff8fb1; opacity: .7; }
+.fly-awake { opacity: 0; }
+.on .fly-awake { opacity: 1; }
+.on .fly-asleep { opacity: 0; }
+.fly-eyes { transform-box: fill-box; transform-origin: 50% 50%; }
+.on .fly-eyes { animation: fly-blink 4.2s infinite; animation-delay: var(--d, 0s); }
 
-.ign0 > .glow-fill { animation: glow-in0 220ms cubic-bezier(.3, 1.5, .5, 1) both; }
-.ign1 > .glow-fill { animation: glow-in1 220ms cubic-bezier(.3, 1.5, .5, 1) both; }
-.out0 > .glow-fill { animation: glow-out0 180ms ease-in both; }
-.out1 > .glow-fill { animation: glow-out1 180ms ease-in both; }
-.late > .glow-fill { animation-delay: var(--glow-land); }
+/* Idle life: awake fireflies bob; sleeping ones breathe. */
+.on .fly-bob { animation: fly-bob 1.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.off .fly-bob { animation: fly-breathe 3.2s ease-in-out infinite; animation-delay: var(--d, 0s); }
+
+/* "!" when woken, "z" when nodding off. */
+.fly-say { position: absolute; left: 62%; top: -6%; font: 800 clamp(11px, 3.4vw, 20px)/1 var(--font-display, sans-serif); color: #fff5c2; opacity: 0; pointer-events: none; }
+.fly-z { color: #cfc8ff; left: 66%; }
+.ign0 .fly-pop { animation: fly-pop0 520ms ease-out both; } .ign1 .fly-pop { animation: fly-pop1 520ms ease-out both; }
+.out0 .fly-z { animation: fly-z0 900ms ease-out both; } .out1 .fly-z { animation: fly-z1 900ms ease-out both; }
+.late .fly-say { animation-delay: var(--glow-land); }
+
+.ign0 > .fly-hop { animation: fly-wake0 380ms cubic-bezier(.3, 1.6, .5, 1) both; }
+.ign1 > .fly-hop { animation: fly-wake1 380ms cubic-bezier(.3, 1.6, .5, 1) both; }
+.out0 > .fly-hop { animation: fly-sleep0 380ms ease-out both; }
+.out1 > .fly-hop { animation: fly-sleep1 380ms ease-out both; }
+.late > .fly-hop { animation-delay: var(--glow-land); }
 .press0 { animation: glow-press0 220ms ease-out; }
 .press1 { animation: glow-press1 220ms ease-out; }
-.glow-bulb.win { animation: glow-win 400ms ease-out both; }
+
+/* Goodnight: a wave of nods across the board, and a z from everyone. */
+.glow-bulb.win > .fly-hop { animation: fly-night 700ms ease-in-out both; animation-delay: inherit; }
+.glow-bulb.win .fly-z { animation: fly-z0 1.2s ease-out both; animation-delay: inherit; }
 
 /* A spark is a slot-sized box carrying a dot at its centre: moving it by 100% of its own size moves it exactly one slot. */
 .glow-spark { position: absolute; display: grid; place-items: center; pointer-events: none; opacity: 0; }
-.glow-spark::after { content: ''; width: 14%; height: 14%; border-radius: 50%; background: var(--spark); }
+.glow-spark::after { content: ''; width: 12%; height: 12%; border-radius: 50%; background: #fff3a6; box-shadow: 0 0 6px #ffc83d; }
 .glow-spark.R0 { animation: glow-R0 170ms ease-in; } .glow-spark.R1 { animation: glow-R1 170ms ease-in; }
 .glow-spark.L0 { animation: glow-L0 170ms ease-in; } .glow-spark.L1 { animation: glow-L1 170ms ease-in; }
 .glow-spark.D0 { animation: glow-D0 170ms ease-in; } .glow-spark.D1 { animation: glow-D1 170ms ease-in; }
 .glow-spark.U0 { animation: glow-U0 170ms ease-in; } .glow-spark.U1 { animation: glow-U1 170ms ease-in; }
 
-@keyframes glow-in0 { from { transform: scale(0) } to { transform: none } }
-@keyframes glow-in1 { from { transform: scale(0) } to { transform: none } }
-@keyframes glow-out0 { from { transform: none } to { transform: scale(0) } }
-@keyframes glow-out1 { from { transform: none } to { transform: scale(0) } }
-@keyframes glow-press0 { 35% { transform: scale(.9) } }
-@keyframes glow-press1 { 35% { transform: scale(.9) } }
-@keyframes glow-win { 45% { transform: scale(1.1) } }
+@keyframes fly-halo { 50% { opacity: .85 } }
+@keyframes fly-flap { from { transform: scaleY(1) } to { transform: scaleY(.55) } }
+@keyframes fly-blink { 0%, 92%, 100% { transform: none } 95% { transform: scaleY(.1) } }
+@keyframes fly-bob { 50% { transform: translateY(-4%) } }
+@keyframes fly-breathe { 50% { transform: scale(1.03, .98) } }
+@keyframes fly-wake0 { 0% { transform: scale(.85) } 45% { transform: translateY(-14%) scale(1.1) } 100% { transform: none } }
+@keyframes fly-wake1 { 0% { transform: scale(.85) } 45% { transform: translateY(-14%) scale(1.1) } 100% { transform: none } }
+@keyframes fly-sleep0 { 40% { transform: scale(1.06, .86) translateY(5%) } 100% { transform: none } }
+@keyframes fly-sleep1 { 40% { transform: scale(1.06, .86) translateY(5%) } 100% { transform: none } }
+@keyframes fly-pop0 { 0% { opacity: 0; transform: scale(.4) } 30% { opacity: 1; transform: translateY(-30%) scale(1.2) } 100% { opacity: 0; transform: translateY(-60%) } }
+@keyframes fly-pop1 { 0% { opacity: 0; transform: scale(.4) } 30% { opacity: 1; transform: translateY(-30%) scale(1.2) } 100% { opacity: 0; transform: translateY(-60%) } }
+@keyframes fly-z0 { 0% { opacity: 0; transform: none } 30% { opacity: 1 } 100% { opacity: 0; transform: translate(40%, -90%) rotate(15deg) } }
+@keyframes fly-z1 { 0% { opacity: 0; transform: none } 30% { opacity: 1 } 100% { opacity: 0; transform: translate(40%, -90%) rotate(15deg) } }
+@keyframes fly-night { 40% { transform: rotate(-10deg) translateY(3%) } 75% { transform: rotate(6deg) } 100% { transform: none } }
+@keyframes glow-press0 { 35% { transform: scale(.88) } }
+@keyframes glow-press1 { 35% { transform: scale(.88) } }
 @keyframes glow-R0 { from { opacity: 1 } to { opacity: 1; transform: translateX(100%) } } @keyframes glow-R1 { from { opacity: 1 } to { opacity: 1; transform: translateX(100%) } }
 @keyframes glow-L0 { from { opacity: 1 } to { opacity: 1; transform: translateX(-100%) } } @keyframes glow-L1 { from { opacity: 1 } to { opacity: 1; transform: translateX(-100%) } }
 @keyframes glow-D0 { from { opacity: 1 } to { opacity: 1; transform: translateY(100%) } } @keyframes glow-D1 { from { opacity: 1 } to { opacity: 1; transform: translateY(100%) } }
 @keyframes glow-U0 { from { opacity: 1 } to { opacity: 1; transform: translateY(-100%) } } @keyframes glow-U1 { from { opacity: 1 } to { opacity: 1; transform: translateY(-100%) } }
 
-/* Hints. The band shades the row that holds a best press; the ring circles the one press; a dot marks a bulb pressed an odd number of times (only the parity of presses matters). */
-.glow-band { position: absolute; left: 0; right: 0; border-radius: 999px; background: light-dark(rgba(255, 200, 61, .35), rgba(255, 200, 61, .18)); pointer-events: none; animation: glow-band 300ms ease-out both; }
-.glow-bulb.hint { outline: 4px solid #ffc83d; outline-offset: 4px; animation: glow-hint 1.1s ease-in-out infinite; }
-.glow-bulb > .glow-mark { left: 50%; top: 50%; width: 22%; height: 22%; margin: -11% 0 0 -11%; background: light-dark(#7b61ff, #b4a5ff); box-shadow: 0 0 0 2px var(--color-card); }
+/* Hints. The band shades the row that holds a best press; the ring circles the one press; a dot marks a firefly tapped an odd number of times (only the parity of taps matters). */
+.glow-band { position: absolute; left: 0; right: 0; border-radius: 999px; background: #ffc83d33; pointer-events: none; animation: glow-band 300ms ease-out both; }
+.glow-bulb.hint { outline: 4px solid #ffc83d; outline-offset: 2px; animation: glow-hint 1.1s ease-in-out infinite; }
+.glow-bulb > .glow-mark { position: absolute; right: 4%; bottom: 4%; width: 22%; height: 22%; border-radius: 50%; background: #b4a5ff; box-shadow: 0 0 0 2px #1d1846; pointer-events: none; }
 @keyframes glow-band { from { opacity: 0; transform: scaleX(.6) } to { opacity: 1; transform: none } }
-@keyframes glow-hint { 50% { outline-offset: 8px } }
+@keyframes glow-hint { 50% { outline-offset: 6px } }
 
-/* Reduced motion: bulbs still switch, but nothing pops, flies or bounces. */
+/* Reduced motion: fireflies still switch (colour and face), but nothing bobs, hops, flies or blinks. */
 @media (prefers-reduced-motion: reduce) {
   .glow-board { --glow-land: 0ms; }
-  .glow-bulb, .glow-bulb > span, .glow-spark, .glow-band { animation: none !important; }
+  .glow-bulb, .glow-bulb *, .glow-spark, .glow-band { animation: none !important; }
 }
