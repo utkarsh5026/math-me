@@ -40,6 +40,8 @@ describe("Liars' How to play", () => {
       const shots = replay(st)
       let know = knowAt(st)
       expect([...know.marks], st.caption).toEqual([...st.start.marks])
+      expect(st.start.order[0]).toBe(st.board.start)
+      expect([...st.start.order].sort()).toEqual(st.start.marks.flatMap((v, i) => (v === -1 ? [] : [i])))
       let refused = 0
       for (let k = 1; k < shots.length; k++) {
         const a = shots[k - 1], z = shots[k]
@@ -59,6 +61,7 @@ describe("Liars' How to play", () => {
           if (verdict === 'right') {
             know = learn(st.board, know, i, liar)
             expect([...z.demo.marks]).toEqual([...know.marks])
+            expect(z.demo.order).toEqual([...a.demo.order, i])
             expect(z.demo.say!.kind).toBe(liar ? 'liar' : 'honest')
             expect((liar ? LIAR_LINES : HONEST_LINES) as readonly string[]).toContain(z.demo.say!.text)
           } else {
@@ -87,7 +90,7 @@ describe("Liars' How to play", () => {
   it('each still frame shows a moment from its own demo', () => {
     for (const st of LIARS_HOWTO) {
       const s = stillShot(st).demo
-      expect(replay(st).some(x => x.demo.marks.join() === s.marks.join() && x.demo.say?.cell === s.say?.cell && x.demo.say?.kind === s.say?.kind), st.caption).toBe(true)
+      expect(replay(st).some(x => x.demo.marks.join() === s.marks.join() && x.demo.order.join() === s.order.join() && x.demo.say?.cell === s.say?.cell && x.demo.say?.kind === s.say?.kind), st.caption).toBe(true)
     }
   })
 })

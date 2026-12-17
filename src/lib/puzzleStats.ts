@@ -13,6 +13,7 @@ import { levelKey as dollarKey, LEVELS as DOLLAR_LEVELS } from './dollar'
 import { levelKey as codeKey, LEVELS as CODE_LEVELS } from './code'
 import { levelKey as wrapKey, LEVELS as WRAP_LEVELS } from './wrap'
 import { LEVELS as MINES_LEVELS } from './mines'
+import { LEVELS as LIARS_LEVELS } from './liars'
 import { levelKey as ladderKey, LEVELS as LADDER_LEVELS } from './ladder'
 import { levelKey as hiveKey, LEVELS as HIVE_LEVELS } from './hive'
 import { levelKey as fillinKey, LEVELS as FILLIN_LEVELS } from './fillin'
@@ -29,7 +30,7 @@ import { formatMs } from './dates'
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'curtain', 'pattern', 'target', 'ladder', 'hive', 'fillin', 'trace'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'curtain', 'pattern', 'target', 'ladder', 'hive', 'fillin', 'trace'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -102,6 +103,12 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         // Stacks sorted, par over them, and the hardest level cleared.
         const top = [...PANCAKES_LEVELS].reverse().find(l => ss.some(s => s.tag === pancakesKey(l)))
         return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+      }
+      case 'liars': {
+        // Boards solved, the hardest level solved, and boards solved without a wrong mark.
+        const top = [...LIARS_LEVELS].reverse().find(l => ss.some(s => s.tag === `liars:${l}`))
+        const flawless = ss.filter(s => s.stars === 3).length
+        return { mode, solves: ss.length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(flawless ? [{ label: 'Flawless boards', text: `${flawless}` }] : [])] }
       }
       case 'curtain': {
         // Rows sorted blind, par over them, and the hardest level cleared.

@@ -15,6 +15,8 @@ export type LiarsTarget = `p${number}` | 'honest' | 'liar'
 export type LiarsDemo = {
   /** Each person's mark: -1 unmarked, 0 honest, 1 liar. */
   marks: readonly number[]
+  /** Who is marked, in the order they were proven (the start first), for the clue feed. */
+  order: readonly number[]
   /** The Honest / Liar choice is open over this person. */
   pick: number | null
   /** Someone talking in a speech bubble: their line after a mark, or "Prove it!" to an unproven one. */
@@ -41,16 +43,17 @@ const WAIT = row([false, true, false], [{ k: 'is', t: 2, liar: false }, { k: 'sa
  * starts, in order.
  */
 function script(b: Board, marked: number[] = []) {
-  let know: Know = begin(b), n = 0
+  let know: Know = begin(b), n = 0, order = [b.start, ...marked]
   for (const i of marked) know = learn(b, know, i, b.liars[i])
   const frames: Frame<LiarsDemo, LiarsTarget>[] = []
-  const start: LiarsDemo = { marks: [...know.marks], pick: null, say: null, pi: 'idle' }
+  const start: LiarsDemo = { marks: [...know.marks], order, pick: null, say: null, pi: 'idle' }
   const s = {
     mark(i: number, liar: boolean, pi: LiarsDemo['pi'] = 'cheer') {
       frames.push({ hand: person(i), ms: GLIDE }, { tap: true, set: { pick: i, say: null, pi: 'think' }, ms: TAP }, { hand: liar ? 'liar' : 'honest', ms: GLIDE })
       if (judge(know, i, liar) === 'right') {
         know = learn(b, know, i, liar)
-        frames.push({ tap: true, set: { marks: [...know.marks], pick: null, say: { cell: i, kind: liar ? 'liar' : 'honest', text: lineFor(liar, n++) }, pi }, ms: SAY })
+        order = [...order, i]
+        frames.push({ tap: true, set: { marks: [...know.marks], order, pick: null, say: { cell: i, kind: liar ? 'liar' : 'honest', text: lineFor(liar, n++) }, pi }, ms: SAY })
       } else frames.push({ tap: true, set: { pick: null, say: { cell: i, kind: 'unproven', text: PROVE_LINE }, pi: 'aha' }, ms: SAY })
       return s
     },
@@ -70,20 +73,20 @@ export const LIARS_HOWTO: LiarsStep[] = [
     caption: 'Honest people always tell the truth',
     sub: 'Ada is honest, so **Ben is a liar**. Tap Ben, then Liar.',
     start: step1.start, frames: step1.frames,
-    still: { marks: [0, 1, -1], say: { cell: 1, kind: 'liar', text: lineFor(true, 0) }, pi: 'cheer', hand: 'liar' },
+    still: { marks: [0, 1, -1], order: [0, 1], say: { cell: 1, kind: 'liar', text: lineFor(true, 0) }, pi: 'cheer', hand: 'liar' },
   },
   {
     board: FLIP,
     caption: 'Liars always lie, so flip their clue',
     sub: 'Ben says Cleo is honest. Flip it: **Cleo is a liar**.',
     start: step2.start, frames: step2.frames,
-    still: { marks: [0, 1, 1], say: { cell: 2, kind: 'liar', text: lineFor(true, 0) }, pi: 'party', hand: 'liar' },
+    still: { marks: [0, 1, 1], order: [0, 1, 2], say: { cell: 2, kind: 'liar', text: lineFor(true, 0) }, pi: 'party', hand: 'liar' },
   },
   {
     board: WAIT,
     caption: 'Mark someone only when clues prove it',
     sub: 'Nothing proves Ben yet. A wrong mark is a mistake: **none** earns 3 stars.',
     start: step3.start, frames: step3.frames,
-    still: { marks: [0, -1, -1], say: { cell: 1, kind: 'unproven', text: PROVE_LINE }, pi: 'aha', hand: 'liar' },
+    still: { marks: [0, -1, -1], order: [0], say: { cell: 1, kind: 'unproven', text: PROVE_LINE }, pi: 'aha', hand: 'liar' },
   },
 ]

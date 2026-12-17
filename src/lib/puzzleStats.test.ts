@@ -88,6 +88,16 @@ describe('puzzle stats', () => {
     expect(stat('curtain')).toMatchObject({ solves: 0, notes: [] })
   })
 
+  it('Liars: boards solved, the hardest level solved, and boards with no wrong mark', () => {
+    update(d => { d.sessions = [s('liars', { tag: 'liars:Learn', stars: 3 }), s('liars', { tag: 'liars:Easy', stars: 2 }), s('liars', { tag: 'liars:Hard', correct: 0 })] })
+    expect(stat('liars')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'Easy' }, { label: 'Flawless boards', text: '1' }] })
+    expect(stat('liars').par).toBeUndefined()
+    update(d => { d.sessions = [s('liars', { tag: 'liars:Hard', stars: 1 })] })
+    expect(stat('liars').notes).toEqual([{ label: 'Hardest level', text: 'Hard' }])
+    update(d => { d.sessions = [] })
+    expect(stat('liars')).toMatchObject({ solves: 0, notes: [] })
+  })
+
   it('Pattern: runs that cleared a pattern, the hardest level played that far, and the longest pattern there', () => {
     update(d => {
       d.sessions = [s('pattern', { tag: 'pattern:Learn', correct: 4, score: 6 }), s('pattern', { tag: 'pattern:Turn', correct: 2, score: 4 }), s('pattern', { tag: 'pattern:Mix', correct: 0, score: 0 })]

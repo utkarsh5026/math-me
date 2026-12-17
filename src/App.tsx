@@ -26,6 +26,7 @@ const Dots = lazy(() => import('./pages/Dots'))
 const Roll = lazy(() => import('./pages/Roll'))
 const Pancakes = lazy(() => import('./pages/Pancakes'))
 const Curtain = lazy(() => import('./pages/Curtain'))
+const Liars = lazy(() => import('./pages/Liars'))
 const Pattern = lazy(() => import('./pages/Pattern'))
 const Robots = lazy(() => import('./pages/Robots'))
 const Dollar = lazy(() => import('./pages/Dollar'))
@@ -88,6 +89,7 @@ export default function App() {
             <Route path="/roll" element={<Roll />} />
             <Route path="/pancakes" element={<Pancakes />} />
             <Route path="/curtain" element={<Curtain />} />
+            <Route path="/liars" element={<Liars />} />
             <Route path="/pattern" element={<Pattern />} />
             <Route path="/robots" element={<Robots />} />
             <Route path="/wrap" element={<Wrap />} />

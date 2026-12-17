@@ -256,6 +256,28 @@ export const sfx = {
   patternClear(round = 0) { if (!on()) return; const b = 523 * Math.pow(2, Math.min(round, 12) / 12); [1, 1.25, 1.5, 2].forEach((m, i) => tone(b * m, i * 0.06, 0.18, 'triangle', 0.11)) },
   /** Pattern: the hidden shape is drawn over the pads, a shimmer sweeping up with a sparkle on top. */
   patternShimmer() { if (!on()) return; tone(600, 0, 0.38, 'sine', 0.06, 1500); tone(1975, 0.32, 0.18, 'sine', 0.05) },
+  /** Liars: a clue appears, a paper flick and a soft note. */
+  liarsFlick() { if (!on()) return; tone(1400, 0, 0.05, 'triangle', 0.05, 700); tone(660, 0.03, 0.08, 'sine', 0.06) },
+  /** Liars: a mark the clues don't prove yet, a gentle "hm-mm". Never harsh: it isn't a mistake. */
+  liarsHmm() { if (!on()) return; tone(392, 0, 0.12, 'sine', 0.08); tone(330, 0.14, 0.18, 'sine', 0.08, 370) },
+  /** Liars: an honest person proven, a bright chime that climbs with the run, and a sparkle on top. */
+  liarsHalo(run = 0) { if (!on()) return; const f = 523 * Math.pow(2, Math.min(run, 12) / 12); tone(f, 0, 0.12, 'triangle', 0.11); tone(f * 1.5, 0.07, 0.16, 'triangle', 0.1); tone(f * 3, 0.14, 0.12, 'sine', 0.04) },
+  /** Liars: a liar caught, the same climb falling a minor third so liars sound sly, with a little puff. */
+  liarsSly(run = 0) { if (!on()) return; const f = 520 * Math.pow(2, Math.min(run, 12) / 12); tone(f * 1.5, 0, 0.1, 'triangle', 0.11); tone(f * 1.26, 0.07, 0.14, 'triangle', 0.1); tone(900, 0.1, 0.12, 'sawtooth', 0.015, 300) },
+  /**
+   * Liars: someone talks in a speech bubble, a few chirps of babble pitched by
+   * who they are. Honest babble lifts at the end; a liar's wobbles down.
+   */
+  liarsBabble(who = 0, liar = false, syllables = 3) {
+    if (!on()) return
+    const f = 330 + (who % 7) * 40
+    for (let k = 0; k < Math.min(syllables, 5); k++) {
+      const up = liar ? (k % 2 ? 0.85 : 1.08) : 1 + k * 0.06
+      tone(f * up, k * 0.075, 0.06, 'triangle', 0.06, f * up * (liar ? 0.9 : 1.12))
+    }
+  },
+  /** Liars: the chain replays after a solve, one soft note per person in the order they were proven. */
+  liarsStep(i = 0) { if (!on()) return; tone(392 * Math.pow(2, (Math.min(i, 14) * 2) / 12), 0, 0.1, 'triangle', 0.08) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }
