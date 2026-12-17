@@ -255,3 +255,17 @@ describe('Trace stats', () => {
     expect(stat('trace')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'medium' }, { label: 'Every word', text: '1' }, { label: 'Most in 3 minutes', text: '30' }] })
   })
 })
+
+describe('Keys stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts vaults opened, the hardest level opened and vaults opened with no slips', () => {
+    expect(stat('keys')).toMatchObject({ solves: 0, notes: [] })
+    expect(stat('keys').par).toBeUndefined()
+    update(d => { d.sessions = [s('keys', { tag: 'keys:Easy', stars: 3 }), s('keys', { tag: 'keys:Normal', stars: 1 }), s('keys', { tag: 'keys:Hard', correct: 0 })] })
+    // Hard was tried but not opened, so the hardest level is Normal.
+    expect(stat('keys')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'Normal' }, { label: 'Flawless vaults', text: '1' }] })
+    update(d => { d.sessions = [s('keys', { tag: 'keys:Hard', stars: 2 })] })
+    expect(stat('keys').notes).toEqual([{ label: 'Hardest level', text: 'Hard' }])
+  })
+})
