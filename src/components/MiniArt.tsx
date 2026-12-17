@@ -186,6 +186,17 @@ const Mines = () => (
   }} />
 )
 
+const LOOP_AT = (r: number, c: number) => `${6 + c * 14},${6 + r * 14}`
+const LOOP_PATH = [[0, 0], [0, 2], [2, 2], [2, 3], [3, 3], [3, 1], [1, 1], [1, 0]]
+const LOOP_CLUES: [number, number, number][] = [[0, 0, 3], [1, 0, 2], [1, 2, 2], [0, 2, 1]]
+const Loop = () => (
+  <svg viewBox="0 0 54 54" width={52} height={52} className="shrink-0">
+    {Array.from({ length: 16 }, (_, i) => <circle key={i} cx={6 + (i % 4) * 14} cy={6 + Math.floor(i / 4) * 14} r={1.8} fill="rgba(255,255,255,.75)" />)}
+    <polygon points={LOOP_PATH.map(([r, c]) => LOOP_AT(r, c)).join(' ')} fill="rgba(255,255,255,.22)" stroke={PALETTE.pink[0]} strokeWidth={3.5} strokeLinejoin="round" />
+    {LOOP_CLUES.map(([r, c, v]) => <text key={`${r}${c}`} x={13 + c * 14} y={16.5 + r * 14} textAnchor="middle" fontSize={10} fontWeight={800} fill="#fff">{v}</text>)}
+  </svg>
+)
+
 const Target = () => (
   <span className="flex shrink-0 items-center gap-1.5">
     <span className="grid grid-cols-2 gap-[3px]">
@@ -206,7 +217,7 @@ const Ladder = () => (
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
-  '/wrap': Wrap, '/mines': Mines, '/curtain': Curtain, '/pattern': Pattern, '/target': Target,
+  '/wrap': Wrap, '/mines': Mines, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/checkout': MiniCheckout, '/boss': MiniBoss, '/memory': MiniMemory, '/tricks': MiniTricks,
 }

@@ -32,6 +32,7 @@ const Dollar = lazy(() => import('./pages/Dollar'))
 const Code = lazy(() => import('./pages/Code'))
 const Wrap = lazy(() => import('./pages/Wrap'))
 const Mines = lazy(() => import('./pages/Mines'))
+const Loop = lazy(() => import('./pages/Loop'))
 const Ladder = lazy(() => import('./pages/Ladder'))
 const Hive = lazy(() => import('./pages/Hive'))
 const Fillin = lazy(() => import('./pages/Fillin'))
@@ -94,6 +95,7 @@ export default function App() {
             <Route path="/dollar" element={<Dollar />} />
             <Route path="/code" element={<Code />} />
             <Route path="/mines" element={<Mines />} />
+            <Route path="/loop" element={<Loop />} />
             <Route path="/ladder" element={<Ladder />} />
             <Route path="/hive" element={<Hive />} />
             <Route path="/fillin" element={<Fillin />} />
