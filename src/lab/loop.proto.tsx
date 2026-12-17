@@ -12,12 +12,12 @@ import { buzz } from '../lib/sound'
  *
  * Kirti picked the Licorice look and asked for it to be more fun. This round
  * keeps only that look and turns the board into a candy shop:
- *  - a candy-cane frame and a cream tray with a few sprinkles;
+ *  - a candy-cane frame and a plain cream tray;
  *  - the dots are gumdrops that squish when a rope reaches them and take the
  *    rope's colour once it passes through;
  *  - the rope is twisted licorice in a flavour you pick (strawberry, blue
  *    raspberry, lemon, grape or rainbow), and drawing puffs out sprinkles;
- *  - numbers are wrapped sweets: they smile and say "Yum!" when met, frown and
+ *  - numbers sit on round sweets: they smile and say "Yum!" when met, frown and
  *    wobble when they have too many sides;
  *  - a wrong closed loop turns sour green and jiggles like jelly;
  *  - a solve rolls a gumball round the loop, then fills the inside with
@@ -190,7 +190,7 @@ export default function LoopProto() {
     <div className="mx-auto max-w-2xl">
       <PageTitle title="Loop" sub="Prototype round 2: Licorice, made sweeter. Draw one loop; numbers count its sides." back="/lab" />
       <p className="mb-3 text-center text-sm font-semibold text-muted">
-        A candy shop: gumdrop dots, twisted licorice in the flavour you pick, wrapped sweets that cheer when they're happy, a sour jelly wobble for a wrong loop, and a jar of candy when you solve it.
+        A tidy candy shop: small gumdrop dots, twisted licorice in the flavour you pick, round sweets that cheer when they're happy, a sour jelly wobble for a wrong loop, and a jar of candy when you solve it.
       </p>
       <div className="mb-2 flex flex-wrap items-center justify-center gap-2">
         {FLAVORS.map(f => <Chip key={f.v} on={flavor === f.v} tone={f.tone} onClick={() => setFlavor(f.v)}>{f.label}</Chip>)}
@@ -394,8 +394,6 @@ function Game({ size, flavor, onNew }: { size: Size; flavor: Flavor; onNew: () =
       <motion.div animate={shake} className="mx-auto w-full max-w-[440px] rounded-[28px] p-2.5" style={{ background: frame, boxShadow: `0 6px 0 ${PALETTE.pink[1]}` }}>
         <div className="rounded-[20px]" style={{ background: tray }}>
           <svg ref={svg} viewBox={`0 0 ${W} ${H}`} className="block w-full touch-none select-none" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null }}>
-            <Sprinkles w={w} h={h} clue={clue} dim={solved} />
-
             {/* the candy jar: the inside fills ring by ring after a solve */}
             {solved && ins.flatMap((row, r) => row.map((isIn, c) => isIn
               ? <Candy key={`in${r},${c}`} x={cellXY(r, c)[0] + S / 2} y={cellXY(r, c)[1] + S / 2} kind={(r * 3 + c * 5) % 4} color={RAINBOW[(r + c * 2) % RAINBOW.length]}
@@ -457,7 +455,7 @@ function Game({ size, flavor, onNew }: { size: Size; flavor: Flavor; onNew: () =
             {/* sprinkle puffs while drawing */}
             {puffs.map(p => <SprinklePuff key={p.id} x={p.x} y={p.y} seed={p.id} />)}
 
-            {/* wrapped sweets (the numbers) */}
+            {/* round sweets (the numbers) */}
             {clue.flatMap((row, r) => row.map((v, c) => {
               if (v === null) return null
               const [x, y] = cellXY(r, c)
@@ -519,93 +517,80 @@ function Rope({ x1, y1, x2, y2, face, side }: { x1: number; y1: number; x2: numb
   const init = reduce ? false : { pathLength: 0, strokeWidth: 4 }
   return (
     <g pointerEvents="none">
-      <motion.line x1={x1} y1={y1 + 4} x2={x2} y2={y2 + 4} strokeLinecap="round" initial={init} animate={{ pathLength: 1, strokeWidth: 13, stroke: side }} transition={{ pathLength: { duration: 0.09 }, strokeWidth: fat }} />
-      <motion.line x1={x1} y1={y1} x2={x2} y2={y2} strokeLinecap="round" initial={init} animate={{ pathLength: 1, strokeWidth: 13, stroke: face }} transition={{ pathLength: { duration: 0.09 }, strokeWidth: fat }} />
-      <motion.line x1={x1} y1={y1} x2={x2} y2={y2} stroke="rgba(255,255,255,.3)" strokeWidth={13} strokeDasharray="3 7" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.09 }} />
-      <motion.line x1={x1} y1={y1 - 3} x2={x2} y2={y2 - 3} stroke="rgba(255,255,255,.55)" strokeWidth={2.5} strokeLinecap="round" strokeDasharray="5 11" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.09 }} />
+      <motion.line x1={x1} y1={y1 + 3} x2={x2} y2={y2 + 3} strokeLinecap="round" initial={init} animate={{ pathLength: 1, strokeWidth: 10, stroke: side }} transition={{ pathLength: { duration: 0.09 }, strokeWidth: fat }} />
+      <motion.line x1={x1} y1={y1} x2={x2} y2={y2} strokeLinecap="round" initial={init} animate={{ pathLength: 1, strokeWidth: 10, stroke: face }} transition={{ pathLength: { duration: 0.09 }, strokeWidth: fat }} />
+      <motion.line x1={x1} y1={y1} x2={x2} y2={y2} stroke="rgba(255,255,255,.3)" strokeWidth={10} strokeDasharray="3 7" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.09 }} />
+      <motion.line x1={x1} y1={y1 - 2} x2={x2} y2={y2 - 2} stroke="rgba(255,255,255,.55)" strokeWidth={2} strokeLinecap="round" strokeDasharray="5 11" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.09 }} />
     </g>
   )
 }
 
-/** A gumdrop dot: squishes whenever a rope arrives or leaves, takes the rope's colour, pulses coral with three ropes. */
+/** A gumdrop dot: squishes whenever a rope arrives or leaves, takes the rope's colour, pulses coral with three ropes. Small, so it never crowds the sweets. */
 function Gumdrop({ x, y, deg, col, dark }: { x: number; y: number; deg: number; col: Trio | null; dark: boolean }) {
   const reduce = useReducedMotion()
   const bad = deg > 2
-  const face = bad ? PALETTE.coral[0] : col ? col[0] : dark ? '#4a3a6a' : '#efe6ff'
-  const side = bad ? PALETTE.coral[1] : col ? col[1] : dark ? '#1c1030' : '#cdbcf5'
-  const dome = (dy: number) => `M${x - 8} ${y + 5 + dy}Q${x - 8} ${y - 8 + dy} ${x} ${y - 8 + dy}Q${x + 8} ${y - 8 + dy} ${x + 8} ${y + 5 + dy}Z`
+  const face = bad ? PALETTE.coral[0] : col ? col[0] : dark ? '#4a3a6a' : '#e6dbff'
+  const side = bad ? PALETTE.coral[1] : col ? col[1] : dark ? '#1c1030' : '#c4b2f2'
+  const dome = (dy: number) => `M${x - 6} ${y + 4 + dy}Q${x - 6} ${y - 6 + dy} ${x} ${y - 6 + dy}Q${x + 6} ${y - 6 + dy} ${x + 6} ${y + 4 + dy}Z`
   return (
-    <motion.g key={deg} pointerEvents="none" style={{ transformOrigin: `${x}px ${y + 7}px` }}
+    <motion.g key={deg} pointerEvents="none" style={{ transformOrigin: `${x}px ${y + 5}px` }}
       initial={reduce || deg === 0 ? false : { scaleX: 1.35, scaleY: 0.65 }}
       animate={bad && !reduce ? { scaleX: [1, 1.3, 1], scaleY: [1, 1.3, 1] } : { scaleX: 1, scaleY: 1 }}
       transition={bad && !reduce ? { duration: 0.6, repeat: Infinity } : { type: 'spring', stiffness: 700, damping: 10 }}>
-      <path d={dome(3)} fill={side} />
+      <path d={dome(2.5)} fill={side} />
       <path d={dome(0)} fill={face} />
-      <circle cx={x - 3} cy={y - 3} r={1.6} fill="#fff" opacity={0.85} />
-      <circle cx={x + 2.5} cy={y + 1} r={1} fill="#fff" opacity={0.7} />
+      <circle cx={x - 2} cy={y - 2.5} r={1.3} fill="#fff" opacity={0.85} />
     </motion.g>
   )
 }
 
-/** A number on a wrapped sweet. Happy (mint, smile, a hop) when met; grumpy (coral, frown, a wobble) when over. */
+const SR = 14 // sweet radius: leaves 10 units of tray between a sweet and the rope on every side
+
+/** A number on a round sweet. Happy (mint, smile, a hop) when met; grumpy (coral, frown, a wobble) when over. */
 function Sweet({ x, y, v, state, dark, hidden }: { x: number; y: number; v: number; state: 'met' | 'over' | 'open'; dark: boolean; hidden: boolean }) {
   const reduce = useReducedMotion()
-  const [face, side, ink] = state === 'met' ? PALETTE.mint : state === 'over' ? PALETTE.coral : [dark ? '#3a2a58' : '#ffffff', dark ? '#1c1030' : '#e7dcfb', 'var(--color-ink)']
+  const [face, side, ink] = state === 'met' ? PALETTE.mint : state === 'over' ? PALETTE.coral : [dark ? '#3a2a58' : '#ffffff', dark ? '#1c1030' : '#e4d8fb', 'var(--color-ink)']
   const anim = hidden ? { scale: 0, opacity: 0 }
     : reduce ? { scale: 1, opacity: 1 }
-    : state === 'met' ? { y: [0, -9, 0], rotate: [0, -8, 8, 0], scale: 1, opacity: 1 }
+    : state === 'met' ? { y: [0, -7, 0], rotate: [0, -8, 8, 0], scale: 1, opacity: 1 }
     : state === 'over' ? { x: [0, -4, 4, -3, 3, 0], rotate: [0, 6, -6, 0], scale: 1, opacity: 1 }
     : { scale: 1, opacity: 1 }
-  const wrap = (dir: 1 | -1, dy: number) => `M${x + dir * 14} ${y - 4 + dy}L${x + dir * 26} ${y - 13 + dy}L${x + dir * 26} ${y + 5 + dy}Z`
+  const cy = y - 1.5
+  const face2 = state !== 'open'
   return (
     <motion.g key={state} animate={anim} transition={{ duration: hidden ? 0.2 : 0.42 }} style={{ transformOrigin: `${x}px ${y}px` }} pointerEvents="none">
-      <path d={wrap(-1, 3)} fill={side} /><path d={wrap(1, 3)} fill={side} />
-      <path d={wrap(-1, 0)} fill={face} stroke={side} strokeWidth={1.5} strokeLinejoin="round" /><path d={wrap(1, 0)} fill={face} stroke={side} strokeWidth={1.5} strokeLinejoin="round" />
-      <circle cx={x} cy={y - 1} r={17} fill={side} />
-      <circle cx={x} cy={y - 4} r={17} fill={face} />
-      {state === 'open' && <path d={`M${x - 12} ${y - 12}q4 -5 9 -6`} stroke={dark ? 'rgba(255,255,255,.25)' : PALETTE.pink[0]} strokeWidth={2.5} strokeLinecap="round" fill="none" opacity={0.6} />}
-      <text x={x} y={state === 'open' ? y - 4 : y - 7} textAnchor="middle" dominantBaseline="central" className="num font-display" fontSize={state === 'open' ? 22 : 19} fontWeight={700} fill={ink}>{v}</text>
-      {state === 'met' && <path d={`M${x - 5} ${y + 4}q5 4 10 0`} stroke={ink} strokeWidth={2} strokeLinecap="round" fill="none" />}
-      {state === 'over' && <path d={`M${x - 5} ${y + 7}q5 -4 10 0`} stroke={ink} strokeWidth={2} strokeLinecap="round" fill="none" />}
-      {state === 'met' && !reduce && !hidden && <SprinkleBurst x={x} y={y - 4} />}
+      <circle cx={x} cy={cy + 3} r={SR} fill={side} />
+      <circle cx={x} cy={cy} r={SR} fill={face} />
+      {!face2 && <circle cx={x} cy={cy} r={SR - 3.5} fill="none" stroke={dark ? 'rgba(255,255,255,.14)' : PALETTE.pink[0]} strokeOpacity={dark ? 1 : 0.35} strokeWidth={1.5} strokeDasharray="3 4" />}
+      <text x={x} y={face2 ? cy - 2.5 : cy} textAnchor="middle" dominantBaseline="central" className="num font-display" fontSize={face2 ? 15 : 18} fontWeight={700} fill={ink}>{v}</text>
+      {state === 'met' && <path d={`M${x - 4} ${cy + 6}q4 3 8 0`} stroke={ink} strokeWidth={1.8} strokeLinecap="round" fill="none" />}
+      {state === 'over' && <path d={`M${x - 4} ${cy + 8}q4 -3 8 0`} stroke={ink} strokeWidth={1.8} strokeLinecap="round" fill="none" />}
+      {state === 'met' && !reduce && !hidden && <SprinkleBurst x={x} y={cy} />}
     </motion.g>
   )
 }
 
-/** One candy for the jar: a swirl lolly, a wrapped bonbon, a heart gummy or a star. */
+/** One candy for the jar. Every candy is the same round size, so the jar reads as a tidy grid; only the pattern on top changes (swirl, ring, star, dots). */
 function Candy({ x, y, kind, color, delay, bump }: { x: number; y: number; kind: number; color: Trio; delay: number; bump: number }) {
   const reduce = useReducedMotion()
   const [face, side] = color
-  const heart = `M${x} ${y + 16}C${x - 22} ${y + 2} ${x - 14} ${y - 17} ${x} ${y - 7}C${x + 14} ${y - 17} ${x + 22} ${y + 2} ${x} ${y + 16}Z`
-  const star = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? 8 : 18; return `${x + Math.cos(a) * rr},${y + Math.sin(a) * rr}` }).join(' ')
-  const body = kind === 0
-    ? <><circle cx={x} cy={y + 3} r={17} fill={side} /><circle cx={x} cy={y} r={17} fill={face} /><path d={`M${x} ${y}m-2 0a2 2 0 1 1 4 0a5 5 0 1 1 -9 0a8 8 0 1 1 15 0a11 11 0 1 1 -20 0`} stroke="#fff" strokeWidth={2.5} fill="none" opacity={0.75} strokeLinecap="round" /></>
+  const star = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? 2.8 : 6.5; return `${x + Math.cos(a) * rr},${y + Math.sin(a) * rr}` }).join(' ')
+  const top = kind === 0
+    ? <path d={`M${x} ${y}m-1.5 0a1.5 1.5 0 1 1 3 0a4 4 0 1 1 -7 0a6.5 6.5 0 1 1 12 0`} stroke="#fff" strokeWidth={2} fill="none" opacity={0.8} strokeLinecap="round" />
     : kind === 1
-    ? <><rect x={x - 13} y={y - 10} width={26} height={22} rx={8} fill={side} /><path d={`M${x - 13} ${y - 2}l-9 -7v14zM${x + 13} ${y - 2}l9 -7v14z`} fill={face} stroke={side} strokeWidth={1.5} strokeLinejoin="round" /><rect x={x - 13} y={y - 13} width={26} height={22} rx={8} fill={face} /><rect x={x - 8} y={y - 10} width={6} height={4} rx={2} fill="#fff" opacity={0.7} /></>
+    ? <circle cx={x} cy={y} r={6.5} fill="none" stroke="#fff" strokeWidth={2.2} opacity={0.8} />
     : kind === 2
-    ? <><path d={heart} fill={side} transform="translate(0 3)" /><path d={heart} fill={face} /><circle cx={x - 7} cy={y - 5} r={3} fill="#fff" opacity={0.7} /></>
-    : <><polygon points={star} fill={side} transform="translate(0 3)" strokeLinejoin="round" stroke={side} strokeWidth={3} /><polygon points={star} fill={face} strokeLinejoin="round" stroke={face} strokeWidth={3} /><circle cx={x - 3} cy={y - 5} r={2.5} fill="#fff" opacity={0.75} /></>
+    ? <polygon points={star} fill="#fff" opacity={0.85} strokeLinejoin="round" />
+    : <>{[[-4, -3], [4, -3], [0, 4]].map(([dx, dy]) => <circle key={`${dx},${dy}`} cx={x + dx} cy={y + dy} r={2} fill="#fff" opacity={0.85} />)}</>
   return (
     <motion.g key={bump} pointerEvents="none" style={{ transformOrigin: `${x}px ${y}px` }}
       initial={reduce ? false : bump ? { scale: 1 } : { scale: 0, rotate: -50 }}
-      animate={bump && !reduce ? { scale: [1, 1.25, 1], rotate: [0, -10, 10, 0] } : { scale: 1, rotate: 0 }}
+      animate={bump && !reduce ? { scale: [1, 1.2, 1], rotate: [0, -10, 10, 0] } : { scale: 1, rotate: 0 }}
       transition={bump ? { duration: 0.35 } : { type: 'spring', stiffness: 520, damping: 13, delay }}>
-      {body}
+      <circle cx={x} cy={y + 3} r={SR} fill={side} />
+      <circle cx={x} cy={y} r={SR} fill={face} />
+      {top}
     </motion.g>
-  )
-}
-
-/** A few sprinkles on the tray, away from the numbers. */
-function Sprinkles({ w, h, clue, dim }: { w: number; h: number; clue: (number | null)[][]; dim: boolean }) {
-  const bits: { x: number; y: number; a: number; col: string }[] = []
-  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
-    if (clue[r][c] !== null || hash(r, c) > 0.55) continue
-    bits.push({ x: P + c * S + 16 + hash(r, c, 1) * 28, y: P + r * S + 16 + hash(r, c, 2) * 28, a: hash(r, c, 3) * 180, col: SPRINKLE[Math.floor(hash(r, c, 4) * SPRINKLE.length)] })
-  }
-  return (
-    <g pointerEvents="none" opacity={dim ? 0 : 0.45} style={{ transition: 'opacity .3s' }}>
-      {bits.map((b, i) => <rect key={i} x={b.x - 4} y={b.y - 1.5} width={8} height={3} rx={1.5} fill={b.col} transform={`rotate(${b.a} ${b.x} ${b.y})`} />)}
-    </g>
   )
 }
 
