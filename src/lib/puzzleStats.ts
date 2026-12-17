@@ -8,6 +8,7 @@ import { levelKey as rollKey, LEVELS as ROLL_LEVELS } from './roll'
 import { levelKey as pancakesKey, LEVELS as PANCAKES_LEVELS } from './pancakes'
 import { levelKey as curtainKey, LEVELS as CURTAIN_LEVELS } from './curtain'
 import { levelKey as patternKey, LEVELS as PATTERN_LEVELS } from './pattern'
+import { bestKey as untangleBest, levelKey as untangleKey, LEVELS as UNTANGLE_LEVELS } from './untangle'
 import { levelKey as robotsKey, LEVELS as ROBOTS_LEVELS } from './robots'
 import { levelKey as dollarKey, LEVELS as DOLLAR_LEVELS } from './dollar'
 import { levelKey as codeKey, LEVELS as CODE_LEVELS } from './code'
@@ -30,7 +31,7 @@ import { formatMs } from './dates'
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'loop', 'curtain', 'pattern', 'target', 'ladder', 'hive', 'fillin', 'trace'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'loop', 'curtain', 'pattern', 'untangle', 'target', 'ladder', 'hive', 'fillin', 'trace'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -114,6 +115,12 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         const top = [...PATTERN_LEVELS].reverse().find(l => ss.some(s => s.tag === patternKey(l)))
         const longest = top ? (d.best[patternKey(top)] ?? 0) : 0
         return { mode, solves: ss.length, notes: top ? [{ label: 'Hardest level', text: top }, ...(longest ? [{ label: 'Longest pattern', text: `${longest} pads` }] : [])] : [] }
+      }
+      case 'untangle': {
+        // Networks untangled or proved impossible, the hardest level cleared, and the best time untangling there.
+        const top = [...UNTANGLE_LEVELS].reverse().find(l => ss.some(s => s.tag === untangleKey(l)))
+        const best = top && d.best[untangleBest(top)]
+        return { mode, solves: ss.length, proved: ss.filter(s => s.proved).length, notes: top ? [{ label: 'Hardest level', text: top }, ...(best ? [{ label: 'Best time', text: formatMs(best) }] : [])] : [] }
       }
       case 'robots': {
         // Boards solved, par over them, and the hardest level cleared.
