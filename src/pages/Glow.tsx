@@ -5,7 +5,8 @@ import { HoldBtn } from '../components/PuzzleKit'
 import { AnimatePresence, motion } from 'motion/react'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import { Icon } from '../components/icons'
-import { bestKey, hint as hintFrom, isDark, litCount, loopBack, par, press, reach, scramble, SIZES, xpForSolve, type Size } from '../lib/glow'
+import { bestKey, chasePlan, hint as hintFrom, isDark, litCount, loopBack, par, press, reach, scramble, SIZES, xpForSolve, type ChaseStep, type Size } from '../lib/glow'
+import Mascot from '../components/Mascot'
 import { markTried, setBest, useData } from '../lib/storage'
 import { loadPref, savePref } from '../lib/onboarding'
 import { completeOther } from '../lib/play'
@@ -24,6 +25,9 @@ const newGame = (n: Size): Game => {
 
 /** How long a spark takes to reach a neighbour; the neighbour switches as it lands (matches --glow-land in glow.css). */
 const LAND_MS = 170
+/** Pi's solve: one press every DEMO_MS, after a longer first pause to read how it chose the top row. */
+const DEMO_MS = 950, DEMO_FIRST_MS = 1800
+interface Demo { steps: ChaseStep[]; i: number; tried: number; working: number; playing: boolean }
 /** A first visit opens on 3×3; after that, the last size you picked. */
 const SIZE_KEY = 'mathme:glow:size'
 
@@ -46,12 +50,40 @@ export default function Glow() {
   const [hintLevel, setHintLevel] = useState(0)
   // Set when a press brings back a board seen earlier in this attempt: the presses in between cancelled out.
   const [loop, setLoop] = useState<null | { back: number; key: number }>(null)
-  const fresh = (n = g.n) => { tried(); if (n !== g.n) savePref(SIZE_KEY, n); setG(newGame(n)); setWon(null); setCelebrate(false); setHintLevel(0); setLoop(null) }
+  // Watching Pi solve the board plays its presses from the start; a solve of this board after that is a helped one.
+  const [demo, setDemo] = useState<Demo | null>(null)
+  const [watched, setWatched] = useState(false)
+  const fresh = (n = g.n) => { tried(); if (n !== g.n) savePref(SIZE_KEY, n); setG(newGame(n)); setWon(null); setCelebrate(false); setHintLevel(0); setLoop(null); setDemo(null); setWatched(false) }
   const [aim, setAim] = useState<number | null>(null)
-  const restart = () => { sfx.tap(); tried(); setLoop(null); setG({ ...g, board: g.start, presses: 0, startedAt: null, last: null, seen: [g.start], odd: Array(g.n * g.n).fill(0) }) }
+  const atStart = (x: Game): Game => ({ ...x, board: x.start, presses: 0, startedAt: null, last: null, seen: [x.start], odd: Array(x.n * x.n).fill(0) })
+  const restart = () => { sfx.tap(); tried(); setLoop(null); setDemo(null); setG(atStart(g)) }
+  const watch = () => {
+    const plan = chasePlan(g.start, g.n)
+    if (!plan) return
+    markTried('glow'); sfx.aim(); buzz(10)
+    setWatched(true); setLoop(null); setG(atStart(g))
+    setDemo({ ...plan, i: 0, playing: true })
+  }
+  // Pi's presses: the same sparks and chimes as yours, but no score, clock or loop check.
+  const demoStep = () => {
+    if (!demo || demo.i >= demo.steps.length) return
+    const pos = demo.steps[demo.i].pos, board = press(g.board, g.n, pos)!
+    const odd = g.odd.slice(); odd[pos] ^= 1
+    setG({ ...g, board, presses: g.presses + 1, last: pos, odd })
+    const done = demo.i + 1 === demo.steps.length
+    setDemo({ ...demo, i: demo.i + 1, playing: demo.playing && !done })
+    sfx.tap()
+    const level = Math.max(0, 12 - Math.round((litCount(board) / board.length) * 12))
+    window.setTimeout(() => (done ? sfx.win() : sfx.correct(level)), LAND_MS)
+  }
+  useEffect(() => {
+    if (!demo?.playing || demo.i >= demo.steps.length) return
+    const id = window.setTimeout(demoStep, demo.i === 0 ? DEMO_FIRST_MS : DEMO_MS)
+    return () => clearTimeout(id)
+  }, [demo, g.board])
   const takeHint = () => { markTried('glow'); sfx.aim(); buzz(10); setHintLevel(h => Math.min(3, h + 1)) }
   // Only the last step (a single press) costs the par bonus; seeing the mod 2 idea or the right row still leaves the thinking to you.
-  const helped = hintLevel >= 3
+  const helped = hintLevel >= 3 || watched
 
   useEffect(() => {
     if (g.startedAt === null || solved) return
@@ -60,7 +92,7 @@ export default function Glow() {
   }, [g.startedAt, solved])
 
   const tap = (pos: number) => {
-    if (solved) return
+    if (solved || demo) return
     const board = press(g.board, g.n, pos)
     if (!board) return
     const t = performance.now()
@@ -78,7 +110,7 @@ export default function Glow() {
       const ms = t - (next.startedAt ?? t)
       const atPar = next.presses <= g.par && !helped
       const newBest = !helped && setBest(bestKey(g.n), next.presses, true)
-      const reward = completeOther('glow', { correct: 1, attempted: 1, durationMs: ms, score: next.presses, xp: xpForSolve(g.n, atPar, newBest), tag: `${g.n}`, par: atPar, helped: hintLevel > 0 })
+      const reward = completeOther('glow', { correct: 1, attempted: 1, durationMs: ms, score: next.presses, xp: xpForSolve(g.n, atPar, newBest), tag: `${g.n}`, par: atPar, helped: hintLevel > 0 || watched })
       setWon({ ms, reward, newBest }); window.setTimeout(() => sfx.win(), LAND_MS + 150)
       window.setTimeout(() => setCelebrate(true), 1100)
     }
@@ -89,7 +121,7 @@ export default function Glow() {
   const perfect = atPar && !helped
   if (won && celebrate) return (
     <Celebrate reward={won.reward} mood={perfect ? 'party' : 'proud'} party kicker={`${g.n}×${g.n} GLOW · LIGHTS DOWN`} headline={perfect ? 'Perfect par!' : 'All dark!'}
-      sub={perfect ? `Cleared in the fewest presses possible: ${g.par}.` : atPar ? `Par with Pi pointing the way. Try the next one on your own!` : `Par was ${g.par}. Can you find the shorter way?`}
+      sub={perfect ? `Cleared in the fewest presses possible: ${g.par}.` : atPar ? `Par with Pi's help. Try the next one on your own!` : `Par was ${g.par}. Can you find the shorter way?`}
       onAgain={() => fresh()} againLabel="Next board"
       tiles={<>
         <PopTile label="PRESSES" tone="sun">{g.presses}</PopTile>
@@ -104,8 +136,12 @@ export default function Glow() {
   const overPar = g.presses > g.par
   const parity = g.presses % 2
   const changed = g.last === null ? [] : reach(g.last, n)
-  const tip = hintLevel > 0 && !solved ? hintFrom(g.board, n) : null
-  const markOdd = hintLevel > 0 && !solved
+  const tip = hintLevel > 0 && !solved && !demo ? hintFrom(g.board, n) : null
+  const markOdd = (hintLevel > 0 || demo !== null) && !solved
+  // While Pi plays: the next press is ringed, and the band shows the row it is fixing (the top row while choosing it).
+  const next = demo && demo.i < demo.steps.length ? demo.steps[demo.i] : null
+  const ring = next ? next.pos : tip && hintLevel >= 3 ? tip.cell : null
+  const band = next ? (next.kind === 'seed' ? 0 : Math.floor(next.pos / n) - 1) : tip && hintLevel >= 2 ? tip.row : null
   // Wires join each bulb to the one to its right and the one below. A wire glows while you aim at either end.
   const wires = g.board.flatMap((_, pos) => {
     const r = Math.floor(pos / n), c = pos % n, out: { key: string; hot: boolean; style: CSSProperties }[] = []
@@ -131,7 +167,7 @@ export default function Glow() {
         <div role="group" aria-label={`Light board, ${n} by ${n}, ${lit} lit`} onPointerLeave={() => setAim(null)}
           className="glow-board mx-auto aspect-square w-full max-w-md select-none rounded-2xl bg-soft shadow-[inset_0_3px_0_var(--color-side)]">
           <div className="absolute inset-[3%]">
-            {tip && hintLevel >= 2 && <span key={`band-${tip.row}`} aria-hidden className="glow-band" style={{ top: pct(tip.row / n), height: pct(1 / n) }} />}
+            {band !== null && <span key={`band-${band}`} aria-hidden className="glow-band" style={{ top: pct(band / n), height: pct(1 / n) }} />}
             {wires.map(w => <span key={w.key} aria-hidden className={`glow-wire${w.hot ? ' hot' : ''}`} style={w.style} />)}
             {g.board.map((on, pos) => {
               const r = Math.floor(pos / n), c = pos % n
@@ -140,14 +176,14 @@ export default function Glow() {
               if (hit) cls += ` ${on ? 'ign' : 'out'}${parity} ${pressed ? `press${parity}` : 'late'}`
               if (!solved && pos === aim) cls += ' aim'
               if (solved) cls += ' win'
-              if (tip && hintLevel >= 3 && pos === tip.cell) cls += ' hint'
+              if (pos === ring) cls += ' hint'
               return (
                 <div key={`${n}-${pos}`} className="glow-slot" style={{ left: pct(c / n), top: pct(r / n), width: pct(1 / n), height: pct(1 / n) }}>
-                  <button type="button" className={cls} onClick={() => tap(pos)} disabled={solved}
+                  <button type="button" className={cls} onClick={() => tap(pos)} disabled={solved || demo !== null}
                     style={solved ? { animationDelay: `${(r + c) * 60 + LAND_MS}ms` } : undefined}
                     onPointerEnter={e => { if (e.pointerType === 'mouse') setAim(pos) }}
                     onFocus={() => setAim(pos)} onBlur={() => setAim(null)}
-                    aria-label={`Row ${r + 1}, column ${c + 1}, ${on ? 'lit' : 'dark'}${markOdd && g.odd[pos] ? ', pressed an odd number of times' : ''}${tip && hintLevel >= 3 && pos === tip.cell ? ', hint: press this' : ''}`} aria-pressed={!!on}>
+                    aria-label={`Row ${r + 1}, column ${c + 1}, ${on ? 'lit' : 'dark'}${markOdd && g.odd[pos] ? ', pressed an odd number of times' : ''}${pos === ring ? (demo ? ', Pi presses this next' : ', hint: press this') : ''}`} aria-pressed={!!on}>
                     <span className="glow-dimple" /><span className="glow-fill" /><span className="glow-shine" />
                     {markOdd && g.odd[pos] === 1 && <span className="glow-mark" />}
                   </button>
@@ -168,13 +204,20 @@ export default function Glow() {
             <Icon name="refresh" size={20} className="mr-1 inline" />New board
           </Btn>
         </div>
-        <div className="mt-3 flex">
-          <HoldBtn onDone={takeHint} disabled={solved || g.presses === 0 || hintLevel >= 3}>
-            {g.presses === 0 && hintLevel === 0 ? 'Hints after 1 press' : hintLevel === 0 ? 'Hold for a hint' : hintLevel === 1 ? 'Hold: where to look' : hintLevel === 2 ? 'Hold: one press (no par bonus)' : 'No more hints'}
-          </HoldBtn>
-        </div>
+        {demo ? <DemoPanel demo={demo} n={n} presses={g.presses}
+          onPlay={() => setDemo({ ...demo, playing: !demo.playing })} onStep={demoStep}
+          onTry={() => { sfx.tap(); setDemo(null); setG(atStart(g)) }} onNew={() => fresh()} /> : (
+          <div className="mt-3 flex gap-3">
+            <HoldBtn onDone={takeHint} disabled={solved || g.presses === 0 || hintLevel >= 3}>
+              {g.presses === 0 && hintLevel === 0 ? 'Hints after 1 press' : hintLevel === 0 ? 'Hold for a hint' : hintLevel === 1 ? 'Hold: where to look' : hintLevel === 2 ? 'Hold: one press (no par bonus)' : 'No more hints'}
+            </HoldBtn>
+            <HoldBtn onDone={watch} disabled={solved || g.presses === 0}>
+              {g.presses === 0 ? 'Pi solves after 1 press' : 'Hold: watch Pi solve (no par bonus)'}
+            </HoldBtn>
+          </div>
+        )}
         <AnimatePresence mode="popLayout">
-          {loop && !solved ? (
+          {demo ? null : loop && !solved ? (
             <motion.div key={`loop-${loop.key}`} initial={{ opacity: 0, y: 6, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }}
               transition={{ type: 'spring', stiffness: 500, damping: 28 }} className="mt-3" aria-live="polite">
               <Card tone="sky" className="text-center text-sm font-bold">
@@ -204,6 +247,36 @@ export default function Glow() {
         <p className="mt-2 font-semibold leading-relaxed text-body">Each light only cares whether it has been flipped an odd or even number of times. That's counting mod 2: two flips cancel. So the order you press in never matters, and pressing a cell twice is wasted. A best solution is just a set of cells, each pressed once.</p>
         <p className="mt-2 font-semibold leading-relaxed text-body">Chase the lights down: for every lit cell in a row, press the cell directly below it. That clears the row without touching anything above. Repeat to the bottom. Whatever is left on the last row tells you which top-row cells to press first; then chase again. Par is the fewest presses that can possibly work.</p>
       </Strategy>
+    </div>
+  )
+}
+
+/** Pi's solve, one press at a time, with what it is doing and why. */
+function DemoPanel({ demo, n, presses, onPlay, onStep, onTry, onNew }: { demo: Demo; n: number; presses: number; onPlay: () => void; onStep: () => void; onTry: () => void; onNew: () => void }) {
+  const done = demo.i >= demo.steps.length
+  const next = done ? null : demo.steps[demo.i]
+  const seeds = demo.steps.filter(s => s.kind === 'seed').length
+  let say: ReactNode
+  if (done) say = <>All dark in <b className="num">{presses}</b> presses: that's par. After the top row, every press was forced by the lit bulb right above it. Your turn: chase the lights yourself.</>
+  else if (demo.i === 0) say = <>Pi's trick: once the top row is decided, every other press is forced. So Pi tried all <b className="num">{demo.tried}</b> ways to press the top row, chased the lights for each, and <b className="num">{demo.working}</b> of them ended dark. It plays the shortest{seeds === 0 ? ', which presses nothing in the top row' : ''}.</>
+  else if (next!.kind === 'seed') say = <>Top row first: Pi presses the bulbs it chose ({seeds} in all).</>
+  else { const r = Math.floor(next!.pos / n); say = <>Now chase. Row {r} has lit bulbs, so press the bulb right under each one. Row {r} goes dark and stays dark: nothing below can reach it.</> }
+  return (
+    <div className="mt-3" aria-live="polite">
+      <Card tone="sky" className="flex items-start gap-3 text-sm font-bold">
+        <Mascot mood={done ? 'party' : demo.i === 0 ? 'explain' : 'focus'} size={56} />
+        <p className="flex-1 leading-relaxed">{say}</p>
+      </Card>
+      <div className="mt-3 flex gap-3">
+        {done ? <>
+          <Btn tone="mint" onClick={onTry} className="flex-1 px-3 text-base">Try it myself</Btn>
+          <Btn tone="violet" onClick={onNew} className="flex-1 px-3 text-base">New board</Btn>
+        </> : <>
+          <Btn tone="white" onClick={onPlay} className="flex-1 px-3 text-base">{demo.playing ? 'Pause' : 'Play'}</Btn>
+          <Btn tone="white" onClick={onStep} disabled={demo.playing} className="flex-1 px-3 text-base">Step</Btn>
+          <Btn tone="violet" onClick={onTry} className="flex-1 px-3 text-base">Stop</Btn>
+        </>}
+      </div>
     </div>
   )
 }
