@@ -14,7 +14,7 @@ Study is untimed, so there's little reason to get better at remembering; rows ar
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| curtain-1 | Pi the magician shuffles | new skill | 💡 |  |
+| curtain-1 | Pi the magician shuffles | new skill | 🔨 | `claude/curtain-magic` |
 | curtain-2 | Timed study for a fourth star | mastery | 💡 | (ROADMAP) |
 | curtain-3 | Seven cards | ceiling | 💡 |  |
 | curtain-4 | Grand reveals | streak | 💡 |  |
