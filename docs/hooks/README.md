@@ -38,7 +38,7 @@ Test for any hook: **does the player want the next board because they want to ge
 
 **Shared:** [`shared.md`](shared.md)
 
-**Puzzles:** [Pour](pour.md) · [Glow](glow.md) · [Slide](slide.md) · [Sum Trail](sumtrail.md) · [Make 24](target.md) · [Nim](nim.md) · [Balance](balance.md) · [Dots](dots.md) · [Roll](roll.md) · [Pancakes](pancakes.md) · [Robots](robots.md) · [Dollar Game](dollar.md) · [Code](code.md) · [Wrap](wrap.md) · [Mines](mines.md) · [Liars](liars.md) · [Loop](loop.md) · [Curtain](curtain.md) · [Pattern](pattern.md) · [Untangle](untangle.md)
+**Puzzles:** [Pour](pour.md) · [Glow](glow.md) · [Slide](slide.md) · [Sum Trail](sumtrail.md) · [Make 24](target.md) · [Nim](nim.md) · [Balance](balance.md) · [Dots](dots.md) · [Roll](roll.md) · [Pancakes](pancakes.md) · [Robots](robots.md) · [Dollar Game](dollar.md) · [Code](code.md) · [Wrap](wrap.md) · [Mines](mines.md) · [Liars](liars.md) · [Loop](loop.md) · [Curtain](curtain.md) · [Pattern](pattern.md) · [Untangle](untangle.md) · [Fold](fold.md)
 
 **Words:** [Ladder](ladder.md) · [Hive](hive.md) · [Trace](trace.md) · [Fill-in](fillin.md)
 
