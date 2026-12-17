@@ -27,7 +27,8 @@ const newGame = (n: Size): Game => {
 const LAND_MS = 170
 /** Pi's solve: one press every DEMO_MS, after a longer first pause to read how it chose the top row. */
 const DEMO_MS = 950, DEMO_FIRST_MS = 1800
-interface Demo { steps: ChaseStep[]; i: number; tried: number; working: number; playing: boolean }
+/** Pi's solve from `from`, the game exactly as the player left it, so Stop can hand it back. */
+interface Demo { steps: ChaseStep[]; i: number; tried: number; working: number; playing: boolean; from: Game }
 /** A first visit opens on 3×3; after that, the last size you picked. */
 const SIZE_KEY = 'mathme:glow:size'
 
@@ -57,13 +58,15 @@ export default function Glow() {
   const [aim, setAim] = useState<number | null>(null)
   const atStart = (x: Game): Game => ({ ...x, board: x.start, presses: 0, startedAt: null, last: null, seen: [x.start], odd: Array(x.n * x.n).fill(0) })
   const restart = () => { sfx.tap(); tried(); setLoop(null); setDemo(null); setG(atStart(g)) }
+  // Pi carries on from the board as it is now, not from the start: it shows the way out of where you are.
   const watch = () => {
-    const plan = chasePlan(g.start, g.n)
+    const plan = chasePlan(g.board, g.n)
     if (!plan) return
     markTried('glow'); sfx.aim(); buzz(10)
-    setWatched(true); setLoop(null); setG(atStart(g))
-    setDemo({ ...plan, i: 0, playing: true })
+    setWatched(true); setLoop(null)
+    setDemo({ ...plan, i: 0, playing: true, from: g })
   }
+  const backToMine = () => { if (!demo) return; sfx.tap(); setG(demo.from); setDemo(null) }
   // Pi's presses: the same sparks and chimes as yours, but no score, clock or loop check.
   const demoStep = () => {
     if (!demo || demo.i >= demo.steps.length) return
@@ -204,9 +207,9 @@ export default function Glow() {
             <Icon name="refresh" size={20} className="mr-1 inline" />New board
           </Btn>
         </div>
-        {demo ? <DemoPanel demo={demo} n={n} presses={g.presses}
+        {demo ? <DemoPanel demo={demo} n={n} par={g.par}
           onPlay={() => setDemo({ ...demo, playing: !demo.playing })} onStep={demoStep}
-          onTry={() => { sfx.tap(); setDemo(null); setG(atStart(g)) }} onNew={() => fresh()} /> : (
+          onBack={backToMine} onRestart={restart} /> : (
           <div className="mt-3 flex gap-3">
             <HoldBtn onDone={takeHint} disabled={solved || g.presses === 0 || hintLevel >= 3}>
               {g.presses === 0 && hintLevel === 0 ? 'Hints after 1 press' : hintLevel === 0 ? 'Hold for a hint' : hintLevel === 1 ? 'Hold: where to look' : hintLevel === 2 ? 'Hold: one press (no par bonus)' : 'No more hints'}
@@ -252,13 +255,14 @@ export default function Glow() {
 }
 
 /** Pi's solve, one press at a time, with what it is doing and why. */
-function DemoPanel({ demo, n, presses, onPlay, onStep, onTry, onNew }: { demo: Demo; n: number; presses: number; onPlay: () => void; onStep: () => void; onTry: () => void; onNew: () => void }) {
+function DemoPanel({ demo, n, par, onPlay, onStep, onBack, onRestart }: { demo: Demo; n: number; par: number; onPlay: () => void; onStep: () => void; onBack: () => void; onRestart: () => void }) {
+  const yours = demo.from.presses, pi = demo.steps.length, total = yours + pi
   const done = demo.i >= demo.steps.length
   const next = done ? null : demo.steps[demo.i]
   const seeds = demo.steps.filter(s => s.kind === 'seed').length
   let say: ReactNode
-  if (done) say = <>All dark in <b className="num">{presses}</b> presses: that's par. After the top row, every press was forced by the lit bulb right above it. Your turn: chase the lights yourself.</>
-  else if (demo.i === 0) say = <>Pi's trick: once the top row is decided, every other press is forced. So Pi tried all <b className="num">{demo.tried}</b> ways to press the top row, chased the lights for each, and <b className="num">{demo.working}</b> of them ended dark. It plays the shortest{seeds === 0 ? ', which presses nothing in the top row' : ''}.</>
+  if (done) say = <>All dark! From your board Pi needed <b className="num">{pi}</b> press{pi === 1 ? '' : 'es'}, the fewest possible from there. Your <b className="num">{yours}</b> plus Pi's <b className="num">{pi}</b> make <b className="num">{total}</b>; {total <= par ? <>that's par, so you were on a best path all along!</> : <>par from the start is <b className="num">{par}</b>, so a shorter way exists.</>} Go back and chase the lights yourself.</>
+  else if (demo.i === 0) say = <>Pi starts from your board. Its trick: once the top row is decided, every other press is forced. So Pi tried all <b className="num">{demo.tried}</b> ways to press the top row, chased the lights for each, and <b className="num">{demo.working}</b> of them ended dark. It plays the shortest: <b className="num">{pi}</b> press{pi === 1 ? '' : 'es'}{seeds === 0 ? ', none in the top row' : ''}.</>
   else if (next!.kind === 'seed') say = <>Top row first: Pi presses the bulbs it chose ({seeds} in all).</>
   else { const r = Math.floor(next!.pos / n); say = <>Now chase. Row {r} has lit bulbs, so press the bulb right under each one. Row {r} goes dark and stays dark: nothing below can reach it.</> }
   return (
@@ -269,12 +273,12 @@ function DemoPanel({ demo, n, presses, onPlay, onStep, onTry, onNew }: { demo: D
       </Card>
       <div className="mt-3 flex gap-3">
         {done ? <>
-          <Btn tone="mint" onClick={onTry} className="flex-1 px-3 text-base">Try it myself</Btn>
-          <Btn tone="violet" onClick={onNew} className="flex-1 px-3 text-base">New board</Btn>
+          <Btn tone="mint" onClick={onBack} className="flex-1 whitespace-nowrap px-3 text-base">Back to my board</Btn>
+          <Btn tone="violet" onClick={onRestart} className="flex-1 whitespace-nowrap px-3 text-base">Start over</Btn>
         </> : <>
           <Btn tone="white" onClick={onPlay} className="flex-1 px-3 text-base">{demo.playing ? 'Pause' : 'Play'}</Btn>
           <Btn tone="white" onClick={onStep} disabled={demo.playing} className="flex-1 px-3 text-base">Step</Btn>
-          <Btn tone="violet" onClick={onTry} className="flex-1 px-3 text-base">Stop</Btn>
+          <Btn tone="violet" onClick={onBack} className="flex-1 px-3 text-base">Stop</Btn>
         </>}
       </div>
     </div>
