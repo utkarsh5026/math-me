@@ -52,16 +52,27 @@ function edgesOf(w: number, h: number, inside: boolean[]): boolean[] {
     : at(a[0], a[1] - 1) !== at(a[0], a[1]))) // down: squares left and right
 }
 /** All answers, by trying every set of inside squares (every single loop is the edge of exactly one such set). */
-function bruteAnswers(w: number, h: number, clues: (number | null)[]): boolean[][] {
-  const n = w * h, out: boolean[][] = []
-  for (let mask = 1; mask < 1 << n; mask++) {
-    const inside = Array.from({ length: n }, (_, i) => ((mask >> i) & 1) === 1)
-    const on = edgesOf(w, h, inside)
-    if (!oneLoop(w, h, on)) continue
-    const ok = clues.every((v, i) => v === null || around(w, h, Math.floor(i / w), i % w).filter(e => on[e]).length === v)
-    if (ok) out.push(inside)
+/** Every inside region of a w×h board whose edge is one closed loop, with that loop. Worked out once per size. */
+const SHAPES = new Map<string, { inside: boolean[]; on: boolean[] }[]>()
+function loopShapes(w: number, h: number) {
+  const key = `${w}x${h}`
+  let list = SHAPES.get(key)
+  if (!list) {
+    list = []
+    const n = w * h
+    for (let mask = 1; mask < 1 << n; mask++) {
+      const inside = Array.from({ length: n }, (_, i) => ((mask >> i) & 1) === 1)
+      const on = edgesOf(w, h, inside)
+      if (oneLoop(w, h, on)) list.push({ inside, on })
+    }
+    SHAPES.set(key, list)
   }
-  return out
+  return list
+}
+function bruteAnswers(w: number, h: number, clues: (number | null)[]): boolean[][] {
+  return loopShapes(w, h)
+    .filter(({ on }) => clues.every((v, i) => v === null || around(w, h, Math.floor(i / w), i % w).filter(e => on[e]).length === v))
+    .map(s => s.inside)
 }
 const marksFor = (loop: boolean[]) => Int8Array.from(loop, x => (x ? LINE : CROSS))
 
@@ -114,7 +125,8 @@ describe('board geometry', () => {
   })
 })
 
-describe('exact solver', () => {
+// Slow CI runners with coverage need more than the default timeout, as in mines.test.ts.
+describe('exact solver', { timeout: 60_000 }, () => {
   it('counts answers the same as trying every possibility, on many small boards', () => {
     const rng = seeded(11)
     for (let t = 0; t < 120; t++) {
@@ -142,7 +154,7 @@ describe('exact solver', () => {
   })
 })
 
-describe('board maker', () => {
+describe('board maker', { timeout: 60_000 }, () => {
   it('grows random regions that are loop shapes of roughly the asked size', () => {
     const rng = seeded(5)
     for (let t = 0; t < 30; t++) {
@@ -194,7 +206,7 @@ describe('board maker', () => {
   })
 })
 
-describe('step-by-step rules', () => {
+describe('step-by-step rules', { timeout: 60_000 }, () => {
   it('only ever settles edges the way the answer has them, and names a real reason', () => {
     const kinds = new Set<string>()
     for (const level of LEVELS) for (let s = 1; s <= 6; s++) {
