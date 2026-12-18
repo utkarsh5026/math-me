@@ -17,11 +17,15 @@ import { buzz, sfx } from '../lib/sound'
 import { Jug, Station } from '../components/PourPieces'
 import PourHowTo from '../components/PourHowTo'
 import { HowToBtn, useHowTo } from '../components/HowTo'
+import PourCafe from '../components/PourCafe'
+import PourGolf from '../components/PourGolf'
 
 /**
  * Pour, direction A ("tap to pour"): tap a jug to lift it, then tap where its
  * water goes: the tap above, the sink below, or another jug. Trio plays the
  * same way with three jugs. The logic, par and hints live in src/lib/pour.ts.
+ * The Café level, a shift of customers, is src/components/PourCafe.tsx, and
+ * Golf, today's nine-hole course, is src/components/PourGolf.tsx.
  */
 
 type End = null | 'won' | 'cant'
@@ -29,10 +33,22 @@ const JUG_HEIGHT = 200
 /** A first visit opens on Learn; after that, the last level picked. */
 const LEVEL_KEY = 'mathme:pour:level'
 
+/**
+ * Pour's levels, then the Café (src/components/PourCafe.tsx), a whole shift of
+ * customers with the same two jugs, and Golf (src/components/PourGolf.tsx),
+ * today's course of nine boards scored against par.
+ */
+type Pick = Level | 'Café' | 'Golf'
+type Extra = Exclude<Pick, Level>
+const PICKS: readonly Pick[] = [...LEVELS, 'Café', 'Golf']
+const isLevel = (p: Pick): p is Level => p !== 'Café' && p !== 'Golf'
+
 export default function Pour() {
+  /** The Café or Golf when one of them is open, else null for an ordinary level. */
+  const [extra, setExtra] = useState<Extra | null>(() => { const p = loadPref<Pick>(LEVEL_KEY, 'Learn', PICKS); return isLevel(p) ? null : p })
   // The level, the board being played and how many boards this run has dealt.
   const [run, setRun] = useState(() => {
-    const l = loadPref<Level>(LEVEL_KEY, 'Learn', LEVELS)
+    const p = loadPref<Pick>(LEVEL_KEY, 'Learn', PICKS), l = isLevel(p) ? p : 'Learn'
     return { level: l, board: generate(l), n: 1 }
   })
   const [round, setRound] = useState(0)
@@ -41,13 +57,19 @@ export default function Pour() {
     setRun(e => ({ level: l, board: generate(l, Math.random, e.board), n: fresh ? 1 : e.n + 1 }))
     setRound(r => r + 1)
   }
+  const pick = (p: Pick) => {
+    if (!isLevel(p)) { savePref(LEVEL_KEY, p); setExtra(p) }
+    else { setExtra(null); deal(p, true) }
+  }
   const { level, board, n } = run, r = RULES[level]
   const help = useHowTo('pour')
 
+  if (extra === 'Café') return <PourCafe picks={PICKS} onPick={pick} />
+  if (extra === 'Golf') return <PourGolf picks={PICKS} onPick={pick} />
   return <>
     <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => deal(level, false)} onHelp={help.show}
       onRestart={() => { markTried('pour'); setRound(x => x + 1) }}
-      picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} className="mb-4" onNew={() => { deal(level, false) }}
+      picker={<LevelBar levels={PICKS} level={level as Pick} onLevel={pick} className="mb-4" onNew={() => { deal(level, false) }}
         info={<span className="whitespace-nowrap">{level === 'Trio' ? 'Three jugs · ' : ''}Par {parRange(r.par)}{r.impossible > 0 ? " · some can't be done" : ''}</span>} />} />
     <AnimatePresence>{help.open && <PourHowTo onClose={help.close} />}</AnimatePresence>
   </>

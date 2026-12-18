@@ -14,7 +14,7 @@ Study is untimed, so there's little reason to get better at remembering; rows ar
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| curtain-1 | Pi the magician shuffles | new skill | 💡 |  |
+| curtain-1 | Pi the magician shuffles | new skill | ✅ | PR #80 |
 | curtain-2 | Timed study for a fourth star | mastery | 💡 | (ROADMAP) |
 | curtain-3 | Seven cards | ceiling | 💡 |  |
 | curtain-4 | Grand reveals | streak | 💡 |  |
@@ -27,15 +27,31 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ## curtain-1 · Pi the magician shuffles
 
-**Status:** 💡 · **Pull:** new skill
+**Status:** ✅ PR #80 (Spotlight look) · **Pull:** new skill
 
-**What the player sees.** Before the curtain drops, Pi (in a magician's hat) does a quick visible shuffle of the shown row: a swap, a reverse, a shift, using the same moves as the player. You track it, then sort blind. Each level adds a move to the shuffle.
+**What the player sees.** You study the row as before and press Hide. The cards turn face down, the stage goes dark, and Pi, in a top hat with a wand, does a short trick on the face-down cards with Curtain's own moves. A spotlight sits on the cards each move changes, a sun banner names the move with a drum hit, and the cards arc as usual. Then the lights come up and you sort what the trick left, blind, and reveal. After a wrong reveal, Watch it face up replays Pi's trick and then Pi's shortest sort from the row you studied, so you see where you lost track.
 
-**Why it hooks.** Tracking moves you watched is a new memory skill and fits the magic-show look.
+**Why it hooks.** Following moves you watched is a different memory skill from remembering a row, and it fits the magic-show look. It also rewards folding Pi's moves into your plan: if Pi reverses a row that was a backwards run, the row is already sorted.
 
-**Fairness.** Par is still the exact BFS distance from the row after Pi's shuffle (which the player saw happen).
+**Rules as built.** The user picked the Spotlight look; the rest are the thread's picks, flagged in PR 80 for the user to change.
 
-**Approach.** `curtain.ts`: `shuffleShow(row, k, rng)` using existing moves; the page animates them with the existing arcs.
+- Every row has Pi's trick: no switch, part of Curtain itself (the user asked for hooks inside the mode, 2026-12-17).
+- Pi's trick has 1 move on Learn, 2 on Easy, 3 on Hard (`PI_MOVES`), about one a second.
+- Pi's moves are a shortest way from the shown row to the hidden row, so the trick is never padded, and no move undoes the one before it (`shuffleShow`, checked with `between`).
+- The hidden row is never sorted, and its par is in the level's usual par range. Par, stars and the peek work as before, counted from the hidden row.
+- Pi's moves are not listed while you sort: you follow them. They show on the wrong-reveal card and the end screen.
+- XP: the usual board XP plus 10 for each of Pi's moves. No badge.
+- Try again plays the same row and the same trick.
+
+**Fairness.** Every move of Pi's is shown on screen as it happens (spotlight, banner, the arcs and ring flash), and the moves are the player's own. Par is the exact BFS distance from the hidden row (the shared `distances` table). No luck: the trick is random, but fully shown before you act, and every hidden row is sortable.
+
+**Where it went.** `src/lib/curtain.ts` (`undoes`, `between`, `shuffleShow`, `PI_MOVES`; `generate` deals `shown`, `pi`, `row`, `par`), `src/pages/Curtain.tsx` (the trick phase), `src/components/CurtainPieces.tsx` (`Spotlight`, `TrickBanner`, `Magician`), `src/lib/sound.ts` (`curtainAbra`, `curtainLights`, `curtainHit`, `curtainYours`), How to play step 1 (Pi reverses the hidden row), README.md and ROADMAP.md.
+
+**Done when.**
+- [x] The picked look plays Pi's trick on the face-down cards, with reduced motion and sound off still clear.
+- [x] Par, stars and XP follow the rules above.
+- [x] Wrong reveal offers Pi's trick face up.
+- [x] How to play, README and this file updated; `npm test` and `npm run build` pass.
 
 ---
 
@@ -77,4 +93,6 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ## Log
 
+- 2026-12-18 · `claude/curtain-magic` · curtain-1 built in the Spotlight look, every row (✅ PR #80).
+- 2026-12-17 · `claude/curtain-magic` · curtain-1 specced; three prototype looks in `src/lab/curtain-magic.proto.tsx` (🧪).
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.

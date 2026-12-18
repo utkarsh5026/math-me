@@ -1,6 +1,7 @@
-import { useRef, type ReactNode } from 'react'
+import { useRef, type ComponentProps, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { Btn, PALETTE, type Tone } from './ui'
+import Mascot from './Mascot'
 import { moveLabel, type Move } from '../lib/curtain'
 
 /**
@@ -140,6 +141,58 @@ export function Tape({ title, moves, tone, active, still }: { title: string; mov
           className="rounded-xl px-2 py-1 font-display text-sm font-semibold"
           style={{ background: face, color: text, boxShadow: `0 3px 0 ${side}`, outline: active === i ? '3px solid #7b61ff' : undefined, outlineOffset: 2 }}>{moveLabel(m)}</motion.span>)}
       </div>
+    </div>
+  )
+}
+
+/*
+ * Pi's trick (hook curtain-1): after the row hides, Pi, in a top hat, does a
+ * few moves on the face-down cards. The stage goes dark, a spotlight sits on
+ * the cards Pi moves, and a banner names each move with a drum hit.
+ */
+
+/** Where card i's centre sits, in px from the middle of the row, and how far down the card is. */
+const cardX = (n: number, i: number) => i * (W(n) + G) + W(n) / 2 - rowWidth(n) / 2
+const CARD_TOP = 28
+
+/** The places a move changes: two for a swap, every place for a shift or Reverse. */
+const placesOf = (m: Move, n: number) => (m.k === 'swap' ? [m.i, m.i + 1] : [0, n - 1])
+
+/** Lay over CardRow (in the same `relative` box): the stage goes dark while `on`, with a spotlight on the places `m` moves. */
+export function Spotlight({ on, m, n }: { on: boolean; m: Move | null; n: number }) {
+  const h = W(n) * 1.15, [a, b] = m ? placesOf(m, n) : [0, n - 1]
+  const cx = (cardX(n, a) + cardX(n, b)) / 2, rx = (cardX(n, b) - cardX(n, a)) / 2 + W(n) * 0.9
+  const bg = m ? `radial-gradient(ellipse ${rx}px ${h * 0.85}px at calc(50% + ${cx}px) ${CARD_TOP + h / 2}px, rgba(255,240,180,0.22) 0%, transparent 80%, rgba(14,8,40,0.68) 100%)` : 'rgba(14,8,40,0.55)'
+  return <motion.div aria-hidden className="pointer-events-none absolute inset-0 rounded-3xl" initial={false} animate={{ opacity: on ? 1 : 0 }} transition={{ duration: 0.3 }} style={{ background: bg }} />
+}
+
+/** The move Pi just made, big, for a moment. Put it in an AnimatePresence keyed by the move's number. */
+export function TrickBanner({ m, still = false }: { m: Move; still?: boolean }) {
+  const reduce = useReducedMotion()
+  return (
+    <motion.div role="status" className="pointer-events-none absolute left-1/2 top-0 z-20 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-2xl bg-sun px-4 py-1.5 font-display text-xl font-bold text-deep shadow-[0_4px_0_#d99a00]"
+      initial={still ? false : reduce ? { opacity: 0 } : { opacity: 0, scale: 0.4, rotate: -6 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} exit={{ opacity: 0, y: -10 }}
+      transition={{ type: 'spring', stiffness: 520, damping: 18 }}>{moveLabel(m)}</motion.div>
+  )
+}
+
+/** Pi in a top hat. The wand flicks with a star each time `wave` goes up (Pi's moves); 0 keeps it still. */
+export function Magician({ pi, wave = 0, size = 60 }: { pi: ComponentProps<typeof Mascot>; wave?: number; size?: number }) {
+  const k = size / 60
+  return (
+    <div className="relative shrink-0" style={{ width: 72 * k, height: 66 * k }}>
+      <Mascot {...pi} size={size} />
+      <svg aria-hidden viewBox="0 0 40 30" width={34 * k} className="pointer-events-none absolute" style={{ left: 13 * k, top: -14 * k, transform: 'rotate(-8deg)' }}>
+        <ellipse cx="20" cy="26" rx="18" ry="4" fill="#2a1f5c" stroke="#c9b8ff" strokeWidth="1.5" />
+        <rect x="9" y="3" width="22" height="22" rx="3" fill="#2a1f5c" stroke="#c9b8ff" strokeWidth="1.5" />
+        <rect x="9.75" y="17" width="20.5" height="5" fill="#7b61ff" />
+      </svg>
+      <motion.svg aria-hidden viewBox="0 0 30 30" width={26 * k} className="pointer-events-none absolute" style={{ right: -4 * k, top: 18 * k, originX: 0.15, originY: 0.85 }}
+        key={wave} animate={wave > 0 ? { rotate: [0, -40, 12, 0] } : { rotate: 0 }} transition={{ duration: 0.4 }}>
+        <line x1="4" y1="26" x2="22" y2="8" stroke="#2a1f5c" strokeWidth="4" strokeLinecap="round" />
+        <line x1="19" y1="11" x2="23" y2="7" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
+        {wave > 0 && <motion.path d="M25 1l1.6 3.4 3.4 1.6-3.4 1.6L25 11l-1.6-3.4L20 6l3.4-1.6z" fill="#ffc83d" initial={{ scale: 0, opacity: 1 }} animate={{ scale: [0, 1.3, 0], opacity: [1, 1, 0] }} transition={{ duration: 0.5 }} />}
+      </motion.svg>
     </div>
   )
 }

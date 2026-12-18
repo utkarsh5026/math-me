@@ -212,6 +212,22 @@ describe('Ladder stats', () => {
   })
 })
 
+describe('Pi cheats stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts times Pi was cornered, par over them, and the hardest level won', () => {
+    expect(stat('picheats')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('picheats', { tag: 'picheats:Easy', par: true }),
+        s('picheats', { tag: 'picheats:Medium', par: false }),
+        s('picheats', { tag: 'picheats:Hard', correct: 0 }),
+      ]
+    })
+    expect(stat('picheats')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Medium' }] })
+  })
+})
+
 describe('Hive stats', () => {
   beforeEach(() => resetAll())
 
@@ -289,5 +305,21 @@ describe('Fold stats', () => {
     expect(stat('fold')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'Normal' }, { label: 'Flawless runs', text: '1' }] })
     update(d => { d.sessions = [s('fold', { tag: 'fold:Hard', stars: 2 })] })
     expect(stat('fold').notes).toEqual([{ label: 'Hardest level', text: 'Hard' }])
+  })
+})
+
+describe('Word square stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts squares solved, no-hint squares as par, and the hardest level solved', () => {
+    expect(stat('wordsquare')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('wordsquare', { tag: 'wordsquare:easy', par: true }),
+        s('wordsquare', { tag: 'wordsquare:medium', par: false }),
+        s('wordsquare', { tag: 'wordsquare:hard', correct: 0 }),
+      ]
+    })
+    expect(stat('wordsquare')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'medium' }] })
   })
 })

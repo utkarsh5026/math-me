@@ -1,7 +1,8 @@
 import HowTo, { type Aim } from './HowTo'
 import Mascot from './Mascot'
+import { AnimatePresence } from 'motion/react'
 import { Btn } from './ui'
-import { CardRow, RowMoves, SwapHandles, Tape } from './CurtainPieces'
+import { CardRow, Magician, RowMoves, Spotlight, SwapHandles, Tape, TrickBanner } from './CurtainPieces'
 import { solve } from '../lib/curtain'
 import type { Shot } from '../lib/howto'
 import { CURTAIN_HOWTO, type CurtainDemo, type CurtainStep, type CurtainTarget } from '../lib/curtainHowto'
@@ -18,15 +19,19 @@ function Board(step: CurtainStep, { demo }: Shot<CurtainDemo, CurtainTarget>, ai
   return (
     <div style={{ minHeight: 300 }}>
       <div className="mb-2 flex min-h-8 items-center justify-between">
-        <Mascot mood={demo.pi} size={44} />
+        {demo.stage ? <Magician pi={{ mood: demo.pi }} wave={demo.trick.length} size={44} /> : <Mascot mood={demo.pi} size={44} />}
         {step.reveal && <div className="flex gap-3 text-sm font-extrabold text-muted">
           <span>Moves <b className="num font-display text-lg text-ink">{demo.moves.length}</b></span>
           <span>Par <b className="num font-display text-lg text-ink">{solve(step.start.row).length}</b></span>
         </div>}
       </div>
-      <CardRow row={demo.row} down={demo.down} wave={demo.wave} verdict={demo.ok ? 'ok' : null} still={still}>
-        {step.handles && <SwapHandles n={n} onSwap={noop} aim={i => aim(`swap${i}` as CurtainTarget)} />}
-      </CardRow>
+      <div className="relative">
+        <CardRow row={demo.row} down={demo.down} wave={demo.wave} verdict={demo.ok ? 'ok' : null} still={still}>
+          {step.handles && <SwapHandles n={n} onSwap={noop} aim={i => aim(`swap${i}` as CurtainTarget)} />}
+        </CardRow>
+        <Spotlight on={demo.stage} m={demo.spot} n={n} />
+        <AnimatePresence>{demo.spot && <TrickBanner key={demo.trick.length} m={demo.spot} still={still} />}</AnimatePresence>
+      </div>
       {(step.handles || step.rowMoves) && <div className="mt-2 rounded-2xl bg-soft px-3 py-1.5"><Tape title="Moves" moves={demo.moves} tone="lilac" still={still} /></div>}
       <div className="mt-3 grid gap-2">
         {step.rowMoves && <RowMoves onMove={noop} aim={k => aim(k)} />}
