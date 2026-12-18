@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
-import { apply, applyAll, distances, generate, isSorted, LEVELS, levelKey, moveLabel, movesFor, pool, RULES, solve, sortedRow, starsFor, xpForBoard, type Move } from './curtain'
+import { apply, applyAll, between, distances, generate, isSorted, LEVELS, levelKey, moveLabel, movesFor, PI_MOVES, pool, RULES, shuffleShow, solve, sortedRow, starsFor, undoes, xpForBoard, type Move } from './curtain'
 
 // Independent model: the four moves written by hand, card by card, and a plain BFS from each row
 // forward to sorted (no use of the "every move has an undo" shortcut the module relies on).
@@ -17,9 +17,9 @@ function allRows(n: number): number[][] {
   if (n === 0) return [[]]
   return allRows(n - 1).flatMap(r => Array.from({ length: n }, (_, k) => [...r.slice(0, k), n, ...r.slice(k)]))
 }
-/** Fewest moves from `row` forward to the sorted row. */
-function bruteMoves(row: number[]): number {
-  const n = row.length, goal = sortedRow(n).join(), seen = new Set([row.join()])
+/** Fewest moves from `row` forward to `to` (the sorted row by default). */
+function bruteMoves(row: number[], to: readonly number[] = sortedRow(row.length)): number {
+  const n = row.length, goal = to.join(), seen = new Set([row.join()])
   let layer = [row]
   for (let d = 0; ; d++) {
     if (layer.some(r => r.join() === goal)) return d
@@ -90,6 +90,47 @@ describe('curtain: par and the solver', () => {
   })
 })
 
+describe("curtain: Pi's trick", () => {
+  it('knows which move cancels the one before it', () => {
+    expect(undoes({ k: 'swap', i: 1 }, { k: 'swap', i: 1 })).toBe(true)
+    expect(undoes({ k: 'swap', i: 1 }, { k: 'swap', i: 2 })).toBe(false)
+    expect(undoes({ k: 'rev' }, { k: 'rev' })).toBe(true)
+    expect(undoes({ k: 'left' }, { k: 'right' })).toBe(true)
+    expect(undoes({ k: 'right' }, { k: 'left' })).toBe(true)
+    expect(undoes({ k: 'left' }, { k: 'left' })).toBe(false)
+    for (const n of [4, 5, 6]) for (const a of movesFor(n)) for (const b of movesFor(n)) {
+      const row = sortedRow(n)
+      expect(undoes(a, b), `${moveLabel(a)} then ${moveLabel(b)}`).toBe(applyAll(row, [a, b]).join() === row.join())
+    }
+  })
+
+  it('measures the fewest moves between any two rows, matching a forward brute-force search', () => {
+    for (const n of [3, 4]) for (const a of allRows(n)) for (const b of allRows(n)) expect(between(a, b)).toBe(bruteMoves(a, b))
+    const rng = seeded(11)
+    for (let t = 0; t < 40; t++) {
+      const a = generate('Hard', rng).shown, b = generate('Hard', rng).row
+      expect(between([...a], [...b])).toBe(bruteMoves([...a], b))
+    }
+  })
+
+  it('makes a trick of k moves with no move undoing the last, that is a shortest way to the row it makes', () => {
+    const rng = seeded(3)
+    for (const n of [4, 5, 6]) for (const k of [1, 2, 3]) for (let t = 0; t < 25; t++) {
+      const start = generate(n === 4 ? 'Learn' : n === 5 ? 'Easy' : 'Hard', rng).shown
+      const tr = shuffleShow(start, k, rng)!
+      expect(tr.pi).toHaveLength(k)
+      expect(applyAll(start, tr.pi)).toEqual(tr.row)
+      expect(bruteMoves([...start], tr.row)).toBe(k)
+      for (let i = 1; i < k; i++) expect(undoes(tr.pi[i - 1], tr.pi[i])).toBe(false)
+      expect(isSorted(tr.row)).toBe(false)
+    }
+  })
+
+  it('gives up with null when no trick can fit', () => {
+    expect(shuffleShow([2, 1, 3], 1, seeded(1), () => false, 20)).toBeNull()
+  })
+})
+
 describe('curtain: boards', () => {
   for (const level of LEVELS) {
     it(`${level} rows have the level's length and a par in range that the solver agrees with`, () => {
@@ -102,15 +143,19 @@ describe('curtain: boards', () => {
         expect(b.par).toBeGreaterThanOrEqual(r.par[0])
         expect(b.par).toBeLessThanOrEqual(r.par[1])
         expect(isSorted(b.row)).toBe(false)
+        expect(pool(level)).toContain(b.shown.join())
+        expect(b.pi).toHaveLength(PI_MOVES[level])
+        expect(applyAll(b.shown, b.pi)).toEqual(b.row)
+        expect(between(b.shown, b.row)).toBe(PI_MOVES[level])
       }
     })
   }
 
-  it('gives the same row for the same seed, and never the one it was asked to avoid', () => {
+  it('gives the same board for the same seed, and never shows the row it was asked to avoid', () => {
     expect(generate('Hard', seeded(5))).toEqual(generate('Hard', seeded(5)))
     for (let s = 0; s < 30; s++) {
       const first = generate('Learn', seeded(s))
-      expect(generate('Learn', seeded(s), first.row).row).not.toEqual(first.row)
+      expect(generate('Learn', seeded(s), first.shown).shown).not.toEqual(first.shown)
     }
   })
 })
@@ -121,8 +166,9 @@ describe('curtain: scoring', () => {
     expect([starsFor(3, 3, true), starsFor(6, 3, true)]).toEqual([2, 1])
   })
 
-  it('gives more XP on harder levels and for 3 stars, and tags levels', () => {
-    expect([xpForBoard('Learn', 2), xpForBoard('Easy', 2), xpForBoard('Hard', 2), xpForBoard('Hard', 3)]).toEqual([30, 60, 100, 120])
+  it("gives more XP on harder levels, 10 for each of Pi's moves and more for 3 stars, and tags levels", () => {
+    expect(PI_MOVES).toEqual({ Learn: 1, Easy: 2, Hard: 3 })
+    expect([xpForBoard('Learn', 2), xpForBoard('Easy', 2), xpForBoard('Hard', 2), xpForBoard('Hard', 3)]).toEqual([40, 80, 130, 150])
     expect(levelKey('Easy')).toBe('curtain:Easy')
   })
 })
