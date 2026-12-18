@@ -344,6 +344,14 @@ export const sfx = {
   keysJam() { if (!on()) return; [0, 0.07, 0.14].forEach(t => tone(150, t, 0.05, 'square', 0.05)) },
   /** Fold: the flaps crease up, a papery tick per flap falling 1400 to 800 Hz, 35 ms apart and a little lower each time. */
   foldCrease(flaps = 5) { if (!on()) return; for (let i = 0; i < Math.min(flaps, 6); i++) tone(1400 - i * 90, i * 0.035, 0.05, 'triangle', 0.05, 800 - i * 40) },
+  /** Word square: a tile lands, a short wooden plink, higher the fuller its row is. */
+  squarePlink(fill = 0) { if (!on()) return; const f = [523, 587, 659, 784, 880, 988, 1047][Math.min(fill, 6)]; tone(f, 0, 0.07, 'triangle', 0.14); tone(f * 2, 0, 0.04, 'sine', 0.05) },
+  /** Word square: a row or column becomes a word, a quick major triad that climbs with each word found. */
+  squareWord(n = 0) { if (!on()) return; const b = 523 * Math.pow(2, Math.min(n, 9) / 12); tone(b, 0, 0.14, 'triangle', 0.16); tone(b * 1.26, 0.05, 0.14, 'triangle', 0.13); tone(b * 1.5, 0.1, 0.2, 'triangle', 0.12) },
+  /** Word square: a full line that isn't a word, a soft low bonk (gentler than wrong, since it is a normal step). */
+  squareBonk() { if (!on()) return; tone(200, 0, 0.12, 'square', 0.06, 150); tone(150, 0.07, 0.14, 'square', 0.05) },
+  /** Word square: solved, one rising note per row then per column, 110 ms apart, then a sparkle. */
+  squareWin(n = 3) { if (!on()) return; const notes = [523, 587, 659, 784, 880, 988, 1047]; for (let i = 0; i < n * 2; i++) tone(notes[i % notes.length] * (i >= n ? 1.5 : 1), i * 0.11, 0.16, 'triangle', 0.13); tone(2093, n * 0.22 + 0.05, 0.4, 'sine', 0.08) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }
