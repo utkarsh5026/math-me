@@ -58,6 +58,8 @@ const P: Record<string, string> = {
   keys: 'M7.5 8.5a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM11.5 12.5H21M17.5 12.5v3M20.5 12.5v2.5M6.5 12.5h.01',
   /** Fold: a cube seen corner-on, its front, top and right faces. */
   fold: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
+  /** Traffic: a car from the side, its body, roof and two wheels. */
+  car: 'M3 16v-4l2-1 2.5-4h8l3 4 2.5.8V16zM7.5 11h11M12 7v4M5 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   ladder: 'M7 3v18M17 3v18M7 7.5h10M7 12h10M7 16.5h10',
   /** Pi cheats: a jar with a lid, two words inside. */
   jar: 'M8 3h8M9 3v3M15 3v3M7 6h10v2a1 1 0 0 1-1 1v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V9a1 1 0 0 1-1-1zM10 13h4M10 16.5h4',

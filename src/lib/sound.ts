@@ -348,6 +348,10 @@ export const sfx = {
   keysJam() { if (!on()) return; [0, 0.07, 0.14].forEach(t => tone(150, t, 0.05, 'square', 0.05)) },
   /** Fold: the flaps crease up, a papery tick per flap falling 1400 to 800 Hz, 35 ms apart and a little lower each time. */
   foldCrease(flaps = 5) { if (!on()) return; for (let i = 0; i < Math.min(flaps, 6); i++) tone(1400 - i * 90, i * 0.035, 0.05, 'triangle', 0.05, 800 - i * 40) },
+  /** Traffic: a car comes to rest, a soft tyre squeak falling 1500 to 1100 Hz in 50 ms (plays with slide). */
+  park() { if (!on()) return; tone(1500, 0, 0.05, 'sine', 0.035, 1100) },
+  /** Traffic: your car drives out, a low engine revving 110 to 330 Hz over 0.4 s, then a two-note toot. */
+  vroom() { if (!on()) return; tone(110, 0, 0.4, 'sawtooth', 0.04, 330); tone(880, 0.3, 0.07, 'triangle', 0.08); tone(1046, 0.4, 0.1, 'triangle', 0.08) },
   /** Pi cheats: Pi says its number, that many soft ticks rising a major third each, 70 ms apart; zero is one low bonk. */
   piCount(n: number) { if (!on()) return; if (n === 0) tone(220, 0, 0.16, 'triangle', 0.12, 150); else for (let i = 0; i < Math.min(n, 5); i++) tone(660 * Math.pow(2, (i * 4) / 12), i * 0.07, 0.07, 'triangle', 0.09) },
   /** Pi cheats: Pi swaps its word, a quick sine swish up then a triangle flick down. */

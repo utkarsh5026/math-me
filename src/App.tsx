@@ -31,6 +31,7 @@ const Liars = lazy(() => import('./pages/Liars'))
 const Untangle = lazy(() => import('./pages/Untangle'))
 const Keys = lazy(() => import('./pages/Keys'))
 const Fold = lazy(() => import('./pages/Fold'))
+const Traffic = lazy(() => import('./pages/Traffic'))
 const Pattern = lazy(() => import('./pages/Pattern'))
 const Robots = lazy(() => import('./pages/Robots'))
 const Dollar = lazy(() => import('./pages/Dollar'))
@@ -101,6 +102,7 @@ export default function App() {
             <Route path="/untangle" element={<Untangle />} />
             <Route path="/keys" element={<Keys />} />
             <Route path="/fold" element={<Fold />} />
+            <Route path="/traffic" element={<Traffic />} />
             <Route path="/pattern" element={<Pattern />} />
             <Route path="/robots" element={<Robots />} />
             <Route path="/wrap" element={<Wrap />} />

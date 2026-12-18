@@ -193,6 +193,20 @@ const Fold = () => (
   </svg>
 )
 
+/** Traffic: a little lot, your coral car in the exit's row, a yellow car standing across its road and a sky car parked above that one. */
+const TRAFFIC_CARS: [number, number, number, number, Tone][] = [[4, 13, 12, 6, 'coral'], [20, 8, 6, 12, 'sun'], [15, 3.5, 12, 4.5, 'sky'], [9, 23, 18, 5, 'violet']]
+const Traffic = () => (
+  <svg width={44} height={32} viewBox="0 0 44 32" className="shrink-0" aria-hidden>
+    <rect x={1} y={1.5} width={34} height={29} rx={5} fill="#e9e3fb" />
+    <rect x={33} y={13} width={4} height={6} fill="#e9e3fb" />
+    <path d="M38 13.5l3.5 2.5-3.5 2.5" fill="none" stroke={PALETTE.mint[1]} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+    {TRAFFIC_CARS.map(([x, y, w, h, t]) => <g key={t}>
+      <rect x={x} y={y + 1} width={w} height={h} rx={1.6} fill={PALETTE[t][1]} />
+      <rect x={x} y={y} width={w} height={h} rx={1.6} fill={PALETTE[t][0]} />
+    </g>)}
+  </svg>
+)
+
 const PAD_LIT = new Set([1, 3, 5, 6, 8])
 const Pattern = () => (
   <span className="grid shrink-0 grid-cols-3 gap-[3px] rounded-md p-[3px]" style={{ background: '#2a1f5c' }}>
@@ -307,7 +321,7 @@ const WordSquare = () => (
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
-  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/untangle': Untangle, '/keys': Keys, '/fold': Fold, '/target': Target,
+  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/untangle': Untangle, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/picheats': PiCheats,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/checkout': MiniCheckout, '/boss': MiniBoss, '/memory': MiniMemory, '/tricks': MiniTricks,
 }

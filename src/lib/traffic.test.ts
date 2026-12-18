@@ -1,0 +1,227 @@
+import { describe, expect, it } from 'vitest'
+import { seeded } from './rng'
+import {
+  addMove, bestMove, blockers, cells, enc, EXIT_ROW, GOAL, grid, LEVELS, levelKey, makeBoard, N, par, room, RULES, slides, slideWord, starsFor,
+  won, xpForBoard, YOU, type Board, type Car, type Move,
+} from './traffic'
+
+/**
+ * An independent model of the lot: a 6 × 6 picture as a string, one letter
+ * per car, and a slide made of one-cell steps into an empty cell. Fewest
+ * moves comes from a breadth-first search over the pictures, where a move is
+ * one car stepped any number of cells the same way.
+ */
+const NAMES = 'ABCDEFGHIJKLMNOP'
+function picture(cars: readonly Car[], pos: readonly number[]): string {
+  const a = Array<string>(N * N).fill('.')
+  cars.forEach((c, i) => {
+    for (let k = 0; k < c.len; k++) {
+      const r = c.dir === 'h' ? c.lane : pos[i] + k, col = c.dir === 'h' ? pos[i] + k : c.lane
+      if (a[r * N + col] !== '.') throw new Error('overlap')
+      a[r * N + col] = NAMES[i]
+    }
+  })
+  return a.join('')
+}
+function stepOnce(p: string, car: string, dr: number, dc: number): string | null {
+  const a = p.split(''), mine: number[] = []
+  a.forEach((x, k) => { if (x === car) mine.push(k) })
+  for (const k of mine) {
+    const r = Math.floor(k / N) + dr, c = (k % N) + dc
+    if (r < 0 || c < 0 || r >= N || c >= N) return null
+    const t = a[r * N + c]
+    if (t !== '.' && t !== car) return null
+  }
+  for (const k of mine) a[k] = '.'
+  for (const k of mine) a[(Math.floor(k / N) + dr) * N + (k % N) + dc] = car
+  return a.join('')
+}
+const youOut = (p: string) => p[EXIT_ROW * N + N - 1] === 'A'
+function brutePar(cars: readonly Car[], pos: readonly number[]): number {
+  const s0 = picture(cars, pos)
+  if (youOut(s0)) return 0
+  const seen = new Set([s0])
+  let layer = [s0], d = 0
+  while (layer.length) {
+    d++
+    const nx: string[] = []
+    for (const p of layer) {
+      cars.forEach((c, i) => {
+        for (const [dr, dc] of c.dir === 'h' ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]]) {
+          let q = stepOnce(p, NAMES[i], dr, dc)
+          while (q) {
+            if (!seen.has(q)) { seen.add(q); nx.push(q) }
+            q = stepOnce(q, NAMES[i], dr, dc)
+          }
+        }
+      })
+    }
+    if (nx.some(youOut)) return d
+    layer = nx
+  }
+  return -1
+}
+
+const ONE: Car[] = [YOU, { dir: 'v', len: 2, lane: 3 }, { dir: 'h', len: 2, lane: 4 }]
+const TWO: Car[] = [YOU, { dir: 'v', len: 2, lane: 4 }, { dir: 'h', len: 2, lane: 0 }, { dir: 'v', len: 3, lane: 4 }]
+
+/** Plays a board out by following best moves, checking each is a legal slide. Returns the moves used. */
+function playOut(b: Board): number {
+  let p = b.pos.slice(), used = 0
+  for (;;) {
+    const m = bestMove(b, p)
+    if (!m) return used
+    const [lo, hi] = room(b.cars, p, m[0]), by = m[1] - p[m[0]]
+    expect(by).not.toBe(0)
+    expect(by).toBeGreaterThanOrEqual(lo)
+    expect(by).toBeLessThanOrEqual(hi)
+    p = p.slice(); p[m[0]] = m[1]; used++
+    expect(used).toBeLessThanOrEqual(b.par)
+  }
+}
+
+describe('Traffic: the lot', () => {
+  it('places cars on the cells they cover', () => {
+    expect(cells(YOU, 1)).toEqual([EXIT_ROW * N + 1, EXIT_ROW * N + 2])
+    expect(cells({ dir: 'v', len: 3, lane: 4 }, 2)).toEqual([2 * N + 4, 3 * N + 4, 4 * N + 4])
+    const g = grid(ONE, [0, 2, 1])
+    expect([...g].filter(x => x >= 0)).toHaveLength(6)
+    expect(g[EXIT_ROW * N + 3]).toBe(1)
+    expect(g[4 * N + 2]).toBe(2)
+    expect(picture(ONE, [0, 2, 1])).toBe('......' + '......' + 'AA.B..' + '...B..' + '.CC...' + '......')
+  })
+
+  it('knows how far each car can slide either way', () => {
+    // Your car is stopped by the car in column 3; that car can go up 2, or down 2 to the bottom.
+    expect(room(ONE, [0, 2, 1], 0)).toEqual([0, 1])
+    expect(room(ONE, [0, 2, 1], 1)).toEqual([-2, 2])
+    expect(room(ONE, [0, 2, 1], 2)).toEqual([-1, 3])
+    // Every slide out of a position is one car moved inside its room.
+    const all = slides(ONE, [0, 2, 1])
+    expect(all).toHaveLength(1 + 4 + 4)
+    for (const q of all) expect(q.filter((v, i) => v !== [0, 2, 1][i])).toHaveLength(1)
+  })
+
+  it('numbers positions one to one', () => {
+    expect(enc([0, 2, 1])).toBe(0 * 36 + 2 * 6 + 1)
+    expect(enc([GOAL, 0, 1])).not.toBe(enc([GOAL, 1, 0]))
+  })
+
+  it('counts a slide of the car moved last as the same move', () => {
+    let h: Move[] = []
+    h = addMove(h, 1, 2, 1)
+    h = addMove(h, 1, 1, 0) // the same car again: still one move, now 2 → 0
+    expect(h).toEqual([{ car: 1, from: 2, to: 0 }])
+    h = addMove(h, 0, 0, 2)
+    expect(h).toHaveLength(2)
+    h = addMove(h, 0, 2, 0) // back where it started: that move is gone
+    expect(h).toEqual([{ car: 1, from: 2, to: 0 }])
+  })
+
+  it('is won when your nose reaches the exit', () => {
+    expect(won([GOAL, 0, 1])).toBe(true)
+    expect(won([GOAL - 1, 0, 1])).toBe(false)
+  })
+})
+
+describe('Traffic: par', () => {
+  it('matches the hand-worked demos', () => {
+    expect(par(ONE, [0, 2, 1])).toBe(2)
+    expect(par(ONE, [0, 0, 1])).toBe(1)
+    expect(par(ONE, [GOAL, 0, 1])).toBe(0)
+    expect(par(TWO, [0, 1, 3, 3])).toBe(3)
+  })
+
+  it('is -1 when your car can never get out, or the search runs past its cap', () => {
+    // A car across your row, going your way, can never get out of it.
+    expect(par([YOU, { dir: 'h', len: 2, lane: EXIT_ROW }], [0, 3])).toBe(-1)
+    expect(par(TWO, [0, 1, 3, 3], 2)).toBe(-1)
+  })
+
+  it('matches an independent search over pictures of the lot', () => {
+    const rng = seeded(11)
+    for (let t = 0; t < 30; t++) {
+      const b = makeBoard('Easy', rng)
+      expect(brutePar(b.cars, b.pos)).toBe(b.par)
+    }
+    for (let t = 0; t < 4; t++) {
+      const b = makeBoard('Normal', rng)
+      expect(brutePar(b.cars, b.pos)).toBe(b.par)
+    }
+    expect(brutePar([YOU, { dir: 'h', len: 2, lane: EXIT_ROW }], [0, 3])).toBe(-1)
+    expect(brutePar(ONE, [GOAL, 0, 1])).toBe(0)
+  })
+})
+
+describe('Traffic: boards', () => {
+  for (const level of LEVELS) {
+    it(`deals fair ${level} boards with an exact par in range`, () => {
+      const rng = seeded(level.length * 977 + 3), R = RULES[level]
+      const count = level === 'Hard' ? 12 : 20
+      for (let t = 0; t < count; t++) {
+        const b = makeBoard(level, rng)
+        expect(b.level).toBe(level)
+        expect(b.cars[0]).toEqual(YOU)
+        expect(b.cars.length).toBeLessThanOrEqual(1 + R.cars[1] + R.trucks[1])
+        expect(b.cars.slice(1).some(c => c.dir === 'h' && c.lane === EXIT_ROW)).toBe(false)
+        expect(() => picture(b.cars, b.pos)).not.toThrow()
+        expect(b.par).toBeGreaterThanOrEqual(R.par[0])
+        expect(b.par).toBeLessThanOrEqual(R.par[1])
+        expect(par(b.cars, b.pos)).toBe(b.par)
+        expect(b.left(b.pos)).toBe(b.par)
+        expect(playOut(b)).toBe(b.par)
+        // A car is on your road at the start: there's always something to clear.
+        expect(blockers(b.cars, b.pos).first.length).toBeGreaterThan(0)
+      }
+    })
+  }
+
+  it('deals the same board for the same seed, and never the one just played', () => {
+    const a = makeBoard('Normal', seeded(42))
+    expect(makeBoard('Normal', seeded(42))).toMatchObject({ cars: a.cars, pos: a.pos, par: a.par })
+    const b = makeBoard('Normal', seeded(42), a)
+    expect(b.cars === a.cars || (enc(b.pos) === enc(a.pos) && JSON.stringify(b.cars) === JSON.stringify(a.cars))).toBe(false)
+    expect(makeBoard('Easy').par).toBeGreaterThanOrEqual(RULES.Easy.par[0])
+  })
+
+  it('answers -1 for positions the board never reaches, and no best move once out', () => {
+    const b = makeBoard('Easy', seeded(5))
+    expect(b.left([1, 2])).toBe(-1)
+    expect(b.left(b.pos.map(() => 9))).toBe(-1)
+    let p = b.pos.slice()
+    for (let m = bestMove(b, p); m; m = bestMove(b, p)) { p = p.slice(); p[m[0]] = m[1] }
+    expect(won(p)).toBe(true)
+    expect(bestMove(b, p)).toBeNull()
+  })
+})
+
+describe('Traffic: hints and scoring', () => {
+  it('lights the cars on your road, then the cars in their way', () => {
+    // The car on your road can't go up past the car above it, and a truck sits below.
+    expect(blockers(TWO, [0, 1, 3, 3])).toEqual({ first: [1], second: [2, 3] })
+    expect(blockers(ONE, [0, 2, 1])).toEqual({ first: [1], second: [] })
+    expect(blockers(ONE, [GOAL, 0, 1])).toEqual({ first: [], second: [] })
+    // Going down, the car must end with its top below your row: every cell down to there counts.
+    const down: Car[] = [YOU, { dir: 'v', len: 2, lane: 3 }, { dir: 'h', len: 2, lane: 4 }, { dir: 'h', len: 2, lane: 0 }]
+    expect(blockers(down, [0, 1, 3, 2])).toEqual({ first: [1], second: [3, 2] })
+    // A car that slides along your row isn't asked to move up or down.
+    const across: Car[] = [YOU, { dir: 'h', len: 2, lane: EXIT_ROW }, { dir: 'v', len: 2, lane: 4 }]
+    expect(blockers(across, [0, 3, 0])).toEqual({ first: [1], second: [] })
+  })
+
+  it('says a slide in words', () => {
+    expect(slideWord(YOU, 2)).toBe('right 2 spots')
+    expect(slideWord(YOU, -1)).toBe('left 1 spot')
+    expect(slideWord(ONE[1], -2)).toBe('up 2 spots')
+    expect(slideWord(ONE[1], 1)).toBe('down 1 spot')
+  })
+
+  it('scores against par and tags the level', () => {
+    expect(starsFor(5, 5, false)).toBe(3)
+    expect(starsFor(7, 5, false)).toBe(2)
+    expect(starsFor(8, 5, false)).toBe(1)
+    expect(starsFor(5, 5, true)).toBe(2)
+    expect([xpForBoard('Easy', 1), xpForBoard('Normal', 2), xpForBoard('Hard', 3)]).toEqual([30, 60, 120])
+    expect(levelKey('Hard')).toBe('traffic:Hard')
+  })
+})

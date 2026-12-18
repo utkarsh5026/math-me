@@ -19,6 +19,7 @@ import { LEVELS as LIARS_LEVELS } from './liars'
 import { LEVELS as LOOP_LEVELS } from './loop'
 import { levelKey as keysKey, LEVELS as KEYS_LEVELS } from './keys'
 import { levelKey as foldKey, LEVELS as FOLD_LEVELS } from './fold'
+import { levelKey as trafficKey, LEVELS as TRAFFIC_LEVELS } from './traffic'
 import { levelKey as ladderKey, LEVELS as LADDER_LEVELS } from './ladder'
 import { levelKey as hiveKey, LEVELS as HIVE_LEVELS } from './hive'
 import { levelKey as fillinKey, LEVELS as FILLIN_LEVELS } from './fillin'
@@ -40,7 +41,7 @@ const SUMTRAIL_STARS = 3 * SUMTRAIL_TARGETS
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'untangle', 'keys', 'fold', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'untangle', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -165,6 +166,11 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         const top = [...FOLD_LEVELS].reverse().find(l => ss.some(s => s.tag === foldKey(l)))
         const flawless = ss.filter(s => s.stars === 3).length
         return { mode, solves: ss.length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(flawless ? [{ label: 'Flawless runs', text: `${flawless}` }] : [])] }
+      }
+      case 'traffic': {
+        // Lots cleared, par over them, and the hardest level cleared.
+        const top = [...TRAFFIC_LEVELS].reverse().find(l => ss.some(s => s.tag === trafficKey(l)))
+        return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
       }
       case 'robots': {
         // Boards solved, par over them, and the hardest level cleared.
