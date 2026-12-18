@@ -204,6 +204,22 @@ describe('Ladder stats', () => {
   })
 })
 
+describe('Pi cheats stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts times Pi was cornered, par over them, and the hardest level won', () => {
+    expect(stat('picheats')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('picheats', { tag: 'picheats:Easy', par: true }),
+        s('picheats', { tag: 'picheats:Medium', par: false }),
+        s('picheats', { tag: 'picheats:Hard', correct: 0 }),
+      ]
+    })
+    expect(stat('picheats')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Medium' }] })
+  })
+})
+
 describe('Hive stats', () => {
   beforeEach(() => resetAll())
 

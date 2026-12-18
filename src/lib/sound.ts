@@ -344,6 +344,18 @@ export const sfx = {
   keysJam() { if (!on()) return; [0, 0.07, 0.14].forEach(t => tone(150, t, 0.05, 'square', 0.05)) },
   /** Fold: the flaps crease up, a papery tick per flap falling 1400 to 800 Hz, 35 ms apart and a little lower each time. */
   foldCrease(flaps = 5) { if (!on()) return; for (let i = 0; i < Math.min(flaps, 6); i++) tone(1400 - i * 90, i * 0.035, 0.05, 'triangle', 0.05, 800 - i * 40) },
+  /** Pi cheats: Pi says its number, that many soft ticks rising a major third each, 70 ms apart; zero is one low bonk. */
+  piCount(n: number) { if (!on()) return; if (n === 0) tone(220, 0, 0.16, 'triangle', 0.12, 150); else for (let i = 0; i < Math.min(n, 5); i++) tone(660 * Math.pow(2, (i * 4) / 12), i * 0.07, 0.07, 'triangle', 0.09) },
+  /** Pi cheats: Pi swaps its word, a quick sine swish up then a triangle flick down. */
+  piSwap() { if (!on()) return; tone(700, 0, 0.07, 'sine', 0.1, 1300); tone(1300, 0.07, 0.11, 'triangle', 0.08, 600) },
+  /** Pi cheats: words drop out of play, a soft falling pip. */
+  piOut() { if (!on()) return; tone(540, 0, 0.1, 'sine', 0.06, 330) },
+  /** Pi cheats: Pi is cornered, a sliding sawtooth "uh-oh"; the page plays the win after it. */
+  piCaught() { if (!on()) return; tone(880, 0, 0.3, 'sawtooth', 0.05, 260) },
+  /** Pi cheats: a word lands in its jar, a little sine rise pitched a minor third higher per jar number. */
+  jarDrop(f = 0) { if (!on()) return; const k = Math.pow(2, (Math.min(f, 5) * 3) / 12); tone(392 * k, 0, 0.08, 'sine', 0.1, 520 * k) },
+  /** Pi cheats: Pi grabs its jar, a low square click and a bright triangle pop. */
+  jarGrab() { if (!on()) return; tone(300, 0, 0.08, 'square', 0.05, 480); tone(980, 0.08, 0.12, 'triangle', 0.1) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }

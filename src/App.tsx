@@ -39,6 +39,7 @@ const Wrap = lazy(() => import('./pages/Wrap'))
 const Mines = lazy(() => import('./pages/Mines'))
 const Loop = lazy(() => import('./pages/Loop'))
 const Ladder = lazy(() => import('./pages/Ladder'))
+const PiCheats = lazy(() => import('./pages/PiCheats'))
 const Hive = lazy(() => import('./pages/Hive'))
 const Fillin = lazy(() => import('./pages/Fillin'))
 const Trace = lazy(() => import('./pages/Trace'))
@@ -107,6 +108,7 @@ export default function App() {
             <Route path="/mines" element={<Mines />} />
             <Route path="/loop" element={<Loop />} />
             <Route path="/ladder" element={<Ladder />} />
+            <Route path="/picheats" element={<PiCheats />} />
             <Route path="/hive" element={<Hive />} />
             <Route path="/fillin" element={<Fillin />} />
             <Route path="/trace" element={<Trace />} />
