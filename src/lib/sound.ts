@@ -71,6 +71,8 @@ export const sfx = {
   brim() { if (!on()) return; tone(1568, 0.05, 0.08, 'triangle', 0.06) },
   /** Pour, Café: an order served. A counter bell: A6 ringing for 0.6 s, with two quieter overtones that die away first. */
   bell() { if (!on()) return; tone(1760, 0, 0.6, 'sine', 0.09); tone(2637, 0, 0.35, 'sine', 0.04); tone(4400, 0, 0.08, 'sine', 0.02) },
+  /** Pour golf: the ball drops in the cup. Three tiny clicks rattling on the rim, then a low hollow plonk. */
+  cup() { if (!on()) return; [0, 0.055, 0.095].forEach((t, i) => tone(2600 - i * 450, t, 0.025, 'square', 0.03)); tone(300, 0.14, 0.24, 'sine', 0.18, 150) },
   /** Hive: a letter tapped. A short triangle note a whole tone higher per letter already typed, so a long word plays a little run. */
   pluck(n = 0) { if (!on()) return; tone(440 * Math.pow(2, (Math.min(n, 9) * 2) / 12), 0, 0.06, 'triangle', 0.07) },
   /**

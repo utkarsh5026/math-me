@@ -98,10 +98,11 @@ export function Chip({ on, onClick, children, tone = 'violet' }: { on: boolean; 
 
 export function Segmented<T extends string | number>({ value, options, onChange }: { value: T; options: { v: T; label: string }[]; onChange: (v: T) => void }) {
   return (
-    <div className="relative inline-flex rounded-2xl bg-card p-1 shadow-[0_4px_0_var(--color-side)]">
+    // Many options (Pour has seven) wrap onto a second row and sit a little tighter, so the bar fits a phone.
+    <div className="relative inline-flex max-w-full flex-wrap justify-center rounded-2xl bg-card p-1 shadow-[0_4px_0_var(--color-side)]">
       {options.map(o => (
         <button key={String(o.v)} type="button" onClick={() => { sfx.tap(); onChange(o.v) }} aria-pressed={o.v === value}
-          className={`relative z-10 rounded-xl px-3.5 py-2 font-display font-semibold transition-colors ${o.v === value ? 'text-white' : 'text-muted hover:text-ink'}`}>
+          className={`relative z-10 rounded-xl ${options.length > 5 ? 'px-2.5' : 'px-3.5'} py-2 font-display font-semibold transition-colors ${o.v === value ? 'text-white' : 'text-muted hover:text-ink'}`}>
           {o.v === value && <motion.span layoutId={`seg-${options.map(x => x.v).join()}`} className="absolute inset-0 -z-10 rounded-xl bg-violet" transition={{ type: 'spring', stiffness: 500, damping: 35 }} />}
           {o.label}
         </button>
