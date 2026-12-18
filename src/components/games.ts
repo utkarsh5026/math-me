@@ -38,6 +38,7 @@ export const WORDS: (Game & { mode: PuzzleMode })[] = [
   { mode: 'hive', to: '/hive', title: 'Hive', sub: 'Seven letters, how many words?', icon: 'flower', tone: 'sun' },
   { mode: 'fillin', to: '/fillin', title: 'Fill-in', sub: 'Every word has one home', icon: 'crossword', tone: 'sky' },
   { mode: 'trace', to: '/trace', title: 'Trace', sub: 'Drag letters into words', icon: 'trace', tone: 'violet' },
+  { mode: 'wordsquare', to: '/wordsquare', title: 'Word square', sub: 'Every row and column a word', icon: 'wordsquare', tone: 'lime' },
 ]
 
 /** Every puzzle, maths and words, for Stats. */

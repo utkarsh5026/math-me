@@ -68,6 +68,7 @@ const P: Record<string, string> = {
   trail: 'M5 5a2 2 0 1 0 0 .1M12 12a2 2 0 1 0 0 .1M19 5a2 2 0 1 0 0 .1M19 19a2 2 0 1 0 0 .1M6.5 6.5l4 4M13.5 10.5l4-4M13.5 13.5l4 4',
   /** Gate Runner: an arch with an inner arch, on a ground line. */
   gate: 'M5 21V10a7 7 0 0 1 14 0v11M9 21v-9a3 3 0 0 1 6 0v9M3 21h18',
+  wordsquare: 'M4 4h16v16H4zM9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16',
 }
 export type IconName = keyof typeof P
 
