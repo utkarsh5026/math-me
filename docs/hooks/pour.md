@@ -14,7 +14,7 @@ Once the gcd idea lands, every board feels like the same puzzle with new numbers
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| pour-1 | Pi's Café | depth, session | 🧪 | `claude/pour-cafe` |
+| pour-1 | Pi's Café | depth, session | ✅ | #84 |
 | pour-2 | Pour golf | goal, habit | 💡 | |
 | pour-3 | Jug shelf | collection | 💡 | |
 | pour-4 | Fixed water | unlock | 💡 | (already in ROADMAP Phase 3) |
@@ -25,7 +25,7 @@ Shared systems that matter most here: G1, G2, G4. Pour has the most data to buil
 
 ## pour-1 · Pi's Café
 
-**Status:** 🧪 · **Pull:** depth, session
+**Status:** ✅ PR #84 · **Pull:** depth, session
 
 **What the player sees.** A **Café** level. A queue of customers (little faces, like the jugs) each wants an amount: "4 L please", then "7 L", then "2 L". You have the same two jugs, a tap and a sink for the whole **shift**. To serve, tap a jug holding exactly what the front customer wants and then tap the customer: the jug pours into their cup and is empty. **Water stays where you left it between orders**, so the real question is "what should I leave in the jugs for the next customer?". A shift is 4 orders; par is for the whole shift. The end screen shows your pours against Pi's shortest shift.
 
@@ -74,3 +74,4 @@ Every jug pair solved at par adds that pair to a shelf on the Pour page. Trio tr
 
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
 - 2026-12-18 · `claude/pour-cafe` · pour-1 claimed; lab prototype at `/lab/pour-cafe` with two looks (Counter, Tickets). Found while checking shifts: planning ahead only ever beat serving one order at a time when some order was a jug's own size (every 3-order shift with jugs up to 11 L), so shifts keep those orders in.
+- 2026-12-18 · `claude/pour-cafe` · pour-1 built (PR #84) as the Counter look: Café is a level in Pour's bar, Easy/Normal/Hard shifts of 3–5 customers, serving is free, par from a 0-1 search, every shift checked so one-order-at-a-time costs more than par. Customers' faces blink, watch the jug, hop when it's ready, sip, shake their head at a wrong jug; a shift ends with the crowd's cheer and toast and a printed receipt of You against Pi per customer, stamped. Stats tag is `cafe:` (not `pour:`, which the trap badge reads as a board). Lab prototype removed.
