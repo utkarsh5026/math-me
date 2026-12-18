@@ -69,6 +69,8 @@ export const sfx = {
   swallow() { if (!on()) return; [0.1, 0.33].forEach(t => { tone(170, t, 0.09, 'sine', 0.13, 330); tone(520, t + 0.07, 0.03, 'triangle', 0.04) }) },
   /** Pour: a jug filled exactly to its brim by a pour, a tiny bright ding. */
   brim() { if (!on()) return; tone(1568, 0.05, 0.08, 'triangle', 0.06) },
+  /** Pour, Café: an order served. A counter bell: A6 ringing for 0.6 s, with two quieter overtones that die away first. */
+  bell() { if (!on()) return; tone(1760, 0, 0.6, 'sine', 0.09); tone(2637, 0, 0.35, 'sine', 0.04); tone(4400, 0, 0.08, 'sine', 0.02) },
   /** Hive: a letter tapped. A short triangle note a whole tone higher per letter already typed, so a long word plays a little run. */
   pluck(n = 0) { if (!on()) return; tone(440 * Math.pow(2, (Math.min(n, 9) * 2) / 12), 0, 0.06, 'triangle', 0.07) },
   /**
