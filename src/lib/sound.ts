@@ -356,6 +356,14 @@ export const sfx = {
   jarDrop(f = 0) { if (!on()) return; const k = Math.pow(2, (Math.min(f, 5) * 3) / 12); tone(392 * k, 0, 0.08, 'sine', 0.1, 520 * k) },
   /** Pi cheats: Pi grabs its jar, a low square click and a bright triangle pop. */
   jarGrab() { if (!on()) return; tone(300, 0, 0.08, 'square', 0.05, 480); tone(980, 0.08, 0.12, 'triangle', 0.1) },
+  /** Word square: a tile lands, a short wooden plink, higher the fuller its row is. */
+  squarePlink(fill = 0) { if (!on()) return; const f = [523, 587, 659, 784, 880, 988, 1047][Math.min(fill, 6)]; tone(f, 0, 0.07, 'triangle', 0.14); tone(f * 2, 0, 0.04, 'sine', 0.05) },
+  /** Word square: a row or column becomes a word, a quick major triad that climbs with each word found. */
+  squareWord(n = 0) { if (!on()) return; const b = 523 * Math.pow(2, Math.min(n, 9) / 12); tone(b, 0, 0.14, 'triangle', 0.16); tone(b * 1.26, 0.05, 0.14, 'triangle', 0.13); tone(b * 1.5, 0.1, 0.2, 'triangle', 0.12) },
+  /** Word square: a full line that isn't a word, a soft low bonk (gentler than wrong, since it is a normal step). */
+  squareBonk() { if (!on()) return; tone(200, 0, 0.12, 'square', 0.06, 150); tone(150, 0.07, 0.14, 'square', 0.05) },
+  /** Word square: solved, one rising note per row then per column, 110 ms apart, then a sparkle. */
+  squareWin(n = 3) { if (!on()) return; const notes = [523, 587, 659, 784, 880, 988, 1047]; for (let i = 0; i < n * 2; i++) tone(notes[i % notes.length] * (i >= n ? 1.5 : 1), i * 0.11, 0.16, 'triangle', 0.13); tone(2093, n * 0.22 + 0.05, 0.4, 'sine', 0.08) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }

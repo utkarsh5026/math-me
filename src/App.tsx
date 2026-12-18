@@ -43,6 +43,7 @@ const PiCheats = lazy(() => import('./pages/PiCheats'))
 const Hive = lazy(() => import('./pages/Hive'))
 const Fillin = lazy(() => import('./pages/Fillin'))
 const Trace = lazy(() => import('./pages/Trace'))
+const WordSquare = lazy(() => import('./pages/WordSquare'))
 const Stats = lazy(() => import('./pages/Stats'))
 const Trophies = lazy(() => import('./pages/Trophies'))
 // Prototype lab for designing new modes: in dev and Vercel previews only (see vite.config.ts).
@@ -112,6 +113,7 @@ export default function App() {
             <Route path="/hive" element={<Hive />} />
             <Route path="/fillin" element={<Fillin />} />
             <Route path="/trace" element={<Trace />} />
+            <Route path="/wordsquare" element={<WordSquare />} />
             <Route path="/stats" element={<Stats />} />
             <Route path="/trophies" element={<Trophies />} />
             {Lab && <Route path="/lab/*" element={<Lab />} />}

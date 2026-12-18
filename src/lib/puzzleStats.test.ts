@@ -299,3 +299,19 @@ describe('Fold stats', () => {
     expect(stat('fold').notes).toEqual([{ label: 'Hardest level', text: 'Hard' }])
   })
 })
+
+describe('Word square stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts squares solved, no-hint squares as par, and the hardest level solved', () => {
+    expect(stat('wordsquare')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('wordsquare', { tag: 'wordsquare:easy', par: true }),
+        s('wordsquare', { tag: 'wordsquare:medium', par: false }),
+        s('wordsquare', { tag: 'wordsquare:hard', correct: 0 }),
+      ]
+    })
+    expect(stat('wordsquare')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'medium' }] })
+  })
+})

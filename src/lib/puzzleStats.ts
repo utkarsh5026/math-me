@@ -24,6 +24,7 @@ import { levelKey as hiveKey, LEVELS as HIVE_LEVELS } from './hive'
 import { levelKey as fillinKey, LEVELS as FILLIN_LEVELS } from './fillin'
 import { levelKey as traceKey, LEVELS as TRACE_LEVELS } from './trace'
 import { levelKey as picheatsKey, LEVELS as PICHEATS_LEVELS } from './picheats'
+import { levelKey as wordsquareKey, LEVELS as WORDSQUARE_LEVELS } from './wordsquare'
 import { formatMs } from './dates'
 import { BEST_KEY as SUMTRAIL_RUN, RUN as SUMTRAIL_TARGETS } from './sumtrail'
 
@@ -39,7 +40,7 @@ const SUMTRAIL_STARS = 3 * SUMTRAIL_TARGETS
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'untangle', 'keys', 'fold', 'target', 'ladder', 'hive', 'fillin', 'trace', 'picheats'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'untangle', 'keys', 'fold', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -231,6 +232,11 @@ export function puzzleStats(d: Data): PuzzleStat[] {
       case 'fillin': {
         // Grids filled, par as no hints used, and the hardest level filled.
         const top = [...FILLIN_LEVELS].reverse().find(l => ss.some(s => s.tag === fillinKey(l)))
+        return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+      }
+      case 'wordsquare': {
+        // Squares solved, par as no hints used, and the hardest level solved.
+        const top = [...WORDSQUARE_LEVELS].reverse().find(l => ss.some(s => s.tag === wordsquareKey(l)))
         return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
       }
       case 'target': {
