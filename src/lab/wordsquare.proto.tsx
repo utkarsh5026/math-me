@@ -221,7 +221,7 @@ function Board({ look, size, onWin }: { look: Look; size: Size; onWin: () => voi
     if (wrong) { const t = target[1]; target[1] = target[n - 1]; target[n - 1] = t; if (target.join('') === b.rows[r]) target.reverse() }
     if (look === 'tray') {
       setTray(ts => {
-        const out = ts.map(t => (t.at && t.at[0] === r ? { ...t, at: null } : t))
+        const out = ts.map(t => ({ ...t, at: t.at && t.at[0] === r ? null : t.at }))
         for (let c = 0; c < n; c++) {
           if (isGiven(r, c)) continue
           const t = out.find(x => !x.at && x.ch === target[c])
