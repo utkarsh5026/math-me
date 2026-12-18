@@ -59,6 +59,8 @@ const P: Record<string, string> = {
   /** Fold: a cube seen corner-on, its front, top and right faces. */
   fold: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
   ladder: 'M7 3v18M17 3v18M7 7.5h10M7 12h10M7 16.5h10',
+  /** Pi cheats: a jar with a lid, two words inside. */
+  jar: 'M8 3h8M9 3v3M15 3v3M7 6h10v2a1 1 0 0 1-1 1v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V9a1 1 0 0 1-1-1zM10 13h4M10 16.5h4',
   crossword: 'M3 9h18v6H3zM9 3h6v6H9zM9 15h6v6H9zM9 9v6M15 9v6',
   flower: 'M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5zM12 9.5a3 3 0 1 1 0-6 3 3 0 1 1 0 6zM12 14.5a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM9.6 10.6a3 3 0 1 1-5.2-3 3 3 0 1 1 5.2 3zM14.4 13.4a3 3 0 1 0 5.2 3 3 3 0 1 0-5.2-3zM14.4 10.6a3 3 0 1 1 5.2-3 3 3 0 1 1-5.2 3zM9.6 13.4a3 3 0 1 0-5.2 3 3 3 0 1 0 5.2-3z',
   mine: 'M11 7a7 7 0 1 0 0 14 7 7 0 1 0 0-14zM14.5 8l2-2.5M17 4.5c1-1.5 2.5-1.5 3.5-.5M8 12.5a2.5 2.5 0 0 1 2.5-2.5',
