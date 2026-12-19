@@ -29,6 +29,7 @@ export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'untangle', to: '/untangle', title: 'Untangle', sub: 'Drag dots till no lines cross', icon: 'untangle', tone: 'lime' },
   { mode: 'keys', to: '/keys', title: 'Keys', sub: 'Remember the keys, open the locks', icon: 'keys', tone: 'sun' },
   { mode: 'fold', to: '/fold', title: 'Fold', sub: 'Pick the net that folds into the cube', icon: 'fold', tone: 'sky' },
+  { mode: 'traffic', to: '/traffic', title: 'Traffic', sub: 'Slide the cars until yours drives out', icon: 'car', tone: 'orange' },
   { mode: 'target', to: '/target', title: 'Make 24', sub: 'Four numbers, one target', icon: 'plus', tone: 'pink' },
 ]
 
@@ -38,6 +39,8 @@ export const WORDS: (Game & { mode: PuzzleMode })[] = [
   { mode: 'hive', to: '/hive', title: 'Hive', sub: 'Seven letters, how many words?', icon: 'flower', tone: 'sun' },
   { mode: 'fillin', to: '/fillin', title: 'Fill-in', sub: 'Every word has one home', icon: 'crossword', tone: 'sky' },
   { mode: 'trace', to: '/trace', title: 'Trace', sub: 'Drag letters into words', icon: 'trace', tone: 'violet' },
+  { mode: 'wordsquare', to: '/wordsquare', title: 'Word square', sub: 'Every row and column a word', icon: 'wordsquare', tone: 'lime' },
+  { mode: 'picheats', to: '/picheats', title: 'Pi cheats', sub: "Corner Pi's dodging word", icon: 'jar', tone: 'mint' },
 ]
 
 /** Every puzzle, maths and words, for Stats. */

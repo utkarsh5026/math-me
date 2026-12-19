@@ -28,7 +28,7 @@ export default defineConfig({
       // The math itself must stay fully tested: generators, tricks, solver,
       // staircase and review deck. Coverage dropping here fails CI.
       thresholds: {
-        'src/lib/{problems,rng,tricks,target,compare,adaptive,srs,play,dates,slide,glow,glowHowto,sumtrail,pour,nim,hex,hexHowto,balance,dots,roll,pancakes,curtain,curtainHowto,untangle,untangleHowto,keys,keysHowto,fold,foldHowto,liars,liarsHowto,pattern,patternHowto,robots,dollar,code,wrap,puzzle,puzzleStats,onboarding,howto,pourHowto,wrapHowto,mines,minesHowto,loop,loopHowto,words,ladder,ladderHowto,sprint,hive,hiveHowto,fillin,fillinHowto,trace,traceHowto,sumtrailHowto,pop,gateRunner,gateRunnerHowto,checkout,checkoutHowto,bossBattle,bossHowto}.ts': {
+        'src/lib/{problems,rng,tricks,target,compare,adaptive,srs,play,dates,slide,glow,glowHowto,sumtrail,pour,nim,hex,hexHowto,balance,dots,roll,pancakes,curtain,curtainHowto,untangle,untangleHowto,keys,keysHowto,fold,foldHowto,traffic,trafficHowto,liars,liarsHowto,pattern,patternHowto,robots,dollar,code,wrap,puzzle,puzzleStats,onboarding,howto,pourHowto,pourCafe,pourCafeHowto,pourGolf,pourGolfHowto,wrapHowto,mines,minesHowto,loop,loopHowto,words,ladder,ladderHowto,sprint,hive,hiveHowto,fillin,fillinHowto,wordsquare,wordsquareHowto,trace,traceHowto,sumtrailHowto,pop,gateRunner,gateRunnerHowto,checkout,checkoutHowto,bossBattle,bossHowto,picheats,picheatsHowto}.ts': {
           lines: 100, functions: 100, statements: 100, branches: 95,
         },
       },

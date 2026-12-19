@@ -19,10 +19,13 @@ import { LEVELS as LIARS_LEVELS } from './liars'
 import { LEVELS as LOOP_LEVELS } from './loop'
 import { levelKey as keysKey, LEVELS as KEYS_LEVELS } from './keys'
 import { levelKey as foldKey, LEVELS as FOLD_LEVELS } from './fold'
+import { levelKey as trafficKey, LEVELS as TRAFFIC_LEVELS } from './traffic'
 import { levelKey as ladderKey, LEVELS as LADDER_LEVELS } from './ladder'
 import { levelKey as hiveKey, LEVELS as HIVE_LEVELS } from './hive'
 import { levelKey as fillinKey, LEVELS as FILLIN_LEVELS } from './fillin'
 import { levelKey as traceKey, LEVELS as TRACE_LEVELS } from './trace'
+import { levelKey as picheatsKey, LEVELS as PICHEATS_LEVELS } from './picheats'
+import { levelKey as wordsquareKey, LEVELS as WORDSQUARE_LEVELS } from './wordsquare'
 import { formatMs } from './dates'
 import { BEST_KEY as SUMTRAIL_RUN, RUN as SUMTRAIL_TARGETS } from './sumtrail'
 
@@ -38,7 +41,7 @@ const SUMTRAIL_STARS = 3 * SUMTRAIL_TARGETS
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'untangle', 'keys', 'fold', 'target', 'ladder', 'hive', 'fillin', 'trace'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'untangle', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -164,6 +167,11 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         const flawless = ss.filter(s => s.stars === 3).length
         return { mode, solves: ss.length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(flawless ? [{ label: 'Flawless runs', text: `${flawless}` }] : [])] }
       }
+      case 'traffic': {
+        // Lots cleared, par over them, and the hardest level cleared.
+        const top = [...TRAFFIC_LEVELS].reverse().find(l => ss.some(s => s.tag === trafficKey(l)))
+        return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+      }
       case 'robots': {
         // Boards solved, par over them, and the hardest level cleared.
         const top = [...ROBOTS_LEVELS].reverse().find(l => ss.some(s => s.tag === robotsKey(l)))
@@ -201,6 +209,11 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         const top = [...LADDER_LEVELS].reverse().find(l => ss.some(s => s.tag === ladderKey(l)))
         return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Longest words', text: `${top} letters` }] : [] }
       }
+      case 'picheats': {
+        // Times Pi was cornered, par over them, and the hardest level won.
+        const top = [...PICHEATS_LEVELS].reverse().find(l => ss.some(s => s.tag === picheatsKey(l)))
+        return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+      }
       case 'hive': {
         // Boards taken to Halfway or further, the hardest level played that far, boards with every word, and the most words on one board.
         const top = [...HIVE_LEVELS].reverse().find(l => ss.some(s => s.tag === hiveKey(l)))
@@ -225,6 +238,11 @@ export function puzzleStats(d: Data): PuzzleStat[] {
       case 'fillin': {
         // Grids filled, par as no hints used, and the hardest level filled.
         const top = [...FILLIN_LEVELS].reverse().find(l => ss.some(s => s.tag === fillinKey(l)))
+        return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+      }
+      case 'wordsquare': {
+        // Squares solved, par as no hints used, and the hardest level solved.
+        const top = [...WORDSQUARE_LEVELS].reverse().find(l => ss.some(s => s.tag === wordsquareKey(l)))
         return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
       }
       case 'target': {

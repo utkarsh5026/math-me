@@ -157,6 +157,14 @@ describe('puzzle stats', () => {
     expect(stat('robots')).toMatchObject({ solves: 0, notes: [] })
   })
 
+  it('Traffic: lots cleared, par, and the hardest level cleared', () => {
+    update(d => { d.sessions = [s('traffic', { tag: 'traffic:Easy', par: true }), s('traffic', { tag: 'traffic:Normal', par: false }), s('traffic', { tag: 'traffic:Hard', correct: 0 })] })
+    // Hard was started but not cleared, so the hardest level is Normal.
+    expect(stat('traffic')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Normal' }] })
+    update(d => { d.sessions = [] })
+    expect(stat('traffic')).toMatchObject({ solves: 0, notes: [] })
+  })
+
   it('Wrap: boards solved, par over solvable ones only, proofs, and the hardest level cleared', () => {
     update(d => { d.sessions = [s('wrap', { tag: 'wrap:Learn', par: true }), s('wrap', { tag: 'wrap:Easy', par: false }), s('wrap', { tag: 'wrap:Easy', proved: true }), s('wrap', { tag: 'wrap:Hard', correct: 0 })] })
     expect(stat('wrap')).toMatchObject({ solves: 3, par: { hit: 1, of: 2 }, proved: 1, notes: [{ label: 'Hardest level', text: 'Easy' }] })
@@ -201,6 +209,22 @@ describe('Ladder stats', () => {
       ]
     })
     expect(stat('ladder')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Longest words', text: '5 letters' }] })
+  })
+})
+
+describe('Pi cheats stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts times Pi was cornered, par over them, and the hardest level won', () => {
+    expect(stat('picheats')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('picheats', { tag: 'picheats:Easy', par: true }),
+        s('picheats', { tag: 'picheats:Medium', par: false }),
+        s('picheats', { tag: 'picheats:Hard', correct: 0 }),
+      ]
+    })
+    expect(stat('picheats')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Medium' }] })
   })
 })
 
@@ -281,5 +305,21 @@ describe('Fold stats', () => {
     expect(stat('fold')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'Normal' }, { label: 'Flawless runs', text: '1' }] })
     update(d => { d.sessions = [s('fold', { tag: 'fold:Hard', stars: 2 })] })
     expect(stat('fold').notes).toEqual([{ label: 'Hardest level', text: 'Hard' }])
+  })
+})
+
+describe('Word square stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts squares solved, no-hint squares as par, and the hardest level solved', () => {
+    expect(stat('wordsquare')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('wordsquare', { tag: 'wordsquare:easy', par: true }),
+        s('wordsquare', { tag: 'wordsquare:medium', par: false }),
+        s('wordsquare', { tag: 'wordsquare:hard', correct: 0 }),
+      ]
+    })
+    expect(stat('wordsquare')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'medium' }] })
   })
 })

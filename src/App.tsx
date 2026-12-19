@@ -31,6 +31,7 @@ const Liars = lazy(() => import('./pages/Liars'))
 const Untangle = lazy(() => import('./pages/Untangle'))
 const Keys = lazy(() => import('./pages/Keys'))
 const Fold = lazy(() => import('./pages/Fold'))
+const Traffic = lazy(() => import('./pages/Traffic'))
 const Pattern = lazy(() => import('./pages/Pattern'))
 const Robots = lazy(() => import('./pages/Robots'))
 const Dollar = lazy(() => import('./pages/Dollar'))
@@ -39,9 +40,11 @@ const Wrap = lazy(() => import('./pages/Wrap'))
 const Mines = lazy(() => import('./pages/Mines'))
 const Loop = lazy(() => import('./pages/Loop'))
 const Ladder = lazy(() => import('./pages/Ladder'))
+const PiCheats = lazy(() => import('./pages/PiCheats'))
 const Hive = lazy(() => import('./pages/Hive'))
 const Fillin = lazy(() => import('./pages/Fillin'))
 const Trace = lazy(() => import('./pages/Trace'))
+const WordSquare = lazy(() => import('./pages/WordSquare'))
 const Stats = lazy(() => import('./pages/Stats'))
 const Trophies = lazy(() => import('./pages/Trophies'))
 // Prototype lab for designing new modes: in dev and Vercel previews only (see vite.config.ts).
@@ -99,6 +102,7 @@ export default function App() {
             <Route path="/untangle" element={<Untangle />} />
             <Route path="/keys" element={<Keys />} />
             <Route path="/fold" element={<Fold />} />
+            <Route path="/traffic" element={<Traffic />} />
             <Route path="/pattern" element={<Pattern />} />
             <Route path="/robots" element={<Robots />} />
             <Route path="/wrap" element={<Wrap />} />
@@ -107,9 +111,11 @@ export default function App() {
             <Route path="/mines" element={<Mines />} />
             <Route path="/loop" element={<Loop />} />
             <Route path="/ladder" element={<Ladder />} />
+            <Route path="/picheats" element={<PiCheats />} />
             <Route path="/hive" element={<Hive />} />
             <Route path="/fillin" element={<Fillin />} />
             <Route path="/trace" element={<Trace />} />
+            <Route path="/wordsquare" element={<WordSquare />} />
             <Route path="/stats" element={<Stats />} />
             <Route path="/trophies" element={<Trophies />} />
             {Lab && <Route path="/lab/*" element={<Lab />} />}

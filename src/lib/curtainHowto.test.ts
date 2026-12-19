@@ -24,6 +24,18 @@ describe("Curtain's How to play", () => {
       for (let k = 1; k < shots.length; k++) {
         const a = shots[k - 1], b = shots[k]
         if (same(a.demo.row, b.demo.row)) continue
+        if (b.demo.trick.length > a.demo.trick.length) {
+          // Pi's trick: one real move on the face-down cards, with no tap and nothing on your tape.
+          const m = b.demo.trick.at(-1)!
+          expect(b.demo.trick).toEqual([...a.demo.trick, m])
+          expect(same(apply(a.demo.row, m), b.demo.row)).toBe(true)
+          expect(movesFor(a.demo.row.length)).toContainEqual(m)
+          expect(b.taps).toBe(a.taps)
+          expect(b.demo.down && b.demo.stage).toBe(true)
+          expect(b.demo.spot).toEqual(m)
+          expect(b.demo.moves).toEqual(a.demo.moves)
+          continue
+        }
         expect(b.taps, st.caption).toBe(a.taps + 1)
         const legal = movesFor(a.demo.row.length).filter(m => tapFor(m) === b.hand && same(apply(a.demo.row, m), b.demo.row))
         expect(legal, `${st.caption}: ${a.demo.row} -> ${b.demo.row}`).toHaveLength(1)
@@ -32,12 +44,12 @@ describe("Curtain's How to play", () => {
         expect(legal[0].k === 'swap' ? st.handles : st.rowMoves).toBe(true)
       }
       const end = shots.at(-1)!
-      expect(same(applyAll(st.start.row, end.demo.moves), end.demo.row)).toBe(true)
+      expect(same(applyAll(applyAll(st.start.row, end.demo.trick), end.demo.moves), end.demo.row)).toBe(true)
       expect(end.hand).toBeNull()
     }
   })
 
-  it('the first step hides the row with the Hide button and makes no move', () => {
+  it("the first step hides the row with the Hide button, then Pi's trick moves it face down, and you make no move", () => {
     const [first] = CURTAIN_HOWTO, shots = replay(first)
     expect(first.hide).toBe(true)
     expect(shots[0].demo.down).toBe(false)
@@ -45,6 +57,15 @@ describe("Curtain's How to play", () => {
     expect(shots[turn].hand).toBe('hide')
     expect(shots[turn].taps).toBe(shots[turn - 1].taps + 1)
     expect(shots.every(x => x.demo.moves.length === 0)).toBe(true)
+    // The trick starts after the row is face down, ends with the lights up, and leaves the row the next step starts from.
+    const firstTrick = shots.findIndex(x => x.demo.trick.length > 0)
+    expect(firstTrick).toBeGreaterThan(turn)
+    const end = shots.at(-1)!
+    expect(end.demo.trick.length).toBeGreaterThan(0)
+    expect(end.demo.stage).toBe(false)
+    expect(end.demo.row).toEqual(CURTAIN_HOWTO[1].start.row)
+    // The trick is never a wasted move: as many moves as it really takes.
+    expect(solve(end.demo.row).length).toBeGreaterThan(0)
   })
 
   it('the swap step uses only swaps and the row step only the whole-row moves', () => {

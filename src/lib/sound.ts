@@ -69,6 +69,10 @@ export const sfx = {
   swallow() { if (!on()) return; [0.1, 0.33].forEach(t => { tone(170, t, 0.09, 'sine', 0.13, 330); tone(520, t + 0.07, 0.03, 'triangle', 0.04) }) },
   /** Pour: a jug filled exactly to its brim by a pour, a tiny bright ding. */
   brim() { if (!on()) return; tone(1568, 0.05, 0.08, 'triangle', 0.06) },
+  /** Pour, Café: an order served. A counter bell: A6 ringing for 0.6 s, with two quieter overtones that die away first. */
+  bell() { if (!on()) return; tone(1760, 0, 0.6, 'sine', 0.09); tone(2637, 0, 0.35, 'sine', 0.04); tone(4400, 0, 0.08, 'sine', 0.02) },
+  /** Pour golf: the ball drops in the cup. Three tiny clicks rattling on the rim, then a low hollow plonk. */
+  cup() { if (!on()) return; [0, 0.055, 0.095].forEach((t, i) => tone(2600 - i * 450, t, 0.025, 'square', 0.03)); tone(300, 0.14, 0.24, 'sine', 0.18, 150) },
   /** Hive: a letter tapped. A short triangle note a whole tone higher per letter already typed, so a long word plays a little run. */
   pluck(n = 0) { if (!on()) return; tone(440 * Math.pow(2, (Math.min(n, 9) * 2) / 12), 0, 0.06, 'triangle', 0.07) },
   /**
@@ -234,6 +238,14 @@ export const sfx = {
   tada() { if (!on()) return; tone(392, 0, 0.16, 'triangle', 0.13); [523, 659, 784].forEach(f => tone(f, 0.14, 0.55, 'triangle', 0.1)); tone(1568, 0.2, 0.25, 'sine', 0.06) },
   /** Curtain: a wrong reveal, a soft two-note "wah-wah", gentler than `wrong`. */
   womp() { if (!on()) return; tone(330, 0, 0.24, 'triangle', 0.11, 290); tone(262, 0.24, 0.42, 'triangle', 0.11, 196) },
+  /** Curtain, Pi's trick starts: a sparkly rising run over a soft whoosh ("abracadabra"). */
+  curtainAbra() { if (!on()) return; [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, i * 0.06, 0.18, 'sine', 0.07)); tone(300, 0, 0.35, 'sine', 0.05, 900) },
+  /** Curtain, the stage lights go down for Pi's trick: a switch click and a low thump. */
+  curtainLights() { if (!on()) return; tone(1800, 0, 0.02, 'square', 0.02); tone(120, 0.01, 0.2, 'sine', 0.14, 70) },
+  /** Curtain, a drum hit under each of Pi's moves. */
+  curtainHit() { if (!on()) return; tone(150, 0, 0.12, 'sine', 0.2, 80); tone(95, 0, 0.05, 'square', 0.03) },
+  /** Curtain, Pi's trick is over and your turn starts: two rising notes. */
+  curtainYours() { if (!on()) return; tone(784, 0, 0.1, 'triangle', 0.1); tone(1175, 0.09, 0.18, 'triangle', 0.1) },
   /** Sprint: the level steps up, a short major arpeggio (lighter than levelUp, which is for XP levels). */
   stepUp() { if (!on()) return; [523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.12, 'triangle', 0.1)) },
   /** Checkout: a dart lands, a low thump plus a short click, brighter on a treble or double. */
@@ -340,6 +352,30 @@ export const sfx = {
   keysJam() { if (!on()) return; [0, 0.07, 0.14].forEach(t => tone(150, t, 0.05, 'square', 0.05)) },
   /** Fold: the flaps crease up, a papery tick per flap falling 1400 to 800 Hz, 35 ms apart and a little lower each time. */
   foldCrease(flaps = 5) { if (!on()) return; for (let i = 0; i < Math.min(flaps, 6); i++) tone(1400 - i * 90, i * 0.035, 0.05, 'triangle', 0.05, 800 - i * 40) },
+  /** Traffic: a car comes to rest, a soft tyre squeak falling 1500 to 1100 Hz in 50 ms (plays with slide). */
+  park() { if (!on()) return; tone(1500, 0, 0.05, 'sine', 0.035, 1100) },
+  /** Traffic: your car drives out, a low engine revving 110 to 330 Hz over 0.4 s, then a two-note toot. */
+  vroom() { if (!on()) return; tone(110, 0, 0.4, 'sawtooth', 0.04, 330); tone(880, 0.3, 0.07, 'triangle', 0.08); tone(1046, 0.4, 0.1, 'triangle', 0.08) },
+  /** Pi cheats: Pi says its number, that many soft ticks rising a major third each, 70 ms apart; zero is one low bonk. */
+  piCount(n: number) { if (!on()) return; if (n === 0) tone(220, 0, 0.16, 'triangle', 0.12, 150); else for (let i = 0; i < Math.min(n, 5); i++) tone(660 * Math.pow(2, (i * 4) / 12), i * 0.07, 0.07, 'triangle', 0.09) },
+  /** Pi cheats: Pi swaps its word, a quick sine swish up then a triangle flick down. */
+  piSwap() { if (!on()) return; tone(700, 0, 0.07, 'sine', 0.1, 1300); tone(1300, 0.07, 0.11, 'triangle', 0.08, 600) },
+  /** Pi cheats: words drop out of play, a soft falling pip. */
+  piOut() { if (!on()) return; tone(540, 0, 0.1, 'sine', 0.06, 330) },
+  /** Pi cheats: Pi is cornered, a sliding sawtooth "uh-oh"; the page plays the win after it. */
+  piCaught() { if (!on()) return; tone(880, 0, 0.3, 'sawtooth', 0.05, 260) },
+  /** Pi cheats: a word lands in its jar, a little sine rise pitched a minor third higher per jar number. */
+  jarDrop(f = 0) { if (!on()) return; const k = Math.pow(2, (Math.min(f, 5) * 3) / 12); tone(392 * k, 0, 0.08, 'sine', 0.1, 520 * k) },
+  /** Pi cheats: Pi grabs its jar, a low square click and a bright triangle pop. */
+  jarGrab() { if (!on()) return; tone(300, 0, 0.08, 'square', 0.05, 480); tone(980, 0.08, 0.12, 'triangle', 0.1) },
+  /** Word square: a tile lands, a short wooden plink, higher the fuller its row is. */
+  squarePlink(fill = 0) { if (!on()) return; const f = [523, 587, 659, 784, 880, 988, 1047][Math.min(fill, 6)]; tone(f, 0, 0.07, 'triangle', 0.14); tone(f * 2, 0, 0.04, 'sine', 0.05) },
+  /** Word square: a row or column becomes a word, a quick major triad that climbs with each word found. */
+  squareWord(n = 0) { if (!on()) return; const b = 523 * Math.pow(2, Math.min(n, 9) / 12); tone(b, 0, 0.14, 'triangle', 0.16); tone(b * 1.26, 0.05, 0.14, 'triangle', 0.13); tone(b * 1.5, 0.1, 0.2, 'triangle', 0.12) },
+  /** Word square: a full line that isn't a word, a soft low bonk (gentler than wrong, since it is a normal step). */
+  squareBonk() { if (!on()) return; tone(200, 0, 0.12, 'square', 0.06, 150); tone(150, 0.07, 0.14, 'square', 0.05) },
+  /** Word square: solved, one rising note per row then per column, 110 ms apart, then a sparkle. */
+  squareWin(n = 3) { if (!on()) return; const notes = [523, 587, 659, 784, 880, 988, 1047]; for (let i = 0; i < n * 2; i++) tone(notes[i % notes.length] * (i >= n ? 1.5 : 1), i * 0.11, 0.16, 'triangle', 0.13); tone(2093, n * 0.22 + 0.05, 0.4, 'sine', 0.08) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }
