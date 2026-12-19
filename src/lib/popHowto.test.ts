@@ -149,6 +149,20 @@ describe("Pop's How to play", () => {
     expect(() => script(S1).up(0, 0.5).up(2, 0.5).tap(0).end()).toThrow(/right bubbles/) // 49 is still up
     expect(() => script(S3).up(0, 0.5).tap(0).tap(0)).toThrow(/pop/) // already popped
     expect(() => script(demo('x7', [{ v: { a: 1, op: '+', b: 6 }, x: 50, y: 0, st: 'wait' }])).up(0, 0.5).tap(0)).toThrow(/number/)
+    expect(() => script(demo('e10', [{ v: 10, x: 50, y: 0, st: 'wait' }])).up(0, 0.5).tap(0)).toThrow(/sum/)
+    expect(() => script(S1).up(0, 0.5).tap(0).up(0, 0.6)).toThrow(/floats/) // popped bubbles don't float on
+    expect(() => script(S1).away(0)).toThrow(/go/) // still under the banner
+    expect(() => ruleById('nope')).toThrow(/no rule/)
+  })
+
+  it('a miss that floats away costs nothing, and a wave ending early drops the bubbles still waiting', () => {
+    const s = script(S1).up(0, 0.5).tap(0).up(1, 0.5).away(1)
+    expect(s.now.run).toBe(1)
+    expect(s.now.escaped).toBeNull()
+    expect(s.now.bubbles[1].st).toBe('gone')
+    s.up(2, 0.5).tap(2).end()
+    expect(s.now.bubbles[3].st).toBe('gone') // 50 never came up
+    expect(judge(ruleById('x7'), 50).hit).toBe(false)
   })
 
   it('every still frame is a moment the demo really reaches', () => {
