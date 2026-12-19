@@ -16,7 +16,7 @@ Three levels and a goal that never changes; no badge.
 |---|---|---|---|---|
 | pancakes-1 | Toppings that build | streak, collection | 💡 |  |
 | pancakes-2 | Burnt side | depth | 💡 | (ROADMAP Phase 3) |
-| pancakes-3 | Diner orders | variety | 💡 |  |
+| pancakes-3 | Diner orders | variety | 🔨 | `claude/pancakes-orders` |
 | pancakes-4 | Expert stack | ceiling | 💡 |  |
 
 Shared systems that matter most here: G1, G4 (see [`shared.md`](shared.md)).
