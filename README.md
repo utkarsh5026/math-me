@@ -203,14 +203,9 @@ If a test fails after a change, either the change broke the math or the rule cha
 
 ## CI and deploys
 
-GitHub Actions runs two workflows:
+GitHub Actions runs **CI** (`.github/workflows/ci.yml`): on every pull request, `npm ci`, type check, unit tests with coverage and a production build on Node 22, with the npm cache restored between runs. The coverage table shows on the run's summary page, and the full HTML report is attached to the run as an artifact.
 
-- **CI** (`.github/workflows/ci.yml`): on every pull request, `npm ci`, type check, unit tests with coverage and a production build on Node 22, with the npm cache restored between runs. The coverage table shows on the run's summary page, and the full HTML report is attached to the run as an artifact.
-- **Deploy** (`.github/workflows/deploy.yml`): on every push to `main`, runs CI first, then builds with the `/math-me/` base path and publishes `dist/` to GitHub Pages at https://utkarsh5026.github.io/math-me/. A copy of `index.html` is served as `404.html`, so deep links like `/tricks/near-100` load the app on refresh. It can also be run by hand from the Actions tab.
-
-One-time setup: in the repo's **Settings → Pages**, set **Source** to **GitHub Actions**.
-
-The base path only applies on Pages (`BASE_PATH` env var); local dev and Vercel still serve from `/`.
+The app is deployed on Vercel only (below). The GitHub Pages deploy was removed.
 
 ## Deploy to Vercel
 
