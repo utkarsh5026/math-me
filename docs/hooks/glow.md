@@ -93,4 +93,4 @@ Levels with different wires: wrap-around edges (a torus), X wires (diagonals), k
 
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created. Hidden pictures limited to unique shortest solutions (quiet patterns on 4×4 and 5×5).
 - 2026-12-19 · `claude/glow-notes` · glow-2 claimed and specced (🧪); prototype at /lab/glow-notes.
-- 2026-12-19 · `claude/glow-notes` · glow-2 built (✅, #87): direction C (note + encore) picked in the lab; prototype removed.
+- 2026-12-19 · `claude/glow-notes` · glow-2 built (✅, #87): direction C (note + encore) picked in the lab; prototype removed; What's new card `glow-notes`.
