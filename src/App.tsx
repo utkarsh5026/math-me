@@ -33,6 +33,7 @@ const Keys = lazy(() => import('./pages/Keys'))
 const Fold = lazy(() => import('./pages/Fold'))
 const Traffic = lazy(() => import('./pages/Traffic'))
 const Pattern = lazy(() => import('./pages/Pattern'))
+const Chime = lazy(() => import('./pages/Chime'))
 const Robots = lazy(() => import('./pages/Robots'))
 const Dollar = lazy(() => import('./pages/Dollar'))
 const Code = lazy(() => import('./pages/Code'))
@@ -104,6 +105,7 @@ export default function App() {
             <Route path="/fold" element={<Fold />} />
             <Route path="/traffic" element={<Traffic />} />
             <Route path="/pattern" element={<Pattern />} />
+            <Route path="/chime" element={<Chime />} />
             <Route path="/robots" element={<Robots />} />
             <Route path="/wrap" element={<Wrap />} />
             <Route path="/dollar" element={<Dollar />} />
