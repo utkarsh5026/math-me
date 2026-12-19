@@ -44,6 +44,10 @@ describe('puzzle stats', () => {
     expect(stat('sumtrail')).toMatchObject({ solves: 20, notes: [{ label: 'Best run', text: '30/30 stars' }, { label: 'All ten at par', text: '1' }] })
     update(d => { d.sessions.push(s('sumtrail', { correct: 7, attempted: 7 })) })
     expect(stat('sumtrail').notes).toEqual([{ label: 'Best run', text: '30/30 stars' }, { label: 'All ten at par', text: '1' }, { label: 'Best timed game', text: '7 trails' }])
+    // Ladder rounds show their highest target, kept apart from the climb and the old timed games.
+    update(d => { d.sessions.push(s('sumtrail', { correct: 14, attempted: 15, score: 23, tag: 'sumtrail:ladder' }), s('sumtrail', { correct: 9, attempted: 9, score: 18, tag: 'sumtrail:ladder:clock' })) })
+    expect(stat('sumtrail').notes).toEqual([{ label: 'Best run', text: '30/30 stars' }, { label: 'All ten at par', text: '1' }, { label: 'Best timed game', text: '7 trails' },
+      { label: 'Best ladder', text: 'up to 23' }, { label: 'Best ladder on the clock', text: 'up to 18' }])
   })
 
   it('Pour: 3-star boards and Hard progress toward Full Marks, par leaves proofs out, proofs counted', () => {

@@ -14,20 +14,20 @@ The board refills in place, so every round is the same loop and nothing builds u
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| sumtrail-1 | Gravity and chain pops | planning, juice | 🧪 | `claude/sumtrail-gravity` |
-| sumtrail-2 | Target ladder | goal | 🧪 | `claude/sumtrail-gravity` |
+| sumtrail-1 | Gravity and chain pops | planning, juice | ✅ | #86 |
+| sumtrail-2 | Target ladder | goal | ✅ | #86 |
 | sumtrail-3 | Golden numbers | choice | 💡 |  |
 | sumtrail-4 | Clear the board | puzzle | 💡 |  |
 
 Shared systems that matter most here: G2, G5 (see [`shared.md`](shared.md)).
 
-Items here are 💡: an idea and an approach. Write the full spec (see [`_template.md`](_template.md)) before building.
+Items marked 💡 are an idea and an approach. Write the full spec (see [`_template.md`](_template.md)) before building.
 
 ---
 
 ## sumtrail-1 · Gravity and chain pops
 
-**Status:** 🧪 in the lab at `/lab/sumtrail-gravity` · **Pull:** planning, juice
+**Status:** ✅ #86, with the Twins rule (picked by the user) · **Pull:** planning, juice
 
 **What the player sees.** Lift on the target and the trail clears. Some numbers next to it pop too, with a burst and a floating `+value`. Then gravity: every number above a gap falls down its column, and new numbers drop in from the top. The board keeps moving, so each target is on a board the last clear shaped.
 
@@ -61,7 +61,7 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ## sumtrail-2 · Target ladder
 
-**Status:** 🧪 in the lab at `/lab/sumtrail-gravity` (Ladder) · **Pull:** goal
+**Status:** ✅ #86, as a second way to play beside the climb · **Pull:** goal
 
 **What the player sees.** Targets climb one by one (10, 11, 12...). The round ends when you lift a line that doesn't hit, or on the clock in timed settings. Score is the highest target reached.
 
@@ -106,3 +106,4 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
 - 2026-12-19 · `claude/sumtrail-gravity` · Claimed sumtrail-1, wrote the spec, prototype in the lab (Twins, Halo, Tail).
 - 2026-12-19 · `claude/sumtrail-gravity` · Claimed sumtrail-2, added proposed rules, Ladder mode in the same lab prototype.
+- 2026-12-19 · `claude/sumtrail-gravity` · User picked Twins. Built sumtrail-1 (twins, gravity, POPS, 1 XP per pop) and sumtrail-2 (the ladder, beside the climb, 90 s opt-in clock, 5 XP per target) into the real mode; How to play updated and a ladder sheet added; prototype deleted.

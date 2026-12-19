@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { replay, stepProblems, stillShot, STEP_RANGE } from './howto'
 import { seeded } from './rng'
-import { fairTotals, hits, isTrail, N, RANGE, solve, starsFor, step, trailSum } from './sumtrail'
-import { DEMO_BOARD, DEMO_N, demoSum, SUMTRAIL_HOWTO, type SumTrailDemo } from './sumtrailHowto'
+import { fairTotals, fall, hits, isTrail, LADDER_START, ladderLift, N, pops, RANGE, reachable, solve, starsFor, step, trailSum } from './sumtrail'
+import { DEMO_BOARD, DEMO_N, demoSum, MISS_BOARD, POP_BOARD, SUMTRAIL_HOWTO, SUMTRAIL_LADDER_HOWTO, type SumTrailDemo } from './sumtrailHowto'
 
 // The demos must never show a move the real game wouldn't allow: every number
 // the hand reaches goes through the game's drawing rule, every lift is checked
@@ -47,8 +47,10 @@ describe("Sum Trail's How to play", () => {
 
   it('uses a board smaller than the real one, with numbers the game deals', () => {
     expect(DEMO_N).toBeLessThan(N)
-    expect(DEMO_BOARD).toHaveLength(DEMO_N * DEMO_N)
-    for (const v of DEMO_BOARD) { expect(v).toBeGreaterThanOrEqual(RANGE[0]); expect(v).toBeLessThanOrEqual(RANGE[1]) }
+    for (const b of [DEMO_BOARD, POP_BOARD]) {
+      expect(b).toHaveLength(DEMO_N * DEMO_N)
+      for (const v of b) { expect(v).toBeGreaterThanOrEqual(RANGE[0]); expect(v).toBeLessThanOrEqual(RANGE[1]) }
+    }
   })
 
   it('every target shown is fair, and its par and count of longest trails are exact', () => {
@@ -107,53 +109,65 @@ describe("Sum Trail's How to play", () => {
     }
   })
 
-  it('every lift clears a real hit, stamps the stars the game gives, reveals a real longest trail and refills only its cells', () => {
-    const stamps: number[] = []
+  it('every lift clears a real hit, pops its real twins, stamps the stars the game gives, reveals a real longest trail and lets the board fall', () => {
+    const stamps: number[] = [], popped: number[] = []
     for (const st of SUMTRAIL_HOWTO) {
       const shots = replay(st)
       for (let k = 1; k < shots.length; k++) {
         const a = shots[k - 1], b = shots[k]
-        if (b.demo.clears === a.demo.clears) {
-          expect(b.demo.board).toEqual(a.demo.board) // only a clear changes the numbers
+        // A lift is two frames: the burst (trail and twins leave), then the board after gravity.
+        if (!b.demo.burst || a.demo.burst) {
+          if (b.demo.clears === a.demo.clears) expect(b.demo.board).toEqual(a.demo.board) // only a clear changes the numbers
           continue
         }
         const c = a.demo.chain
         expect(b.taps).toBe(a.taps) // lifting isn't a tap
-        expect(b.demo.clears).toBe(a.demo.clears + 1)
         expect(hits(a.demo.board, c, a.demo.target)).toBe(true)
         expect(b.demo.chain).toEqual([])
+        expect(b.demo.burst).toMatchObject({ clear: c, pop: pops(a.demo.board, c, DEMO_N), board: a.demo.board })
+        expect(b.demo.board).toEqual(a.demo.board)
+        popped.push(b.demo.burst.pop.length)
         const stars = starsFor(c.length, a.demo.par)
-        expect(b.demo.stamp).toEqual({ len: c.length, par: a.demo.par, stars })
         expect(b.demo.pi).toBe(stars === 3 ? 'cheer' : 'correct')
+        const after = shots[k + 1].demo
+        expect(after.clears).toBe(a.demo.clears + 1)
+        expect(after.burst).toBeNull()
+        expect(after.stamp).toEqual({ len: c.length, par: a.demo.par, stars })
         stamps.push(stars)
         // The reveal: the old board, the trail drawn, and a longest trail that really makes the old target.
-        const r = b.demo.reveal!
+        const r = after.reveal!
         expect(r).toMatchObject({ board: a.demo.board, target: a.demo.target, mine: c, par: a.demo.par })
         expect(isTrail(r.trail, DEMO_N)).toBe(true)
         expect(r.trail).toHaveLength(a.demo.par)
         expect(trailSum(r.board, r.trail)).toBe(r.target)
-        b.demo.board.forEach((v, i) => {
-          if (c.includes(i)) {
-            expect(b.demo.ids[i]).not.toBe(a.demo.ids[i])
+        // Gravity: every number left falls down its column as the game's fall says, keeping its id; new ones get new ids.
+        const src = fall([...c, ...b.demo.burst.pop], DEMO_N)
+        expect(after.src).toEqual(src)
+        after.board.forEach((v, i) => {
+          if (src[i] >= 0) {
+            expect(v).toBe(a.demo.board[src[i]])
+            expect(after.ids[i]).toBe(a.demo.ids[src[i]])
+          } else {
+            expect(a.demo.ids).not.toContain(after.ids[i])
             expect(v).toBeGreaterThanOrEqual(RANGE[0])
             expect(v).toBeLessThanOrEqual(RANGE[1])
-          } else {
-            expect(v).toBe(a.demo.board[i])
-            expect(b.demo.ids[i]).toBe(a.demo.ids[i])
           }
         })
-        expect(new Set(b.demo.ids).size).toBe(b.demo.ids.length)
+        expect(new Set(after.ids).size).toBe(after.ids.length)
       }
     }
-    expect(stamps).toEqual([3, 3, 1, 3]) // the par step shows a short trail; the others reach par
+    expect(stamps).toEqual([3, 3, 3, 1]) // the par step shows a short trail; the others reach par
+    expect(popped).toEqual([0, 0, 1, 0]) // only the pop step has a twin
   })
 
-  it('the last step is a target with only one longest trail, and the hand finds it', () => {
-    const last = SUMTRAIL_HOWTO.at(-1)!
-    expect(last.start.parWays).toBe(1)
-    const shots = replay(last)
-    const lift = shots.findIndex((s, k) => k > 0 && s.demo.clears > shots[k - 1].demo.clears)
-    expect(shots[lift - 1].demo.chain).toHaveLength(last.start.par)
+  it('the pop step pops a twin of a number in the line, touching the line', () => {
+    const st = SUMTRAIL_HOWTO[2]
+    const shots = replay(st)
+    const burst = shots.find(s => s.demo.burst)!.demo.burst!
+    expect(burst.pop).toHaveLength(1)
+    const p = burst.pop[0]
+    expect(burst.clear.some(c => st.start.board[c] === st.start.board[p])).toBe(true)
+    expect(burst.clear.some(c => near(c, p))).toBe(true)
   })
 
   it('every still frame is a moment the demo really reaches', () => {
@@ -173,6 +187,80 @@ describe("Sum Trail's How to play", () => {
       expect(end.hand).toBeNull()
       expect(end.demo.chain).toEqual([])
       expect(end.demo.over).toBe(false)
+    }
+  })
+})
+
+describe("the ladder's How to play", () => {
+  const all = SUMTRAIL_LADDER_HOWTO.flatMap(st => replay(st))
+
+  it('has a sensible number of steps, each following the house rules, and every loop starts clean', () => {
+    expect(SUMTRAIL_LADDER_HOWTO.length).toBeGreaterThanOrEqual(STEP_RANGE[0])
+    expect(SUMTRAIL_LADDER_HOWTO.length).toBeLessThanOrEqual(STEP_RANGE[1])
+    for (const st of SUMTRAIL_LADDER_HOWTO) {
+      expect(stepProblems(st), st.caption).toEqual([])
+      expect(st.start.ladder).toBe(true)
+      expect(st.start.ended).toBe(false)
+      expect(st.start.chain).toEqual([])
+      expect(replay(st).at(-1)!.hand).toBeNull()
+    }
+    for (const v of MISS_BOARD) { expect(v).toBeGreaterThanOrEqual(RANGE[0]); expect(v).toBeLessThanOrEqual(RANGE[1]) }
+  })
+
+  it('every target is reachable on its board, with the par the solver gives, and starts at 10', () => {
+    expect(SUMTRAIL_LADDER_HOWTO[0].start.target).toBe(LADDER_START)
+    for (const { demo } of all) {
+      expect(reachable(demo.board, demo.target, DEMO_N), `${demo.target} on [${demo.board}]`).toBe(true)
+      const sv = solve(seeded(1), demo.board, demo.target, DEMO_N)
+      expect([sv.par, sv.parWays]).toEqual([demo.par, demo.parWays])
+    }
+  })
+
+  it('each lift hits, pops the real twins, falls as the game does, and the next target is one higher', () => {
+    const targets: number[] = [], popped: number[] = []
+    for (const st of SUMTRAIL_LADDER_HOWTO) {
+      const shots = replay(st)
+      for (let k = 1; k < shots.length; k++) {
+        const a = shots[k - 1], b = shots[k]
+        if (a.taps !== b.taps && a.demo.chain.length) {
+          const r = step(a.demo.board, a.demo.chain, Number(b.hand!.slice(4)), a.demo.target, DEMO_N)
+          expect(b.demo.chain).toEqual(r.kind === 'ignore' ? a.demo.chain : r.chain)
+        }
+        if (!b.demo.burst || a.demo.burst) continue
+        expect(ladderLift(a.demo.board, a.demo.chain, a.demo.target)).toBe('up')
+        expect(b.demo.burst.pop).toEqual(pops(a.demo.board, a.demo.chain, DEMO_N))
+        popped.push(b.demo.burst.pop.length)
+        const after = shots[k + 1].demo
+        const src = fall([...a.demo.chain, ...b.demo.burst.pop], DEMO_N)
+        expect(after.src).toEqual(src)
+        after.board.forEach((v, i) => { if (src[i] >= 0) expect(v).toBe(a.demo.board[src[i]]) })
+        expect(after.target).toBe(a.demo.target + 1)
+        expect(after.stamp).toBeNull()
+        expect(after.reveal).toBeNull()
+        targets.push(a.demo.target)
+      }
+    }
+    expect(targets).toEqual([10, 11])
+    expect(popped).toEqual([0, 1])
+    // The second step starts on the board the first step ends on.
+    expect(replay(SUMTRAIL_LADDER_HOWTO[0]).at(-1)!.demo.board).toEqual(MISS_BOARD)
+  })
+
+  it('the miss is a real miss: a line of two or more that comes up short ends the round', () => {
+    const shots = replay(SUMTRAIL_LADDER_HOWTO[1])
+    const k = shots.findIndex(s => s.demo.ended)
+    const before = shots[k - 1].demo
+    expect(before.chain.length).toBeGreaterThanOrEqual(2)
+    expect(ladderLift(before.board, before.chain, before.target)).toBe('miss')
+    expect(trailSum(before.board, before.chain)).toBeLessThan(before.target)
+    expect(shots[k].demo.chain).toEqual([])
+  })
+
+  it('every still frame is a moment the demo really reaches', () => {
+    for (const st of SUMTRAIL_LADDER_HOWTO) {
+      const { demo, hand } = stillShot(st)
+      const hit = replay(st).some(s => JSON.stringify(s.demo) === JSON.stringify(demo) && (hand === null || s.hand === hand))
+      expect(hit, st.caption).toBe(true)
     }
   })
 })

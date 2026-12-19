@@ -16,6 +16,14 @@ import { int, type Rng } from './rng'
  *
  * Numbers are positive, so a trail's total only grows: once it passes the
  * target it can never come back.
+ *
+ * After a clear, numbers touching the trail that match one of its numbers pop
+ * too (twins), then gravity: every number above a gap falls down its column
+ * and new numbers drop in at the top. The next target comes from the settled
+ * board, so it is fair in the same way.
+ *
+ * The ladder is the other way to play: targets go up by one from 10, a line
+ * that misses ends the round, and the score is the highest target made.
  */
 
 export const N = 4
@@ -72,10 +80,58 @@ export function randomTrail(rng: Rng, len: number, n = N, start?: number): numbe
   }
 }
 
-/** After a clear: the cleared cells get new numbers, every other cell stays. */
-export function refill(rng: Rng, board: readonly number[], cleared: readonly number[]): number[] {
-  const gone = new Set(cleared)
-  return board.map((v, i) => (gone.has(i) ? int(rng, RANGE[0], RANGE[1]) : v))
+// ---------------------------------------------------------------------------
+// Pops and gravity
+// ---------------------------------------------------------------------------
+
+/**
+ * Twins: when a trail clears, every number touching it that equals one of the
+ * trail's numbers pops too. The trail's own cells never count. Every number
+ * that can pop is on the board before the line is drawn, so pops reward the
+ * choice of trail, never luck. Sorted by cell.
+ */
+export function pops(board: readonly number[], trail: readonly number[], n = N): number[] {
+  if (trail.length < 2) return []
+  const inTrail = new Set(trail), vals = new Set(trail.map(c => board[c]))
+  const out = new Set<number>()
+  for (const c of trail) for (const j of neighbours(c, n)) if (!inTrail.has(j) && vals.has(board[j])) out.add(j)
+  return [...out].sort((a, b) => a - b)
+}
+
+/** XP for popped numbers, on top of the target's own XP. */
+export const POP_XP = 1
+export const popXp = (count: number) => count * POP_XP
+
+/**
+ * Gravity: once the cells in `gone` empty, which old cell each cell's number
+ * comes from. In each column the numbers left fall to the bottom in the same
+ * order; the cells above them get new numbers (−1). Depends only on which
+ * cells emptied, not on the numbers.
+ */
+export function fall(gone: Iterable<number>, n = N): number[] {
+  const out = new Set(gone)
+  const src = new Array<number>(n * n).fill(-1)
+  for (let col = 0; col < n; col++) {
+    let to = n - 1
+    for (let row = n - 1; row >= 0; row--) {
+      const i = row * n + col
+      if (!out.has(i)) src[to-- * n + col] = i
+    }
+  }
+  return src
+}
+
+/** How many rows a new number at cell i starts above its place: the count of new numbers in its column, so it drops in from off the board. */
+export const dropRows = (src: readonly number[], i: number, n = N) => {
+  let k = 0
+  for (let row = 0; row < n; row++) if (src[row * n + (i % n)] < 0) k++
+  return k
+}
+
+/** After a clear: the cells in `gone` empty, the numbers above fall, and new numbers from 1 to 9 fill the top. `src` is fall's answer. */
+export function collapse(rng: Rng, board: readonly number[], gone: Iterable<number>, n = N): { board: number[]; src: number[] } {
+  const src = fall(gone, n)
+  return { board: src.map(s => (s >= 0 ? board[s] : int(rng, RANGE[0], RANGE[1]))), src }
 }
 
 // ---------------------------------------------------------------------------
@@ -306,3 +362,75 @@ export const xpForTarget = (stars: number) => 5 * stars + (stars === 3 ? 10 : 0)
 
 /** What the par reveal shows after a clear: the old board, the trail drawn, and a longest trail for that target. */
 export interface Reveal { board: number[]; target: number; mine: number[]; trail: number[]; par: number }
+
+// ---------------------------------------------------------------------------
+// The ladder
+// ---------------------------------------------------------------------------
+
+/** The ladder's first target. Targets go up by one after each clear. */
+export const LADDER_START = 10
+/** The ladder's opt-in clock. */
+export const LADDER_CLOCK_MS = 90_000
+/** Where the ladder's best target is kept, without and with the clock. */
+export const LADDER_KEY = 'sumtrail:ladder'
+export const LADDER_CLOCK_KEY = 'sumtrail:ladder:clock'
+export const ladderKey = (clock: boolean) => (clock ? LADDER_CLOCK_KEY : LADDER_KEY)
+/** XP for each target made on the ladder (as a one-star target on the climb), pops on top. */
+export const LADDER_XP = 5
+/** How many times the new numbers are rolled again before the ladder deals a fresh board. */
+export const LADDER_TRIES = 200
+
+/** Whether some trail of two or more numbers adds to exactly `target` on this board. */
+export function reachable(board: readonly number[], target: number, n = N): boolean {
+  const { ends, total, size } = coverings(board, target, n)
+  for (let m = 1; m < size; m++) if (ends[m] && total[m] === target && (m & (m - 1))) return true
+  return false
+}
+
+/**
+ * A board built around a trail that makes the target: a random trail of just
+ * enough cells (one cell per 6 of the target, at least 2), numbers 1–9 adding
+ * to exactly the target, the rest random. The ladder's last resort; targets
+ * stop at 16 × 9, the most a board can hold.
+ */
+export function builtBoard(rng: Rng, target: number, n = N): number[] {
+  const t = Math.min(target, n * n * RANGE[1])
+  const len = Math.min(n * n, Math.max(2, Math.ceil(t / 6), Math.ceil(t / RANGE[1])))
+  const path = randomTrail(rng, len, n)
+  const parts = path.map(() => 1)
+  for (let left = t - len; left > 0; ) { const k = int(rng, 0, len - 1); if (parts[k] < RANGE[1]) { parts[k]++; left-- } }
+  const board = randomBoard(rng, n)
+  path.forEach((c, k) => { board[c] = parts[k] })
+  return board
+}
+
+/** The ladder's first board: a fresh deal on which some trail makes 10. */
+export function ladderStart(rng: Rng, n = N): number[] {
+  for (let k = 0; k < LADDER_TRIES; k++) { const b = randomBoard(rng, n); if (reachable(b, LADDER_START, n)) return b }
+  return builtBoard(rng, LADDER_START, n)
+}
+
+/**
+ * The board for the ladder's next target after a clear: gravity as on the
+ * climb, with the new numbers rolled again until some trail makes the target
+ * (up to LADDER_TRIES times), so every target is reachable on the board it
+ * appears on. If that fails, a fresh deal (src null), and last a built board.
+ * On random 4×4 boards every target up to 50 has a trail almost always, so the
+ * fallbacks are for very high targets.
+ */
+export function ladderBoard(rng: Rng, board: readonly number[], gone: Iterable<number>, target: number, n = N): { board: number[]; src: number[] | null } {
+  const g = [...gone]
+  for (let k = 0; k < LADDER_TRIES; k++) {
+    const c = collapse(rng, board, g, n)
+    if (reachable(c.board, target, n)) return c
+  }
+  for (let k = 0; k < LADDER_TRIES; k++) { const b = randomBoard(rng, n); if (reachable(b, target, n)) return { board: b, src: null } }
+  return { board: builtBoard(rng, target, n), src: null }
+}
+
+/** A ladder lift: hits go up a rung, a line of two or more that misses ends the round, a single number is a tap and does nothing. */
+export const ladderLift = (board: readonly number[], chain: readonly number[], target: number): 'up' | 'miss' | 'none' =>
+  hits(board, chain, target) ? 'up' : chain.length >= 2 ? 'miss' : 'none'
+
+/** The ladder's score: the highest target made (0 before 10). */
+export const ladderScore = (target: number) => (target > LADDER_START ? target - 1 : 0)
