@@ -208,6 +208,11 @@ describe('the ladder', () => {
     const next = ladderBoard(zero, [1, 1, 1, 1], [0, 1], LADDER_START, 2)
     expect(next.src).toBeNull()
     expect(reachable(next.board, LADDER_START, 2)).toBe(true)
+    // Gravity keeps a 2×2 of 1s (at most 4) for 200 tries, then a fresh deal of 9s makes 18 with a pair.
+    let calls = 0
+    const late = () => (calls++ < 2 * 200 ? 0 : 0.99)
+    const fresh = ladderBoard(late, [1, 1, 1, 1], [0, 1], 18, 2)
+    expect(fresh).toEqual({ board: [9, 9, 9, 9], src: null })
   })
 
   it('lifts: a hit goes up, a line of two or more that misses ends the round, one number is just a tap', () => {
