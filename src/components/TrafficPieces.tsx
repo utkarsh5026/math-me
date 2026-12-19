@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent } from 'react'
 import { motion } from 'motion/react'
 import { PALETTE, type Tone } from './ui'
+import { Icon } from './icons'
 import type { Aim } from './HowTo'
-import { EXIT_ROW, N, type Car } from '../lib/traffic'
+import { EXIT_ROW, N, RUSH_START, RUSH_TOP, type Car } from '../lib/traffic'
 
 /**
  * Traffic's pieces: a car or truck in the app's candy style, and the lot they
@@ -108,4 +109,44 @@ export function useLotSize(max: number) {
     return () => ro.disconnect()
   }, [max])
   return [ref, w] as const
+}
+
+/**
+ * Rush hour's road: one marker per lot with its par, a tick on each lot
+ * cleared at par, your car on the lot you're on (coral when that lot ended the
+ * run) and a trophy at your best run. It shows the last three lots cleared and
+ * the next ones, so the climb in par is always in view. `start` is the first
+ * lot's par (the How to play sheet starts lower).
+ */
+export function RushRoad({ cleared, best, missed = false, start = RUSH_START, still = false }: { cleared: number; best: number; missed?: boolean; start?: number; still?: boolean }) {
+  const first = Math.max(0, cleared - 3), shown = Array.from({ length: 6 }, (_, k) => first + k)
+  const parAt = (i: number) => Math.min(start + i, RUSH_TOP)
+  const [coral, coralSide] = PALETTE.coral
+  return (
+    <div className="rounded-3xl bg-card px-3 pb-2 pt-3 shadow-[0_5px_0_var(--color-side)]" role="group"
+      aria-label={`Rush hour: ${cleared} ${cleared === 1 ? 'lot' : 'lots'} at par in a row, best ${Math.max(best, cleared)}. ${missed ? 'Run over' : `This lot is par ${parAt(cleared)}`}.`}>
+      <div className="relative flex items-end justify-between" aria-hidden>
+        <div className="absolute inset-x-1 bottom-[18px] h-1.5 rounded-full bg-line" />
+        {shown.map(i => {
+          const done = i < cleared, here = i === cleared, flag = !here && i === best - 1 && best > 0
+          return (
+            <div key={i} className="relative z-10 flex w-11 flex-col items-center">
+              <div className="grid h-7 place-items-center">
+                {here && <motion.div layoutId="rush-car" transition={still ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 30 }}
+                  className="h-5 w-9 rounded-md" style={{ background: coral, boxShadow: `inset 0 -3px 0 ${coralSide}` }} />}
+                {flag && <span className="text-lilac-d"><Icon name="trophy" size={20} /></span>}
+              </div>
+              <motion.div initial={false} animate={{ scale: here ? 1.12 : 1 }} transition={still ? { duration: 0 } : undefined}
+                className={`num grid size-9 place-items-center rounded-xl font-display text-sm font-bold ${here && missed ? 'bg-coral text-white' : done ? 'bg-mint text-deep' : here ? 'bg-sun text-deep' : 'bg-soft text-muted'}`}>
+                {done ? <Icon name="check" size={16} /> : parAt(i)}
+              </motion.div>
+            </div>
+          )
+        })}
+      </div>
+      <div className="mt-1 flex justify-between px-1 text-xs font-extrabold text-muted">
+        <span>{cleared} at par in a row</span><span>best {Math.max(best, cleared)}</span>
+      </div>
+    </div>
+  )
 }

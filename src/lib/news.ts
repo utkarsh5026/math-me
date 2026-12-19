@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'traffic-rush', date: '2026-12-19', kind: 'update', to: '/traffic', title: 'Rush hour',
+    text: 'A run of car parks where par goes up by one each lot. Drive out at par to keep going: how far can you get?' },
   { id: 'glow-notes', date: '2026-12-19', kind: 'update', to: '/glow', title: 'Every light sings',
     text: 'Each light in Glow now plays its own note, so a short solve sounds like a tune, and the lights you pressed sing it back when you win.' },
   { id: 'sumtrail-gravity', date: '2026-12-19', kind: 'update', to: '/sumtrail', title: 'Pops, gravity and the Ladder',

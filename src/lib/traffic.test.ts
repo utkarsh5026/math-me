@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
 import {
-  addMove, bestMove, blockers, cells, enc, EXIT_ROW, GOAL, grid, LEVELS, levelKey, makeBoard, N, par, room, RULES, slides, slideWord, starsFor,
+  addMove, bestMove, blockers, cells, enc, EXIT_ROW, GOAL, grid, LEVELS, levelForPar, levelKey, makeBoard, N, par, room, RULES, RUSH_KEY, RUSH_START, RUSH_TOP, rushBoard, rushPar, rushXp, slides, slideWord, starsFor,
   won, xpForBoard, YOU, type Board, type Car, type Move,
 } from './traffic'
 
@@ -223,5 +223,43 @@ describe('Traffic: hints and scoring', () => {
     expect(starsFor(5, 5, true)).toBe(2)
     expect([xpForBoard('Easy', 1), xpForBoard('Normal', 2), xpForBoard('Hard', 3)]).toEqual([30, 60, 120])
     expect(levelKey('Hard')).toBe('traffic:Hard')
+  })
+})
+
+describe('Traffic: Rush hour', () => {
+  it('climbs par by one from Easy\'s lowest and tops out at Hard\'s highest', () => {
+    expect([RUSH_START, RUSH_TOP]).toEqual([RULES.Easy.par[0], RULES.Hard.par[1]])
+    expect([0, 1, 2, 12, 13, 14, 50].map(rushPar)).toEqual([3, 4, 5, 15, 16, 16, 16])
+  })
+
+  it('gives each par the traffic of the level whose range holds it', () => {
+    expect([3, 5, 6, 9, 10, 16, 20].map(levelForPar)).toEqual(['Easy', 'Easy', 'Normal', 'Normal', 'Hard', 'Hard', 'Hard'])
+  })
+
+  it('makes every lot with exactly the par the run asks for, checked by a separate search', () => {
+    const rng = seeded(11)
+    let last: Board | undefined
+    for (const cleared of [0, 1, 2, 3, 4, 5, 6, 7, 9, 13, 20]) {
+      const b = rushBoard(cleared, rng, last)
+      expect(b.par, `lot after ${cleared}`).toBe(rushPar(cleared))
+      expect(par(b.cars, b.pos), `lot after ${cleared}`).toBe(b.par)
+      expect(b.level).toBe(levelForPar(b.par))
+      last = b
+    }
+  }, 30000)
+
+  it('takes a level\'s own rules unless it is given others', () => {
+    const b = makeBoard('Normal', seeded(3), undefined, { ...RULES.Normal, par: [7, 7] })
+    expect(b.par).toBe(7)
+    expect(par(b.cars, b.pos)).toBe(7)
+  })
+
+  it('pays each lot at par what a 3-star lot of its level pays', () => {
+    expect(rushXp(0)).toBe(0)
+    // Pars 3, 4, 5 are Easy (50 each); 6 and 7 are Normal (80 each).
+    expect(rushXp(3)).toBe(150)
+    expect(rushXp(5)).toBe(310)
+    expect(rushXp(14) - rushXp(13)).toBe(xpForBoard('Hard', 3))
+    expect(RUSH_KEY).toBe('traffic:rush')
   })
 })
