@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { seeded } from './rng'
-import { flip, gapList, gaps, generate, isSorted, LEVELS, levelKey, RULES, solve, starsFor, xpForBoard } from './pancakes'
+import { flip, gapList, gapListFor, gaps, generate, generateOrder, isSorted, LEVELS, levelKey, matches, relabel, RULES, settledFor, solve, solveFor, starsFor, xpForBoard } from './pancakes'
+import { seeded, shuffle } from './rng'
 
 // Independent model: a flip written by hand, position by position, and a plain BFS over every
 // ordering of the stack. No gap counting: the tests compare the solver against this.
@@ -126,5 +126,92 @@ describe('pancakes: scoring', () => {
   it('gives more XP on harder levels and for 3 stars, and tags levels', () => {
     expect([xpForBoard('Learn', 2), xpForBoard('Easy', 2), xpForBoard('Hard', 2), xpForBoard('Hard', 3)]).toEqual([30, 60, 100, 120])
     expect(levelKey('Hard')).toBe('pancakes:Hard')
+  })
+})
+
+describe('pancakes: diner orders (a ticket instead of smallest on top)', () => {
+  /** Fewest flips from every stack to the ticket, by a plain BFS on the real sizes (no relabelling). */
+  function bruteTo(ticket: readonly number[]) {
+    const n = ticket.length, dist = new Map([[ticket.join(), 0]]), queue = [[...ticket]]
+    for (let q = 0; q < queue.length; q++) {
+      const s = queue[q], d = dist.get(s.join())!
+      for (let k = 1; k < n; k++) {
+        const t = handFlip(s, k)
+        if (!dist.has(t.join())) { dist.set(t.join(), d + 1); queue.push(t) }
+      }
+    }
+    return dist
+  }
+
+  it('relabels by place on the ticket, so the ticket itself reads as sorted', () => {
+    expect(relabel([3, 1, 2], [2, 3, 1])).toEqual([2, 3, 1])
+    expect(relabel([2, 3, 1], [2, 3, 1])).toEqual([1, 2, 3])
+    expect(relabel([4, 2, 5, 1, 3], [1, 2, 3, 4, 5])).toEqual([4, 2, 5, 1, 3])
+  })
+
+  it('matches the brute-force search on real sizes for every stack and several tickets of 3 to 6 pancakes', () => {
+    const rng = seeded(42)
+    for (const n of [3, 4, 5, 6]) for (let t = 0; t < (n < 6 ? 4 : 2); t++) {
+      const ticket = shuffle(rng, Array.from({ length: n }, (_, i) => i + 1)), d = bruteTo(ticket)
+      for (const [k, want] of d) {
+        const s = k.split(',').map(Number), p = solveFor(s, ticket)
+        expect(p).toHaveLength(want)
+        expect(replay(s, p)).toEqual(ticket)
+        expect(gapListFor(s, ticket).length).toBeLessThanOrEqual(want)
+        expect(gapListFor(s, ticket).length === 0).toBe(matches(s, ticket))
+      }
+    }
+  })
+
+  it('gives the same par as the plain solver on the relabelled stack, flip for flip', () => {
+    const rng = seeded(9)
+    for (let t = 0; t < 80; t++) {
+      const n = 3 + (t % 6), sizes = Array.from({ length: n }, (_, i) => i + 1)
+      const ticket = shuffle(rng, sizes), s = shuffle(rng, sizes)
+      expect(solveFor(s, ticket)).toEqual(solve(relabel(s, ticket)))
+      expect(gapListFor(s, ticket)).toEqual(gapList(relabel(s, ticket)))
+    }
+    // With the plain ticket nothing changes.
+    expect(solveFor([3, 1, 4, 2, 5], [1, 2, 3, 4, 5])).toEqual(solve([3, 1, 4, 2, 5]))
+  })
+
+  it('counts the pancakes already settled from the plate up', () => {
+    expect(settledFor([1, 2, 3], [3, 2, 1])).toBe(0)
+    expect(settledFor([2, 3, 1], [3, 2, 1])).toBe(1)
+    expect(settledFor([3, 2, 1], [3, 2, 1])).toBe(3)
+  })
+
+  for (const level of LEVELS) {
+    it(`${level} orders keep the level's size and par range, and par is right for the ticket`, () => {
+      const r = RULES[level], rng = seeded(level.length * 13)
+      for (let t = 0; t < 25; t++) {
+        const b = generateOrder(level, rng)
+        expect([...b.ticket].sort((a, c) => a - c)).toEqual(Array.from({ length: r.n }, (_, i) => i + 1))
+        expect(isSorted(b.ticket)).toBe(false)
+        expect(b.par).toBe(solveFor(b.stack, b.ticket).length)
+        expect(b.par).toBeGreaterThanOrEqual(r.par[0])
+        expect(b.par).toBeLessThanOrEqual(r.par[1])
+        expect(b.gaps).toBe(gapListFor(b.stack, b.ticket).length)
+        expect(replay(b.stack, solveFor(b.stack, b.ticket))).toEqual(b.ticket)
+      }
+    })
+  }
+
+  it('never deals plain smallest on top as a ticket, even when the first shuffle comes out sorted', () => {
+    // 0.999 keeps every pancake in place in a shuffle, so the first ticket drawn is the sorted one.
+    const inner = seeded(4)
+    let calls = 0
+    const b = generateOrder('Learn', () => (calls++ < 4 ? 0.999 : inner()))
+    expect(isSorted(b.ticket)).toBe(false)
+    expect(b.par).toBe(solveFor(b.stack, b.ticket).length)
+  })
+
+  it('checks Learn orders against brute force, repeats by seed, and avoids the last stack', () => {
+    const rng = seeded(21)
+    for (let t = 0; t < 30; t++) { const b = generateOrder('Learn', rng); expect(b.par).toBe(bruteTo(b.ticket).get(b.stack.join())) }
+    expect(generateOrder('Easy', seeded(5))).toEqual(generateOrder('Easy', seeded(5)))
+    // Same seed, so the same ticket: the avoided stack can't come back.
+    const first = generateOrder('Learn', seeded(3))
+    expect(generateOrder('Learn', seeded(3), first.stack).stack).not.toEqual(first.stack)
   })
 })

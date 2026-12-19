@@ -107,3 +107,54 @@ export const xpForBoard = (level: Level, stars: number) => boardXp(LEVEL_XP[leve
 
 /** The session tag that marks which level a solve was on. */
 export const levelKey = (level: Level) => `pancakes:${level}`
+
+/**
+ * Diner orders (pancakes-3): a customer's ticket asks for an exact order, top
+ * first, instead of smallest on top.
+ *
+ * Nothing new is needed for the math. Read each pancake by its place on the
+ * ticket (the ticket's top pancake is 1, the next 2, and so on) and the ticket
+ * becomes "smallest on top". A flip moves positions, not sizes, so it does the
+ * same thing to the relabelled stack, and every result above carries over: the
+ * fewest flips to the ticket is the fewest flips to sort the relabelled stack,
+ * and a gap is two neighbours that aren't next to each other on the ticket (the
+ * plate counts as the place under the ticket's bottom pancake).
+ */
+export const relabel = (s: readonly number[], ticket: readonly number[]): number[] => {
+  const place = new Map(ticket.map((v, i) => [v, i + 1]))
+  return s.map(v => place.get(v)!)
+}
+
+export const matches = (s: readonly number[], ticket: readonly number[]) => same(s, ticket)
+
+/** Positions whose pancake has a gap under it, measured against the ticket's order. */
+export const gapListFor = (s: readonly number[], ticket: readonly number[]) => gapList(relabel(s, ticket))
+
+/** A shortest list of flips that turns the stack into the ticket's order. */
+export const solveFor = (s: readonly number[], ticket: readonly number[]) => solve(relabel(s, ticket))
+
+/** How many pancakes, from the plate up, already match the ticket and never need to move again. */
+export function settledFor(s: readonly number[], ticket: readonly number[]): number {
+  let k = 0
+  while (k < s.length && s[s.length - 1 - k] === ticket[ticket.length - 1 - k]) k++
+  return k
+}
+
+export interface OrderBoard extends Board { ticket: readonly number[] }
+
+/**
+ * A ticket and a stack for it, with par in the level's range. A board for the
+ * relabelled game is dealt the usual way, then a random ticket (never plain
+ * smallest on top) names which real pancake each place stands for. Relabelling
+ * keeps par, so every level's par range holds unchanged.
+ */
+export function generateOrder(level: Level, rng: Rng = Math.random, avoid?: readonly number[]): OrderBoard {
+  const { n } = RULES[level]
+  const sizes = Array.from({ length: n }, (_, i) => i + 1)
+  let ticket = shuffle(rng, sizes)
+  while (isSorted(ticket)) ticket = shuffle(rng, sizes)
+  const avoidPlaces = avoid && avoid.length === n ? relabel(avoid, ticket) : undefined
+  const b = generate(level, rng, avoidPlaces)
+  const stack = b.stack.map(p => ticket[p - 1])
+  return { level, stack, par: b.par, gaps: b.gaps, ticket }
+}
