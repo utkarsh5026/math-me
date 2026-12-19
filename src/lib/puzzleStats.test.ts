@@ -169,6 +169,14 @@ describe('puzzle stats', () => {
     expect(stat('traffic')).toMatchObject({ solves: 0, notes: [] })
   })
 
+  it('Traffic: a Rush hour run counts its lots at par, stays out of par and the hardest level, and shows the best run', () => {
+    update(d => { d.sessions = [s('traffic', { tag: 'traffic:Easy', par: true }), s('traffic', { tag: 'traffic:rush', correct: 4 }), s('traffic', { tag: 'traffic:rush', correct: 0 })]; d.best['traffic:rush'] = 4 })
+    expect(stat('traffic')).toMatchObject({ solves: 5, par: { hit: 1, of: 1 }, notes: [{ label: 'Hardest level', text: 'Easy' }, { label: 'Best Rush hour', text: '4 at par' }] })
+    update(d => { d.sessions = [s('traffic', { tag: 'traffic:rush', correct: 2 })]; d.best['traffic:rush'] = 2 })
+    expect(stat('traffic')).toMatchObject({ solves: 2, notes: [{ label: 'Best Rush hour', text: '2 at par' }] })
+    update(d => { d.sessions = []; delete d.best['traffic:rush'] })
+  })
+
   it('Wrap: boards solved, par over solvable ones only, proofs, and the hardest level cleared', () => {
     update(d => { d.sessions = [s('wrap', { tag: 'wrap:Learn', par: true }), s('wrap', { tag: 'wrap:Easy', par: false }), s('wrap', { tag: 'wrap:Easy', proved: true }), s('wrap', { tag: 'wrap:Hard', correct: 0 })] })
     expect(stat('wrap')).toMatchObject({ solves: 3, par: { hit: 1, of: 2 }, proved: 1, notes: [{ label: 'Hardest level', text: 'Easy' }] })

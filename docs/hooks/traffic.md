@@ -14,7 +14,7 @@ Read from the design: one lot at a time with nothing carried from one lot to the
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| traffic-1 | Rush hour | streak, escalation | 🧪 | `claude/traffic-rush` |
+| traffic-1 | Rush hour | streak, escalation | ✅ | `claude/traffic-rush` · #88 |
 | traffic-2 | Park it | new rule | 💡 | |
 
 Shared systems that matter most here: G1, G3.
@@ -23,7 +23,7 @@ Shared systems that matter most here: G1, G3.
 
 ## traffic-1 · Rush hour
 
-**Status:** 🧪 · **Pull:** streak, escalation
+**Status:** ✅ (#88) · **Pull:** streak, escalation
 
 **What the player sees.** A run of lots, each one a step harder (par climbs by one), with a counter of lots cleared at par in a row. Missing par ends the run; the best run is kept.
 
@@ -33,7 +33,7 @@ Shared systems that matter most here: G1, G3.
 
 **Approach.** Reuse `makeBoard(level)` with a level whose par range is a single number; keep the best run in `src/lib/storage.ts`.
 
-**Spec (proposed, 2026-12-19).** Numbers marked *proposed* are open for the user to change.
+**Spec (2026-12-19).** Numbers marked *proposed* were picked while building and are open to change.
 
 - A **Rush hour** choice sits beside the usual levels (*One lot* / *Rush hour*), as Sum Trail's ladder sits beside the climb.
 - The run starts at par 3 and each lot cleared at par makes the next lot's par one higher, up to par 16 (Hard's top), after which every lot is par 16 (*proposed*: exact-par lots above 16 can take seconds to make, and the next lot is made on the main thread while you play).
@@ -42,7 +42,9 @@ Shared systems that matter most here: G1, G3.
 - The score is lots at par in a row; the best run is kept in `best['traffic:rush']`.
 - XP (*proposed*): each lot at par gives the XP a 3-star lot of its level gives today, banked when the run ends.
 
-**Open questions.** Which look for the counter and the run-over screen (Road, Chips or Ticket in `/lab/traffic-rush`); start at 3 or let the player start higher; the XP numbers.
+**Look.** The Road look was picked from three in the lab (Road, Chips, Ticket): a row of lot markers with their par, a tick on each lot at par, your car on the lot you're on and a trophy at your best run. Its pieces are `RushRoad` in `src/components/TrafficPieces.tsx`; the logic is `rushPar`, `rushBoard`, `rushXp` and `RUSH_KEY` in `src/lib/traffic.ts`; the two-step sheet is `TRAFFIC_RUSH_HOWTO` in `src/lib/trafficHowto.ts`.
+
+**Still open.** Letting the player start higher than par 3.
 
 ---
 
@@ -64,3 +66,4 @@ Shared systems that matter most here: G1, G3.
 
 - 2026-12-17 · claude/traffic · Traffic built (Drag): this file started with two ideas.
 - 2026-12-19 · claude/traffic-rush · traffic-1 claimed (🧪), spec written, prototype at /lab/traffic-rush with three looks.
+- 2026-12-19 · claude/traffic-rush · traffic-1 built with the Road look (#88): Rush hour beside the levels, its own How to play, best run in Stats. Prototype deleted.
