@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
 import {
-  fairTotals, hits, huntBoard, HUNT_CAP, isTrail, N, neighbours, pickTarget, RANGE, randomBoard, randomTrail, refill, RUN, rungForWays, rungOf, RUNGS,
+  builtBoard, collapse, dropRows, fairTotals, fall, hits, huntBoard, HUNT_CAP, isTrail, LADDER_START, LADDER_CLOCK_KEY, LADDER_KEY, ladderBoard, ladderKey, ladderLift, ladderScore,
+  ladderStart, N, neighbours, pickTarget, popXp, pops, RANGE, randomBoard, randomTrail, reachable, RUN, rungForWays, rungOf, RUNGS,
   solve, starCap, starsFor, step, touching, trailSum, xpForTarget,
 } from './sumtrail'
 
@@ -107,18 +108,123 @@ describe('sum trail board', () => {
     for (let k = 0; k < 100; k++) expect(randomTrail(rng, 4, N, k % 16)[0]).toBe(k % 16)
   })
 
-  it('refill changes only the cleared cells, and keeps new numbers in range', () => {
+  it('gravity: in each column the numbers left fall to the bottom in order, and new numbers fill the top', () => {
     const rng = seeded(5)
-    for (let k = 0; k < 200; k++) {
-      const board = randomBoard(rng)
-      const cleared = randomTrail(rng, 3)
-      const next = refill(rng, board, cleared)
-      next.forEach((v, i) => {
-        if (!cleared.includes(i)) expect(v).toBe(board[i])
-        expect(v).toBeGreaterThanOrEqual(RANGE[0])
-        expect(v).toBeLessThanOrEqual(RANGE[1])
-      })
+    for (let k = 0; k < 400; k++) {
+      const n = k % 2 ? N : 3
+      const board = randomBoard(rng, n)
+      const gone = new Set<number>()
+      for (let i = 0; i < n * n; i++) if (rng() < 0.35) gone.add(i)
+      const { board: next, src } = collapse(rng, board, gone, n)
+      expect(src).toEqual(fall(gone, n))
+      for (let col = 0; col < n; col++) {
+        // Written out column by column, top to bottom.
+        const kept: number[] = []
+        for (let row = 0; row < n; row++) if (!gone.has(row * n + col)) kept.push(row * n + col)
+        const fresh = n - kept.length
+        for (let row = 0; row < n; row++) {
+          const i = row * n + col
+          if (row < fresh) {
+            expect(src[i]).toBe(-1)
+            expect(dropRows(src, i, n)).toBe(fresh)
+          } else {
+            expect(src[i]).toBe(kept[row - fresh])
+            expect(next[i]).toBe(board[kept[row - fresh]])
+          }
+          expect(next[i]).toBeGreaterThanOrEqual(RANGE[0])
+          expect(next[i]).toBeLessThanOrEqual(RANGE[1])
+        }
+      }
     }
+    // Nothing gone, nothing moves.
+    expect(fall([])).toEqual(Array.from({ length: N * N }, (_, i) => i))
+  })
+
+  it('twins: the numbers touching a trail that match one of its numbers pop, and nothing else', () => {
+    const rng = seeded(6)
+    for (let k = 0; k < 400; k++) {
+      const board = randomBoard(rng)
+      const trail = randomTrail(rng, 2 + (k % 6))
+      const want = board.map((_, j) => j).filter(j =>
+        !trail.includes(j) && trail.some(c => nearIn(N)(c, j)) && trail.some(c => board[c] === board[j]))
+      expect(pops(board, trail)).toEqual(want)
+    }
+    // 2 3 2 / 5 2 9 / 1 6 2: the line 2-3 pops the 2s that touch it, not the 2 in the far corner.
+    expect(pops([2, 3, 2, 5, 2, 9, 1, 6, 2], [0, 1], 3)).toEqual([2, 4])
+    expect(pops([2, 3, 2, 5, 2, 9, 1, 6, 2], [0], 3)).toEqual([])
+    expect(popXp(3)).toBe(3)
+  })
+
+  it('after gravity the next target is still fair: pickTarget works on any settled board', () => {
+    const rng = seeded(7)
+    let board = randomBoard(rng)
+    for (let k = 0; k < 60; k++) {
+      const { target } = pickTarget(rng, board, k % 9)
+      const s = solve(rng, board, target)
+      expect(trailSum(board, s.trail)).toBe(target)
+      expect(fairTotals(board, 40).has(target)).toBe(true)
+      board = collapse(rng, board, [...s.trail, ...pops(board, s.trail)]).board
+    }
+  })
+})
+
+describe('the ladder', () => {
+  it('reachable agrees with brute force on 3×3 boards', () => {
+    for (const board of smallBoards(21, 30)) for (let t = 2; t <= 45; t++) {
+      expect(reachable(board, t, 3), `${t} on [${board}]`).toBe(allTrails(board, 3).some(([, tot]) => tot === t))
+    }
+  })
+
+  it('every ladder board holds its target, from 10 up past 60', () => {
+    const rng = seeded(8)
+    for (let r = 0; r < 4; r++) {
+      let board = ladderStart(rng)
+      expect(reachable(board, LADDER_START)).toBe(true)
+      for (let t = LADDER_START; t < 64; t++) {
+        const s = solve(rng, board, t)
+        expect(s.par, `${t} on [${board}]`).toBeGreaterThanOrEqual(2)
+        const next = ladderBoard(rng, board, [...s.trail, ...pops(board, s.trail)], t + 1)
+        expect(reachable(next.board, t + 1)).toBe(true)
+        if (next.src) expect(next.src).toEqual(fall([...s.trail, ...pops(board, s.trail)]))
+        board = next.board
+      }
+    }
+  })
+
+  it('a built board always holds its target, up to the most a board can hold', () => {
+    const rng = seeded(9)
+    for (const t of [10, 23, 47, 80, 97, 120, 144]) for (let k = 0; k < 20; k++) {
+      const b = builtBoard(rng, t)
+      expect(b.every(v => v >= RANGE[0] && v <= RANGE[1])).toBe(true)
+      expect(reachable(b, t)).toBe(true)
+    }
+  })
+
+  it('falls back to a fresh deal, then a built board, when no line can make the target', () => {
+    // A source stuck at 0 deals only 1s, and a 2×2 board of 1s adds to at most 4, so 10 never fits.
+    const zero = () => 0
+    const start = ladderStart(zero, 2)
+    expect(reachable(start, LADDER_START, 2)).toBe(true)
+    const next = ladderBoard(zero, [1, 1, 1, 1], [0, 1], LADDER_START, 2)
+    expect(next.src).toBeNull()
+    expect(reachable(next.board, LADDER_START, 2)).toBe(true)
+    // Gravity keeps a 2×2 of 1s (at most 4) for 200 tries, then a fresh deal of 9s makes 18 with a pair.
+    let calls = 0
+    const late = () => (calls++ < 2 * 200 ? 0 : 0.99)
+    const fresh = ladderBoard(late, [1, 1, 1, 1], [0, 1], 18, 2)
+    expect(fresh).toEqual({ board: [9, 9, 9, 9], src: null })
+  })
+
+  it('lifts: a hit goes up, a line of two or more that misses ends the round, one number is just a tap', () => {
+    const board = [4, 7, 2, 5, 3, 9, 1, 6, 8, 1, 1, 1, 1, 1, 1, 1]
+    expect(ladderLift(board, [0, 1], 11)).toBe('up')
+    expect(ladderLift(board, [0, 1], 12)).toBe('miss')
+    expect(ladderLift(board, [0], 12)).toBe('none')
+    expect(ladderScore(LADDER_START)).toBe(0)
+    expect(ladderScore(LADDER_START + 1)).toBe(LADDER_START)
+    expect(ladderScore(31)).toBe(30)
+    expect(ladderKey(false)).toBe(LADDER_KEY)
+    expect(ladderKey(true)).toBe(LADDER_CLOCK_KEY)
   })
 })
 

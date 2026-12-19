@@ -53,6 +53,10 @@ export const sfx = {
   tighten() { if (!on()) return; tone(330, 0, 0.06, 'square', 0.05); tone(440, 0.08, 0.16, 'triangle', 0.1) },
   /** Sum Trail: the line reaches par length. A tiny bright ding, once per line. */
   reach() { if (!on()) return; tone(1318, 0, 0.07, 'triangle', 0.06) },
+  /** Sum Trail: matching neighbours pop. One short sine blip per pop, gliding up, each a whole tone above the last. */
+  twins(count = 1) { if (!on()) return; for (let k = 0; k < Math.min(count, 10); k++) { const f = 660 * Math.pow(2, (k * 2) / 12); tone(f, k * 0.045, 0.07, 'sine', 0.12, f * 1.8) } },
+  /** Sum Trail: the board lands after gravity. A soft low thud gliding down. */
+  fall() { if (!on()) return; tone(180, 0, 0.09, 'sine', 0.14, 90) },
   /** Pour: the tap fills a jug, a rising sweep like a bottle filling up. */
   fill() { if (!on()) return; tone(300, 0, 0.42, 'sine', 0.1, 900) },
   /** Pour: the sink empties a jug, the same sweep falling. */

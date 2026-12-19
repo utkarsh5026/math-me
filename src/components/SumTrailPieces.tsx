@@ -3,7 +3,7 @@ import { AnimatePresence, motion, type LegacyAnimationControls, type TargetAndTr
 import Mascot from './Mascot'
 import { PALETTE, Ring, type Tone } from './ui'
 import { Icon } from './icons'
-import { N, rungForWays, RUN, type Reveal } from '../lib/sumtrail'
+import { dropRows, N, rungForWays, RUN, type Reveal } from '../lib/sumtrail'
 
 /**
  * Sum Trail's pieces, shared by the game and its How to play: the target card
@@ -66,8 +66,19 @@ export function TargetCard({ pi, sum, target, targetKey, parts, over, card, floa
   )
 }
 
-/** The board of number bubbles and the line through the trail, in its tray, with the hint marks drawn on it. */
-export function TrailBoard({ board, ids, chain, over, tip, n = N, shake, svgRef, onDown, onMove, onUp, label, aim, still, faded, ring, next }: {
+/** How long the trail and its twins take to leave before gravity starts. */
+export const BURST_MS = 300
+
+/** A clear in progress: the trail's cells shrink away and the popped twins burst. `key` changes with every clear. */
+export interface Burst { key: number | string; clear: readonly number[]; pop: readonly number[]; board: readonly number[] }
+
+/**
+ * The board of number bubbles and the line through the trail, in its tray,
+ * with the hint marks drawn on it. Bubbles are keyed by id and placed by a
+ * spring, so after gravity a number slides down to its new cell, and a new
+ * number drops in from above the board.
+ */
+export function TrailBoard({ board, ids, chain, over, tip, n = N, shake, svgRef, onDown, onMove, onUp, label, aim, still, faded, ring, next, src, burst, sparks, wouldPop }: {
   board: readonly number[]; ids: readonly number[]
   /** The cells drawn so far, in order. */
   chain: readonly number[]
@@ -92,6 +103,14 @@ export function TrailBoard({ board, ids, chain, over, tip, n = N, shake, svgRef,
   ring?: number | null
   /** Hint 3: the number that trail goes to next, ringed with a dashed line from the start. */
   next?: number | null
+  /** After gravity: where each cell's number came from (fall in sumtrail.ts), so new numbers drop in from the right height. */
+  src?: readonly number[] | null
+  /** A clear in progress: these bubbles leave, the popped ones with a burst. */
+  burst?: Burst | null
+  /** The dots and floating values of the last pops. Kept a little longer than the burst so they can fly out. */
+  sparks?: Burst | null
+  /** While drawing: what would pop if the line lifted now, ringed with a dashed line. */
+  wouldPop?: readonly number[]
 }) {
   const size = n * CELL
   const line = [...chain.map(i => centre(i, n)), ...(tip && !over ? [tip] : [])].map(p => `${p.x},${p.y}`).join(' ')
@@ -99,7 +118,7 @@ export function TrailBoard({ board, ids, chain, over, tip, n = N, shake, svgRef,
   return (
     <motion.div key={keyed ? `shake${shake}` : undefined} animate={keyed ? (shake && !still ? { x: [0, -14, 14, -10, 10, -4, 0], transition: { duration: 0.45 } } : undefined) : shake}
       className="relative mt-5 rounded-[28px] bg-soft p-2 shadow-[inset_0_3px_0_var(--color-side)]">
-      <svg ref={svgRef} viewBox={`0 0 ${size} ${size}`} className="block w-full cursor-crosshair touch-none"
+      <svg ref={svgRef} viewBox={`0 0 ${size} ${size}`} className="block w-full cursor-crosshair touch-none overflow-hidden"
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         role="img" aria-label={label}>
         {chain.length > 0 && <polyline points={line} fill="none" stroke={over ? CORAL : VIOLET} strokeWidth={22} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />}
@@ -107,16 +126,36 @@ export function TrailBoard({ board, ids, chain, over, tip, n = N, shake, svgRef,
           {board.map((v, i) => {
             const c = centre(i, n), [face, side, text] = PALETTE[toneFor(v)], inChain = chain.includes(i)
             const faint = !inChain && !!faded?.includes(i)
+            // A new number after gravity drops from above the board; one on a fresh board falls in a little way.
+            const drop = src && src[i] < 0 ? dropRows(src, i, n) * CELL + 20 : 60
+            const popping = !!burst?.pop.includes(i), leaving = popping || !!burst?.clear.includes(i)
+            const order = popping ? burst!.pop.indexOf(i) : (burst?.clear.indexOf(i) ?? 0)
             return (
-              <motion.g key={ids[i]} initial={{ y: -60, opacity: 0 }} animate={{ y: 0, opacity: faint ? 0.25 : 1, scale: inChain ? 1.12 : 1 }} exit={{ scale: 0, opacity: 0, transition: { duration: 0.18 } }}
-                transition={{ type: 'spring', stiffness: 500, damping: 26 }} style={{ originX: `${c.x}px`, originY: `${c.y}px` }}>
-                <circle cx={c.x} cy={c.y + 5} r={R} fill={side} />
-                <circle cx={c.x} cy={c.y} r={R} fill={face} stroke={inChain ? (over ? CORAL : VIOLET) : 'none'} strokeWidth={6} />
-                <text x={c.x} y={c.y + 13} textAnchor="middle" fontFamily="Fredoka" fontWeight={700} fontSize={v >= 10 ? 32 : 38} fill={text} style={{ pointerEvents: 'none' }}>{v}</text>
+              <motion.g key={ids[i]}
+                initial={{ x: c.x, y: c.y - drop, opacity: src && src[i] < 0 ? 1 : 0, scale: 1 }}
+                animate={leaving && !still
+                  ? { x: c.x, y: c.y, scale: popping ? [1, 1.35, 0] : [1.12, 0], opacity: popping ? [1, 1, 0] : [1, 0] }
+                  : { x: c.x, y: c.y, opacity: leaving ? 0 : faint ? 0.25 : 1, scale: inChain ? 1.12 : 1 }}
+                exit={{ scale: 0, opacity: 0, transition: { duration: 0.18 } }}
+                transition={leaving
+                  ? { duration: popping ? 0.26 : 0.18, delay: popping ? 0.06 + order * 0.035 : order * 0.015, ease: 'easeOut' }
+                  : { type: 'spring', stiffness: 420, damping: 22, delay: src && src[i] < 0 ? (i % n) * 0.03 : 0 }}>
+                <circle cx={0} cy={5} r={R} fill={side} />
+                <circle cx={0} cy={0} r={R} fill={face} stroke={inChain ? (over ? CORAL : VIOLET) : 'none'} strokeWidth={6} />
+                <text x={0} y={13} textAnchor="middle" fontFamily="Fredoka" fontWeight={700} fontSize={v >= 10 ? 32 : 38} fill={text} style={{ pointerEvents: 'none' }}>{v}</text>
               </motion.g>
             )
           })}
         </AnimatePresence>
+        {wouldPop?.map(i => {
+          const c = centre(i, n)
+          return (
+            <motion.circle key={`pv${i}`} cx={c.x} cy={c.y} r={R + 8} fill="none" stroke={GOLD} strokeWidth={5} strokeDasharray="9 7" pointerEvents="none"
+              initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: [1, 1.08, 1] }} transition={{ scale: { duration: 0.8, repeat: Infinity }, opacity: { duration: 0.12 } }}
+              style={{ originX: `${c.x}px`, originY: `${c.y}px` }} />
+          )
+        })}
+        {sparks && !still && <Sparks b={sparks} n={n} />}
         <HintMarks ring={ring} next={next} n={n} />
       </svg>
       {aim && (
@@ -127,6 +166,70 @@ export function TrailBoard({ board, ids, chain, over, tip, n = N, shake, svgRef,
         </div>
       )}
     </motion.div>
+  )
+}
+
+/** A pop: seven dots in the number's own colour fly out of each popped bubble, and its value floats up in pink. */
+function Sparks({ b, n }: { b: Burst; n: number }) {
+  return (
+    <g pointerEvents="none" aria-hidden="true">
+      {b.pop.map((i, k) => {
+        const c = centre(i, n), [face] = PALETTE[toneFor(b.board[i])]
+        return (
+          <g key={`${b.key}-${i}`}>
+            {Array.from({ length: 7 }, (_, s) => {
+              const a = (s / 7) * Math.PI * 2 + k
+              return (
+                <motion.circle key={s} cx={c.x} cy={c.y} r={7} fill={face}
+                  initial={{ x: 0, y: 0, opacity: 1, scale: 1 }} animate={{ x: Math.cos(a) * 62, y: Math.sin(a) * 62, opacity: 0, scale: 0.4 }}
+                  transition={{ duration: 0.45, delay: 0.1 + k * 0.035, ease: 'easeOut' }} />
+              )
+            })}
+            <motion.text x={c.x} y={c.y} textAnchor="middle" fontFamily="Fredoka" fontWeight={700} fontSize={34} fill={PINK} stroke="white" strokeWidth={6} paintOrder="stroke"
+              initial={{ y: 0, opacity: 0 }} animate={{ y: -46, opacity: [0, 1, 1, 0] }} transition={{ duration: 0.65, delay: 0.1 + k * 0.035 }}>+{b.board[i]}</motion.text>
+          </g>
+        )
+      })}
+    </g>
+  )
+}
+const PINK = '#ff4f9a'
+
+/** Beside the board: the run's popped total, bumping each time it grows. */
+export function PopCount({ total }: { total: number }) {
+  return (
+    <motion.div key={total} initial={{ scale: total ? 1.3 : 1 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 18 }}
+      className="flex shrink-0 items-center gap-1 rounded-full bg-pink px-3 py-1 text-sm font-extrabold text-deep shadow-[0_3px_0_var(--color-pink-d)]" aria-label={`Pops ${total}`}>
+      <Icon name="bubble" size={15} />POPS <span className="num">{total}</span>
+    </motion.div>
+  )
+}
+
+/** The ladder's rail: the last two targets made, the one now (big), the next two faint; the best and the clock beside it. */
+export function LadderRail({ target, best, left, start }: { target: number; best: number; left: number | null; start: number }) {
+  const rungs = [target - 2, target - 1, target, target + 1, target + 2].filter(v => v >= start)
+  const low = left !== null && left < 15_000
+  return (
+    <div className="mt-4 flex items-center gap-2">
+      <div className="flex flex-1 items-end justify-center gap-1.5" role="img" aria-label={`Target ${target}. Best ${best || 'none yet'}.`}>
+        {rungs.map(v => {
+          const done = v < target, now = v === target
+          return (
+            <motion.div key={v} layout transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+              className={`num grid place-items-center rounded-xl font-bold ${now ? 'h-11 w-14 bg-violet text-xl text-white shadow-[0_4px_0_#4a2fc4]' : done ? 'h-8 w-10 bg-mint text-sm text-deep shadow-[0_3px_0_var(--color-mint-d)]' : 'h-8 w-10 bg-soft text-sm text-muted'}`}>
+              {done ? <Icon name="check" size={16} /> : v}
+            </motion.div>
+          )
+        })}
+      </div>
+      <div className="flex shrink-0 flex-col items-end text-xs font-extrabold">
+        <span className="text-muted">BEST <span className="num text-ink">{best || '—'}</span></span>
+        {left !== null && (
+          <motion.span animate={{ scale: low ? [1, 1.12, 1] : 1 }} transition={{ duration: 0.6, repeat: low ? Infinity : 0 }}
+            className={`num flex items-center gap-1 text-base ${low ? 'text-bad' : 'text-sun-d'}`} aria-label={`${Math.ceil(left / 1000)} seconds left`}><Icon name="clock" size={14} />{Math.ceil(left / 1000)}s</motion.span>
+        )}
+      </div>
+    </div>
   )
 }
 

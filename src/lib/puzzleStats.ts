@@ -27,7 +27,7 @@ import { levelKey as traceKey, LEVELS as TRACE_LEVELS } from './trace'
 import { levelKey as picheatsKey, LEVELS as PICHEATS_LEVELS } from './picheats'
 import { levelKey as wordsquareKey, LEVELS as WORDSQUARE_LEVELS } from './wordsquare'
 import { formatMs } from './dates'
-import { BEST_KEY as SUMTRAIL_RUN, RUN as SUMTRAIL_TARGETS } from './sumtrail'
+import { BEST_KEY as SUMTRAIL_RUN, LADDER_CLOCK_KEY as SUMTRAIL_LADDER_CLOCK, LADDER_KEY as SUMTRAIL_LADDER, RUN as SUMTRAIL_TARGETS } from './sumtrail'
 
 const SUMTRAIL_STARS = 3 * SUMTRAIL_TARGETS
 
@@ -78,15 +78,21 @@ export function puzzleStats(d: Data): PuzzleStat[] {
       case 'sumtrail': {
         // Trails cleared, from both versions. Runs of ten targets against par (tag BEST_KEY) show their best stars
         // and how many runs hit par on all ten; the old timed games, saved before, keep their best trail count.
+        // The ladder (tags LADDER_KEY and LADDER_CLOCK_KEY) shows the highest target reached, with and without the clock.
+        const ladderTags: (string | undefined)[] = [SUMTRAIL_LADDER, SUMTRAIL_LADDER_CLOCK]
         const runs = ss.filter(s => s.tag === SUMTRAIL_RUN)
-        const timed = ss.filter(s => s.tag !== SUMTRAIL_RUN)
+        const timed = ss.filter(s => s.tag !== SUMTRAIL_RUN && !ladderTags.includes(s.tag))
         const best = Math.max(0, ...timed.map(s => s.correct))
         const stars = Math.max(0, ...runs.map(s => s.score))
         const perfect = runs.filter(s => s.par).length
+        const ladder = Math.max(0, ...ss.filter(s => s.tag === SUMTRAIL_LADDER).map(s => s.score))
+        const ladderClock = Math.max(0, ...ss.filter(s => s.tag === SUMTRAIL_LADDER_CLOCK).map(s => s.score))
         const notes = [
           ...(runs.length ? [{ label: 'Best run', text: `${stars}/${SUMTRAIL_STARS} stars` }] : []),
           ...(perfect ? [{ label: 'All ten at par', text: `${perfect}` }] : []),
           ...(best ? [{ label: runs.length ? 'Best timed game' : 'Best run', text: `${best} trail${best > 1 ? 's' : ''}` }] : []),
+          ...(ladder ? [{ label: 'Best ladder', text: `up to ${ladder}` }] : []),
+          ...(ladderClock ? [{ label: 'Best ladder on the clock', text: `up to ${ladderClock}` }] : []),
         ]
         return { mode, solves: ss.reduce((a, s) => a + s.correct, 0), notes }
       }
