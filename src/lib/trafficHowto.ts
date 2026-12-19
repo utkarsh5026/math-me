@@ -20,7 +20,9 @@ export type TrafficDemo = {
   moves: number
   /** The lot's par, shown next to the moves. */
   par: number
-  pi: 'think' | 'party'
+  pi: 'think' | 'party' | 'oops'
+  /** Rush hour's sheet: lots at par so far, and whether this lot ended the run. */
+  rush?: { cleared: number; over: boolean }
 }
 
 export type TrafficStep = HowToStep<TrafficDemo, TrafficTarget>
@@ -45,7 +47,7 @@ const GLIDE = 650, DRAG = 750, OUT = 1400
  * that isn't one.
  */
 export function trafficScript(start: TrafficDemo) {
-  let d = start
+  let d = start, scored = false
   const frames: Frame<TrafficDemo, TrafficTarget>[] = []
   const push = (f: Frame<TrafficDemo, TrafficTarget>) => { frames.push(f); if (f.set) d = { ...d, ...f.set } }
   const s = {
@@ -62,6 +64,14 @@ export function trafficScript(start: TrafficDemo) {
     out() {
       if (!won(d.pos)) throw new Error("your car isn't at the exit")
       push({ hand: null, set: { exited: true, pi: 'party' }, ms: OUT })
+      return s
+    },
+    /** Rush hour: a lot out at par adds one to the run, one out over par ends it (and Pi isn't cheering). */
+    rushEnd() {
+      if (!d.exited || !d.rush || scored) throw new Error('no lot to score')
+      scored = true
+      const atPar = d.moves <= d.par
+      push({ hand: null, set: { rush: { cleared: d.rush.cleared + (atPar ? 1 : 0), over: !atPar }, pi: atPar ? 'party' : 'oops' }, ms: OUT })
       return s
     },
     rest(ms: number) { push({ hand: null, ms }); return s },
@@ -94,5 +104,32 @@ export const TRAFFIC_HOWTO: TrafficStep[] = [
     sub: 'One slide is **one move**, however far it goes. Match par.',
     start: step3.start, frames: step3.frames,
     still: { pos: [0, 0, 1, 3], moves: 2, hand: 'c0' },
+  },
+]
+
+/*
+ * Rush hour's sheet: two steps. The first lot (par 2) is cleared at par and
+ * the run moves on; the next lot (par 3) takes one move too many, and that
+ * ends the run. The road above the lot starts at par 2 here, below the real
+ * run's first par, so the demos stay tiny.
+ */
+export const RUSH_DEMO_START = 2
+const rushAt = (cars: readonly Car[], pos: readonly number[], cleared: number): TrafficDemo => ({ ...at(cars, pos), rush: { cleared, over: false } })
+const rush1 = trafficScript(rushAt(ONE, ONE_START, 0)).slide(1, 0).slide(0, GOAL).out().rushEnd()
+// A wasted move: your car creeps forward first, so it's out in 4 on a par-3 lot.
+const rush2 = trafficScript(rushAt(TWO, TWO_START, 1)).slide(0, 2).slide(2, 1).slide(1, 0).slide(0, GOAL).out().rushEnd()
+
+export const TRAFFIC_RUSH_HOWTO: TrafficStep[] = [
+  {
+    caption: 'At par, the next lot is one harder',
+    sub: 'Par goes up by one. Lots at par **in a row** are your score.',
+    start: rush1.start, frames: rush1.frames,
+    still: { pos: [GOAL, 0, 1], moves: 2, exited: true, pi: 'party', rush: { cleared: 1, over: false } },
+  },
+  {
+    caption: 'One lot over par ends the run',
+    sub: 'Undo is free, so take back a wasted move **before** you drive out.',
+    start: rush2.start, frames: rush2.frames,
+    still: { pos: [GOAL, 0, 1, 3], moves: 4, exited: true, pi: 'oops', rush: { cleared: 1, over: true } },
   },
 ]

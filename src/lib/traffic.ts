@@ -124,7 +124,8 @@ export type Level = (typeof LEVELS)[number]
  * allows, clipped to the top of the range, and a board below the range is
  * thrown away.
  */
-export const RULES: Record<Level, { cars: readonly [number, number]; trucks: readonly [number, number]; par: readonly [number, number] }> = {
+export interface Rules { cars: readonly [number, number]; trucks: readonly [number, number]; par: readonly [number, number] }
+export const RULES: Record<Level, Rules> = {
   Easy: { cars: [4, 6], trucks: [0, 1], par: [3, 5] },
   Normal: { cars: [6, 8], trucks: [1, 2], par: [6, 9] },
   Hard: { cars: [7, 9], trucks: [2, 3], par: [10, 16] },
@@ -152,9 +153,10 @@ const MAX_STATES = 40000
  * board starts from one of the furthest positions within the level's range,
  * so par is exact and the board is as tangled as that traffic allows.
  * `avoid` is the board just played, so the same one never comes twice in a row.
+ * `rules` replaces the level's own, as Rush hour does to ask for one exact par.
  */
-export function makeBoard(level: Level, rng: Rng = Math.random, avoid?: Board): Board {
-  const R = RULES[level]
+export function makeBoard(level: Level, rng: Rng = Math.random, avoid?: Board, rules: Rules = RULES[level]): Board {
+  const R = rules
   for (let tries = 0; tries < 1000; tries++) {
     const cars: Car[] = [YOU], pos = [int(rng, 0, 2)]
     const g = new Int8Array(N * N).fill(-1)
@@ -263,3 +265,36 @@ export const xpForBoard = (level: Level, stars: number) => boardXp(LEVEL_XP[leve
 
 /** The session tag that marks which level a board was on. */
 export const levelKey = (level: Level) => `traffic:${level}`
+
+/*
+ * Rush hour (hook traffic-1): a run of lots, each with par one higher than
+ * the last. A lot counts when your car is out in par moves or fewer; the
+ * first lot finished over par ends the run. The score is lots at par in a row.
+ */
+
+/** The first lot's par: Easy's lowest. */
+export const RUSH_START = RULES.Easy.par[0]
+/** The highest par the run climbs to: Hard's highest. Lots above it can take seconds to make, so from here on every lot is par RUSH_TOP. */
+export const RUSH_TOP = RULES.Hard.par[1]
+
+/** The par of the next lot after `cleared` lots at par. */
+export const rushPar = (cleared: number) => Math.min(RUSH_START + cleared, RUSH_TOP)
+
+/** The level whose par range holds par p (Hard above its range): it sets how much traffic the lot gets. */
+export const levelForPar = (p: number): Level => LEVELS.find(l => p <= RULES[l].par[1]) ?? 'Hard'
+
+/** The next lot of a run after `cleared` lots: the traffic of its level, with a par range of one number, so par is exactly rushPar(cleared). */
+export function rushBoard(cleared: number, rng: Rng = Math.random, avoid?: Board): Board {
+  const p = rushPar(cleared), level = levelForPar(p)
+  return makeBoard(level, rng, avoid, { ...RULES[level], par: [p, p] })
+}
+
+/** XP for a run: each lot at par earns what a 3-star lot of its level earns, banked when the run ends. */
+export function rushXp(cleared: number): number {
+  let xp = 0
+  for (let i = 0; i < cleared; i++) xp += xpForBoard(levelForPar(rushPar(i)), 3)
+  return xp
+}
+
+/** The best run is kept under this key in Data.best, and a run's session carries it as its tag. */
+export const RUSH_KEY = 'traffic:rush'

@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Btn, Card, PageTitle } from '../components/ui'
+import { Btn, Card, PageTitle, Segmented } from '../components/ui'
 import { LevelBar } from '../components/PuzzleKit'
-import { Lot, useLotSize, type Glow } from '../components/TrafficPieces'
+import { Lot, RushRoad, useLotSize, type Glow } from '../components/TrafficPieces'
 import TrafficHowTo from '../components/TrafficHowTo'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
-import { addMove, bestMove, blockers, levelKey, LEVELS, makeBoard, N, room, RULES, slideWord, starsFor, won, xpForBoard, type Board, type Level, type Move } from '../lib/traffic'
+import { addMove, bestMove, blockers, levelKey, LEVELS, makeBoard, N, room, RULES, RUSH_KEY, RUSH_START, RUSH_TOP, rushBoard, rushPar, rushXp, slideWord, starsFor, won, xpForBoard, type Board, type Level, type Move } from '../lib/traffic'
 import { parRange } from '../lib/puzzle'
 import { loadPref, savePref } from '../lib/onboarding'
-import { markTried } from '../lib/storage'
+import { getData, markTried, setBest } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
@@ -28,18 +28,43 @@ import { buzz, sfx } from '../lib/sound'
  * par is exact and every board can be done. The rules and the board maker
  * live in src/lib/traffic.ts; the lot and the cars in
  * src/components/TrafficPieces.tsx.
+ *
+ * Rush hour (hook traffic-1) sits beside the levels: lot after lot, par one
+ * higher each time, until a lot is finished over par. Its score is the lots
+ * at par in a row, and the best run is kept.
  */
 
 /** A first visit opens on Easy; after that, the last level picked. */
 const LEVEL_KEY = 'mathme:traffic:level'
+/** One lot at a time or Rush hour: the last one picked. */
+const WAY_KEY = 'mathme:traffic:way'
+const WAYS = ['lot', 'rush'] as const
+type Way = (typeof WAYS)[number]
 
 export default function Traffic() {
+  const [way, setWay] = useState<Way>(() => loadPref<Way>(WAY_KEY, 'lot', WAYS))
+  const help = useHowTo('traffic')
+  // Rush hour's own sheet opens the first time it's picked, until a run has a best.
+  const [rushHelp, setRushHelp] = useState(false)
+  const pickWay = (w: Way) => {
+    savePref(WAY_KEY, w); setWay(w)
+    if (w === 'rush' && getData().best[RUSH_KEY] === undefined) setRushHelp(true)
+  }
+  const ways = <div className="mb-3 flex justify-center"><Segmented value={way} onChange={pickWay} options={[{ v: 'lot', label: 'One lot' }, { v: 'rush', label: 'Rush hour' }]} /></div>
+  return <>
+    {way === 'lot' ? <Lots ways={ways} onHelp={help.show} /> : <Rush ways={ways} onHelp={() => setRushHelp(true)} />}
+    <AnimatePresence>{help.open && <TrafficHowTo onClose={help.close} />}</AnimatePresence>
+    <AnimatePresence>{rushHelp && !help.open && <TrafficHowTo rush onClose={() => setRushHelp(false)} />}</AnimatePresence>
+  </>
+}
+
+/** One lot at a time, at the level picked. */
+function Lots({ ways, onHelp }: { ways: ReactNode; onHelp: () => void }) {
   const [run, setRun] = useState(() => {
     const l = loadPref<Level>(LEVEL_KEY, 'Easy', LEVELS)
     return { level: l, board: makeBoard(l), n: 1 }
   })
   const [round, setRound] = useState(0)
-  const help = useHowTo('traffic')
   // The next board is made while this one is played, so "Next lot" never waits (a Hard board can take a few hundred ms).
   const ahead = useRef<Board | null>(null)
   useEffect(() => {
@@ -55,16 +80,87 @@ export default function Traffic() {
   }
   const { level, board, n } = run, R = RULES[level]
 
-  return <>
-    <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · LOT ${n}`} onNext={() => deal(level, false)} onHelp={help.show}
-      picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} newLabel="New lot" tone="orange"
-        onNew={() => { markTried('traffic'); deal(level, false) }}
-        info={<span className="whitespace-nowrap">{R.cars[0]}–{R.cars[1] + R.trucks[1]} cars{R.trucks[1] ? ' and trucks' : ''} · par {parRange(R.par)}</span>} />} />
-    <AnimatePresence>{help.open && <TrafficHowTo onClose={help.close} />}</AnimatePresence>
-  </>
+  return <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · LOT ${n}`} onNext={() => deal(level, false)} onHelp={onHelp}
+    picker={<>{ways}<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} newLabel="New lot" tone="orange"
+      onNew={() => { markTried('traffic'); deal(level, false) }}
+      info={<span className="whitespace-nowrap">{R.cars[0]}–{R.cars[1] + R.trucks[1]} cars{R.trucks[1] ? ' and trucks' : ''} · par {parRange(R.par)}</span>} /></>} />
 }
 
-function Game({ board: b, level, kicker, onNext, onHelp, picker }: { board: Board; level: Level; kicker: string; onNext: () => void; onHelp: () => void; picker: ReactNode }) {
+/** How a run ended: the lots at par, the lot that ended it (moves null when the player ended the run), and the reward. */
+interface RushOut { cleared: number; par: number; moves: number | null; prev?: number; isNew: boolean; reward: Reward; xp: number }
+
+/** Rush hour: lots in a row, par one higher each time, until one is finished over par. */
+function Rush({ ways, onHelp }: { ways: ReactNode; onHelp: () => void }) {
+  const [run, setRun] = useState<{ cleared: number; board: Board; round: number } | null>(null)
+  const [out, setOut] = useState<RushOut | null>(null)
+  const started = useRef(0)
+  // The next lot is made while this one is played (a par-16 lot can take a second or so).
+  const ahead = useRef<Board | null>(null)
+  useEffect(() => {
+    ahead.current = null
+    if (!run) return
+    const t = window.setTimeout(() => { ahead.current = rushBoard(run.cleared + 1, Math.random, run.board) }, 900)
+    return () => clearTimeout(t)
+  }, [run])
+  const start = () => { started.current = performance.now(); setOut(null); setRun(r => ({ cleared: 0, board: rushBoard(0), round: (r?.round ?? 0) + 1 })) }
+  const next = () => setRun(r => r && { cleared: r.cleared + 1, board: ahead.current ?? rushBoard(r.cleared + 1, Math.random, r.board), round: r.round + 1 })
+  const end = (moves: number | null) => {
+    if (!run) return
+    const { cleared } = run, prev = getData().best[RUSH_KEY], xp = rushXp(cleared)
+    const isNew = cleared > 0 && setBest(RUSH_KEY, cleared)
+    const reward = completeOther('traffic', { correct: cleared, attempted: cleared + (moves === null ? 0 : 1), durationMs: performance.now() - started.current, score: cleared, xp, tag: RUSH_KEY })
+    setOut({ cleared, par: run.board.par, moves, prev, isNew, reward, xp })
+    setRun(null)
+  }
+
+  if (run) return <Game key={run.round} board={run.board} level={run.board.level} kicker="" onNext={next} onHelp={onHelp}
+    rush={{ cleared: run.cleared, best: getData().best[RUSH_KEY] ?? 0, onCleared: next, onMissed: m => end(m), onEnd: () => end(null) }}
+    picker={null} />
+
+  if (out) {
+    const best = getData().best[RUSH_KEY] ?? 0
+    return (
+      <Celebrate reward={out.reward} kicker={`RUSH HOUR · ${out.cleared} AT PAR`} mood={out.isNew ? 'party' : out.cleared ? 'proud' : 'encourage'}
+        headline={out.isNew ? 'New best run!' : 'Rush hour is over'}
+        sub={out.moves === null ? 'You ended the run.' : `Lot ${out.cleared + 1}: out in ${out.moves}, par was ${out.par}.`}
+        onAgain={start} againLabel={`Go again from par ${RUSH_START}`}
+        tiles={<>
+          <PopTile label="AT PAR" tone="sun">{out.cleared}</PopTile>
+          <PopTile label="BEST" tone="lilac">{best || '—'}</PopTile>
+          <PopTile label="XP" tone="mint">{out.xp}</PopTile>
+        </>}>
+        <div className="mt-5"><RushRoad cleared={out.cleared} best={out.prev ?? 0} missed={out.moves !== null} /></div>
+        {out.isNew && out.prev !== undefined && <p className="mt-2 text-center text-sm font-bold text-muted">Your old best was {out.prev}.</p>}
+        <Card className="mt-4 text-left">
+          <h2 className="font-display text-xl font-bold">Why each lot is harder</h2>
+          <p className="mt-1 font-semibold leading-relaxed text-body">
+            Every lot's par is exact: the computer tried every way its cars can stand and made sure the fewest moves out is the par shown, one more than the lot before. More moves means more cars to clear in the right order, so you have to plan further back.
+          </p>
+        </Card>
+      </Celebrate>
+    )
+  }
+
+  const best = getData().best[RUSH_KEY]
+  return (
+    <div className="mx-auto max-w-md">
+      <PageTitle title="Traffic" sub="Drag the cars and trucks along their lanes until yours can drive out." action={<HowToBtn onClick={onHelp} />} />
+      {ways}
+      <Card className="space-y-3">
+        <div className="font-display text-lg font-semibold">Rush hour</div>
+        <p className="text-sm font-semibold text-muted">Lot after lot, par goes up by one: {RUSH_START}, {RUSH_START + 1}, {RUSH_START + 2} and on, up to {RUSH_TOP}. Drive out at par to keep going; one lot finished over par ends the run. Undo is free, and the hint only lights the cars in your way.</p>
+        <RushRoad cleared={0} best={best ?? 0} still />
+      </Card>
+      <div className="mt-3 text-center font-bold text-muted">Best run: <span className="num text-ink">{best !== undefined ? `${best} at par` : '—'}</span></div>
+      <Btn tone="orange" onClick={start} className="mt-4 w-full py-4 text-2xl" autoFocus>START</Btn>
+    </div>
+  )
+}
+
+/** In a Rush hour run: the count so far, the best run, and what to do when a lot ends. */
+interface RushPlay { cleared: number; best: number; onCleared: () => void; onMissed: (moves: number) => void; onEnd: () => void }
+
+function Game({ board: b, level, kicker, onNext, onHelp, picker, rush }: { board: Board; level: Level; kicker: string; onNext: () => void; onHelp: () => void; picker: ReactNode; rush?: RushPlay }) {
   const reduce = !!useReducedMotion()
   const [pos, setPos] = useState<number[]>(() => [...b.pos])
   const [hist, setHist] = useState<Move[]>([])
@@ -76,10 +172,13 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: { board: Boar
   const [said, setSaid] = useState('')
   const [result, setWon] = useState<null | { reward: Reward; stars: number; moves: number }>(null)
   const [celebrate, setCelebrate] = useState(false)
+  /** Rush hour: the lot is scored (at par or over), shown on the lot before the run moves on. */
+  const [banner, setBanner] = useState<null | 'par' | 'over'>(null)
   const [pi, react] = usePi('think')
   const [box, size] = useLotSize(360)
   const moves = hist.length
-  useImmersive(moves > 0 && !celebrate)
+  // A run hides the tab bar from its first lot to its last.
+  useImmersive(rush ? true : moves > 0 && !celebrate)
 
   const timers = useRef<number[]>([])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
@@ -94,11 +193,20 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: { board: Boar
     setPos(np); setHist(nh); setHint(0); setSaid('')
     sfx.slide(Math.abs(to - pos[car])); sfx.park()
     if (won(np)) finish(nh.length)
-    else if (nh.length === b.par) setSaid("That's par used up, and your car isn't out yet. Undo, or finish for fewer stars.")
+    else if (nh.length === b.par) setSaid(rush ? "That's par used up, and your car isn't out yet. Undo to keep the run going." : "That's par used up, and your car isn't out yet. Undo, or finish for fewer stars.")
   }
 
   function finish(m: number) {
     setExited(true); setDrag(null); sfx.vroom(); buzz(20)
+    if (rush) {
+      const atPar = m <= b.par
+      later(() => {
+        if (atPar) { sfx.par(); react('party') } else { sfx.piWins(); buzz(30); react('oops') }
+        setBanner(atPar ? 'par' : 'over')
+      }, reduce ? 0 : 420)
+      later(() => (atPar ? rush.onCleared() : rush.onMissed(m)), reduce ? 900 : atPar ? 1300 : 1700)
+      return
+    }
     const stars = starsFor(m, b.par, helped)
     later(() => {
       if (m <= b.par) { sfx.par(); react('party'); setSaid(helped ? `Out in ${m}, right on par.` : `Out in ${m}, that's par!`) }
@@ -168,7 +276,8 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: { board: Boar
   const glow = (i: number): Glow => (best && i === best[0] ? 'hint' : hint === 1 ? (block.first.includes(i) ? 'first' : block.second.includes(i) ? 'second' : null) : null)
   function askHint() {
     if (exited) return
-    const k = Math.min(hint + 1, 3)
+    // In Rush hour only the first hint, a way of looking at the lot, is there: every lot in the count is your own.
+    const k = Math.min(hint + 1, rush ? 1 : 3)
     setHint(k); sfx.tap(); react(k === 1 ? 'aha' : 'encourage'); markTried('traffic')
     if (k === 1) {
       const f = block.first.length
@@ -203,34 +312,52 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: { board: Boar
   const live = moves <= b.par
   return (
     <div className="mx-auto max-w-md select-none">
-      <PageTitle title="Traffic" sub="Drag the cars and trucks along their lanes until yours can drive out." action={<HowToBtn onClick={onHelp} />} />
-      {picker}
+      {rush ? <>
+        <div className="mb-2 flex items-center justify-between">
+          <span className="font-display text-sm font-bold tracking-wider text-muted">RUSH HOUR · LOT {rush.cleared + 1}</span>
+          <div className="flex items-center gap-1">
+            <HowToBtn onClick={onHelp} />
+            <button type="button" disabled={exited} onClick={rush.onEnd} className="rounded-xl px-2 py-1 text-sm font-extrabold text-muted hover:text-ink disabled:opacity-40">End run</button>
+          </div>
+        </div>
+        <div className="mb-3"><RushRoad cleared={rush.cleared} best={rush.best} still={reduce} /></div>
+      </> : <>
+        <PageTitle title="Traffic" sub="Drag the cars and trucks along their lanes until yours can drive out." action={<HowToBtn onClick={onHelp} />} />
+        {picker}
+      </>}
 
       <div className="flex items-center justify-between rounded-3xl bg-card px-4 py-2 shadow-[0_5px_0_var(--color-side)]">
         <span className="text-sm font-extrabold text-muted">Moves <b className={`num font-display text-lg ${live ? 'text-ink' : 'text-coral'}`}>{moves}</b></span>
         <motion.span key={live ? 'in' : 'out'} initial={reduce ? false : { scale: 0.8 }} animate={{ scale: 1 }}
-          className={`rounded-full px-2.5 py-0.5 font-display text-sm font-bold ${live ? 'bg-mint text-deep' : 'bg-line text-muted'}`}>par {b.par}</motion.span>
+          className={`rounded-full px-2.5 py-0.5 font-display text-sm font-bold ${live ? 'bg-mint text-deep' : rush ? 'bg-coral text-white' : 'bg-line text-muted'}`}>par {b.par}</motion.span>
         <button type="button" aria-label="Restart this lot" disabled={!moves || exited} onClick={restart} className="grid size-10 place-items-center rounded-xl text-muted hover:text-ink disabled:opacity-40"><Icon name="refresh" size={20} /></button>
       </div>
 
       <div className="mt-3 flex items-center gap-3">
         <Mascot {...pi} size={56} />
         <p className="min-h-12 flex-1 rounded-2xl bg-soft px-3 py-2 text-[15px] font-bold leading-snug" aria-live="polite">
-          {said || (moves === 0 ? 'Drag the cars out of the way, then drive yours out the gap on the right.' : 'Which car is in your way now?')}
+          {said || (moves === 0 ? (rush ? `Par ${b.par}. Drive out in ${b.par} moves to keep the run going.` : 'Drag the cars out of the way, then drive yours out the gap on the right.') : rush && !live ? 'Over par. Undo to get back to par before you drive out.' : 'Which car is in your way now?')}
         </p>
       </div>
 
-      <div ref={box} className="mt-3">
+      <div ref={box} className="relative mt-3">
         <Lot cars={b.cars} pos={pos} exited={exited} size={size} still={reduce} glow={glow}
           drag={drag} onDown={onDown} onKey={onKey}
           ghost={hint >= 3 && best ? { car: best[0], at: best[1] } : null} onGhost={commit} />
+        <AnimatePresence>
+          {banner && <motion.div initial={reduce ? false : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 500, damping: 22 }} role="status"
+            className={`absolute inset-x-6 top-1/3 rounded-3xl px-4 py-3 text-center font-display text-xl font-bold shadow-[0_5px_0_var(--color-side)] ${banner === 'par' ? 'bg-mint text-deep' : 'bg-coral text-white'}`}>
+            {banner === 'par' ? `At par! Next lot: par ${rushPar((rush?.cleared ?? 0) + 1)}` : `Out in ${moves}, par was ${b.par}`}
+          </motion.div>}
+        </AnimatePresence>
       </div>
 
       <AnimatePresence>
         {!exited && <motion.div exit={{ opacity: 0 }} className="mt-4 grid grid-cols-2 gap-3">
           <Btn tone="white" depth={5} className="px-3 text-base" disabled={!moves} onClick={undo}>Undo</Btn>
-          <Btn tone="white" depth={5} className="px-3 text-base leading-tight" disabled={hint >= 3} onClick={askHint}>
-            <Icon name="lightbulb" size={18} className="mr-1 inline" />{hint === 0 ? 'Hint' : hint === 1 ? 'Hint 2 (max 2 stars)' : 'Hint 3'}
+          <Btn tone="white" depth={5} className="px-3 text-base leading-tight" disabled={hint >= (rush ? 1 : 3)} onClick={askHint}>
+            <Icon name="lightbulb" size={18} className="mr-1 inline" />{hint === 0 || rush ? 'Hint' : hint === 1 ? 'Hint 2 (max 2 stars)' : 'Hint 3'}
           </Btn>
         </motion.div>}
       </AnimatePresence>
