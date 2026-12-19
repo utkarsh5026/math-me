@@ -65,6 +65,8 @@ export interface Data {
   tried: Mode[]
   /** Puzzles whose How to play sheet the player has closed, so it no longer opens by itself. */
   howto: Mode[]
+  /** What's new entries the player has seen (ids from src/lib/news.ts). */
+  news: string[]
 }
 
 const KEY = 'mathme:v1'
@@ -72,7 +74,7 @@ const MAX_SESSIONS = 1000
 
 const empty = (): Data => ({
   version: 1, sessions: [], levels: {}, cards: {}, best: {}, daily: {}, dailyGoal: 3,
-  xp: 0, gems: 0, badges: {}, freezes: 0, frozenDays: [], chests: [], sound: true, tried: [], howto: [],
+  xp: 0, gems: 0, badges: {}, freezes: 0, frozenDays: [], chests: [], sound: true, tried: [], howto: [], news: [],
 })
 
 function load(): Data {
@@ -151,6 +153,12 @@ export function markHowTo(mode: Mode) {
 /** Remember that the player has had a go at a puzzle (see src/lib/onboarding.ts). */
 export function markTried(mode: Mode) {
   if (!data.tried.includes(mode)) update(d => { d.tried.push(mode) })
+}
+
+/** Remember that the player has seen these What's new entries (see src/lib/news.ts). */
+export function markNewsSeen(ids: readonly string[]) {
+  const fresh = ids.filter(id => !data.news.includes(id))
+  if (fresh.length) update(d => { d.news.push(...fresh) })
 }
 
 export function resetAll() { update(() => empty()) }
