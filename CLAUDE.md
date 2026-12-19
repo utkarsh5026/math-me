@@ -53,7 +53,7 @@ npm run typecheck  # tsc -b
 npm run build      # type-check + production build
 ```
 
-Before finishing a change, run `npm test` and `npm run build`. Put new game logic in `src/lib/` with tests, keep pages thin, and update `README.md` when you add or change a mode or mechanic.
+Before finishing a change, run `npm test` and `npm run build`. Put new game logic in `src/lib/` with tests, keep pages thin, and update `README.md` when you add or change a mode or mechanic. When a change is something players would notice and want to try (a new game, a new level or way to play, a twist in an old game), add a card at the top of `NEWS` in `src/lib/news.ts` so returning players see it in What's new on Home; leave out fixes and polish.
 
 ## Slash commands
 
