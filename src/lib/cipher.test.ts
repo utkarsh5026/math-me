@@ -82,6 +82,13 @@ describe('the exact solver', () => {
     for (const code of cases) expect(readings(code, ws), code.join(' ')).toEqual(brute(code, ws))
   })
 
+  it('finds nothing for a word no word in the list fits', () => {
+    expect(decodings(['abcdefghijk'], DICT)).toEqual([])
+    const tiny = byPattern(['cat'])
+    const b = boardFrom(SAYINGS.find(x => x.text === 'SAFETY FIRST')!, makeKey(seeded(2)), ['F'])
+    expect(lookWord(b, startGuess(b), b.given, tiny)).toEqual({ word: 1, fits: 0 })
+  })
+
   it('respects letters already known, and the limit', () => {
     const ws = ['cat', 'bat', 'hat', 'rat']
     expect(readings(['xyz'], ws, { x: 'h' })).toEqual(['hat'])
@@ -127,6 +134,13 @@ describe('keys and boards', () => {
       expect([...b.code].map(c => (c === ' ' ? ' ' : b.truth[c])).join('')).toBe(b.saying.text)
       expect(b.order).toEqual([...new Set(b.code.replace(/ /g, ''))])
     }
+  })
+
+  it('a board from another level is no reason to skip a saying', () => {
+    const easy = generate('easy', seeded(5))
+    const seen = new Set<string>()
+    for (let n = 0; n < 200; n++) seen.add(generate('hard', seeded(n), easy).saying.text)
+    expect(seen.size).toBe(sayingsAt('hard').length)
   })
 
   it('the same seed deals the same board, and the saying just played is not dealt again', () => {

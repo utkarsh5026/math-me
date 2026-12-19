@@ -135,9 +135,11 @@ export const sayingsAt = (level: Level) => SAYINGS.filter(s => s.level === level
  */
 export function generate(level: Level, rng: Rng = Math.random, avoid?: Board): Board {
   const pool = sayingsAt(level)
-  const fresh = pool.filter(s => s.text !== avoid?.saying.text)
-  const list = fresh.length ? fresh : pool
-  const saying = list[Math.floor(rng() * list.length)]
+  // Skip the saying just played: pick among the others, then step over its place.
+  const skip = avoid ? pool.findIndex(s => s.text === avoid.saying.text) : -1
+  let i = Math.floor(rng() * (pool.length - (skip >= 0 ? 1 : 0)))
+  if (skip >= 0 && i >= skip) i++
+  const saying = pool[i]
   const must = [...saying.key]
   const others = shuffle(rng, [...new Set([...saying.text].filter(c => isLetter(c) && !must.includes(c)))])
   const given = [...must, ...others].slice(0, Math.max(RULES[level].given, must.length))
@@ -235,7 +237,6 @@ export function decodings(code: readonly string[], dict: Map<string, string[]>, 
   const used = new Set(map.values())
   const known = (w: string) => [...new Set(w)].filter(c => map.has(c)).length
   const rec = (rest: string[]) => {
-    if (out.length >= limit) return
     if (!rest.length) { out.push(Object.fromEntries(map)); return }
     let pick = 0
     for (let i = 1; i < rest.length; i++) {
