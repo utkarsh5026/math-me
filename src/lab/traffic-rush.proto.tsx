@@ -120,11 +120,11 @@ function Counter({ look, cleared, best, par, flash }: { look: Look; cleared: num
     </div>
   )
   if (look === 'ticket') return <Ticket cleared={cleared} par={par} flash={flash} />
-  return <Road cleared={cleared} best={best} par={par} />
+  return <Road cleared={cleared} best={best} />
 }
 
 /** Road: one marker per lot with its par, your car on the lot you're in, a flag at your best run. */
-function Road({ cleared, best, par, missed }: { cleared: number; best: number; par: number; missed?: boolean }) {
+function Road({ cleared, best, missed }: { cleared: number; best: number; missed?: boolean }) {
   const first = Math.max(0, cleared - 3), shown = Array.from({ length: 6 }, (_, k) => first + k)
   return (
     <div className="rounded-3xl bg-card px-3 pb-2 pt-3 shadow-[0_5px_0_var(--color-side)]">
@@ -325,7 +325,7 @@ function Over({ look, cleared, par, moves, prev, best, onAgain, onBack }: {
   const isNew = cleared > prev
   const why = moves < 0 ? 'You ended the run.' : `Lot ${cleared + 1}: out in ${moves}, par was ${par}.`
   let body: ReactNode
-  if (look === 'road') body = <Road cleared={cleared} best={prev} par={par} missed />
+  if (look === 'road') body = <Road cleared={cleared} best={prev} missed />
   else if (look === 'ticket') body = (
     <div className="relative">
       <Ticket cleared={cleared} par={par} over />
