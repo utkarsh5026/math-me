@@ -95,6 +95,16 @@ export const sfx = {
   slide(tiles = 1) { if (!on()) return; for (let i = 0; i < Math.min(tiles, 4); i++) tone(760 + i * 90, i * 0.035, 0.04, 'sine', 0.05) },
   /** Slide: a soft thud when a tap can't move anything. */
   bump() { if (!on()) return; tone(200, 0, 0.09, 'sine', 0.09, 140) },
+  /** Robots' bumper: a springy bonk, a quick upward glide with a bright tick. */
+  bonk() { if (!on()) return; tone(260, 0, 0.14, 'sine', 0.13, 620); tone(1500, 0, 0.03, 'triangle', 0.05) },
+  /** Robots' one-way door swinging: two short wooden clicks. */
+  swing() { if (!on()) return; tone(900, 0, 0.03, 'square', 0.03); tone(520, 0.05, 0.05, 'triangle', 0.07) },
+  /** Robots' portal: a whoosh down into one ring and up out of the other. */
+  warp() { if (!on()) return; tone(1200, 0, 0.12, 'sine', 0.08, 300); tone(300, 0.12, 0.16, 'sine', 0.08, 1400) },
+  /** Robots' sticky pad: a soft squelch, a low sag with a tiny wet blip. */
+  squelch() { if (!on()) return; tone(220, 0, 0.16, 'sine', 0.14, 120); tone(700, 0.05, 0.04, 'triangle', 0.04, 400) },
+  /** A robot finds a new piece: a bright little fanfare. */
+  found() { if (!on()) return; [523, 784, 1046].forEach((f, i) => tone(f, i * 0.08, 0.16, 'triangle', 0.13)); tone(1568, 0.26, 0.4, 'sine', 0.08) },
   /** Robots: a robot stops against a brick wall, a dull low thud with a gritty knock. */
   thud() { if (!on()) return; tone(150, 0, 0.12, 'sine', 0.16, 90); tone(260, 0.02, 0.05, 'square', 0.03) },
   /** Nim: candies taken, a short wooden clack for each one (up to 4). */

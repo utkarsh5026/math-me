@@ -8,13 +8,13 @@ The cast (impatient Zip, sleepy Bop, jumpy Pip), slides that thud into brick wal
 
 ## Why people stop
 
-Hard tops out at par 4–6 and every board uses the same parts.
+Hard tops out at par 4–6. Until robots-1, every board used the same parts.
 
 ## Items
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| robots-1 | New pieces, one at a time | unlock | 🧪 | `claude/robots-new-pieces` |
+| robots-1 | New pieces, one at a time | unlock | ✅ | #97 |
 | robots-2 | Trick shots | reveal | 💡 |  |
 | robots-3 | Robots remember you | character | 💡 |  |
 | robots-4 | Expert 8×8 | ceiling | 💡 |  |
@@ -27,7 +27,7 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ## robots-1 · New pieces, one at a time
 
-**Status:** 🧪 · **Pull:** unlock · Prototype: `/lab/robots-pieces`
+**Status:** ✅ #97 · **Pull:** unlock
 
 **What the player sees.** New board pieces, each debuting on three tiny boards that use only it: bumpers that turn a robot 90°, one-way doors, portals, sticky pads that stop a robot mid-slide. A robot "finds" each one ("Bop found a bumper!") on a card that shows the piece and its rule in one line. After its debut boards, the piece turns up in Medium and Hard boards.
 
@@ -50,7 +50,7 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 **Done when.** Four pieces each have three debut boards and an unlock card; unlocked pieces appear in Medium and Hard; tests above pass; README and What's new updated.
 
-**Open questions.** Which way pieces unlock (A: a piece trail under the level picker; B: found on the way after a few Medium or Hard solves). Which piece first (bumpers, as the most visual). The portal rule when the twin is occupied (stop on it, as proposed, or slide over it).
+**Decided.** Pieces unlock on a piece trail under the level picker (picked over finding them after a few Medium or Hard solves), in the order bumper, door, portal, pad. A robot on the twin portal shuts it, so you stop on the near one. Once unlocked, two in three Medium and Hard boards (*proposed*) carry one unlocked kind, two of them or one pair of portals, kept only if par can't be met without them.
 
 ---
 
@@ -94,3 +94,4 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
 - 2026-12-19 · `claude/robots-new-pieces` · robots-1 specced and prototyped at `/lab/robots-pieces` (two unlock directions, the four pieces with real debut boards).
+- 2026-12-20 · `claude/robots-new-pieces` · robots-1 built with the piece trail (#97); prototype removed.
