@@ -3,12 +3,12 @@ import { forwardRef, type Ref } from 'react'
 import { Card, PALETTE } from './ui'
 import { Burst } from './Celebrate'
 import { Icon } from './icons'
-import type { Network, PairTone } from '../lib/ladder'
+import type { Board, LegResult, Network, PairTone } from '../lib/ladder'
 
 /**
  * Ladder's pieces, shared by the page and its How to play: the letter tiles,
- * a word as a row of tiles, the on-screen keyboard, the par pips and the
- * after-solve word network.
+ * a word as a row of tiles, the on-screen keyboard, the par pips, the
+ * after-solve word network and the relay tower's gauge and floors.
  */
 
 export type TileState = 'plain' | 'match' | 'sel' | 'ghost' | 'draft' | 'lit' | 'hint'
@@ -187,5 +187,59 @@ export function PairBanner({ start, goal, tones, won }: { start: string; goal: s
         {meet && <div className="pointer-events-none absolute left-1/2 top-1/2"><Burst color={PALETTE[b][0]} /></div>}
       </motion.div>
     </Card>
+  )
+}
+
+/** A finished leg's colours: sun at par, lilac over par (calm, like the par pips). */
+const floorTone = (atPar: boolean) => (atPar ? PALETTE.sun : PALETTE.lilac)
+
+/**
+ * The relay tower's gauge (the Tower look): one dot per leg up the side of
+ * the ladder, filled sun for a leg at par or lilac for one over, the leg
+ * being climbed pulsing. With reduced motion it doesn't pulse.
+ */
+export function RelayGauge({ legs, results, leg }: { legs: readonly Board[]; results: readonly LegResult[]; leg: number }) {
+  const reduce = useReducedMotion()
+  return (
+    <div className="absolute -right-3 bottom-2 top-2 z-10 flex w-6 flex-col-reverse justify-between rounded-full bg-soft py-2" role="img" aria-label={`Relay: leg ${leg + 1} of ${legs.length}`}>
+      {legs.map((l, i) => {
+        const r = results[i], now = i === leg && !r
+        const [face, side] = r ? floorTone(r.steps <= l.par) : ['transparent', 'var(--color-side)']
+        return (
+          <motion.span key={i} className="mx-auto grid size-4 place-items-center rounded-full border-2 text-[9px] font-black text-deep"
+            style={{ borderColor: side }} animate={{ backgroundColor: face, scale: now && !reduce ? [1, 1.25, 1] : 1 }}
+            transition={now && !reduce ? { repeat: Infinity, duration: 1.2 } : { type: 'spring', stiffness: 500, damping: 20 }}>{i + 1}</motion.span>
+        )
+      })}
+    </div>
+  )
+}
+
+/**
+ * The relay's finished legs as floors of a tower, newest on top: each leg's
+ * start and goal with its steps against par. Under the start word while you
+ * climb (a new floor drops in on each handoff), and as the whole tower, built
+ * up floor by floor, on the end screen (`big`).
+ */
+export function RelayFloors({ legs, results, big }: { legs: readonly Board[]; results: readonly LegResult[]; big?: boolean }) {
+  const reduce = useReducedMotion()
+  const done = results.map((r, i) => ({ r, l: legs[i], i })).reverse()
+  return (
+    <div className={big ? 'mx-auto grid max-w-xs gap-1.5' : 'mx-[12%] grid gap-1.5'}>
+      <AnimatePresence initial={!!big}>
+        {done.map(({ r, l, i }) => {
+          const [face, side, text] = floorTone(r.steps <= l.par)
+          return (
+            <motion.div key={i} initial={reduce ? false : big ? { opacity: 0, y: 30 } : { opacity: 0, scaleY: 0.3, y: -30 }} animate={{ opacity: 1, scaleY: 1, y: 0 }}
+              transition={{ delay: big && !reduce ? i * 0.11 : 0, type: 'spring', stiffness: 420, damping: big ? 24 : 26 }}
+              className={`flex items-center justify-between rounded-xl px-3 font-display font-bold uppercase tracking-wider ${big ? 'py-2 text-sm' : 'py-1.5 text-xs'}`}
+              style={{ background: face, color: text, boxShadow: `0 ${big ? 4 : 3}px 0 ${side}`, marginInline: big ? `${i * 4}%` : undefined }}>
+              <span>{big ? `${i + 1} · ` : `Floor ${i + 1} · `}{l.start} › {l.goal}</span><span className="num">{r.steps}/{l.par}</span>
+            </motion.div>
+          )
+        })}
+      </AnimatePresence>
+      {big && <div className="mx-auto mt-1 h-2 w-2/3 rounded-full bg-side" />}
+    </div>
   )
 }
