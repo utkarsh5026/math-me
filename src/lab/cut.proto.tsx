@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PALETTE, PageTitle, Segmented } from '../components/ui'
 import Mascot, { type Mood } from '../components/Mascot'
@@ -14,6 +14,12 @@ import { getData } from '../lib/storage'
  * is worth +1 per stick, one of Pi's −1, and a yours-then-Pi's stalk +½, so
  * separate pieces add like numbers, fractions included. "Show the numbers"
  * labels each piece and adds them up; that is the reveal after a duel.
+ *
+ * To keep it apart from Nim: the boards are pictures (a flower, a person, a
+ * house), not heaps; while you aim, Pi's line says how many of yours and of
+ * Pi's a cut would drop (cut under Pi's sticks to take them down with yours);
+ * and who starts doesn't decide the duel. Every board is worth more than 0, so
+ * you can win even when Pi starts, and Rematch swaps who goes first.
  *
  * Three looks share one engine: A Candy canes on a cake (cut pieces tumble off),
  * B Balloons on ribbons (cut pieces float away and pop), C Sketchbook (marker
@@ -71,25 +77,29 @@ type Edge = { a: number; b: number; who: Who }
 type Board = { nodes: Pt[]; edges: Edge[] }
 const G = 250 // the ground line in the 360 × 290 drawing
 
-const BOARDS: Record<'Garden' | 'Tree' | 'House', Board> = {
-  // Three stalks: +½, −1, +1½. Worth 1, so you win going first.
-  Garden: {
-    nodes: [{ x: 60, y: G, ground: true }, { x: 60, y: 190 }, { x: 60, y: 130 }, { x: 150, y: G, ground: true }, { x: 150, y: 190 },
-      { x: 250, y: G, ground: true }, { x: 250, y: 190 }, { x: 250, y: 130 }, { x: 250, y: 70 }],
-    edges: [{ a: 0, b: 1, who: 'you' }, { a: 1, b: 2, who: 'pi' }, { a: 3, b: 4, who: 'pi' }, { a: 5, b: 6, who: 'you' }, { a: 6, b: 7, who: 'you' }, { a: 7, b: 8, who: 'pi' }],
+const pt = (x: number, y: number, ground = false): Pt => (ground ? { x, y, ground } : { x, y })
+const stick = (a: number, b: number, who: Who): Edge => ({ a, b, who })
+
+/**
+ * Pictures, not heaps, so it never looks like Nim. Every board is worth more
+ * than 0, so you win whoever starts: unlike Nim, going first or second doesn't
+ * decide it, the drawing's number does.
+ */
+const BOARDS: Record<'Flower' | 'Person' | 'House', Board> = {
+  // A stem of yours with Pi's leaves on it: cut low and Pi's leaves fall too. Worth ⅜.
+  Flower: {
+    nodes: [pt(180, G, true), pt(180, 190), pt(180, 130), pt(180, 85), pt(125, 160), pt(235, 160), pt(145, 55), pt(215, 55)],
+    edges: [stick(0, 1, 'you'), stick(1, 2, 'you'), stick(2, 3, 'pi'), stick(1, 4, 'pi'), stick(1, 5, 'pi'), stick(3, 6, 'pi'), stick(3, 7, 'you')],
   },
-  // A branching tree and a two-stick stalk. Worth ¼: you win, but only just.
-  Tree: {
-    nodes: [{ x: 110, y: G, ground: true }, { x: 110, y: 180 }, { x: 60, y: 120 }, { x: 160, y: 120 }, { x: 185, y: 60 },
-      { x: 280, y: G, ground: true }, { x: 280, y: 180 }, { x: 280, y: 110 }],
-    edges: [{ a: 0, b: 1, who: 'you' }, { a: 1, b: 2, who: 'pi' }, { a: 1, b: 3, who: 'you' }, { a: 3, b: 4, who: 'pi' }, { a: 5, b: 6, who: 'pi' }, { a: 6, b: 7, who: 'you' }],
+  // Two legs on the ground (cut one and it still stands) and a head that is a loop, arms up. Worth ½.
+  Person: {
+    nodes: [pt(140, G, true), pt(220, G, true), pt(180, 185), pt(180, 120), pt(125, 95), pt(235, 95), pt(160, 75), pt(200, 75)],
+    edges: [stick(0, 2, 'you'), stick(1, 2, 'pi'), stick(2, 3, 'you'), stick(3, 4, 'pi'), stick(3, 5, 'you'), stick(3, 6, 'pi'), stick(3, 7, 'pi'), stick(6, 7, 'you')],
   },
-  // A house with a roof (a loop: cutting one post doesn't drop it) and a stalk. Worth ½.
+  // A house with a roof (a loop) and a stalk beside it. Worth ½.
   House: {
-    nodes: [{ x: 70, y: G, ground: true }, { x: 170, y: G, ground: true }, { x: 70, y: 170 }, { x: 170, y: 170 }, { x: 120, y: 110 },
-      { x: 280, y: G, ground: true }, { x: 280, y: 180 }, { x: 280, y: 110 }, { x: 280, y: 50 }],
-    edges: [{ a: 0, b: 2, who: 'you' }, { a: 1, b: 3, who: 'pi' }, { a: 2, b: 3, who: 'you' }, { a: 2, b: 4, who: 'pi' }, { a: 3, b: 4, who: 'pi' },
-      { a: 5, b: 6, who: 'you' }, { a: 6, b: 7, who: 'you' }, { a: 7, b: 8, who: 'pi' }],
+    nodes: [pt(70, G, true), pt(170, G, true), pt(70, 170), pt(170, 170), pt(120, 110), pt(280, G, true), pt(280, 180), pt(280, 110), pt(280, 50)],
+    edges: [stick(0, 2, 'you'), stick(1, 3, 'pi'), stick(2, 3, 'you'), stick(2, 4, 'pi'), stick(3, 4, 'pi'), stick(5, 6, 'you'), stick(6, 7, 'you'), stick(7, 8, 'pi')],
   },
 }
 type BoardName = keyof typeof BOARDS
@@ -163,6 +173,9 @@ function fmt(v: number, sign = true): string {
 }
 
 const canMove = (b: Board, mask: number, who: Who) => b.edges.some((e, i) => has(mask, i) && e.who === who)
+const MEMOS = new Map<Board, Map<number, number>>()
+const memoOf = (b: Board) => { let m = MEMOS.get(b); if (!m) MEMOS.set(b, (m = new Map())); return m }
+const count = (b: Board, mask: number, who: Who) => b.edges.filter((e, i) => has(mask, i) && e.who === who).length
 
 // ---------- looks ----------
 type Look = 'A' | 'B' | 'C'
@@ -176,9 +189,13 @@ type Falling = { key: number; mask: number }
 export default function CutProto() {
   const reduce = useReducedMotion()
   const [look, setLook] = useState<Look>('B')
-  const [name, setName] = useState<BoardName>('Tree')
+  const [name, setName] = useState<BoardName>('Person')
   const board = BOARDS[name]
-  const memo = useMemo(() => new Map<number, number>(), [board])
+  const memo = memoOf(board)
+  // Timers fire after a re-render, so they read the board from a ref, never a stale closure.
+  const boardRef = useRef(board)
+  boardRef.current = board
+  const [starter, setStarter] = useState<Who>('you')
   const [mask, setMask] = useState(() => full(board))
   const [falling, setFalling] = useState<Falling[]>([])
   const [turn, setTurn] = useState<'you' | 'pi' | 'won' | 'lost'>('you')
@@ -193,42 +210,53 @@ export default function CutProto() {
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
-  const restart = (b: Board = board) => {
+  const restart = (b: Board = board, who: Who = starter) => {
     timers.current.forEach(clearTimeout); timers.current = []
-    setMask(full(b)); setFalling([]); setTurn('you'); setHover(null); setAim(null); setMood('idle'); setNumbers(false); setMoves(0)
-    setSaid('Your move. Cut one of your yellow sticks.')
+    setMask(full(b)); setFalling([]); setHover(null); setAim(null); setNumbers(false); setMoves(0); setStarter(who)
+    if (who === 'you') { setTurn('you'); setMood('idle'); setSaid('Your move. Cut one of your yellow sticks.') }
+    else {
+      // Pi going first doesn't save Pi: the drawing is worth more than 0, so you can still win.
+      setTurn('pi'); setMood('smug'); setSaid('Pi goes first this time. Think it helps?')
+      later(() => piTurn(full(b)), 1100)
+    }
   }
 
   /** What a cut of stick i would bring down (i itself included). */
   const dropOf = (i: number, m = mask) => m & ~standing(board, m & ~(1 << i))
 
   function fall(gone: number, who: Who) {
+    const b = boardRef.current
     const key = ++fallKey.current
     setFalling(f => [...f, { key, mask: gone }])
     later(() => setFalling(f => f.filter(x => x.key !== key)), 1700)
-    const n = board.edges.filter((_, i) => has(gone, i)).length
+    const k = b.edges.filter((_, i) => has(gone, i)).length
     if (who === 'you') snd.snip(); else snd.piSnip()
     buzz(who === 'you' ? 12 : 25)
-    if (look === 'A') later(() => snd.tumble(n), 60)
+    if (look === 'A') later(() => snd.tumble(k), 60)
     if (look === 'B') { later(() => snd.float(), 80); later(() => snd.pop(), 1150) }
     if (look === 'C') { later(() => snd.dust(), 60); later(() => snd.tick(), 380) }
   }
 
   function cut(i: number, who: Who, cur: number) {
-    const after = standing(board, cur & ~(1 << i))
-    fall(cur & ~after, who)
+    const b = boardRef.current
+    const after = standing(b, cur & ~(1 << i))
+    const gone = cur & ~after
+    const lostPi = count(b, gone, 'pi')
+    fall(gone, who)
     setMask(after); setAim(null); setHover(null); setMoves(m => m + 1)
     if (who === 'you') {
-      if (!canMove(board, after, 'pi')) {
+      if (!canMove(b, after, 'pi')) {
         setTurn('won'); setMood('dizzy'); setSaid('Pi has no stick left to cut. You win!')
         later(() => { snd.win(); buzz(40) }, 350); later(() => setNumbers(true), 900)
         return
       }
-      const v = value(board, after, memo)
-      setTurn('pi'); setMood(v > 0 ? 'worried' : 'think'); setSaid(v > 0 ? 'Pi looks worried…' : 'Pi is thinking…')
-      later(() => piTurn(after), 750)
+      const v = value(b, after, memoOf(b))
+      setTurn('pi')
+      if (lostPi > 0) { setMood('oops'); setSaid(lostPi === 1 ? 'One of Pi\'s sticks came down with yours!' : `${lostPi} of Pi's sticks came down with yours!`) }
+      else { setMood(v > 0 ? 'worried' : 'think'); setSaid(v > 0 ? 'Pi looks worried…' : 'Pi is thinking…') }
+      later(() => piTurn(after), 900)
     } else {
-      if (!canMove(board, after, 'you')) {
+      if (!canMove(b, after, 'you')) {
         setTurn('lost'); setMood('smug'); setSaid('You have no stick left to cut. Pi wins.')
         later(() => { snd.lose(); buzz(60) }, 350); later(() => setNumbers(true), 900)
         return
@@ -238,15 +266,16 @@ export default function CutProto() {
   }
 
   function piTurn(cur: number) {
+    const b = boardRef.current, m = memoOf(b)
     // Pi cuts the violet stick that leaves the lowest value (the best cut for Pi).
     let best = -1, bestV = Infinity
-    board.edges.forEach((e, i) => {
+    b.edges.forEach((e, i) => {
       if (!has(cur, i) || e.who !== 'pi') return
-      const v = value(board, standing(board, cur & ~(1 << i)), memo)
+      const v = value(b, standing(b, cur & ~(1 << i)), m)
       if (v < bestV) { bestV = v; best = i }
     })
     if (best < 0) return
-    setAim(best); setSaid('Pi picks a stick…')
+    setAim(best); setMood('think'); setSaid('Pi picks a stick…')
     later(() => cut(best, 'pi', cur), 560)
   }
 
@@ -259,6 +288,12 @@ export default function CutProto() {
   const litWho: Who = aim !== null ? 'pi' : 'you'
   const total = value(board, mask, memo)
   const parts = pieces(board, mask)
+  /** While you aim, say what the cut would cost each side: the heart of the game. */
+  const preview = hover !== null && turn === 'you' && board.edges[hover].who === 'you' ? (() => {
+    const mine = count(board, lit, 'you'), theirs = count(board, lit, 'pi')
+    const yours = mine === 1 ? '1 of yours' : `${mine} of yours`
+    return theirs ? `This cut drops ${yours} and ${theirs} of Pi's.` : mine > 1 ? `This cut drops ${yours}. Costly!` : 'This cut drops just this stick.'
+  })() : null
 
   return (
     <div className="mx-auto max-w-xl">
@@ -266,16 +301,18 @@ export default function CutProto() {
       <div className="mb-3 flex flex-wrap justify-center gap-2">
         <Segmented value={look} onChange={l => { setLook(l); restart() }} options={LOOKS} />
         <Segmented value={name} onChange={n => { setName(n); restart(BOARDS[n]) }} options={(Object.keys(BOARDS) as BoardName[]).map(n => ({ v: n, label: n }))} />
+        <Segmented value={starter} onChange={w => restart(board, w)} options={[{ v: 'you' as Who, label: 'You start' }, { v: 'pi' as Who, label: 'Pi starts' }]} />
       </div>
 
       <Card>
         <div className="flex items-center gap-3">
           <Mascot mood={mood} size={64} />
-          <div className="flex-1 rounded-2xl bg-soft px-3 py-2 font-bold" aria-live="polite">{said}</div>
+          <div className="flex-1 rounded-2xl bg-soft px-3 py-2 font-bold" aria-live="polite">{preview ?? said}</div>
         </div>
         <div className="mt-2 flex justify-center gap-4 text-sm font-extrabold text-muted">
           <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-6 rounded-full" style={{ background: SUN }} />Yours</span>
           <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-6 rounded-full" style={{ background: VIO }} />Pi's</span>
+          <span>Left <b className="num font-display text-base text-ink">{count(board, mask, 'you')}</b> · <b className="num font-display text-base text-ink">{count(board, mask, 'pi')}</b></span>
           <span>Cuts <b className="num font-display text-base text-ink">{moves}</b></span>
         </div>
 
@@ -317,7 +354,7 @@ export default function CutProto() {
                 {parts.length > 1 && <> = <span style={{ color: total > 0 ? SUN_D : total < 0 ? VIO : undefined }}>{fmt(total, false)}</span></>}
               </p>
               <p className="mt-1 text-sm font-bold text-muted">
-                {total > 0 ? 'Above 0: you win, whoever moves next.' : total < 0 ? 'Below 0: Pi wins, whoever moves next.' : 'Exactly 0: whoever has to move next loses.'}
+                {total > 0 ? 'Above 0: you win, whoever starts.' : total < 0 ? 'Below 0: Pi wins, whoever starts.' : 'Exactly 0: whoever has to move next loses.'}
               </p>
             </motion.div>
           )}
@@ -332,7 +369,7 @@ export default function CutProto() {
 
         <div className="mt-4 flex gap-3">
           <Btn tone="white" depth={5} className="flex-1 px-3 text-base" onClick={() => setNumbers(x => !x)}>{numbers ? 'Hide' : 'Show'} the numbers</Btn>
-          <Btn tone="violet" depth={5} className="flex-1 px-3 text-base" onClick={() => restart()}>{turn === 'won' || turn === 'lost' ? 'Rematch' : 'Restart'}</Btn>
+          <Btn tone="violet" depth={5} className="flex-1 px-3 text-base" onClick={() => (turn === 'won' || turn === 'lost' ? restart(board, starter === 'you' ? 'pi' : 'you') : restart())}>{turn === 'won' || turn === 'lost' ? 'Rematch, swap who starts' : 'Restart'}</Btn>
         </div>
       </Card>
 
@@ -345,7 +382,7 @@ export default function CutProto() {
           ))}
         </div>
         <p className="mt-3 text-sm font-semibold text-muted">
-          Hover or focus one of your sticks to see everything that would fall with it. Pi lights its stick before cutting. With reduced motion, falling sticks fade instead of moving.
+          Hover or focus one of your sticks: everything that would fall lifts, and Pi's line says how many of yours and Pi's would drop. Rematch swaps who starts; every board is worth more than 0, so you can win either way. With reduced motion, falling sticks fade instead of moving.
         </p>
       </Card>
     </div>
