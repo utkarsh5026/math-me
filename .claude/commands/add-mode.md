@@ -40,7 +40,7 @@ Build the approved design and nothing more. If something I approved turns out no
 6. **Juice**: use the shared `sfx`, `buzz`, confetti and Pi moods. Add the approved new sounds as new entries in `sfx` in `src/lib/sound.ts`, synthesized in the same style and behind the same sound toggle; never change an existing sound. Build the approved new animations with `motion/react` springs, keep in-play feedback fast, and check they still make sense with reduced motion. If a new animation or sound is useful to other modes, put it next to the shared ones rather than inside the page.
 7. **How to play** (puzzles): do everything in `.claude/commands/add-howto.md`. The steps you approved in Stage 1 count as my OK on its step table. A puzzle isn't finished without one.
 8. **Clean up the prototype**: delete `src/lab/<mode>.proto.tsx` once the real page exists. Keep the approved design (direction, colours, animations, sounds) for the pull request description.
-9. **Docs**: add a row to the Modes table in `README.md`, and to the Tests and Code map sections if you added a lib file.
+9. **Docs**: add a row to the Modes table in `README.md`, and to the Tests and Code map sections if you added a lib file. Add a What's new card at the top of `NEWS` in `src/lib/news.ts` (`kind: 'game'`, today's date, a new unique id, the mode's route, a short title and one sentence on what to try), so returning players find the new mode.
 
 ## Finish
 
