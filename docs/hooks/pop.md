@@ -1,6 +1,6 @@
 # Pop
 
-> Mode `pop` · Page `src/pages/Pop.tsx` · Logic `src/lib/pop.ts` · How to play: none yet
+> Mode `pop` · Page `src/pages/Pop.tsx` · Logic `src/lib/pop.ts` · How to play: `src/lib/popHowto.ts`
 
 ## The fun
 
@@ -16,7 +16,7 @@ Every wave has the same shape: read rule, pop.
 |---|---|---|---|---|
 | pop-1 | Mystery rule waves | deduction | 💡 |  |
 | pop-2 | Rule-flip waves | surprise | 💡 | (ROADMAP) |
-| pop-3 | How to play sheet | onboarding | 💡 |  |
+| pop-3 | How to play sheet | onboarding | 🔨 | `claude/pop-howto` |
 
 Shared systems that matter most here: G3 (see [`shared.md`](shared.md)).
 
@@ -52,9 +52,9 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ## pop-3 · How to play sheet
 
-**Status:** 💡 · **Pull:** onboarding
+**Status:** 🔨 · **Pull:** onboarding
 
-**What the player sees.** Through `/add-howto` (Pop has none).
+**What the player sees.** Three self-playing steps from `/add-howto`: popping the multiples of 7 (a golden 49 scores double), a wrong pop on 91 among the primes costing a heart, and an "Equals 10" wave where a right sum floating away breaks the combo.
 
 **Fairness.** n/a
 
@@ -65,3 +65,4 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 ## Log
 
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
+- 2026-12-20 · `claude/pop-howto` · Built with `/add-howto pop`: `popHowto.ts`, its test, `PopPieces.tsx`, `PopHowTo.tsx`.
