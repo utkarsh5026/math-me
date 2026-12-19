@@ -212,6 +212,10 @@ export const sfx = {
   },
   /** Ladder: a letter tile turns over like a split-flap board, two tiny clicks and a soft card thud, a little lower for each letter along. */
   flap(i = 0) { if (!on()) return; tone(1900 - i * 80, 0, 0.018, 'square', 0.03); tone(1300 - i * 60, 0.024, 0.018, 'square', 0.025); tone(260, 0.012, 0.05, 'sine', 0.08, 160) },
+  /** Ladder, opposite ladders: a pair is dealt, a low note for the start word and the octave above for its opposite (G4 then G5). */
+  pair() { if (!on()) return; tone(392, 0, 0.14, 'triangle', 0.12); tone(784, 0.12, 0.2, 'triangle', 0.12) },
+  /** Ladder, opposite ladders: the two words meet on a solve, the pair's two notes again and then a C chord. */
+  meet() { if (!on()) return; tone(392, 0, 0.1, 'triangle', 0.12); tone(784, 0.08, 0.1, 'triangle', 0.12); [523, 784, 1046].forEach(f => tone(f, 0.2, 0.4, 'triangle', 0.09)) },
   /** A proof lands ("Can't be done" was right): a low note, a fourth up, then a held fifth, like a lock clicking shut. */
   proved() { if (!on()) return; tone(392, 0, 0.12, 'triangle', 0.12); tone(523, 0.1, 0.12, 'triangle', 0.12); tone(784, 0.2, 0.4, 'sine', 0.12, 800) },
   /** Sprint: a new kind of card turns over, two quick soft notes. */

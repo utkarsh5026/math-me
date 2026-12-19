@@ -1,7 +1,9 @@
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { forwardRef, type Ref } from 'react'
-import { PALETTE } from './ui'
-import type { Network } from '../lib/ladder'
+import { Card, PALETTE } from './ui'
+import { Burst } from './Celebrate'
+import { Icon } from './icons'
+import type { Network, PairTone } from '../lib/ladder'
 
 /**
  * Ladder's pieces, shared by the page and its How to play: the letter tiles,
@@ -146,5 +148,44 @@ export function NetworkPic({ net, len, still }: { net: Network; len: number; sti
         </motion.g>
       ))}
     </svg>
+  )
+}
+
+/** A candy colour blended between an opposite pair's two tones, `p` of the way from the start's to the goal's. */
+export const pairBlend = ([a, b]: readonly [PairTone, PairTone], p: number) =>
+  `color-mix(in oklab, ${PALETTE[a][0]} ${Math.round((1 - Math.min(1, Math.max(0, p))) * 100)}%, ${PALETTE[b][0]})`
+
+function PairChip({ word, tone }: { word: string; tone: PairTone }) {
+  const [face, side, text] = PALETTE[tone]
+  return <span className="block rounded-2xl px-4 py-2 font-display text-2xl font-bold uppercase tracking-wider" style={{ background: face, color: text, boxShadow: `0 5px 0 ${side}` }}>{word}</span>
+}
+
+/**
+ * An opposite ladder's title (the Banner look): the start and the goal as two
+ * candy chips with an arrow between. On a solve the arrow goes, the two words
+ * slide together with a little tilt and a burst, and the line above says the
+ * start became the goal. Reduced motion: the words stay put and only the line changes.
+ */
+export function PairBanner({ start, goal, tones, won }: { start: string; goal: string; tones: readonly [PairTone, PairTone]; won: boolean }) {
+  const reduce = useReducedMotion()
+  const [a, b] = tones
+  const meet = won && !reduce
+  const spring = { type: 'spring' as const, stiffness: 420, damping: 18 }
+  return (
+    <Card className="relative mb-3 overflow-hidden text-center">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.p key={won ? 'won' : 'play'} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }}
+          className="font-display text-xs font-bold uppercase tracking-widest text-muted" aria-live="polite">
+          {won ? `${start} became ${goal}` : 'Opposite ladder'}
+        </motion.p>
+      </AnimatePresence>
+      <motion.div initial={reduce ? false : { scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 24 }}
+        className="relative mt-2 flex items-center justify-center gap-3" role="img" aria-label={`From ${start} to ${goal}`}>
+        <motion.div animate={{ x: meet ? 18 : 0, rotate: meet ? -4 : 0 }} transition={spring}><PairChip word={start} tone={a} /></motion.div>
+        <motion.span initial={false} animate={{ opacity: won ? 0 : 1, scale: won ? 0.4 : 1, rotate: 180 }} className="text-muted"><Icon name="back" size={22} /></motion.span>
+        <motion.div animate={{ x: meet ? -18 : 0, rotate: meet ? 4 : 0 }} transition={spring}><PairChip word={goal} tone={b} /></motion.div>
+        {meet && <div className="pointer-events-none absolute left-1/2 top-1/2"><Burst color={PALETTE[b][0]} /></div>}
+      </motion.div>
+    </Card>
   )
 }

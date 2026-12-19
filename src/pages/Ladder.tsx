@@ -8,8 +8,8 @@ import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import LadderHowTo from '../components/LadderHowTo'
-import { Keys, NetworkPic, ParPips, WordRow } from '../components/LadderPieces'
-import { changedAt, floor, fromGoal, generate, levelKey, LEVELS, network, nextWord, RULES, starsFor, xpForBoard, type Board, type Level } from '../lib/ladder'
+import { Keys, NetworkPic, PairBanner, pairBlend, ParPips, WordRow } from '../components/LadderPieces'
+import { changedAt, deck, floor, fromGoal, generate, levelKey, LEVELS, network, nextWord, oppositeTurn, opposites, RULES, starsFor, xpForBoard, type Board, type Level } from '../lib/ladder'
 import { checkStep, loadWords, type Dict, type StepCheck, type WordLength } from '../lib/words'
 import { parRange } from '../lib/puzzle'
 import { loadPref, savePref } from '../lib/onboarding'
@@ -25,6 +25,11 @@ import { buzz, sfx } from '../lib/sound'
  * climbing beside you. Change a letter by tapping its tile and picking a new
  * one, or type the whole next word. The rules, generator and par live in
  * src/lib/ladder.ts, the word lists in src/lib/words.ts.
+ *
+ * Opposite ladders (the Banner look): every third board at a level with pairs is
+ * one from the hand-made list (src/data/opposites.json), dealt from a shuffled
+ * deck so none repeats until all are played. The pair is the board's title, the
+ * rails fade from the start's colour to the goal's, and the words meet on a solve.
  */
 
 const LEVEL_KEY = 'mathme:ladder:level'
@@ -67,21 +72,30 @@ function Loading({ onHelp }: { onHelp: () => void }) {
 
 function Deal({ dicts, onHelp, paused }: { dicts: Record<WordLength, Dict>; onHelp: () => void; paused: boolean }) {
   const dictOf = (l: Level) => dicts[RULES[l].len]
+  // Opposite boards left to deal per level; a fresh shuffle when one runs out.
+  const decks = useRef<Partial<Record<Level, Board[]>>>({})
+  const dealBoard = (l: Level, n: number, avoid?: Board): Board => {
+    if (!oppositeTurn(n)) return generate(dictOf(l), l, Math.random, avoid)
+    if (!decks.current[l]?.length) decks.current[l] = deck(opposites(dictOf(l), l), Math.random, avoid)
+    return decks.current[l]!.shift() ?? generate(dictOf(l), l, Math.random, avoid)
+  }
   const [run, setRun] = useState(() => {
     const l = loadPref<Level>(LEVEL_KEY, '4', LEVELS)
-    return { level: l, board: generate(dictOf(l), l), n: 1 }
+    return { level: l, board: dealBoard(l, 1), n: 1 }
   })
   const [input, setInputNow] = useState<Input>(() => loadPref<Input>(INPUT_KEY, 'tap', INPUTS))
   const setInput = (v: Input) => { savePref(INPUT_KEY, v); setInputNow(v) }
   const [round, setRound] = useState(0)
   const deal = (l: Level, fresh: boolean) => {
     savePref(LEVEL_KEY, l)
-    setRun(e => ({ level: l, board: generate(dictOf(l), l, Math.random, e.board), n: fresh ? 1 : e.n + 1 }))
+    const next = fresh ? 1 : run.n + 1
+    const board = dealBoard(l, next, run.board)
+    setRun({ level: l, board, n: next })
     setRound(r => r + 1)
   }
   const { level, board, n } = run, r = RULES[level]
   return (
-    <Game key={round} dict={dictOf(level)} board={board} level={level} kicker={`${level} LETTERS · LADDER ${n}`} input={input} setInput={setInput}
+    <Game key={round} dict={dictOf(level)} board={board} level={level} kicker={`${level} LETTERS · ${board.tones ? 'OPPOSITE' : 'LADDER'} ${n}`} input={input} setInput={setInput}
       onHelp={onHelp} paused={paused} onNext={() => deal(level, false)} onRestart={() => { markTried('ladder'); setRound(x => x + 1) }}
       picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} newLabel="New ladder" tone="pink" onNew={() => { markTried('ladder'); deal(level, false) }}
         info={<span className="whitespace-nowrap">{r.len}-letter words · par {parRange(r.par)}</span>} />} />
@@ -112,6 +126,8 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   useImmersive(steps > 0 && !celebrate)
   useEffect(() => { setSel(null); setDraft('') }, [input])
+  // An opposite board opens with its two-note chime.
+  useEffect(() => { if (board.tones) sfx.pair() }, [board])
 
   const helped = hint >= 3
 
@@ -138,6 +154,7 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
       // The rungs light up bottom to top, a note higher each, then the end screen.
       const gap = reduce ? 0 : 80
       if (!reduce) for (let i = 0; i <= now; i++) later(() => sfx.plink(i), 120 + i * gap)
+      if (board.tones) later(() => sfx.meet(), 200 + (now + 1) * gap)
       later(() => setWon({ reward, stars }), 200)
       later(() => setCelebrate(true), reduce ? 700 : 900 + now * gap)
       return true
@@ -190,14 +207,14 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
     setHint(h => Math.min(3, h + 1)); react(hint >= 2 ? 'encourage' : 'aha')
   }
   const left = toGoal.get(front) ?? null
-  const best = !done && hint >= 2 ? nextWord(dict, toGoal, front) : null
+  const best = !done && hint >= 2 ? nextWord(dict, toGoal, front, board.also) : null
   const hintAt = best ? changedAt(front, best) : null
 
   if (won && celebrate) {
     const f = floor(board)
     const net = network(dict, board, path)
     return (
-      <Celebrate reward={won.reward} kicker={kicker} headline="You climbed it!"
+      <Celebrate reward={won.reward} kicker={kicker} headline={board.tones ? `${board.start.toUpperCase()} became ${board.goal.toUpperCase()}!` : 'You climbed it!'}
         sub={steps <= board.par ? (helped ? 'At par, with a hand from Pi' : 'Right on par') : `Par is ${board.par}. Can you match it?`}
         onAgain={onNext} againLabel="Next ladder"
         tiles={<>
@@ -219,6 +236,8 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
     )
   }
 
+  // Opposite boards: the rails fade from the goal's colour at the top to the start's at the bottom.
+  const rails = board.tones ? { background: `linear-gradient(to bottom, ${pairBlend(board.tones, 1)}, ${pairBlend(board.tones, 0)})` } : undefined
   const size = len <= 3 ? 56 : len === 4 ? 52 : len === 5 ? 46 : 40
   const guide = msg || (done ? 'You made it!' : input === 'tap'
     ? (sel === null ? 'Tap a letter of your word to change it.' : `Pick a new letter ${sel + 1}.`)
@@ -228,6 +247,7 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
     <div className="mx-auto max-w-xl">
       <Title onHelp={onHelp} />
       {picker}
+      {board.tones && <PairBanner start={board.start} goal={board.goal} tones={board.tones} won={done} />}
       <div className="mb-3 flex justify-center">
         <Segmented value={input} onChange={setInput} options={[{ v: 'tap', label: 'Tap a tile' }, { v: 'type', label: 'Type word' }]} />
       </div>
@@ -238,8 +258,8 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
 
       {/* The ladder: rails behind, the goal at the top, your words climbing up from the start. */}
       <div className="relative mx-auto mt-4 max-w-sm">
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 left-[9%] w-2.5 rounded-full bg-side" />
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 right-[9%] w-2.5 rounded-full bg-side" />
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 left-[9%] w-2.5 rounded-full bg-side" style={rails} />
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 right-[9%] w-2.5 rounded-full bg-side" style={rails} />
         <div className="relative flex flex-col gap-3 py-2">
           <WordRow word={board.goal} size={size} state={done ? 'lit' : 'ghost'} label={`Goal: ${board.goal}`} />
           <p className="-mt-1 text-center text-xs font-extrabold uppercase tracking-wider text-lilac-d">Goal</p>
