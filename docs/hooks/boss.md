@@ -8,13 +8,13 @@ Weak spots, parries, combos, knocking a boss out.
 
 ## Why people stop
 
-Four bosses, then the tower is done.
+Four bosses, then the tower was done. Since boss-1 the tower is endless.
 
 ## Items
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| boss-1 | Endless tower | goal | 🧪 | `claude/boss-tower` |
+| boss-1 | Endless tower | goal | ✅ | #98 |
 | boss-2 | A badge per boss | collection | 💡 |  |
 
 Shared systems that matter most here: G3 (see [`shared.md`](shared.md)).
@@ -25,7 +25,7 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ## boss-1 · Endless tower
 
-**Status:** 🧪 · **Pull:** goal
+**Status:** ✅ (#98) · **Pull:** goal
 
 **What the player sees.** After the four bosses the tower goes on with stronger versions; your best floor is your score. Each new boss beaten joins a boss collection with its look.
 
@@ -46,17 +46,15 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 - Collection: each boss look you beat for the first time is kept (in either style). How many looks there are depends on the direction picked in the lab.
 - XP is unchanged: right answers earn it by the usual Training rule.
 
-**Look.** Three directions in the lab at `/lab/boss-tower`:
+**Look.** The Gear look was picked from three in the lab (Gear, New monsters, Ribbon), with the ask for livelier bosses: each boss now has an idle move of its own (Gloop wobbles, Pinch side-steps and snaps its claws, Hoot tilts its head, Grumble sways), blinks and looks around, and the gear moves too (the crown tips and sparkles, armour rivets glint, flames flicker). Arriving on a floor shows a window of the tower with Pi springing up onto it and a trophy on your best floor; a boss look beaten for the first time sparkles into the boss collection (4 bosses × 5 looks = 20), which opens from the setup screen. New sounds: `sfx.bossClimb` and `sfx.bossCollect`.
 
-- **Gear:** the four bosses come back wearing gear (horns, then armour, then a crown, then flames), so you see a stronger version at a glance. Between floors you climb a tower with your best floor flagged. Collection: 4 bosses × 5 looks = 20.
-- **New monsters:** floors 5 to 8 bring four new creatures with their own weak spots and shields, then all eight come back with stars. Collection: a sticker album of 8, each with its best star.
-- **Ribbon:** no new art; a floor ribbon and a star rank on the four bosses, and a shelf of their heads. The smallest change.
+**Decided.** Hearts fill back to 3 for each boss, and every run starts on floor 1 (the defaults above, kept while building).
 
 **Where it goes.** `src/lib/bossBattle.ts`: `bossAt(floor)` giving a floor's boss, health, pace and look; `matchup`, `strikeMs`, `startFight` and `nextBoss` take the floor; the `'won'` phase goes. The look in `src/components/BossPieces.tsx`. The collection in `src/lib/storage.ts`. The page's intro, climb and results in `src/pages/BossBattle.tsx`; How to play gains a line or step on the tower.
 
 **Tests.** Floors 1 to 4 match today's table; health and pace for later floors follow the formulas (pace never below its floor); a boss keeps its weak spot and shield on every lap; beating any boss leads to the next floor and never to a win; damage stays a function of speed, matchup and combo only.
 
-**Open questions.** Which direction. Whether hearts fill back each floor (as now) or carry over with one back per boss beaten (tenser, shorter runs). Whether a run can start above floor 1 once you've cleared it.
+**Still open.** Hearts carrying over (one back per boss beaten), and starting a run above floor 1.
 
 
 ---
@@ -77,3 +75,4 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
 - 2026-12-19 · `claude/boss-tower` · boss-1 claimed (🧪), spec written, prototype at /lab/boss-tower with three looks.
+- 2026-12-20 · `claude/boss-tower` · boss-1 built with the Gear look (#98): endless floors, best floor as the score, a 20-look collection, livelier bosses. Prototype deleted.
