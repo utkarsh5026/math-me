@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
-import { bestKey, chasePlan, darkBoard, hint, isDark, litCount, loopBack, par, press, reach, scramble, SIZES, solve, xpForSolve } from './glow'
+import { bestKey, chasePlan, darkBoard, encore, hint, isDark, litCount, loopBack, par, press, reach, scramble, SIZES, solve, xpForSolve } from './glow'
 
 /**
  * Independent check: for small boards, try every set of presses (2^n² of
@@ -249,5 +249,27 @@ describe('Glow: Pi solves by chasing the lights', () => {
     expect(chasePlan(toBoard(stuck, 4), 4)).toBeNull()
     expect(chasePlan(darkBoard(3), 3)!.steps).toEqual([])
     expect(chasePlan([1, 0], 3)).toBeNull()
+  })
+})
+
+describe('Glow: the encore after a solve', () => {
+  it('only the bulbs pressed an odd number of times, each at its step of the wave (row + column), in wave order', () => {
+    // 3×3, odd at 8 (step 4), 1 (step 1), 3 (step 1) and 0 (step 0); one diagonal rings together, lower position first.
+    expect(encore([1, 1, 0, 1, 0, 0, 0, 0, 1], 3)).toEqual([{ pos: 0, step: 0 }, { pos: 1, step: 1 }, { pos: 3, step: 1 }, { pos: 8, step: 4 }])
+    expect(encore(Array(16).fill(0), 4)).toEqual([])
+  })
+  it('a solve plays the same encore whatever order it was pressed in, and extra pairs of presses add nothing', () => {
+    const rng = seeded(87)
+    for (const n of SIZES) for (let t = 0; t < 40; t++) {
+      const b = scramble(rng, n), s = solve(b, n)!
+      const tally = (seq: number[]) => { const odd = Array(n * n).fill(0); seq.forEach(p => { odd[p] ^= 1 }); return odd }
+      const shuffled = [...s].reverse(), x = Math.floor(rng() * n * n)
+      const long = [x, ...shuffled, x]
+      let board = b
+      long.forEach(p => { board = press(board, n, p)! })
+      expect(isDark(board)).toBe(true)
+      expect(encore(tally(long), n)).toEqual(encore(tally(s), n))
+      expect(encore(tally(s), n).map(e => e.pos).sort((p, q) => p - q)).toEqual([...s].sort((p, q) => p - q))
+    }
   })
 })

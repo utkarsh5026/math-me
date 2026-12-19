@@ -1,6 +1,6 @@
 # Glow
 
-> Mode `glow` · Page `src/pages/Glow.tsx` · Logic `src/lib/glow.ts` · How to play: none yet
+> Mode `glow` · Page `src/pages/Glow.tsx` · Logic `src/lib/glow.ts` · How to play `src/lib/glowHowto.ts`
 
 ## The fun
 
@@ -15,7 +15,7 @@ Random boards look like noise. Once a player learns to chase the lights down row
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
 | glow-1 | Pictures | reveal, collection | 📝 | |
-| glow-2 | Each bulb plays a note | juice | 🧪 | `claude/glow-notes` |
+| glow-2 | Each bulb plays a note | juice | ✅ | #87 |
 | glow-3 | New wiring | unlock | 💡 | |
 | glow-4 | Stars and a hint ladder | (kit) | 💡 | (ROADMAP Phase 2) |
 
@@ -55,7 +55,7 @@ Pictures go into a gallery ("9 / 30").
 
 ## glow-2 · Each bulb plays a note
 
-**Status:** 🧪 · **Pull:** juice
+**Status:** ✅ (#87) · **Pull:** juice
 
 **What the player sees.** Every bulb has its own note. Tapping a bulb plays that note, so a short solve sounds like a short tune and a long one rambles. The chime that follows as the sparks land still climbs as the board gets darker. On a solve, the bulbs that counted (the ones pressed an odd number of times) sing their notes again as the good-job wave reaches them.
 
@@ -69,13 +69,13 @@ Pictures go into a gallery ("9 / 30").
 
 **Fairness.** No rule or score changes. The encore plays the odd set, which is exactly what the solver counts, so it can't mislead.
 
-**Where it goes.** `src/lib/sound.ts`: a shared pentatonic step helper used by `patternNote` and a new `glowNote(r, c, n)` and `glowEncore(cells, n)`; `src/pages/Glow.tsx` calls them. Look chosen through `/lab/glow-notes`.
+**Where it goes.** `pentatonic(r, c, n)` in `src/lib/pattern.ts`, used by `sfx.patternNote` and the new `sfx.glowNote`; `encore(odd, n)` in `src/lib/glow.ts` gives the encore's cells and wave steps; `sfx.glowChime` (the darkness chime, softer) and `sfx.glowEncore` in `src/lib/sound.ts`; `WAVE_MS` exported from `GlowBoard.tsx` so the encore keeps time with the faces. Chosen in `/lab/glow-notes` (direction C, "Note + encore", Pattern's layout).
 
-**Tests.** The step helper: Pattern's notes unchanged (same frequencies as before for every cell of 3×3 to 5×5); Glow's notes rise to the right and up; encore timing matches the face wave.
+**Tests.** `pentatonic`: 3×3 locked in, every note on the scale, a step right or up always climbs, 5×5 spans 19 semitones. `encore`: only odd cells, step = row + column, wave order; a solve's encore is the same in any order and with extra cancelling pairs.
 
 **Done when.** Notes play on taps and Pi's presses, the encore plays on a solve, the sound toggle silences all of it, README's Glow row says so.
 
-**Open questions.** Which direction from the lab (note then chime, sparks sing, or note plus encore)? Base note?
+**Decided.** Utkarsh picked "Note + encore" with Pattern's layout on 2026-12-19. Base note C4 and the softer chime as proposed. Pi's solve plays the notes and chime too (no encore: it ends without the good-job wave).
 
 ## glow-3 · New wiring
 
@@ -93,3 +93,4 @@ Levels with different wires: wrap-around edges (a torus), X wires (diagonals), k
 
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created. Hidden pictures limited to unique shortest solutions (quiet patterns on 4×4 and 5×5).
 - 2026-12-19 · `claude/glow-notes` · glow-2 claimed and specced (🧪); prototype at /lab/glow-notes.
+- 2026-12-19 · `claude/glow-notes` · glow-2 built (✅, #87): direction C (note + encore) picked in the lab; prototype removed.
