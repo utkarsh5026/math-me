@@ -7,7 +7,7 @@ import { HowToBtn, useHowTo } from '../components/HowTo'
 import { AnimatePresence, motion } from 'motion/react'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import { Icon } from '../components/icons'
-import { bestKey, chasePlan, hint as hintFrom, isDark, litCount, loopBack, par, press, scramble, SIZES, xpForSolve, type ChaseStep, type Size } from '../lib/glow'
+import { bestKey, chasePlan, encore, hint as hintFrom, isDark, litCount, loopBack, par, press, scramble, SIZES, xpForSolve, type ChaseStep, type Size } from '../lib/glow'
 import Mascot from '../components/Mascot'
 import { markTried, setBest, useData } from '../lib/storage'
 import { loadPref, savePref } from '../lib/onboarding'
@@ -16,7 +16,7 @@ import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
 import { formatMs } from '../lib/dates'
 import { buzz, sfx } from '../lib/sound'
-import GlowBoard, { FACE_MS, LAND_MS } from '../components/GlowBoard'
+import GlowBoard, { FACE_MS, LAND_MS, WAVE_MS } from '../components/GlowBoard'
 
 /** `seen` is every board of this attempt (the start first), to spot a player going round in circles; `odd` marks the bulbs pressed an odd number of times. */
 interface Game { n: Size; start: number[]; board: number[]; par: number; presses: number; startedAt: number | null; last: number | null; seen: number[][]; odd: number[]; deal: number }
@@ -75,9 +75,9 @@ export default function Glow() {
     setG({ ...g, board, presses: g.presses + 1, last: pos, odd })
     const done = demo.i + 1 === demo.steps.length
     setDemo({ ...demo, i: demo.i + 1, playing: demo.playing && !done })
-    sfx.tap()
+    sfx.glowNote(Math.floor(pos / g.n), pos % g.n, g.n)
     const level = Math.max(0, 12 - Math.round((litCount(board) / board.length) * 12))
-    window.setTimeout(() => (done ? sfx.win() : sfx.correct(level)), LAND_MS)
+    window.setTimeout(() => (done ? sfx.win() : sfx.glowChime(level)), LAND_MS)
   }
   useEffect(() => {
     if (!demo?.playing || demo.i >= demo.steps.length) return
@@ -105,18 +105,18 @@ export default function Glow() {
     setG(next); setNow(t)
     setLoop(back === null ? null : { back, key: next.presses })
     if (back !== null) window.setTimeout(() => sfx.retract(), LAND_MS)
-    // A click now, then a chime as the sparks land, pitched higher the darker the board gets.
-    sfx.tap(); buzz(15)
+    // The bulb's own note now (glow-2), then a soft chime as the sparks land, pitched higher the darker the board gets.
+    sfx.glowNote(Math.floor(pos / g.n), pos % g.n, g.n); buzz(15)
     const level = Math.max(0, 12 - Math.round((litCount(board) / board.length) * 12))
-    window.setTimeout(() => sfx.correct(level), LAND_MS)
+    window.setTimeout(() => sfx.glowChime(level), LAND_MS)
     if (isDark(board)) {
       const ms = t - (next.startedAt ?? t)
       const atPar = next.presses <= g.par && !helped
       const newBest = !helped && setBest(bestKey(g.n), next.presses, true)
       const reward = completeOther('glow', { correct: 1, attempted: 1, durationMs: ms, score: next.presses, xp: xpForSolve(g.n, atPar, newBest), tag: `${g.n}`, par: atPar, helped: hintLevel > 0 || watched })
-      // Everyone nods off, then the lights come together as one big face that winks "good job", then the results.
+      // Everyone nods off, then the faces wink "good job" in a wave, and the bulbs that counted sing their notes again as it reaches them (the encore), then the results.
       setWon({ ms, reward, newBest }); window.setTimeout(() => sfx.win(), LAND_MS + 150)
-      window.setTimeout(() => { sfx.trio(); buzz(40) }, FACE_MS); window.setTimeout(() => { sfx.clink(); buzz(20) }, FACE_MS + 550)
+      window.setTimeout(() => { sfx.glowEncore(encore(next.odd, g.n), g.n, WAVE_MS / 1000); buzz(40) }, FACE_MS); window.setTimeout(() => { sfx.clink(); buzz(20) }, FACE_MS + 550)
       window.setTimeout(() => setCelebrate(true), FACE_MS + 2000)
     }
   }

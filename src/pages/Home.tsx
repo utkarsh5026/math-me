@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useState } from 'react'
 import Mascot from '../components/Mascot'
 import { Pill, Ring } from '../components/ui'
 import { Icon } from '../components/icons'
@@ -7,7 +8,9 @@ import MiniArt from '../components/MiniArt'
 import { MiniDaily } from '../components/MiniTraining'
 import { PUZZLES, TRAINING, WORDS, type Game } from '../components/games'
 import { PALETTE } from '../components/ui'
-import { freezesUsedOnOpen, streak, update, useData } from '../lib/storage'
+import WhatsNew from '../components/WhatsNew'
+import { freezesUsedOnOpen, markNewsSeen, streak, update, useData } from '../lib/storage'
+import { NEWS, newsOnOpen, recentNews, unseenNews, type NewsItem } from '../lib/news'
 import { dayKey, dayNumber } from '../lib/dates'
 import { chestAvailable, levelInfo } from '../lib/game'
 import { sfx } from '../lib/sound'
@@ -74,6 +77,15 @@ export default function Home() {
   const first = PUZZLES.find(g => g.mode === startHere(d.sessions))
   const fresh = newPuzzles(d.sessions)
 
+  // What's new: opens by itself for a returning player with unseen news; the sparkle button opens recent news any time.
+  const recent = recentNews(today)
+  const unseen = unseenNews(d.news, today)
+  const [news, setNews] = useState<readonly NewsItem[] | null>(() => newsOnOpen(d.sessions.length > 0, d.news, today) ? unseen : null)
+  // Closing means caught up: older news the sheet had no room for doesn't come back next visit.
+  const closeNews = () => { markNewsSeen(NEWS.map(n => n.id)); setNews(null) }
+  // A brand-new player starts with everything; only what ships after today is news to them.
+  useEffect(() => { if (!d.sessions.length && unseen.length) markNewsSeen(NEWS.map(n => n.id)) }, [d.sessions.length, unseen.length])
+
   const line = freezesUsedOnOpen() ? `Phew! A streak freeze saved your ${st}-day streak.`
     : first ? 'Hi, I\'m Pi! Every puzzle here hides a neat idea. Start below and see if you can spot it.'
     : played === 0 ? (st ? `Keep your ${st}-day streak alive with one puzzle.` : 'Pick a puzzle and see how far you get. Ready?')
@@ -91,6 +103,16 @@ export default function Home() {
           {d.freezes > 0 && <Pill icon="snow" color="light-dark(#2a9fd6, #6fd3ff)" title="Streak freezes">{d.freezes}</Pill>}
         </div>
         <div className="flex items-center gap-2">
+          {recent.length > 0 && (
+            <motion.button onClick={() => { sfx.tap(); setNews(unseen.length ? unseen : recent) }} whileTap={{ y: 2, scale: 0.95 }}
+              className="relative grid size-10 place-items-center rounded-full bg-card text-violet-d shadow-[0_3px_0_var(--color-side)]"
+              aria-label={unseen.length ? `What's new: ${unseen.length} new` : "What's new"} title="What's new">
+              <motion.span animate={unseen.length ? { rotate: [0, -14, 14, -8, 0], scale: [1, 1.15, 1] } : {}} transition={{ duration: 0.8, repeat: Infinity, repeatDelay: 2.4 }}>
+                <Icon name="spark" size={20} />
+              </motion.span>
+              {unseen.length > 0 && <span className="num absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-coral text-[10px] font-extrabold text-white shadow-[0_2px_0_var(--color-side)]">{unseen.length}</span>}
+            </motion.button>
+          )}
           <Link to="/trophies" className="flex items-center gap-2 rounded-full bg-card py-1 pr-3 pl-1 font-extrabold shadow-[0_3px_0_var(--color-side)]" aria-label={`Level ${lvl.level}`}>
             <span className="num grid size-8 place-items-center rounded-full bg-sun text-[#4a2c00]">{lvl.level}</span>
             <span className="hidden w-16 sm:block"><span className="block h-2 overflow-hidden rounded-full bg-line"><span className="block h-full rounded-full bg-sun" style={{ width: `${(lvl.into / lvl.need) * 100}%` }} /></span></span>
@@ -154,6 +176,8 @@ export default function Home() {
       <motion.div initial="h" animate="s" variants={stagger} className="mt-4 grid gap-3">
         {TRAINING.map(g => <GameBanner key={g.to} g={g} />)}
       </motion.div>
+
+      <AnimatePresence>{news && news.length > 0 && <WhatsNew items={news} onClose={closeNews} />}</AnimatePresence>
     </div>
   )
 }

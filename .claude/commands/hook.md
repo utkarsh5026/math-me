@@ -14,7 +14,7 @@ The backlog in `docs/hooks/` lists ideas that make each game more fun and harder
 3. If it's 💡, write the full spec in its section first (the sections in `docs/hooks/_template.md`), set 📝, and show me the spec and its open questions. **Stop for my answers** before building anything that depends on them.
 4. If it has a new look, motion or sound, run the design stage the way `/prototype-mode` does and **stop for approval** (status 🧪).
 5. Build it the house way: logic in `src/lib/` with no UI, tests against brute force or an independent check, new modules added to the coverage thresholds in `vite.config.ts`, thin page code. A changed rule goes the `/change-math` way (update the tests that pin it, in the same change).
-6. Run `npm test` and `npm run build`. Update `README.md` for any mode or mechanic that changed, and `ROADMAP.md` if the item was planned there.
+6. Run `npm test` and `npm run build`. Update `README.md` for any mode or mechanic that changed, and `ROADMAP.md` if the item was planned there. If players will notice the change, add a What's new card at the top of `NEWS` in `src/lib/news.ts` (`kind: 'update'`, today's date, a new unique id, the game's route, a short title and one sentence on what to try).
 7. In the hook file: status ✅ with the PR number once there is one, and a dated line in its Log. If you change the suggested order, say why in the README's Log.
 
 ## If the argument is a new idea (`idea <game>: ...`)

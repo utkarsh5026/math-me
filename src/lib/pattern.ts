@@ -202,6 +202,18 @@ export function tapResult(p: Pattern, found: readonly number[], cell: number): T
 }
 
 /** The order the pads light and sing in: left to right, top to bottom within a column, so a pattern plays as a little tune. */
+/**
+ * The note of the cell at row `r`, column `c` on an n×n grid, in semitones above
+ * the grid's lowest note: one step up the major pentatonic scale (C D E G A) for
+ * each column to the right and each row up, then on into the next octave.
+ * Pattern's pads and Glow's bulbs both use it, so any set of cells plays as a
+ * short tune that never clashes.
+ */
+export const pentatonic = (r: number, c: number, n: number) => {
+  const p = c + (n - 1 - r)
+  return [0, 2, 4, 7, 9][p % 5] + 12 * Math.floor(p / 5)
+}
+
 export const tuneOrder = (p: Pattern) => [...p.cells].sort((a, b) => (a % p.n) - (b % p.n) || a - b)
 
 /** One line on the structure a pattern hid, for after a clear or a miss. */

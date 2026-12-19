@@ -1,0 +1,89 @@
+import { dayNumberFromKey } from './dates'
+
+/**
+ * What's new: a short, friendly changelog for players, shown on Home as a
+ * sheet of cards the first time they come back after something has shipped.
+ *
+ * Add an entry at the top of NEWS when a change is something a player would
+ * notice and want to try: a new game, a new level or way to play, a twist in
+ * an old game. Leave out fixes, polish and refactors. Write it the way Home
+ * talks: one short title, one sentence that says what to try, no jargon.
+ *
+ * Who sees what:
+ * - A brand-new player sees nothing: everything is new to them, and Home's
+ *   "Start here" does that job. Everything already in NEWS counts as seen.
+ * - A returning player sees the entries they haven't seen from the last
+ *   NEWS_DAYS days, newest first, at most NEWS_MAX of them, once. Closing the
+ *   sheet marks everything in NEWS seen: the player is caught up, so older
+ *   entries there was no room for don't come back on the next visit. The sparkle button on Home opens recent news again.
+ */
+
+export interface NewsItem {
+  /** Stable and unique: it is how a player's "seen" list remembers the entry. Never reuse one. */
+  id: string
+  /** The day it shipped, YYYY-MM-DD. */
+  date: string
+  /** A whole new game, or something new inside one. */
+  kind: 'game' | 'update'
+  /** The route the card's button opens; its game gives the card its colour and picture. */
+  to: string
+  title: string
+  /** One sentence: what it is and what to try. */
+  text: string
+}
+
+/** Newest first. */
+export const NEWS: readonly NewsItem[] = [
+  { id: 'glow-notes', date: '2026-12-19', kind: 'update', to: '/glow', title: 'Every light sings',
+    text: 'Each light in Glow now plays its own note, so a short solve sounds like a tune, and the lights you pressed sing it back when you win.' },
+  { id: 'sumtrail-gravity', date: '2026-12-19', kind: 'update', to: '/sumtrail', title: 'Pops, gravity and the Ladder',
+    text: 'Matching numbers next to your line now pop with it, the board falls to fill the gaps, and a new Ladder climbs from 10 one target at a time.' },
+  { id: 'ladder-opposites', date: '2026-12-19', kind: 'update', to: '/ladder', title: 'Opposite ladders',
+    text: 'Every so often a board is a surprise pair: turn COLD into WARM, or HEAD into TAIL.' },
+  { id: 'traffic', date: '2026-12-18', kind: 'game', to: '/traffic', title: 'Traffic',
+    text: 'Slide the cars and trucks along their lanes until yours can drive out. Can you do it in par?' },
+  { id: 'pour-golf', date: '2026-12-18', kind: 'update', to: '/pour', title: 'Pour Golf',
+    text: 'Nine holes a day, the same course for everyone. Play it, then share your scorecard.' },
+  { id: 'pour-cafe', date: '2026-12-18', kind: 'update', to: '/pour', title: "Pi's Café",
+    text: 'A line of thirsty customers, each wanting an exact amount, served from the same two jugs.' },
+  { id: 'picheats', date: '2026-12-18', kind: 'game', to: '/picheats', title: 'Pi cheats',
+    text: 'Pi hides a word and keeps changing it. Guess so cleverly that Pi runs out of places to hide.' },
+  { id: 'wordsquare', date: '2026-12-18', kind: 'game', to: '/wordsquare', title: 'Word square',
+    text: 'Fill the grid with letter tiles so every row and every column spells a word.' },
+  { id: 'curtain-magic', date: '2026-12-18', kind: 'update', to: '/curtain', title: 'Pi the magician',
+    text: 'Once the cards are hidden, Pi does a trick on them. Watch closely, then sort them blind.' },
+  { id: 'fold', date: '2026-12-17', kind: 'game', to: '/fold', title: 'Fold',
+    text: 'Three flat nets, one cube. Fold them in your head and pick the one that matches.' },
+  { id: 'keys', date: '2026-12-17', kind: 'game', to: '/keys', title: 'Keys',
+    text: 'Remember the numbers on the keys, then open every lock with two keys that add up.' },
+  { id: 'hex', date: '2026-12-17', kind: 'game', to: '/hex', title: 'Hex',
+    text: 'A duel against Pi: link your two sides of the board before Pi links theirs.' },
+]
+
+/** How far back news is still worth showing a returning player. */
+export const NEWS_DAYS = 30
+/** The most cards the sheet shows at once. */
+export const NEWS_MAX = 6
+
+/** News from the last NEWS_DAYS days up to today, newest first, at most NEWS_MAX. */
+export function recentNews(today: string, news: readonly NewsItem[] = NEWS): NewsItem[] {
+  const now = dayNumberFromKey(today)
+  return news
+    .filter(n => { const age = now - dayNumberFromKey(n.date); return age >= 0 && age < NEWS_DAYS })
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, NEWS_MAX)
+}
+
+/** Recent news the player hasn't seen yet. */
+export function unseenNews(seen: readonly string[], today: string, news: readonly NewsItem[] = NEWS): NewsItem[] {
+  const s = new Set(seen)
+  return recentNews(today, news.filter(n => !s.has(n.id)))
+}
+
+/**
+ * Whether Home opens the sheet by itself: only for a player who has played
+ * before (a newcomer has "Start here" instead) and has news they haven't seen.
+ */
+export function newsOnOpen(hasPlayed: boolean, seen: readonly string[], today: string, news: readonly NewsItem[] = NEWS): boolean {
+  return hasPlayed && unseenNews(seen, today, news).length > 0
+}

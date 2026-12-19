@@ -190,3 +190,12 @@ export function chasePlan(b: readonly number[], n: number): { steps: ChaseStep[]
   }
   return best && { steps: best, tried: 1 << n, working }
 }
+
+/**
+ * The encore after a solve: every bulb pressed an odd number of times (the ones
+ * that counted), each with its step in the good-job wave, which runs from the
+ * top-left corner one diagonal at a time (row + column). Bulbs on one diagonal
+ * share a step, so they ring together. In wave order, then by position.
+ */
+export const encore = (odd: readonly number[], n: number): { pos: number; step: number }[] =>
+  odd.flatMap((v, pos) => (v ? [{ pos, step: Math.floor(pos / n) + (pos % n) }] : [])).sort((a, b) => a.step - b.step || a.pos - b.pos)

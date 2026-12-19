@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
 import {
-  generate, gridFor, kindsFor, knightMoves, LEVELS, levelKey, MAX_GRID, MAX_SIZE, mirrorCell, sizeFor, START, structureLine, studyMs,
+  generate, gridFor, pentatonic, kindsFor, knightMoves, LEVELS, levelKey, MAX_GRID, MAX_SIZE, mirrorCell, sizeFor, START, structureLine, studyMs,
   tapResult, tuneOrder, turnCell, xpForRun, type Axis, type Pattern,
 } from './pattern'
 
@@ -204,5 +204,24 @@ describe('pattern: run rules', () => {
     expect(new Set(p.cells).size).toBe(MAX_GRID * MAX_GRID)
     expect(p.shape).toEqual({ k: 'random' })
     expect(generate('Learn', 100, seeded(3)).cells).toHaveLength(MAX_GRID * MAX_GRID)
+  })
+})
+
+describe('Pattern: the note of each pad (shared with Glow)', () => {
+  it('3×3 is locked in: C D E from the bottom-left, a step up per column right and per row up', () => {
+    const grid = [0, 1, 2].map(r => [0, 1, 2].map(c => pentatonic(r, c, 3)))
+    expect(grid).toEqual([[4, 7, 9], [2, 4, 7], [0, 2, 4]])
+  })
+  it('every note is on the C major pentatonic scale, and one step right or up always climbs', () => {
+    for (const n of [2, 3, 4, 5, 6]) for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const s = pentatonic(r, c, n)
+      expect([0, 2, 4, 7, 9]).toContain(s % 12)
+      if (c + 1 < n) expect(pentatonic(r, c + 1, n)).toBeGreaterThan(s)
+      if (r > 0) expect(pentatonic(r - 1, c, n)).toBeGreaterThan(s)
+    }
+  })
+  it('the bottom-left is the lowest note and a 5×5 grid tops out 19 semitones up (C4 to G5 in Glow)', () => {
+    expect(pentatonic(4, 0, 5)).toBe(0)
+    expect(pentatonic(0, 4, 5)).toBe(19)
   })
 })
