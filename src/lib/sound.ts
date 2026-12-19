@@ -1,4 +1,5 @@
 import { getData } from './storage'
+import { pentatonic } from './pattern'
 
 /**
  * Tiny synthesized sound effects (Web Audio), so there are no audio files to load.
@@ -279,7 +280,13 @@ export const sfx = {
   /** Boss Battle: a parry, a bright ring, then the counter hit. */
   bossParry() { if (!on()) return; tone(2093, 0, 0.3, 'triangle', 0.08, 1760); tone(1568, 0.02, 0.22, 'sine', 0.06); thump('fast2') },
   /** Pattern: the note of one pad. Pentatonic, rising to the right and up the grid, so every pattern plays as a short tune. */
-  patternNote(r: number, c: number, n: number) { if (!on()) return; const p = c + (n - 1 - r), s = [0, 2, 4, 7, 9][p % 5] + 12 * Math.floor(p / 5); tone(220 * Math.pow(2, s / 12), 0, 0.26, 'triangle', 0.11) },
+  patternNote(r: number, c: number, n: number) { if (!on()) return; tone(220 * Math.pow(2, pentatonic(r, c, n) / 12), 0, 0.26, 'triangle', 0.11) },
+  /** Glow: the bulb you tap plays its own note, Pattern's layout from C4 (so a 5×5 board runs up to G5), under the chime. */
+  glowNote(r: number, c: number, n: number) { if (!on()) return; tone(262 * Math.pow(2, pentatonic(r, c, n) / 12), 0, 0.26, 'triangle', 0.11) },
+  /** Glow: the chime as the sparks land, `correct`'s climb with the darkness at half its volume, so the bulb's note reads first. */
+  glowChime(level = 0) { if (!on()) return; const base = 520 * Math.pow(2, Math.min(level, 12) / 12); tone(base, 0, 0.12, 'triangle', 0.09); tone(base * 1.5, 0.06, 0.14, 'triangle', 0.06) },
+  /** Glow, after a solve: the bulbs that counted sing their notes again, each `gap` seconds per step of the good-job wave (see `encore` in glow.ts). */
+  glowEncore(cells: readonly { pos: number; step: number }[], n: number, gap = 0.07) { if (!on()) return; cells.forEach(({ pos, step }) => tone(262 * Math.pow(2, pentatonic(Math.floor(pos / n), pos % n, n) / 12), step * gap, 0.26, 'triangle', 0.13)) },
   /** Pattern: the pads go dark, a soft falling breath. */
   patternHush() { if (!on()) return; tone(700, 0, 0.22, 'sine', 0.05, 330) },
   /** Pattern: a cleared pattern, a bright arpeggio a semitone higher each round, so a long run climbs. */

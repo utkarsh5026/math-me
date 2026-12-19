@@ -18,6 +18,8 @@ import './glow.css'
 export const LAND_MS = 170
 /** When the faces start their "good job" wink after a solve; each light adds 70ms per step from the top-left corner (--wd in glow.css). */
 export const FACE_MS = 800
+/** The good-job wave's delay per step from the top-left corner (row + column); Glow's encore keeps time with it. */
+export const WAVE_MS = 70
 
 const pct = (x: number) => `${x * 100}%`
 /** Spark direction class for a neighbour 1 to the right or left (up and down depend on the board size). */
@@ -82,7 +84,7 @@ export default function GlowBoard({ n, board, last, presses, solved, perfect = f
             return (
               <div key={`${deal}-${n}-${pos}`} className="glow-slot" style={{ left: pct(c / n), top: pct(r / n), width: pct(1 / n), height: pct(1 / n), animationDelay: `${(r + c) * 40}ms` }}>
                 <button type="button" ref={lightRef?.(pos)} className={cls} onClick={() => onTap?.(pos)} disabled={disabled}
-                  style={{ '--d': `${-((pos * 0.37) % 1.6).toFixed(2)}s`, ...(near !== null ? { '--lx': `${(near % n - c) * 4}px`, '--ly': `${(Math.floor(near / n) - r) * 4}px` } : {}), ...(solved ? { '--wd': `${FACE_MS + (r + c) * 70}ms`, animationDelay: `${(r + c) * 60 + LAND_MS}ms` } : {}) } as CSSProperties}
+                  style={{ '--d': `${-((pos * 0.37) % 1.6).toFixed(2)}s`, ...(near !== null ? { '--lx': `${(near % n - c) * 4}px`, '--ly': `${(Math.floor(near / n) - r) * 4}px` } : {}), ...(solved ? { '--wd': `${FACE_MS + (r + c) * WAVE_MS}ms`, animationDelay: `${(r + c) * 60 + LAND_MS}ms` } : {}) } as CSSProperties}
                   onPointerEnter={e => { if (e.pointerType === 'mouse') setAim(pos) }}
                   onFocus={() => setAim(pos)} onBlur={() => setAim(null)}
                   aria-label={`Row ${r + 1}, column ${c + 1}, ${on ? 'awake' : 'asleep'}${odd?.[pos] ? ', tapped an odd number of times' : ''}${pos === ring && ringLabel ? `, ${ringLabel}` : ''}`} aria-pressed={!!on}>

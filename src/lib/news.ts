@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'glow-notes', date: '2026-12-19', kind: 'update', to: '/glow', title: 'Every light sings',
+    text: 'Each light in Glow now plays its own note, so a short solve sounds like a tune, and the lights you pressed sing it back when you win.' },
   { id: 'sumtrail-gravity', date: '2026-12-19', kind: 'update', to: '/sumtrail', title: 'Pops, gravity and the Ladder',
     text: 'Matching numbers next to your line now pop with it, the board falls to fill the gaps, and a new Ladder climbs from 10 one target at a time.' },
   { id: 'ladder-opposites', date: '2026-12-19', kind: 'update', to: '/ladder', title: 'Opposite ladders',
