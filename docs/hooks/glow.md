@@ -15,7 +15,7 @@ Random boards look like noise. Once a player learns to chase the lights down row
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
 | glow-1 | Pictures | reveal, collection | 📝 | |
-| glow-2 | Each bulb plays a note | juice | 💡 | |
+| glow-2 | Each bulb plays a note | juice | 🧪 | `claude/glow-notes` |
 | glow-3 | New wiring | unlock | 💡 | |
 | glow-4 | Stars and a hint ladder | (kit) | 💡 | (ROADMAP Phase 2) |
 
@@ -55,9 +55,27 @@ Pictures go into a gallery ("9 / 30").
 
 ## glow-2 · Each bulb plays a note
 
-**Status:** 💡 · **Pull:** juice
+**Status:** 🧪 · **Pull:** juice
 
-Each bulb's note comes from its row and column (pentatonic, as in Pattern), so a par solution plays a short tune and a long one rambles. Extends the existing chime that pitches up as the board darkens.
+**What the player sees.** Every bulb has its own note. Tapping a bulb plays that note, so a short solve sounds like a short tune and a long one rambles. The chime that follows as the sparks land still climbs as the board gets darker. On a solve, the bulbs that counted (the ones pressed an odd number of times) sing their notes again as the good-job wave reaches them.
+
+**Why it hooks.** Juice that carries meaning: you can hear a par solve, and the replay sounds the same whatever order you pressed in, because in Glow the order never matters and two presses cancel. Players start to recognise a board's tune.
+
+**Rules.**
+- A bulb's note comes from its row and column the way Pattern's pads do: step `p = column + (n − 1 − row)` (rising to the right and up), on the major pentatonic scale (0, 2, 4, 7, 9 semitones, then the next octave). Base note C4 (262 Hz), *proposed*, so the notes sit below the darkness chime (520 Hz and up). A 5×5 board spans C4 to G5.
+- The tap's click is replaced by the bulb's note. The darkness chime (`sfx.correct(level)` at `LAND_MS`) stays, a little quieter (*proposed*), so the tune reads first.
+- The encore (on a solve): each odd-pressed bulb plays its note at the moment its face winks in the existing wave (`FACE_MS + (row + column) × 70 ms`), in place of the `trio` chord. Bulbs on the same diagonal ring together as a chord.
+- Pi's solve (Watch Pi) plays the same notes. Sound only: no change to scoring, par, XP or stars.
+
+**Fairness.** No rule or score changes. The encore plays the odd set, which is exactly what the solver counts, so it can't mislead.
+
+**Where it goes.** `src/lib/sound.ts`: a shared pentatonic step helper used by `patternNote` and a new `glowNote(r, c, n)` and `glowEncore(cells, n)`; `src/pages/Glow.tsx` calls them. Look chosen through `/lab/glow-notes`.
+
+**Tests.** The step helper: Pattern's notes unchanged (same frequencies as before for every cell of 3×3 to 5×5); Glow's notes rise to the right and up; encore timing matches the face wave.
+
+**Done when.** Notes play on taps and Pi's presses, the encore plays on a solve, the sound toggle silences all of it, README's Glow row says so.
+
+**Open questions.** Which direction from the lab (note then chime, sparks sing, or note plus encore)? Base note?
 
 ## glow-3 · New wiring
 
@@ -74,3 +92,4 @@ Levels with different wires: wrap-around edges (a torus), X wires (diagonals), k
 ## Log
 
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created. Hidden pictures limited to unique shortest solutions (quiet patterns on 4×4 and 5×5).
+- 2026-12-19 · `claude/glow-notes` · glow-2 claimed and specced (🧪); prototype at /lab/glow-notes.
