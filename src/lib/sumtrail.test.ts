@@ -200,6 +200,16 @@ describe('the ladder', () => {
     }
   })
 
+  it('falls back to a fresh deal, then a built board, when no line can make the target', () => {
+    // A source stuck at 0 deals only 1s, and a 2×2 board of 1s adds to at most 4, so 10 never fits.
+    const zero = () => 0
+    const start = ladderStart(zero, 2)
+    expect(reachable(start, LADDER_START, 2)).toBe(true)
+    const next = ladderBoard(zero, [1, 1, 1, 1], [0, 1], LADDER_START, 2)
+    expect(next.src).toBeNull()
+    expect(reachable(next.board, LADDER_START, 2)).toBe(true)
+  })
+
   it('lifts: a hit goes up, a line of two or more that misses ends the round, one number is just a tap', () => {
     const board = [4, 7, 2, 5, 3, 9, 1, 6, 8, 1, 1, 1, 1, 1, 1, 1]
     expect(ladderLift(board, [0, 1], 11)).toBe('up')

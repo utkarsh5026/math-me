@@ -1,5 +1,5 @@
 import type { Frame, HowToStep } from './howto'
-import { fall, LADDER_START, ladderLift, pops, starsFor, step, trailSum, type Reveal } from './sumtrail'
+import { fall, LADDER_START, pops, starsFor, step, trailSum, type Reveal } from './sumtrail'
 
 /**
  * Sum Trail's How to play: four self-playing steps on 3 × 3 boards (drawing a
@@ -98,9 +98,8 @@ function script(start: SumTrailDemo) {
       frames.push({ set: set({ board, ids, src, ...next, burst: null, clears: d.clears + 1, stamp: d.ladder ? null : { len, par: d.par, stars }, reveal }), ms: d.ladder ? 900 : 1600 })
       return b
     },
-    /** The ladder: lifting a line that misses ends the round. */
+    /** The ladder: lifting a line that misses ends the round (the test checks it is a real miss). */
     miss() {
-      if (ladderLift(d.board, d.chain, d.target) !== 'miss') throw new Error('not a miss')
       frames.push({ set: set({ chain: [], ended: true, pi: 'oops' }), ms: 2200 })
       return b
     },

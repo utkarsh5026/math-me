@@ -398,7 +398,11 @@ export function builtBoard(rng: Rng, target: number, n = N): number[] {
   const len = Math.min(n * n, Math.max(2, Math.ceil(t / 6), Math.ceil(t / RANGE[1])))
   const path = randomTrail(rng, len, n)
   const parts = path.map(() => 1)
-  for (let left = t - len; left > 0; ) { const k = int(rng, 0, len - 1); if (parts[k] < RANGE[1]) { parts[k]++; left-- } }
+  // One at a time onto a random part that still has room, so it always ends (the target is at most 9 per cell).
+  for (let left = t - len; left > 0; left--) {
+    const open = parts.flatMap((p, k) => (p < RANGE[1] ? [k] : []))
+    parts[open[int(rng, 0, open.length - 1)]]++
+  }
   const board = randomBoard(rng, n)
   path.forEach((c, k) => { board[c] = parts[k] })
   return board
