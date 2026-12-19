@@ -16,7 +16,7 @@ Study is untimed, so there's little reason to get better at remembering; rows ar
 |---|---|---|---|---|
 | curtain-1 | Pi the magician shuffles | new skill | ✅ | PR #80 |
 | curtain-2 | Timed study for a fourth star | mastery | 💡 | (ROADMAP) |
-| curtain-3 | Seven cards | ceiling | 💡 |  |
+| curtain-3 | Seven cards | ceiling | ✅ | `claude/curtain-seven` |
 | curtain-4 | Grand reveals | streak | 💡 |  |
 
 Shared systems that matter most here: G1, G3 (see [`shared.md`](shared.md)).
@@ -69,13 +69,20 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ## curtain-3 · Seven cards
 
-**Status:** 💡 · **Pull:** ceiling
+**Status:** ✅ `claude/curtain-seven` · **Pull:** ceiling
 
-**What the player sees.** An expert level with 7 cards.
+**What the player sees.** An Expert level after Hard: a row of 7 cards, a little smaller so the row fits a phone, and Pi's trick has 4 moves. Everything else plays as on the other levels.
 
-**Fairness.** BFS over 5,040 rows, fine.
+**Rules as built.** The numbers are the thread's picks, one step up from Hard, flagged on the PR for the user to change.
 
-**Approach.** A level and its par range.
+- 7 cards, par 4–6 (`RULES.Expert`): 3,188 of the 5,040 rows. The worst 7-card row needs 8.
+- Pi's trick has 4 moves (`PI_MOVES.Expert`), with the same rules as curtain-1.
+- XP: the board XP with 120 for the level (Easy 30, Hard 70), plus 10 for each of Pi's moves.
+- Expert is open from the start, like the other Curtain levels. Stats' Hardest level shows it once cleared.
+
+**Fairness.** One BFS over all 5,040 rows gives exact par. The test checks a distance certificate on every 7-card row (some move gets one closer; no move gets more than one closer) and brute force on a sample, and 200 Expert deals take well under a second.
+
+**Where it went.** `src/lib/curtain.ts` (`LEVELS`, `RULES`, `PI_MOVES`, `LEVEL_XP`), `src/components/CurtainPieces.tsx` (40 px cards and a 6 px gap at 7 cards), tests in `curtain.test.ts` and `puzzleStats.test.ts`, What's new, README.md and ROADMAP.md.
 
 ---
 
@@ -93,6 +100,7 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ## Log
 
+- 2026-12-19 · `claude/curtain-seven` · curtain-3 built: Expert, 7 cards, par 4–6, a 4-move trick (✅).
 - 2026-12-18 · `claude/curtain-magic` · curtain-1 built in the Spotlight look, every row (✅ PR #80).
 - 2026-12-17 · `claude/curtain-magic` · curtain-1 specced; three prototype looks in `src/lab/curtain-magic.proto.tsx` (🧪).
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
