@@ -16,7 +16,7 @@ Every wave has the same shape: read rule, pop.
 |---|---|---|---|---|
 | pop-1 | Mystery rule waves | deduction | 💡 |  |
 | pop-2 | Rule-flip waves | surprise | 💡 | (ROADMAP) |
-| pop-3 | How to play sheet | onboarding | 🔨 | `claude/pop-howto` |
+| pop-3 | How to play sheet | onboarding | ✅ | #96 |
 
 Shared systems that matter most here: G3 (see [`shared.md`](shared.md)).
 
@@ -52,7 +52,7 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ## pop-3 · How to play sheet
 
-**Status:** 🔨 · **Pull:** onboarding
+**Status:** ✅ #96 · **Pull:** onboarding
 
 **What the player sees.** Three self-playing steps from `/add-howto`: popping the multiples of 7 (a golden 49 scores double), a wrong pop on 91 among the primes costing a heart, and an "Equals 10" wave where a right sum floating away breaks the combo.
 
