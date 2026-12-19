@@ -409,6 +409,12 @@ export const sfx = {
   chimeFull(n = 3) { if (!on()) return; for (let i = 0; i < Math.min(n, BELL_HZ.length); i++) { tone(BELL_HZ[i], 0, 1.1, 'sine', 0.07); tone(BELL_HZ[i] * 2, 0.2 + i * 0.06, 0.25, 'triangle', 0.06) } },
   /** Chime: out of loops, three damped bells stepping down. */
   chimeOut() { if (!on()) return; [783.99, 659.25, 523.25].forEach((f, i) => tone(f, i * 0.14, 0.3, 'sine', 0.08, f * 0.97)) },
+  /** Cipher: a letter is written in, a tiny square tick then a soft triangle note sliding down, like a rubber stamp. */
+  cipherStamp() { if (!on()) return; tone(1200, 0, 0.03, 'square', 0.04); tone(700, 0.02, 0.09, 'triangle', 0.11, 520) },
+  /** Cipher: one tile flips over, a quick sine glide up; the page plays one per copy, a semitone higher each time. */
+  cipherFlip(k = 0) { if (!on()) return; const f = 500 * Math.pow(2, Math.min(k, 8) / 12); tone(f, 0, 0.07, 'sine', 0.07, f * 1.8) },
+  /** Cipher: the saying is cracked, two low clicks like a lock opening, then four bright notes up C major. */
+  cipherUnlock() { if (!on()) return; tone(220, 0, 0.06, 'square', 0.06); tone(330, 0.07, 0.06, 'square', 0.06); [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16 + i * 0.07, 0.22, 'triangle', 0.13)) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }

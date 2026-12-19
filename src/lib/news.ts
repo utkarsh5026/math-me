@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'cipher', date: '2026-12-19', kind: 'game', to: '/cipher', title: 'Cipher',
+    text: 'Every letter of a saying was swapped for another. Name the real letters and watch the tiles flip until it reads right.' },
   { id: 'chime', date: '2026-12-19', kind: 'game', to: '/chime', title: 'Chime',
     text: 'Pi plays a little groove on the bells. Play it back on the beat, and every right note locks in and plays along.' },
   { id: 'traffic-rush', date: '2026-12-19', kind: 'update', to: '/traffic', title: 'Rush hour',
