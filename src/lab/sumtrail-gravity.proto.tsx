@@ -4,7 +4,7 @@ import { Btn, Card, PageTitle, PALETTE, Segmented, type Tone } from '../componen
 import { CELL, centre, ParStrip, R, Stamp, TargetCard } from '../components/SumTrailPieces'
 import { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
-import { hits, N, neighbours, pickTarget, randomBoard, RANGE, solve, starsFor, step, type Solution } from '../lib/sumtrail'
+import { hits, N, neighbours, pickTarget, randomBoard, randomTrail, RANGE, solve, starsFor, step, type Solution } from '../lib/sumtrail'
 import { int } from '../lib/rng'
 import { getData } from '../lib/storage'
 import { buzz, sfx } from '../lib/sound'
@@ -22,6 +22,11 @@ import { buzz, sfx } from '../lib/sound'
  * Playable on real boards with the real target picker and solver. The pop and
  * fall logic is local to this file; it moves into src/lib/sumtrail.ts once a
  * rule is picked. Nothing here writes to storage or awards XP.
+ *
+ * The Ladder mode is hook sumtrail-2: targets go up by one from 10, one line
+ * that misses ends the round, and the score is the highest target made. After
+ * each clear the new numbers are rolled again until some line makes the next
+ * target, so every target is reachable on the board it appears on.
  */
 
 type Rule = 'twins' | 'halo' | 'tail'
@@ -109,15 +114,67 @@ const SIZE = N * CELL, VIOLET = '#7b61ff', CORAL = '#ff6b6b', GOLD = '#ffc83d'
 const BURST_MS = 300
 
 interface Deal extends Solution { board: number[]; ids: number[]; target: number; k: number }
+/** The climb: a target from the game's own picker, rung by rung. */
 function deal(k: number, board: number[], ids: number[]): Deal {
   const { target } = pickTarget(Math.random, board, k % 9)
   return { board, ids, target, k, ...solve(Math.random, board, target) }
 }
+/** The ladder: the next number up, on a board where some line makes it. */
+function dealAt(target: number, k: number, board: number[], ids: number[]): Deal {
+  return { board, ids, target, k, ...solve(Math.random, board, target) }
+}
+
+// ---------------------------------------------------------------------------
+// The ladder (sumtrail-2): targets go up by one, and one miss ends the round.
+// ---------------------------------------------------------------------------
+const LADDER_START = 10
+const CLOCK_S = 90
+const TRIES = 200
+const reachable = (board: readonly number[], target: number) => solve(Math.random, board, target).par >= 2
+
+/**
+ * A board that holds the target, built by hand: a random line of just enough
+ * cells, its numbers adding to exactly the target, the rest random. Only used
+ * if 200 deals in a row missed, which the simulation never saw below 60.
+ */
+function builtBoard(target: number): number[] {
+  const len = Math.min(N * N, Math.max(2, Math.ceil(target / 6)))
+  const path = randomTrail(Math.random, len)
+  const parts = path.map(() => 1)
+  let left = Math.min(target, 9 * len) - len
+  while (left > 0) { const k = int(Math.random, 0, len - 1); if (parts[k] < 9) { parts[k]++; left-- } }
+  const b = randomBoard(Math.random)
+  path.forEach((c, k) => { b[c] = parts[k] })
+  return b
+}
+
+/**
+ * After a clear on the ladder: let the board fall, and roll the new numbers
+ * again until some line makes the next target (bounded tries). If none does,
+ * a fresh deal, then a built board.
+ */
+function settleFor(board: readonly number[], ids: readonly number[], gone: ReadonlySet<number>, target: number) {
+  for (let i = 0; i < TRIES; i++) {
+    const c = collapse(board, ids, gone)
+    if (reachable(c.board, target)) return c
+  }
+  for (let i = 0; i < TRIES; i++) {
+    const b = randomBoard(Math.random)
+    if (reachable(b, target)) return { board: b, ids: freshIds(b.length), from: new Map<number, number>() }
+  }
+  const b = builtBoard(target)
+  return { board: b, ids: freshIds(b.length), from: new Map<number, number>() }
+}
 
 interface Burst { key: number; clear: number[]; pop: number[]; board: number[] }
+type Mode = 'climb' | 'ladder'
+type Clock = 'off' | 'on'
+interface Ended { reached: number; why: 'short' | 'over' | 'time' }
 
 export default function SumTrailGravityProto() {
+  const [mode, setMode] = useState<Mode>('climb')
   const [rule, setRule] = useState<Rule>('twins')
+  const [clock, setClock] = useState<Clock>('off')
   const [preview, setPreview] = useState(true)
   const [t, setT] = useState<Deal>(() => { const b = randomBoard(Math.random); return deal(0, b, freshIds(b.length)) })
   const [from, setFrom] = useState<Map<number, number>>(new Map())
@@ -129,6 +186,10 @@ export default function SumTrailGravityProto() {
   const [stamp, setStamp] = useState<{ len: number; par: number; stars: number } | null>(null)
   const [total, setTotal] = useState(0)
   const [last, setLast] = useState<{ trail: number; popped: number; value: number } | null>(null)
+  const [ended, setEnded] = useState<Ended | null>(null)
+  const [best, setBest] = useState(0)
+  const [deadline, setDeadline] = useState<number | null>(null)
+  const [now, setNow] = useState(() => performance.now())
   const [pi, react] = usePi('focus')
 
   const svg = useRef<SVGSVGElement>(null)
@@ -141,26 +202,54 @@ export default function SumTrailGravityProto() {
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   const later = (ms: number, f: () => void) => { timers.current.push(window.setTimeout(f, ms)) }
 
+  const ladder = mode === 'ladder'
+  const left = deadline !== null ? Math.max(0, deadline - now) : null
   const setChain = (c: number[]) => { chainRef.current = c; setChainState(c) }
   const sum = chain.reduce((a, i) => a + t.board[i], 0)
-  const wouldPop = preview && !burst && !over ? pops(t.board, chain, rule) : []
+  const wouldPop = preview && !burst && !over && !ended ? pops(t.board, chain, rule) : []
 
-  const newBoard = () => {
+  /** Start again: a fresh board, and on the ladder target 10 (and the clock, if on). */
+  const reset = (m: Mode = mode, c: Clock = clock) => {
     timers.current.forEach(clearTimeout); timers.current = []
     busy.current = false; active.current = null
-    const b = randomBoard(Math.random)
-    setFrom(new Map()); setBurst(null); setSparks(null); setChain([]); setTip(null); setLast(null); setTotal(0)
-    setT(deal(0, b, freshIds(b.length)))
+    setFrom(new Map()); setBurst(null); setSparks(null); setChain([]); setTip(null); setLast(null); setTotal(0); setEnded(null)
+    if (m === 'ladder') {
+      let b = randomBoard(Math.random)
+      while (!reachable(b, LADDER_START)) b = randomBoard(Math.random)
+      setT(dealAt(LADDER_START, 0, b, freshIds(b.length)))
+      setDeadline(c === 'on' ? performance.now() + CLOCK_S * 1000 : null)
+    } else {
+      const b = randomBoard(Math.random)
+      setT(deal(0, b, freshIds(b.length)))
+      setDeadline(null)
+    }
   }
+
+  const endRound = (why: Ended['why']) => {
+    if (ended) return
+    const reached = t.target - 1 >= LADDER_START ? t.target - 1 : 0
+    busy.current = true
+    setEnded({ reached, why }); setBest(b => Math.max(b, reached))
+    setDeadline(null)
+    if (why === 'time') { sfx.retract(); react('aha') } else react('oops')
+  }
+
+  // The ladder's opt-in clock.
+  useEffect(() => {
+    if (deadline === null) return
+    const id = setInterval(() => setNow(performance.now()), 250)
+    return () => clearInterval(id)
+  }, [deadline])
+  useEffect(() => { if (left === 0 && !ended && ladder) endRound('time') })
 
   /** A clear: stamp, pops, then gravity and the next target on the settled board. */
   const land = (cells: number[]) => {
     busy.current = true
     const got = starsFor(cells.length, t.par)
-    setStamp({ len: cells.length, par: t.par, stars: got }); later(1000, () => setStamp(null))
+    if (!ladder) { setStamp({ len: cells.length, par: t.par, stars: got }); later(1000, () => setStamp(null)) }
     const popped = pops(t.board, cells, rule)
     const value = popped.reduce((a, i) => a + t.board[i], 0)
-    if (got === 3) sfx.par(); else sfx.correct(got)
+    if (ladder) sfx.correct(Math.min(t.target - LADDER_START, 12)); else if (got === 3) sfx.par(); else sfx.correct(got)
     if (popped.length) { later(90, () => popSound(popped.length)); react(popped.length >= 4 ? 'cheer' : 'correct') } else react('correct')
     card.start({ scale: [1, 1.04, 1], transition: { duration: 0.25 } })
     const b: Burst = { key: ++nextId, clear: cells, pop: popped, board: t.board }
@@ -168,9 +257,15 @@ export default function SumTrailGravityProto() {
     setTotal(x => x + value)
     setLast({ trail: cells.length, popped: popped.length, value })
     later(BURST_MS, () => {
-      const c = collapse(t.board, t.ids, new Set([...cells, ...popped]))
-      setFrom(c.from); setBurst(null)
-      setT(deal(t.k + 1, c.board, c.ids))
+      const gone = new Set([...cells, ...popped])
+      if (ladder) {
+        const c = settleFor(t.board, t.ids, gone, t.target + 1)
+        setFrom(c.from); setT(dealAt(t.target + 1, t.k + 1, c.board, c.ids))
+      } else {
+        const c = collapse(t.board, t.ids, gone)
+        setFrom(c.from); setT(deal(t.k + 1, c.board, c.ids))
+      }
+      setBurst(null)
       busy.current = false
       later(260, landSound)
     })
@@ -179,12 +274,12 @@ export default function SumTrailGravityProto() {
   const overshoot = () => {
     sfx.wrong(); buzz(); react('oops'); setOver(true)
     shake.start({ x: [0, -14, 14, -10, 10, -4, 0], transition: { duration: 0.45 } })
-    later(420, () => { setOver(false); setChain([]); setTip(null) })
+    later(420, () => { setOver(false); setChain([]); setTip(null); if (ladder) endRound('over') })
   }
 
   /** Draws a longest trail for you, a number at a time, then lifts. */
   const watch = () => {
-    if (busy.current || active.current !== null) return
+    if (busy.current || active.current !== null || ended) return
     busy.current = true
     const trail = t.trail
     trail.forEach((_, k) => later(k * 150, () => { setChain(trail.slice(0, k + 1)); sfx.plink(k) }))
@@ -198,7 +293,7 @@ export default function SumTrailGravityProto() {
   const hit = (p: { x: number; y: number }) => t.board.findIndex((_, i) => { const c = centre(i); return Math.hypot(c.x - p.x, c.y - p.y) < R * 0.8 })
 
   const down = (e: PointerEvent<SVGSVGElement>) => {
-    if (active.current !== null || over || busy.current) return
+    if (active.current !== null || over || busy.current || ended) return
     const p = toBoard(e), i = hit(p)
     if (i < 0) return
     e.preventDefault()
@@ -224,6 +319,8 @@ export default function SumTrailGravityProto() {
     const c = chainRef.current
     setChain([]); setTip(null)
     if (hits(t.board, c, t.target)) land(c)
+    // On the ladder a line of two or more that misses ends the round; a tap on one number doesn't count.
+    else if (ladder && c.length >= 2) { sfx.wrong(); buzz(); endRound('short') }
     else if (c.length) sfx.retract()
   }
 
@@ -233,27 +330,36 @@ export default function SumTrailGravityProto() {
 
   return (
     <div className="mx-auto max-w-md select-none">
-      <PageTitle title="Sum Trail: gravity and pops" sub="Prototype. Three pop rules to compare." back="/lab" />
-      <div className="mb-4 flex justify-center"><Segmented value={rule} onChange={setRule} options={RULES} /></div>
+      <PageTitle title="Sum Trail: gravity, pops and the ladder" sub="Prototype. Pick a mode and a pop rule." back="/lab" />
+      <div className="mb-2 flex justify-center"><Segmented value={mode} onChange={(m: Mode) => { setMode(m); reset(m) }} options={[{ v: 'climb', label: 'Climb (10 targets)' }, { v: 'ladder', label: 'Ladder' }]} /></div>
+      <div className="mb-4 flex flex-wrap justify-center gap-2">
+        <Segmented value={rule} onChange={setRule} options={RULES} />
+        {ladder && <Segmented value={clock} onChange={(c: Clock) => { setClock(c); reset('ladder', c) }} options={[{ v: 'off', label: 'No clock' }, { v: 'on', label: `${CLOCK_S} s` }]} />}
+      </div>
 
       {/* How to play, kept on the page so the rules read at a glance */}
       <Card className="space-y-2">
         <div className="font-display text-lg font-semibold">How to play</div>
-        <RuleLine n={1} tone="violet">Draw one line through touching numbers that adds up to the target. Use as many numbers as you can for par.</RuleLine>
+        {ladder
+          ? <RuleLine n={1} tone="violet">Make each target with one line through touching numbers. Targets go **up by one**: 10, 11, 12 and on.</RuleLine>
+          : <RuleLine n={1} tone="violet">Draw one line through touching numbers that adds up to the target. Use as many numbers as you can for par.</RuleLine>}
         <RuleLine n={2} tone="pink">{rt.line}</RuleLine>
         <RuleLine n={3} tone="sky">Then gravity: numbers fall into the gaps, and new ones drop in from the top.</RuleLine>
+        {ladder && <RuleLine n={4} tone="coral">{clock === 'on' ? `**One miss ends the round**, and so does the clock. Your score is the highest target you made.` : '**One miss ends the round**: a line that comes up short or goes past. Your score is the highest target you made.'}</RuleLine>}
         <p className="pl-9 text-xs font-bold text-muted">{rt.why}</p>
       </Card>
+
+      {ladder && <LadderRail target={t.target} best={best} left={left} />}
 
       <TargetCard pi={pi} sum={sum} target={t.target} targetKey={`${t.target}-${t.k}`} parts={chain.map(i => t.board[i])} over={over} card={card} floaters={[]}>
         <Stamp s={stamp} />
       </TargetCard>
-      <ParStrip parWays={t.parWays} par={t.par} len={chain.length} pop={`${t.target}-${t.k}`} />
+      {!ladder && <ParStrip parWays={t.parWays} par={t.par} len={chain.length} pop={`${t.target}-${t.k}`} />}
 
       <motion.div animate={shake} className="relative mt-5 rounded-[28px] bg-soft p-2 shadow-[inset_0_3px_0_var(--color-side)]">
         <svg ref={svg} viewBox={`0 0 ${SIZE} ${SIZE}`} className="block w-full cursor-crosshair touch-none overflow-hidden"
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-          role="img" aria-label={`Number grid, 4 by 4. Make ${t.target}; par is ${t.par}. Numbers row by row: ${t.board.join(', ')}.`}>
+          role="img" aria-label={`Number grid, 4 by 4. Make ${t.target}. Numbers row by row: ${t.board.join(', ')}.`}>
           {chain.length > 0 && <polyline points={line} fill="none" stroke={over ? CORAL : VIOLET} strokeWidth={22} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />}
           {t.board.map((v, i) => {
             const c = centre(i), [face, side, text] = PALETTE[toneFor(v)], id = t.ids[i], inChain = chain.includes(i)
@@ -267,7 +373,7 @@ export default function SumTrailGravityProto() {
                 initial={drop !== undefined ? { x: c.x, y: c.y - drop * CELL - 20, scale: 1, opacity: 1 } : { x: c.x, y: c.y, scale: 1, opacity: 1 }}
                 animate={leaving
                   ? { x: c.x, y: c.y, scale: popping ? [1, 1.35, 0] : [1.12, 0], opacity: popping ? [1, 1, 0] : [1, 0] }
-                  : { x: c.x, y: c.y, scale: inChain ? 1.12 : 1, opacity: 1 }}
+                  : { x: c.x, y: c.y, scale: inChain ? 1.12 : 1, opacity: ended ? 0.45 : 1 }}
                 transition={leaving
                   ? { duration: popping ? 0.26 : 0.18, delay: popping ? 0.06 + order * 0.035 : order * 0.015, ease: 'easeOut' }
                   : { type: 'spring', stiffness: 420, damping: 22, delay: drop !== undefined ? col * 0.03 : 0 }}>
@@ -288,6 +394,7 @@ export default function SumTrailGravityProto() {
           })}
           {sparks && <Sparks b={sparks} />}
         </svg>
+        {ended && <LadderOver e={ended} best={best} onAgain={() => reset('ladder')} />}
       </motion.div>
 
       <div className="mt-3 flex items-center justify-between gap-2">
@@ -301,8 +408,8 @@ export default function SumTrailGravityProto() {
       </div>
 
       <div className="mt-4 flex flex-wrap justify-center gap-2">
-        <Btn tone="mint" depth={4} className="px-3 py-2 text-sm" onClick={watch}>Draw a par trail for me</Btn>
-        <Btn tone="white" depth={4} className="px-3 py-2 text-sm" onClick={newBoard}>New board</Btn>
+        <Btn tone="mint" depth={4} className="px-3 py-2 text-sm" onClick={watch}>Draw a {ladder ? 'trail' : 'par trail'} for me</Btn>
+        <Btn tone="white" depth={4} className="px-3 py-2 text-sm" onClick={() => reset()}>{ladder ? 'Restart at 10' : 'New board'}</Btn>
         <Btn tone={preview ? 'sun' : 'white'} depth={4} className="px-3 py-2 text-sm" onClick={() => setPreview(p => !p)}>Pop preview: {preview ? 'on' : 'off'}</Btn>
       </div>
       <div className="mt-3 flex justify-center gap-2">
@@ -310,6 +417,50 @@ export default function SumTrailGravityProto() {
         <Btn tone="white" depth={3} className="px-3 py-1.5 text-xs" onClick={landSound}>Play landing sound</Btn>
       </div>
     </div>
+  )
+}
+
+/** The ladder's rail: the last two targets made, the one now (big), the next two faint; best and the clock beside it. */
+function LadderRail({ target, best, left }: { target: number; best: number; left: number | null }) {
+  const rungs = [target - 2, target - 1, target, target + 1, target + 2].filter(v => v >= LADDER_START)
+  const low = left !== null && left < 15_000
+  return (
+    <div className="mt-4 flex items-center gap-2">
+      <div className="flex flex-1 items-end justify-center gap-1.5" role="img" aria-label={`Target ${target}. Best ${best || 'none yet'}.`}>
+        {rungs.map(v => {
+          const done = v < target, now = v === target
+          return (
+            <motion.div key={v} layout transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+              className={`num grid place-items-center rounded-xl font-bold ${now ? 'h-11 w-14 bg-violet text-xl text-white shadow-[0_4px_0_#4a2fc4]' : done ? 'h-8 w-10 bg-mint text-sm text-deep shadow-[0_3px_0_var(--color-side)]' : 'h-8 w-10 bg-soft text-sm text-muted'}`}>
+              {done ? <Icon name="check" size={16} /> : v}
+            </motion.div>
+          )
+        })}
+      </div>
+      <div className="flex shrink-0 flex-col items-end text-xs font-extrabold">
+        <span className="text-muted">BEST <span className="num text-ink">{best || '—'}</span></span>
+        {left !== null && (
+          <motion.span animate={{ scale: low ? [1, 1.12, 1] : 1 }} transition={{ duration: 0.6, repeat: low ? Infinity : 0 }}
+            className={`num flex items-center gap-1 text-base ${low ? 'text-bad' : 'text-sun-d'}`}><Icon name="clock" size={14} />{Math.ceil(left / 1000)}s</motion.span>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** Over the board when a ladder round ends: why, the score, and Again. */
+function LadderOver({ e, best, onAgain }: { e: Ended; best: number; onAgain: () => void }) {
+  const why = e.why === 'time' ? 'Time is up.' : e.why === 'over' ? 'That line went past the target.' : 'That line came up short.'
+  return (
+    <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 26 }}
+      className="absolute inset-0 grid place-items-center rounded-[28px] bg-[color-mix(in_srgb,var(--color-bg)_70%,transparent)]">
+      <div className="mx-6 rounded-3xl bg-card p-5 text-center shadow-[0_6px_0_var(--color-side)]">
+        <div className="text-xs font-extrabold tracking-widest text-lilac-d">{why}</div>
+        <div className="mt-1 font-display text-3xl font-bold">{e.reached ? `You reached ${e.reached}` : 'No targets yet'}</div>
+        <div className="mt-1 text-sm font-bold text-muted">{e.reached && e.reached >= best ? 'Your best today' : `Best today: ${best || '—'}`}</div>
+        <Btn tone="mint" className="mt-4 w-full py-3 text-lg" onClick={onAgain}>Again from 10</Btn>
+      </div>
+    </motion.div>
   )
 }
 

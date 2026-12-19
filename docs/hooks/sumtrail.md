@@ -15,7 +15,7 @@ The board refills in place, so every round is the same loop and nothing builds u
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
 | sumtrail-1 | Gravity and chain pops | planning, juice | 🧪 | `claude/sumtrail-gravity` |
-| sumtrail-2 | Target ladder | goal | 💡 |  |
+| sumtrail-2 | Target ladder | goal | 🧪 | `claude/sumtrail-gravity` |
 | sumtrail-3 | Golden numbers | choice | 💡 |  |
 | sumtrail-4 | Clear the board | puzzle | 💡 |  |
 
@@ -61,13 +61,19 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ## sumtrail-2 · Target ladder
 
-**Status:** 💡 · **Pull:** goal
+**Status:** 🧪 in the lab at `/lab/sumtrail-gravity` (Ladder) · **Pull:** goal
 
 **What the player sees.** Targets climb one by one (10, 11, 12...). The round ends when you lift a line that doesn't hit, or on the clock in timed settings. Score is the highest target reached.
 
 **Fairness.** Each target is guaranteed reachable on the board it appears on, as now.
 
 **Approach.** A target picker that asks for the next number and regenerates the refill until a trail exists (bounded tries, then a fallback board).
+
+**Rules (proposed).** Built on gravity and pops (sumtrail-1), so the board falls after every clear. Targets start at 10 and go up by one. A lift of two or more numbers that misses, or a line that goes past the target, ends the round; lifting off a single number is a tap and doesn't count. Opt-in clock: 90 seconds (*proposed*). No stars or par on the ladder; the pop rule still applies and POPS still counts.
+
+**What we found.** On random 4×4 boards every target up to 50 has a line that makes it (96% at 60, 45% at 80), so the bounded re-roll almost never needs its fallback. The fallback is a fresh deal, then a board built around a line that adds to the target. Re-rolling takes about 1 ms.
+
+**Open questions.** Best score per clock setting? XP per target made? Does the ladder replace the 10-target climb or sit beside it as a second way to play?
 
 ---
 
@@ -99,3 +105,4 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
 - 2026-12-19 · `claude/sumtrail-gravity` · Claimed sumtrail-1, wrote the spec, prototype in the lab (Twins, Halo, Tail).
+- 2026-12-19 · `claude/sumtrail-gravity` · Claimed sumtrail-2, added proposed rules, Ladder mode in the same lab prototype.
