@@ -17,7 +17,7 @@ The board refills in place, so every round is the same loop and nothing builds u
 | sumtrail-1 | Gravity and chain pops | planning, juice | ✅ | #86 |
 | sumtrail-2 | Target ladder | goal | ✅ | #86 |
 | sumtrail-3 | Golden numbers | choice | 💡 |  |
-| sumtrail-4 | Clear the board | puzzle | 💡 |  |
+| sumtrail-4 | Clear the board | puzzle | 🔨 | `claude/sumtrail-clear` |
 
 Shared systems that matter most here: G2, G5 (see [`shared.md`](shared.md)).
 
@@ -107,3 +107,4 @@ Items marked 💡 are an idea and an approach. Write the full spec (see [`_templ
 - 2026-12-19 · `claude/sumtrail-gravity` · Claimed sumtrail-1, wrote the spec, prototype in the lab (Twins, Halo, Tail).
 - 2026-12-19 · `claude/sumtrail-gravity` · Claimed sumtrail-2, added proposed rules, Ladder mode in the same lab prototype.
 - 2026-12-19 · `claude/sumtrail-gravity` · User picked Twins. Built sumtrail-1 (twins, gravity, POPS, 1 XP per pop) and sumtrail-2 (the ladder, beside the climb, 90 s opt-in clock, 5 XP per target) into the real mode; How to play updated and a ladder sheet added; prototype deleted.
+- 2026-12-19 · `claude/sumtrail-clear` · Claimed sumtrail-4.
