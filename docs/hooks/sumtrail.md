@@ -14,7 +14,7 @@ The board refills in place, so every round is the same loop and nothing builds u
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| sumtrail-1 | Gravity and chain pops | planning, juice | 💡 |  |
+| sumtrail-1 | Gravity and chain pops | planning, juice | 🧪 | `claude/sumtrail-gravity` |
 | sumtrail-2 | Target ladder | goal | 💡 |  |
 | sumtrail-3 | Golden numbers | choice | 💡 |  |
 | sumtrail-4 | Clear the board | puzzle | 💡 |  |
@@ -27,17 +27,35 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ## sumtrail-1 · Gravity and chain pops
 
-**Status:** 💡 · **Pull:** planning, juice
+**Status:** 🧪 in the lab at `/lab/sumtrail-gravity` · **Pull:** planning, juice
 
-**What the player sees.** Cleared numbers fall away, the numbers above drop down and new ones arrive at the top. A trail of 5 or more numbers also pops the numbers touching it (scored at their value). Planning a long trail pays twice, and one clear sets up the next.
+**What the player sees.** Lift on the target and the trail clears. Some numbers next to it pop too, with a burst and a floating `+value`. Then gravity: every number above a gap falls down its column, and new numbers drop in from the top. The board keeps moving, so each target is on a board the last clear shaped.
 
-**Why it hooks.** Chain reactions are what make falling-block puzzles hard to put down, and here the player causes them on purpose.
+**Why it hooks.** Chain reactions are what make falling-block puzzles hard to put down, and here the player causes them on purpose. Among trails of the same length, the one that pops more is the better choice, so a second decision sits on top of par.
 
-**Fairness.** Every number is visible; new numbers come from a seeded stream that's the same for everyone on a seed. Targets are still taken from a real trail on the new board, never equal to one number on it.
+**What we found before building.** The first idea was "a trail of 5 or more pops every number touching it". On the real generator that rule fires almost every time and wipes the board: par is 5 or more on 97–100% of targets (average par 6.8, 7.6 and 8.2 on the first three rungs), and a par trail touches 7 to 8 other numbers, so about 15 of 16 cells go every clear and gravity has nothing to move. Checked on 2,700 targets. So the lab tries three pop rules:
 
-**Approach.** `sumtrail.ts`: `collapse(board, cleared, rng)` replacing the in-place refill; `popsAround(trail)`. Tests: every target after a collapse is reachable (brute force), no single number equals it.
+| Rule | What pops | Average pops per par trail |
+|---|---|---|
+| **Twins** | Numbers touching the trail that equal a number in it (bubbles share colours by number, so twins already look alike) | 2.4, at least one on 95% of targets |
+| **Halo** | Every number touching a trail of 5 or more (the first idea) | 7 to 8 |
+| **Tail** | Numbers touching the trail's last number, so the direction you draw in matters | 2.7, or 3.5 from the better end |
 
-**Open questions.** Does popping count toward the trail's XP, and at what rate?
+**Rules (proposed, for the user to change).**
+- Gravity: cleared and popped cells empty; in each column the numbers above fall to fill the gaps, keeping their order; the column's top fills with new numbers 1–9. No cascades: a fall never pops anything by itself, so luck never scores.
+- The hunt (target 10) still gets its own fresh board.
+- Pops are scored at their value into a run total, **POPS**, shown during the run and on the results. Stars and par are unchanged.
+- XP: 1 per popped number on top of the target's XP (*proposed*).
+
+**Fairness.** Every number that can pop is on the board before you draw, and the pop rule depends only on the trail you choose. New numbers come in after the pops, so they never score. Targets are picked by `pickTarget` from the settled board, exactly as now, so every target is still the total of a real trail of three or more and par is still exact.
+
+**Where it goes.** `sumtrail.ts`: `collapse(rng, board, gone)` replacing `refill` (returns the new board and where each number came from, so the page can animate the fall), `pops(board, trail, rule)`. Page: `SumTrail.tsx` animates pop then fall; `TrailBoard` moves bubbles by id. How to play gets a step for pops and gravity.
+
+**Tests.** `collapse` against a slow column-by-column version on random boards: same survivors, same order, every column full. `pops` against a brute-force check of the rule. Every target after a collapse still passes the existing fairness checks.
+
+**Done when.** The picked rule plays in the real mode, How to play shows pops and the fall, the results show POPS, and `npm test` and `npm run build` pass.
+
+**Open questions.** Which pop rule (Twins, Halo or Tail)? Do pops give XP, and how much? Should POPS get its own best score?
 
 ---
 
@@ -80,3 +98,4 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 ## Log
 
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
+- 2026-12-19 · `claude/sumtrail-gravity` · Claimed sumtrail-1, wrote the spec, prototype in the lab (Twins, Halo, Tail).
