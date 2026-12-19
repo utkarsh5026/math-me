@@ -17,14 +17,39 @@ import { buzz, sfx } from '../lib/sound'
  * - Bench: a decoder's worksheet; the key table under the saying is where you play.
  * - Tiles: chunky candy tiles that flip over when you name their letter.
  *
- * Fake data only: three fixed sayings and one fixed key. Nothing is saved.
+ * Helpers for players who don't know the sayings: everyday words only, a topic
+ * clue (Easy, Medium), letters given (3 on Easy, 1 on Medium) and the meaning
+ * after a solve.
+ *
+ * Fake data only: nine fixed sayings and one fixed key. Nothing is saved.
  */
 
-const SAYINGS = [
-  'WHERE THERE IS A WILL THERE IS A WAY',
-  'A STITCH IN TIME SAVES NINE',
-  'BIRDS OF A FEATHER FLOCK TOGETHER',
-]
+type Level = 'easy' | 'medium' | 'hard'
+interface Saying { text: string; topic: string; meaning: string }
+/**
+ * Every word is an everyday word (on the app's common list, or a short word like
+ * A, IS, OF), so nobody gets stuck on a word they've never seen. Easy sayings
+ * always have an A, I or THE to start from.
+ */
+const SAYINGS: Record<Level, Saying[]> = {
+  easy: [
+    { text: 'A FRIEND IN NEED IS A FRIEND INDEED', topic: 'friends', meaning: 'A real friend is the one who helps when you\u2019re in trouble.' },
+    { text: 'WHERE THERE IS A WILL THERE IS A WAY', topic: 'trying hard', meaning: 'If you really want something, you\u2019ll find a way to do it.' },
+    { text: 'SLOW AND STEADY WINS THE RACE', topic: 'patience', meaning: 'Calm, steady work beats rushing.' },
+  ],
+  medium: [
+    { text: 'TWO HEADS ARE BETTER THAN ONE', topic: 'teamwork', meaning: 'Two people thinking together can solve more than one alone.' },
+    { text: 'BETTER LATE THAN NEVER', topic: 'time', meaning: 'Doing something late is better than not doing it at all.' },
+    { text: 'DO NOT JUDGE A BOOK BY ITS COVER', topic: 'people', meaning: 'Don\u2019t decide what something is like just from how it looks.' },
+  ],
+  hard: [
+    { text: 'EVERY CLOUD HAS A SILVER LINING', topic: 'hope', meaning: 'Even a bad time has something good in it.' },
+    { text: 'LOOK BEFORE YOU LEAP', topic: 'care', meaning: 'Think before you act.' },
+    { text: 'TIME FLIES WHEN YOU ARE HAVING FUN', topic: 'time', meaning: 'Time seems to go fast when you\u2019re enjoying yourself.' },
+  ],
+}
+/** Letters filled in from the start, and whether the topic clue shows. */
+const HELP: Record<Level, { given: number; topic: boolean }> = { easy: { given: 3, topic: true }, medium: { given: 1, topic: true }, hard: { given: 0, topic: false } }
 /** The fixed key for the prototype: A→Q, B→W... No letter maps to itself. */
 const KEY = 'QWERTYUIOPASDFGHJKLZXCVBNM'
 const enc = (c: string) => (/[A-Z]/.test(c) ? KEY[c.charCodeAt(0) - 65] : c)
@@ -65,7 +90,8 @@ const sound = {
 }
 
 // ---------- The shared board state ----------
-function useCipher(plain: string) {
+function useCipher(saying: Saying, level: Level) {
+  const plain = saying.text
   const code = useMemo(() => plain.split('').map(enc).join(''), [plain])
   const truth = useMemo(() => {
     const m: Record<string, string> = {}
@@ -80,16 +106,20 @@ function useCipher(plain: string) {
     return m
   }, [code])
 
-  const [guess, setGuess] = useState<Record<string, string>>({})
-  const [locked, setLocked] = useState<string[]>([])
-  const [sel, setSel] = useState<string | null>(order[0])
+  /** Easy and Medium start with the most used letters filled in and locked. */
+  const given = useMemo(() => [...order].sort((a, b) => counts[b] - counts[a] || a.localeCompare(b)).slice(0, HELP[level].given), [order, counts, level])
+  const start = () => Object.fromEntries(given.map(c => [c, truth[c]])) as Record<string, string>
+  const [guess, setGuess] = useState<Record<string, string>>(start)
+  const [locked, setLocked] = useState<string[]>(given)
+  const [sel, setSel] = useState<string | null>(() => order.find(c => !given.includes(c)) ?? order[0])
   const [hint, setHint] = useState(0)
   const [state, setState] = useState<State>('play')
   /** Bumps each time a letter is written, so the page can animate its copies. */
   const [stamp, setStamp] = useState({ c: '', n: 0 })
   const [pi, react] = usePi('think')
 
-  useEffect(() => { setGuess({}); setLocked([]); setSel(order[0]); setHint(0); setState('play') }, [order])
+  const firstOpen = order.find(c => !given.includes(c)) ?? order[0]
+  useEffect(() => { setGuess(start()); setLocked(given); setSel(firstOpen); setHint(0); setState('play') }, [order, given])
 
   const full = order.every(c => guess[c])
   const check = (g: Record<string, string>) => {
@@ -134,7 +164,7 @@ function useCipher(plain: string) {
   const fillOne = () => { if (sel) { const p = truth[sel]; place(p) } }
   const fillWrong = () => { const g: Record<string, string> = {}; order.forEach((c, i) => { g[c] = i === 0 ? truth[order[1]] : i === 1 ? truth[order[0]] : truth[c] }); setGuess(g); check(g) }
   const solve = () => { const g = { ...truth }; setGuess(g); setStamp(s => ({ c: '*', n: s.n + 1 })); check(g) }
-  const reset = () => { setGuess({}); setLocked([]); setSel(order[0]); setHint(0); setState('play') }
+  const reset = () => { setGuess(start()); setLocked(given); setSel(firstOpen); setHint(0); setState('play') }
 
   /** The word to look at for hint 2: a one-letter word, else the most repeated word. */
   const lookWord = useMemo(() => {
@@ -152,9 +182,10 @@ function useCipher(plain: string) {
     : hint === 2 ? 'Look at the glowing word first.'
     : hint === 3 ? 'Here\u2019s one letter for free.'
     : full ? 'Hmm, check your letters.'
+    : level === 'easy' ? 'I filled in three letters. Start with the short words!'
     : 'Every letter is swapped for another. What does it say?'
 
-  return { plain, code, truth, order, counts, guess, locked, sel, hint, state, stamp, pi, line, full, lookWord, place, clear, pick, nextHint, fillOne, fillWrong, solve, reset }
+  return { saying, level, given, plain, code, truth, order, counts, guess, locked, sel, hint, state, stamp, pi, line, full, lookWord, place, clear, pick, nextHint, fillOne, fillWrong, solve, reset }
 }
 type Game = ReturnType<typeof useCipher>
 
@@ -239,10 +270,20 @@ function FreqChart({ g, compact }: { g: Game; compact?: boolean }) {
 
 function Header({ g, children }: { g: Game; children?: ReactNode }) {
   return (
-    <div className="mb-4 flex items-center gap-3">
-      <Mascot {...g.pi} size={72} />
-      <Bubble>{g.line}</Bubble>
-      {children}
+    <div className="mb-4">
+      <div className="flex items-center gap-3">
+        <Mascot {...g.pi} size={72} />
+        <Bubble>{g.line}</Bubble>
+        {children}
+      </div>
+      {HELP[g.level].topic && (
+        <motion.div key={g.plain} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 20, delay: 0.15 }}
+          className="mt-2 flex justify-center">
+          <span className="rounded-full px-3 py-1 text-sm font-extrabold text-deep" style={{ background: PALETTE.sky[0], boxShadow: `0 3px 0 ${PALETTE.sky[1]}` }}>
+            A saying about {g.saying.topic}
+          </span>
+        </motion.div>
+      )}
     </div>
   )
 }
@@ -407,6 +448,10 @@ function Solved({ g, onNext }: { g: Game; onNext: () => void }) {
       <Card tone="mint" className="mt-4 text-center">
         <div className="text-xs font-extrabold tracking-wider">SOLVED</div>
         <div className="my-2 font-display text-xl font-bold">“{g.plain.charAt(0) + g.plain.slice(1).toLowerCase()}”</div>
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}
+          className="mx-auto mb-3 max-w-xs rounded-2xl bg-white/50 px-3 py-2 text-sm font-bold">
+          <span className="font-extrabold">What it means: </span>{g.saying.meaning}
+        </motion.div>
         <div className="mb-3 text-2xl">{'★'.repeat(stars)}<span className="opacity-30">{'★'.repeat(3 - stars)}</span></div>
         <div className="mb-3 text-sm font-bold">{g.hint === 0 ? 'No hints' : `${g.hint} hint${g.hint > 1 ? 's' : ''}`} · 2:14 · +40 XP (fake)</div>
         <Btn tone="violet" onClick={onNext}>Next saying</Btn>
@@ -418,7 +463,9 @@ function Solved({ g, onNext }: { g: Game; onNext: () => void }) {
 export default function CipherProto() {
   const [look, setLook] = useState<Look>('tiles')
   const [n, setN] = useState(0)
-  const g = useCipher(SAYINGS[n % SAYINGS.length])
+  const [level, setLevel] = useState<Level>('easy')
+  const list = SAYINGS[level]
+  const g = useCipher(list[n % list.length], level)
   useKeys(g)
   const next = () => setN(x => x + 1)
   const Body = look === 'note' ? Note : look === 'bench' ? Bench : Tiles
@@ -428,6 +475,12 @@ export default function CipherProto() {
       <div className="mb-4 flex justify-center">
         <Segmented value={look} onChange={setLook} options={[{ v: 'note', label: 'A · Note' }, { v: 'bench', label: 'B · Bench' }, { v: 'tiles', label: 'C · Tiles' }]} />
       </div>
+      <div className="mb-4 flex justify-center">
+        <Segmented value={level} onChange={v => { setLevel(v); setN(0) }} options={[{ v: 'easy', label: 'Easy' }, { v: 'medium', label: 'Medium' }, { v: 'hard', label: 'Hard' }]} />
+      </div>
+      <p className="mb-4 text-center text-xs font-bold text-muted">
+        {level === 'easy' ? 'Easy: 3 letters given, a topic clue, and always an A, I or THE.' : level === 'medium' ? 'Medium: 1 letter given and a topic clue.' : 'Hard: no letters given and no topic.'} Every word is an everyday word.
+      </p>
       <Body g={g} />
       {g.state === 'solved' && <Solved g={g} onNext={next} />}
 
