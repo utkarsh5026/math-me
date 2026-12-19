@@ -1,5 +1,6 @@
 import { getData } from './storage'
 import { pentatonic } from './pattern'
+import { BELL_HZ } from './chime'
 
 /**
  * Tiny synthesized sound effects (Web Audio), so there are no audio files to load.
@@ -387,6 +388,27 @@ export const sfx = {
   squareBonk() { if (!on()) return; tone(200, 0, 0.12, 'square', 0.06, 150); tone(150, 0.07, 0.14, 'square', 0.05) },
   /** Word square: solved, one rising note per row then per column, 110 ms apart, then a sparkle. */
   squareWin(n = 3) { if (!on()) return; const notes = [523, 587, 659, 784, 880, 988, 1047]; for (let i = 0; i < n * 2; i++) tone(notes[i % notes.length] * (i >= n ? 1.5 : 1), i * 0.11, 0.16, 'triangle', 0.13); tone(2093, n * 0.22 + 0.05, 0.4, 'sine', 0.08) },
+  /**
+   * Chime: one bell (C5 E5 G5 A5 C6). A bell, not Pattern's triangle pad: a long sine with two inharmonic partials (×2.76, ×5.4)
+   * that die fast, and a tiny strike click. Your own tap rings a touch louder than Pi's or the play-along.
+   */
+  chimeBell(i: number, mine = false) {
+    if (!on()) return
+    const f = BELL_HZ[Math.max(0, Math.min(i, BELL_HZ.length - 1))]
+    tone(f, 0, 0.9, 'sine', mine ? 0.13 : 0.11); tone(f * 2.76, 0, 0.32, 'sine', 0.035); tone(f * 5.4, 0, 0.1, 'sine', 0.018); tone(f * 4, 0, 0.012, 'triangle', 0.03)
+  },
+  /** Chime: the metronome, a woodblock tick; higher and louder on the two big beats. */
+  chimeTick(down = false) { if (!on()) return; tone(down ? 1560 : 1150, 0, down ? 0.03 : 0.02, 'square', down ? 0.03 : 0.016) },
+  /** Chime: a note locks in, a little sparkle (E7 then A7) on top of the bell. */
+  chimeLock() { if (!on()) return; tone(2637, 0.04, 0.08, 'triangle', 0.045); tone(3520, 0.09, 0.07, 'sine', 0.025) },
+  /** Chime: a slip, a muffled clunk like a hand on the bell. */
+  chimeSlip() { if (!on()) return; tone(250, 0, 0.11, 'sine', 0.11, 150); tone(520, 0, 0.025, 'triangle', 0.03) },
+  /** Chime: a new loop of yours starts, a soft rising whoosh. */
+  chimeLap() { if (!on()) return; tone(700, 0, 0.16, 'sine', 0.035, 1300) },
+  /** Chime: every note locked, all the bells together and then a quick climb up them. */
+  chimeFull(n = 3) { if (!on()) return; for (let i = 0; i < Math.min(n, BELL_HZ.length); i++) { tone(BELL_HZ[i], 0, 1.1, 'sine', 0.07); tone(BELL_HZ[i] * 2, 0.2 + i * 0.06, 0.25, 'triangle', 0.06) } },
+  /** Chime: out of loops, three damped bells stepping down. */
+  chimeOut() { if (!on()) return; [783.99, 659.25, 523.25].forEach((f, i) => tone(f, i * 0.14, 0.3, 'sine', 0.08, f * 0.97)) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }

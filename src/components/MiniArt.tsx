@@ -217,6 +217,18 @@ const Pattern = () => (
   </span>
 )
 
+/** Chime: a little beat wheel with three bell pegs and the hand. */
+const Chime = () => (
+  <svg width={46} height={46} viewBox="0 0 46 46" className="shrink-0" aria-hidden="true">
+    <circle cx={23} cy={23} r={22} fill="#2a1f5c" />
+    <circle cx={23} cy={23} r={18} fill="#352a6e" />
+    <path d="M23 6v5M23 35v5" stroke="white" strokeWidth={3} strokeLinecap="round" />
+    {([[23, 12, 'pink'], [33, 23, 'sun'], [16, 30, 'mint']] as const).map(([x, y, t]) => <circle key={t} cx={x} cy={y} r={4} fill={PALETTE[t][0]} stroke="white" strokeWidth={1.2} />)}
+    <path d="M23 23L31 14" stroke="#ffc83d" strokeWidth={2.5} strokeLinecap="round" />
+    <circle cx={23} cy={23} r={4.5} fill="#ffc83d" />
+  </svg>
+)
+
 const Robots = () => (
   <span className="relative grid shrink-0 grid-cols-4 gap-[2px] rounded-md bg-white/40 p-[3px]">
     {Array.from({ length: 16 }, (_, i) => <span key={i} className="size-[11px] rounded-[2px]" style={{ background: (i + Math.floor(i / 4)) % 2 ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.8)' }} />)}
@@ -321,7 +333,7 @@ const WordSquare = () => (
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
-  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/untangle': Untangle, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/target': Target,
+  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/chime': Chime, '/untangle': Untangle, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/picheats': PiCheats,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/checkout': MiniCheckout, '/boss': MiniBoss, '/memory': MiniMemory, '/tricks': MiniTricks,
 }

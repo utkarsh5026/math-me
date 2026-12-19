@@ -9,6 +9,7 @@ import { levelKey as rollKey, LEVELS as ROLL_LEVELS } from './roll'
 import { levelKey as pancakesKey, LEVELS as PANCAKES_LEVELS } from './pancakes'
 import { levelKey as curtainKey, LEVELS as CURTAIN_LEVELS } from './curtain'
 import { levelKey as patternKey, LEVELS as PATTERN_LEVELS } from './pattern'
+import { levelKey as chimeKey, LEVELS as CHIME_LEVELS } from './chime'
 import { bestKey as untangleBest, levelKey as untangleKey, LEVELS as UNTANGLE_LEVELS } from './untangle'
 import { levelKey as robotsKey, LEVELS as ROBOTS_LEVELS } from './robots'
 import { levelKey as dollarKey, LEVELS as DOLLAR_LEVELS } from './dollar'
@@ -41,7 +42,7 @@ const SUMTRAIL_STARS = 3 * SUMTRAIL_TARGETS
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'untangle', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -154,6 +155,12 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         const top = [...PATTERN_LEVELS].reverse().find(l => ss.some(s => s.tag === patternKey(l)))
         const longest = top ? (d.best[patternKey(top)] ?? 0) : 0
         return { mode, solves: ss.length, notes: top ? [{ label: 'Hardest level', text: top }, ...(longest ? [{ label: 'Longest pattern', text: `${longest} pads` }] : [])] : [] }
+      }
+      case 'chime': {
+        // Grooves locked, the hardest level locked, and grooves locked in the first loop with at most two slips.
+        const top = [...CHIME_LEVELS].reverse().find(l => ss.some(s => s.tag === chimeKey(l)))
+        const flawless = ss.filter(s => s.stars === 3).length
+        return { mode, solves: ss.length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(flawless ? [{ label: 'First-loop grooves', text: `${flawless}` }] : [])] }
       }
       case 'untangle': {
         // Networks untangled or proved impossible, the hardest level cleared, and the best time untangling there.
