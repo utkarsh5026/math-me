@@ -37,6 +37,8 @@ const P: Record<string, string> = {
   check: 'M5 12l5 5 9-11',
   lightbulb: 'M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z',
   timer: 'M12 6a7 7 0 1 0 0 14 7 7 0 1 0 0-14zM12 9v4M10 2h4',
+  /** Beat Tables: three xylophone bars getting shorter, and a mallet. */
+  xylo: 'M3 6h4v12H3zM9 7.5h4v9H9zM15 9h4v6h-4zM14 21l7-7M21 14a1.5 1.5 0 1 1 0 .01',
   jug: 'M7 3h8l-1 3h2a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V8zM15 9h1a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-1',
   faucet: 'M4 8h10a4 4 0 0 1 4 4v2M18 18v.1M18 21v.1M8 8V5h4v3',
   sink: 'M3 11h18l-2 6a3 3 0 0 1-3 2H8a3 3 0 0 1-3-2zM12 11V6a2 2 0 0 1 4 0',
@@ -81,6 +83,8 @@ const P: Record<string, string> = {
   wordsquare: 'M4 4h16v16H4zM9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16',
   /** Deck Run: a card with a plus on it, a second card peeking out behind. */
   cards: 'M4.5 16.5L3 8.2a2 2 0 0 1 1.6-2.3L7 5.5M9 4h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM10.5 12h6M13.5 9v6',
+  /** Cipher: two letter tiles, one turned over, with a swap arrow between them. */
+  cipher: 'M3 4h7v7H3zM14 13h7v7h-7zM5.5 9l1-3 1 3M6 8h1M17.5 15v3M16.5 18h2M14 6.5h4.5l-2-2M10 17.5H5.5l2 2',
 }
 export type IconName = keyof typeof P
 
