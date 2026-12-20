@@ -16,10 +16,10 @@ import { moveLabel, type Move } from '../lib/curtain'
  * can't see the numbers of is still a move you can follow.
  */
 
-/** Card width by row length, and the gap between cards. */
-export const W = (n: number) => (n <= 4 ? 64 : n === 5 ? 56 : 48)
-export const G = 10
-const rowWidth = (n: number) => n * W(n) + (n - 1) * G
+/** Card width by row length, and the gap between cards (tighter on Expert's 7 cards, so the row fits a phone). */
+export const W = (n: number) => (n <= 4 ? 64 : n === 5 ? 56 : n === 6 ? 48 : 40)
+export const gap = (n: number) => (n >= 7 ? 6 : 10)
+const rowWidth = (n: number) => n * W(n) + (n - 1) * gap(n)
 const layoutSpring = { type: 'spring', stiffness: 520, damping: 34 } as const
 
 /** How the row has come out after a reveal: null before (or while) it turns over. */
@@ -57,7 +57,7 @@ export function CardRow({ row, down, wave = 'quick', verdict = null, glow = fals
   const flipDelay = (i: number) => (reduce ? 0 : wave === 'down' ? i * 0.07 : wave === 'reveal' ? i * 0.09 : i * 0.05)
   return (
     <div className="rounded-3xl bg-card px-3 pb-1 pt-7 shadow-[0_5px_0_var(--color-side)]">
-      <div className="relative mx-auto flex" style={{ gap: G, width: rowWidth(n), perspective: 700 }}
+      <div className="relative mx-auto flex" style={{ gap: gap(n), width: rowWidth(n), perspective: 700 }}
         role="group" aria-label={down ? `${n} cards, face down` : `Cards, left to right: ${row.join(', ')}`}>
         {row.map((v, i) => {
           const d = hop.current.d.get(v) ?? 0, lifted = hover === i || hover === i - 1
@@ -111,7 +111,7 @@ export function SwapHandles({ n, onSwap, onHover, disabled, aim }: {
         <motion.button key={i} ref={aim?.(i)} type="button" aria-label={`Swap places ${i + 1} and ${i + 2}`} disabled={disabled} onClick={() => onSwap(i)}
           onPointerEnter={e => { if (e.pointerType === 'mouse') onHover?.(i) }} onPointerLeave={() => onHover?.(null)} onFocus={() => onHover?.(i)} onBlur={() => onHover?.(null)}
           whileTap={{ scale: 0.85 }} className="absolute top-0 grid size-10 place-items-center rounded-full bg-soft font-display text-base font-bold text-violet shadow-[0_3px_0_var(--color-side)] disabled:opacity-50"
-          style={{ left: (i + 1) * w + i * G + G / 2 - 20 }}>⇄</motion.button>
+          style={{ left: (i + 1) * w + i * gap(n) + gap(n) / 2 - 20 }}>⇄</motion.button>
       ))}
     </div>
   )
@@ -152,7 +152,7 @@ export function Tape({ title, moves, tone, active, still }: { title: string; mov
  */
 
 /** Where card i's centre sits, in px from the middle of the row, and how far down the card is. */
-const cardX = (n: number, i: number) => i * (W(n) + G) + W(n) / 2 - rowWidth(n) / 2
+const cardX = (n: number, i: number) => i * (W(n) + gap(n)) + W(n) / 2 - rowWidth(n) / 2
 const CARD_TOP = 28
 
 /** The places a move changes: two for a swap, every place for a shift or Reverse. */
