@@ -18,7 +18,7 @@ Built once, used by every game. Each game's file says which of these matter most
 | G8 | Gems worth spending | collection | 💡 | |
 | G9 | "If you liked this, try that" | discovery | 💡 | |
 | G10 | Gentle streaks | habit without anxiety | 💡 | |
-| G11 | Word meanings (groundwork) | reveal | 🔨 | `claude/nice-pascal-42gwzc` |
+| G11 | Word meanings (groundwork) | reveal | ✅ | #112 |
 | G12 | Word card | reveal, collection | 💡 | |
 
 ---
@@ -241,7 +241,7 @@ As ROADMAP Phase 4 suggests: a week is kept at **5 of 7 days**, and the daily-pu
 
 ## G11 · Word meanings (groundwork)
 
-**Status:** 🔨 · **Pull:** reveal (for the word games)
+**Status:** ✅ (PR #112) · **Pull:** reveal (for the word games)
 
 **What the player sees.** Nothing yet on its own. This is the data and the lookup the word-game items below stand on: `G12` (the word card), `ladder-5`, `hive-4`, `groups-1` and `fillin-4`.
 
@@ -286,6 +286,6 @@ As ROADMAP Phase 4 suggests: a week is kept at **5 of 7 days**, and the daily-pu
 
 ## Log
 
-- 2026-12-20 · `claude/nice-pascal-42gwzc` · G11 built: 28,293 of 30,730 playable words and 6,191 of 6,278 everyday words have a meaning; 48 plain meanings and about 170 irregular forms by hand. No game shows them yet (that's G12 and the per-game items).
+- 2026-12-20 · #112 · G11 built: 28,293 of 30,730 playable words and 6,191 of 6,278 everyday words have a meaning; 48 plain meanings and about 170 irregular forms by hand. No game shows them yet (that's G12 and the per-game items).
 - 2026-12-20 · `claude/nice-pascal-42gwzc` · Added G11 (word meanings groundwork, claimed) and G12 (word card). Checked against today's lists: WordNet has a meaning for 4,767 of the 6,278 everyday words directly and 6,049 (96%) once forms point to their base words; the everyday file is about 128 KB gzipped.
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
