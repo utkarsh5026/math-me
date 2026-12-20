@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'dominoes', date: '2026-12-20', kind: 'game', to: '/dominoes', title: 'Dominoes',
+    text: 'Cover a board full of holes with dominoes. Some boards can\'t be done: mark the spot that proves it.' },
   { id: 'boss-tower', date: '2026-12-20', kind: 'update', to: '/boss', title: 'The endless tower',
     text: 'Boss Battle no longer stops at Grumble. The bosses come back stronger in new gear: how high can you climb, and can you collect every look?' },
   { id: 'curtain-expert', date: '2026-12-19', kind: 'update', to: '/curtain', title: 'Curtain: Expert',

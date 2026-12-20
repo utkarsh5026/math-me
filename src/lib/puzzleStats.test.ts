@@ -130,6 +130,18 @@ describe('puzzle stats', () => {
     expect(stat('untangle')).toMatchObject({ solves: 0, proved: 0, notes: [] })
   })
 
+  it('Dominoes: boards covered or proved, the hardest level cleared, and the best time there', () => {
+    update(d => {
+      d.sessions = [s('dominoes', { tag: 'dominoes:Learn' }), s('dominoes', { tag: 'dominoes:Hard', proved: true }), s('dominoes', { tag: 'dominoes:Easy', correct: 0 })]
+      d.best = { 'dominoes:time:Hard': 61000 }
+    })
+    expect(stat('dominoes')).toMatchObject({ solves: 2, proved: 1, notes: [{ label: 'Hardest level', text: 'Hard' }, { label: 'Best time', text: '1:01' }] })
+    update(d => { d.sessions = [s('dominoes', { tag: 'dominoes:Easy', proved: true })]; d.best = {} })
+    expect(stat('dominoes')).toMatchObject({ solves: 1, proved: 1, notes: [{ label: 'Hardest level', text: 'Easy' }] })
+    update(d => { d.sessions = []; d.best = {} })
+    expect(stat('dominoes')).toMatchObject({ solves: 0, proved: 0, notes: [] })
+  })
+
   it('Pattern: runs that cleared a pattern, the hardest level played that far, and the longest pattern there', () => {
     update(d => {
       d.sessions = [s('pattern', { tag: 'pattern:Learn', correct: 4, score: 6 }), s('pattern', { tag: 'pattern:Turn', correct: 2, score: 4 }), s('pattern', { tag: 'pattern:Mix', correct: 0, score: 0 })]
