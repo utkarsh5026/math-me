@@ -178,10 +178,13 @@ describe('The solver', () => {
   })
 
   it('playOut stops at a blocked or caught move', () => {
-    const b = generate('Learn', seeded(1))
-    const blocked = MOVES.find(mv => turn(b, b.you, b.pi, mv).out === 'blocked')
-    if (blocked !== undefined) expect(playOut(b, b.you, b.pi, [blocked])).toBeNull()
-    expect(playOut(b, b.you, b.pi, [])).toEqual([])
+    const w = emptyWalls(4)
+    addWall(w, 4, 6, 3)
+    const m: Maze = { n: 4, walls: w, exit: 3 }
+    expect(playOut(m, 6, 12, [3])).toBeNull()
+    expect(playOut(m, 9, 10, [1])).toBeNull()
+    expect(playOut(m, 15, 12, [WAIT])).toHaveLength(1)
+    expect(playOut(m, 15, 12, [])).toEqual([])
   })
 })
 

@@ -81,6 +81,12 @@ describe("Chaser's How to play", () => {
     }
   })
 
+  it('a wait taps your own square, and Pi still hops', () => {
+    const s = chaserScript(OPEN, at(14, 0)).move(WAIT)
+    expect(s.frames[0].hand).toBe('c14')
+    expect(s.frames[1].set).toMatchObject({ you: 14, pi: 2, path: [0, 1, 2], moves: 1 })
+  })
+
   it('the script refuses a move into a wall, into Pi or out of a finished board', () => {
     expect(() => chaserScript(OPEN, at(0, 15)).move(0)).toThrow()
     expect(() => chaserScript(OPEN, at(1, 0)).move(3)).toThrow()

@@ -241,9 +241,7 @@ export function generate(level: Level, rng: Rng = Math.random, avoid?: Board): B
     if (you === pi || you === exit || pi === exit) continue
     const m: Maze = { n, walls, exit }
     const sol = solve(m, you, pi)
-    if (!sol || sol.par < lo || sol.par > hi) continue
-    if (sol.par < walk(m, you, exit) + detour) continue
-    if (trapsIn(playOut(m, you, pi, sol.moves)!) < traps) continue
+    if (!sol || sol.par < lo || sol.par > hi || sol.par < walk(m, you, exit) + detour || trapsIn(playOut(m, you, pi, sol.moves)!) < traps) continue
     const b: Board = { level, n, walls, exit, you, pi, par: sol.par, solution: sol.moves }
     if (avoid && same(b, avoid)) continue
     return b
