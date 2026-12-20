@@ -104,6 +104,8 @@ describe('puzzle stats', () => {
   it('Curtain: rows sorted, par, and the hardest level cleared', () => {
     update(d => { d.sessions = [s('curtain', { tag: 'curtain:Learn', par: true }), s('curtain', { tag: 'curtain:Easy', par: false }), s('curtain', { tag: 'curtain:Hard', correct: 0 })] })
     expect(stat('curtain')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Easy' }] })
+    update(d => { d.sessions.push(s('curtain', { tag: 'curtain:Expert', par: true })) })
+    expect(stat('curtain')).toMatchObject({ solves: 3, notes: [{ label: 'Hardest level', text: 'Expert' }] })
     update(d => { d.sessions = [] })
     expect(stat('curtain')).toMatchObject({ solves: 0, notes: [] })
   })
@@ -126,6 +128,18 @@ describe('puzzle stats', () => {
     expect(stat('untangle')).toMatchObject({ solves: 2, proved: 1, notes: [{ label: 'Hardest level', text: 'Easy' }, { label: 'Best time', text: '42.0s' }] })
     update(d => { d.sessions = []; d.best = {} })
     expect(stat('untangle')).toMatchObject({ solves: 0, proved: 0, notes: [] })
+  })
+
+  it('Dominoes: boards covered or proved, the hardest level cleared, and the best time there', () => {
+    update(d => {
+      d.sessions = [s('dominoes', { tag: 'dominoes:Learn' }), s('dominoes', { tag: 'dominoes:Hard', proved: true }), s('dominoes', { tag: 'dominoes:Easy', correct: 0 })]
+      d.best = { 'dominoes:time:Hard': 61000 }
+    })
+    expect(stat('dominoes')).toMatchObject({ solves: 2, proved: 1, notes: [{ label: 'Hardest level', text: 'Hard' }, { label: 'Best time', text: '1:01' }] })
+    update(d => { d.sessions = [s('dominoes', { tag: 'dominoes:Easy', proved: true })]; d.best = {} })
+    expect(stat('dominoes')).toMatchObject({ solves: 1, proved: 1, notes: [{ label: 'Hardest level', text: 'Easy' }] })
+    update(d => { d.sessions = []; d.best = {} })
+    expect(stat('dominoes')).toMatchObject({ solves: 0, proved: 0, notes: [] })
   })
 
   it('Pattern: runs that cleared a pattern, the hardest level played that far, and the longest pattern there', () => {
@@ -299,6 +313,19 @@ describe('Trace stats', () => {
     })
     // Hard was played but never taken to Halfway, so the hardest level is Medium; the timed best counts every timed board.
     expect(stat('trace')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'medium' }, { label: 'Every word', text: '1' }, { label: 'Most in 3 minutes', text: '30' }] })
+  })
+})
+
+describe('Groups stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts boards sorted, the hardest level sorted and boards with no slips', () => {
+    expect(stat('groups')).toMatchObject({ solves: 0, notes: [] })
+    update(d => { d.sessions = [s('groups', { tag: 'groups:Easy', stars: 3 }), s('groups', { tag: 'groups:Medium', stars: 2 }), s('groups', { tag: 'groups:Hard', correct: 0 })] })
+    // Hard was tried but not sorted, so the hardest level is Medium.
+    expect(stat('groups')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'Medium' }, { label: 'Clean boards', text: '1' }] })
+    update(d => { d.sessions = [s('groups', { tag: 'groups:Hard', stars: 1 })] })
+    expect(stat('groups').notes).toEqual([{ label: 'Hardest level', text: 'Hard' }])
   })
 })
 

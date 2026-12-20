@@ -21,7 +21,7 @@ export { starsFor }
  * undo each other, Reverse undoes itself), so the fewest moves from a row to
  * sorted equals the fewest from sorted to that row. One breadth-first search
  * out from the sorted row therefore gives exact par for every row of that size
- * (24, 120 or 720 rows), and the solver walks downhill through those
+ * (24, 120, 720 or 5,040 rows), and the solver walks downhill through those
  * distances. Every row can be sorted, so Curtain has no impossible boards.
  *
  * Pi's trick (hook curtain-1 in docs/hooks/curtain.md): once the row hides,
@@ -120,18 +120,23 @@ export function shuffleShow(row: readonly number[], k: number, rng: Rng = Math.r
   return null
 }
 
-export const LEVELS = ['Learn', 'Easy', 'Hard'] as const
+export const LEVELS = ['Learn', 'Easy', 'Hard', 'Expert'] as const
 export type Level = (typeof LEVELS)[number]
 
-/** Row length and the par range per level (ROADMAP.md, Phase 5). */
+/**
+ * Row length and the par range per level (ROADMAP.md, Phase 5). Expert is
+ * hook curtain-3: seven cards, and par one step up from Hard. The worst
+ * 7-card row needs 8 moves, so 4–6 stays well inside what can be sorted.
+ */
 export const RULES: Record<Level, { n: number; par: readonly [number, number] }> = {
   Learn: { n: 4, par: [2, 3] },
   Easy: { n: 5, par: [2, 4] },
   Hard: { n: 6, par: [3, 5] },
+  Expert: { n: 7, par: [4, 6] },
 }
 
 /** How many moves Pi's trick has on each level. */
-export const PI_MOVES: Record<Level, number> = { Learn: 1, Easy: 2, Hard: 3 }
+export const PI_MOVES: Record<Level, number> = { Learn: 1, Easy: 2, Hard: 3, Expert: 4 }
 
 /** `shown` is the row you study, `pi` Pi's trick on it, `row` the hidden row you sort, `par` its fewest moves. */
 export interface Board { level: Level; shown: readonly number[]; pi: readonly Move[]; row: readonly number[]; par: number }
@@ -156,7 +161,7 @@ export function generate(level: Level, rng: Rng = Math.random, avoid?: readonly 
   }
 }
 
-const LEVEL_XP: Record<Level, number> = { Learn: 0, Easy: 30, Hard: 70 }
+const LEVEL_XP: Record<Level, number> = { Learn: 0, Easy: 30, Hard: 70, Expert: 120 }
 /** Board XP, with 10 more for each of Pi's moves on the level. */
 export const xpForBoard = (level: Level, stars: number) => boardXp(LEVEL_XP[level] + 10 * PI_MOVES[level], stars)
 

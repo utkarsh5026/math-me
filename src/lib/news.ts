@@ -34,6 +34,18 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'groups', date: '2026-12-20', kind: 'game', to: '/groups', title: 'Groups',
+    text: 'Sort 16 words into four bins by their letters: double letters, mirror words, a number hiding inside. Watch for words that fit two rules.' },
+  { id: 'robots-pieces', date: '2026-12-20', kind: 'update', to: '/robots', title: 'New Robots pieces',
+    text: 'Bumpers, one-way doors, portals and sticky pads, each with three tiny boards of its own. Finish one to find the next.' },
+  { id: 'ladder-relays', date: '2026-12-20', kind: 'update', to: '/ladder', title: 'Ladder relays',
+    text: 'Every ladder is now a leg of a relay of five: the word you reach starts the next climb. Can you build the whole tower at par?' },
+  { id: 'dominoes', date: '2026-12-20', kind: 'game', to: '/dominoes', title: 'Dominoes',
+    text: 'Cover a board full of holes with dominoes. Some boards can\'t be done: mark the spot that proves it.' },
+  { id: 'boss-tower', date: '2026-12-20', kind: 'update', to: '/boss', title: 'The endless tower',
+    text: 'Boss Battle no longer stops at Grumble. The bosses come back stronger in new gear: how high can you climb, and can you collect every look?' },
+  { id: 'curtain-expert', date: '2026-12-19', kind: 'update', to: '/curtain', title: 'Curtain: Expert',
+    text: 'Seven cards and a four-move trick from Pi. Remember the row in chunks, then sort it blind at par.' },
   { id: 'chime', date: '2026-12-19', kind: 'game', to: '/chime', title: 'Chime',
     text: 'Pi plays a little groove on the bells. Play it back on the beat, and every right note locks in and plays along.' },
   { id: 'traffic-rush', date: '2026-12-19', kind: 'update', to: '/traffic', title: 'Rush hour',

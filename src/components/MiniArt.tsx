@@ -163,6 +163,21 @@ const Untangle = () => (
   </svg>
 )
 
+/** Dominoes: a 3 × 2 tray with a hole in one corner, a pink domino lying across and a sky one standing up. */
+const Dominoes = () => (
+  <svg width={44} height={32} viewBox="0 0 44 32" className="shrink-0" aria-hidden>
+    <rect x={3} y={3} width={38} height={26} rx={5} fill="rgba(255,255,255,.55)" />
+    <rect x={30} y={6} width={8} height={9} rx={2} fill="rgba(0,0,0,.14)" />
+    <rect x={6} y={7} width={22} height={9} rx={2.5} fill={PALETTE.pink[1]} /><rect x={6} y={6} width={22} height={9} rx={2.5} fill={PALETTE.pink[0]} />
+    <line x1={17} y1={7.5} x2={17} y2={13.5} stroke="rgba(0,0,0,.18)" strokeWidth={1} />
+    <circle cx={11.5} cy={10.5} r={1.3} fill="#fff" /><circle cx={22.5} cy={10.5} r={1.3} fill="#fff" />
+    <rect x={6} y={18} width={22} height={9} rx={2.5} fill={PALETTE.lime[1]} /><rect x={6} y={17} width={22} height={9} rx={2.5} fill={PALETTE.lime[0]} />
+    <line x1={17} y1={18.5} x2={17} y2={24.5} stroke="rgba(0,0,0,.18)" strokeWidth={1} />
+    <circle cx={11.5} cy={21.5} r={1.3} fill="#fff" /><circle cx={22.5} cy={21.5} r={1.3} fill="#fff" />
+    <rect x={30} y={17} width={8} height={9} rx={2} fill="rgba(255,255,255,.9)" stroke="#ff6b6b" strokeWidth={1.4} strokeDasharray="2 1.5" />
+  </svg>
+)
+
 const KEY_TAGS: [number, Tone][] = [[19, 'pink'], [27, 'violet'], [35, 'sky']]
 /** Keys: a padlock showing 8, a key face up showing 3 and two face down, showing only their pictures. */
 const Keys = () => (
@@ -330,11 +345,19 @@ const WordSquare = () => (
   <Grid3 cells={i => <span key={i} className={`${sq} font-display uppercase`} style={i < 3 || i % 3 === 0 ? tile('sun') : WHITE}>{SQUARE[i]}</span>} />
 )
 
+const GROUP_BINS: [Tone, string][] = [['sun', 'LL'], ['mint', 'ABC'], ['sky', 'ONE'], ['pink', '?']]
+/** Groups: four rule bins, each with a letter clue on it. */
+const Groups = () => (
+  <span className="grid shrink-0 grid-cols-2 gap-[3px]">
+    {GROUP_BINS.map(([t, c]) => <span key={t} className="grid h-[15px] w-[22px] place-items-center rounded-[4px] font-display text-[8px] font-bold leading-none text-deep" style={tile(t)}>{c}</span>)}
+  </span>
+)
+
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
-  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/chime': Chime, '/untangle': Untangle, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/target': Target,
-  '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/picheats': PiCheats,
+  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/target': Target,
+  '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/picheats': PiCheats, '/groups': Groups,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/checkout': MiniCheckout, '/boss': MiniBoss, '/memory': MiniMemory, '/tricks': MiniTricks,
 }
 

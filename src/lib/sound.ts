@@ -95,6 +95,16 @@ export const sfx = {
   slide(tiles = 1) { if (!on()) return; for (let i = 0; i < Math.min(tiles, 4); i++) tone(760 + i * 90, i * 0.035, 0.04, 'sine', 0.05) },
   /** Slide: a soft thud when a tap can't move anything. */
   bump() { if (!on()) return; tone(200, 0, 0.09, 'sine', 0.09, 140) },
+  /** Robots' bumper: a springy bonk, a quick upward glide with a bright tick. */
+  bonk() { if (!on()) return; tone(260, 0, 0.14, 'sine', 0.13, 620); tone(1500, 0, 0.03, 'triangle', 0.05) },
+  /** Robots' one-way door swinging: two short wooden clicks. */
+  swing() { if (!on()) return; tone(900, 0, 0.03, 'square', 0.03); tone(520, 0.05, 0.05, 'triangle', 0.07) },
+  /** Robots' portal: a whoosh down into one ring and up out of the other. */
+  warp() { if (!on()) return; tone(1200, 0, 0.12, 'sine', 0.08, 300); tone(300, 0.12, 0.16, 'sine', 0.08, 1400) },
+  /** Robots' sticky pad: a soft squelch, a low sag with a tiny wet blip. */
+  squelch() { if (!on()) return; tone(220, 0, 0.16, 'sine', 0.14, 120); tone(700, 0.05, 0.04, 'triangle', 0.04, 400) },
+  /** A robot finds a new piece: a bright little fanfare. */
+  found() { if (!on()) return; [523, 784, 1046].forEach((f, i) => tone(f, i * 0.08, 0.16, 'triangle', 0.13)); tone(1568, 0.26, 0.4, 'sine', 0.08) },
   /** Robots: a robot stops against a brick wall, a dull low thud with a gritty knock. */
   thud() { if (!on()) return; tone(150, 0, 0.12, 'sine', 0.16, 90); tone(260, 0.02, 0.05, 'square', 0.03) },
   /** Nim: candies taken, a short wooden clack for each one (up to 4). */
@@ -222,6 +232,15 @@ export const sfx = {
   pair() { if (!on()) return; tone(392, 0, 0.14, 'triangle', 0.12); tone(784, 0.12, 0.2, 'triangle', 0.12) },
   /** Ladder, opposite ladders: the two words meet on a solve, the pair's two notes again and then a C chord. */
   meet() { if (!on()) return; tone(392, 0, 0.1, 'triangle', 0.12); tone(784, 0.08, 0.1, 'triangle', 0.12); [523, 784, 1046].forEach(f => tone(f, 0.2, 0.4, 'triangle', 0.09)) },
+  /** Ladder relays: the goal is handed on and you step up a floor of the tower, a quick rising G4 B4 D5 and a soft floor thud. */
+  floorUp() { if (!on()) return; [392, 494, 587].forEach((f, i) => tone(f, i * 0.06, 0.1, 'triangle', 0.1)); tone(180, 0.18, 0.12, 'sine', 0.14, 110) },
+  /** Ladder relays: a relay is done, one note per leg up a scale (bright for a leg at par, soft for one over), then a C chord. */
+  relayDone(atPar: readonly boolean[]) {
+    if (!on()) return
+    const scale = [523, 587, 659, 784, 880]
+    atPar.forEach((p, i) => tone(scale[i % scale.length], i * 0.11, 0.14, p ? 'triangle' : 'sine', p ? 0.11 : 0.05))
+    ;[523, 659, 784, 1046].forEach(f => tone(f, atPar.length * 0.11 + 0.08, 0.5, 'triangle', 0.08))
+  },
   /** A proof lands ("Can't be done" was right): a low note, a fourth up, then a held fifth, like a lock clicking shut. */
   proved() { if (!on()) return; tone(392, 0, 0.12, 'triangle', 0.12); tone(523, 0.1, 0.12, 'triangle', 0.12); tone(784, 0.2, 0.4, 'sine', 0.12, 800) },
   /** Sprint: a new kind of card turns over, two quick soft notes. */
@@ -280,6 +299,10 @@ export const sfx = {
   bossParryCall() { if (!on()) return; tone(1046, 0, 0.07, 'square', 0.04); tone(1046, 0.11, 0.07, 'square', 0.04) },
   /** Boss Battle: a parry, a bright ring, then the counter hit. */
   bossParry() { if (!on()) return; tone(2093, 0, 0.3, 'triangle', 0.08, 1760); tone(1568, 0.02, 0.22, 'sine', 0.06); thump('fast2') },
+  /** Boss Battle: up a floor of the tower, four quick rising notes (C5 E5 G5 C6). */
+  bossClimb() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.06, 0.09, 'triangle', 0.09)) },
+  /** Boss Battle: a new boss look joins your collection, a sparkle (E6 G6 C7) over a soft G5. */
+  bossCollect() { if (!on()) return; tone(784, 0, 0.35, 'sine', 0.05); [1318, 1568, 2093].forEach((f, i) => tone(f, 0.04 + i * 0.05, 0.12, 'sine', 0.07)) },
   /** Pattern: the note of one pad. Pentatonic, rising to the right and up the grid, so every pattern plays as a short tune. */
   patternNote(r: number, c: number, n: number) { if (!on()) return; tone(220 * Math.pow(2, pentatonic(r, c, n) / 12), 0, 0.26, 'triangle', 0.11) },
   /** Glow: the bulb you tap plays its own note, Pattern's layout from C4 (so a 5×5 board runs up to G5), under the chime. */
@@ -380,6 +403,12 @@ export const sfx = {
   jarDrop(f = 0) { if (!on()) return; const k = Math.pow(2, (Math.min(f, 5) * 3) / 12); tone(392 * k, 0, 0.08, 'sine', 0.1, 520 * k) },
   /** Pi cheats: Pi grabs its jar, a low square click and a bright triangle pop. */
   jarGrab() { if (!on()) return; tone(300, 0, 0.08, 'square', 0.05, 480); tone(980, 0.08, 0.12, 'triangle', 0.1) },
+  /** Groups: a word drops into a bin, a soft wooden tock that climbs with how full the bin is (1 to 4 words). */
+  groupDrop(n = 1) { if (!on()) return; const f = [392, 440, 494, 523][Math.max(0, Math.min(n, 4) - 1)]; tone(f, 0, 0.06, 'triangle', 0.12); tone(f * 3, 0, 0.02, 'sine', 0.03) },
+  /** Groups: four words snap into a group. Four quick triangle plucks up C major (C6 E6 G6 C7), then a soft low thud. */
+  groupSnap() { if (!on()) return; [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, i * 0.035, 0.06, 'triangle', 0.08)); tone(190, 0.16, 0.12, 'sine', 0.16, 110) },
+  /** Groups: a wrong bin, the four words spring back to the pile. A falling sine glide under a soft double bonk. */
+  groupBounce() { if (!on()) return; tone(520, 0, 0.22, 'sine', 0.08, 220); tone(180, 0.02, 0.09, 'square', 0.05); tone(150, 0.11, 0.1, 'square', 0.045) },
   /** Word square: a tile lands, a short wooden plink, higher the fuller its row is. */
   squarePlink(fill = 0) { if (!on()) return; const f = [523, 587, 659, 784, 880, 988, 1047][Math.min(fill, 6)]; tone(f, 0, 0.07, 'triangle', 0.14); tone(f * 2, 0, 0.04, 'sine', 0.05) },
   /** Word square: a row or column becomes a word, a quick major triad that climbs with each word found. */
@@ -409,6 +438,22 @@ export const sfx = {
   chimeFull(n = 3) { if (!on()) return; for (let i = 0; i < Math.min(n, BELL_HZ.length); i++) { tone(BELL_HZ[i], 0, 1.1, 'sine', 0.07); tone(BELL_HZ[i] * 2, 0.2 + i * 0.06, 0.25, 'triangle', 0.06) } },
   /** Chime: out of loops, three damped bells stepping down. */
   chimeOut() { if (!on()) return; [783.99, 659.25, 523.25].forEach((f, i) => tone(f, i * 0.14, 0.3, 'sine', 0.08, f * 0.97)) },
+  /** Dominoes: a domino lands, a wooden click and a low knock, a little higher as the board fills. */
+  dominoPlace(filled = 0) { if (!on()) return; const p = Math.pow(2, Math.min(filled, 12) / 24); tone(1900 * p, 0, 0.018, 'square', 0.035); tone(260 * p, 0.008, 0.08, 'sine', 0.15, 170 * p) },
+  /** Dominoes: a domino lifted off, a soft upward slide. */
+  dominoLift() { if (!on()) return; tone(420, 0, 0.09, 'sine', 0.08, 760) },
+  /** Dominoes: a square is left with no partner, two falling notes. */
+  dominoStuck() { if (!on()) return; tone(392, 0, 0.1, 'triangle', 0.08); tone(311, 0.1, 0.16, 'triangle', 0.08) },
+  /** Dominoes: a square marked for a proof, a short tick a step higher for each one. */
+  dominoMark(n = 0) { if (!on()) return; tone(660 * Math.pow(2, (Math.min(n, 12) * 2) / 12) / 2, 0, 0.04, 'triangle', 0.06) },
+  /** Dominoes: the chessboard colours wash in, a quick rising shimmer. */
+  dominoPaint() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.05, 0.12, 'sine', 0.06)) },
+  /** Dominoes: a partner square linked to its own square in a proof, a soft two-note click rising with each link. */
+  dominoPair(k = 0) { if (!on()) return; const f = 440 * Math.pow(2, (Math.min(k, 12) * 2) / 12); tone(f, 0, 0.05, 'triangle', 0.07); tone(f * 1.5, 0.04, 0.07, 'sine', 0.06) },
+  /** Dominoes: one wave of the win's domino chain knocking over, a wooden tick climbing with each wave. */
+  dominoTip(k = 0) { if (!on()) return; const p = Math.pow(2, Math.min(k, 14) / 12); tone(2200 * p, 0, 0.015, 'square', 0.03); tone(330 * p, 0.005, 0.05, 'sine', 0.1, 220 * p) },
+  /** Dominoes: one square of a proof counted; past the partners it can have, a thud. */
+  dominoCount(i = 0, over = false) { if (!on()) return; if (over) tone(170, 0, 0.14, 'sine', 0.16, 90); else tone(523 * Math.pow(2, (Math.min(i, 14) * 2) / 12), 0, 0.07, 'triangle', 0.08) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }
