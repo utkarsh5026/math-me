@@ -104,6 +104,8 @@ describe('puzzle stats', () => {
   it('Curtain: rows sorted, par, and the hardest level cleared', () => {
     update(d => { d.sessions = [s('curtain', { tag: 'curtain:Learn', par: true }), s('curtain', { tag: 'curtain:Easy', par: false }), s('curtain', { tag: 'curtain:Hard', correct: 0 })] })
     expect(stat('curtain')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Easy' }] })
+    update(d => { d.sessions.push(s('curtain', { tag: 'curtain:Expert', par: true })) })
+    expect(stat('curtain')).toMatchObject({ solves: 3, notes: [{ label: 'Hardest level', text: 'Expert' }] })
     update(d => { d.sessions = [] })
     expect(stat('curtain')).toMatchObject({ solves: 0, notes: [] })
   })
