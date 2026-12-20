@@ -27,6 +27,8 @@ export type Side = 'L' | 'R'
 export type Place = readonly (Side | null)[]
 
 export const OUTS: readonly Out[] = [1, 0, -1]
+/** What Pi says the seesaw did. */
+export const OUT_TEXT: Record<Out, string> = { 1: 'The left end went down.', 0: 'It stayed even.', [-1]: 'The right end went down.' } as Record<Out, string>
 
 export const LEVELS = ['Easy', 'Medium', 'Hard'] as const
 export type Level = (typeof LEVELS)[number]
