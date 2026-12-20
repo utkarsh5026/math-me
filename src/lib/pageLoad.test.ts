@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { browserEnv, holdFor, importWithRetry, loaderHidden, loaderShown, MIN_SHOWN, once, RELOAD_GAP, RELOAD_KEY, RETRY_AFTER, type Env } from './pageLoad'
+import { browserEnv, FACT_AT, holdFor, loaderStage, SLEEP_AT, TAP_RUN_GAP, tapStep, THINK_AT, importWithRetry, loaderHidden, loaderShown, MIN_SHOWN, once, RELOAD_GAP, RELOAD_KEY, RETRY_AFTER, type Env } from './pageLoad'
 
 function env(now = 100_000, stored: Record<string, string> = {}) {
   const map = new Map(Object.entries(stored))
@@ -134,5 +134,31 @@ describe('browserEnv', () => {
   })
   it('is what importWithRetry uses by default', async () => {
     expect(await importWithRetry(async () => 'mod')).toBe('mod')
+  })
+})
+
+describe('loaderStage', () => {
+  it('builds the board first, then Pi thinks, then Pi dozes', () => {
+    expect(loaderStage(0)).toBe('build')
+    expect(loaderStage(THINK_AT - 1)).toBe('build')
+    expect(loaderStage(THINK_AT)).toBe('think')
+    expect(loaderStage(SLEEP_AT - 1)).toBe('think')
+    expect(loaderStage(SLEEP_AT)).toBe('sleepy')
+    expect(loaderStage(60_000)).toBe('sleepy')
+  })
+  it('shows the fact before Pi arrives, and Pi before the doze', () => {
+    expect(FACT_AT).toBeLessThan(THINK_AT)
+    expect(THINK_AT).toBeLessThan(SLEEP_AT)
+  })
+})
+
+describe('tapStep', () => {
+  it('starts at 0 for a first or lone tap', () => {
+    expect(tapStep(null, 1000)).toBe(0)
+    expect(tapStep({ step: 5, at: 1000 }, 1000 + TAP_RUN_GAP)).toBe(0)
+  })
+  it('climbs by one for each quick tap', () => {
+    expect(tapStep({ step: 0, at: 1000 }, 1000 + TAP_RUN_GAP - 1)).toBe(1)
+    expect(tapStep({ step: 3, at: 1000 }, 1100)).toBe(4)
   })
 })
