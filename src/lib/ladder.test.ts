@@ -305,16 +305,19 @@ describe('relays', () => {
     expect(() => relay(DICTS[4], '3')).toThrow()
   })
 
-  it('can end on every opposite pair, with the pair as the last leg', () => {
-    for (const level of oppositeLevels()) {
-      for (const pair of opposites(dictFor(level), level)) {
-        const legs = relay(dictFor(level), level, seeded(pair.par * 13 + pair.start.length), { last: pair })
-        expect(legs, `${pair.start}-${pair.goal}`).not.toBeNull()
-        expect(legs![RELAY_LEGS - 1]).toEqual(pair)
-        expectChain(legs!)
-        expectFair(legs!, level)
-      }
-    }
+  // One test per pair, so each pair's search gets the whole per-test time
+  // budget on a busy CI runner (all pairs in one test ran past 30 s under
+  // coverage). The checks are the same as before.
+  const allPairs = oppositeLevels().flatMap(level => opposites(dictFor(level), level).map(pair => ({ level, pair, name: `${pair.start}-${pair.goal}` })))
+  it.each(allPairs)('can end on the opposite pair $name, with the pair as the last leg', ({ level, pair }) => {
+    const legs = relay(dictFor(level), level, seeded(pair.par * 13 + pair.start.length), { last: pair })
+    expect(legs, `${pair.start}-${pair.goal}`).not.toBeNull()
+    expect(legs![RELAY_LEGS - 1]).toEqual(pair)
+    expectChain(legs!)
+    expectFair(legs!, level)
+  })
+
+  it('deals no relay with no legs, even with a pair to end on', () => {
     expect(relay(DICTS[4], '4', seeded(1), { legs: 0, last: opposites(DICTS[4], '4')[0] })).toBeNull()
   })
 

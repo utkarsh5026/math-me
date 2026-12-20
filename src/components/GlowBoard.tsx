@@ -40,6 +40,8 @@ export interface GlowBoardProps {
   band?: number | null
   /** Dots on lights tapped an odd number of times, or null for none. */
   odd?: readonly number[] | null
+  /** Lights to shade (a quiet pattern: the proof that a board can't be cleared), or null for none. */
+  shade?: readonly number[] | null
   /** Changes with every new board, so its lights pop in one after another. */
   deal?: number
   /** Lets How to play's ghost hand point at a light. */
@@ -48,7 +50,7 @@ export interface GlowBoardProps {
   disabled?: boolean
 }
 
-export default function GlowBoard({ n, board, last, presses, solved, perfect = false, ring = null, ringLabel = '', band = null, odd = null, deal = 0, lightRef, onTap, disabled }: GlowBoardProps) {
+export default function GlowBoard({ n, board, last, presses, solved, perfect = false, ring = null, ringLabel = '', band = null, odd = null, shade = null, deal = 0, lightRef, onTap, disabled }: GlowBoardProps) {
   const [aim, setAim] = useState<number | null>(null)
   const lit = board.reduce((s, v) => s + v, 0)
   const parity = presses % 2
@@ -69,6 +71,7 @@ export default function GlowBoard({ n, board, last, presses, solved, perfect = f
         <span aria-hidden className="glow-moon" />
         <div className="absolute inset-[3%]">
           {band !== null && <span key={`band-${band}`} aria-hidden className="glow-band" style={{ top: pct(band / n), height: pct(1 / n) }} />}
+          {shade?.map(pos => <span key={`shade-${pos}`} aria-hidden className="glow-shade" style={{ left: pct((pos % n) / n), top: pct(Math.floor(pos / n) / n), width: pct(1 / n), height: pct(1 / n), animationDelay: `${(Math.floor(pos / n) + (pos % n)) * 50}ms` }} />)}
           {wires.map(w => <span key={w.key} aria-hidden className={`glow-wire${w.hot ? ' hot' : ''}`} style={w.style} />)}
           {board.map((on, pos) => {
             const r = Math.floor(pos / n), c = pos % n
@@ -87,7 +90,7 @@ export default function GlowBoard({ n, board, last, presses, solved, perfect = f
                   style={{ '--d': `${-((pos * 0.37) % 1.6).toFixed(2)}s`, ...(near !== null ? { '--lx': `${(near % n - c) * 4}px`, '--ly': `${(Math.floor(near / n) - r) * 4}px` } : {}), ...(solved ? { '--wd': `${FACE_MS + (r + c) * WAVE_MS}ms`, animationDelay: `${(r + c) * 60 + LAND_MS}ms` } : {}) } as CSSProperties}
                   onPointerEnter={e => { if (e.pointerType === 'mouse') setAim(pos) }}
                   onFocus={() => setAim(pos)} onBlur={() => setAim(null)}
-                  aria-label={`Row ${r + 1}, column ${c + 1}, ${on ? 'awake' : 'asleep'}${odd?.[pos] ? ', tapped an odd number of times' : ''}${pos === ring && ringLabel ? `, ${ringLabel}` : ''}`} aria-pressed={!!on}>
+                  aria-label={`Row ${r + 1}, column ${c + 1}, ${on ? 'awake' : 'asleep'}${odd?.[pos] ? ', tapped an odd number of times' : ''}${shade?.includes(pos) ? ', shaded' : ''}${pos === ring && ringLabel ? `, ${ringLabel}` : ''}`} aria-pressed={!!on}>
                   <span className="fly-hop"><span className="fly-bob"><Face /></span></span>
                   <span aria-hidden className="fly-say fly-pop">!</span><span aria-hidden className="fly-say fly-z">z</span><span aria-hidden className="fly-say fly-star">✦</span>
                   {odd?.[pos] === 1 && <span className="glow-mark" />}
