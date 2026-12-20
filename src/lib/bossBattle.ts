@@ -44,6 +44,63 @@ export const BOSSES: readonly Boss[] = [
   { name: 'Grumble', shape: 'golem', tone: 'orange', hp: 230, pace: 2.3, weak: 'sub', shield: 'div', line: 'The last stone of the tower.' },
 ]
 
+// ---------- the endless tower ----------
+
+/**
+ * The tower has no top. Floors 1 to 4 are the four bosses above, as they are.
+ * After Grumble they come round again, one lap at a time, stronger each lap:
+ * floor f (counted from 0 here, as `Run.boss`) is boss f mod 4 on lap ⌊f / 4⌋.
+ * A boss keeps its weak spot and shield on every lap, so what you learned about
+ * it still counts; only its health and pace change, so damage still comes from
+ * right answers and speed alone.
+ */
+export const LAP_HP = 0.3
+export const LAP_PACE = 0.9
+/** The fastest a boss ever strikes, in multiples of your fluent answer time. */
+export const MIN_PACE = 1.6
+
+/** Each lap's gear, worn so you can see a stronger boss at a glance. Lap 4 and up wear the last. */
+export const LOOKS = [
+  { title: '', gear: [] },
+  { title: 'Horned', gear: ['horns'] },
+  { title: 'Armoured', gear: ['horns', 'armour'] },
+  { title: 'King', gear: ['crown', 'armour'] },
+  { title: 'Blazing', gear: ['crown', 'armour', 'flames'] },
+] as const satisfies readonly { title: string; gear: readonly Gear[] }[]
+export type Gear = 'horns' | 'armour' | 'crown' | 'flames'
+
+/** A floor's boss: who it is, its lap and look, its health and pace. */
+export interface FloorBoss extends Boss { floor: number; base: number; lap: number; look: number; gear: readonly Gear[] }
+
+export const lapOf = (floor: number) => Math.floor(floor / BOSSES.length)
+export const lookOf = (floor: number) => Math.min(lapOf(floor), LOOKS.length - 1)
+
+/** The boss on floor `floor` (0 is the first floor). */
+export function bossAt(floor: number): FloorBoss {
+  const base = floor % BOSSES.length, b = BOSSES[base], lap = lapOf(floor), look = lookOf(floor)
+  const title = LOOKS[look].title
+  return {
+    ...b, floor, base, lap, look, gear: LOOKS[look].gear,
+    name: title ? `${title} ${b.name}` : b.name,
+    hp: lap ? Math.round((b.hp * (1 + LAP_HP * lap)) / 10) * 10 : b.hp,
+    pace: lap ? Math.max(MIN_PACE, b.pace * Math.pow(LAP_PACE, lap)) : b.pace,
+  }
+}
+
+/** The boss collection: every look of every boss, one id each ("blob:2"). */
+export const lookId = (floor: number) => `${BOSSES[floor % BOSSES.length].shape}:${lookOf(floor)}`
+export const ALL_LOOKS: readonly string[] = LOOKS.flatMap((_, look) => BOSSES.map((_, i) => lookId(look * BOSSES.length + i)))
+
+/** The looks a run of `beaten` floors adds to a collection: new ones only, in the order they were beaten. */
+export function newLooks(have: readonly string[], beaten: number): string[] {
+  const out: string[] = []
+  for (let f = 0; f < beaten; f++) {
+    const id = lookId(f)
+    if (!have.includes(id) && !out.includes(id)) out.push(id)
+  }
+  return out
+}
+
 export const HEARTS = 3
 /** A miss gives the boss this much of a head start on its next strike (clock only). */
 export const MISS_CHARGE = 0.2
@@ -92,9 +149,9 @@ export function opsFrom(picked: readonly string[]): BossOp[] | null {
   return ops.length >= MIN_OPS ? ops : null
 }
 
-/** A boss's weakness and shield among the operations you picked: its own where it can, never the same one. */
-export function matchup(i: number, ops: readonly BossOp[]): { weak: BossOp; shield: BossOp | null } {
-  const b = BOSSES[i]
+/** A floor's boss's weakness and shield among the operations you picked: its own where it can, never the same one. */
+export function matchup(floor: number, ops: readonly BossOp[]): { weak: BossOp; shield: BossOp | null } {
+  const i = floor % BOSSES.length, b = BOSSES[i]
   const weak = ops.includes(b.weak) ? b.weak : ops[i % ops.length]
   if (!b.shield) return { weak, shield: null }
   const shield = ops.includes(b.shield) && b.shield !== weak ? b.shield : ops.find(o => o !== weak) ?? null
@@ -121,7 +178,7 @@ export const damage = (s: Speed, m: Match) => (m === 'weak' ? BASE[s] * 2 : m ==
 export const avgTarget = (ops: readonly BossOp[], lv: Levels) => ops.reduce((t, o) => t + targetMs(o, Math.round(lv[o])), 0) / ops.length
 
 /** How long the boss takes to fill its red bar, in ms. */
-export const strikeMs = (boss: number, ops: readonly BossOp[], lv: Levels) => BOSSES[boss].pace * avgTarget(ops, lv)
+export const strikeMs = (floor: number, ops: readonly BossOp[], lv: Levels) => bossAt(floor).pace * avgTarget(ops, lv)
 
 // ---------- cards ----------
 
@@ -136,13 +193,13 @@ export function pickOp(ops: readonly BossOp[], hand: readonly Card[], weak: Boss
 
 // ---------- a run ----------
 
-export type Phase = 'intro' | 'fight' | 'ko' | 'won' | 'lost'
+export type Phase = 'intro' | 'fight' | 'ko' | 'lost'
 
 export interface Parry { op: BossOp; p: Problem }
 
 export interface Run {
   phase: Phase
-  /** Which boss of the tower. */
+  /** Which floor of the tower, from 0 (bossAt gives its boss). */
   boss: number
   hp: number
   hearts: number
@@ -162,6 +219,7 @@ export interface Run {
   misses: number
   dmg: number
   best: number
+  /** Floors cleared: the score. */
   beaten: number
   parries: number
   xp: number
@@ -272,11 +330,10 @@ export function block(r: Run): { run: Run; hit: Hit } {
   return { run: next, hit: { damage: d, speed: 'fast2', match: 'plain', boost, ko: next.phase === 'ko' } }
 }
 
-/** After a beaten boss: the next one, or the tower is cleared. */
+/** After a beaten boss: up a floor to the next one. The tower never ends; only losing your hearts does. */
 export function nextBoss(r: Run): Run {
-  const beaten = r.beaten + 1
-  if (r.boss >= BOSSES.length - 1) return { ...r, beaten, phase: 'won' }
-  return { ...r, beaten, phase: 'intro', boss: r.boss + 1, hp: BOSSES[r.boss + 1].hp, hearts: HEARTS, charge: 0, turns: 0, parry: null, hand: [] }
+  const floor = r.boss + 1
+  return { ...r, beaten: r.beaten + 1, phase: 'intro', boss: floor, hp: bossAt(floor).hp, hearts: HEARTS, charge: 0, turns: 0, parry: null, hand: [] }
 }
 
 /** XP for a run: what its right answers earned, by the rule every Training mode uses (xpForAnswer). */

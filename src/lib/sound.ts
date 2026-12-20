@@ -289,6 +289,10 @@ export const sfx = {
   bossParryCall() { if (!on()) return; tone(1046, 0, 0.07, 'square', 0.04); tone(1046, 0.11, 0.07, 'square', 0.04) },
   /** Boss Battle: a parry, a bright ring, then the counter hit. */
   bossParry() { if (!on()) return; tone(2093, 0, 0.3, 'triangle', 0.08, 1760); tone(1568, 0.02, 0.22, 'sine', 0.06); thump('fast2') },
+  /** Boss Battle: up a floor of the tower, four quick rising notes (C5 E5 G5 C6). */
+  bossClimb() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.06, 0.09, 'triangle', 0.09)) },
+  /** Boss Battle: a new boss look joins your collection, a sparkle (E6 G6 C7) over a soft G5. */
+  bossCollect() { if (!on()) return; tone(784, 0, 0.35, 'sine', 0.05); [1318, 1568, 2093].forEach((f, i) => tone(f, 0.04 + i * 0.05, 0.12, 'sine', 0.07)) },
   /** Pattern: the note of one pad. Pentatonic, rising to the right and up the grid, so every pattern plays as a short tune. */
   patternNote(r: number, c: number, n: number) { if (!on()) return; tone(220 * Math.pow(2, pentatonic(r, c, n) / 12), 0, 0.26, 'triangle', 0.11) },
   /** Glow: the bulb you tap plays its own note, Pattern's layout from C4 (so a 5×5 board runs up to G5), under the chime. */

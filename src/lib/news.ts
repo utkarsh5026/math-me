@@ -38,6 +38,8 @@ export const NEWS: readonly NewsItem[] = [
     text: 'Every ladder is now a leg of a relay of five: the word you reach starts the next climb. Can you build the whole tower at par?' },
   { id: 'dominoes', date: '2026-12-20', kind: 'game', to: '/dominoes', title: 'Dominoes',
     text: 'Cover a board full of holes with dominoes. Some boards can\'t be done: mark the spot that proves it.' },
+  { id: 'boss-tower', date: '2026-12-20', kind: 'update', to: '/boss', title: 'The endless tower',
+    text: 'Boss Battle no longer stops at Grumble. The bosses come back stronger in new gear: how high can you climb, and can you collect every look?' },
   { id: 'curtain-expert', date: '2026-12-19', kind: 'update', to: '/curtain', title: 'Curtain: Expert',
     text: 'Seven cards and a four-move trick from Pi. Remember the row in chunks, then sort it blind at par.' },
   { id: 'chime', date: '2026-12-19', kind: 'game', to: '/chime', title: 'Chime',
