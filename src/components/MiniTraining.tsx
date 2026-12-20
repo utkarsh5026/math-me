@@ -70,6 +70,16 @@ export const MiniPop = () => (
   </span>
 )
 
+/** Beat Tables: three xylophone keys under a falling answer bar. */
+export const MiniBeat = () => (
+  <span className="relative block h-[46px] w-[50px] shrink-0">
+    <span className={`${chip} absolute h-[13px] w-[15px] !text-[9px]`} style={{ left: 17, top: 2, ...tile('mint') }}>12</span>
+    {(['pink', 'mint', 'sky'] as Tone[]).map((t, i) => (
+      <span key={t} className="absolute bottom-0 w-[14px] rounded-[4px]" style={{ left: i * 17 + 1, height: 20 - i * 3, ...tile(t) }} />
+    ))}
+  </span>
+)
+
 /** Gate Runner: two candy gates side by side, ×3 and +40. */
 const arch = (t: Tone) => ({ background: PALETTE[t][0], color: PALETTE[t][2], borderRadius: '13px 13px 5px 5px', boxShadow: `0 2px 0 ${PALETTE[t][1]}` })
 export const MiniGates = () => (
