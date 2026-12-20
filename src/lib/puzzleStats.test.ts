@@ -48,6 +48,10 @@ describe('puzzle stats', () => {
     update(d => { d.sessions.push(s('sumtrail', { correct: 14, attempted: 15, score: 23, tag: 'sumtrail:ladder' }), s('sumtrail', { correct: 9, attempted: 9, score: 18, tag: 'sumtrail:ladder:clock' })) })
     expect(stat('sumtrail').notes).toEqual([{ label: 'Best run', text: '30/30 stars' }, { label: 'All ten at par', text: '1' }, { label: 'Best timed game', text: '7 trails' },
       { label: 'Best ladder', text: 'up to 23' }, { label: 'Best ladder on the clock', text: 'up to 18' }])
+    // Clear the board shows its best stars over four boards, kept apart from the timed games too.
+    update(d => { d.sessions.push(s('sumtrail', { correct: 4, attempted: 4, score: 9, tag: 'sumtrail:clear' }), s('sumtrail', { correct: 4, attempted: 4, score: 11, tag: 'sumtrail:clear' })) })
+    expect(stat('sumtrail').notes).toEqual([{ label: 'Best run', text: '30/30 stars' }, { label: 'All ten at par', text: '1' }, { label: 'Best timed game', text: '7 trails' },
+      { label: 'Best ladder', text: 'up to 23' }, { label: 'Best ladder on the clock', text: 'up to 18' }, { label: 'Best clear the board', text: '11/12 stars' }])
   })
 
   it('Pour: 3-star boards and Hard progress toward Full Marks, par leaves proofs out, proofs counted', () => {
