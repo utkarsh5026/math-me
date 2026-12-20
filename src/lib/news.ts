@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'sumtrail-clear', date: '2026-12-20', kind: 'update', to: '/sumtrail', title: 'Sum Trail: Clear the board',
+    text: 'Four calm boards where every line makes the same target. Use matching neighbours to empty the board in the fewest lines.' },
   { id: 'dominoes', date: '2026-12-20', kind: 'game', to: '/dominoes', title: 'Dominoes',
     text: 'Cover a board full of holes with dominoes. Some boards can\'t be done: mark the spot that proves it.' },
   { id: 'curtain-expert', date: '2026-12-19', kind: 'update', to: '/curtain', title: 'Curtain: Expert',

@@ -30,6 +30,7 @@ import { levelKey as picheatsKey, LEVELS as PICHEATS_LEVELS } from './picheats'
 import { levelKey as wordsquareKey, LEVELS as WORDSQUARE_LEVELS } from './wordsquare'
 import { formatMs } from './dates'
 import { BEST_KEY as SUMTRAIL_RUN, LADDER_CLOCK_KEY as SUMTRAIL_LADDER_CLOCK, LADDER_KEY as SUMTRAIL_LADDER, RUN as SUMTRAIL_TARGETS } from './sumtrail'
+import { CLEAR_KEY as SUMTRAIL_CLEAR, CLEAR_RUN as SUMTRAIL_CLEAR_LEVELS } from './sumtrailClear'
 
 const SUMTRAIL_STARS = 3 * SUMTRAIL_TARGETS
 
@@ -81,9 +82,11 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         // Trails cleared, from both versions. Runs of ten targets against par (tag BEST_KEY) show their best stars
         // and how many runs hit par on all ten; the old timed games, saved before, keep their best trail count.
         // The ladder (tags LADDER_KEY and LADDER_CLOCK_KEY) shows the highest target reached, with and without the clock.
+        // Clear the board (tag CLEAR_KEY) shows its best stars over the four boards.
         const ladderTags: (string | undefined)[] = [SUMTRAIL_LADDER, SUMTRAIL_LADDER_CLOCK]
         const runs = ss.filter(s => s.tag === SUMTRAIL_RUN)
-        const timed = ss.filter(s => s.tag !== SUMTRAIL_RUN && !ladderTags.includes(s.tag))
+        const timed = ss.filter(s => s.tag !== SUMTRAIL_RUN && s.tag !== SUMTRAIL_CLEAR && !ladderTags.includes(s.tag))
+        const clears = ss.filter(s => s.tag === SUMTRAIL_CLEAR)
         const best = Math.max(0, ...timed.map(s => s.correct))
         const stars = Math.max(0, ...runs.map(s => s.score))
         const perfect = runs.filter(s => s.par).length
@@ -95,6 +98,7 @@ export function puzzleStats(d: Data): PuzzleStat[] {
           ...(best ? [{ label: runs.length ? 'Best timed game' : 'Best run', text: `${best} trail${best > 1 ? 's' : ''}` }] : []),
           ...(ladder ? [{ label: 'Best ladder', text: `up to ${ladder}` }] : []),
           ...(ladderClock ? [{ label: 'Best ladder on the clock', text: `up to ${ladderClock}` }] : []),
+          ...(clears.length ? [{ label: 'Best clear the board', text: `${Math.max(...clears.map(s => s.score))}/${SUMTRAIL_CLEAR_LEVELS * 3} stars` }] : []),
         ]
         return { mode, solves: ss.reduce((a, s) => a + s.correct, 0), notes }
       }

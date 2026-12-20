@@ -17,7 +17,7 @@ The board refills in place, so every round is the same loop and nothing builds u
 | sumtrail-1 | Gravity and chain pops | planning, juice | ✅ | #86 |
 | sumtrail-2 | Target ladder | goal | ✅ | #86 |
 | sumtrail-3 | Golden numbers | choice | 💡 |  |
-| sumtrail-4 | Clear the board | puzzle | 🧪 | `claude/sumtrail-clear` |
+| sumtrail-4 | Clear the board | puzzle | ✅ | #91 |
 
 Shared systems that matter most here: G2, G5 (see [`shared.md`](shared.md)).
 
@@ -91,7 +91,7 @@ Items marked 💡 are an idea and an approach. Write the full spec (see [`_templ
 
 ## sumtrail-4 · Clear the board
 
-**Status:** 🧪 prototype at `/lab/sumtrail-clear` · **Pull:** puzzle
+**Status:** ✅ #91, with the Fall rules (picked by the user), as a third way to play beside the climb and the ladder · **Pull:** puzzle
 
 **What the player sees.** A calm level on a small board (3×3 or 4×3) and one target. Every line you draw must make exactly that target, and the level is done when the board is empty. Fewer lines is better: par is the fewest lines that can clear it. No clock, no new numbers; Undo and Restart are free.
 
@@ -107,7 +107,7 @@ Items marked 💡 are an idea and an approach. Write the full spec (see [`_templ
 
 Fall is the climb's own rules (twins and gravity) with the new numbers taken away, so the board settles and stays still while you think. Checked on 100 dealt levels per tier and rule set.
 
-**Rules (proposed, for the user to change).**
+**Rules.**
 - A line is two or more touching numbers (diagonals count) adding to exactly the target, as in the climb. Going past the target snaps the line; lifting short does nothing.
 - Twins pop as in the climb. Under Fall the numbers above then drop down their column; nothing new comes in.
 - Levels climb four tiers: Warm-up (3×3, numbers 1–6, par 2), Steady (3×3, 1–9, par 3), Wider (4×3, 1–9, par 3), Deep (4×3, 1–9, par 4). Targets are 6 to 16.
@@ -116,13 +116,13 @@ Fall is the climb's own rules (twins and gravity) with the new numbers taken awa
 
 **Fairness.** Par comes from an exact search. A line's effect depends only on which cells it covers (their total and the twins next to them), never on the order it was drawn in, and the board after a line depends only on which of the first numbers are left. So the solver works on sets: a position is a bitmask of the numbers still on the board (at most 4,096 on 4×3), each solved once. A level is kept only when it clears in exactly the tier's par, twins beat the plain count (Fall and Still), and not every first line keeps par, so there is something to plan. Dealing a level takes under 50 ms (Fall), usually a few.
 
-**Where it goes.** `src/lib/sumtrailClear.ts` (built): `layout`, `twinsAt`, `clearMoves`, `trailThrough`, `clearSolver`, `clearStats`, `clearLevel` and `CLEAR_TIERS`, `builtLevel` as the last resort, `clearStars`. Once a rule set is picked: a third way to play on the Sum Trail page beside the climb and the ladder, a board that takes a width and height (the climb's `TrailBoard` is square), How to play steps for the new way, a What's new card.
+**Where it goes.** `src/lib/sumtrailClear.ts`: `layout`, `twinsAt`, `clearMoves`, `lineThrough`, `clearSolver`, `clearStats`, `clearLevel` and `CLEAR_TIERS`, `builtLevel` as the last resort, `clearStep` and `clearLift` for drawing, `clearStars`, `clearXp`, `clearState`. `src/components/SumTrailClear.tsx`: the run of four levels, `ClearCard` and `ClearBoard` (a board of any width and height, bubbles keyed by cell so they fall). How to play in `sumtrailClearHowto.ts` and `SumTrailClearHowTo.tsx`. A third choice on the Sum Trail page, its best in Stats, a What's new card.
 
 **Tests.** `sumtrailClear.test.ts`: an independent brute force plays the rules literally on a grid (every line in drawing order, pops, columns falling, every sequence of lines) and must agree with the solver's par on every 3×3 board and target 6–12 tried (both clearable and not), on 2×4 and 4×2 boards, and from every first line of dealt levels. `clearMoves` must find exactly the sets the brute force can draw. Every tier deals levels with exactly its par.
 
 **Done when.** The picked rule set plays in Sum Trail with How to play, par from the solver, and `npm test` and `npm run build` pass.
 
-**Open questions.** Which rule set (Fall, Still or Split)? Stars and XP per level? Endless dealt levels that climb the tiers, or a fixed numbered list? Should the "can't clear from here" note show, or should the player find out alone?
+**Decided.** Rules: Fall (the user's pick). Chosen in the build, for the user to change: a run is four dealt levels, one per tier; stars 3/2/1 against par; XP as a climb target; best stars out of 12 saved; the "can't clear from here" note shows; Undo and Restart are free.
 
 ---
 
@@ -134,3 +134,4 @@ Fall is the climb's own rules (twins and gravity) with the new numbers taken awa
 - 2026-12-19 · `claude/sumtrail-gravity` · User picked Twins. Built sumtrail-1 (twins, gravity, POPS, 1 XP per pop) and sumtrail-2 (the ladder, beside the climb, 90 s opt-in clock, 5 XP per target) into the real mode; How to play updated and a ladder sheet added; prototype deleted.
 - 2026-12-19 · `claude/sumtrail-clear` · Claimed sumtrail-4.
 - 2026-12-19 · `claude/sumtrail-clear` · Wrote the spec, built the exact solver with brute-force tests, prototype in the lab (Fall, Still, Split).
+- 2026-12-20 · `claude/sumtrail-clear` · User picked Fall. Built it into Sum Trail as a third way to play (Clear, four levels), with its own How to play, Stats line and What's new card; Still and Split left out; prototype deleted.
