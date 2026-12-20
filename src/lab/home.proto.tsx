@@ -172,12 +172,14 @@ function Square({ g, stars, easy }: { g: Game; stars?: number; easy?: boolean })
     <motion.div layout initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.85, opacity: 0 }}
       whileHover={{ y: -3, rotate: -1 }} whileTap={{ y: 4, scale: 0.96 }}
       className="w-36 shrink-0 snap-start rounded-3xl" style={{ boxShadow: `0 5px 0 ${side}` }}>
-      <Link to={g.to} onClick={() => sfx.tap()} style={{ background: face, color: text }} className="flex h-44 flex-col rounded-3xl p-3">
+      <Link to={g.to} onClick={() => sfx.tap()} style={{ background: face, color: text }} className="flex h-52 flex-col rounded-3xl p-3">
         <span className="flex items-start justify-between">
-          <span className="grid size-10 place-items-center rounded-2xl bg-white/40"><Icon name={g.icon} size={24} /></span>
+          <span className="grid size-8 place-items-center rounded-xl bg-white/40"><Icon name={g.icon} size={20} /></span>
           {stars !== undefined ? <Stars n={stars} /> : easy ? <EasyTag /> : null}
         </span>
-        <span className="mt-auto font-display text-lg font-bold leading-tight">{g.title}</span>
+        {/* The game's little picture, the same one Home's banners show on the right. */}
+        <span className="grid flex-1 place-items-center"><MiniArt to={g.to} /></span>
+        <span className="font-display text-lg font-bold leading-tight">{g.title}</span>
         <span className="text-xs font-bold leading-snug opacity-80">{g.sub}</span>
       </Link>
     </motion.div>
@@ -299,9 +301,9 @@ function Picker({ who }: { who: Who }) {
   }, [kind, seed])
   const choose = (k: Kind | 'surprise') => { sound.pick(); react(k === 'surprise' ? 'party' : 'cheer'); setKind(k); setSeed(s => s + 1) }
 
-  const answers: { k: Kind | 'surprise'; label: string; icon: IconName; tone: Tone }[] = [
-    ...GROUPS.map(g => ({ k: g.k, label: g.ask, icon: g.icon, tone: g.tone })),
-    { k: 'surprise', label: 'Surprise me', icon: 'spark', tone: 'sun' },
+  const answers: { k: Kind | 'surprise'; label: string; icon: IconName; tone: Tone; art: string }[] = [
+    ...GROUPS.map(g => ({ k: g.k, label: g.ask, icon: g.icon, tone: g.tone, art: game(PICKS[g.k][0].m).to })),
+    { k: 'surprise', label: 'Surprise me', icon: 'spark', tone: 'sun', art: '/glow' },
   ]
   const head = kind === null ? (who === 'new' ? 'What sounds fun right now?' : 'Something new today?')
     : kind === 'surprise' ? 'Ooh, try one of these!' : 'Then you\'ll like these!'
@@ -321,10 +323,13 @@ function Picker({ who }: { who: Who }) {
               return (
                 <motion.button key={a.k} type="button" variants={rise} whileHover={{ y: -3 }} whileTap={{ y: 4, scale: 0.96 }} onClick={() => choose(a.k)}
                   className="flex flex-col items-start gap-2 rounded-3xl p-4 text-left" style={{ background: face, color: text, boxShadow: `0 6px 0 ${side}` }}>
-                  <motion.span className="grid size-12 place-items-center rounded-2xl bg-white/40"
-                    animate={{ rotate: [0, -8, 8, 0] }} transition={{ duration: 2.4, repeat: Infinity, repeatDelay: 1.5 + answers.indexOf(a) * 0.3 }}>
-                    <Icon name={a.icon} size={30} />
-                  </motion.span>
+                  <span className="flex w-full items-start justify-between">
+                    <span className="grid size-10 place-items-center rounded-2xl bg-white/40"><Icon name={a.icon} size={24} /></span>
+                    {/* A taste of what you'd play: the picture of the first game Pi would pick. */}
+                    <motion.span animate={{ rotate: [0, -6, 6, 0] }} transition={{ duration: 2.4, repeat: Infinity, repeatDelay: 1.5 + answers.indexOf(a) * 0.3 }}>
+                      <MiniArt to={a.art} />
+                    </motion.span>
+                  </span>
                   <span className="font-display text-lg font-bold leading-tight">{a.label}</span>
                 </motion.button>
               )
@@ -427,13 +432,17 @@ function MapLook({ who }: { who: Who }) {
                     <span className="block font-display text-xl font-bold leading-tight">{is.title}</span>
                     <span className="block text-sm font-bold opacity-80">{is.pitch}</span>
                   </span>
+                  <span className="flex flex-col items-end gap-2">
+                  {/* The island's first two games, drawn as their little pictures. */}
+                  <span className="flex gap-1">{is.modes.slice(0, 2).map(m => <MiniArt key={m} to={game(m).to} />)}</span>
                   <span className="flex -space-x-2">
                     {is.modes.slice(0, 4).map(m => (
-                      <span key={m} className="relative grid size-9 place-items-center rounded-full border-2 bg-white/50" style={{ borderColor: side }}>
-                        <Icon name={game(m).icon} size={18} />
+                      <span key={m} className="relative grid size-7 place-items-center rounded-full border-2 bg-white/50" style={{ borderColor: side }}>
+                        <Icon name={game(m).icon} size={14} />
                         {who === 'back' && STARS[m] !== undefined && <span className="absolute -right-1 -bottom-1 size-3.5 rounded-full border-2 border-white bg-[#ffb400]" />}
                       </span>
                     ))}
+                  </span>
                   </span>
                 </motion.button>
                 {who === 'back' && (
