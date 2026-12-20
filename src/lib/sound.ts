@@ -222,6 +222,15 @@ export const sfx = {
   pair() { if (!on()) return; tone(392, 0, 0.14, 'triangle', 0.12); tone(784, 0.12, 0.2, 'triangle', 0.12) },
   /** Ladder, opposite ladders: the two words meet on a solve, the pair's two notes again and then a C chord. */
   meet() { if (!on()) return; tone(392, 0, 0.1, 'triangle', 0.12); tone(784, 0.08, 0.1, 'triangle', 0.12); [523, 784, 1046].forEach(f => tone(f, 0.2, 0.4, 'triangle', 0.09)) },
+  /** Ladder relays: the goal is handed on and you step up a floor of the tower, a quick rising G4 B4 D5 and a soft floor thud. */
+  floorUp() { if (!on()) return; [392, 494, 587].forEach((f, i) => tone(f, i * 0.06, 0.1, 'triangle', 0.1)); tone(180, 0.18, 0.12, 'sine', 0.14, 110) },
+  /** Ladder relays: a relay is done, one note per leg up a scale (bright for a leg at par, soft for one over), then a C chord. */
+  relayDone(atPar: readonly boolean[]) {
+    if (!on()) return
+    const scale = [523, 587, 659, 784, 880]
+    atPar.forEach((p, i) => tone(scale[i % scale.length], i * 0.11, 0.14, p ? 'triangle' : 'sine', p ? 0.11 : 0.05))
+    ;[523, 659, 784, 1046].forEach(f => tone(f, atPar.length * 0.11 + 0.08, 0.5, 'triangle', 0.08))
+  },
   /** A proof lands ("Can't be done" was right): a low note, a fourth up, then a held fifth, like a lock clicking shut. */
   proved() { if (!on()) return; tone(392, 0, 0.12, 'triangle', 0.12); tone(523, 0.1, 0.12, 'triangle', 0.12); tone(784, 0.2, 0.4, 'sine', 0.12, 800) },
   /** Sprint: a new kind of card turns over, two quick soft notes. */
