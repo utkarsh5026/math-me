@@ -48,6 +48,10 @@ describe('puzzle stats', () => {
     update(d => { d.sessions.push(s('sumtrail', { correct: 14, attempted: 15, score: 23, tag: 'sumtrail:ladder' }), s('sumtrail', { correct: 9, attempted: 9, score: 18, tag: 'sumtrail:ladder:clock' })) })
     expect(stat('sumtrail').notes).toEqual([{ label: 'Best run', text: '30/30 stars' }, { label: 'All ten at par', text: '1' }, { label: 'Best timed game', text: '7 trails' },
       { label: 'Best ladder', text: 'up to 23' }, { label: 'Best ladder on the clock', text: 'up to 18' }])
+    // Clear the board shows its best stars over four boards, kept apart from the timed games too.
+    update(d => { d.sessions.push(s('sumtrail', { correct: 4, attempted: 4, score: 9, tag: 'sumtrail:clear' }), s('sumtrail', { correct: 4, attempted: 4, score: 11, tag: 'sumtrail:clear' })) })
+    expect(stat('sumtrail').notes).toEqual([{ label: 'Best run', text: '30/30 stars' }, { label: 'All ten at par', text: '1' }, { label: 'Best timed game', text: '7 trails' },
+      { label: 'Best ladder', text: 'up to 23' }, { label: 'Best ladder on the clock', text: 'up to 18' }, { label: 'Best clear the board', text: '11/12 stars' }])
   })
 
   it('Pour: 3-star boards and Hard progress toward Full Marks, par leaves proofs out, proofs counted', () => {
@@ -313,6 +317,19 @@ describe('Trace stats', () => {
     })
     // Hard was played but never taken to Halfway, so the hardest level is Medium; the timed best counts every timed board.
     expect(stat('trace')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'medium' }, { label: 'Every word', text: '1' }, { label: 'Most in 3 minutes', text: '30' }] })
+  })
+})
+
+describe('Groups stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts boards sorted, the hardest level sorted and boards with no slips', () => {
+    expect(stat('groups')).toMatchObject({ solves: 0, notes: [] })
+    update(d => { d.sessions = [s('groups', { tag: 'groups:Easy', stars: 3 }), s('groups', { tag: 'groups:Medium', stars: 2 }), s('groups', { tag: 'groups:Hard', correct: 0 })] })
+    // Hard was tried but not sorted, so the hardest level is Medium.
+    expect(stat('groups')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'Medium' }, { label: 'Clean boards', text: '1' }] })
+    update(d => { d.sessions = [s('groups', { tag: 'groups:Hard', stars: 1 })] })
+    expect(stat('groups').notes).toEqual([{ label: 'Hardest level', text: 'Hard' }])
   })
 })
 

@@ -345,11 +345,19 @@ const WordSquare = () => (
   <Grid3 cells={i => <span key={i} className={`${sq} font-display uppercase`} style={i < 3 || i % 3 === 0 ? tile('sun') : WHITE}>{SQUARE[i]}</span>} />
 )
 
+const GROUP_BINS: [Tone, string][] = [['sun', 'LL'], ['mint', 'ABC'], ['sky', 'ONE'], ['pink', '?']]
+/** Groups: four rule bins, each with a letter clue on it. */
+const Groups = () => (
+  <span className="grid shrink-0 grid-cols-2 gap-[3px]">
+    {GROUP_BINS.map(([t, c]) => <span key={t} className="grid h-[15px] w-[22px] place-items-center rounded-[4px] font-display text-[8px] font-bold leading-none text-deep" style={tile(t)}>{c}</span>)}
+  </span>
+)
+
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
   '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/target': Target,
-  '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/picheats': PiCheats,
+  '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/picheats': PiCheats, '/groups': Groups,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/checkout': MiniCheckout, '/boss': MiniBoss, '/memory': MiniMemory, '/tricks': MiniTricks,
 }
 
