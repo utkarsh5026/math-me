@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { flip, gapList, gapListFor, gaps, generate, generateOrder, isSorted, LEVELS, levelKey, matches, relabel, RULES, settledFor, solve, solveFor, starsFor, xpForBoard } from './pancakes'
+import { flip, gapList, gapListFor, gaps, generate, generateOrder, isSorted, LEVELS, levelKey, matches, ORDERS, ORDERS_KEY, relabel, RULES, settledFor, solve, solveFor, starsFor, xpForBoard, xpForOrder } from './pancakes'
 import { seeded, shuffle } from './rng'
 
 // Independent model: a flip written by hand, position by position, and a plain BFS over every
@@ -181,37 +181,42 @@ describe('pancakes: diner orders (a ticket instead of smallest on top)', () => {
     expect(settledFor([3, 2, 1], [3, 2, 1])).toBe(3)
   })
 
-  for (const level of LEVELS) {
-    it(`${level} orders keep the level's size and par range, and par is right for the ticket`, () => {
-      const r = RULES[level], rng = seeded(level.length * 13)
-      for (let t = 0; t < 25; t++) {
-        const b = generateOrder(level, rng)
-        expect([...b.ticket].sort((a, c) => a - c)).toEqual(Array.from({ length: r.n }, (_, i) => i + 1))
-        expect(isSorted(b.ticket)).toBe(false)
-        expect(b.par).toBe(solveFor(b.stack, b.ticket).length)
-        expect(b.par).toBeGreaterThanOrEqual(r.par[0])
-        expect(b.par).toBeLessThanOrEqual(r.par[1])
-        expect(b.gaps).toBe(gapListFor(b.stack, b.ticket).length)
-        expect(replay(b.stack, solveFor(b.stack, b.ticket))).toEqual(b.ticket)
-      }
-    })
-  }
+  it('deals Orders stacks of 6 with par 4 to 6, right for the ticket', () => {
+    const rng = seeded(13)
+    for (let t = 0; t < 40; t++) {
+      const b = generateOrder(rng)
+      expect([...b.ticket].sort((a, c) => a - c)).toEqual([1, 2, 3, 4, 5, 6])
+      expect([...b.stack].sort((a, c) => a - c)).toEqual([1, 2, 3, 4, 5, 6])
+      expect(isSorted(b.ticket)).toBe(false)
+      expect(b.par).toBe(solveFor(b.stack, b.ticket).length)
+      expect(b.par).toBeGreaterThanOrEqual(ORDERS.par[0])
+      expect(b.par).toBeLessThanOrEqual(ORDERS.par[1])
+      expect(b.gaps).toBe(gapListFor(b.stack, b.ticket).length)
+      expect(b.par).toBeGreaterThanOrEqual(b.gaps)
+      expect(replay(b.stack, solveFor(b.stack, b.ticket))).toEqual(b.ticket)
+    }
+  })
 
   it('never deals plain smallest on top as a ticket, even when the first shuffle comes out sorted', () => {
     // 0.999 keeps every pancake in place in a shuffle, so the first ticket drawn is the sorted one.
     const inner = seeded(4)
     let calls = 0
-    const b = generateOrder('Learn', () => (calls++ < 4 ? 0.999 : inner()))
+    const b = generateOrder(() => (calls++ < 5 ? 0.999 : inner()))
     expect(isSorted(b.ticket)).toBe(false)
     expect(b.par).toBe(solveFor(b.stack, b.ticket).length)
   })
 
-  it('checks Learn orders against brute force, repeats by seed, and avoids the last stack', () => {
+  it('checks Orders par against brute force, repeats by seed, and avoids the last stack', () => {
     const rng = seeded(21)
-    for (let t = 0; t < 30; t++) { const b = generateOrder('Learn', rng); expect(b.par).toBe(bruteTo(b.ticket).get(b.stack.join())) }
-    expect(generateOrder('Easy', seeded(5))).toEqual(generateOrder('Easy', seeded(5)))
+    for (let t = 0; t < 30; t++) { const b = generateOrder(rng); expect(b.par).toBe(bruteTo(b.ticket).get(b.stack.join())) }
+    expect(generateOrder(seeded(5))).toEqual(generateOrder(seeded(5)))
     // Same seed, so the same ticket: the avoided stack can't come back.
-    const first = generateOrder('Learn', seeded(3))
-    expect(generateOrder('Learn', seeded(3), first.stack).stack).not.toEqual(first.stack)
+    const first = generateOrder(seeded(3))
+    expect(generateOrder(seeded(3), first.stack).stack).not.toEqual(first.stack)
+  })
+
+  it('pays Orders like Easy and tags them', () => {
+    expect([xpForOrder(2), xpForOrder(3)]).toEqual([60, 80])
+    expect(ORDERS_KEY).toBe('pancakes:Orders')
   })
 })

@@ -88,18 +88,24 @@ export interface Board { level: Level; stack: readonly number[]; par: number; ga
 
 const same = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((v, i) => v === b[i])
 
-/** A random stack whose par is in the level's range, and not the `avoid` stack. */
-export function generate(level: Level, rng: Rng = Math.random, avoid?: readonly number[]): Board {
-  const { n, par: [lo, hi] } = RULES[level]
+/** A random stack of n pancakes whose par is in [lo, hi], and not the `avoid` stack. */
+function deal(n: number, [lo, hi]: readonly [number, number], rng: Rng, avoid?: readonly number[]): { stack: number[]; par: number } {
   const sizes = Array.from({ length: n }, (_, i) => i + 1)
   for (let tries = 0; tries < 20000; tries++) {
     const s = shuffle(rng, sizes)
     if (avoid && same(s, avoid)) continue
     const par = solve(s).length
-    if (par >= lo && par <= hi) return { level, stack: s, par, gaps: gaps(s) }
+    if (par >= lo && par <= hi) return { stack: s, par }
   }
   /* v8 ignore next */
-  throw new Error(`no ${level} stack found`)
+  throw new Error(`no ${n}-pancake stack found`)
+}
+
+/** A random stack whose par is in the level's range, and not the `avoid` stack. */
+export function generate(level: Level, rng: Rng = Math.random, avoid?: readonly number[]): Board {
+  const { n, par } = RULES[level]
+  const b = deal(n, par, rng, avoid)
+  return { level, stack: b.stack, par: b.par, gaps: gaps(b.stack) }
 }
 
 const LEVEL_XP: Record<Level, number> = { Learn: 0, Easy: 30, Hard: 70 }
@@ -140,21 +146,29 @@ export function settledFor(s: readonly number[], ticket: readonly number[]): num
   return k
 }
 
-export interface OrderBoard extends Board { ticket: readonly number[] }
+/**
+ * The Orders level: 6 pancakes, par 4 to 6. Between Learn and Easy in size,
+ * because reading a ticket is harder than "smallest on top".
+ */
+export const ORDERS = { n: 6, par: [4, 6] as const }
+
+export interface OrderBoard { stack: readonly number[]; ticket: readonly number[]; par: number; gaps: number }
 
 /**
- * A ticket and a stack for it, with par in the level's range. A board for the
+ * A ticket and a stack for it, with par in the Orders range. A stack for the
  * relabelled game is dealt the usual way, then a random ticket (never plain
  * smallest on top) names which real pancake each place stands for. Relabelling
- * keeps par, so every level's par range holds unchanged.
+ * keeps par, so the range holds unchanged.
  */
-export function generateOrder(level: Level, rng: Rng = Math.random, avoid?: readonly number[]): OrderBoard {
-  const { n } = RULES[level]
+export function generateOrder(rng: Rng = Math.random, avoid?: readonly number[]): OrderBoard {
+  const { n, par } = ORDERS
   const sizes = Array.from({ length: n }, (_, i) => i + 1)
   let ticket = shuffle(rng, sizes)
   while (isSorted(ticket)) ticket = shuffle(rng, sizes)
-  const avoidPlaces = avoid && avoid.length === n ? relabel(avoid, ticket) : undefined
-  const b = generate(level, rng, avoidPlaces)
-  const stack = b.stack.map(p => ticket[p - 1])
-  return { level, stack, par: b.par, gaps: b.gaps, ticket }
+  const b = deal(n, par, rng, avoid && avoid.length === n ? relabel(avoid, ticket) : undefined)
+  return { stack: b.stack.map(p => ticket[p - 1]), ticket, par: b.par, gaps: gaps(b.stack) }
 }
+
+/** Orders pay like Easy: 30 on top of the base, more for 3 stars. */
+export const xpForOrder = (stars: number) => boardXp(30, stars)
+export const ORDERS_KEY = 'pancakes:Orders'

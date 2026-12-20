@@ -163,9 +163,11 @@ describe('puzzle stats', () => {
     expect(stat('chime')).toMatchObject({ solves: 0, notes: [] })
   })
 
-  it('Pancakes: stacks sorted, par, and the hardest level cleared', () => {
+  it('Pancakes: stacks sorted, par, the hardest level cleared and orders served', () => {
     update(d => { d.sessions = [s('pancakes', { tag: 'pancakes:Learn', par: true }), s('pancakes', { tag: 'pancakes:Easy', par: false }), s('pancakes', { tag: 'pancakes:Hard', correct: 0 })] })
     expect(stat('pancakes')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Easy' }] })
+    update(d => { d.sessions = [s('pancakes', { tag: 'pancakes:Orders', par: true }), s('pancakes', { tag: 'pancakes:Orders', par: false }), s('pancakes', { tag: 'pancakes:Learn', par: true })] })
+    expect(stat('pancakes')).toMatchObject({ solves: 3, notes: [{ label: 'Hardest level', text: 'Learn' }, { label: 'Orders served', text: '2' }] })
     update(d => { d.sessions = [] })
     expect(stat('pancakes')).toMatchObject({ solves: 0, notes: [] })
   })

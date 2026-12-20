@@ -6,7 +6,7 @@ import { boardLabel as hexBoard, FULL_KEY as HEX_FULL, LADDER as HEX_LADDER, lev
 import { bestKey as balanceKey, LEVELS as BALANCE_LEVELS } from './balance'
 import { bestKey as dotsKey, LEVELS as DOTS_LEVELS } from './dots'
 import { levelKey as rollKey, LEVELS as ROLL_LEVELS } from './roll'
-import { levelKey as pancakesKey, LEVELS as PANCAKES_LEVELS } from './pancakes'
+import { levelKey as pancakesKey, LEVELS as PANCAKES_LEVELS, ORDERS_KEY as PANCAKES_ORDERS } from './pancakes'
 import { levelKey as curtainKey, LEVELS as CURTAIN_LEVELS } from './curtain'
 import { levelKey as patternKey, LEVELS as PATTERN_LEVELS } from './pattern'
 import { levelKey as chimeKey, LEVELS as CHIME_LEVELS } from './chime'
@@ -137,9 +137,10 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         return { mode, solves: ss.length, par: parOf(ss.filter(s => !s.proved)), proved: ss.filter(s => s.proved).length, notes: top ? [{ label: 'Hardest level', text: top }] : [] }
       }
       case 'pancakes': {
-        // Stacks sorted, par over them, and the hardest level cleared.
+        // Stacks sorted, par over them, the hardest level cleared and customer orders served.
         const top = [...PANCAKES_LEVELS].reverse().find(l => ss.some(s => s.tag === pancakesKey(l)))
-        return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+        const orders = ss.filter(s => s.tag === PANCAKES_ORDERS).length
+        return { mode, solves: ss.length, par: parOf(ss), notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(orders ? [{ label: 'Orders served', text: `${orders}` }] : [])] }
       }
       case 'liars': {
         // Boards solved, the hardest level solved, and boards solved without a wrong mark.
