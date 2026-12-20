@@ -22,6 +22,19 @@ export { starsFor }
  * par alone: the shortest way always moves another robot. Robots has no
  * "impossible" boards yet: there's no visible rule that proves a star can't be
  * reached, so a claim like that would rest only on the solver's word.
+ *
+ * Pieces (robots-1 in docs/hooks/robots.md) change a slide but keep it
+ * deterministic, so the same search still gives exact par:
+ * - bumper: a diagonal in a cell. A robot that slides in turns 90° and keeps
+ *   going: '/' turns up↔right and down↔left, '\' turns up↔left and down↔right.
+ * - door: a one-way flap on one side of a cell. Robots pass out of `cell`
+ *   towards `dir`; the other way it's a wall.
+ * - portal: two linked cells. A robot that slides into one comes out of the
+ *   other, still moving the same way. If a robot sits on the twin, the
+ *   portal can't send you, so you stop on it.
+ * - pad: a sticky cell. A robot that slides onto it stops there.
+ * A robot that starts a move on a piece just leaves it, and a slide that would
+ * go round forever isn't a move (the robot stays put, as if blocked).
  */
 
 export const DIRS = [
@@ -47,8 +60,72 @@ export function addWall(w: number[], n: number, cell: number, d: number) {
   if (r >= 0 && r < n && c >= 0 && c < n) w[r * n + c] |= D.opp
 }
 
+/** The four pieces, in the order the piece trail unlocks them. */
+export const PIECES = ['bumper', 'door', 'portal', 'pad'] as const
+export type PieceKind = (typeof PIECES)[number]
+export type Piece =
+  | { kind: 'bumper'; cell: number; slant: '/' | '\\' }
+  | { kind: 'door'; cell: number; dir: number }
+  | { kind: 'portal'; a: number; b: number }
+  | { kind: 'pad'; cell: number }
+const NONE: readonly Piece[] = []
+
+/** The opposite of each direction, and where each bumper slant turns each direction. */
+const OPP = [2, 3, 0, 1]
+export const TURN: Record<'/' | '\\', readonly number[]> = { '/': [1, 0, 3, 2], '\\': [3, 2, 1, 0] }
+
+/**
+ * One cell of a slide, for animating it: what happened on arriving there and
+ * which piece did it, and the door (if any) the robot went through, or was
+ * shut out by, when it tried to leave.
+ */
+export interface Step { cell: number; event?: 'bump' | 'warp-in' | 'warp-out' | 'pad'; piece?: number; door?: number; shut?: boolean }
+
+/** The piece standing on a cell (doors sit on edges, so never), or -1. */
+const pieceOn = (pieces: readonly Piece[], cell: number) =>
+  pieces.findIndex(p => (p.kind === 'portal' ? p.a === cell || p.b === cell : p.kind !== 'door' && p.cell === cell))
+
+/**
+ * Robot i's whole slide in direction d, one cell at a time: where it stops,
+ * the direction it ends up moving in, and the cells it passes. With no
+ * pieces the path is a straight line.
+ */
+export function trace(n: number, walls: readonly number[], pos: readonly number[], i: number, d: number, pieces: readonly Piece[] = NONE): { to: number; dir: number; path: Step[] } {
+  let cell = pos[i], dir = d
+  const path: Step[] = [{ cell }]
+  const seen = new Set<number>()
+  const busy = (c: number) => pos.some((p, j) => j !== i && p === c)
+  for (;;) {
+    if (seen.has(cell * 4 + dir)) return { to: pos[i], dir: d, path: [{ cell: pos[i] }] }
+    seen.add(cell * 4 + dir)
+    const D = DIRS[dir], here = path[path.length - 1]
+    if (walls[cell] & D.bit) return { to: cell, dir, path }
+    const next = cell + D.dr * n + D.dc
+    const shut = pieces.findIndex(p => p.kind === 'door' && p.cell === next && p.dir === OPP[dir])
+    if (shut >= 0) { here.door = shut; here.shut = true; return { to: cell, dir, path } }
+    if (busy(next)) return { to: cell, dir, path }
+    const door = pieces.findIndex(p => p.kind === 'door' && p.cell === cell && p.dir === dir)
+    if (door >= 0) here.door = door
+    cell = next
+    const step: Step = { cell }
+    path.push(step)
+    const k = pieceOn(pieces, cell)
+    if (k < 0) continue
+    const p = pieces[k]
+    if (p.kind === 'pad') { step.event = 'pad'; step.piece = k; return { to: cell, dir, path } }
+    if (p.kind === 'bumper') { step.event = 'bump'; step.piece = k; dir = TURN[p.slant][dir]; continue }
+    // Otherwise it's a portal (doors sit on edges, never on a cell).
+    const { a, b } = p as Extract<Piece, { kind: 'portal' }>, twin = a === cell ? b : a
+    if (busy(twin)) return { to: cell, dir, path }
+    step.event = 'warp-in'; step.piece = k
+    cell = twin
+    path.push({ cell, event: 'warp-out', piece: k })
+  }
+}
+
 /** Where robot i stops when it slides in direction d. Its own cell if it can't move. */
-export function slide(n: number, walls: readonly number[], pos: readonly number[], i: number, d: number): number {
+export function slide(n: number, walls: readonly number[], pos: readonly number[], i: number, d: number, pieces: readonly Piece[] = NONE): number {
+  if (pieces.length) return trace(n, walls, pos, i, d, pieces).to
   const D = DIRS[d]
   let cell = pos[i]
   for (;;) {
@@ -83,13 +160,13 @@ export function wallAt(n: number, walls: readonly number[], cell: number, d: num
 }
 
 /** Every move robot i can make: the direction and the cell it would stop on. */
-export const stops = (n: number, walls: readonly number[], pos: readonly number[], i: number) =>
-  [0, 1, 2, 3].map(d => ({ dir: d, to: slide(n, walls, pos, i, d) })).filter(s => s.to !== pos[i])
+export const stops = (n: number, walls: readonly number[], pos: readonly number[], i: number, pieces: readonly Piece[] = NONE) =>
+  [0, 1, 2, 3].map(d => ({ dir: d, to: slide(n, walls, pos, i, d, pieces) })).filter(s => s.to !== pos[i])
 
 /** The robots after one move. */
-export function apply(n: number, walls: readonly number[], pos: readonly number[], m: Move): number[] {
+export function apply(n: number, walls: readonly number[], pos: readonly number[], m: Move, pieces: readonly Piece[] = NONE): number[] {
   const np = pos.slice()
-  np[m.robot] = slide(n, walls, pos, m.robot, m.dir)
+  np[m.robot] = slide(n, walls, pos, m.robot, m.dir, pieces)
   return np
 }
 
@@ -98,7 +175,7 @@ export function apply(n: number, walls: readonly number[], pos: readonly number[
  * breadth-first search over every robot position. With `heroOnly` only Zip may
  * move. Null if no way exists within `maxDepth` moves.
  */
-export function solve(n: number, walls: readonly number[], start: readonly number[], target: number, heroOnly = false, maxDepth = 20): { par: number; moves: Move[] } | null {
+export function solve(n: number, walls: readonly number[], start: readonly number[], target: number, heroOnly = false, maxDepth = 20, pieces: readonly Piece[] = NONE): { par: number; moves: Move[] } | null {
   if (start[0] === target) return { par: 0, moves: [] }
   const nn = n * n, key = (p: readonly number[]) => p.reduce((k, x) => k * nn + x, 0)
   const from = new Map<number, [number, number, number] | null>([[key(start), null]])
@@ -108,7 +185,7 @@ export function solve(n: number, walls: readonly number[], start: readonly numbe
     for (const pos of frontier) {
       const pk = key(pos)
       for (let i = 0; i < (heroOnly ? 1 : pos.length); i++) for (let d = 0; d < 4; d++) {
-        const to = slide(n, walls, pos, i, d)
+        const to = slide(n, walls, pos, i, d, pieces)
         if (to === pos[i]) continue
         const np = pos.slice(); np[i] = to
         const k = key(np)
@@ -150,21 +227,93 @@ export const RULES: Record<Level, { n: number; robots: number; pieces: number; p
   Hard: { n: 6, robots: 3, pieces: 4, par: [4, 6] },
 }
 
-export interface Board { level: Level; n: number; walls: readonly number[]; robots: readonly number[]; target: number; par: number; solution: readonly Move[] }
+/** A debut board's piece and its place in that piece's three boards (0, 1 or 2). */
+export interface Debut { kind: PieceKind; stage: number }
 
-const same = (a: Board, b: Board) => a.target === b.target && a.robots.every((r, i) => r === b.robots[i]) && a.walls.every((w, i) => w === b.walls[i])
+export interface Board { level: Level; n: number; walls: readonly number[]; robots: readonly number[]; target: number; par: number; solution: readonly Move[]; pieces: readonly Piece[]; debut?: Debut }
+
+const same = (a: Board, b: Board) => a.target === b.target && a.robots.every((r, i) => r === b.robots[i]) && a.walls.every((w, i) => w === b.walls[i]) && JSON.stringify(a.pieces) === JSON.stringify(b.pieces)
+
+/**
+ * `count` pieces of one kind (one pair of portals) on cells the robots and the star don't use
+ * (a pad may hold the star). Doors go on open inner edges, one per cell.
+ */
+function place(kind: PieceKind, count: number, n: number, walls: readonly number[], taken: readonly number[], target: number, rng: Rng): Piece[] {
+  // Boards are at least 4 × 4 with at most four robots and stars, so a free cell and a free edge always exist.
+  const ri = (k: number) => Math.floor(rng() * k), used = new Set(taken), out: Piece[] = []
+  const free = () => { for (;;) { const c = ri(n * n); if (!used.has(c) && (c !== target || kind === 'pad')) { used.add(c); return c } } }
+  for (let p = 0; p < (kind === 'portal' ? 1 : count); p++) {
+    if (kind === 'door') {
+      for (;;) {
+        const cell = ri(n * n), dir = ri(4), D = DIRS[dir], next = cell + D.dr * n + D.dc
+        if (walls[cell] & D.bit || out.some(q => q.kind === 'door' && (q.cell === cell || q.cell === next))) continue
+        out.push({ kind, cell, dir }); break
+      }
+    } else if (kind === 'bumper') out.push({ kind, cell: free(), slant: rng() < 0.5 ? '/' : '\\' })
+    else if (kind === 'pad') out.push({ kind, cell: free() })
+    else out.push({ kind, a: free(), b: free() })
+  }
+  return out
+}
+
+/** Whether every piece changes at least one slide some robot could make from the start, so none is decoration. */
+const allUsed = (n: number, walls: readonly number[], robots: readonly number[], pieces: readonly Piece[]) =>
+  pieces.every((_, k) => robots.some((_, i) => [0, 1, 2, 3].some(d => trace(n, walls, robots, i, d, pieces).path.some(st => st.piece === k || st.door === k))))
+
+/**
+ * Each piece's three debut boards, getting a little harder: 4 × 4 with Zip
+ * alone and one piece (par 1), 4 × 4 with Zip alone and two (par 2–3), then
+ * 5 × 5 with Zip, Bop and two (par 3–4). A portal is always one linked pair.
+ */
+export const DEBUT: readonly { n: number; robots: number; count: number; par: readonly [number, number] }[] = [
+  { n: 4, robots: 1, count: 1, par: [1, 1] },
+  { n: 4, robots: 1, count: 2, par: [2, 3] },
+  { n: 5, robots: 2, count: 2, par: [3, 4] },
+]
+
+/**
+ * A debut board for a piece: only that piece and the border, no inner walls.
+ * Kept only if par is in range, every piece is touched by some first slide,
+ * and the piece is needed (with the pieces taken off, Zip can't do it in par).
+ */
+export function debut(kind: PieceKind, stage: number, rng: Rng = Math.random, avoid?: Board): Board {
+  const { n, robots: count, count: k, par: [lo, hi] } = DEBUT[stage], ri = (x: number) => Math.floor(rng() * x)
+  const walls = emptyWalls(n)
+  for (let tries = 0; tries < 50000; tries++) {
+    const cells: number[] = []
+    while (cells.length < count) { const c = ri(n * n); if (!cells.includes(c)) cells.push(c) }
+    const target = ri(n * n)
+    if (cells.includes(target)) continue
+    const pieces = place(kind, k, n, walls, cells, target, rng)
+    const sol = solve(n, walls, cells, target, false, hi, pieces)
+    if (!sol || sol.par < lo || solve(n, walls, cells, target, false, sol.par) || !allUsed(n, walls, cells, pieces)) continue
+    const b: Board = { level: 'Easy', n, walls, robots: cells, target, par: sol.par, solution: sol.moves, pieces, debut: { kind, stage } }
+    if (avoid && same(b, avoid)) continue
+    return b
+  }
+  /* v8 ignore next */
+  throw new Error(`no ${kind} debut board ${stage}`)
+}
+
+/** How many of a level's boards carry pieces once some are unlocked: two in three (proposed). Easy never does. */
+export const PIECE_SHARE = 2 / 3
 
 /**
  * A random board for the level: L-shaped wall corners inside, one short wall
  * jutting in from each side, the robots and the star on distinct cells. It's
  * kept only if par is in the level's range and Zip alone can't do it in par
  * moves, and it isn't the `avoid` board.
+ *
+ * On Medium and Hard, once pieces are `unlocked`, most boards also carry one
+ * kind of them (two of a kind, or one pair of portals), and such a board is
+ * kept only if the pieces matter: without them, par can't be met.
  */
-export function generate(level: Level, rng: Rng = Math.random, avoid?: Board): Board {
-  const { n, robots: count, pieces, par: [lo, hi] } = RULES[level], ri = (k: number) => Math.floor(rng() * k)
+export function generate(level: Level, rng: Rng = Math.random, avoid?: Board, unlocked: readonly PieceKind[] = []): Board {
+  const { n, robots: count, pieces: corners, par: [lo, hi] } = RULES[level], ri = (k: number) => Math.floor(rng() * k)
+  const kind = level !== 'Easy' && unlocked.length && rng() < PIECE_SHARE ? unlocked[ri(unlocked.length)] : null
   for (let tries = 0; tries < 50000; tries++) {
     const walls = emptyWalls(n)
-    for (let p = 0; p < pieces; p++) {
+    for (let p = 0; p < corners; p++) {
       const cell = (1 + ri(n - 2)) * n + 1 + ri(n - 2), a = ri(4)
       addWall(walls, n, cell, a); addWall(walls, n, cell, (a + 1) % 4)
     }
@@ -176,11 +325,12 @@ export function generate(level: Level, rng: Rng = Math.random, avoid?: Board): B
     const cells: number[] = []
     while (cells.length < count + 1) { const c = ri(n * n); if (!cells.includes(c)) cells.push(c) }
     const target = cells.pop()!
-    const sol = solve(n, walls, cells, target, false, hi)
+    const pieces = kind ? place(kind, 2, n, walls, cells, target, rng) : []
+    const sol = solve(n, walls, cells, target, false, hi, pieces)
     if (!sol || sol.par < lo) continue
-    const alone = solve(n, walls, cells, target, true, sol.par)
-    if (alone) continue
-    const b: Board = { level, n, walls, robots: cells, target, par: sol.par, solution: sol.moves }
+    if (solve(n, walls, cells, target, true, sol.par, pieces)) continue
+    if (kind && solve(n, walls, cells, target, false, sol.par)) continue
+    const b: Board = { level, n, walls, robots: cells, target, par: sol.par, solution: sol.moves, pieces }
     if (avoid && same(b, avoid)) continue
     return b
   }
@@ -190,6 +340,18 @@ export function generate(level: Level, rng: Rng = Math.random, avoid?: Board): B
 
 const LEVEL_XP: Record<Level, number> = { Easy: 0, Medium: 30, Hard: 70 }
 export const xpForBoard = (level: Level, stars: number) => boardXp(LEVEL_XP[level], stars)
+
+/** Where the piece trail keeps how many of a piece's debut boards are solved (0 to 3), in the saved bests. */
+export const pieceKey = (k: PieceKind) => `robots:piece:${k}`
+const doneOf = (best: Readonly<Record<string, number>>, k: PieceKind) => Math.min(best[pieceKey(k)] ?? 0, DEBUT.length)
+/** Debut boards solved for each piece. */
+export const pieceProgress = (best: Readonly<Record<string, number>>) => Object.fromEntries(PIECES.map(k => [k, doneOf(best, k)])) as Record<PieceKind, number>
+/** The trail opens a piece once the one before it is done (all its debut boards); the first is always open. */
+export const pieceOpen = (best: Readonly<Record<string, number>>, k: PieceKind) => { const i = PIECES.indexOf(k); return i === 0 || doneOf(best, PIECES[i - 1]) >= DEBUT.length }
+/** The pieces that turn up in Medium and Hard boards: those whose debut boards are all solved. */
+export const unlockedPieces = (best: Readonly<Record<string, number>>) => PIECES.filter(k => doneOf(best, k) >= DEBUT.length)
+/** Which debut board to open for a piece: the next unsolved one, or the first again once all are done. */
+export const nextStage = (best: Readonly<Record<string, number>>, k: PieceKind) => { const d = doneOf(best, k); return d >= DEBUT.length ? 0 : d }
 
 /** The session tag that marks which level a solve was on. */
 export const levelKey = (level: Level) => `robots:${level}`

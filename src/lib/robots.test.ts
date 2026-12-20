@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
-import { addWall, apply, blockers, DIRS, emptyWalls, generate, innerWalls, LEVELS, levelKey, RULES, slide, solve, starsFor, stops, xpForBoard, type Board, wallAt } from './robots'
+import { addWall, apply, blockers, DEBUT, debut, DIRS, emptyWalls, generate, innerWalls, LEVELS, levelKey, nextStage, pieceKey, pieceOpen, pieceProgress, PIECES, unlockedPieces, RULES, slide, solve, starsFor, stops, trace, xpForBoard, type Board, type Piece, type PieceKind, wallAt } from './robots'
 
 // Independent model: walls as a set of blocked edges between neighbouring cells (no bitmasks),
 // robots stepped one cell at a time, and an iterative-deepening search over every move sequence.
@@ -208,5 +208,212 @@ describe('robots: walls for drawing', () => {
       }
       expect([...seen].sort()).toEqual(listed)
     }
+  })
+})
+
+// Independent model for pieces: row/column stepping, pieces looked up in plain maps,
+// doors as a set of forbidden one-way steps, and "goes round forever" as more steps
+// than there are (cell, direction) states.
+function handPieceSlide(n: number, blocked: Set<string>, pieces: readonly Piece[], pos: readonly number[], i: number, d: number) {
+  const bump = new Map<number, string>(), twin = new Map<number, number>(), pads = new Set<number>(), noGo = new Set<string>()
+  for (const p of pieces) {
+    if (p.kind === 'bumper') bump.set(p.cell, p.slant)
+    else if (p.kind === 'pad') pads.add(p.cell)
+    else if (p.kind === 'portal') { twin.set(p.a, p.b); twin.set(p.b, p.a) }
+    else { const [dr, dc] = STEP[p.dir], next = (Math.floor(p.cell / n) + dr) * n + (p.cell % n) + dc; noGo.add(`${next}>${p.cell}`) }
+  }
+  const others = pos.filter((_, j) => j !== i)
+  // '/' swaps up with right and down with left; '\' swaps up with left and down with right.
+  const turn = (slant: string, [dr, dc]: [number, number]): [number, number] => (slant === '/' ? [-dc, -dr] : [dc, dr])
+  let r = Math.floor(pos[i] / n), k = pos[i] % n, [dr, dc] = STEP[d]
+  for (let steps = 0; steps <= 4 * n * n; steps++) {
+    const r2 = r + dr, k2 = k + dc, here = r * n + k, there = r2 * n + k2
+    if (r2 < 0 || r2 >= n || k2 < 0 || k2 >= n || blocked.has(edge(here, there)) || noGo.has(`${here}>${there}`) || others.includes(there)) return here
+    r = r2; k = k2
+    if (pads.has(there)) return there
+    const s = bump.get(there)
+    if (s) [dr, dc] = turn(s, [dr, dc])
+    const t = twin.get(there)
+    if (t !== undefined) { if (others.includes(t)) return there; r = Math.floor(t / n); k = t % n }
+  }
+  return pos[i]
+}
+function bruteP(n: number, walls: readonly number[], pieces: readonly Piece[], start: readonly number[], target: number, max: number) {
+  const blocked = edges(n, walls)
+  const go = (pos: readonly number[], left: number): boolean => {
+    if (pos[0] === target) return true
+    if (!left) return false
+    for (let i = 0; i < pos.length; i++) for (let d = 0; d < 4; d++) {
+      const to = handPieceSlide(n, blocked, pieces, pos, i, d)
+      if (to === pos[i]) continue
+      const np = pos.slice(); np[i] = to
+      if (go(np, left - 1)) return true
+    }
+    return false
+  }
+  for (let depth = 0; depth <= max; depth++) if (go(start, depth)) return depth
+  return null
+}
+/** Random pieces of every kind on a random small board (they may overlap robots or each other's cells' neighbours). */
+function randomPieces(rng: () => number, n: number, taken: number[]): Piece[] {
+  const ri = (k: number) => Math.floor(rng() * k), used = new Set(taken), out: Piece[] = []
+  const free = () => { for (;;) { const c = ri(n * n); if (!used.has(c)) { used.add(c); return c } } }
+  for (let p = 0; p < 1 + ri(3); p++) {
+    const kind = PIECES[ri(4)]
+    if (kind === 'bumper') out.push({ kind, cell: free(), slant: rng() < 0.5 ? '/' : '\\' })
+    else if (kind === 'pad') out.push({ kind, cell: free() })
+    else if (kind === 'portal') out.push({ kind, a: free(), b: free() })
+    else {
+      const cell = ri(n * n), dir = ri(4), r = Math.floor(cell / n) + STEP[dir][0], c = (cell % n) + STEP[dir][1]
+      if (r >= 0 && r < n && c >= 0 && c < n && !out.some(q => q.kind === 'door' && (q.cell === cell || q.cell === r * n + c))) out.push({ kind, cell, dir })
+    }
+  }
+  return out
+}
+const kinds = (ps: readonly Piece[]) => [...new Set(ps.map(p => p.kind))]
+
+describe('robots: pieces', () => {
+  const n = 4, w = emptyWalls(4)
+  it('turns at a bumper the way it slants, and stops on it if the way out is blocked', () => {
+    expect(slide(n, w, [14], 0, 0, [{ kind: 'bumper', cell: 6, slant: '/' }])).toBe(7) // up, then right
+    expect(slide(n, w, [14], 0, 0, [{ kind: 'bumper', cell: 6, slant: '\\' }])).toBe(4) // up, then left
+    expect(slide(n, w, [4], 0, 1, [{ kind: 'bumper', cell: 6, slant: '/' }])).toBe(2) // right, then up
+    expect(slide(n, w, [14, 7], 0, 0, [{ kind: 'bumper', cell: 6, slant: '/' }])).toBe(6) // turned right into Bop: stops on the bumper
+    expect(slide(n, w, [6], 0, 0, [{ kind: 'bumper', cell: 6, slant: '/' }])).toBe(2) // starting on it: no turn
+  })
+
+  it('lets robots through a door only the way its arrow points', () => {
+    const door: Piece[] = [{ kind: 'door', cell: 6, dir: 0 }] // between 6 and 2, through upwards
+    expect(slide(n, w, [14], 0, 0, door)).toBe(2)
+    expect(slide(n, w, [2], 0, 2, door)).toBe(2) // against the arrow: a wall, no move
+    expect(slide(n, w, [1], 0, 1, door)).toBe(3) // sideways past it: no effect
+    expect(trace(n, w, [2], 0, 2, door).path).toEqual([{ cell: 2, door: 0, shut: true }])
+    expect(trace(n, w, [14], 0, 0, door).path).toEqual([{ cell: 14 }, { cell: 10 }, { cell: 6, door: 0 }, { cell: 2 }])
+  })
+
+  it('sends a robot out of the twin portal, unless a robot sits on the twin', () => {
+    const portal: Piece[] = [{ kind: 'portal', a: 6, b: 9 }]
+    expect(slide(n, w, [14], 0, 0, portal)).toBe(1) // up into 6, out of 9, on up to 1
+    expect(slide(n, w, [14, 9], 0, 0, portal)).toBe(6)
+    expect(slide(n, w, [6], 0, 0, portal)).toBe(2) // starting on it: no jump
+    expect(trace(n, w, [14], 0, 0, portal).path.map(s => s.cell)).toEqual([14, 10, 6, 9, 5, 1])
+  })
+
+  it('stops a robot on a sticky pad, and lets it leave', () => {
+    expect(slide(n, w, [14], 0, 0, [{ kind: 'pad', cell: 6 }])).toBe(6)
+    expect(slide(n, w, [6], 0, 0, [{ kind: 'pad', cell: 6 }])).toBe(2)
+  })
+
+  it('treats a slide that would go round forever as no move', () => {
+    const loop: Piece[] = [{ kind: 'bumper', cell: 5, slant: '/' }, { kind: 'bumper', cell: 9, slant: '\\' }, { kind: 'bumper', cell: 10, slant: '/' }, { kind: 'bumper', cell: 6, slant: '\\' }]
+    expect(slide(n, w, [6], 0, 3, loop)).toBe(6)
+    expect(stops(n, w, [6], 0, loop).map(s => s.dir)).not.toContain(3)
+  })
+
+  it('matches the step-by-step model on random boards with every kind of piece', () => {
+    const rng = seeded(11)
+    for (let t = 0; t < 600; t++) {
+      const n = 4 + (t % 3), b = randomBoard(rng, n, 3), pieces = randomPieces(rng, n, [...b.robots]), blocked = edges(n, b.walls)
+      for (let i = 0; i < 3; i++) for (let d = 0; d < 4; d++) {
+        const tr = trace(n, b.walls, b.robots, i, d, pieces)
+        expect(tr.to).toBe(handPieceSlide(n, blocked, pieces, b.robots, i, d))
+        expect(slide(n, b.walls, b.robots, i, d, pieces)).toBe(tr.to)
+        // The path starts at the robot, ends where it stops, and steps one cell at a time except through a portal.
+        expect(tr.path[0].cell).toBe(b.robots[i]); expect(tr.path[tr.path.length - 1].cell).toBe(tr.to)
+        tr.path.forEach((s, k) => {
+          if (!k || s.event === 'warp-out') return
+          const a = tr.path[k - 1].cell
+          expect(Math.abs(Math.floor(a / n) - Math.floor(s.cell / n)) + Math.abs((a % n) - (s.cell % n))).toBe(1)
+        })
+      }
+    }
+  })
+
+  it('finds the fewest moves with pieces, matching a search over every move sequence', () => {
+    const rng = seeded(12)
+    let solved = 0
+    for (let t = 0; t < 200; t++) {
+      const n = 4, b = randomBoard(rng, n, 2), pieces = randomPieces(rng, n, [...b.robots, b.target])
+      const s = solve(n, b.walls, b.robots, b.target, false, 5, pieces)
+      expect(s?.par ?? null).toBe(bruteP(n, b.walls, pieces, b.robots, b.target, 5))
+      if (s) { solved++; expect(s.moves.reduce<number[]>((p, m) => apply(n, b.walls, p, m, pieces), [...b.robots])[0]).toBe(b.target) }
+    }
+    expect(solved).toBeGreaterThan(80)
+  })
+})
+
+describe('robots: debut boards', () => {
+  for (const kind of PIECES) for (const stage of [0, 1, 2]) {
+    it(`${kind} board ${stage + 1} uses only ${kind}s, needs them, and has exact par`, () => {
+      const r = DEBUT[stage], rng = seeded(stage * 7 + kind.length)
+      for (let t = 0; t < 12; t++) {
+        const b = debut(kind, stage, rng)
+        expect(b.debut).toEqual({ kind, stage })
+        expect([b.n, b.robots.length]).toEqual([r.n, r.robots])
+        expect(innerWalls(b.n, b.walls)).toEqual([])
+        expect(kinds(b.pieces)).toEqual([kind])
+        expect(b.pieces).toHaveLength(kind === 'portal' ? 1 : r.count)
+        expect(b.robots).not.toContain(b.target)
+        b.pieces.forEach(p => { if (p.kind === 'bumper') expect([...b.robots, b.target]).not.toContain(p.cell) })
+        expect(b.par).toBeGreaterThanOrEqual(r.par[0]); expect(b.par).toBeLessThanOrEqual(r.par[1])
+        expect(bruteP(b.n, b.walls, b.pieces, b.robots, b.target, r.par[1])).toBe(b.par)
+        const bare = bruteP(b.n, b.walls, [], b.robots, b.target, b.par)
+        expect(bare).toBeNull() // without the pieces, par can't be met
+        expect(b.solution.reduce<number[]>((p, m) => apply(b.n, b.walls, p, m, b.pieces), [...b.robots])[0]).toBe(b.target)
+        // Every piece is touched by some first slide.
+        b.pieces.forEach((_, k) => expect(b.robots.some((_, i) => [0, 1, 2, 3].some(d => trace(b.n, b.walls, b.robots, i, d, b.pieces).path.some(s => s.piece === k || s.door === k)))).toBe(true))
+      }
+    })
+  }
+
+  it('gives the same debut board for the same seed, and never the one to avoid', () => {
+    expect(debut('door', 2, seeded(4))).toEqual(debut('door', 2, seeded(4)))
+    const first = debut('pad', 0, seeded(9)), again = debut('pad', 0, seeded(9), first)
+    expect(JSON.stringify(again)).not.toBe(JSON.stringify(first))
+  })
+})
+
+describe('robots: unlocked pieces in the levels', () => {
+  it('never puts pieces on Easy, or anywhere before one is unlocked', () => {
+    const rng = seeded(31)
+    for (let t = 0; t < 10; t++) expect(generate('Easy', rng, undefined, [...PIECES]).pieces).toEqual([])
+    for (let t = 0; t < 10; t++) expect(generate('Hard', rng).pieces).toEqual([])
+  })
+
+  for (const level of ['Medium', 'Hard'] as const) {
+    it(`${level} boards carry only unlocked pieces, which matter, and still need a helper`, () => {
+      const rng = seeded(level.length * 5), unlocked: PieceKind[] = ['bumper', 'portal']
+      let withPieces = 0
+      for (let t = 0; t < 30; t++) {
+        const b = generate(level, rng, undefined, unlocked), r = RULES[level]
+        expect(kinds(b.pieces).every(k => unlocked.includes(k))).toBe(true)
+        expect(kinds(b.pieces).length).toBeLessThanOrEqual(1)
+        expect(b.par).toBeGreaterThanOrEqual(r.par[0]); expect(b.par).toBeLessThanOrEqual(r.par[1])
+        expect(b.par).toBe(solve(b.n, b.walls, b.robots, b.target, false, 20, b.pieces)!.par)
+        expect(b.solution.reduce<number[]>((p, m) => apply(b.n, b.walls, p, m, b.pieces), [...b.robots])[0]).toBe(b.target)
+        expect(solve(b.n, b.walls, b.robots, b.target, true, b.par, b.pieces)).toBeNull()
+        if (b.pieces.length) { withPieces++; expect(solve(b.n, b.walls, b.robots, b.target, false, b.par)).toBeNull() }
+      }
+      expect(withPieces).toBeGreaterThan(10)
+      expect(withPieces).toBeLessThan(30)
+    })
+  }
+})
+
+describe('robots: the piece trail', () => {
+  it('opens each piece after the one before it, and unlocks a piece for the levels once its three boards are solved', () => {
+    const best: Record<string, number> = {}
+    expect(PIECES.map(k => pieceOpen(best, k))).toEqual([true, false, false, false])
+    expect(unlockedPieces(best)).toEqual([])
+    expect([nextStage(best, 'bumper'), pieceProgress(best).bumper]).toEqual([0, 0])
+    best[pieceKey('bumper')] = 2
+    expect([pieceOpen(best, 'door'), nextStage(best, 'bumper')]).toEqual([false, 2])
+    best[pieceKey('bumper')] = 3
+    expect(PIECES.map(k => pieceOpen(best, k))).toEqual([true, true, false, false])
+    expect(unlockedPieces(best)).toEqual(['bumper'])
+    expect(nextStage(best, 'bumper')).toBe(0) // all done: replay from the first
+    best[pieceKey('door')] = 9 // a bad saved value counts as done, no more
+    expect([pieceProgress(best).door, unlockedPieces(best)]).toEqual([3, ['bumper', 'door']])
+    expect(pieceKey('pad')).toBe('robots:piece:pad')
   })
 })

@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'robots-pieces', date: '2026-12-20', kind: 'update', to: '/robots', title: 'New Robots pieces',
+    text: 'Bumpers, one-way doors, portals and sticky pads, each with three tiny boards of its own. Finish one to find the next.' },
   { id: 'ladder-relays', date: '2026-12-20', kind: 'update', to: '/ladder', title: 'Ladder relays',
     text: 'Every ladder is now a leg of a relay of five: the word you reach starts the next climb. Can you build the whole tower at par?' },
   { id: 'dominoes', date: '2026-12-20', kind: 'game', to: '/dominoes', title: 'Dominoes',
