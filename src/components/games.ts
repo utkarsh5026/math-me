@@ -28,6 +28,7 @@ export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'pattern', to: '/pattern', title: 'Pattern', sub: 'Pads light up, tap them back', icon: 'pads', tone: 'violet' },
   { mode: 'chime', to: '/chime', title: 'Chime', sub: 'Hear the groove, play it back', icon: 'bell', tone: 'mint' },
   { mode: 'untangle', to: '/untangle', title: 'Untangle', sub: 'Drag dots till no lines cross', icon: 'untangle', tone: 'lime' },
+  { mode: 'dominoes', to: '/dominoes', title: 'Dominoes', sub: 'Cover the board, or prove you can\'t', icon: 'domino', tone: 'pink' },
   { mode: 'keys', to: '/keys', title: 'Keys', sub: 'Remember the keys, open the locks', icon: 'keys', tone: 'sun' },
   { mode: 'fold', to: '/fold', title: 'Fold', sub: 'Pick the net that folds into the cube', icon: 'fold', tone: 'sky' },
   { mode: 'traffic', to: '/traffic', title: 'Traffic', sub: 'Slide the cars until yours drives out', icon: 'car', tone: 'orange' },
@@ -42,6 +43,7 @@ export const WORDS: (Game & { mode: PuzzleMode })[] = [
   { mode: 'trace', to: '/trace', title: 'Trace', sub: 'Drag letters into words', icon: 'trace', tone: 'violet' },
   { mode: 'wordsquare', to: '/wordsquare', title: 'Word square', sub: 'Every row and column a word', icon: 'wordsquare', tone: 'lime' },
   { mode: 'picheats', to: '/picheats', title: 'Pi cheats', sub: "Corner Pi's dodging word", icon: 'jar', tone: 'mint' },
+  { mode: 'groups', to: '/groups', title: 'Groups', sub: 'Sort the words by their letters', icon: 'groups', tone: 'orange' },
   { mode: 'cipher', to: '/cipher', title: 'Cipher', sub: 'Crack the swapped-letter saying', icon: 'cipher', tone: 'lilac' },
 ]
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
 import { parse, typeable } from '../test/math'
 import {
-  answerMs, avgTarget, BASE, block, BOSS_OPS, BOSSES, CHOOSE_MS, COMBO_STEPS, comboBoost, COUNTER, damage, HEARTS, land, levelsFrom, matchOf,
+  ALL_LOOKS, answerMs, avgTarget, BASE, block, BOSS_OPS, BOSSES, bossAt, LAP_HP, LAP_PACE, lapOf, lookId, lookOf, LOOKS, MIN_PACE, newLooks, CHOOSE_MS, COMBO_STEPS, comboBoost, COUNTER, damage, HEARTS, land, levelsFrom, matchOf,
   matchup, miss, MISS_CHARGE, newRun, nextBoss, openParry, opsFrom, PARRY_AT, parrySum, pickOp, replaceCard, speedOf, START_LEVEL, startFight,
   strike, strikeMs, styleTag, SYM, tick, TURNS, xpFor, type BossOp, type Card, type Levels, type Run,
 } from './bossBattle'
@@ -296,15 +296,84 @@ describe('parry', () => {
 })
 
 describe('the tower', () => {
-  it('moves to the next boss with full hearts, and is cleared after the last', () => {
+  it('moves up a floor to the next boss with full hearts, and never ends', () => {
     let r: Run = { ...fight(), phase: 'ko', hp: 0, hearts: 1, charge: 0.4, dmg: 100 }
-    for (let i = 1; i < BOSSES.length; i++) {
+    for (let i = 1; i < 14; i++) {
       r = nextBoss(r)
-      expect(r).toMatchObject({ phase: 'intro', boss: i, hp: BOSSES[i].hp, hearts: HEARTS, charge: 0, hand: [], beaten: i, dmg: 100 })
+      expect(r).toMatchObject({ phase: 'intro', boss: i, hp: bossAt(i).hp, hearts: HEARTS, charge: 0, hand: [], beaten: i, dmg: 100 })
       r = { ...startFight(r, ALL, seeded(i)), phase: 'ko', hp: 0 }
     }
-    r = nextBoss(r)
-    expect(r).toMatchObject({ phase: 'won', beaten: BOSSES.length })
+  })
+
+  it('keeps floors 1 to 4 exactly as the four bosses', () => {
+    BOSSES.forEach((b, i) => expect(bossAt(i)).toMatchObject({ ...b, floor: i, base: i, lap: 0, look: 0, gear: [] }))
+  })
+
+  // The laps written out by hand: health × (1 + 0.3 per lap) to the nearest 10, pace × 0.9 per lap, never under 1.6.
+  it('makes each lap stronger by the written-out rule', () => {
+    expect([LAP_HP, LAP_PACE, MIN_PACE]).toEqual([0.3, 0.9, 1.6])
+    expect(bossAt(4)).toMatchObject({ name: 'Horned Gloop', hp: 130, lap: 1, look: 1 })
+    expect(bossAt(7)).toMatchObject({ name: 'Horned Grumble', hp: 300 }) // 230 × 1.3 = 299
+    expect(bossAt(11)).toMatchObject({ name: 'Armoured Grumble', hp: 370 }) // 230 × 1.6 = 368
+    expect(bossAt(16)).toMatchObject({ name: 'Blazing Gloop', hp: 220, look: 4 }) // lap 4: 100 × 2.2
+    expect(bossAt(24)).toMatchObject({ name: 'Blazing Gloop', hp: 280, look: 4 }) // lap 6 keeps the last look: 100 × 2.8
+    expect(bossAt(4).pace).toBeCloseTo(3.4 * 0.9)
+    expect(bossAt(7).pace).toBeCloseTo(2.3 * 0.9)
+    expect(bossAt(11).pace).toBeCloseTo(2.3 * 0.81)
+    expect(bossAt(15).pace).toBeCloseTo(2.3 * 0.729) // 1.68, still above the floor
+    expect(bossAt(19).pace).toBe(MIN_PACE) // 2.3 × 0.6561 = 1.51, held at 1.6
+  })
+
+  it('never lets a boss get weaker or slower on a later lap, and never faster than the floor', () => {
+    for (let f = 0; f < 200; f++) {
+      const a = bossAt(f), b = bossAt(f + 4)
+      expect(b.hp).toBeGreaterThan(a.hp)
+      expect(b.pace).toBeLessThanOrEqual(a.pace)
+      expect(b.pace).toBeGreaterThanOrEqual(MIN_PACE)
+      expect(lapOf(f)).toBe(Math.floor(f / 4))
+    }
+  })
+
+  it('keeps every boss’s weak spot and shield on every lap', () => {
+    for (let f = 0; f < 40; f++) {
+      expect(matchup(f, ALL)).toEqual(matchup(f % 4, ALL))
+      expect(matchup(f, ['sub', 'div'])).toEqual(matchup(f % 4, ['sub', 'div']))
+      expect(bossAt(f)).toMatchObject({ weak: BOSSES[f % 4].weak, shield: BOSSES[f % 4].shield, shape: BOSSES[f % 4].shape, tone: BOSSES[f % 4].tone })
+    }
+  })
+
+  it('times a later boss by its own pace', () => {
+    expect(strikeMs(9, ALL, LV2)).toBeCloseTo(bossAt(9).pace * avgTarget(ALL, LV2))
+    expect(strikeMs(9, ALL, LV2)).toBeLessThan(strikeMs(1, ALL, LV2))
+  })
+
+  it('deals damage the same way on any floor: speed, matchup and combo only', () => {
+    for (const floor of [0, 5, 18]) {
+      const r = handOf({ ...fight(), boss: floor, hp: bossAt(floor).hp }, ['add', 'sub', 'mul'])
+      const { hit } = land(r, 1, CHOOSE_MS + 100, ALL, 'clock', seeded(3))
+      expect(hit.damage).toBe(damage(hit.speed, matchOf('sub', matchup(floor, ALL))))
+    }
+  })
+
+  it('gears each lap up, and keeps the last look from lap 4 on', () => {
+    expect(LOOKS.map(l => l.gear.join('+'))).toEqual(['', 'horns', 'horns+armour', 'crown+armour', 'crown+armour+flames'])
+    expect([0, 3, 4, 15, 16, 99].map(lookOf)).toEqual([0, 0, 1, 3, 4, 4])
+  })
+
+  it('collects every look of every boss once', () => {
+    expect(ALL_LOOKS).toHaveLength(LOOKS.length * BOSSES.length)
+    expect(new Set(ALL_LOOKS).size).toBe(ALL_LOOKS.length)
+    expect(lookId(0)).toBe('blob:0')
+    expect(lookId(6)).toBe('owl:1')
+    expect(lookId(20)).toBe(lookId(24)) // past the last look, no new ones
+    for (let f = 0; f < 20; f++) expect(ALL_LOOKS).toContain(lookId(f))
+  })
+
+  it('adds only the new looks a run beat, in order', () => {
+    expect(newLooks([], 0)).toEqual([])
+    expect(newLooks([], 5)).toEqual(['blob:0', 'crab:0', 'owl:0', 'golem:0', 'blob:1'])
+    expect(newLooks(['blob:0', 'owl:0'], 3)).toEqual(['crab:0'])
+    expect(newLooks([], 30)).toEqual(ALL_LOOKS)
   })
 
   it('earns the XP its right answers earned, and keeps bests per style', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import data from '../data/words.json'
-import { checkStep, distances, hamming, loadWords, makeDict, parseWords, WORD_LENGTHS, type WordData } from './words'
+import { anagramKey, checkStep, distances, fitsPattern, hamming, isBlank, loadWords, makeDict, parseWords, WORD_LENGTHS, type WordData } from './words'
 
 // Independent model: a word's neighbours by scanning the whole list letter by
 // letter, and distances by growing the reached set one layer at a time with
@@ -20,6 +20,19 @@ function layered(list: readonly string[], from: string, only?: (w: string) => bo
     frontier = next
   }
   return d
+}
+
+// Independent models for anagrams and patterns: count each letter, and
+// compare place by place. Neither sorts letters or uses the indexes under test.
+function sameLetters(a: string, b: string) {
+  if (a.length !== b.length) return false
+  const n = new Map<string, number>()
+  for (const c of a) n.set(c, (n.get(c) ?? 0) + 1)
+  for (const c of b) { const k = n.get(c); if (!k) return false; n.set(c, k - 1) }
+  return true
+}
+function fits(p: string, w: string) {
+  return p.length === w.length && [...p].every((c, i) => c === '_' || c === '?' || c === w.charAt(i))
 }
 
 const DICTS = parseWords(data as WordData)
@@ -78,6 +91,103 @@ describe('distances', () => {
     }
     const d4 = DICTS[4]
     expect(distances(d4, 'cold')).toEqual(layered(d4.all, 'cold'))
+  })
+})
+
+describe('anagramKey', () => {
+  it('sorts the letters, so anagrams share a key and others do not', () => {
+    expect(anagramKey('stone')).toBe('enost')
+    expect(anagramKey('Notes')).toBe('enost')
+    expect(anagramKey('onset')).toBe(anagramKey('tones'))
+    expect(anagramKey('stone')).not.toBe(anagramKey('stony'))
+    expect(anagramKey('')).toBe('')
+  })
+})
+
+describe('fitsPattern', () => {
+  it('takes _ or ? as any letter and needs every other letter to match', () => {
+    expect(isBlank('_')).toBe(true)
+    expect(isBlank('?')).toBe(true)
+    expect(isBlank('a')).toBe(false)
+    expect(fitsPattern('c_ld', 'cold')).toBe(true)
+    expect(fitsPattern('c?ld', 'cold')).toBe(true)
+    expect(fitsPattern('c_ld', 'cord')).toBe(false)
+    expect(fitsPattern('____', 'warm')).toBe(true)
+    expect(fitsPattern('cold', 'cold')).toBe(true)
+    expect(fitsPattern('C_LD', 'Cold')).toBe(true)
+  })
+  it('never fits a word of another length', () => {
+    expect(fitsPattern('c_ld', 'colds')).toBe(false)
+    expect(fitsPattern('___', 'cold')).toBe(false)
+  })
+})
+
+describe('anagrams', () => {
+  const ANA = makeDict(4, ['stop', 'pots', 'tops', 'spot', 'post', 'opts', 'tubs', 'stub', 'bust', 'cold'], ['stop', 'spot'])
+  it('finds every word with the same letters, sorted, from a word or any jumble', () => {
+    expect(ANA.anagrams('stop')).toEqual(['opts', 'post', 'pots', 'spot', 'stop', 'tops'])
+    expect(ANA.anagrams('TSOP')).toEqual(['opts', 'post', 'pots', 'spot', 'stop', 'tops'])
+    expect(ANA.anagrams('bust')).toEqual(['bust', 'stub', 'tubs'])
+    expect(ANA.anagrams('dloc')).toEqual(['cold'])
+  })
+  it('finds none for letters that spell nothing, or the wrong number of letters', () => {
+    expect(ANA.anagrams('qzxj')).toEqual([])
+    expect(ANA.anagrams('stops')).toEqual([])
+    expect(ANA.anagrams('')).toEqual([])
+  })
+  it('hands out a copy, so changing an answer changes nothing inside', () => {
+    ANA.anagrams('stop').push('zzzz')
+    expect(ANA.anagrams('stop')).toHaveLength(6)
+  })
+  it('matches a full scan for every 3-letter word and a sample of longer ones', () => {
+    const d3 = DICTS[3]
+    for (const w of d3.all) expect(d3.anagrams(w)).toEqual(d3.all.filter(x => sameLetters(w, x)))
+    for (const n of [4, 5, 6] as const) {
+      const d = DICTS[n]
+      for (let i = 0; i < d.all.length; i += Math.ceil(d.all.length / 60)) {
+        const w = d.all[i]
+        expect(d.anagrams(w)).toEqual(d.all.filter(x => sameLetters(w, x)))
+      }
+    }
+  })
+  it('knows everyday anagrams', () => {
+    expect(DICTS[5].anagrams('stone')).toEqual(expect.arrayContaining(['notes', 'onset', 'stone', 'tones']))
+    expect(DICTS[4].anagrams('evil')).toEqual(expect.arrayContaining(['live', 'veil', 'vile']))
+    expect(DICTS[6].anagrams('listen')).toEqual(expect.arrayContaining(['enlist', 'listen', 'silent', 'tinsel']))
+  })
+})
+
+describe('matching', () => {
+  it('finds every word that fits, sorted', () => {
+    expect(FIX.matching('wor_')).toEqual(['word', 'worm'])
+    expect(FIX.matching('c__d')).toEqual(['card', 'cold', 'cord'])
+    expect(FIX.matching('?o?d')).toEqual(['cold', 'cord', 'wold', 'word'])
+    expect(FIX.matching('WAR?')).toEqual(['ward', 'warm'])
+    expect(FIX.matching('cold')).toEqual(['cold'])
+  })
+  it('finds every word for an all-blank pattern, as a copy', () => {
+    const all = FIX.matching('____')
+    expect(all).toEqual(FIX.all)
+    all.pop()
+    expect(FIX.matching('????')).toEqual(FIX.all)
+  })
+  it('finds none for a letter no word has there, or the wrong length', () => {
+    expect(FIX.matching('z___')).toEqual([])
+    expect(FIX.matching('c_zd')).toEqual([])
+    expect(FIX.matching('c_l')).toEqual([])
+    expect(FIX.matching('c_lds')).toEqual([])
+  })
+  it('matches a full scan on real words, whichever fixed letter is rarest', () => {
+    for (const n of WORD_LENGTHS) {
+      const d = DICTS[n]
+      const patterns = ['_'.repeat(n), 'q' + '_'.repeat(n - 1), '_'.repeat(n - 1) + 'e', 's' + '_'.repeat(n - 2) + 'x', 'e' + '?'.repeat(n - 2) + 'z']
+      // Blank out every other letter of a sample of words, from both ends.
+      for (let i = 0; i < d.all.length; i += Math.ceil(d.all.length / 40)) {
+        const w = d.all[i]
+        patterns.push([...w].map((c, k) => (k % 2 ? '_' : c)).join(''), [...w].map((c, k) => (k % 2 ? c : '?')).join(''))
+      }
+      for (const p of patterns) expect(d.matching(p)).toEqual(d.all.filter(w => fits(p, w)))
+    }
   })
 })
 

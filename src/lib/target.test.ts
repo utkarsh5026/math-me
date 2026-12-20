@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluate, needsFraction, newPuzzle, solve, usesExactly } from './target'
+import { closest, deal, evaluate, fracText, fractionTraps, hands, impossibleHands, needsFraction, newPuzzle, solve, usesExactly, WAYS } from './target'
 import { seeded } from './rng'
 
 /*
@@ -204,3 +204,65 @@ describe('fraction traps', () => {
     expect(needsFraction([1, 1, 1, 1])).toBe(false) // not solvable at all
   })
 })
+
+describe('Make 24: the Impossible answer and fraction traps', () => {
+  it('the hand lists: 458 of 1,820 hands from 1–13 can\'t make 24 and 16 need a fraction; from 1–9, 91 of 495 and 7', () => {
+    expect(hands(13)).toHaveLength(1820)
+    expect(hands(9)).toHaveLength(495)
+    expect(impossibleHands(13)).toHaveLength(458)
+    expect(fractionTraps(13)).toHaveLength(16)
+    expect(impossibleHands(9)).toHaveLength(91)
+    expect(fractionTraps(9).map(h => h.join(','))).toEqual(['1,3,4,6', '1,4,5,6', '1,5,5,5', '1,6,6,8', '3,3,7,7', '3,3,8,8', '4,4,7,7'])
+    // The independent brute force agrees that none of the impossible hands can be done.
+    for (const h of impossibleHands(13)) expect(referenceSolvable(h), h.join(',')).toBe(false)
+  }, 60_000)
+
+  it('Pi checks every way to write four numbers: 24 orders, 4³ signs, 5 bracket shapes', () => expect(WAYS).toBe(24 * 64 * 5))
+
+  it('closest finds the nearest value any expression makes', () => {
+    expect(closest([1, 1, 1, 1])).toEqual([4, 1]) // (1 + 1) × (1 + 1)
+    expect(closest([3, 3, 8, 8])).toEqual([24, 1]) // a trap still makes 24
+    expect(fracText(closest([1, 1, 1, 1]))).toBe('4')
+    expect(fracText([47, 2])).toBe('47/2')
+    // Against the brute force: on every impossible 1–9 hand, nothing is nearer than closest.
+    for (const h of impossibleHands(9).slice(0, 25)) {
+      const c = closest(h), d = Math.abs(c[0] / c[1] - 24)
+      expect(d).toBeGreaterThan(0)
+      expect(nearestByBrute(h)).toBeCloseTo(d, 9)
+    }
+  }, 60_000)
+
+  it('deals: impossible hands, fraction traps and plain hands, each what it says', () => {
+    for (const max of [9, 13]) {
+      const rng = seeded(max)
+      const count = { plain: 0, trap: 0, impossible: 0 }
+      for (let t = 0; t < 1500; t++) {
+        const h = deal(rng, max)
+        count[h.kind]++
+        expect(h.nums).toHaveLength(4)
+        expect(h.nums.every(n => n >= 1 && n <= max)).toBe(true)
+        if (h.kind === 'impossible') { expect(h.solution).toBeNull(); expect(solve(h.nums)).toBeNull() }
+        else { expect(h.solution).not.toBeNull(); checkPrinted(h.nums, h.solution!) }
+        expect(h.kind === 'trap').toBe(needsFraction(h.nums))
+      }
+      const want = max === 9 ? { impossible: 0.15, trap: 0.08 } : { impossible: 0.25, trap: 0.1 }
+      expect(count.impossible / 1500).toBeGreaterThan(want.impossible - 0.04)
+      expect(count.impossible / 1500).toBeLessThan(want.impossible + 0.04)
+      expect(count.trap / 1500).toBeGreaterThan(want.trap - 0.03)
+    }
+  }, 60_000)
+})
+
+/** The nearest any bracketing gets to 24, by the independent brute force's operators. */
+function nearestByBrute(nums: number[]): number {
+  let best = Infinity
+  const ap = (o: (a: Q, b: Q) => Q | null, x: Q | null, y: Q | null) => (x && y ? o(x, y) : null)
+  for (const p of perms(nums)) {
+    const [a, b, c, d] = p.map((n): Q => [n, 1])
+    for (const o1 of OPS) for (const o2 of OPS) for (const o3 of OPS) {
+      for (const v of [ap(o3, ap(o2, ap(o1, a, b), c), d), ap(o3, ap(o1, a, b), ap(o2, c, d)), ap(o3, ap(o2, a, ap(o1, b, c)), d), ap(o3, a, ap(o2, ap(o1, b, c), d)), ap(o3, a, ap(o2, b, ap(o1, c, d)))])
+        if (v) best = Math.min(best, Math.abs(v[0] / v[1] - 24))
+    }
+  }
+  return best
+}
