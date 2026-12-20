@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'cut', date: '2026-12-20', kind: 'game', to: '/cut', title: 'Cut',
+    text: 'Snip your candy canes off a cake, one at a time, against Pi. Whatever loses the cake falls off, and whoever runs out of cuts loses.' },
   { id: 'ladder-relays', date: '2026-12-20', kind: 'update', to: '/ladder', title: 'Ladder relays',
     text: 'Every ladder is now a leg of a relay of five: the word you reach starts the next climb. Can you build the whole tower at par?' },
   { id: 'dominoes', date: '2026-12-20', kind: 'game', to: '/dominoes', title: 'Dominoes',

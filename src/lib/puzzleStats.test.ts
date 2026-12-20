@@ -67,6 +67,14 @@ describe('puzzle stats', () => {
     expect(stat('nim').notes).toEqual([{ label: 'Beaten on', text: 'Hard' }, { label: 'Best streak', text: '1' }]) // no saved best yet
   })
 
+  it('Cut: wins, the hardest level beaten and the best streak there', () => {
+    expect(stat('cut')).toMatchObject({ solves: 0, notes: [] })
+    update(d => { d.best['cut:Easy'] = 3; d.sessions = [s('cut', { tag: 'cut:Learn' }), s('cut', { tag: 'cut:Easy' })] })
+    expect(stat('cut')).toMatchObject({ solves: 2, notes: [{ label: 'Beaten on', text: 'Easy' }, { label: 'Best streak', text: '3' }] })
+    update(d => { d.sessions.push(s('cut', { tag: 'cut:Hard' })) })
+    expect(stat('cut').notes).toEqual([{ label: 'Beaten on', text: 'Hard' }, { label: 'Best streak', text: '1' }]) // no saved best yet
+  })
+
   it('Hex: wins, the biggest board beaten and the best streak at full strength', () => {
     update(d => { d.sessions = [] })
     expect(stat('hex')).toMatchObject({ solves: 0, notes: [] })

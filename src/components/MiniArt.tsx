@@ -65,6 +65,19 @@ const Nim = () => (
   </span>
 )
 
+/** Three candy canes on a strip of pink frosting: yellow ones and a purple one on top. */
+const Cut = () => (
+  <svg viewBox="0 0 54 40" width={54} height={40} className="shrink-0" aria-hidden>
+    <rect x={2} y={33} width={50} height={5} rx={2.5} fill={PALETTE.pink[0]} />
+    {([[10, 33, 10, 19, 'sun'], [10, 19, 10, 7, 'violet'], [27, 33, 27, 15, 'sun'], [27, 15, 19, 6, 'violet'], [27, 15, 35, 6, 'sun'], [44, 33, 44, 18, 'violet']] as const).map(([x1, y1, x2, y2, t], k) => (
+      <g key={k}>
+        <path d={`M${x1} ${y1}L${x2} ${y2}`} stroke={PALETTE[t][0]} strokeWidth={5} strokeLinecap="round" />
+        <path d={`M${x1} ${y1}L${x2} ${y2}`} stroke="#fff" strokeOpacity={0.7} strokeWidth={5} strokeDasharray="2 3" />
+      </g>
+    ))}
+  </svg>
+)
+
 /** A 3×3 rhombus of hexes with your yellow chain running top to bottom and two of Pi's purple hexes. */
 const HEX_CELLS = [0, 2, 1, 2, 1, 0, 1, 2, 0]
 const Hex = () => (
@@ -346,7 +359,7 @@ const WordSquare = () => (
 )
 
 const ART: Record<string, () => React.ReactNode> = {
-  '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/balance': Balance,
+  '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/cut': Cut, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
   '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/picheats': PiCheats,
