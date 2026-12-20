@@ -29,6 +29,7 @@ import { levelKey as fillinKey, LEVELS as FILLIN_LEVELS } from './fillin'
 import { levelKey as traceKey, LEVELS as TRACE_LEVELS } from './trace'
 import { levelKey as picheatsKey, LEVELS as PICHEATS_LEVELS } from './picheats'
 import { levelKey as wordsquareKey, LEVELS as WORDSQUARE_LEVELS } from './wordsquare'
+import { levelKey as cipherKey, LEVELS as CIPHER_LEVELS } from './cipher'
 import { formatMs } from './dates'
 import { BEST_KEY as SUMTRAIL_RUN, LADDER_CLOCK_KEY as SUMTRAIL_LADDER_CLOCK, LADDER_KEY as SUMTRAIL_LADDER, RUN as SUMTRAIL_TARGETS } from './sumtrail'
 import { CLEAR_KEY as SUMTRAIL_CLEAR, CLEAR_RUN as SUMTRAIL_CLEAR_LEVELS } from './sumtrailClear'
@@ -45,7 +46,7 @@ const SUMTRAIL_STARS = 3 * SUMTRAIL_TARGETS
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats', 'groups'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats', 'groups', 'cipher'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -278,6 +279,11 @@ export function puzzleStats(d: Data): PuzzleStat[] {
       case 'wordsquare': {
         // Squares solved, par as no hints used, and the hardest level solved.
         const top = [...WORDSQUARE_LEVELS].reverse().find(l => ss.some(s => s.tag === wordsquareKey(l)))
+        return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+      }
+      case 'cipher': {
+        // Sayings cracked, par as no hints used, and the hardest level cracked.
+        const top = [...CIPHER_LEVELS].reverse().find(l => ss.some(s => s.tag === cipherKey(l)))
         return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
       }
       case 'target': {

@@ -44,6 +44,7 @@ export const WORDS: (Game & { mode: PuzzleMode })[] = [
   { mode: 'wordsquare', to: '/wordsquare', title: 'Word square', sub: 'Every row and column a word', icon: 'wordsquare', tone: 'lime' },
   { mode: 'picheats', to: '/picheats', title: 'Pi cheats', sub: "Corner Pi's dodging word", icon: 'jar', tone: 'mint' },
   { mode: 'groups', to: '/groups', title: 'Groups', sub: 'Sort the words by their letters', icon: 'groups', tone: 'orange' },
+  { mode: 'cipher', to: '/cipher', title: 'Cipher', sub: 'Crack the swapped-letter saying', icon: 'cipher', tone: 'lilac' },
 ]
 
 /** Every puzzle, maths and words, for Stats. */
@@ -56,6 +57,7 @@ export const TRAINING: Game[] = [
   { to: '/zen', title: 'Adaptive', sub: 'Always at your level', icon: 'infinity', tone: 'lilac' },
   { to: '/pop', title: 'Pop', sub: 'Pop what fits the rule', icon: 'bubble', tone: 'pink' },
   { to: '/gates', title: 'Gate Runner', sub: 'Grow your crowd, smash the wall', icon: 'gate', tone: 'mint' },
+  { to: '/beat', title: 'Beat Tables', sub: 'Tap the right answer on the beat', icon: 'xylo', tone: 'sky' },
   { to: '/checkout', title: 'Checkout', sub: 'Darts down to exactly 0', icon: 'target', tone: 'coral' },
   { to: '/boss', title: 'Boss Battle', sub: 'Answer fast, beat the boss', icon: 'crown', tone: 'violet' },
   { to: '/compare', title: 'Bigger?', sub: 'Spot the bigger side, fast', icon: 'swap', tone: 'sky' },

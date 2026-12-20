@@ -33,6 +33,7 @@ export const PAGES: Record<string, Page> = {
   '/compare': page(() => import('./pages/Compare')),
   '/pop': page(() => import('./pages/Pop')),
   '/gates': page(() => import('./pages/GateRunner')),
+  '/beat': page(() => import('./pages/BeatTables')),
   '/checkout': page(() => import('./pages/Checkout')),
   '/boss': page(() => import('./pages/BossBattle')),
   '/target': page(() => import('./pages/Target')),
@@ -69,6 +70,7 @@ export const PAGES: Record<string, Page> = {
   '/fillin': page(() => import('./pages/Fillin')),
   '/trace': page(() => import('./pages/Trace')),
   '/wordsquare': page(() => import('./pages/WordSquare')),
+  '/cipher': page(() => import('./pages/Cipher')),
   '/stats': page(() => import('./pages/Stats')),
   '/trophies': page(() => import('./pages/Trophies')),
 }

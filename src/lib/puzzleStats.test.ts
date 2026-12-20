@@ -378,3 +378,19 @@ describe('Word square stats', () => {
     expect(stat('wordsquare')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'medium' }] })
   })
 })
+
+describe('Cipher stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts sayings cracked, no-hint ones as par, and the hardest level cracked', () => {
+    expect(stat('cipher')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('cipher', { tag: 'cipher:easy', par: true }),
+        s('cipher', { tag: 'cipher:medium', par: false }),
+        s('cipher', { tag: 'cipher:hard', correct: 0 }),
+      ]
+    })
+    expect(stat('cipher')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'medium' }] })
+  })
+})
