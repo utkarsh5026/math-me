@@ -15,7 +15,7 @@ Random start and goal words feel arbitrary, and each ladder stands alone.
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
 | ladder-1 | Opposite ladders | delight | ✅ | #79 |
-| ladder-2 | Relays | session | 💡 |  |
+| ladder-2 | Relays | session | ✅ | #95 |
 | ladder-3 | Daily ladder | habit | 💡 |  |
 | ladder-4 | Word count | collection | 💡 |  |
 
@@ -55,7 +55,7 @@ Checked out of tree on 2026-12-17 against today's word lists: of about 150 candi
 **Done when.**
 - [x] A look is picked in the lab and built (Banner).
 - [x] Every listed pair passes the fairness test; the test fails if a listed pair stops being fair.
-- [x] Opposite boards reach the player the way the user picked: mixed into the normal deal, every third board, with no separate mode.
+- [x] Opposite boards reach the player the way the user picked: mixed into the normal deal, with no separate mode (every third board at first; since ladder-2, the fifth leg of every relay).
 - [x] `npm test` and `npm run build` pass; README's Ladder section mentions opposite ladders.
 
 **Open questions** (built with the proposed answer for each; the user picked the Banner look and left these open, so any can still change).
@@ -67,13 +67,40 @@ Checked out of tree on 2026-12-17 against today's word lists: of about 150 candi
 
 ## ladder-2 · Relays
 
-**Status:** 💡 · **Pull:** session
+**Status:** ✅ (PR #95) · **Pull:** session
 
-**What the player sees.** The goal of one ladder is the start of the next, in a chain of 5, with a total par. A relay is a session with an ending.
+**What the player sees.** The goal of one ladder is the start of the next, in a chain of 5, with a total par. A relay is a session with an ending: "COLD to FEAR in five legs, 23 steps, par 22".
 
-**Fairness.** Each leg is generated from the previous goal with the same fair-by-construction search.
+**Why it hooks.** Each board stops standing alone. The word you just reached is already the next start, so "one more" is built in, and a relay at par (every leg at par) is a goal worth a whole session.
 
-**Approach.** `ladder.ts`: `relay(start, legs, rng)`; tests that every leg is fair and pars add up.
+**Rules** (the user picked the Tower look and left the rules as proposed, so any can still change).
+- One mode, no switch (the user's rule for Ladder hooks): every ladder dealt is a leg of the current relay. The kicker reads "RELAY 3 · LEG 2 OF 5".
+- Legs 1–4: a solve shows a small leg card (steps, par, stars, a shortest ladder) in place of the keys, and "Next leg" plays the handoff: the goal drops from the top of the ladder to the bottom and becomes the next start. Leg 5 ends in the usual end screen with the whole relay.
+- Each leg is scored like any board today (stars against its par, level XP). The relay adds total steps against total par, relay stars by the same rule on the totals (`starsFor(total, totalPar, helped)`), and a bonus of +40 XP for a relay at par with no Pi's word.
+- A leg over par doesn't end the relay; it only rules out a relay at par. "New ladder" mid-relay starts a fresh relay; the restart button restarts the current leg only; changing level starts a fresh relay.
+- On 3- and 4-letter levels the fifth leg is an opposite pair (ladder-1): the relay is built backwards from the pair's start, so the chain lands on it. This replaces "every third board is an opposite". 5- and 6-letter levels have no pairs, so all five legs are plain.
+- A relay in progress is kept if you leave the page, until you finish it or start another.
+- No new badge.
+
+**Fairness.** Each leg is picked by the same rule as `generate`: start and goal are everyday words, the goal's distance is in the level's par range, and some shortest ladder uses only everyday words, so every leg's par is exact and can't be beaten. Total par is the sum of the legs' pars; since each leg must start where the last ended, legs can't share steps, so the total can't be beaten either. No word is a start or goal twice in one relay. The search backtracks when a goal has no fair onward leg. Checked out of tree on 2026-12-19: from a fixed everyday start, 5 legs were found 30/30 times on 3 and 4 letters, 29/30 on 5 and 24/30 on 6 (so `relay` retries with a new start); 4 legs backwards to every opposite pair's start: 9/9 and 22/22.
+
+**Where it goes.**
+- `src/lib/ladder.ts`: `legPar` (one leg's fairness, shared with `pairPar`), `legGoals`, `relay(dict, level, rng, { legs, start, last })`, `dealRelay` (ends on the first reachable pair in the deck, else plain), `relayScore`, and `saveRelay` / `loadRelay`, which checks a saved relay again against the word lists.
+- `src/pages/Ladder.tsx`: the relay run (kept under `mathme:ladder:relay`), the leg card, the handoff, the end screen with the tower.
+- `src/components/LadderPieces.tsx`: `RelayGauge` and `RelayFloors` (the Tower look).
+- `src/lib/sound.ts`: `floorUp` (the handoff) and `relayDone` (a note per leg, then a chord).
+
+**Tests.** Relays on every level: five legs, each starting on the last goal, no word twice, each leg's par equal to an independent search over the big list and over everyday words (plus a pair's extras) and in range. A relay ends on every listed pair. `legGoals` equals a brute-force filter with `legPar`, and `legPar` agrees with the independent search for 3-letter legs. Scores on totals, the bonus only at par with no help. Save and load round-trip; tampered or stale saves are turned away.
+
+**Done when.**
+- [x] A look is picked in the lab and built (Tower).
+- [x] Every leg is fair and pars add up, by test.
+- [x] Relays are part of normal play, with no switch; opposite pairs come as the fifth leg.
+- [x] `npm test` and `npm run build` pass; README's Ladder section describes relays.
+
+**Open questions** (built with the proposed answer; the user can change any).
+1. The +40 XP relay bonus.
+2. Opposite pairs as the fifth leg, in place of every third board.
 
 ---
 
@@ -103,6 +130,8 @@ Checked out of tree on 2026-12-17 against today's word lists: of about 150 candi
 
 ## Log
 
+- 2026-12-20 · #95 · ladder-2 built in the Tower look the user picked, with the proposed rules: every ladder is a relay leg, +40 XP for a relay at par, opposite pairs as the fifth leg on 3 and 4 letters (replacing every third board). Lab prototype removed.
+- 2026-12-19 · `claude/ladder-relays` · ladder-2 specced and claimed; three looks in the lab at /lab/relay (Tower, Baton, Departures); open questions for the user.
 - 2026-12-17 · #79 · The user asked for one mode, not two: the switch is gone and every third board is an opposite pair.
 - 2026-12-17 · #79 · ladder-1 built with the Banner look the user picked: a Random / Opposites switch, 31 pairs (9 of 3 letters, 22 of 4) with hand-checked extra everyday words, normal stars and XP, no badge. Lab prototype removed.
 - 2026-12-17 · `claude/ladder-opposites` · ladder-1 specced; three looks in the lab at /lab/opposites; open questions for the user.

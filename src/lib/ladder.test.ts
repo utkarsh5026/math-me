@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import data from '../data/words.json'
 import { seeded } from './rng'
 import { makeDict, parseWords, type WordData } from './words'
-import { changedAt, deck, OPPOSITE_EVERY, oppositeTurn, floor, fromGoal, generate, LEVELS, levelKey, network, nextWord, oppositeLevels, opposites, PAIR_TONES, pairPar, PAIRS, RULES, shortestLadders, starsFor, xpForBoard, type Board, type Level, type Pair } from './ladder'
+import { changedAt, dealRelay, deck, floor, fromGoal, generate, legGoals, legPar, LEVELS, levelKey, loadRelay, network, nextWord, oppositeLevels, opposites, PAIR_TONES, pairPar, PAIRS, relay, RELAY_BONUS, RELAY_LEGS, relayScore, RULES, saveRelay, shortestLadders, starsFor, xpForBoard, type Board, type Level, type Pair } from './ladder'
 
 // Independent model: one-letter neighbours by scanning the list, and the
 // fewest steps by growing the reached set a layer at a time (no queue, no buckets).
@@ -155,12 +155,6 @@ describe('scoring', () => {
 })
 
 describe('opposite ladders', () => {
-  it('turns up as every third board of a run, never the first', () => {
-    expect(OPPOSITE_EVERY).toBe(3)
-    expect([1, 2, 3, 4, 5, 6, 7, 8, 9].filter(oppositeTurn)).toEqual([3, 6, 9])
-    expect(oppositeTurn(0)).toBe(false)
-  })
-
   const levelOf = (p: Pair) => LEVELS.find(l => RULES[l].len === p.start.length) as Level
 
   it('keeps every listed pair: everyday ends, par in range and exact, a shortest ladder of everyday words', () => {
@@ -264,5 +258,139 @@ describe('opposite ladders', () => {
     }
     expect(deck([boards[0]], seeded(1), boards[0])).toEqual([boards[0]])
     expect(deck([])).toEqual([])
+  })
+})
+
+describe('relays', () => {
+  /** Every leg checked against the independent search: everyday ends, par in range and exact over the big list and over everyday words (plus a pair's extras). */
+  function expectFair(legs: readonly Board[], level: Level) {
+    const d = dictFor(level), { par: [lo, hi] } = RULES[level]
+    for (const l of legs) {
+      const tag = `${l.start}-${l.goal}`
+      expect(l.level, tag).toBe(level)
+      expect(d.isCommon(l.start) && d.isCommon(l.goal), tag).toBe(true)
+      expect(l.par >= lo && l.par <= hi, `${tag} par ${l.par}`).toBe(true)
+      expect(steps(d.all, l.start, l.goal), tag).toBe(l.par)
+      expect(steps(d.all, l.start, l.goal, w => d.isCommon(w) || !!l.also?.includes(w)), tag).toBe(l.par)
+    }
+  }
+  /** Each leg starts on the last one's goal, and no word is a start or goal twice. */
+  function expectChain(legs: readonly Board[]) {
+    legs.slice(1).forEach((l, i) => expect(l.start).toBe(legs[i].goal))
+    const words = [legs[0].start, ...legs.map(l => l.goal)]
+    expect(new Set(words).size).toBe(words.length)
+  }
+
+  it('deals a chain of five fair legs on every level', () => {
+    for (const level of LEVELS) {
+      for (let s = 1; s <= (level === '3' ? 3 : 1); s++) {
+        const legs = relay(dictFor(level), level, seeded(s * 31 + Number(level)))!
+        expect(legs).toHaveLength(RELAY_LEGS)
+        expectChain(legs)
+        expectFair(legs, level)
+      }
+    }
+  })
+
+  it('starts on a given word, and says null when that word has no chain', () => {
+    const legs = relay(DICTS[4], '4', seeded(3), { start: 'cold' })!
+    expect(legs[0].start).toBe('cold')
+    expectChain(legs)
+    expectFair(legs, '4')
+    // A word with no fair leg at all (FIX has no goal 4–6 steps from IDEA).
+    expect(relay(FIX, '4', seeded(1), { start: 'idea' })).toBeNull()
+    expect(relay(DICTS[3], '3', seeded(1), { legs: 2 })).toHaveLength(2)
+    // The search gives up after a bounded number of legs instead of searching forever.
+    expect(relay(DICTS[3], '3', seeded(1), { start: 'cat', legs: 100 })).toBeNull()
+    expect(() => relay(DICTS[4], '3')).toThrow()
+  })
+
+  it('can end on every opposite pair, with the pair as the last leg', () => {
+    for (const level of oppositeLevels()) {
+      for (const pair of opposites(dictFor(level), level)) {
+        const legs = relay(dictFor(level), level, seeded(pair.par * 13 + pair.start.length), { last: pair })
+        expect(legs, `${pair.start}-${pair.goal}`).not.toBeNull()
+        expect(legs![RELAY_LEGS - 1]).toEqual(pair)
+        expectChain(legs!)
+        expectFair(legs!, level)
+      }
+    }
+    expect(relay(DICTS[4], '4', seeded(1), { legs: 0, last: opposites(DICTS[4], '4')[0] })).toBeNull()
+  })
+
+  it('deals a relay ending on the first pair a chain can reach, or a plain one', () => {
+    const pairs = opposites(DICTS[4], '4')
+    const unreachable: Board = { level: '4', start: 'idea', goal: 'cold', par: 5 }
+    const { legs, pair } = dealRelay(DICTS[4], '4', [unreachable, pairs[0]], seeded(8))
+    expect(pair).toBe(1)
+    expect(legs[RELAY_LEGS - 1]).toEqual(pairs[0])
+    const plain = dealRelay(DICTS[5], '5', [], seeded(8))
+    expect(plain.pair).toBeNull()
+    expect(plain.legs).toHaveLength(RELAY_LEGS)
+    expect(plain.legs.some(l => l.tones)).toBe(false)
+  })
+
+  it('lists exactly the fair goals from a word, leaving out used ones', () => {
+    const d = DICTS[3], start = 'cat'
+    const goals = legGoals(d, '3', start)
+    const brute = d.common.filter(g => legPar(d, '3', start, g) !== null)
+    expect(goals).toEqual(brute)
+    expect(goals.length).toBeGreaterThan(0)
+    expect(legGoals(d, '3', start, new Set([goals[0]]))).toEqual(goals.slice(1))
+  })
+
+  it('checks a leg like a board: everyday ends, par in range, par through everyday words', () => {
+    expect(legPar(FIX, '4', 'cold', 'warm')).toBe(4)
+    expect(legPar(FIX, '4', 'cold', 'cold')).toBeNull()
+    expect(legPar(FIX, '4', 'cold', 'worm')).toBeNull() // WORM isn't everyday
+    expect(legPar(FIX, '4', 'cold', 'idea')).toBeNull() // can't be reached
+    expect(legPar(FIX, '4', 'cold', 'card')).toBeNull() // 2 steps: under the 4-letter par range
+    expect(legPar(FIX, '3', 'cold', 'warm')).toBeNull() // wrong length for the level
+    // Every 3-letter leg from one start agrees with a brute-force search.
+    const d = DICTS[3], { par: [lo, hi] } = RULES['3']
+    for (const g of d.common.slice(0, 60)) {
+      const p = steps(d.all, 'dog', g), q = steps(d.all, 'dog', g, d.isCommon)
+      const fair = g !== 'dog' && p !== null && p >= lo && p <= hi && q === p
+      expect(legPar(d, '3', 'dog', g), g).toBe(fair ? p : null)
+    }
+  })
+
+  it('scores the relay on its totals, with a bonus only at par with no help', () => {
+    const legs: Board[] = [4, 5, 4, 6, 4].map((par, i) => ({ level: '4', start: `s${i}`, goal: `s${i + 1}`, par }))
+    const at = legs.map(l => ({ steps: l.par, helped: false }))
+    expect(relayScore(legs, at)).toEqual({ par: 23, steps: 23, helped: false, perfect: true, stars: 3, bonus: RELAY_BONUS })
+    const over = at.map((r, i) => (i === 1 ? { ...r, steps: 7 } : r))
+    expect(relayScore(legs, over)).toMatchObject({ par: 23, steps: 25, perfect: false, stars: 2, bonus: 0 })
+    expect(relayScore(legs, at.map((r, i) => (i === 2 ? { ...r, helped: true } : r)))).toMatchObject({ perfect: false, stars: 2, bonus: 0 })
+    // Part way through, par counts only the legs played.
+    expect(relayScore(legs, at.slice(0, 2))).toMatchObject({ par: 9, steps: 9, perfect: true })
+    expect(RELAY_BONUS).toBe(40)
+  })
+
+  it('keeps a relay in storage and checks it again when it comes back', () => {
+    const pair = opposites(DICTS[4], '4')[0]
+    const legs = relay(DICTS[4], '4', seeded(4), { last: pair })!
+    const results = [{ steps: legs[0].par, helped: false }, { steps: legs[1].par + 2, helped: true }]
+    const saved = JSON.parse(JSON.stringify(saveRelay(legs, results, 3)))
+    expect(loadRelay(DICTS[4], '4', saved)).toEqual({ legs, results, n: 3 })
+    const plain = relay(DICTS[3], '3', seeded(9))!
+    expect(loadRelay(DICTS[3], '3', saveRelay(plain, [], 1))).toEqual({ legs: plain, results: [], n: 1 })
+    // Anything off is turned away.
+    const bad = (x: object) => loadRelay(DICTS[4], '4', { ...saved, ...x })
+    expect(loadRelay(DICTS[4], '4', null)).toBeNull()
+    expect(loadRelay(DICTS[4], '4', 'relay')).toBeNull()
+    expect(loadRelay(DICTS[3], '3', saved)).toBeNull()
+    expect(bad({ words: saved.words.slice(1) })).toBeNull()
+    expect(bad({ words: [...saved.words.slice(0, 5), saved.words[0]] })).toBeNull()
+    expect(bad({ words: [...saved.words.slice(0, 2), 'zzzz', ...saved.words.slice(3)] })).toBeNull()
+    expect(bad({ words: [1, 2, 3, 4, 5, 6] })).toBeNull()
+    expect(bad({ n: 0 })).toBeNull()
+    expect(bad({ n: '2' })).toBeNull()
+    expect(bad({ results: 'none' })).toBeNull()
+    expect(bad({ results: [{ steps: legs[0].par - 1, helped: false }] })).toBeNull()
+    expect(bad({ results: [{ steps: legs[0].par }] })).toBeNull()
+    expect(bad({ results: [null] })).toBeNull()
+    expect(bad({ results: legs.map(l => ({ steps: l.par, helped: false })) })).toBeNull()
+    expect(loadRelay(DICTS[4], '4', saved, [])).toBeNull()
   })
 })
