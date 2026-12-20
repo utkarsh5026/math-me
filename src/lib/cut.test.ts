@@ -40,7 +40,6 @@ const stalkOf = (colours: Who[]): Drawing => ({
   sticks: colours.map((who, k) => ({ a: k, b: k + 1, who })),
 })
 
-const sign = (v: number) => (v > 0 ? 1 : v < 0 ? -1 : 0)
 
 // ---------- tests ----------
 
