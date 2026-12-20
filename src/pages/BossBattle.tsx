@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'motion/react'
-import { Btn, Card, Chip, PageTitle, Segmented } from '../components/ui'
+import { Btn, Card, Chip, PageTitle, PALETTE, Segmented } from '../components/ui'
 import Celebrate, { blast, PopTile } from '../components/Celebrate'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import BossHowTo from '../components/BossHowTo'
 import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
-import { AnswerBox, BossArt, CardFace, Charge, Hearts, HpBar, Keypad, OP_TONE, type BossMood } from '../components/BossPieces'
+import { AnswerBox, BossArt, BossCollection, CardFace, Charge, Hearts, HpBar, Keypad, OP_TONE, Tower, type BossMood } from '../components/BossPieces'
 import {
-  BOSSES, BOSS_OPS, block, comboBoost, HEARTS, land, levelsFrom, matchOf, matchup, miss, newRun, nextBoss, openParry, opsFrom,
+  ALL_LOOKS, BOSS_OPS, block, bossAt, comboBoost, lookId, HEARTS, land, levelsFrom, matchOf, matchup, miss, newRun, nextBoss, openParry, opsFrom,
   PARRY_AT, PARRY_MS, replaceCard, startFight, strike, strikeMs, styleTag, STYLES, SYM, tick, TURNS, WINDUP_AT, xpFor,
   type BossOp, type Hit, type Run, type Style,
 } from '../lib/bossBattle'
@@ -21,12 +21,14 @@ import { buzz, sfx } from '../lib/sound'
 import { useImmersive } from '../lib/immersive'
 
 /**
- * Boss Battle (Training): climb a tower of four bosses. Pick one of three
+ * Boss Battle (Training): climb an endless tower of bosses. Pick one of three
  * cards, type its answer, and it hits the boss: faster answers hit harder,
  * the boss's weak spot ×2, its shield ½, fast answers in a row build a combo.
  * The boss strikes when its red bar fills (or, with No clock, after every
  * three answers); just before a strike a parry sum gives you a chance to
- * block it. Rules live in src/lib/bossBattle.ts; the pieces in
+ * block it. After the first four, the bosses come round again, stronger and
+ * in new gear each lap; your best floor is your score, and every look you beat
+ * joins your boss collection. Rules live in src/lib/bossBattle.ts; the pieces in
  * src/components/BossPieces.tsx.
  */
 
@@ -51,11 +53,11 @@ function subsets(): string[] {
   return out
 }
 
-interface End { run: Run; ms: number; answers: Answer[] }
+interface End { run: Run; ms: number; answers: Answer[]; looks: string[] }
 interface Floater { id: number; text: string; sub: string; color: string }
 interface Ui { run: Run; sel: number | null; input: string; reveal: string | null; pInput: string }
 
-function Play({ style, ops, onEnd, onQuit }: { style: Style; ops: BossOp[]; onEnd: (e: End) => void; onQuit: () => void }) {
+function Play({ style, ops, best, onEnd, onQuit }: { style: Style; ops: BossOp[]; best: number; onEnd: (e: End) => void; onQuit: () => void }) {
   const timed = style === 'clock'
   const reduce = useReducedMotion()
   const [ui, setUi] = useState<Ui>(() => ({ run: newRun(levelsFrom(getData().levels)), sel: null, input: '', reveal: null, pInput: '' }))
@@ -75,13 +77,15 @@ function Play({ style, ops, onEnd, onQuit }: { style: Style; ops: BossOp[]; onEn
   const t0 = useRef(performance.now())
   const answers = useRef<Answer[]>([])
   const ended = useRef(false)
+  /** Looks this run added to the collection. */
+  const looks = useRef<string[]>([])
   const timers = useRef<number[]>([])
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
-  const boss = BOSSES[run.boss]
+  const boss = bossAt(run.boss)
   const mu = matchup(run.boss, ops)
-  const fighting = run.phase === 'fight' || run.phase === 'ko' || run.phase === 'lost'
+  const fighting = run.phase !== 'intro'
 
   // While the fight covers the screen, the page under it stays still.
   useEffect(() => {
@@ -96,10 +100,10 @@ function Play({ style, ops, onEnd, onQuit }: { style: Style; ops: BossOp[]; onEn
 
   // The run is over: a short pause on the last blow, then the results.
   useEffect(() => {
-    if ((run.phase !== 'won' && run.phase !== 'lost') || ended.current) return
+    if (run.phase !== 'lost' || ended.current) return
     ended.current = true
     const r = run
-    later(() => onEnd({ run: r, ms: performance.now() - t0.current, answers: answers.current }), r.phase === 'lost' ? 1100 : 0)
+    later(() => onEnd({ run: r, ms: performance.now() - t0.current, answers: answers.current, looks: looks.current }), 1100)
   }, [run.phase]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The boss's attack bar fills on a clock.
@@ -154,14 +158,19 @@ function Play({ style, ops, onEnd, onQuit }: { style: Style; ops: BossOp[]; onEn
     setUi({ ...u, run: next, pInput: '' })
   }
 
-  /** A beaten boss tumbles; then the next one, or the tower is cleared. */
+  /** A beaten boss tumbles (and, if it's a look you hadn't beaten, joins your collection); then up a floor. */
   function knockedOut() {
     sfx.bossKo(); react('cheer'); buzz(40); setBossMood('ko')
     if (!reduce) blast(0.6)
+    const id = lookId(latest.current.run.boss)
+    if (!getData().bossLooks.includes(id)) {
+      update(d => { d.bossLooks = [...d.bossLooks, id] })
+      looks.current = [...looks.current, id]
+      later(() => { sfx.bossCollect(); say(`${bossAt(latest.current.run.boss).name} joins your collection`) }, 700)
+    }
     later(() => {
-      const next = nextBoss(latest.current.run)
-      if (next.phase === 'intro') sfx.levelUp()
-      setUi(u => ({ ...u, run: next, sel: null, input: '', reveal: null, pInput: '' }))
+      sfx.bossClimb()
+      setUi(u => ({ ...u, run: nextBoss(u.run), sel: null, input: '', reveal: null, pInput: '' }))
     }, 1600)
   }
 
@@ -293,6 +302,7 @@ function Play({ style, ops, onEnd, onQuit }: { style: Style; ops: BossOp[]; onEn
 
   // ---- a boss's intro: who it is, and what it's weak to ----
   if (run.phase === 'intro') {
+    const fresh = !getData().bossLooks.includes(lookId(run.boss))
     return (
       <div className="mx-auto max-w-md">
         <div className="mb-3 flex items-center gap-2">
@@ -300,13 +310,33 @@ function Play({ style, ops, onEnd, onQuit }: { style: Style; ops: BossOp[]; onEn
           <Hearts n={HEARTS} hurt={0} />
           <span className="ml-auto rounded-full bg-violet px-3 py-1.5 text-sm font-extrabold text-white">{style === 'clock' ? 'Clock' : 'No clock'}</span>
         </div>
-        <Card className="text-center">
-          <div className="text-[11px] font-extrabold tracking-widest text-muted">BOSS {run.boss + 1} OF {BOSSES.length}</div>
-          <motion.div key={run.boss} initial={reduce ? false : { scale: 0.4, y: 30, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 16 }} className="mx-auto w-fit">
-            <BossArt shape={boss.shape} tone={boss.tone} mood="idle" size={140} />
-          </motion.div>
+        {run.boss > 0 && <Card className="mb-3 !p-3"><Tower floor={run.boss} best={best} /></Card>}
+        <Card className="relative overflow-hidden text-center">
+          <div className="flex items-center justify-center gap-2">
+            <span className="num rounded-full bg-violet px-3 py-1 font-display font-bold text-white shadow-[0_3px_0_#4a2fc4]">Floor {run.boss + 1}</span>
+            {best > 0 && <span className="num text-[11px] font-extrabold tracking-widest text-muted">BEST {best}</span>}
+            {fresh && (
+              <motion.span initial={reduce ? false : { scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: -4 }} transition={{ type: 'spring', stiffness: 500, damping: 12, delay: 0.35 }}
+                className="rounded-full bg-sun px-2 py-0.5 text-[11px] font-extrabold tracking-widest text-deep shadow-[0_2px_0_#d99a00]">NEW LOOK</motion.span>
+            )}
+          </div>
+          <div className="relative mx-auto mt-1 grid w-fit place-items-center">
+            <motion.div aria-hidden className="absolute size-36 rounded-full" style={{ background: PALETTE[boss.tone][0] }}
+              initial={reduce ? false : { scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 0.22 }} transition={{ duration: 0.4 }} />
+            {boss.gear.includes('flames') && <div aria-hidden className="absolute size-44 rounded-full bg-coral opacity-15 blur-xl" />}
+            <motion.div key={run.boss} initial={reduce ? false : { scale: 0.3, y: -80, opacity: 0 }} animate={{ scale: [0.3, 1.12, 1], y: [-80, 6, 0], opacity: 1 }}
+              transition={{ duration: 0.55, times: [0, 0.7, 1], ease: 'easeOut' }} className="relative">
+              <BossArt shape={boss.shape} tone={boss.tone} gear={boss.gear} mood="idle" size={140} />
+            </motion.div>
+          </div>
           <div className="font-display text-3xl font-bold">{boss.name}</div>
           <div className="font-semibold text-muted">{boss.line} {boss.hp} health.</div>
+          {boss.lap > 0 && (
+            <div className="mt-3 flex items-center gap-3 rounded-2xl border-2 border-coral bg-coral-l p-2.5 text-left">
+              <span className="rounded-full bg-coral px-2.5 py-1 font-display font-bold text-white shadow-[0_2px_0_#d64545]">Lap {boss.lap + 1}</span>
+              <span className="text-sm font-bold text-body">Stronger than last time round: {boss.hp} health instead of {bossAt(boss.base).hp}{timed ? ', and a faster red bar' : ''}. Same weak spot.</span>
+            </div>
+          )}
           <div className="mt-4 grid gap-2 text-left">
             <div className="flex items-center gap-3 rounded-2xl bg-soft p-3">
               <span className="rounded-full bg-sun px-2.5 py-1 font-display font-bold text-deep shadow-[0_2px_0_#d99a00]">×2</span>
@@ -322,16 +352,24 @@ function Play({ style, ops, onEnd, onQuit }: { style: Style; ops: BossOp[]; onEn
               <span className="text-coral"><Icon name="heart" size={26} fill="currentColor" weight={0} /></span>
               <span className="font-semibold">{timed ? `It strikes about every ${Math.round(strikeMs(run.boss, ops, run.levels) / 1000)} seconds, when its red bar fills.` : `It strikes after every ${TURNS} answers.`} You have {HEARTS} hearts.</span>
             </div>
-            {timed && (
+            {timed && run.boss === 0 && (
               <div className="flex items-center gap-3 rounded-2xl bg-soft p-3">
                 <span className="rounded-full bg-sky px-2.5 py-1 font-display font-bold text-deep shadow-[0_2px_0_#2a9fd6]">Parry</span>
                 <span className="font-semibold">Just before it strikes, a quick sum appears. <b>Answer it in time</b> to block the hit and strike back.</span>
               </div>
             )}
-            <div className="flex items-center gap-3 rounded-2xl bg-soft p-3">
-              <span className="rounded-full bg-orange px-2.5 py-1 font-display font-bold text-deep shadow-[0_2px_0_#d6702e]">Combo</span>
-              <span className="font-semibold"><b>Fast answers in a row</b> multiply your damage, up to ×2. A miss or a strike ends the combo.</span>
-            </div>
+            {run.boss === 0 && (
+              <div className="flex items-center gap-3 rounded-2xl bg-soft p-3">
+                <span className="rounded-full bg-orange px-2.5 py-1 font-display font-bold text-deep shadow-[0_2px_0_#d6702e]">Combo</span>
+                <span className="font-semibold"><b>Fast answers in a row</b> multiply your damage, up to ×2. A miss or a strike ends the combo.</span>
+              </div>
+            )}
+            {run.boss === 0 && (
+              <div className="flex items-center gap-3 rounded-2xl bg-soft p-3">
+                <span className="rounded-full bg-violet px-2.5 py-1 font-display font-bold text-white shadow-[0_2px_0_#4a2fc4]">Climb</span>
+                <span className="font-semibold"><b>Beat it to go up a floor.</b> The tower never ends: the bosses come back stronger, in new gear. Your best floor is your score.</span>
+              </div>
+            )}
           </div>
           <Btn tone="coral" className="mt-4 w-full" onClick={fight} autoFocus>Fight!</Btn>
         </Card>
@@ -366,7 +404,8 @@ function Play({ style, ops, onEnd, onQuit }: { style: Style; ops: BossOp[]; onEn
 
         <Card className="relative flex min-h-0 flex-1 flex-col !p-3 short:!p-2">
           <div className="flex shrink-0 items-center gap-2">
-            <span className="font-display text-lg font-bold">{boss.name}</span>
+            <span className="num shrink-0 rounded-lg bg-violet px-1.5 py-0.5 font-display text-xs font-bold text-white" title={`Floor ${run.boss + 1}`}>F{run.boss + 1}</span>
+            <span className="truncate font-display text-lg font-bold">{boss.name}</span>
             <div className="flex-1"><HpBar hp={run.hp} max={boss.hp} /></div>
             <span className="num w-16 text-right font-display font-bold">{run.hp}/{boss.hp}</span>
           </div>
@@ -386,7 +425,7 @@ function Play({ style, ops, onEnd, onQuit }: { style: Style; ops: BossOp[]; onEn
             <motion.div animate={flinch} className="aspect-square h-full max-h-36">
               <motion.div className="size-full" animate={bossMood === 'wind' && !reduce ? { scale: [1, 1.06, 1] } : bossMood === 'ko' && !reduce ? { scaleY: 0.3, y: 40, opacity: 0 } : { scale: 1 }}
                 transition={bossMood === 'ko' ? { duration: 0.6, delay: 0.3 } : { duration: 0.5, repeat: bossMood === 'wind' ? Infinity : 0 }}>
-                <BossArt shape={boss.shape} tone={boss.tone} mood={bossMood} size="100%" />
+                <BossArt shape={boss.shape} tone={boss.tone} gear={boss.gear} mood={bossMood} size="100%" />
               </motion.div>
             </motion.div>
             <div className="pointer-events-none absolute inset-x-0 top-2" aria-live="polite">
@@ -456,7 +495,7 @@ export default function BossBattle() {
   const help = useHowTo('boss')
   const [style, setStyleState] = useState<Style>(() => loadPref<Style>(STYLE_KEY, 'clock', STYLES))
   const [ops, setOpsState] = useState<BossOp[]>(loadOps)
-  const [phase, setPhase] = useState<'setup' | 'play' | 'done'>('setup')
+  const [phase, setPhase] = useState<'setup' | 'play' | 'done' | 'looks'>('setup')
   const [runKey, setRunKey] = useState(0)
   const [out, setOut] = useState<{ end: End; reward: Reward; record: boolean } | null>(null)
   useImmersive(phase !== 'setup')
@@ -478,24 +517,55 @@ export default function BossBattle() {
     setPhase('done')
   }, [style])
 
-  if (phase === 'play') return <Play key={runKey} style={style} ops={ops} onEnd={end} onQuit={() => setPhase('setup')} />
+  const bestFloor = getData().best[bestKey(style, 'beaten')] ?? 0
+  if (phase === 'play') return <Play key={runKey} style={style} ops={ops} best={bestFloor} onEnd={end} onQuit={() => setPhase('setup')} />
+
+  if (phase === 'looks') {
+    return (
+      <div className="mx-auto max-w-md">
+        <PageTitle title="Boss collection" sub="Every boss you beat, in every lap's gear. Climb higher to fill it." back={false}
+          action={<button type="button" aria-label="Close" onClick={() => { sfx.tap(); setPhase('setup') }} className="grid size-10 place-items-center rounded-2xl bg-card text-muted shadow-[0_3px_0_var(--color-side)]"><Icon name="x" size={20} /></button>} />
+        <Card><BossCollection have={getData().bossLooks} /></Card>
+        <Btn tone="violet" onClick={start} className="mt-5 w-full py-4 text-2xl">CLIMB</Btn>
+      </div>
+    )
+  }
 
   if (phase === 'done' && out) {
     const r = out.end.run
-    const won = r.phase === 'won'
     const answered = r.hits + r.misses
+    const fresh = out.end.looks
     return (
-      <Celebrate reward={out.reward} mood={won ? 'party' : r.beaten > 0 ? 'cheer' : 'encourage'} party={won}
-        kicker={won ? 'TOWER CLEARED' : out.record ? 'NEW BEST!' : `${BOSSES[r.boss].name.toUpperCase()} WON THIS ONE`}
-        headline={won ? 'Every boss beaten!' : `${r.beaten} of ${BOSSES.length} bosses`} sub={style === 'clock' ? 'Clock' : 'No clock'}
-        onAgain={start} againLabel="Play again"
+      <Celebrate reward={out.reward} mood={out.record ? 'party' : r.beaten > 0 ? 'cheer' : 'encourage'} party={out.record}
+        kicker={out.record ? 'NEW BEST FLOOR!' : `${bossAt(r.boss).name.toUpperCase()} WON THIS ONE`}
+        headline={r.beaten === 0 ? 'Floor 1' : `${r.beaten} floor${r.beaten === 1 ? '' : 's'} cleared`} sub={style === 'clock' ? 'Clock' : 'No clock'}
+        onAgain={start} againLabel="Climb again"
         tiles={<>
+          <PopTile label="FLOORS" tone="sun">{r.beaten}</PopTile>
           <PopTile label="DAMAGE" tone="pink">{r.dmg}</PopTile>
           <PopTile label="BEST COMBO" tone="orange">{r.bestCombo}</PopTile>
-          <PopTile label="RIGHT" tone="sky">{answered ? `${Math.round((r.hits / answered) * 100)}%` : '–'}</PopTile>
         </>}>
+        {fresh.length > 0 && (
+          <Card className="mb-3">
+            <div className="text-[11px] font-extrabold tracking-widest text-muted">NEW IN YOUR COLLECTION</div>
+            <div className="mt-1 flex flex-wrap justify-center gap-1">
+              {fresh.map((id, k) => {
+                const b = bossAt(ALL_LOOKS.indexOf(id)) // the collection lists looks floor by floor
+                return (
+                  <motion.div key={id} initial={{ scale: 0.3, rotate: -15, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 12, delay: 0.4 + k * 0.12 }} className="flex w-20 flex-col items-center">
+                    <BossArt shape={b.shape} tone={b.tone} gear={b.gear} mood="idle" size={60} />
+                    <span className="text-center text-xs font-bold leading-tight">{b.name}</span>
+                  </motion.div>
+                )
+              })}
+            </div>
+            <p className="mt-1 text-center text-sm font-semibold text-muted">{getData().bossLooks.length} of {ALL_LOOKS.length} looks collected.</p>
+          </Card>
+        )}
         <Card>
           <div className="flex flex-wrap gap-x-4 gap-y-1 font-bold text-body">
+            <span>Right: <b className="num">{answered ? `${Math.round((r.hits / answered) * 100)}%` : '–'}</b></span>
             <span>Best hit: <b className="num">{r.best}</b></span>
             {style === 'clock' && <span>Parries: <b className="num">{r.parries}</b></span>}
           </div>
@@ -510,6 +580,7 @@ export default function BossBattle() {
   }
 
   const best = getData().best
+  const looks = getData().bossLooks
   return (
     <div className="mx-auto max-w-md">
       <PageTitle title="Boss Battle" sub="Answer sums to hit the boss before it hits you." action={<HowToBtn onClick={help.show} />} />
@@ -519,17 +590,37 @@ export default function BossBattle() {
         {BOSS_OPS.map(o => <Chip key={o} on={ops.includes(o)} tone={OP_TONE[o]} onClick={() => toggle(o)}>{SYM[o]}</Chip>)}
       </div>
       <p className="mb-4 text-center text-xs font-bold text-muted">Pick at least two. Your levels come from Adaptive.</p>
-      <Card className="flex items-center gap-3">
-        <BossArt shape="blob" tone="lime" mood="idle" size={64} />
-        <div className="flex-1">
-          <div className="font-display text-lg font-bold">A tower of {BOSSES.length} bosses</div>
-          <p className="text-sm font-semibold text-body">Each one is weak to one kind of sum and shielded against another. You have {HEARTS} hearts per boss.</p>
+      <Card className="relative overflow-hidden">
+        <div className="flex items-end justify-center -space-x-3" aria-hidden>
+          {[4, 0, 13].map((f, k) => {
+            const b = bossAt(f)
+            return <div key={f} className={k === 1 ? 'z-10' : 'opacity-90'}><BossArt shape={b.shape} tone={b.tone} gear={b.gear} mood="idle" size={k === 1 ? 84 : 64} /></div>
+          })}
         </div>
+        <div className="mt-1 text-center font-display text-lg font-bold">An endless tower</div>
+        <p className="text-center text-sm font-semibold text-body">Each boss is weak to one kind of sum and shielded against another, with {HEARTS} hearts to beat it. After Grumble they come back stronger, in new gear. How high can you climb?</p>
       </Card>
-      <div className="mt-4 flex flex-wrap justify-center gap-2">
-        <span className="num rounded-full bg-card px-3 py-1 text-sm font-extrabold text-muted shadow-[0_3px_0_var(--color-side)]">Most bosses: {best[bestKey(style, 'beaten')] ?? '—'}</span>
-        <span className="num rounded-full bg-card px-3 py-1 text-sm font-extrabold text-muted shadow-[0_3px_0_var(--color-side)]">Best damage: {best[bestKey(style, 'dmg')] ?? '—'}</span>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="rounded-2xl bg-card p-2 text-center shadow-[0_3px_0_var(--color-side)]">
+          <div className="text-[10px] font-extrabold tracking-widest text-muted">BEST FLOOR</div>
+          <div className="num font-display text-2xl font-bold">{best[bestKey(style, 'beaten')] ?? '—'}</div>
+        </div>
+        <div className="rounded-2xl bg-card p-2 text-center shadow-[0_3px_0_var(--color-side)]">
+          <div className="text-[10px] font-extrabold tracking-widest text-muted">BEST DAMAGE</div>
+          <div className="num font-display text-2xl font-bold">{best[bestKey(style, 'dmg')] ?? '—'}</div>
+        </div>
       </div>
+      <motion.button type="button" onClick={() => { sfx.tap(); setPhase('looks') }} whileTap={{ y: 3 }}
+        className="mt-3 flex w-full items-center gap-3 rounded-3xl bg-card p-3 text-left shadow-[0_4px_0_var(--color-side)]">
+        <div className="flex -space-x-5">
+          {(looks.length ? looks.slice(-3) : ['blob:0']).map(id => { const b = bossAt(ALL_LOOKS.indexOf(id)); return <BossArt key={id} shape={b.shape} tone={b.tone} gear={b.gear} mood="idle" size={46} locked={!looks.length} still /> })}
+        </div>
+        <div className="flex-1">
+          <div className="font-display font-bold">Boss collection</div>
+          <div className="text-sm font-semibold text-muted">{looks.length} of {ALL_LOOKS.length} looks</div>
+        </div>
+        <Icon name="back" size={20} className="rotate-180 text-muted" />
+      </motion.button>
       <Btn tone="violet" onClick={start} className="mt-5 w-full py-4 text-2xl" autoFocus>START</Btn>
       <AnimatePresence>{help.open && <BossHowTo onClose={help.close} />}</AnimatePresence>
     </div>
