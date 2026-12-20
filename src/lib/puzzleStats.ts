@@ -11,6 +11,7 @@ import { levelKey as curtainKey, LEVELS as CURTAIN_LEVELS } from './curtain'
 import { levelKey as patternKey, LEVELS as PATTERN_LEVELS } from './pattern'
 import { levelKey as chimeKey, LEVELS as CHIME_LEVELS } from './chime'
 import { bestKey as untangleBest, levelKey as untangleKey, LEVELS as UNTANGLE_LEVELS } from './untangle'
+import { bestKey as dominoesBest, levelKey as dominoesKey, LEVELS as DOMINOES_LEVELS } from './dominoes'
 import { levelKey as robotsKey, LEVELS as ROBOTS_LEVELS } from './robots'
 import { levelKey as dollarKey, LEVELS as DOLLAR_LEVELS } from './dollar'
 import { levelKey as codeKey, LEVELS as CODE_LEVELS } from './code'
@@ -42,7 +43,7 @@ const SUMTRAIL_STARS = 3 * SUMTRAIL_TARGETS
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -166,6 +167,12 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         // Networks untangled or proved impossible, the hardest level cleared, and the best time untangling there.
         const top = [...UNTANGLE_LEVELS].reverse().find(l => ss.some(s => s.tag === untangleKey(l)))
         const best = top && d.best[untangleBest(top)]
+        return { mode, solves: ss.length, proved: ss.filter(s => s.proved).length, notes: top ? [{ label: 'Hardest level', text: top }, ...(best ? [{ label: 'Best time', text: formatMs(best) }] : [])] : [] }
+      }
+      case 'dominoes': {
+        // Boards covered or proved impossible, the hardest level cleared, and the best time covering a board there.
+        const top = [...DOMINOES_LEVELS].reverse().find(l => ss.some(s => s.tag === dominoesKey(l)))
+        const best = top && d.best[dominoesBest(top)]
         return { mode, solves: ss.length, proved: ss.filter(s => s.proved).length, notes: top ? [{ label: 'Hardest level', text: top }, ...(best ? [{ label: 'Best time', text: formatMs(best) }] : [])] : [] }
       }
       case 'keys': {

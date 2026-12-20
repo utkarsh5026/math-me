@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'dominoes', date: '2026-12-20', kind: 'game', to: '/dominoes', title: 'Dominoes',
+    text: 'Cover a board full of holes with dominoes. Some boards can\'t be done: mark the spot that proves it.' },
   { id: 'curtain-expert', date: '2026-12-19', kind: 'update', to: '/curtain', title: 'Curtain: Expert',
     text: 'Seven cards and a four-move trick from Pi. Remember the row in chunks, then sort it blind at par.' },
   { id: 'chime', date: '2026-12-19', kind: 'game', to: '/chime', title: 'Chime',

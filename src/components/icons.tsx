@@ -55,6 +55,8 @@ const P: Record<string, string> = {
   bell: 'M12 3a5 5 0 0 0-5 5c0 4-1.5 6-2.5 7.5h15C18.5 14 17 12 17 8a5 5 0 0 0-5-5zM10 19a2 2 0 0 0 4 0M12 1.5V3',
   pads: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6zM16.5 6.5h1M6.5 16.5h1',
   /** Untangle: four dots joined as a bow tie, its two lines crossing. */
+  /** Dominoes: one domino standing up, a line across the middle and a pip in each half. */
+  domino: 'M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM6 12h12M12 7.5h.01M12 16.5h.01',
   untangle: 'M5 5a2 2 0 1 0 0 .1M19 5a2 2 0 1 0 0 .1M19 19a2 2 0 1 0 0 .1M5 19a2 2 0 1 0 0 .1M7 5h10M7 19h10M6.5 6.5l11 11M17.5 6.5l-11 11',
   /** Keys: a key, its round bow and two teeth. */
   keys: 'M7.5 8.5a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM11.5 12.5H21M17.5 12.5v3M20.5 12.5v2.5M6.5 12.5h.01',
