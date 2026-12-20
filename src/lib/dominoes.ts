@@ -141,6 +141,31 @@ export function judge(b: Board, marked: Iterable<number>, open: Open = notHole(b
   return best
 }
 
+/**
+ * For the reveal after a proof: pairs each square in `few` with its own
+ * square in `many` (a largest matching between the two, side by side only),
+ * and the squares of `many` left without a partner. Since few is shorter,
+ * at least many.length - few.length are always left over.
+ */
+export function pairUp(b: Board, many: readonly number[], few: readonly number[]): { pairs: [number, number][]; left: number[] } {
+  const inMany = new Set(many), mate = new Map<number, number>()
+  const augment = (f: number, seen: Set<number>): boolean => {
+    for (const m of nbrs(b, f)) {
+      if (!inMany.has(m) || seen.has(m)) continue
+      seen.add(m)
+      const g = mate.get(m)
+      if (g === undefined || augment(g, seen)) { mate.set(m, f); return true }
+    }
+    return false
+  }
+  for (const f of few) augment(f, new Set())
+  const pairs: [number, number][] = few.flatMap(f => { const m = many.find(x => mate.get(x) === f); return m === undefined ? [] : [[f, m] as [number, number]] })
+  return { pairs, left: many.filter(m => !mate.has(m)) }
+}
+
+/** The order squares are reached by a wave from the top-left corner: row + column. */
+export const waveIndex = (b: Board, i: number) => Math.floor(i / b.w) + (i % b.w)
+
 /** Open squares with no open neighbour: nothing can ever cover them now. */
 export const stuck = (b: Board, open: Open): number[] => [...Array(b.w * b.h).keys()].filter(i => open(i) && nbrs(b, i, open).length === 0)
 

@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { AnimatePresence, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
 import { CantBtn, LevelBar } from '../components/PuzzleKit'
-import { DominoBoard, Tally, TONES, type Lit, type Piece } from '../components/DominoesPieces'
+import { DominoBoard, Tally, TONES, TOPPLE_GAP, type Lit, type Piece } from '../components/DominoesPieces'
 import DominoesHowTo from '../components/DominoesHowTo'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import Strategy from '../components/Strategy'
 import Celebrate, { blast, PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import {
-  bestKey, deal, fits, judge, levelKey, LEVELS, missWords, proofWords, RULES, squares, starsForBoard, stuck, xpForBoard,
+  bestKey, deal, fits, judge, pairUp, waveIndex, levelKey, LEVELS, missWords, proofWords, RULES, squares, starsForBoard, stuck, xpForBoard,
   type Deal, type Level, type Open, type Verdict,
 } from '../lib/dominoes'
 import { loadPref, savePref } from '../lib/onboarding'
@@ -59,6 +59,8 @@ function Game({ d, level, kicker, onNext, onHelp, picker }: { d: Deal; level: Le
   const best = useData().best[bestKey(level)]
   const [pieces, setPieces] = useState<Piece[]>([])
   const [pending, setPending] = useState<number | null>(null)
+  const [pressed, setPressed] = useState<number | null>(null)
+  const [linked, setLinked] = useState<{ pairs: [number, number][]; left: ReadonlySet<number> }>({ pairs: [], left: new Set() })
   const [phase, setPhase] = useState<Phase>('play')
   const [misses, setMisses] = useState(0)
   const [marked, setMarked] = useState<Set<number>>(new Set())
@@ -100,7 +102,7 @@ function Game({ d, level, kicker, onNext, onHelp, picker }: { d: Deal; level: Le
     setPieces(next); setPending(null); setNote(null)
     sfx.dominoPlace(next.length); buzz(8)
     const own = new Set(next.flatMap(p => [p.a, p.b]))
-    if (own.size === total) { win(); return }
+    if (own.size === total) { win(next); return }
     if (!lonely.size && stuck(board, i => !board.hole[i] && !own.has(i)).length) { later(() => sfx.dominoStuck(), 120); react('oops') }
   }
   const lift = (p: Piece) => { setPieces(ps => ps.filter(x => x !== p)); setPending(null); sfx.dominoLift() }
@@ -137,6 +139,7 @@ function Game({ d, level, kicker, onNext, onHelp, picker }: { d: Deal; level: Le
     if (i < 0 || board.hole[i] || (phase !== 'play' && phase !== 'mark')) return
     boardRef.current?.setPointerCapture?.(e.pointerId)
     drag.current = { from: i, done: false, adding: !marked.has(i) }
+    if (phase === 'play' && open(i)) setPressed(i)
     if (phase === 'mark') { begin(); tapMark(i, drag.current.adding) }
   }
   const onMove = (e: ReactPointerEvent) => {
@@ -145,26 +148,31 @@ function Game({ d, level, kicker, onNext, onHelp, picker }: { d: Deal; level: Le
     const i = cellAt(e)
     if (i < 0 || i === g.from) return
     if (phase === 'mark') { tapMark(i, g.adding); return }
-    if (phase === 'play' && open(g.from) && fits(board, g.from, i, open)) { g.done = true; place(g.from, i) }
+    if (phase === 'play' && open(g.from) && fits(board, g.from, i, open)) { g.done = true; setPressed(null); place(g.from, i) }
   }
   const onUp = (e: ReactPointerEvent) => {
     const g = drag.current
     drag.current = null
+    setPressed(null)
     if (!g || g.done || phase === 'mark') return
     if (cellAt(e) === g.from) tap(g.from)
   }
 
-  const win = () => {
+  const win = (all: Piece[]) => {
     const ms = Math.round(elapsed())
     setPhase('won'); setNow(ms); setPending(null)
     sfx.win(); react('party'); buzz(40)
-    later(() => { setPainted(true); sfx.dominoPaint() }, reduce ? 0 : 450)
-    later(() => blast(0.8), reduce ? 0 : 900)
+    // The domino chain: one click for each wave of dominoes knocking over, then the colours wash in.
+    if (!reduce) [...new Set(all.map(p => waveIndex(board, Math.min(p.a, p.b))))].sort((x, y) => x - y)
+      .forEach((wv, k) => later(() => sfx.dominoTip(k), wv * TOPPLE_GAP * 1000 + 60))
+    const chainMs = reduce ? 0 : (board.w + board.h) * TOPPLE_GAP * 1000 + 300
+    later(() => { setPainted(true); sfx.dominoPaint() }, chainMs)
+    later(() => blast(0.8), chainMs + 450)
     const stars = starsForBoard(misses)
     const record = setBest(bestKey(level), ms, true)
     const reward = completeOther('dominoes', { correct: 1, attempted: 1, durationMs: ms, score: total / 2, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: misses > 0 })
     setWon({ reward, stars, ms, best, record })
-    later(() => setCelebrate(true), reduce ? 900 : 2600)
+    later(() => setCelebrate(true), reduce ? 900 : chainMs + 2200)
   }
 
   const claim = () => { begin(); setPhase('mark'); setPending(null); setMarked(new Set()); setNote(null); react('aha') }
@@ -178,13 +186,20 @@ function Game({ d, level, kicker, onNext, onHelp, picker }: { d: Deal; level: Le
     later(() => setLit({ many: new Set(v.many), few: new Set(v.few) }), reduce ? 0 : 600)
     const steps = Math.max(v.many.length, v.few.length), gap = reduce ? 40 : Math.max(70, Math.min(160, 2400 / steps))
     for (let k = 1; k <= steps; k++) later(() => { setCount(k); sfx.dominoCount(k, k > v.few.length) }, (reduce ? 200 : 900) + k * gap)
+    // Then every partner links to its own square, and whatever is left over shakes.
+    const counted = (reduce ? 200 : 900) + steps * gap + 300
+    const { pairs, left } = pairUp(board, v.many, v.few)
+    const link = reduce ? 0 : Math.max(40, Math.min(110, 1400 / Math.max(1, pairs.length)))
+    pairs.forEach((_, k) => later(() => { setLinked(x => ({ ...x, pairs: pairs.slice(0, k + 1) })); sfx.dominoPair(k) }, counted + k * link))
+    const linkedAt = counted + pairs.length * link + 200
+    if (left.length) later(() => { setLinked({ pairs, left: new Set(left) }); sfx.dominoStuck(); buzz(20) }, linkedAt)
     later(() => {
       if (v.proves) proved(v)
       else {
         setMisses(m => m + 1); markTried('dominoes'); sfx.wrong(); react('oops')
-        setPhase('play'); setLit(null); setVerdict(null); setPainted(false); setMarked(new Set()); setNote(missWords(v))
+        setPhase('play'); setLit(null); setVerdict(null); setPainted(false); setMarked(new Set()); setLinked({ pairs: [], left: new Set() }); setNote(missWords(v))
       }
-    }, (reduce ? 200 : 900) + steps * gap + 700)
+    }, linkedAt + (left.length ? 900 : 500))
   }
   const proved = (v: Verdict) => {
     const ms = Math.round(elapsed()), stars = starsForBoard(misses)
@@ -206,7 +221,7 @@ function Game({ d, level, kicker, onNext, onHelp, picker }: { d: Deal; level: Le
         </>}>
         <Card className="text-left">
           <h2 className="font-display text-xl font-bold">Why it can't be done</h2>
-          <div className="mx-auto mt-2 w-44"><DominoBoard board={board} pieces={[]} colours lit={lit} still maxCell={26} /></div>
+          <div className="mx-auto mt-2 w-44"><DominoBoard board={board} pieces={[]} colours lit={lit} pairs={linked.pairs} left={linked.left} still maxCell={26} /></div>
           <p className="mt-2 font-semibold leading-relaxed text-body">{proofWords({ kind: verdict.whole && d.proof?.kind === 'count' ? 'count' : undefined, ...verdict })}</p>
         </Card>
       </Celebrate>
@@ -245,12 +260,13 @@ function Game({ d, level, kicker, onNext, onHelp, picker }: { d: Deal; level: Le
       {picker}
       <div className="flex items-center justify-between rounded-3xl bg-card px-4 py-2 shadow-[0_5px_0_var(--color-side)]">
         <span className="text-sm font-extrabold text-muted">Left <b className={`num font-display text-lg ${left ? 'text-ink' : 'text-mint-d'}`}>{left}</b></span>
-        <span className="text-sm font-extrabold text-muted">Stars <b className="num font-display text-lg text-ink">{starsForBoard(misses)}</b></span>
+        <span className="text-sm font-extrabold text-muted">Stars <motion.b key={misses} initial={misses && !reduce ? { scale: 1.8, rotate: -12 } : false} animate={{ scale: 1, rotate: 0 }}
+          transition={{ type: 'spring', stiffness: 500, damping: 14 }} className={`num inline-block font-display text-lg ${misses ? 'text-coral' : 'text-ink'}`}>{starsForBoard(misses)}</motion.b></span>
         <span className="text-sm font-extrabold text-muted">Time <b className="num font-display text-lg text-ink">{clock(now)}</b></span>
       </div>
 
       <div className="mt-3 rounded-3xl bg-card p-3 shadow-[0_5px_0_var(--color-side)]">
-        <DominoBoard board={board} pieces={pieces} pending={pending} colours={painted} lit={lit} won={phase === 'won'}
+        <DominoBoard board={board} pieces={pieces} pending={pending} pressed={phase === 'play' ? pressed : null} pairs={linked.pairs} left={linked.left} colours={painted} lit={lit} won={phase === 'won'}
           marked={showMarked ? marked : null} stuck={phase === 'play' ? lonely : undefined} faded={phase === 'mark' || phase === 'proving' || phase === 'proved'}
           boardRef={boardRef} onKey={tap} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} />
       </div>

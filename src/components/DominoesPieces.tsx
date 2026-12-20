@@ -1,7 +1,7 @@
 import type { PointerEventHandler, Ref } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Card, PALETTE, type Tone } from './ui'
-import { isDark, type Board } from '../lib/dominoes'
+import { isDark, nbrs, waveIndex, type Board } from '../lib/dominoes'
 
 /**
  * Dominoes' pieces, shared by the page and its How to play: the tray of
@@ -18,9 +18,14 @@ const DARK = 'color-mix(in srgb, var(--color-violet) 42%, transparent)'
 const LIGHT = 'color-mix(in srgb, var(--color-sun) 28%, transparent)'
 const pct = (x: number, of: number) => `${(x / of) * 100}%`
 
-export function DominoBoard({ board, pieces, pending = null, colours = false, lit = null, marked = null, stuck, won = false, faded = false, still = false, maxCell = 58,
-  square, onKey, onPointerDown, onPointerMove, onPointerUp, boardRef }: {
-  board: Board; pieces: readonly Piece[]; pending?: number | null; colours?: boolean; lit?: Lit | null; marked?: ReadonlySet<number> | null
+export function DominoBoard({ board, pieces, pending = null, pressed = null, colours = false, lit = null, marked = null, stuck, won = false, faded = false, still = false, maxCell = 58,
+  pairs = [], left, square, onKey, onPointerDown, onPointerMove, onPointerUp, boardRef }: {
+  board: Board; pieces: readonly Piece[]; pending?: number | null
+  /** The square under a finger right now: its free neighbours glow, showing where the domino can go. */
+  pressed?: number | null
+  /** Proof reveal: partner squares linked to their own square of the bigger colour, and the ones left over. */
+  pairs?: readonly (readonly [number, number])[]; left?: ReadonlySet<number>
+  colours?: boolean; lit?: Lit | null; marked?: ReadonlySet<number> | null
   stuck?: ReadonlySet<number>; won?: boolean; faded?: boolean; still?: boolean; maxCell?: number
   /** Marks a square for the How to play hand. */
   square?: (i: number) => (el: HTMLElement | null) => void
@@ -30,7 +35,12 @@ export function DominoBoard({ board, pieces, pending = null, colours = false, li
 }) {
   const reduce = !!useReducedMotion() || still
   const { w, h } = board
-  const wave = (i: number) => (reduce ? 0 : (Math.floor(i / w) + (i % w)) * 0.035)
+  const wave = (i: number) => (reduce ? 0 : waveIndex(board, i) * 0.035)
+  // Where a domino could go from the pressed (or picked) square: its free neighbours.
+  const from = pressed ?? pending
+  const covered = new Set(pieces.flatMap(p => [p.a, p.b]))
+  const hints = new Set(from === null ? [] : nbrs(board, from, j => !board.hole[j] && !covered.has(j)))
+  const centre = (i: number) => ({ x: (i % w) * 100 + 50, y: Math.floor(i / w) * 100 + 50 })
   return (
     <div ref={boardRef} className="relative mx-auto touch-none select-none" style={{ aspectRatio: `${w} / ${h}`, maxWidth: w * maxCell }}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
@@ -38,7 +48,10 @@ export function DominoBoard({ board, pieces, pending = null, colours = false, li
         const r = Math.floor(i / w), c = i % w
         const inMany = lit?.many.has(i), inFew = lit?.few.has(i), dim = lit && !inMany && !inFew
         return (
-          <div key={i} ref={square?.(i)} className="absolute p-[3px]" style={{ left: pct(c, w), top: pct(r, h), width: pct(1, w), height: pct(1, h) }}>
+          <motion.div key={i} ref={square?.(i)} className="absolute p-[3px]" style={{ left: pct(c, w), top: pct(r, h), width: pct(1, w), height: pct(1, h) }}
+            // A new board deals in as a wave; not in How to play, where the hand aims at the squares straight away.
+            initial={reduce || square ? false : { scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 500, damping: 24, delay: wave(i) * 1.4 }}>
             {hole
               ? <div className="size-full rounded-xl opacity-70" style={{ background: 'repeating-linear-gradient(45deg, var(--color-line) 0 4px, transparent 4px 9px)' }} />
               : <motion.div role="button" tabIndex={onKey ? 0 : -1} aria-label={`Row ${r + 1}, column ${c + 1}`}
@@ -56,10 +69,27 @@ export function DominoBoard({ board, pieces, pending = null, colours = false, li
                     className="absolute inset-0 grid place-items-center rounded-xl border-4 border-coral font-display text-xl font-bold text-coral">!</motion.span>}
                   {inMany && <motion.span initial={reduce ? false : { scale: 1.25, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="absolute inset-0 rounded-xl border-4 border-coral" />}
                   {inFew && <motion.span initial={reduce ? false : { scale: 1.25, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="absolute inset-0 rounded-xl border-4 border-dashed border-sun-d" />}
+                  {hints.has(i) && <motion.span className="absolute inset-0 rounded-xl border-[3px] border-violet/70" initial={reduce ? false : { opacity: 0, scale: 0.85 }}
+                    animate={reduce ? { opacity: 1 } : { opacity: [0.5, 1, 0.5], scale: 1 }} transition={reduce ? {} : { opacity: { duration: 0.9, repeat: Infinity }, scale: { type: 'spring', stiffness: 600, damping: 20 } }}
+                    style={{ background: 'color-mix(in srgb, var(--color-violet) 14%, transparent)' }} />}
+                  {left?.has(i) && <motion.span className="absolute inset-0 grid place-items-center rounded-xl bg-coral/45 font-display text-lg font-bold text-white"
+                    initial={reduce ? false : { scale: 0.5 }} animate={reduce ? {} : { scale: 1, x: [0, -5, 5, -4, 4, 0] }} transition={{ duration: 0.45 }}>?</motion.span>}
                 </motion.div>}
-          </div>
+          </motion.div>
         )
       })}
+      {pairs.length > 0 && <svg className="pointer-events-none absolute inset-0 size-full" viewBox={`0 0 ${w * 100} ${h * 100}`} aria-hidden>
+        {pairs.map(([f, m], k) => {
+          const a = centre(f), b = centre(m)
+          return <g key={`${f}-${m}`}>
+            <motion.line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--color-sun-d)" strokeWidth={16} strokeLinecap="round"
+              initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.22, delay: reduce ? 0 : k * 0.02 }} />
+            {[a, b].map((p, e) => <motion.circle key={e} cx={p.x} cy={p.y} r={13} fill="var(--color-sun)" stroke="var(--color-sun-d)" strokeWidth={4}
+              initial={reduce ? false : { scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 600, damping: 16, delay: reduce ? 0 : 0.12 }}
+              style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />)}
+          </g>
+        })}
+      </svg>}
       <AnimatePresence initial={false}>
         {pieces.map(p => {
           const a = Math.min(p.a, p.b), across = Math.abs(p.a - p.b) === 1
@@ -69,10 +99,14 @@ export function DominoBoard({ board, pieces, pending = null, colours = false, li
           return (
             <motion.div key={p.id} className="pointer-events-none absolute p-[3px]"
               style={{ left: pct(c, w), top: pct(r, h), width: pct(across ? 2 : 1, w), height: pct(across ? 1 : 2, h) }}
-              initial={reduce ? false : { scale: 0.6, opacity: 0 }}
-              animate={won && !reduce ? { scale: 1, opacity: 1, y: [0, -8, 0], transition: { delay: wave(a) + 0.15, duration: 0.45 } } : { scale: 1, opacity: faded ? 0.25 : 1 }}
-              exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { scale: 0.7, opacity: 0, y: -8 }}
-              transition={{ type: 'spring', stiffness: 600, damping: 22 }}>
+              initial={reduce ? false : { scaleX: 1.25, scaleY: 0.7, opacity: 0, y: -10 }}
+              animate={won && !reduce
+                // The win: they knock over one after another like a domino chain, then spring back up.
+                ? { scaleX: 1, scaleY: 1, opacity: 1, y: [0, 2, -6, 0], rotate: [0, across ? -16 : 16, across ? 9 : -9, 0], transition: { delay: waveIndex(board, a) * TOPPLE_GAP, duration: 0.5 } }
+                : { scaleX: 1, scaleY: 1, opacity: faded ? 0.25 : 1, y: 0 }}
+              exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { rotate: across ? -25 : 25, scale: 0.75, opacity: 0, y: -18, transition: { duration: 0.22 } }}
+              transition={{ type: 'spring', stiffness: 700, damping: 18 }}>
+              {!reduce && <Dust across={across} />}
               <div className={`relative flex size-full overflow-hidden rounded-xl ${across ? 'flex-row' : 'flex-col'}`} style={{ background: face, boxShadow: `0 4px 0 ${side}` }}>
                 {[darkFirst, !darkFirst].map((dk, k) => (
                   <motion.span key={k} className="relative grid flex-1 place-items-center" initial={false}
@@ -89,6 +123,21 @@ export function DominoBoard({ board, pieces, pending = null, colours = false, li
       </AnimatePresence>
     </div>
   )
+}
+
+/** Seconds between each wave of the win's domino chain (the page times its clicks to this). */
+export const TOPPLE_GAP = 0.07
+
+/** A puff of dust at each end of a domino as it lands. */
+function Dust({ across }: { across: boolean }) {
+  const ends = across ? [[8, 50, -1, 0], [92, 50, 1, 0]] : [[50, 8, 0, -1], [50, 92, 0, 1]]
+  return <>{ends.flatMap(([x, y, dx, dy], e) => [-1, 1].map(side => (
+    <motion.span key={`${e}${side}`} className="pointer-events-none absolute size-2 rounded-full bg-line"
+      style={{ left: `${x}%`, top: `${y}%`, marginLeft: -4, marginTop: -4 }}
+      initial={{ opacity: 0.9, scale: 0.6, x: 0, y: 0 }}
+      animate={{ opacity: 0, scale: 1.4, x: dx * 14 + (dy ? side * 10 : 0), y: dy * 14 + (dx ? side * 10 : 0) }}
+      transition={{ duration: 0.4, ease: 'easeOut' }} />
+  )))}</>
 }
 
 /** The count under the board during a proof: the bigger colour against the partners it touches. */

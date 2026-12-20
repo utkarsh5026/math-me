@@ -419,6 +419,10 @@ export const sfx = {
   dominoMark(n = 0) { if (!on()) return; tone(660 * Math.pow(2, (Math.min(n, 12) * 2) / 12) / 2, 0, 0.04, 'triangle', 0.06) },
   /** Dominoes: the chessboard colours wash in, a quick rising shimmer. */
   dominoPaint() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.05, 0.12, 'sine', 0.06)) },
+  /** Dominoes: a partner square linked to its own square in a proof, a soft two-note click rising with each link. */
+  dominoPair(k = 0) { if (!on()) return; const f = 440 * Math.pow(2, (Math.min(k, 12) * 2) / 12); tone(f, 0, 0.05, 'triangle', 0.07); tone(f * 1.5, 0.04, 0.07, 'sine', 0.06) },
+  /** Dominoes: one wave of the win's domino chain knocking over, a wooden tick climbing with each wave. */
+  dominoTip(k = 0) { if (!on()) return; const p = Math.pow(2, Math.min(k, 14) / 12); tone(2200 * p, 0, 0.015, 'square', 0.03); tone(330 * p, 0.005, 0.05, 'sine', 0.1, 220 * p) },
   /** Dominoes: one square of a proof counted; past the partners it can have, a thud. */
   dominoCount(i = 0, over = false) { if (!on()) return; if (over) tone(170, 0, 0.14, 'sine', 0.16, 90); else tone(523 * Math.pow(2, (Math.min(i, 14) * 2) / 12), 0, 0.07, 'triangle', 0.08) },
 }

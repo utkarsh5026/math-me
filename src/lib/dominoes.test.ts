@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { seeded, type Rng } from './rng'
 import {
-  bestKey, carefulFinish, colourGap, deal, fits, isDark, judge, levelKey, LEVELS, matching, missWords, nbrs, proof, proofWords, RULES, squares,
+  bestKey, carefulFinish, pairUp, waveIndex, colourGap, deal, fits, isDark, judge, levelKey, LEVELS, matching, missWords, nbrs, proof, proofWords, RULES, squares,
   starsForBoard, stuck, tiling, wallBoard, xpForBoard, type Board, type Domino,
 } from './dominoes'
 
@@ -142,6 +142,31 @@ describe('dominoes rules', () => {
       const b = randomBoard(rng), p = proof(b)
       if (p) expect(judge(b, [...p.many, ...p.few])!.proves).toBe(true)
     }
+  })
+
+  it('pairs every partner square with its own square for the reveal, and leaves the rest over', () => {
+    const neck = board(['.##.', '....', '.##.'])
+    expect(pairUp(neck, [8, 0], [4])).toEqual({ pairs: [[4, 0]], left: [8] })
+    const rng = seeded(12)
+    for (let t = 0; t < 1500; t++) {
+      const b = randomBoard(rng), p = proof(b)
+      if (!p) continue
+      const { pairs, left } = pairUp(b, p.many, p.few)
+      // Each pair is side by side, no square is used twice, and the leftovers are exactly the unpaired many.
+      for (const [f, m] of pairs) expect(around(b, f)).toContain(m)
+      expect(new Set(pairs.map(x => x[1])).size).toBe(pairs.length)
+      expect(left.length + pairs.length).toBe(p.many.length)
+      expect(left.length).toBeGreaterThanOrEqual(p.many.length - p.few.length)
+      // Hall's theorem at work: when the reason isn't a plain colour count, every partner gets used.
+      if (p.kind !== 'count') expect(pairs.length).toBe(p.few.length)
+    }
+    // A partner that touches nothing in many stays unpaired.
+    expect(pairUp(board(['...']), [0], [1, 2])).toEqual({ pairs: [[1, 0]], left: [] })
+  })
+
+  it('orders squares in a wave from the top-left corner', () => {
+    const b = board(['...', '...'])
+    expect([0, 1, 2, 3, 4, 5].map(i => waveIndex(b, i))).toEqual([0, 1, 2, 1, 2, 3])
   })
 
   it('finds squares left with no partner', () => {
