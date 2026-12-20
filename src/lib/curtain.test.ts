@@ -84,6 +84,31 @@ describe('curtain: par and the solver', () => {
     expect([4, 5, 6].map(n => Math.max(...distances(n).values()))).toEqual([3, 4, 7])
   })
 
+  it('has exact par on all 5,040 rows of 7 cards (Expert): a certificate on every row, and brute force on a sample', () => {
+    // d is the true distance when: sorted is 0; every other row has a move (written by hand) to a row one
+    // closer, so it can be sorted in d moves; and no move ever gets more than one closer, so it can't be done in fewer.
+    const d = distances(7)
+    expect(d.size).toBe(5040)
+    expect(d.get(sortedRow(7).join())).toBe(0)
+    for (const row of allRows(7)) {
+      const at = d.get(row.join())!, next = movesFor(7).map(m => d.get(handMove(row, m).join())!)
+      for (const v of next) expect(v).toBeGreaterThanOrEqual(at - 1)
+      if (at > 0) expect(next).toContain(at - 1)
+    }
+    const rng = seeded(77)
+    for (let t = 0; t < 12; t++) {
+      const row = allRows(7)[Math.floor(rng() * 5040)], path = solve(row)
+      expect(path).toHaveLength(bruteMoves(row))
+      expect(isSorted(applyAll(row, path))).toBe(true)
+    }
+  })
+
+  it('Expert deals 7 cards with par 4–6: 3,188 rows in range, and the worst 7-card row needs 8', () => {
+    expect(RULES.Expert).toEqual({ n: 7, par: [4, 6] })
+    expect(pool('Expert')).toHaveLength(3188)
+    expect(Math.max(...distances(7).values())).toBe(8)
+  })
+
   it('sorts the example from the roadmap in two moves: Reverse, then one swap', () => {
     expect(solve([5, 4, 3, 1, 2])).toHaveLength(2)
     expect(solve([1, 2, 3, 4, 5])).toEqual([])
@@ -115,8 +140,8 @@ describe("curtain: Pi's trick", () => {
 
   it('makes a trick of k moves with no move undoing the last, that is a shortest way to the row it makes', () => {
     const rng = seeded(3)
-    for (const n of [4, 5, 6]) for (const k of [1, 2, 3]) for (let t = 0; t < 25; t++) {
-      const start = generate(n === 4 ? 'Learn' : n === 5 ? 'Easy' : 'Hard', rng).shown
+    for (const n of [4, 5, 6, 7]) for (const k of n === 7 ? [1, 2, 3, 4] : [1, 2, 3]) for (let t = 0; t < (n === 7 ? 8 : 25); t++) {
+      const start = generate(n === 4 ? 'Learn' : n === 5 ? 'Easy' : n === 6 ? 'Hard' : 'Expert', rng).shown
       const tr = shuffleShow(start, k, rng)!
       expect(tr.pi).toHaveLength(k)
       expect(applyAll(start, tr.pi)).toEqual(tr.row)
@@ -151,6 +176,13 @@ describe('curtain: boards', () => {
     })
   }
 
+  it('deals Expert rows fast: 200 boards well under a second', () => {
+    distances(7)
+    const rng = seeded(9), t0 = performance.now()
+    for (let t = 0; t < 200; t++) generate('Expert', rng)
+    expect(performance.now() - t0).toBeLessThan(1000)
+  })
+
   it('gives the same board for the same seed, and never shows the row it was asked to avoid', () => {
     expect(generate('Hard', seeded(5))).toEqual(generate('Hard', seeded(5)))
     for (let s = 0; s < 30; s++) {
@@ -167,8 +199,9 @@ describe('curtain: scoring', () => {
   })
 
   it("gives more XP on harder levels, 10 for each of Pi's moves and more for 3 stars, and tags levels", () => {
-    expect(PI_MOVES).toEqual({ Learn: 1, Easy: 2, Hard: 3 })
+    expect(PI_MOVES).toEqual({ Learn: 1, Easy: 2, Hard: 3, Expert: 4 })
     expect([xpForBoard('Learn', 2), xpForBoard('Easy', 2), xpForBoard('Hard', 2), xpForBoard('Hard', 3)]).toEqual([40, 80, 130, 150])
+    expect([xpForBoard('Expert', 2), xpForBoard('Expert', 3)]).toEqual([190, 210])
     expect(levelKey('Easy')).toBe('curtain:Easy')
   })
 })
