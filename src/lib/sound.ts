@@ -471,6 +471,12 @@ export const sfx = {
   dominoTip(k = 0) { if (!on()) return; const p = Math.pow(2, Math.min(k, 14) / 12); tone(2200 * p, 0, 0.015, 'square', 0.03); tone(330 * p, 0.005, 0.05, 'sine', 0.1, 220 * p) },
   /** Dominoes: one square of a proof counted; past the partners it can have, a thud. */
   dominoCount(i = 0, over = false) { if (!on()) return; if (over) tone(170, 0, 0.14, 'sine', 0.16, 90); else tone(523 * Math.pow(2, (Math.min(i, 14) * 2) / 12), 0, 0.07, 'triangle', 0.08) },
+  /** Cipher: a letter is written in, a tiny square tick then a soft triangle note sliding down, like a rubber stamp. */
+  cipherStamp() { if (!on()) return; tone(1200, 0, 0.03, 'square', 0.04); tone(700, 0.02, 0.09, 'triangle', 0.11, 520) },
+  /** Cipher: one tile flips over, a quick sine glide up; the page plays one per copy, a semitone higher each time. */
+  cipherFlip(k = 0) { if (!on()) return; const f = 500 * Math.pow(2, Math.min(k, 8) / 12); tone(f, 0, 0.07, 'sine', 0.07, f * 1.8) },
+  /** Cipher: the saying is cracked, two low clicks like a lock opening, then four bright notes up C major. */
+  cipherUnlock() { if (!on()) return; tone(220, 0, 0.06, 'square', 0.06); tone(330, 0.07, 0.06, 'square', 0.06); [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16 + i * 0.07, 0.22, 'triangle', 0.13)) },
 }
 
 /**

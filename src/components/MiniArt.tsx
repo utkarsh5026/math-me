@@ -353,11 +353,23 @@ const Groups = () => (
   </span>
 )
 
+/** Cipher: a saying in candy tiles, the letters already named turned over white. */
+const CIPHER: [string, boolean][][] = [[['A', true]], [['T', true], ['Q', false], ['E', true]], [['K', false], ['A', true], ['Y', false]]]
+const Cipher = () => (
+  <span className="flex flex-col items-center gap-[3px]">
+    {[CIPHER.slice(0, 2), CIPHER.slice(2)].map((line, li) => (
+      <span key={li} className="flex gap-[6px]">
+        {line.map((w, wi) => <span key={wi} className="flex gap-[2px]">{w.map(([c, up], i) => <span key={i} className={`${sq} font-display`} style={up ? WHITE : tile('sun')}>{c}</span>)}</span>)}
+      </span>
+    ))}
+  </span>
+)
+
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
   '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/target': Target,
-  '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/picheats': PiCheats, '/groups': Groups,
+  '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/picheats': PiCheats, '/groups': Groups,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/boss': MiniBoss, '/memory': MiniMemory, '/tricks': MiniTricks,
 }
 

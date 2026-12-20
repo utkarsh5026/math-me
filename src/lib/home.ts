@@ -41,7 +41,7 @@ export const GROUPS: readonly Group[] = [
   { k: 'shapes', title: 'Shapes and numbers', pitch: 'Drag, fold and add your way to the answer.', ask: 'Play with shapes',
     modes: ['untangle', 'fold', 'target', 'sumtrail'] },
   { k: 'words', title: 'Words', pitch: 'The same fair puzzles, played with letters.', ask: 'Play with words',
-    modes: ['ladder', 'hive', 'picheats', 'trace', 'groups', 'fillin', 'wordsquare'] },
+    modes: ['ladder', 'hive', 'picheats', 'trace', 'groups', 'fillin', 'wordsquare', 'cipher'] },
 ]
 
 /** Why each game is worth a try, in one line, shown with Pi's picks. A game without one shows its usual subtitle. */
@@ -79,6 +79,7 @@ export const WHY: Partial<Record<PuzzleMode, string>> = {
   groups: 'Sort sixteen words into four groups by their letters.',
   fillin: 'Every word fits in exactly one place.',
   wordsquare: 'Every row and every column spells a word.',
+  cipher: 'Every letter of a saying was swapped. Crack it back.',
 }
 
 /** Games whose first boards teach the moves in about a minute: what "Surprise me" deals a newcomer. */
