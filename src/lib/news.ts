@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'deckrun', date: '2026-12-20', kind: 'game', to: '/deckrun', title: 'Deck Run',
+    text: 'Lay number and operator cards to land exactly on the target, and pick perks between rounds. Today\'s run is the same for everyone: how close to par can you get?' },
   { id: 'glow-cant', date: '2026-12-20', kind: 'update', to: '/glow', title: 'Glow: boards that won\'t clear',
     text: 'On 4×4 and 5×5, one board in four can never go dark. Spot it, tap Can\'t be done, and see the proof light up. Every board now earns stars too.' },
   { id: 'make24-cant', date: '2026-12-20', kind: 'update', to: '/target', title: 'Make 24: no way, or a trap?',

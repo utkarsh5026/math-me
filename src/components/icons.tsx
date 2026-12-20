@@ -79,6 +79,8 @@ const P: Record<string, string> = {
   /** Gate Runner: an arch with an inner arch, on a ground line. */
   gate: 'M5 21V10a7 7 0 0 1 14 0v11M9 21v-9a3 3 0 0 1 6 0v9M3 21h18',
   wordsquare: 'M4 4h16v16H4zM9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16',
+  /** Deck Run: a card with a plus on it, a second card peeking out behind. */
+  cards: 'M4.5 16.5L3 8.2a2 2 0 0 1 1.6-2.3L7 5.5M9 4h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM10.5 12h6M13.5 9v6',
 }
 export type IconName = keyof typeof P
 

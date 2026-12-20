@@ -460,6 +460,16 @@ export const sfx = {
   dominoTip(k = 0) { if (!on()) return; const p = Math.pow(2, Math.min(k, 14) / 12); tone(2200 * p, 0, 0.015, 'square', 0.03); tone(330 * p, 0.005, 0.05, 'sine', 0.1, 220 * p) },
   /** Dominoes: one square of a proof counted; past the partners it can have, a thud. */
   dominoCount(i = 0, over = false) { if (!on()) return; if (over) tone(170, 0, 0.14, 'sine', 0.16, 90); else tone(523 * Math.pow(2, (Math.min(i, 14) * 2) / 12), 0, 0.07, 'triangle', 0.08) },
+  /** Deck Run: a number card flicked onto the line, a quick downward swish. */
+  cardFlick() { if (!on()) return; tone(1400, 0, 0.05, 'sawtooth', 0.03, 500) },
+  /** Deck Run: an operator card clicks into place, a short wood-block knock. */
+  cardKnock() { if (!on()) return; tone(320, 0, 0.06, 'triangle', 0.14, 220) },
+  /** Deck Run: a line banked, coins dropping, one ping per 10 points (3 to 8). */
+  bank(points = 30) { if (!on()) return; const n = Math.min(8, Math.max(3, Math.round(points / 10))); for (let k = 0; k < n; k++) tone(1320 + (k % 3) * 220, k * 0.055, 0.09, 'sine', 0.1) },
+  /** Deck Run: a perk picked, a sparkly run up. */
+  perk() { if (!on()) return; [880, 1108, 1318, 1760].forEach((f, i) => tone(f, i * 0.045, 0.14, 'sine', 0.1)) },
+  /** Deck Run: a round banked at par, the win jingle with a high sparkle on top. */
+  parBank() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.09, 0.22, 'triangle', 0.16)); tone(2093, 0.4, 0.3, 'sine', 0.08) },
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }
