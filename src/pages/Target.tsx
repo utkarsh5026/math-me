@@ -11,13 +11,16 @@ import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { formatMs } from '../lib/dates'
 import { sfx } from '../lib/sound'
+import TargetHowTo from '../components/TargetHowTo'
+import { HowToBtn, useHowTo } from '../components/HowTo'
+import { TILE } from '../components/TargetPieces'
 
-const TILE = ['bg-sky shadow-[0_6px_0_#2a9fd6]', 'bg-pink shadow-[0_6px_0_#d65a8a]', 'bg-sun shadow-[0_6px_0_#d99a00]', 'bg-mint shadow-[0_6px_0_#138a66]']
 /** Solving a puzzle earns more XP the faster you are, and more for a longer streak. */
 const xpForSolve = (ms: number, streak: number) => 40 + Math.max(0, 40 - Math.floor(ms / 3000)) + 10 * Math.min(streak, 5)
 
 export default function Target() {
   const d = useData()
+  const help = useHowTo('target')
   const [max, setMax] = useState(9)
   const [puzzle, setPuzzle] = useState(() => newPuzzle(Math.random, 9))
   const [expr, setExpr] = useState('')
@@ -53,7 +56,7 @@ export default function Target() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (solved || shown || e.target instanceof HTMLInputElement) return
+      if (solved || shown || help.open || e.target instanceof HTMLInputElement) return
       if (/^[0-9]$/.test(e.key)) setExpr(x => x + e.key)
       else if ('+-*/()x'.includes(e.key)) setExpr(x => x + ({ '*': '×', x: '×', '/': '÷', '-': '−' }[e.key] ?? e.key))
       else if (e.key === 'Backspace') setExpr(x => x.slice(0, -1))
@@ -82,7 +85,8 @@ export default function Target() {
 
   return (
     <div className="mx-auto max-w-xl">
-      <PageTitle title="Make 24" sub="Use all four numbers exactly once, with + − × ÷ and brackets, to make 24. Fractions along the way are fine." />
+      <AnimatePresence>{help.open && <TargetHowTo onClose={help.close} />}</AnimatePresence>
+      <PageTitle title="Make 24" sub="Use all four numbers once to make 24." action={<HowToBtn onClick={help.show} />} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Segmented value={max} onChange={v => { setMax(v); fresh(v) }} options={[{ v: 9, label: '1–9' }, { v: 13, label: '1–13 hard' }]} />
         <span className="flex items-center gap-1 rounded-full bg-card px-3 py-1 font-bold shadow-[0_3px_0_var(--color-side)]"><Icon name="flame" size={18} className="text-orange-d" fill="currentColor" weight={0} /> <span className="num">{streak}</span> <span className="text-muted">· best {d.best['target-streak'] ?? 0}</span></span>
