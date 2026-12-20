@@ -14,8 +14,15 @@ import { NEWS, newsOnOpen, recentNews, unseenNews, type NewsItem } from '../lib/
 import { dayKey, dayNumber } from '../lib/dates'
 import { chestAvailable, levelInfo } from '../lib/game'
 import { sfx } from '../lib/sound'
+import { preloadPage } from '../routes'
 import { setThemePref, useTheme } from '../lib/theme'
 import { newPuzzles, startHere } from '../lib/onboarding'
+
+/** Fetch a game's code as soon as a finger, pointer or keyboard lands on its banner, before the tap completes. */
+const preloadOn = (to: string) => {
+  const go = () => preloadPage(to)
+  return { onPointerEnter: go, onPointerDown: go, onFocus: go }
+}
 
 const stagger = { s: { transition: { staggerChildren: 0.05 } } }
 const rise = { h: { y: 16, opacity: 0 }, s: { y: 0, opacity: 1 } }
@@ -30,7 +37,7 @@ function StartHere({ g }: { g: Game }) {
   return (
     <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 20, delay: 0.2 }}
       whileHover={{ y: -3 }} whileTap={{ y: 4, scale: 0.98 }} className="mt-6 rounded-3xl" style={{ boxShadow: `0 6px 0 ${side}` }}>
-      <Link to={g.to} onClick={() => sfx.tap()} style={{ background: face, color: text }} className="flex items-center gap-4 rounded-3xl p-4">
+      <Link to={g.to} onClick={() => sfx.tap()} {...preloadOn(g.to)} style={{ background: face, color: text }} className="flex items-center gap-4 rounded-3xl p-4">
         <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-white/40"><Icon name={g.icon} size={40} /></span>
         <span className="flex-1">
           <span className="block text-xs font-extrabold tracking-widest opacity-80">NEW HERE? START WITH</span>
@@ -51,7 +58,7 @@ function GameBanner({ g, fresh, art }: { g: Game; fresh?: boolean; art?: React.R
   return (
     <motion.div variants={rise} whileHover={{ y: -3, rotate: -0.5 }} whileTap={{ y: 4, scale: 0.98 }} className="relative rounded-3xl" style={{ boxShadow: `0 6px 0 ${side}` }}>
       {fresh && <span className="pointer-events-none absolute -top-2.5 right-4 z-10 rounded-full bg-card px-2 py-0.5 text-[11px] font-extrabold tracking-wider text-violet-d shadow-[0_2px_0_var(--color-side)]">NEW</span>}
-      <Link to={g.to} onClick={() => sfx.tap()} style={{ background: face, color: text }} className="flex items-center gap-4 rounded-3xl p-4" aria-label={fresh ? `${g.title}, new: ${g.sub}` : undefined}>
+      <Link to={g.to} onClick={() => sfx.tap()} {...preloadOn(g.to)} style={{ background: face, color: text }} className="flex items-center gap-4 rounded-3xl p-4" aria-label={fresh ? `${g.title}, new: ${g.sub}` : undefined}>
         <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white/40"><Icon name={g.icon} size={36} /></span>
         <span className="flex flex-1 flex-col">
           <span className="font-display text-2xl font-bold leading-tight">{g.title}</span>

@@ -3,7 +3,8 @@ import { motion } from 'motion/react'
 import { PALETTE, type Tone } from './ui'
 import { Icon } from './icons'
 import { sfx } from '../lib/sound'
-import { HEARTS, SYM, TURNS, WINDUP_AT, type BossOp, type Match, type Shape } from '../lib/bossBattle'
+import { ALL_LOOKS, BOSSES, bossAt, HEARTS, LOOKS, lookId, SYM, TURNS, WINDUP_AT, type BossOp, type Gear, type Match, type Shape } from '../lib/bossBattle'
+import Mascot from './Mascot'
 
 /**
  * Boss Battle's pieces, shared by the page (src/pages/BossBattle.tsx) and its
@@ -24,46 +25,178 @@ const BODY: Record<Shape, string> = {
   golem: 'M26 40 Q26 28 38 28 H82 Q94 28 94 40 V96 Q94 106 84 106 H36 Q26 106 26 96Z',
 }
 const EYES: Record<Shape, [number, number, number]> = { blob: [46, 58, 9], crab: [48, 34, 8], owl: [47, 58, 12], golem: [46, 56, 8] }
+/** Where each boss's head starts, for its horns and crown. */
+const HEAD: Record<Shape, number> = { blob: 26, crab: 44, owl: 36, golem: 30 }
 
-/** A boss, drawn in the candy style: the body twice (the darker "side" under it), eyes that tell its mood. */
-export function BossArt({ shape, tone: t, mood, size = 120 }: { shape: Shape; tone: Tone; mood: BossMood; size?: number | string }) {
-  const [face, side] = PALETTE[t]
+/**
+ * Each boss's idle move, so it looks alive between hits: Gloop wobbles like
+ * jelly, Pinch side-steps and snaps, Hoot tilts its head, Grumble sways like a
+ * heavy stone. Wound up, they all do it faster. MotionConfig's reducedMotion
+ * turns these off for players who asked for less motion.
+ */
+const IDLE: Record<Shape, { body: Record<string, number[]>; s: number }> = {
+  blob: { body: { scaleY: [1, 1.07, 0.96, 1], scaleX: [1, 0.95, 1.04, 1] }, s: 1.6 },
+  crab: { body: { x: [0, -3, 0, 3, 0], y: [0, -1.5, 0, -1.5, 0] }, s: 1.4 },
+  owl: { body: { rotate: [0, -4, 0, 4, 0], y: [0, -1, 0, -1, 0] }, s: 2.6 },
+  golem: { body: { rotate: [0, -2, 0, 2, 0], y: [0, -2, 0, -2, 0] }, s: 2.8 },
+}
+
+/**
+ * A boss, drawn in the candy style: the body twice (the darker "side" under it),
+ * eyes that tell its mood and blink, an idle move of its own, and the gear its
+ * floor's lap gives it (horns, armour, a crown, flames). `still` stops the idle
+ * motion (small or locked pictures); `locked` draws it as a dark silhouette.
+ */
+export function BossArt({ shape, tone: t, mood, size = 120, gear = [], still = false, locked = false }: {
+  shape: Shape; tone: Tone; mood: BossMood; size?: number | string; gear?: readonly Gear[]; still?: boolean; locked?: boolean
+}) {
+  const [face, side] = locked ? ['#7a6fb3', '#564b94'] : PALETTE[t]
   const [ex, ey, er] = EYES[shape]
   const eyes = [ex, 120 - ex]
   const deep = '#2a1f5c'
+  const head = HEAD[shape]
+  const alive = !still && !locked && (mood === 'idle' || mood === 'wind')
+  const idle = IDLE[shape], fast = mood === 'wind' ? 0.45 : 1
+  const loop = (s: number, delay = 0) => ({ duration: s * fast, repeat: Infinity, ease: 'easeInOut' as const, delay })
+  const has = (g: Gear) => !locked && gear.includes(g)
   return (
-    <svg width={size} height={size} viewBox="0 0 120 120" aria-hidden>
-      <ellipse cx="60" cy="112" rx="38" ry="5" fill="rgb(42 31 92 / .15)" />
-      {shape === 'crab' && [20, 100].map(x => (
-        <g key={x}>
-          <path d={`M${x} 64 L${x === 20 ? 30 : 90} 72`} stroke={side} strokeWidth="7" strokeLinecap="round" />
-          <circle cx={x} cy="52" r="15" fill={side} />
-          <circle cx={x} cy="48" r="15" fill={face} />
-          <path d={`M${x - 4} 34 L${x} 46 L${x + 4} 34Z`} fill={side} />
-        </g>
-      ))}
-      {shape === 'crab' && eyes.map(x => <path key={x} d={`M${x} 46 V${ey + 4}`} stroke={side} strokeWidth="5" strokeLinecap="round" />)}
-      {shape === 'golem' && [16, 104].map(x => <rect key={x} x={x - 10} y="48" width="20" height="34" rx="8" fill={side} />)}
-      <path d={BODY[shape]} fill={side} transform="translate(0 6)" />
-      <path d={BODY[shape]} fill={face} />
-      {shape === 'owl' && <ellipse cx="60" cy="86" rx="18" ry="14" fill="#fff" opacity=".35" />}
-      {shape === 'golem' && <path d="M40 92 L48 84 L44 78" stroke={side} strokeWidth="3" fill="none" strokeLinecap="round" />}
-      {shape === 'blob' && <ellipse cx="44" cy="38" rx="9" ry="5" fill="#fff" opacity=".45" transform="rotate(-20 44 38)" />}
-      {eyes.map((x, k) => mood === 'ko'
-        ? <path key={x} d={`M${x - 6} ${ey - 6} L${x + 6} ${ey + 6} M${x + 6} ${ey - 6} L${x - 6} ${ey + 6}`} stroke={deep} strokeWidth="4" strokeLinecap="round" />
-        : mood === 'hurt'
-          ? <path key={x} d={k === 0 ? `M${x - 7} ${ey - 5} L${x + 5} ${ey} L${x - 7} ${ey + 5}` : `M${x + 7} ${ey - 5} L${x - 5} ${ey} L${x + 7} ${ey + 5}`} stroke={deep} strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          : <g key={x}>
-              <circle cx={x} cy={ey} r={er} fill="#fff" />
-              <circle cx={x + (k === 0 ? 2 : -2)} cy={ey + 2} r={er * 0.5} fill={deep} />
-              {mood === 'wind' && <path d={k === 0 ? `M${x - er - 2} ${ey - er - 4} L${x + er} ${ey - er + 3}` : `M${x + er + 2} ${ey - er - 4} L${x - er} ${ey - er + 3}`} stroke={deep} strokeWidth="4" strokeLinecap="round" />}
-            </g>)}
-      {mood === 'wind'
-        ? <path d={`M48 ${ey + 22} Q60 ${ey + 12} 72 ${ey + 22}`} stroke={deep} strokeWidth="4" fill={deep} strokeLinejoin="round" />
-        : mood === 'idle'
-          ? <path d={`M50 ${ey + 18} Q60 ${ey + 24} 70 ${ey + 18}`} stroke={deep} strokeWidth="4" fill="none" strokeLinecap="round" />
-          : <path d={`M48 ${ey + 20} q4 -4 8 0 q4 4 8 0 q4 -4 8 0`} stroke={deep} strokeWidth="3.5" fill="none" strokeLinecap="round" />}
+    <svg width={size} height={size} viewBox="0 0 120 120" aria-hidden className="overflow-visible" style={locked ? { opacity: 0.28 } : undefined}>
+      <motion.ellipse cx="60" cy="112" rx="38" ry="5" fill="rgb(42 31 92 / .15)"
+        animate={alive && shape === 'blob' ? { scaleX: [1, 0.94, 1.05, 1] } : undefined} transition={loop(idle.s)} />
+      {has('flames') && (
+        <motion.g style={{ originX: 0.5, originY: 1 }} animate={still ? undefined : { scaleY: [1, 1.1, 0.95, 1.06, 1], skewX: [0, 3, -2, 1, 0] }} transition={{ duration: 0.8, repeat: Infinity }}>
+          <path d="M22 88 Q8 50 30 22 Q30 44 42 48 Q38 18 60 2 Q82 18 78 48 Q90 44 90 22 Q112 50 98 88Z" fill="#ff6b6b" />
+          <path d="M34 88 Q24 58 40 38 Q42 54 50 56 Q48 32 60 18 Q72 32 70 56 Q78 54 80 38 Q96 58 86 88Z" fill="#ffc83d" />
+        </motion.g>
+      )}
+      <motion.g style={{ originX: 0.5, originY: 1 }} animate={alive ? idle.body : undefined} transition={loop(idle.s)}>
+        {shape === 'crab' && [20, 100].map((x, k) => (
+          <motion.g key={x} style={{ originX: 0.5, originY: 1 }} animate={alive ? { rotate: k ? [0, 0, 14, 0] : [0, 0, -14, 0] } : undefined} transition={loop(1.4, k * 0.2)}>
+            <path d={`M${x} 64 L${x === 20 ? 30 : 90} 72`} stroke={side} strokeWidth="7" strokeLinecap="round" />
+            <circle cx={x} cy="52" r="15" fill={side} />
+            <circle cx={x} cy="48" r="15" fill={face} />
+            <path d={`M${x - 4} 34 L${x} 46 L${x + 4} 34Z`} fill={side} />
+          </motion.g>
+        ))}
+        {shape === 'crab' && eyes.map(x => <path key={x} d={`M${x} 46 V${ey + 4}`} stroke={side} strokeWidth="5" strokeLinecap="round" />)}
+        {shape === 'golem' && [16, 104].map((x, k) => (
+          <motion.rect key={x} x={x - 10} y="48" width="20" height="34" rx="8" fill={side}
+            animate={alive ? { y: k ? [48, 44, 48] : [44, 48, 44] } : undefined} transition={loop(idle.s / 2)} />
+        ))}
+        <path d={BODY[shape]} fill={side} transform="translate(0 6)" />
+        <path d={BODY[shape]} fill={face} />
+        {shape === 'owl' && !locked && <ellipse cx="60" cy="86" rx="18" ry="14" fill="#fff" opacity=".35" />}
+        {shape === 'golem' && <path d="M40 92 L48 84 L44 78" stroke={side} strokeWidth="3" fill="none" strokeLinecap="round" />}
+        {shape === 'blob' && !locked && <ellipse cx="44" cy="38" rx="9" ry="5" fill="#fff" opacity=".45" transform="rotate(-20 44 38)" />}
+        {!locked && (
+          <motion.g style={{ originX: 0.5, originY: 0.5 }} animate={alive ? { scaleY: [1, 1, 0.1, 1] } : undefined}
+            transition={{ duration: 3.6, times: [0, 0.93, 0.96, 1], repeat: Infinity, delay: shape.length * 0.4 }}>
+            {eyes.map((x, k) => mood === 'ko'
+              ? <path key={x} d={`M${x - 6} ${ey - 6} L${x + 6} ${ey + 6} M${x + 6} ${ey - 6} L${x - 6} ${ey + 6}`} stroke={deep} strokeWidth="4" strokeLinecap="round" />
+              : mood === 'hurt'
+                ? <path key={x} d={k === 0 ? `M${x - 7} ${ey - 5} L${x + 5} ${ey} L${x - 7} ${ey + 5}` : `M${x + 7} ${ey - 5} L${x - 5} ${ey} L${x + 7} ${ey + 5}`} stroke={deep} strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                : <g key={x}>
+                    <circle cx={x} cy={ey} r={er} fill="#fff" />
+                    <motion.circle cx={x + (k === 0 ? 2 : -2)} cy={ey + 2} r={er * 0.5} fill={deep}
+                      animate={alive ? { x: [0, -2, -2, 2, 2, 0] } : undefined} transition={{ duration: 5, repeat: Infinity, times: [0, 0.1, 0.4, 0.5, 0.8, 0.9] }} />
+                    {mood === 'wind' && <path d={k === 0 ? `M${x - er - 2} ${ey - er - 4} L${x + er} ${ey - er + 3}` : `M${x + er + 2} ${ey - er - 4} L${x - er} ${ey - er + 3}`} stroke={deep} strokeWidth="4" strokeLinecap="round" />}
+                  </g>)}
+          </motion.g>
+        )}
+        {!locked && (mood === 'wind'
+          ? <path d={`M48 ${ey + 22} Q60 ${ey + 12} 72 ${ey + 22}`} stroke={deep} strokeWidth="4" fill={deep} strokeLinejoin="round" />
+          : mood === 'idle'
+            ? <path d={`M50 ${ey + 18} Q60 ${ey + 24} 70 ${ey + 18}`} stroke={deep} strokeWidth="4" fill="none" strokeLinecap="round" />
+            : <path d={`M48 ${ey + 20} q4 -4 8 0 q4 4 8 0 q4 -4 8 0`} stroke={deep} strokeWidth="3.5" fill="none" strokeLinecap="round" />)}
+        {has('armour') && (
+          <g>
+            <path d="M40 86 Q60 81 80 86 V99 Q60 106 40 99Z" fill="#d9d4f0" stroke="#8d84b8" strokeWidth="3" strokeLinejoin="round" />
+            <path d="M46 88 Q60 85 74 88" stroke="#fff" strokeOpacity=".7" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+            {[48, 60, 72].map((x, k) => (
+              <motion.circle key={x} cx={x} cy="94" r="2.3" fill="#8d84b8" animate={still ? undefined : { fill: ['#8d84b8', '#ffffff', '#8d84b8'] }} transition={{ duration: 0.5, repeat: Infinity, repeatDelay: 2.6, delay: k * 0.12 }} />
+            ))}
+          </g>
+        )}
+        {has('horns') && [-1, 1].map(d => {
+          const x = 60 + d * 15
+          return <path key={d} d={`M${x - d * 6} ${head + 4} Q${x + d * 8} ${head - 4} ${x + d * 14} ${head - 16} Q${x + d * 2} ${head - 8} ${x - d * 8} ${head - 1}Z`} fill="#fff4d6" stroke={side} strokeWidth="3" strokeLinejoin="round" />
+        })}
+        {has('crown') && (
+          <motion.g style={{ originX: 0.5, originY: 1 }} animate={alive ? { rotate: [0, -6, 0, 6, 0] } : undefined} transition={loop(idle.s * 1.3)}>
+            <path d={`M45 ${head + 2} L44 ${head - 13} L52 ${head - 5} L60 ${head - 17} L68 ${head - 5} L76 ${head - 13} L75 ${head + 2}Z`} fill="#ffc83d" stroke="#d99a00" strokeWidth="3" strokeLinejoin="round" />
+            <circle cx="60" cy={head - 4} r="3" fill="#ff6b6b" />
+            <motion.path d={`M76 ${head - 22} l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2Z`} fill="#fff" style={{ originX: 0.5, originY: 0.5 }}
+              animate={still ? { opacity: 0 } : { scale: [0, 1.2, 0], opacity: [0, 1, 0] }} transition={{ duration: 0.9, repeat: Infinity, repeatDelay: 1.8 }} />
+          </motion.g>
+        )}
+      </motion.g>
     </svg>
+  )
+}
+
+/**
+ * A window of the endless tower, shown as you arrive on a floor: the floor
+ * above still a mystery, yours with Pi springing up onto it, the ones below
+ * beaten, and a trophy on your best floor.
+ */
+export function Tower({ floor, best }: { floor: number; best: number }) {
+  const rows = [floor + 1, floor, floor - 1, floor - 2].filter(f => f >= 0)
+  return (
+    <div className="mx-auto grid w-full max-w-72 gap-1.5" aria-label={`Floor ${floor + 1} of the tower`}>
+      {rows.map(f => {
+        const here = f === floor, above = f > floor, b = bossAt(f)
+        return (
+          <motion.div key={f} layout initial={here ? { y: 30, opacity: 0 } : false} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+            className={`flex items-center gap-2 rounded-2xl px-3 py-1 ${here ? 'bg-violet text-white shadow-[0_4px_0_#4a2fc4]' : above ? 'border-2 border-dashed border-line' : 'bg-soft'}`}>
+            <span className={`num w-7 font-display text-lg font-bold ${here ? '' : 'text-muted'}`}>{f + 1}</span>
+            <div className={f < floor ? 'opacity-50' : ''}><BossArt shape={b.shape} tone={b.tone} gear={b.gear} mood={f < floor ? 'ko' : 'idle'} size={34} still locked={above} /></div>
+            <span className={`min-w-0 flex-1 truncate text-left text-sm font-bold ${here ? '' : 'text-muted'}`}>{above ? '?' : b.name}</span>
+            {f < floor && <span className="text-mint-d"><Icon name="check" size={18} /></span>}
+            {f + 1 === best && !here && <span className="text-sun-d"><Icon name="trophy" size={18} /></span>}
+            {here && (
+              <motion.div initial={{ y: 44, scale: 0.7 }} animate={{ y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 14, delay: 0.25 }}>
+                <Mascot mood="cheer" size={30} />
+              </motion.div>
+            )}
+          </motion.div>
+        )
+      })}
+    </div>
+  )
+}
+
+/**
+ * The boss collection: every boss in every lap's gear, the ones you've beaten
+ * in colour (and moving), the rest as silhouettes with the floor they first
+ * appear on. `fresh` looks, just won, get a pop and a glow.
+ */
+export function BossCollection({ have, fresh = [] }: { have: readonly string[]; fresh?: readonly string[] }) {
+  const got = ALL_LOOKS.filter(id => have.includes(id)).length
+  return (
+    <div>
+      <div className="flex items-baseline justify-between">
+        <span className="text-[11px] font-extrabold tracking-widest text-muted">BOSS COLLECTION</span>
+        <span className="num font-display font-bold">{got} / {ALL_LOOKS.length}</span>
+      </div>
+      <div className="mt-2 grid gap-1.5">
+        {LOOKS.map((look, l) => (
+          <div key={l} className="flex items-center gap-1 rounded-2xl bg-soft px-2 py-1">
+            <span className="w-[4.5rem] shrink-0 text-[10px] font-extrabold tracking-wider text-muted">{l === 0 ? 'FIRST CLIMB' : look.title.toUpperCase()}</span>
+            {BOSSES.map((_, i) => {
+              const f = l * BOSSES.length + i, b = bossAt(f), id = lookId(f), owned = have.includes(id), isNew = fresh.includes(id)
+              return (
+                <motion.div key={id} className="relative flex flex-1 flex-col items-center" initial={isNew ? { scale: 0.3, rotate: -20 } : false} animate={{ scale: 1, rotate: 0 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 12, delay: isNew ? 0.3 + fresh.indexOf(id) * 0.15 : 0 }} title={owned ? b.name : `Floor ${f + 1}`}>
+                  {isNew && <span className="absolute -top-1 z-10 rounded-full bg-sun px-1.5 text-[9px] font-extrabold tracking-wider text-deep shadow-[0_2px_0_#d99a00]">NEW</span>}
+                  <BossArt shape={b.shape} tone={b.tone} gear={b.gear} mood="idle" size={50} locked={!owned} />
+                  {!owned && <span className="num -mt-1 text-[10px] font-bold text-muted">Floor {f + 1}</span>}
+                </motion.div>
+              )
+            })}
+          </div>
+        ))}
+      </div>
+    </div>
   )
 }
 
