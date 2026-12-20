@@ -25,6 +25,7 @@
 import { readFileSync, writeFileSync, copyFileSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
+import { BLOCK } from './blocklist.mjs'
 
 const require = createRequire(import.meta.url)
 const pkg = dirname(require.resolve('wordlist-english/package.json'))
@@ -37,18 +38,7 @@ const ALL_SIZES = [10, 20, 35, 40, 50, 55, 60]
 const COMMON_SIZES = [10, 20]
 const DIALECTS = ['english', 'american', 'british', 'canadian', 'australian']
 
-// Slurs, swear words and sexual words. Kept out of both lists so no player is
-// ever shown one or nudged to type one. Add to it rather than remove.
-const BLOCK = new Set(`
-  anal anus arse arses ass asses bitch bitchy bonk boob boobs booby bugger butt butts
-  chink chinks clit cock cocks coon coons cunt cunts crap craps damn dago dagoes dagos dick dicks dike dikes dildo dyke dykes
-  fag fags faggot fagot fart farts feck fuck fucks fucked fucker gook gooks gay gays goy goyim gyp gyps
-  homo homos honky hooker horny hump humps jap japs jew jews jism jizz kike kikes kraut krauts
-  lesbo lez lezzy milf negro nig nigga nips nookie nooky orgy paki pakis pecker penis piss pissed pisses poof poofs poon poop porn porno
-  prick pricks pube pubes pussy queer queers rape raped raper rapes rapist sex sexy shag shags shit shits shitty skank slag slut sluts smut
-  spic spics spick spik sperm tit tits titty turd turds twat twats wank wanks wanker whore whores wog wogs wop wops
-`.trim().split(/\s+/))
-
+// Offensive words (scripts/blocklist.mjs) are left out of both lists.
 const ok = w => /^[a-z]+$/.test(w) && LENGTHS.includes(w.length) && !BLOCK.has(w)
 const collect = (dialects, sizes) => {
   const out = new Set()

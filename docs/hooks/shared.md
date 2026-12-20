@@ -248,22 +248,23 @@ As ROADMAP Phase 4 suggests: a week is kept at **5 of 7 days**, and the daily-pu
 **Why it hooks.** A word game ends on a list of words. A meaning turns that list into something to read, and the relations behind meanings (opposites, "is a kind of") give the code new rules it can check.
 
 **Rules.**
-- A bundled file of short meanings, `src/data/defs.json`, built by `npm run defs` (`scripts/build-defs.mjs`) from Princeton WordNet 3.1 (the `wordnet-db` dev dependency; its notice ships as `src/data/DEFS-LICENSE.txt`). No backend, no network during play. Loaded as its own chunk only when a game asks for it, as the word lists are.
+- Two bundled files of short meanings, built by `npm run defs` (`scripts/build-defs.mjs`) from Princeton WordNet 3.1 (the `wordnet-db` dev dependency; its notice ships as `src/data/DEFS-LICENSE.txt`). No backend, no network during play. `src/data/defs.json` holds the everyday words (about 100 KB gzipped) and `defs-rare.json` every other playable word (about 340 KB), each loaded as its own chunk only when a game asks for it.
 - Every playable word (both lists, 3 to 15 letters) gets a meaning when WordNet has one: the most-used sense (by WordNet's tagged counts), first clause only. A plural or other form points to its base word (BAGS → BAG), by regular endings and a small hand table of irregular ones (RAN → RUN, FEET → FOOT).
 - A hand-written file of plainer meanings (`scripts/defs-plain.json`) replaces WordNet's where it reads badly for a child (COLD's is "having a low or inadequate temperature or feeling a sensation of coldness or having been made cold by e.g. ice or refrigeration").
-- A sense whose meaning uses a word from the shared blocklist (`scripts/blocklist.mjs`, the same list the word lists use) is skipped for the next sense, or the word gets no meaning.
+- A sense whose meaning marks it as crude, sexual or a slur (a short list of gloss words in the build script) is skipped for the next sense, and so is a sense that is a name (PARKS as Rosa Parks). A form never points to a word on the shared blocklist (`scripts/blocklist.mjs`, moved out of `build-words.mjs` so both builds use it). Not the whole blocklist on glosses: WordNet uses the donkey's ASS and genus HOMO innocently.
+- When a word's own senses were never seen in WordNet's tagged texts and it is a plural or -ED/-ING form of a word with a meaning, it points to that word (BONES is "more than one bone", not WordNet's rare percussion instrument).
 - Words WordNet doesn't have (THE, YOU, AND) simply have none: every game must cope with "no meaning".
 
 **Fairness.** Changes no board, par or score. Meanings are read-only extras.
 
-**Where it goes.** `scripts/build-defs.mjs`, `scripts/blocklist.mjs` (moved out of `build-words.mjs`), `scripts/defs-plain.json`, `src/data/defs.json`, `src/lib/defs.ts` (`parseDefs`, `loadDefs`, `meaning(word)`), tests in `src/lib/defs.test.ts`, coverage threshold in `vite.config.ts`.
+**Where it goes.** `scripts/build-defs.mjs`, `scripts/blocklist.mjs` (moved out of `build-words.mjs`), `scripts/defs-plain.json`, `scripts/defs-forms.json`, `src/data/defs.json` and `defs-rare.json`, `src/lib/defs.ts` (`parseDefs`, `loadDefs({ rare })`, `meaning(word)`), tests in `src/lib/defs.test.ts`, coverage threshold in `vite.config.ts`.
 
 **Tests.** Every pointer leads to a real meaning (no chains, no loops); every meaning is short, plain text with no blocked word; coverage of everyday words stays above a floor; plain meanings win over WordNet's; forms resolve to the right base word; a few known words are locked in so a rebuild that changes them is noticed.
 
 **Done when.**
-- [ ] `npm run defs` rebuilds the file from scratch, and the file is checked in.
-- [ ] `src/lib/defs.ts` and its tests are in, at 100% coverage.
-- [ ] `npm test` and `npm run build` pass; README credits WordNet.
+- [x] `npm run defs` rebuilds the files from scratch, and the files are checked in.
+- [x] `src/lib/defs.ts` and its tests are in, at 100% coverage.
+- [x] `npm test` and `npm run build` pass; README credits WordNet.
 
 ---
 
@@ -285,5 +286,6 @@ As ROADMAP Phase 4 suggests: a week is kept at **5 of 7 days**, and the daily-pu
 
 ## Log
 
+- 2026-12-20 · `claude/nice-pascal-42gwzc` · G11 built: 28,293 of 30,730 playable words and 6,191 of 6,278 everyday words have a meaning; 48 plain meanings and about 170 irregular forms by hand. No game shows them yet (that's G12 and the per-game items).
 - 2026-12-20 · `claude/nice-pascal-42gwzc` · Added G11 (word meanings groundwork, claimed) and G12 (word card). Checked against today's lists: WordNet has a meaning for 4,767 of the 6,278 everyday words directly and 6,049 (96%) once forms point to their base words; the everyday file is about 128 KB gzipped.
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
