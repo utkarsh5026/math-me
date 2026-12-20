@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
-import { animate, motion } from 'motion/react'
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
+import { Gap, LastTile, ROW_COLOURS, Stat, Tile } from '../components/SlidePieces'
+import SlideHowTo from '../components/SlideHowTo'
+import { HowToBtn, useHowTo } from '../components/HowTo'
 import { bestKey, doneRows, dragCommits, dragDistance, isSolved, lineToGap, pickSums, shuffle, slide, SIZES, tileFor, xpForSolve, type Dir, type Size, type TileSet } from '../lib/slide'
 import { markTried, setBest, useData } from '../lib/storage'
 import { loadPref, savePref } from '../lib/onboarding'
@@ -14,14 +17,6 @@ import { useImmersive } from '../lib/immersive'
 import { formatMs } from '../lib/dates'
 import { buzz, sfx } from '../lib/sound'
 
-/** Tiles take the colour of the row they belong in: face, 3D side, ink. */
-const ROW_COLOURS = [
-  ['#6fd3ff', '#2a9fd6', '#063a52'],
-  ['#ff8fb8', '#d65a8a', '#5c0f30'],
-  ['#ffc83d', '#d99a00', '#4a2c00'],
-  ['#22c493', '#138a66', '#0b3d2e'],
-  ['#c9b8ff', '#9a85e6', '#2a1f5c'],
-]
 /** Text size per board size, for plain numbers and for sums. */
 const FONT: Record<TileSet, Record<number, string>> = {
   numbers: { 3: 'text-5xl', 4: 'text-4xl', 5: 'text-2xl' },
@@ -29,7 +24,6 @@ const FONT: Record<TileSet, Record<number, string>> = {
 }
 /** Space between tiles in px, per board size. */
 const GAP_PX: Record<number, number> = { 3: 10, 4: 8, 5: 6 }
-const SPRING = { type: 'spring', stiffness: 700, damping: 34 } as const
 /** A first visit opens on the gentlest board, 3×3 with plain numbers; after that, the last one you picked. */
 const SIZE_KEY = 'mathme:slide:size', SET_KEY = 'mathme:slide:set'
 const TILE_SETS: readonly TileSet[] = ['numbers', 'maths']
@@ -60,6 +54,7 @@ export default function Slide() {
   const [celebrate, setCelebrate] = useState(false)
   const [fx, setFx] = useState<Fx>({ k: 0, home: [], rows: [], delay: {} })
   const [pi, react] = usePi('focus')
+  const help = useHowTo('slide')
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [drag, setDrag] = useState<null | { cells: number[]; dx: number; dy: number }>(null)
   const touch = useRef<Touch | null>(null)
@@ -123,8 +118,9 @@ export default function Slide() {
   }
   const go = (dir: Dir) => move(tileFor(g.board, g.n, dir))
 
-  // Arrow keys (and WASD) move the tile beside the gap in that direction.
+  // Arrow keys (and WASD) move the tile beside the gap in that direction. Not while How to play is open: its arrows turn the pages.
   useEffect(() => {
+    if (help.open) return
     const keys: Record<string, Dir> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down' }
     const onKey = (e: KeyboardEvent) => {
       if (celebrate || e.metaKey || e.ctrlKey || e.altKey) return
@@ -204,13 +200,12 @@ export default function Slide() {
   const gapAt = g.board.indexOf(0)
   const xy = (pos: number) => ({ x: (pos % n) * (cw + gapPx), y: Math.floor(pos / n) * (ch + gapPx) })
   const inLine = (pos: number) => pos !== gapAt && (Math.floor(pos / n) === Math.floor(gapAt / n) || pos % n === gapAt % n)
-  const [lastFace, lastSide, lastInk] = ROW_COLOURS[n - 1]
 
   return (
     <div className="mx-auto max-w-xl">
       <PageTitle title="Slide" sub={maths
-        ? 'Slide the tiles into order by their value: smallest top-left, the gap bottom-right.'
-        : `Slide the tiles back into order, 1 to ${n * n - 1}, with the gap bottom-right.`} />
+        ? 'Slide the tiles into order by their value, with the gap bottom-right.'
+        : `Slide the tiles back into order, 1 to ${n * n - 1}, with the gap bottom-right.`} action={<HowToBtn onClick={help.show} />} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Segmented value={n} onChange={v => fresh(v, g.set)} options={[{ v: 3, label: '3×3' }, { v: 4, label: '4×4' }, { v: 5, label: '5×5' }]} />
         <Segmented value={g.set} onChange={v => fresh(n, v)} options={[{ v: 'numbers', label: '123' }, { v: 'maths', label: 'Maths' }]} />
@@ -228,13 +223,7 @@ export default function Slide() {
           <div ref={measure} className="relative h-full w-full">
             {size.w > 0 && <>
               {/* the gap: a soft breathing outline that shows where tiles can go */}
-              {!solved && (
-                <motion.div aria-hidden="true" initial={false} animate={xy(gapAt)} transition={SPRING}
-                  className="pointer-events-none absolute top-0 left-0" style={{ width: cw, height: ch }}>
-                  <motion.div className="h-full w-full rounded-xl border-[3px] border-dashed border-side"
-                    animate={{ opacity: [0.35, 0.85, 0.35], scale: [0.94, 0.98, 0.94] }} transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }} />
-                </motion.div>
-              )}
+              {!solved && <Gap at={xy(gapAt)} w={cw} h={ch} />}
               {tiles.map(v => {
                 const at = g.board.indexOf(v), home = v - 1
                 const [face, side, ink] = ROW_COLOURS[Math.floor(home / n)]
@@ -262,14 +251,7 @@ export default function Slide() {
                 </div>
               ))}
               {/* solved: the missing last tile drops into the corner */}
-              {solved && (
-                <motion.div aria-hidden="true" className="absolute top-0 left-0 z-10 grid place-items-center rounded-xl"
-                  style={{ ...xy(n * n - 1), width: cw, height: ch, background: lastFace, color: lastInk, boxShadow: `0 5px 0 ${lastSide}` }}
-                  initial={{ opacity: 0, scale: 0.3, rotate: -40 }} animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                  transition={{ type: 'spring', stiffness: 400, damping: 14, delay: (2 * n - 1) * 0.06 + 0.15 }}>
-                  <Icon name="star" size={Math.min(cw, ch) * 0.5} />
-                </motion.div>
-              )}
+              {solved && <LastTile n={n} at={xy(n * n - 1)} w={cw} h={ch} />}
             </>}
           </div>
         </div>
@@ -287,70 +269,10 @@ export default function Slide() {
         <p className="mt-2 font-semibold leading-relaxed text-body">Solve it a row at a time: finish the top row, then the next, and never undo a finished row. With two rows left, switch to columns, left to right. Each tile's colour shows the row it belongs in.</p>
         <p className="mt-2 font-semibold leading-relaxed text-body">The last tile of a row is the tricky one. Park it under its spot, slide its neighbour out of the way, and bring both in together. Sliding a whole line at once counts one move per tile, so plan before you tap.</p>
       </Strategy>
+      <AnimatePresence>{help.open && <SlideHowTo onClose={help.close} />}</AnimatePresence>
     </div>
-  )
-}
-
-interface TileProps {
-  pos: number; x: number; y: number; w: number; h: number; dragging: boolean; delay: number
-  face: string; side: string; ink: string; movable: boolean
-  fxKey: number; shake: boolean; pop: boolean; hop: number | null; wave: number | null
-  label: string; className: string; onKey: () => void; children: ReactNode
-}
-
-/**
- * One tile. Three layers, each with its own job so animations never fight:
- * the button slides to its cell (or follows a drag 1:1), a plain wrapper plays
- * one-off effects (shake, home pop, row hop), and the face presses down.
- */
-function Tile({ pos, x, y, w, h, dragging, delay, face, side, ink, movable, fxKey, shake, pop, hop, wave, label, className, onKey, children }: TileProps) {
-  const fxRef = useRef<HTMLDivElement>(null)
-  const ringRef = useRef<HTMLSpanElement>(null)
-
-  useEffect(() => {
-    const el = fxRef.current, ring = ringRef.current
-    if (!el || !ring || fxKey === 0) return
-    if (shake) animate(el, { x: [0, -7, 7, -5, 5, 0] }, { duration: 0.35 })
-    if (pop) {
-      animate(el, { scale: [1, 1.12, 1] }, { duration: 0.35, delay: 0.12 })
-      animate(ring, { opacity: [0.95, 0], scale: [0.9, 1.3] }, { duration: 0.55, delay: 0.12, ease: 'easeOut' })
-    }
-    if (hop !== null) animate(el, { y: [0, -12, 0] }, { duration: 0.42, delay: 0.15 + hop, ease: 'easeOut' })
-    // only replay when a new move happens
-  }, [fxKey])
-
-  return (
-    <motion.button type="button" data-pos={pos} aria-label={label} initial={false}
-      animate={{ x, y }} transition={dragging ? { duration: 0 } : { ...SPRING, delay }}
-      onClick={e => { if (e.detail === 0) onKey() }} // keyboard Enter/Space; pointer taps are handled by the board
-      className={`absolute top-0 left-0 ${movable ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'}`}
-      style={{ width: w, height: h, zIndex: dragging ? 3 : 1 }}>
-      <div ref={fxRef} className="h-full w-full">
-        <motion.div className={`relative grid h-full w-full place-items-center rounded-xl ${className}`}
-          style={{ background: face, color: ink, boxShadow: `0 5px 0 ${side}` }}
-          whileTap={{ y: 3, boxShadow: `0 2px 0 ${side}` }} transition={{ type: 'spring', stiffness: 700, damping: 30 }}>
-          <motion.span animate={wave !== null ? { scale: [1, 1.18, 1], rotate: [0, -5, 0] } : { scale: 1, rotate: 0 }}
-            transition={{ delay: wave ?? 0, duration: 0.45 }}>
-            {children}
-          </motion.span>
-          <span ref={ringRef} aria-hidden="true" className="pointer-events-none absolute -inset-1 rounded-2xl border-4 border-white opacity-0" />
-        </motion.div>
-      </div>
-    </motion.button>
   )
 }
 
 const formatClock = (ms: number) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 
-function Stat({ label, face, side, ink, text, bump, children }: { label: string; face: string; side: string; ink: string; text: string; bump?: number; children: ReactNode }) {
-  return (
-    <div className="overflow-hidden rounded-2xl text-center" style={{ background: face, boxShadow: `0 4px 0 ${side}` }}>
-      <div className="pt-1 pb-0.5 text-[11px] font-extrabold tracking-wider" style={{ color: ink }}>{label}</div>
-      <div className="num mx-1 mb-1 rounded-xl bg-card py-1.5 text-xl font-bold tabular-nums" style={{ color: text }}>
-        {/* the number pops each time it changes */}
-        <motion.span key={bump} className="inline-block" initial={bump ? { scale: 1.35, y: -2 } : false} animate={{ scale: 1, y: 0 }}
-          transition={{ type: 'spring', stiffness: 600, damping: 15 }}>{children}</motion.span>
-      </div>
-    </div>
-  )
-}
