@@ -1,6 +1,6 @@
 # Pancakes
 
-> Mode `pancakes` · Page `src/pages/Pancakes.tsx` · Logic `src/lib/pancakes.ts` · How to play: none yet
+> Mode `pancakes` · Page `src/pages/Pancakes.tsx` · Logic `src/lib/pancakes.ts` · How to play `src/lib/pancakesHowto.ts`
 
 ## The fun
 

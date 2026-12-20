@@ -7,6 +7,9 @@ import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
+import { HowToBtn, useHowTo } from '../components/HowTo'
+import PancakesHowTo from '../components/PancakesHowTo'
+import { BATTER, HOP, Pancake, Plate, restLine, Spatula, STEP, Syrup } from '../components/PancakesPieces'
 import { flip, gapListFor, generate, generateOrder, levelKey, LEVELS, matches, ORDERS, ORDERS_KEY, RULES, settledFor, solveFor, starsFor, xpForBoard, xpForOrder, type Level } from '../lib/pancakes'
 import { loadPref, savePref } from '../lib/onboarding'
 import { markTried } from '../lib/storage'
@@ -31,10 +34,6 @@ type Pick = (typeof PICKS)[number]
 /** What the page plays: a stack, its par and gaps, and the order it must end in (smallest on top unless a ticket says otherwise). */
 interface Stack { stack: readonly number[]; par: number; gaps: number; ticket?: readonly number[] }
 const dealFor = (l: Pick, avoid?: readonly number[]): Stack => (l === 'Orders' ? generateOrder(Math.random, avoid) : generate(l, Math.random, avoid))
-/** Cascade timing: each pancake starts this long after the one above it, and takes HOP ms. */
-const STEP = 55, HOP = 340
-/** Symmetric top to bottom, so a pancake looks the same turned over. */
-const BATTER = 'linear-gradient(to bottom,#c9822f 0,#e0a148 16%,#f9d27e 30%,#fbe0a0 50%,#f9d27e 70%,#e0a148 84%,#c9822f 100%)'
 
 export default function Pancakes() {
   const [run, setRun] = useState(() => {
@@ -48,16 +47,20 @@ export default function Pancakes() {
     setRound(r => r + 1)
   }
   const { level, board, n } = run, r = level === 'Orders' ? ORDERS : RULES[level]
+  const help = useHowTo('pancakes')
 
   return (
-    <Game key={round} board={board} level={level} table={n} kicker={`${level.toUpperCase()} · ${level === 'Orders' ? 'TABLE' : 'STACK'} ${n}`} onNext={() => deal(level, false)}
-      onRestart={() => { markTried('pancakes'); setRound(x => x + 1) }}
-      picker={<LevelBar levels={PICKS} level={level} onLevel={l => deal(l, true)} newLabel={level === 'Orders' ? 'New order' : 'New stack'} onNew={() => { markTried('pancakes'); deal(level, false) }}
-        info={<span className="whitespace-nowrap">{r.n} pancakes · par {parRange(r.par)}</span>} />} />
+    <>
+      <Game key={round} board={board} level={level} table={n} kicker={`${level.toUpperCase()} · ${level === 'Orders' ? 'TABLE' : 'STACK'} ${n}`} onNext={() => deal(level, false)} onHelp={help.show}
+        onRestart={() => { markTried('pancakes'); setRound(x => x + 1) }}
+        picker={<LevelBar levels={PICKS} level={level} onLevel={l => deal(l, true)} newLabel={level === 'Orders' ? 'New order' : 'New stack'} onNew={() => { markTried('pancakes'); deal(level, false) }}
+          info={<span className="whitespace-nowrap">{r.n} pancakes · par {parRange(r.par)}</span>} />} />
+      <AnimatePresence>{help.open && <PancakesHowTo onClose={help.close} />}</AnimatePresence>
+    </>
   )
 }
 
-function Game({ board, level, table, kicker, onNext, onRestart, picker }: { board: Stack; level: Pick; table: number; kicker: string; onNext: () => void; onRestart: () => void; picker: ReactNode }) {
+function Game({ board, level, table, kicker, onNext, onRestart, onHelp, picker }: { board: Stack; level: Pick; table: number; kicker: string; onNext: () => void; onRestart: () => void; onHelp: () => void; picker: ReactNode }) {
   const reduce = useReducedMotion()
   // The order the stack must end in: the customer's ticket, or smallest on top.
   const goal = useMemo(() => board.ticket ?? board.stack.map((_, i) => i + 1), [board])
@@ -218,11 +221,9 @@ function Game({ board, level, table, kicker, onNext, onRestart, picker }: { boar
     const el = (document.elementFromPoint(x, y) as HTMLElement | null)?.closest?.('[data-i]') as HTMLElement | null
     return el ? +el.dataset.i! : null
   }
-  const ph = n <= 5 ? 46 : n <= 7 ? 42 : 38
-
   return (
     <div className="mx-auto max-w-xl">
-      <PageTitle title="Pancakes" sub={order ? "Make the stack match the customer's ticket. Each flip turns over a pancake and every pancake above it." : 'Sort the stack, smallest on top. Each flip turns over a pancake and every pancake above it.'} />
+      <PageTitle title="Pancakes" sub={order ? "Make the stack match the customer's ticket, in as few flips as you can." : 'Sort the stack, smallest on top, in as few flips as you can.'} action={<HowToBtn onClick={onHelp} />} />
       {picker}
       <div className="flex items-center justify-between rounded-3xl bg-card px-4 py-2 shadow-[0_5px_0_var(--color-side)]">
         <span className="text-sm font-extrabold text-muted">Flips <b className="num font-display text-lg text-ink">{flips}</b></span>
@@ -254,22 +255,16 @@ function Game({ board, level, table, kicker, onNext, onRestart, picker }: { boar
           {stack.map((v, i) => {
             const up = shown != null && shown > 0 && i <= shown
             return (
-              <div key={v} ref={el => { if (el) els.current.set(v, el); else els.current.delete(v) }} data-i={i}
-                className={`relative my-[3px] flex items-center justify-center rounded-full font-display text-lg font-bold text-[#5c3d00] ${i === 0 ? 'cursor-default' : 'cursor-pointer'} ${hintAt === i ? 'outline-4 outline-offset-3 outline-violet' : ''}`}
-                style={{ width: `${34 + (66 * v) / n}%`, height: ph, background: BATTER, boxShadow: '0 2px 0 rgba(120,70,10,.25)', translate: up ? '0 -8px' : '0 0', filter: up ? 'brightness(1.07)' : undefined, willChange: 'transform', transition: snap ? 'none' : 'translate .15s, filter .15s' }}>
-                {v}
+              <Pancake key={v} ref={el => { if (el) els.current.set(v, el); else els.current.delete(v) }} v={v} i={i} n={n} up={up} snap={snap}
+                ring={hintAt === i} gap={gapSet.has(i) && i < n - 1}>
                 {order && i >= n - settled && <motion.span aria-hidden initial={reduce ? false : { scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 600, damping: 18 }}
                   className="absolute -left-7 grid size-5 place-items-center rounded-full bg-mint text-xs font-extrabold text-deep">✓</motion.span>}
-                {gapSet.has(i) && i < n - 1 && <span aria-hidden className="absolute -bottom-2.5 left-[calc(100%+6px)] font-extrabold text-coral">✕</span>}
                 {served && i === 0 && <Syrup reduce={!!reduce} />}
-              </div>
+              </Pancake>
             )
           })}
-          <div className="relative mt-1 h-4 w-full rounded-full bg-card shadow-[0_5px_0_var(--color-side)]">
-            {gapSet.has(n - 1) && <span aria-hidden className="absolute -right-6 -top-3 font-extrabold text-coral">✕</span>}
-          </div>
-          {spatTop != null && <motion.div aria-hidden initial={reduce ? false : { x: '40%', opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 0.14 }}
-            className="pointer-events-none absolute -left-[6%] -right-[6%] h-2 rounded-full transition-[top] duration-100 bg-violet shadow-[0_2px_0_#4a2fc4]" style={{ top: spatTop }} />}
+          <Plate gap={gapSet.has(n - 1)} />
+          {spatTop != null && <Spatula top={spatTop} reduce={!!reduce} />}
         </div>
       </div>
       {gapSet.size > 0 && <p className="text-center text-sm font-bold text-coral">{gapSet.size} gap{gapSet.size > 1 ? 's' : ''} (✕): at least {gapSet.size} more flip{gapSet.size > 1 ? 's' : ''}.</p>}
@@ -277,7 +272,7 @@ function Game({ board, level, table, kicker, onNext, onRestart, picker }: { boar
       <div className="mt-2 flex items-center gap-3">
         <Mascot {...pi} size={60} />
         <p className="min-h-12 flex-1 rounded-2xl bg-soft px-3 py-2 text-[15px] font-bold" aria-live="polite">
-          {msg || (sorted ? (order ? 'Order up! Just how they wanted it.' : 'Sorted! Breakfast is served.') : flips === 0 ? (order ? 'Make it look like the ticket. Press a pancake to lift it and everything above it, slide to change, let go to flip.' : 'Press a pancake to lift it and everything above it, slide to change, let go to flip.') : order ? 'Match the ticket, top to bottom. Ticks show what already matches, from the plate up.' : 'Smallest on top, biggest at the bottom.')}
+          {msg || (!order ? restLine(sorted, flips) : sorted ? 'Order up! Just how they wanted it.' : flips === 0 ? 'Make it look like the ticket. Press a pancake to lift it and everything above it, slide to change, let go to flip.' : 'Match the ticket, top to bottom. Ticks show what already matches, from the plate up.')}
         </p>
       </div>
 
@@ -296,23 +291,6 @@ function Game({ board, level, table, kicker, onNext, onRestart, picker }: { boar
         <p className="mt-2 font-semibold leading-relaxed text-body">On an order ticket, swap "next in size" for "next on the ticket": number each pancake by its place on the ticket and it's the same puzzle, with the same floor.</p>
       </Strategy>
     </div>
-  )
-}
-
-/** Syrup runs down the top pancake, then a pat of butter drops on. */
-function Syrup({ reduce }: { reduce: boolean }) {
-  const drips: [number, number][] = [[12, 22], [38, 34], [64, 18], [86, 28]]
-  const t = (delay: number) => (reduce ? { duration: 0 } : { delay, duration: 0.6 })
-  return (
-    <span aria-hidden className="pointer-events-none absolute inset-x-[8%] -top-1 h-3">
-      <motion.span initial={{ scaleY: 0, opacity: 0 }} animate={{ scaleY: 1, opacity: 0.92 }} transition={t(0)} className="absolute inset-0 origin-top rounded-[10px] bg-[#8a3d12]" />
-      {drips.map(([x, h], i) => (
-        <motion.span key={x} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={t(0.3 + i * 0.12)} className="absolute top-1.5 w-[9px] origin-top rounded-b-lg bg-[#8a3d12]" style={{ left: `${x}%`, height: h }} />
-      ))}
-      <motion.span initial={reduce ? false : { y: -160, rotate: -20 }} animate={{ y: [-160, 0, -14, 0], rotate: [-20, 0, 4, 0] }} transition={reduce ? { duration: 0 } : { delay: 0.45, duration: 0.7, times: [0, 0.6, 0.78, 1] }}
-        onAnimationComplete={() => { if (!reduce) sfx.flop() }}
-        className="absolute -top-5 left-1/2 -ml-[15px] h-[18px] w-[30px] rounded-md bg-[#ffe680] shadow-[inset_0_-4px_0_#f2c94c]" />
-    </span>
   )
 }
 
