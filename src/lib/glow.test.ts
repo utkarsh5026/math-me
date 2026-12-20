@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
-import { bestKey, chasePlan, darkBoard, encore, hint, isDark, litCount, loopBack, par, press, reach, scramble, SIZES, solve, xpForSolve } from './glow'
+import { bestKey, chasePlan, darkBoard, encore, hint, isDark, litCount, loopBack, par, press, reach, scramble, SIZES, solve, xpForBoard, quietPatterns, proof, unclearable, deal, canBeUnclearable, starsFor } from './glow'
 
 /**
  * Independent check: for small boards, try every set of presses (2^n² of
@@ -124,11 +124,19 @@ describe('Glow: scrambles', () => {
 })
 
 describe('Glow: rewards', () => {
-  it('XP rises with size, par and a new best', () => {
-    expect(xpForSolve(3, false, false)).toBe(40)
-    expect(xpForSolve(4, false, false)).toBe(80)
-    expect(xpForSolve(5, true, true)).toBe(190)
+  it('XP is the kit rule with a bonus that rises with size', () => {
+    expect(xpForBoard(3, 1)).toBe(50)
+    expect(xpForBoard(4, 2)).toBe(90)
+    expect(xpForBoard(5, 3)).toBe(170)
     expect(bestKey(4)).toBe('glow:4')
+  })
+
+  it('stars are the kit rule against exact par', () => {
+    expect(starsFor(5, 5, false)).toBe(3)
+    expect(starsFor(7, 5, false)).toBe(2)
+    expect(starsFor(8, 5, false)).toBe(1)
+    expect(starsFor(5, 5, true)).toBe(2) // a last hint, Pi's solve or a wrong claim
+    expect(starsFor(0, null, false)).toBe(3) // a right "Can't be done"
   })
 })
 
@@ -270,6 +278,67 @@ describe('Glow: the encore after a solve', () => {
       expect(isDark(board)).toBe(true)
       expect(encore(tally(long), n)).toEqual(encore(tally(s), n))
       expect(encore(tally(s), n).map(e => e.pos).sort((p, q) => p - q)).toEqual([...s].sort((p, q) => p - q))
+    }
+  })
+})
+
+describe('Glow: boards that can\'t be cleared', () => {
+  it('3×3 has no quiet patterns, 4×4 has 15 and 5×5 has 3, and each one changes nothing', () => {
+    expect(quietPatterns(3)).toEqual([])
+    expect(quietPatterns(4)).toHaveLength(15)
+    expect(quietPatterns(5)).toHaveLength(3)
+    for (const n of SIZES) for (const q of quietPatterns(n)) {
+      expect(apply(darkBoard(n), n, q)).toEqual(darkBoard(n))
+      // Every press flips an even number of a quiet pattern's cells: the invariant the reveal shows.
+      for (let p = 0; p < n * n; p++) expect(reach(p, n).filter(c => q.includes(c)).length % 2).toBe(0)
+    }
+  })
+
+  it('a board can be cleared exactly when no quiet pattern has an odd count awake (every 3×3 and 4×4 board)', () => {
+    for (const n of [3, 4]) {
+      const min = bruteMin(n)
+      let stuck = 0
+      for (let mask = 0; mask < 1 << (n * n); mask++) {
+        const b = toBoard(mask, n), p = proof(b, n)
+        expect(p === null, `${n}: ${mask}`).toBe(min.has(mask))
+        expect(solve(b, n) === null).toBe(!min.has(mask))
+        if (p) { stuck++; expect(p.awake % 2).toBe(1); expect(p.awake).toBe(p.cells.filter(c => b[c]).length) }
+      }
+      expect(stuck).toBe(n === 3 ? 0 : 65536 - 4096) // 15 in 16 of all 4×4 patterns can't be cleared
+    }
+  }, 60_000)
+
+  it('agrees with the solver on random 5×5 boards', () => {
+    const rng = seeded(31)
+    for (let t = 0; t < 400; t++) {
+      const b = Array.from({ length: 25 }, () => (rng() < 0.5 ? 1 : 0))
+      expect(proof(b, 5) === null).toBe(solve(b, 5) !== null)
+    }
+  })
+
+  it('unclearable boards really can\'t be cleared, and only come on 4×4 and 5×5', () => {
+    const rng = seeded(5)
+    expect(unclearable(rng, 3)).toBeNull()
+    expect(canBeUnclearable(3)).toBe(false)
+    for (const n of [4, 5]) for (let t = 0; t < 100; t++) {
+      const b = unclearable(rng, n)!
+      expect(b).toHaveLength(n * n)
+      expect(isDark(b)).toBe(false)
+      expect(solve(b, n)).toBeNull()
+      expect(par(b, n)).toBeNull()
+      expect(proof(b, n)).not.toBeNull()
+      expect(chasePlan(b, n)).toBeNull()
+    }
+  })
+
+  it('deals: every 3×3 board clears; about one 4×4 or 5×5 board in four doesn\'t', () => {
+    const rng = seeded(77)
+    for (let t = 0; t < 200; t++) expect(par(deal(rng, 3), 3)).not.toBeNull()
+    for (const n of [4, 5]) {
+      let stuck = 0
+      for (let t = 0; t < 2000; t++) { const b = deal(rng, n); expect(isDark(b)).toBe(false); if (par(b, n) === null) stuck++ }
+      expect(stuck).toBeGreaterThan(400)
+      expect(stuck).toBeLessThan(600)
     }
   })
 })

@@ -41,6 +41,8 @@ export const sfx = {
   correct(run = 0) { if (!on()) return; const base = 520 * Math.pow(2, Math.min(run, 12) / 12); tone(base, 0, 0.12, 'triangle'); tone(base * 1.5, 0.06, 0.14, 'triangle', 0.12) },
   wrong() { if (!on()) return; tone(180, 0, 0.18, 'square', 0.08); tone(140, 0.09, 0.22, 'square', 0.08) },
   tap() { if (!on()) return; tone(880, 0, 0.04, 'sine', 0.05) },
+  /** Home: an answer to Pi's "What sounds fun?" picked, a soft pop then a little three-note ta-da as Pi's picks fly in. */
+  pick() { if (!on()) return; tone(520, 0, 0.06, 'sine', 0.12, 1040); [659, 784, 988].forEach((f, i) => tone(f, 0.1 + i * 0.07, 0.16, 'triangle', 0.1)) },
   combo() { if (!on()) return; [660, 880, 1100].forEach((f, i) => tone(f, i * 0.05, 0.12, 'triangle', 0.12)) },
   win() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.09, 0.22, 'triangle', 0.16)) },
   levelUp() { if (!on()) return; [392, 523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, i * 0.07, 0.25, 'triangle', 0.15)) },
@@ -139,6 +141,10 @@ export const sfx = {
   tick(matched = 1) { if (!on()) return; tone(660 * Math.pow(2, ((Math.min(Math.max(matched, 1), 3) - 1) * 4) / 12), 0, 0.1, 'triangle', 0.1) },
   /** Pancakes: the stack settles after a flip, or the butter lands, a soft flop (a low falling thud and a tiny pat). */
   flop() { if (!on()) return; tone(170, 0, 0.13, 'sine', 0.2, 70); tone(95, 0, 0.03, 'square', 0.03) },
+  /** Pancakes Orders: a customer's ticket arrives, a quick paper "tick-tick". */
+  ticketIn() { if (!on()) return; tone(2093, 0, 0.03, 'square', 0.03); tone(2637, 0.06, 0.03, 'square', 0.03) },
+  /** Pancakes Orders: the stack matches the ticket, a desk bell struck twice ("order up!"). */
+  orderUp() { if (!on()) return; [0, 0.16].forEach(t => { tone(1568, t, 0.45, 'triangle', 0.13); tone(784, t, 0.3, 'sine', 0.05) }) },
   /** Robots: a robot slides, a short motor whirr that rises and lasts longer the further it goes. */
   whirr(cells = 1) { if (!on()) return; tone(150, 0, Math.min(0.09 + cells * 0.055, 0.42), 'sawtooth', 0.025, 150 + cells * 40) },
   /** Robots: each robot's own voice (0 Zip chirps high, 1 Bop hums low, 2 Pip trills), lower when it's unhappy. */
@@ -403,6 +409,12 @@ export const sfx = {
   jarDrop(f = 0) { if (!on()) return; const k = Math.pow(2, (Math.min(f, 5) * 3) / 12); tone(392 * k, 0, 0.08, 'sine', 0.1, 520 * k) },
   /** Pi cheats: Pi grabs its jar, a low square click and a bright triangle pop. */
   jarGrab() { if (!on()) return; tone(300, 0, 0.08, 'square', 0.05, 480); tone(980, 0.08, 0.12, 'triangle', 0.1) },
+  /** Groups: a word drops into a bin, a soft wooden tock that climbs with how full the bin is (1 to 4 words). */
+  groupDrop(n = 1) { if (!on()) return; const f = [392, 440, 494, 523][Math.max(0, Math.min(n, 4) - 1)]; tone(f, 0, 0.06, 'triangle', 0.12); tone(f * 3, 0, 0.02, 'sine', 0.03) },
+  /** Groups: four words snap into a group. Four quick triangle plucks up C major (C6 E6 G6 C7), then a soft low thud. */
+  groupSnap() { if (!on()) return; [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, i * 0.035, 0.06, 'triangle', 0.08)); tone(190, 0.16, 0.12, 'sine', 0.16, 110) },
+  /** Groups: a wrong bin, the four words spring back to the pile. A falling sine glide under a soft double bonk. */
+  groupBounce() { if (!on()) return; tone(520, 0, 0.22, 'sine', 0.08, 220); tone(180, 0.02, 0.09, 'square', 0.05); tone(150, 0.11, 0.1, 'square', 0.045) },
   /** Word square: a tile lands, a short wooden plink, higher the fuller its row is. */
   squarePlink(fill = 0) { if (!on()) return; const f = [523, 587, 659, 784, 880, 988, 1047][Math.min(fill, 6)]; tone(f, 0, 0.07, 'triangle', 0.14); tone(f * 2, 0, 0.04, 'sine', 0.05) },
   /** Word square: a row or column becomes a word, a quick major triad that climbs with each word found. */

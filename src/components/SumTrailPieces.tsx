@@ -15,7 +15,7 @@ import { dropRows, N, rungForWays, RUN, type Reveal } from '../lib/sumtrail'
 export const CELL = 100, R = 38
 /** Bubble colour follows its number, so equal numbers look alike. */
 const BUBBLE_TONES: Tone[] = ['sky', 'pink', 'sun', 'mint', 'lilac', 'orange', 'lime', 'sky', 'pink']
-const toneFor = (v: number) => BUBBLE_TONES[(v - 1) % BUBBLE_TONES.length]
+export const toneFor = (v: number) => BUBBLE_TONES[(v - 1) % BUBBLE_TONES.length]
 export const centre = (i: number, n = N) => ({ x: (i % n) * CELL + CELL / 2, y: Math.floor(i / n) * CELL + CELL / 2 })
 const VIOLET = '#7b61ff', CORAL = '#ff6b6b'
 
