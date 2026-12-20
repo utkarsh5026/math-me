@@ -36,6 +36,10 @@ export interface NewsItem {
 export const NEWS: readonly NewsItem[] = [
   { id: 'ladder-relays', date: '2026-12-20', kind: 'update', to: '/ladder', title: 'Ladder relays',
     text: 'Every ladder is now a leg of a relay of five: the word you reach starts the next climb. Can you build the whole tower at par?' },
+  { id: 'dominoes', date: '2026-12-20', kind: 'game', to: '/dominoes', title: 'Dominoes',
+    text: 'Cover a board full of holes with dominoes. Some boards can\'t be done: mark the spot that proves it.' },
+  { id: 'curtain-expert', date: '2026-12-19', kind: 'update', to: '/curtain', title: 'Curtain: Expert',
+    text: 'Seven cards and a four-move trick from Pi. Remember the row in chunks, then sort it blind at par.' },
   { id: 'chime', date: '2026-12-19', kind: 'game', to: '/chime', title: 'Chime',
     text: 'Pi plays a little groove on the bells. Play it back on the beat, and every right note locks in and plays along.' },
   { id: 'traffic-rush', date: '2026-12-19', kind: 'update', to: '/traffic', title: 'Rush hour',
