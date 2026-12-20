@@ -41,6 +41,8 @@ export const sfx = {
   correct(run = 0) { if (!on()) return; const base = 520 * Math.pow(2, Math.min(run, 12) / 12); tone(base, 0, 0.12, 'triangle'); tone(base * 1.5, 0.06, 0.14, 'triangle', 0.12) },
   wrong() { if (!on()) return; tone(180, 0, 0.18, 'square', 0.08); tone(140, 0.09, 0.22, 'square', 0.08) },
   tap() { if (!on()) return; tone(880, 0, 0.04, 'sine', 0.05) },
+  /** Home: an answer to Pi's "What sounds fun?" picked, a soft pop then a little three-note ta-da as Pi's picks fly in. */
+  pick() { if (!on()) return; tone(520, 0, 0.06, 'sine', 0.12, 1040); [659, 784, 988].forEach((f, i) => tone(f, 0.1 + i * 0.07, 0.16, 'triangle', 0.1)) },
   combo() { if (!on()) return; [660, 880, 1100].forEach((f, i) => tone(f, i * 0.05, 0.12, 'triangle', 0.12)) },
   win() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.09, 0.22, 'triangle', 0.16)) },
   levelUp() { if (!on()) return; [392, 523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, i * 0.07, 0.25, 'triangle', 0.15)) },
@@ -139,6 +141,10 @@ export const sfx = {
   tick(matched = 1) { if (!on()) return; tone(660 * Math.pow(2, ((Math.min(Math.max(matched, 1), 3) - 1) * 4) / 12), 0, 0.1, 'triangle', 0.1) },
   /** Pancakes: the stack settles after a flip, or the butter lands, a soft flop (a low falling thud and a tiny pat). */
   flop() { if (!on()) return; tone(170, 0, 0.13, 'sine', 0.2, 70); tone(95, 0, 0.03, 'square', 0.03) },
+  /** Pancakes Orders: a customer's ticket arrives, a quick paper "tick-tick". */
+  ticketIn() { if (!on()) return; tone(2093, 0, 0.03, 'square', 0.03); tone(2637, 0.06, 0.03, 'square', 0.03) },
+  /** Pancakes Orders: the stack matches the ticket, a desk bell struck twice ("order up!"). */
+  orderUp() { if (!on()) return; [0, 0.16].forEach(t => { tone(1568, t, 0.45, 'triangle', 0.13); tone(784, t, 0.3, 'sine', 0.05) }) },
   /** Robots: a robot slides, a short motor whirr that rises and lasts longer the further it goes. */
   whirr(cells = 1) { if (!on()) return; tone(150, 0, Math.min(0.09 + cells * 0.055, 0.42), 'sawtooth', 0.025, 150 + cells * 40) },
   /** Robots: each robot's own voice (0 Zip chirps high, 1 Bop hums low, 2 Pip trills), lower when it's unhappy. */
@@ -403,6 +409,12 @@ export const sfx = {
   jarDrop(f = 0) { if (!on()) return; const k = Math.pow(2, (Math.min(f, 5) * 3) / 12); tone(392 * k, 0, 0.08, 'sine', 0.1, 520 * k) },
   /** Pi cheats: Pi grabs its jar, a low square click and a bright triangle pop. */
   jarGrab() { if (!on()) return; tone(300, 0, 0.08, 'square', 0.05, 480); tone(980, 0.08, 0.12, 'triangle', 0.1) },
+  /** Groups: a word drops into a bin, a soft wooden tock that climbs with how full the bin is (1 to 4 words). */
+  groupDrop(n = 1) { if (!on()) return; const f = [392, 440, 494, 523][Math.max(0, Math.min(n, 4) - 1)]; tone(f, 0, 0.06, 'triangle', 0.12); tone(f * 3, 0, 0.02, 'sine', 0.03) },
+  /** Groups: four words snap into a group. Four quick triangle plucks up C major (C6 E6 G6 C7), then a soft low thud. */
+  groupSnap() { if (!on()) return; [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, i * 0.035, 0.06, 'triangle', 0.08)); tone(190, 0.16, 0.12, 'sine', 0.16, 110) },
+  /** Groups: a wrong bin, the four words spring back to the pile. A falling sine glide under a soft double bonk. */
+  groupBounce() { if (!on()) return; tone(520, 0, 0.22, 'sine', 0.08, 220); tone(180, 0.02, 0.09, 'square', 0.05); tone(150, 0.11, 0.1, 'square', 0.045) },
   /** Word square: a tile lands, a short wooden plink, higher the fuller its row is. */
   squarePlink(fill = 0) { if (!on()) return; const f = [523, 587, 659, 784, 880, 988, 1047][Math.min(fill, 6)]; tone(f, 0, 0.07, 'triangle', 0.14); tone(f * 2, 0, 0.04, 'sine', 0.05) },
   /** Word square: a row or column becomes a word, a quick major triad that climbs with each word found. */
@@ -432,6 +444,17 @@ export const sfx = {
   chimeFull(n = 3) { if (!on()) return; for (let i = 0; i < Math.min(n, BELL_HZ.length); i++) { tone(BELL_HZ[i], 0, 1.1, 'sine', 0.07); tone(BELL_HZ[i] * 2, 0.2 + i * 0.06, 0.25, 'triangle', 0.06) } },
   /** Chime: out of loops, three damped bells stepping down. */
   chimeOut() { if (!on()) return; [783.99, 659.25, 523.25].forEach((f, i) => tone(f, i * 0.14, 0.3, 'sine', 0.08, f * 0.97)) },
+  /** Beat Tables: a right answer plays the next note of the track's tune (MIDI), a xylophone bar: a short sine with a bright partial (×3.9) that dies fast. Perfect adds a tiny sparkle. */
+  xylo(note: number, perfect = false) {
+    if (!on()) return
+    const f = 440 * Math.pow(2, (note - 69) / 12)
+    tone(f, 0, 0.32, 'sine', 0.16); tone(f * 3.9, 0, 0.06, 'sine', 0.04)
+    if (perfect) tone(f * 4, 0.03, 0.06, 'triangle', 0.025)
+  },
+  /** Beat Tables: a miss, a soft low double thud, quieter than wrong so the beat carries on. */
+  beatMiss() { if (!on()) return; tone(160, 0, 0.12, 'square', 0.05); tone(120, 0.07, 0.16, 'square', 0.05) },
+  /** Beat Tables: the track speeds up, a short rising whoosh and a bright tick as it lands. */
+  faster() { if (!on()) return; tone(300, 0, 0.35, 'sawtooth', 0.03, 1200); tone(1200, 0.3, 0.1, 'triangle', 0.06) },
   /** Dominoes: a domino lands, a wooden click and a low knock, a little higher as the board fills. */
   dominoPlace(filled = 0) { if (!on()) return; const p = Math.pow(2, Math.min(filled, 12) / 24); tone(1900 * p, 0, 0.018, 'square', 0.035); tone(260 * p, 0.008, 0.08, 'sine', 0.15, 170 * p) },
   /** Dominoes: a domino lifted off, a soft upward slide. */
@@ -448,6 +471,44 @@ export const sfx = {
   dominoTip(k = 0) { if (!on()) return; const p = Math.pow(2, Math.min(k, 14) / 12); tone(2200 * p, 0, 0.015, 'square', 0.03); tone(330 * p, 0.005, 0.05, 'sine', 0.1, 220 * p) },
   /** Dominoes: one square of a proof counted; past the partners it can have, a thud. */
   dominoCount(i = 0, over = false) { if (!on()) return; if (over) tone(170, 0, 0.14, 'sine', 0.16, 90); else tone(523 * Math.pow(2, (Math.min(i, 14) * 2) / 12), 0, 0.07, 'triangle', 0.08) },
+  /** Cipher: a letter is written in, a tiny square tick then a soft triangle note sliding down, like a rubber stamp. */
+  cipherStamp() { if (!on()) return; tone(1200, 0, 0.03, 'square', 0.04); tone(700, 0.02, 0.09, 'triangle', 0.11, 520) },
+  /** Cipher: one tile flips over, a quick sine glide up; the page plays one per copy, a semitone higher each time. */
+  cipherFlip(k = 0) { if (!on()) return; const f = 500 * Math.pow(2, Math.min(k, 8) / 12); tone(f, 0, 0.07, 'sine', 0.07, f * 1.8) },
+  /** Cipher: the saying is cracked, two low clicks like a lock opening, then four bright notes up C major. */
+  cipherUnlock() { if (!on()) return; tone(220, 0, 0.06, 'square', 0.06); tone(330, 0.07, 0.06, 'square', 0.06); [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16 + i * 0.07, 0.22, 'triangle', 0.13)) },
+}
+
+/**
+ * A beat clock on the audio clock, for rhythm games (Beat Tables). Ticks are
+ * scheduled ahead on the AudioContext's own time, so they land on the beat
+ * however busy the page is; setTimeout only decides when to schedule the next
+ * few. `times` are ms from the first tick; `tick(i, when)` plays beat i at
+ * audio time `when` (use `tickAt`). Returns `t0`, the performance.now() time of
+ * beat 0, for the game's frame loop, and `stop`. With the sound off it plays
+ * nothing but still keeps time.
+ */
+export function beatClock(times: readonly number[], tick: (i: number, when: number) => void, leadMs = 300): { t0: number; stop: () => void } {
+  const t0 = performance.now() + leadMs
+  if (!on()) return { t0, stop: () => {} }
+  const c = ac()
+  void c.resume?.()
+  const start = c.currentTime + leadMs / 1000
+  let next = 0
+  const pump = () => {
+    const until = c.currentTime + 0.15
+    while (next < times.length && start + times[next] / 1000 < until) { tick(next, start + times[next] / 1000); next++ }
+  }
+  pump()
+  const id = window.setInterval(pump, 25)
+  return { t0, stop: () => clearInterval(id) }
+}
+
+/** Beat Tables' tick for the beat clock: Chime's woodblock, at an exact audio time; higher and louder on the first beat of a bar. */
+export function tickAt(when: number, down = false) {
+  if (!on()) return
+  const c = ac()
+  tone(down ? 1560 : 1150, Math.max(0, when - c.currentTime), down ? 0.03 : 0.02, 'square', down ? 0.03 : 0.016)
 }
 
 export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }

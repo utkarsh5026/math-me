@@ -34,6 +34,20 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'cipher', date: '2026-12-20', kind: 'game', to: '/cipher', title: 'Cipher',
+    text: 'Every letter of a saying was swapped for another. Name the real letters and watch the tiles flip until it reads right.' },
+  { id: 'beat-tables', date: '2026-12-20', kind: 'game', to: '/beat', title: 'Beat Tables',
+    text: 'Times tables on a beat: answers land on three xylophone keys, and every right one plays the next note of the tune. How long a run can you keep?' },
+  { id: 'glow-cant', date: '2026-12-20', kind: 'update', to: '/glow', title: 'Glow: boards that won\'t clear',
+    text: 'On 4×4 and 5×5, one board in four can never go dark. Spot it, tap Can\'t be done, and see the proof light up. Every board now earns stars too.' },
+  { id: 'make24-cant', date: '2026-12-20', kind: 'update', to: '/target', title: 'Make 24: no way, or a trap?',
+    text: 'Some hands can\'t make 24, so say so. Others only work through a fraction: can you tell the two apart?' },
+  { id: 'pancakes-orders', date: '2026-12-20', kind: 'update', to: '/pancakes', title: 'Pancake orders',
+    text: 'Customers now bring tickets: flip the stack into the exact order they want, not just smallest on top.' },
+  { id: 'sumtrail-clear', date: '2026-12-20', kind: 'update', to: '/sumtrail', title: 'Sum Trail: Clear the board',
+    text: 'Four calm boards where every line makes the same target. Use matching neighbours to empty the board in the fewest lines.' },
+  { id: 'groups', date: '2026-12-20', kind: 'game', to: '/groups', title: 'Groups',
+    text: 'Sort 16 words into four bins by their letters: double letters, mirror words, a number hiding inside. Watch for words that fit two rules.' },
   { id: 'robots-pieces', date: '2026-12-20', kind: 'update', to: '/robots', title: 'New Robots pieces',
     text: 'Bumpers, one-way doors, portals and sticky pads, each with three tiny boards of its own. Finish one to find the next.' },
   { id: 'ladder-relays', date: '2026-12-20', kind: 'update', to: '/ladder', title: 'Ladder relays',

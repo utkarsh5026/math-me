@@ -1,4 +1,8 @@
 import type { Rng } from './rng'
+import { boardXp, starsFor } from './puzzle'
+
+/** Stars use the shared rule in src/lib/puzzle.ts. */
+export { starsFor }
 
 /**
  * Glow: a light-toggling grid puzzle.
@@ -116,9 +120,10 @@ export function solve(b: readonly number[], n: number): number[] | null {
 /** Par: the fewest presses that clear the board (null if it can't be cleared). */
 export const par = (b: readonly number[], n: number): number | null => solve(b, n)?.length ?? null
 
-/** XP for a solve: bigger boards are worth more, plus bonuses for matching par and for a new best. */
-export const xpForSolve = (n: number, atPar: boolean, newBest: boolean) =>
-  40 + ({ 3: 0, 4: 40, 5: 100 } as Record<number, number>)[n] + (atPar ? 30 : 0) + (newBest ? 20 : 0)
+/** Each size's bonus on top of the kit's XP for a board (30, plus 20 for 3 stars). */
+const SIZE_XP: Record<number, number> = { 3: 20, 4: 60, 5: 120 }
+/** XP for a finished board, cleared or correctly called unclearable: the shared rule in src/lib/puzzle.ts. */
+export const xpForBoard = (n: number, stars: number) => boardXp(SIZE_XP[n] ?? 0, stars)
 
 export const bestKey = (n: number) => `glow:${n}`
 
@@ -199,3 +204,74 @@ export function chasePlan(b: readonly number[], n: number): { steps: ChaseStep[]
  */
 export const encore = (odd: readonly number[], n: number): { pos: number; step: number }[] =>
   odd.flatMap((v, pos) => (v ? [{ pos, step: Math.floor(pos / n) + (pos % n) }] : [])).sort((a, b) => a.step - b.step || a.pos - b.pos)
+
+/**
+ * Quiet patterns: the sets of presses that change nothing at all. Press every
+ * cell of one and each light gets flipped an even number of times. Found by
+ * light chasing from a dark board: press some top-row cells, chase down, and
+ * if the board ends dark the presses made are a quiet pattern. Every quiet
+ * pattern is found this way, since the top row decides the rest.
+ *
+ * 3×3 has none, 4×4 has 15 and 5×5 has 3. They are why some boards can never
+ * be cleared: because the press grid is symmetric, a press flips an even
+ * number of the cells in any quiet pattern too. So how many lights are awake
+ * inside one only ever changes by an even amount. If that count is odd, it
+ * can never reach 0, and the board can't go dark. (And a board where every
+ * quiet pattern holds an even count can always be cleared.)
+ *
+ * Sorted by size, smallest first, each as a sorted list of cells.
+ */
+export function quietPatterns(n: number): number[][] {
+  const out: number[][] = []
+  for (let seed = 1; seed < 1 << n; seed++) {
+    let x = darkBoard(n)
+    const cells: number[] = []
+    for (let c = 0; c < n; c++) if ((seed >> c) & 1) { x = press(x, n, c)!; cells.push(c) }
+    for (let r = 0; r < n - 1; r++) for (let c = 0; c < n; c++) {
+      if (x[r * n + c]) { const pos = (r + 1) * n + c; x = press(x, n, pos)!; cells.push(pos) }
+    }
+    if (isDark(x)) out.push(cells.sort((a, b) => a - b))
+  }
+  return out.sort((a, b) => a.length - b.length || a[0] - b[0])
+}
+
+/**
+ * The proof that a board can't be cleared: the smallest quiet pattern with an
+ * odd number of awake lights in it (see quietPatterns), with that count. Null
+ * if there is none, which means the board can be cleared.
+ */
+export function proof(b: readonly number[], n: number): { cells: number[]; awake: number } | null {
+  for (const cells of quietPatterns(n)) {
+    const awake = cells.reduce((s, p) => s + b[p], 0)
+    if (awake % 2 === 1) return { cells, awake }
+  }
+  return null
+}
+
+/** Sizes that deal boards that can't be cleared (3×3 has no quiet patterns, so every 3×3 board can be cleared). */
+export const canBeUnclearable = (n: number) => n >= 4
+
+/** How often a 4×4 or 5×5 deal is a board that can't be cleared. */
+export const UNCLEARABLE_SHARE = 0.25
+
+/**
+ * A board that can't be cleared, never dark: every light on or off with even
+ * odds, kept only if no set of presses clears it. Most 4×4 and 5×5 patterns
+ * are like this (15 in 16, and 3 in 4), so this is quick. Null on 3×3, where
+ * there are none.
+ */
+export function unclearable(rng: Rng, n: number): number[] | null {
+  if (!canBeUnclearable(n)) return null
+  for (;;) {
+    const b = Array.from({ length: n * n }, () => (rng() < 0.5 ? 1 : 0))
+    if (solve(b, n) === null) return b
+  }
+}
+
+/**
+ * The next board for a size: on 4×4 and 5×5, one in four (UNCLEARABLE_SHARE)
+ * can't be cleared and the right answer is "Can't be done"; the rest, and
+ * every 3×3 board, are scrambled from dark and always clear.
+ */
+export const deal = (rng: Rng, n: number): number[] =>
+  (canBeUnclearable(n) && rng() < UNCLEARABLE_SHARE ? unclearable(rng, n) : null) ?? scramble(rng, n)
