@@ -139,6 +139,10 @@ export const sfx = {
   tick(matched = 1) { if (!on()) return; tone(660 * Math.pow(2, ((Math.min(Math.max(matched, 1), 3) - 1) * 4) / 12), 0, 0.1, 'triangle', 0.1) },
   /** Pancakes: the stack settles after a flip, or the butter lands, a soft flop (a low falling thud and a tiny pat). */
   flop() { if (!on()) return; tone(170, 0, 0.13, 'sine', 0.2, 70); tone(95, 0, 0.03, 'square', 0.03) },
+  /** Pancakes Orders: a customer's ticket arrives, a quick paper "tick-tick". */
+  ticketIn() { if (!on()) return; tone(2093, 0, 0.03, 'square', 0.03); tone(2637, 0.06, 0.03, 'square', 0.03) },
+  /** Pancakes Orders: the stack matches the ticket, a desk bell struck twice ("order up!"). */
+  orderUp() { if (!on()) return; [0, 0.16].forEach(t => { tone(1568, t, 0.45, 'triangle', 0.13); tone(784, t, 0.3, 'sine', 0.05) }) },
   /** Robots: a robot slides, a short motor whirr that rises and lasts longer the further it goes. */
   whirr(cells = 1) { if (!on()) return; tone(150, 0, Math.min(0.09 + cells * 0.055, 0.42), 'sawtooth', 0.025, 150 + cells * 40) },
   /** Robots: each robot's own voice (0 Zip chirps high, 1 Bop hums low, 2 Pip trills), lower when it's unhappy. */

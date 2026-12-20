@@ -88,18 +88,24 @@ export interface Board { level: Level; stack: readonly number[]; par: number; ga
 
 const same = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((v, i) => v === b[i])
 
-/** A random stack whose par is in the level's range, and not the `avoid` stack. */
-export function generate(level: Level, rng: Rng = Math.random, avoid?: readonly number[]): Board {
-  const { n, par: [lo, hi] } = RULES[level]
+/** A random stack of n pancakes whose par is in [lo, hi], and not the `avoid` stack. */
+function deal(n: number, [lo, hi]: readonly [number, number], rng: Rng, avoid?: readonly number[]): { stack: number[]; par: number } {
   const sizes = Array.from({ length: n }, (_, i) => i + 1)
   for (let tries = 0; tries < 20000; tries++) {
     const s = shuffle(rng, sizes)
     if (avoid && same(s, avoid)) continue
     const par = solve(s).length
-    if (par >= lo && par <= hi) return { level, stack: s, par, gaps: gaps(s) }
+    if (par >= lo && par <= hi) return { stack: s, par }
   }
   /* v8 ignore next */
-  throw new Error(`no ${level} stack found`)
+  throw new Error(`no ${n}-pancake stack found`)
+}
+
+/** A random stack whose par is in the level's range, and not the `avoid` stack. */
+export function generate(level: Level, rng: Rng = Math.random, avoid?: readonly number[]): Board {
+  const { n, par } = RULES[level]
+  const b = deal(n, par, rng, avoid)
+  return { level, stack: b.stack, par: b.par, gaps: gaps(b.stack) }
 }
 
 const LEVEL_XP: Record<Level, number> = { Learn: 0, Easy: 30, Hard: 70 }
@@ -107,3 +113,62 @@ export const xpForBoard = (level: Level, stars: number) => boardXp(LEVEL_XP[leve
 
 /** The session tag that marks which level a solve was on. */
 export const levelKey = (level: Level) => `pancakes:${level}`
+
+/**
+ * Diner orders (pancakes-3): a customer's ticket asks for an exact order, top
+ * first, instead of smallest on top.
+ *
+ * Nothing new is needed for the math. Read each pancake by its place on the
+ * ticket (the ticket's top pancake is 1, the next 2, and so on) and the ticket
+ * becomes "smallest on top". A flip moves positions, not sizes, so it does the
+ * same thing to the relabelled stack, and every result above carries over: the
+ * fewest flips to the ticket is the fewest flips to sort the relabelled stack,
+ * and a gap is two neighbours that aren't next to each other on the ticket (the
+ * plate counts as the place under the ticket's bottom pancake).
+ */
+export const relabel = (s: readonly number[], ticket: readonly number[]): number[] => {
+  const place = new Map(ticket.map((v, i) => [v, i + 1]))
+  return s.map(v => place.get(v)!)
+}
+
+export const matches = (s: readonly number[], ticket: readonly number[]) => same(s, ticket)
+
+/** Positions whose pancake has a gap under it, measured against the ticket's order. */
+export const gapListFor = (s: readonly number[], ticket: readonly number[]) => gapList(relabel(s, ticket))
+
+/** A shortest list of flips that turns the stack into the ticket's order. */
+export const solveFor = (s: readonly number[], ticket: readonly number[]) => solve(relabel(s, ticket))
+
+/** How many pancakes, from the plate up, already match the ticket and never need to move again. */
+export function settledFor(s: readonly number[], ticket: readonly number[]): number {
+  let k = 0
+  while (k < s.length && s[s.length - 1 - k] === ticket[ticket.length - 1 - k]) k++
+  return k
+}
+
+/**
+ * The Orders level: 6 pancakes, par 4 to 6. Between Learn and Easy in size,
+ * because reading a ticket is harder than "smallest on top".
+ */
+export const ORDERS = { n: 6, par: [4, 6] as const }
+
+export interface OrderBoard { stack: readonly number[]; ticket: readonly number[]; par: number; gaps: number }
+
+/**
+ * A ticket and a stack for it, with par in the Orders range. A stack for the
+ * relabelled game is dealt the usual way, then a random ticket (never plain
+ * smallest on top) names which real pancake each place stands for. Relabelling
+ * keeps par, so the range holds unchanged.
+ */
+export function generateOrder(rng: Rng = Math.random, avoid?: readonly number[]): OrderBoard {
+  const { n, par } = ORDERS
+  const sizes = Array.from({ length: n }, (_, i) => i + 1)
+  let ticket = shuffle(rng, sizes)
+  while (isSorted(ticket)) ticket = shuffle(rng, sizes)
+  const b = deal(n, par, rng, avoid && avoid.length === n ? relabel(avoid, ticket) : undefined)
+  return { stack: b.stack.map(p => ticket[p - 1]), ticket, par: b.par, gaps: gaps(b.stack) }
+}
+
+/** Orders pay like Easy: 30 on top of the base, more for 3 stars. */
+export const xpForOrder = (stars: number) => boardXp(30, stars)
+export const ORDERS_KEY = 'pancakes:Orders'

@@ -38,6 +38,8 @@ export const NEWS: readonly NewsItem[] = [
     text: 'On 4×4 and 5×5, one board in four can never go dark. Spot it, tap Can\'t be done, and see the proof light up. Every board now earns stars too.' },
   { id: 'make24-cant', date: '2026-12-20', kind: 'update', to: '/target', title: 'Make 24: no way, or a trap?',
     text: 'Some hands can\'t make 24, so say so. Others only work through a fraction: can you tell the two apart?' },
+  { id: 'pancakes-orders', date: '2026-12-20', kind: 'update', to: '/pancakes', title: 'Pancake orders',
+    text: 'Customers now bring tickets: flip the stack into the exact order they want, not just smallest on top.' },
   { id: 'sumtrail-clear', date: '2026-12-20', kind: 'update', to: '/sumtrail', title: 'Sum Trail: Clear the board',
     text: 'Four calm boards where every line makes the same target. Use matching neighbours to empty the board in the fewest lines.' },
   { id: 'groups', date: '2026-12-20', kind: 'game', to: '/groups', title: 'Groups',
