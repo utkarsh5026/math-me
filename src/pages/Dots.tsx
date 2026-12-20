@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useAnimate } from 'motion/react'
 import { Btn, Card, PALETTE, PageTitle, Ring } from '../components/ui'
 import Strategy from '../components/Strategy'
-import Celebrate, { Burst, PopTile, blast } from '../components/Celebrate'
+import Celebrate, { PopTile, blast } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
-import { DOT_COLOURS, DOT_NAMES, Prism, wedgeCentre } from '../components/Prism'
+import { DOT_COLOURS, Prism } from '../components/Prism'
+import { Banner, CardSlot, ClockPill, clock, DECK_EMPTY, DotsBoard, HintBulb, prismLine, ROWS, Stack } from '../components/DotsPieces'
+import DotsHowTo from '../components/DotsHowTo'
+import { HowToBtn, useHowTo } from '../components/HowTo'
 import { bestKey, coloursOf, deal, hintFor, HINT_MS, isOver, LEVELS, nextHint, SPEC, tap, xpForClear, type Level, type Run } from '../lib/dots'
 import { markTried, setBest, useData } from '../lib/storage'
 import { completeOther } from '../lib/play'
@@ -13,33 +16,22 @@ import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
 import { buzz, sfx } from '../lib/sound'
 
-const BOARD = { face: PALETTE.violet[0], side: PALETTE.violet[1] }
-/** Cards per row, centred: 4-3 for seven cards and so on. */
-const ROWS: Record<number, number[]> = { 7: [4, 3], 6: [3, 3], 5: [3, 2] }
-const clock = (ms: number) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
-
-/** The violet play board with a faint candy-dot pattern. */
-function Board({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return (
-    <div className={`relative rounded-[32px] p-4 pb-5 text-white ${className}`}
-      style={{ background: BOARD.face, boxShadow: `0 8px 0 ${BOARD.side}`, backgroundImage: 'radial-gradient(rgba(255,255,255,0.13) 1.6px, transparent 1.8px)', backgroundSize: '18px 18px' }}>
-      {children}
-    </div>
-  )
-}
 
 interface Done { ms: number; reward: Reward; newBest: boolean; run: Run }
 
 /**
  * Dots: pick cards so every colour shows up an even number of times. Each card is a prism
  * tile cut into colour wedges; picked tiles stack onto the big prism, where two wedges of a
- * colour cancel. Clear the prism to take the group. The rules and the maths are in src/lib/dots.ts.
+ * colour cancel. Clear the prism to take the group. The rules and the maths are in src/lib/dots.ts;
+ * the board, prism, card slots, clock and banner are in src/components/DotsPieces.tsx, shared with
+ * How to play (DotsHowTo.tsx), which opens from the menu.
  */
 export default function Dots() {
   const d = useData()
   const [level, setLevel] = useState<Level>('Learn')
   const [run, setRun] = useState<Run | null>(null)
   const [done, setDone] = useState<Done | null>(null)
+  const help = useHowTo('dots')
   useImmersive(run !== null && done === null)
 
   const start = (lv = level) => { setLevel(lv); setDone(null); setRun(deal(Math.random, lv)) }
@@ -70,8 +62,9 @@ export default function Dots() {
 
   return (
     <div className="mx-auto max-w-md">
-      <PageTitle title="Dots" sub="Pick cards so every colour shows up an even number of times." />
-      <Board className="mb-5">
+      <AnimatePresence>{help.open && <DotsHowTo onClose={help.close} />}</AnimatePresence>
+      <PageTitle title="Dots" sub="Pick cards so every colour shows up an even number of times." action={<HowToBtn onClick={help.show} />} />
+      <DotsBoard className="mb-5">
         <div className="text-center font-display text-xl font-bold">These three make a group</div>
         <div className="mt-3 flex items-end justify-center gap-3">
           {[0b0101, 0b0110, 0b0011].map((m, i) => (
@@ -82,7 +75,7 @@ export default function Dots() {
           ))}
         </div>
         <p className="mt-4 text-center font-bold text-white/90">Red, orange and yellow each show up <b className="text-sun">twice</b>. There is always a group on the table: find it!</p>
-      </Board>
+      </DotsBoard>
       <div className="grid grid-cols-3 gap-2.5">
         {LEVELS.map(lv => {
           const on = level === lv, best = d.best[bestKey(lv)]
@@ -167,7 +160,7 @@ function Play({ initial, onQuit, onDone }: { initial: Run; onQuit: () => void; o
       if (big.current) animateBig(big.current, { rotate: [0, 360], scale: [1, 1.12, 1] }, { duration: 0.55, ease: 'easeOut' })
       const dealt = t.cleared.filter(s => t.run.table[s] !== null).length
       if (dealt) setTimeout(() => sfx.slide(dealt), 220)
-      if (t.deckEmptied) setTimeout(() => { sfx.allLeft(); react('aha'); setBanner('Deck empty! Everything left is one group.') }, 380)
+      if (t.deckEmptied) setTimeout(() => { sfx.allLeft(); react('aha'); setBanner(DECK_EMPTY) }, 380)
       setRun(t.run); runRef.current = t.run
       if (isOver(t.run)) {
         const ms = performance.now() - t0 + t.run.hints * HINT_MS
@@ -220,15 +213,14 @@ function Play({ initial, onQuit, onDone }: { initial: Run; onQuit: () => void; o
     <div className="mx-auto max-w-md select-none">
       <div className="mb-3 flex items-center gap-2">
         <button type="button" onClick={onQuit} aria-label="Quit" className="grid size-10 place-items-center rounded-full bg-card text-muted shadow-[0_3px_0_var(--color-side)]"><Icon name="x" size={18} /></button>
-        <span className="num rounded-full bg-card px-3.5 py-1.5 text-lg font-bold shadow-[0_3px_0_var(--color-side)]" aria-label="Time">{clock(elapsed)}</span>
+        <ClockPill ms={elapsed} />
         <AnimatePresence>
           {run.combo >= 2 && <motion.span key={run.combo} initial={{ scale: 0.3, rotate: -15 }} animate={{ scale: 1, rotate: 0 }} exit={{ scale: 0, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 600, damping: 14 }} className="flex items-center gap-1 rounded-full bg-orange px-3 py-1.5 font-display text-lg font-bold text-deep shadow-[0_3px_0_#d6702e]">
             <Icon name="flame" size={18} />×{run.combo}</motion.span>}
         </AnimatePresence>
         <div className="ml-auto flex items-center gap-2">
-          <motion.button type="button" whileTap={{ y: 3 }} onClick={hint} disabled={run.step === 3} aria-label="Hint (adds 5 seconds)"
-            className="grid size-11 place-items-center rounded-full bg-sun text-deep shadow-[0_4px_0_#d99a00] disabled:opacity-50"><Icon name="lightbulb" size={22} /></motion.button>
+          <HintBulb onClick={hint} disabled={run.step === 3} />
           <Ring value={1 - left / deckSize} size={62} stroke={6} color={PALETTE.lime[0]} track="rgba(123,97,255,0.2)"><Mascot {...pi} size={42} /></Ring>
         </div>
       </div>
@@ -241,42 +233,17 @@ function Play({ initial, onQuit, onDone }: { initial: Run; onQuit: () => void; o
       </AnimatePresence>
 
       <div ref={shake} className="relative">
-        <Board>
-          <div className="relative mx-auto -mt-1 mb-2 w-fit" role="img"
-            aria-label={x ? `Odd colours: ${coloursOf(x, k).map(c => DOT_NAMES[c]).join(', ')}` : run.sel.length ? 'Every colour even' : 'Prism empty'}>
-            <div ref={big}><Prism k={k} mask={x} size={170} animated side={BOARD.side} /></div>
-            {pops.map(p => { const [cx, cy] = wedgeCentre(k, p.c); return <span key={p.id} className="absolute" style={{ left: `${cx * 100}%`, top: `${cy * 100}%` }}><Burst color={DOT_COLOURS[p.c].face} r={40} /></span> })}
-          </div>
-          <p className="mb-3 text-center font-display text-lg font-bold" aria-live="polite">{run.sel.length ? (x ? 'Clear the prism' : 'Clear!') : 'Stack tiles to clear the prism'}</p>
+        <DotsBoard>
+          <Stack k={k} mask={x} picked={run.sel.length} pops={pops} spin={big} />
+          <p className="mb-3 text-center font-display text-lg font-bold" aria-live="polite">{prismLine(run.sel.length, x)}</p>
           <div className="flex flex-col items-center gap-3">
             {rows.map((row, ri) => (
               <div key={ri} className="flex w-full justify-center gap-2.5">
-                {row.map(slot => {
-                  const m = run.table[slot], sel = run.sel.includes(slot)
-                  return (
-                    <div key={slot} className="relative w-[22%]">
-                      <AnimatePresence mode="popLayout">
-                        {m !== null && (
-                          <motion.button key={m} type="button" onClick={() => press(slot)} aria-pressed={sel} className="relative grid w-full place-items-center"
-                            aria-label={`Card ${slot + 1}: ${coloursOf(m, k).map(c => DOT_NAMES[c]).join(', ')}${slot === ruledOut ? ' (in no group)' : ''}`}
-                            initial={{ y: -60, opacity: 0, scale: 0.6, rotate: -10 }}
-                            animate={{ y: sel ? -12 : 0, opacity: slot === ruledOut ? 0.3 : 1, scale: sel ? 1.06 : 1, rotate: sel ? (slot % 2 ? 4 : -4) : 0 }}
-                            exit={{ y: -90, opacity: 0, scale: 0.4, rotate: 20, transition: { duration: 0.25 } }}
-                            transition={{ type: 'spring', stiffness: 520, damping: 22 }} whileTap={{ scale: 0.93 }}>
-                            <Prism k={k} mask={m} size={78} ring={sel ? PALETTE.sun[0] : undefined} />
-                            {slot === glow && <motion.span aria-hidden className="pointer-events-none absolute inset-0 rounded-full" style={{ boxShadow: `0 0 0 4px ${PALETTE.sun[0]}` }}
-                              animate={{ opacity: [1, 0.1, 1] }} transition={{ repeat: Infinity, duration: 0.9 }} />}
-                          </motion.button>
-                        )}
-                      </AnimatePresence>
-                      {m === null && <div className="aspect-square w-full" />}
-                    </div>
-                  )
-                })}
+                {row.map(slot => <CardSlot key={slot} slot={slot} card={run.table[slot]} k={k} sel={run.sel.includes(slot)} out={slot === ruledOut} glow={slot === glow} onPress={() => press(slot)} />)}
               </div>
             ))}
           </div>
-        </Board>
+        </DotsBoard>
 
         <div className="pointer-events-none absolute inset-x-0 top-1/3 z-10 flex justify-center">
           <AnimatePresence>
@@ -285,8 +252,7 @@ function Play({ initial, onQuit, onDone }: { initial: Run; onQuit: () => void; o
           </AnimatePresence>
         </div>
         <AnimatePresence>
-          {banner && <motion.div initial={{ y: 20, opacity: 0, scale: 0.85 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ type: 'spring', stiffness: 400, damping: 18 }}
-            role="status" className="absolute inset-x-6 top-1/3 z-20 rounded-3xl bg-sun p-4 text-center font-display text-xl font-bold text-deep shadow-[0_6px_0_#d99a00]">{banner}</motion.div>}
+          {banner && <Banner>{banner}</Banner>}
         </AnimatePresence>
       </div>
       <p className="mt-4 text-center text-sm font-bold text-muted"><span className="num">{left}</span> cards left · {run.groups} groups</p>
