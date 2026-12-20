@@ -1,24 +1,27 @@
+import { boardXp, type Stars } from './puzzle'
+import { shuffle, type Rng } from './rng'
+
 /**
- * Groups (word sorting by rule): prototype logic for the lab only.
- *
- * Sort 16 words into 4 groups of 4. Each group is a letter rule the code can
- * check. Some words fit two of the board's rules (traps); only one way of
- * sorting all 16 works.
+ * Groups: sort 16 words into 4 bins of 4. Each bin is a letter rule the code
+ * can check (double letters, mirror words, a number spelled inside, letters
+ * in ABC order...). Some words fit two of the board's rules: traps. Easy names
+ * all four bins, Medium two, Hard none, so on Hard you find the rules too.
  *
  * Fair by check, not by hope: every board is tested against the whole rule
  * book, not just its own four rules. We list every set of 4 board words that
- * share any rule in the book, then count the ways to split the 16 words into 4
- * such sets (an exact cover). A board is kept only if that count is exactly 1
- * and the one split is the intended one. So a player who knows the rule book
- * can always reach the answer, and any other group of 4 that "looks" right is
- * a trap that can't be finished.
+ * share any rule in the book, then count the ways to split the 16 words into
+ * 4 such sets (an exact cover). A board is kept only when that count is
+ * exactly 1. So a player who knows the rule book can always reach the answer,
+ * and any other four that "look" right is a trap that can't be finished. The
+ * count is tested against a brute force over every split in groups.test.ts.
  *
- * This file moves to src/lib/groups.ts with tests when the mode is built.
+ * The page is src/pages/Groups.tsx; the word, bin and band pieces are
+ * src/components/GroupsPieces.tsx.
  */
 
-export type Rng = () => number
 export type RuleId = 'double' | 'mirror' | 'bookend' | 'number' | 'animal' | 'body' | 'abc' | 'zyx' | 'novowel' | 'zigzag'
-export type Level = 'easy' | 'medium' | 'hard'
+export const LEVELS = ['Easy', 'Medium', 'Hard'] as const
+export type Level = (typeof LEVELS)[number]
 
 export interface Rule {
   id: RuleId
@@ -38,7 +41,7 @@ const all = (w: string) => range(0, w.length)
 
 /** Endings that make a hidden word not hidden: CATS is just cats, SIXTY is just a number. */
 const FORMS = ['', 's', 'es', 'ed', 'd', 'ing', 'er', 'ers', 'y']
-const NUMBER_FORMS = ['', 's', 'h', 'r', 'th', 'ths', 'ty', 'teen', 'fold', 'some']
+const NUMBER_FORMS = ['', 's', 'h', 'r', 'y', 'th', 'ths', 'ty', 'teen', 'fold', 'some']
 
 /** The first place `w` hides one of `xs`, or null. A word that is just x with an ending (CATS, SIXTY) doesn't count. */
 export function hidden(w: string, xs: readonly string[], forms: readonly string[] = FORMS): { word: string; at: number } | null {
@@ -100,11 +103,19 @@ export const RULES: Record<RuleId, Rule> = {
 export const RULE_IDS = Object.keys(RULES) as RuleId[]
 
 /** Which rules each level draws from, how many of a board's rules it shows, and how many trap words it wants. */
-export const LEVELS: Record<Level, { rules: readonly RuleId[]; shown: number; traps: readonly [number, number] }> = {
-  easy: { rules: ['double', 'mirror', 'bookend', 'number', 'animal', 'body'], shown: 4, traps: [1, 2] },
-  medium: { rules: ['double', 'mirror', 'bookend', 'number', 'animal', 'body', 'abc', 'novowel'], shown: 2, traps: [2, 3] },
-  hard: { rules: RULE_IDS, shown: 0, traps: [3, 5] },
+export const RULES_FOR: Record<Level, { rules: readonly RuleId[]; shown: number; traps: readonly [number, number] }> = {
+  Easy: { rules: ['double', 'mirror', 'bookend', 'number', 'animal', 'body'], shown: 4, traps: [1, 2] },
+  Medium: { rules: ['double', 'mirror', 'bookend', 'number', 'animal', 'body', 'abc', 'novowel'], shown: 2, traps: [2, 3] },
+  Hard: { rules: RULE_IDS, shown: 0, traps: [3, 5] },
 }
+
+/** Hearts per board: a wrong bin of four costs one. */
+export const HEARTS = 3
+/** Stars: 3 with no slips, one fewer per wrong bin or peek (never below 1). */
+export const starsFor = (slips: number): Stars => Math.max(1, 3 - slips) as Stars
+const LEVEL_XP: Record<Level, number> = { Easy: 0, Medium: 30, Hard: 70 }
+export const xpForBoard = (level: Level, stars: number) => boardXp(LEVEL_XP[level], stars)
+export const levelKey = (level: Level) => `groups:${level}`
 
 /** Words Groups never uses, on top of the word list's own block list: nothing grim or grown-up on a family board. */
 export const SKIP = new Set(`
@@ -117,7 +128,7 @@ export const SKIP = new Set(`
 `.trim().split(/\s+/))
 
 /** Extra everyday puzzle words the list is missing (mostly mirror words). */
-export const EXTRA = ['civic', 'kayak', 'madam', 'rotor', 'tenet', 'stats', 'solos', 'toot', 'peep', 'pup', 'tot', 'dad', 'mom', 'gag', 'pip', 'bib', 'tat']
+export const EXTRA = ['civic', 'kayak', 'madam', 'rotor', 'tenet', 'stats', 'toot', 'peep', 'pup', 'tot', 'dad', 'mom', 'gag', 'pip', 'bib']
 
 /** The word pool: 3–6 letters, no plurals of another word, nothing in SKIP. */
 export function makePool(words: readonly string[]): string[] {
@@ -189,10 +200,6 @@ export function decoys(b: Board): string[][] {
   return out
 }
 
-function shuffle<T>(rng: Rng, xs: T[]): T[] {
-  for (let i = xs.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [xs[i], xs[j]] = [xs[j], xs[i]] }
-  return xs
-}
 const pickOne = <T,>(rng: Rng, xs: readonly T[]) => xs[Math.floor(rng() * xs.length)]
 
 /** No two board words where one is inside the other or they share their first four letters (BEAR, BEARD): too samey. */
@@ -205,8 +212,8 @@ function clash(a: string, b: string) {
  * each group with words that fit only its own rule (among the four), then
  * keeps the board only if the rule-book check finds exactly one split.
  */
-export function makeBoard(level: Level, pool: readonly string[], rng: Rng, tries = 2000): Board {
-  const L = LEVELS[level]
+export function makeBoard(level: Level, pool: readonly string[], rng: Rng = Math.random, tries = 2000): Board {
+  const L = RULES_FOR[level]
   const fits = new Map<RuleId, string[]>(RULE_IDS.map(id => [id, pool.filter(w => RULES[id].test(w))]))
   for (let t = 0; t < tries; t++) {
     const rules = shuffle(rng, [...L.rules]).slice(0, 4) as RuleId[]
@@ -251,4 +258,48 @@ export function judge(b: Board, pick: readonly string[]): { group: number } | { 
     closest = Math.max(closest, n)
   }
   return { closest }
+}
+
+/**
+ * Which answer groups a bin can take. Bins 0..shown-1 are named and take only
+ * their own group; the rest are "?" bins and take any hidden group not sorted
+ * yet, which then names the bin.
+ */
+export function binTakes(b: Board, bin: number, sorted: readonly number[]): number[] {
+  if (bin < b.shown) return sorted.includes(bin) ? [] : [bin]
+  return [0, 1, 2, 3].filter(g => g >= b.shown && !sorted.includes(g))
+}
+
+export type BinCheck =
+  | { ok: true; group: number }
+  /** wrong-bin: a real group, but this bin is named for another rule. trap: all four share a rule, yet one belongs elsewhere. one-away: three of them belong together. */
+  | { ok: false; why: 'wrong-bin' | 'trap' | 'one-away' | 'no'; group?: number; rule?: RuleId }
+
+/** Checks a bin once it holds four words. */
+export function checkBin(b: Board, bin: number, pick: readonly string[], sorted: readonly number[]): BinCheck {
+  const j = judge(b, pick)
+  if ('group' in j) return binTakes(b, bin, sorted).includes(j.group) ? { ok: true, group: j.group } : { ok: false, why: 'wrong-bin', group: j.group }
+  const named = bin < b.shown ? b.rules[bin] : undefined
+  const shared = named ? (pick.every(w => RULES[named].test(w)) ? named : undefined) : RULE_IDS.find(id => pick.every(w => RULES[id].test(w)))
+  if (shared) return { ok: false, why: 'trap', rule: shared }
+  return { ok: false, why: j.closest === 3 ? 'one-away' : 'no' }
+}
+
+/**
+ * Which group each bin shows when the board ends: the one sorted into it, its
+ * own if it is named, or the next hidden group still unsorted for a "?" bin.
+ */
+export function revealBins(b: Board, owner: readonly (number | null)[]): number[] {
+  const spare = [0, 1, 2, 3].filter(g => g >= b.shown && !owner.includes(g))
+  return owner.map((o, bin) => o ?? (bin < b.shown ? bin : spare.shift()!))
+}
+
+/** The next hidden rule a peek names, or null when every rule is named or sorted. */
+export function nextPeek(b: Board, sorted: readonly number[], peeked: readonly number[]): number | null {
+  return [0, 1, 2, 3].find(g => g >= b.shown && !sorted.includes(g) && !peeked.includes(g)) ?? null
+}
+
+/** Board words that fit more than one rule in the whole book, with those rules (for the end screen's "traps"). */
+export function doubleFits(b: Board): { word: string; rules: RuleId[] }[] {
+  return b.words.map(w => ({ word: w, rules: RULE_IDS.filter(id => RULES[id].test(w)) })).filter(x => x.rules.length > 1)
 }
