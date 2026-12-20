@@ -20,6 +20,7 @@ import { LEVELS as MINES_LEVELS } from './mines'
 import { LEVELS as LIARS_LEVELS } from './liars'
 import { LEVELS as LOOP_LEVELS } from './loop'
 import { levelKey as keysKey, LEVELS as KEYS_LEVELS } from './keys'
+import { levelKey as groupsKey, LEVELS as GROUPS_LEVELS } from './groups'
 import { levelKey as foldKey, LEVELS as FOLD_LEVELS } from './fold'
 import { levelKey as trafficKey, LEVELS as TRAFFIC_LEVELS, RUSH_KEY as TRAFFIC_RUSH } from './traffic'
 import { levelKey as ladderKey, LEVELS as LADDER_LEVELS } from './ladder'
@@ -43,7 +44,7 @@ const SUMTRAIL_STARS = 3 * SUMTRAIL_TARGETS
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats', 'groups'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -231,6 +232,12 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         // Ladders climbed, par over them, and the longest words climbed.
         const top = [...LADDER_LEVELS].reverse().find(l => ss.some(s => s.tag === ladderKey(l)))
         return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Longest words', text: `${top} letters` }] : [] }
+      }
+      case 'groups': {
+        // Boards sorted, the hardest level sorted, and boards with no wrong bin or peek.
+        const top = [...GROUPS_LEVELS].reverse().find(l => ss.some(s => s.tag === groupsKey(l)))
+        const clean = ss.filter(s => s.stars === 3).length
+        return { mode, solves: ss.length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(clean ? [{ label: 'Clean boards', text: `${clean}` }] : [])] }
       }
       case 'picheats': {
         // Times Pi was cornered, par over them, and the hardest level won.
