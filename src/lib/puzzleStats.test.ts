@@ -394,3 +394,19 @@ describe('Cipher stats', () => {
     expect(stat('cipher')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'medium' }] })
   })
 })
+
+describe('Chaser stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts escapes, par over them, and the hardest level escaped', () => {
+    expect(stat('chaser')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('chaser', { tag: 'chaser:Learn', par: true }),
+        s('chaser', { tag: 'chaser:Easy', par: false }),
+        s('chaser', { tag: 'chaser:Hard', correct: 0 }),
+      ]
+    })
+    expect(stat('chaser')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Easy' }] })
+  })
+})

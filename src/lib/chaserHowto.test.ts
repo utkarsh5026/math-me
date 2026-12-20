@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest'
+import { replay, stepProblems, stillShot, STEP_RANGE } from './howto'
+import { MOVES, playOut, RULES, solve, stepTo, turn, WAIT, walk } from './chaser'
+import { CHASER_HOWTO, chaserScript, N, OPEN, TRAP, TRAP_START, type ChaserDemo } from './chaserHowto'
+
+// The demos must never show a move the real game wouldn't make: every tap is
+// replayed through Chaser's own turn(), and the par shown is the solver's.
+
+const at = (you: number, pi: number): ChaserDemo => ({ you, pi, path: [pi], moves: 0, bump: null, won: false, mood: 'smug' })
+
+describe("Chaser's How to play", () => {
+  it('has a sensible number of steps, each following the house rules', () => {
+    expect(CHASER_HOWTO.length).toBeGreaterThanOrEqual(STEP_RANGE[0])
+    expect(CHASER_HOWTO.length).toBeLessThanOrEqual(STEP_RANGE[1])
+    for (const st of CHASER_HOWTO) expect(stepProblems(st), st.caption).toEqual([])
+  })
+
+  it('uses trays no bigger than the smallest real level', () => {
+    for (const st of CHASER_HOWTO) {
+      expect(st.maze.n).toBe(N)
+      expect(st.maze.n).toBeLessThanOrEqual(RULES.Learn.n)
+      expect(st.maze.walls).toHaveLength(N * N)
+    }
+  })
+
+  it('every tap is one real move: the hand taps the cell you step to, and Pi goes where the rules send it', () => {
+    for (const st of CHASER_HOWTO) {
+      const shots = replay(st)
+      for (let k = 1; k < shots.length; k++) {
+        const a = shots[k - 1], b = shots[k]
+        expect(b.taps - a.taps).toBeLessThanOrEqual(1)
+        if (b.taps === a.taps) {
+          // Nothing moves without a tap.
+          expect([b.demo.you, b.demo.pi, b.demo.moves]).toEqual([a.demo.you, a.demo.pi, a.demo.moves])
+          continue
+        }
+        const move = MOVES.find(m => (m === WAIT ? a.demo.you : stepTo(N, a.demo.you, m)) === Number(b.hand!.slice(1)))
+        expect(move, st.caption).toBeDefined()
+        const t = turn(st.maze, a.demo.you, a.demo.pi, move!)
+        expect(['play', 'won']).toContain(t.out)
+        expect(b.demo).toMatchObject({ you: t.you, pi: t.pi, path: t.path, moves: a.demo.moves + 1, bump: t.bumps[0] ?? null, won: t.out === 'won' })
+        expect(b.demo.mood).toBe(t.out === 'won' ? 'impressed' : t.bumps.length ? 'oops' : 'smug')
+        expect(a.demo.won).toBe(false)
+      }
+      expect(shots.at(-1)!.hand).toBeNull()
+    }
+  })
+
+  it('step 1 shows Pi hopping sideways first, then down', () => {
+    const last = replay(CHASER_HOWTO[0]).at(-1)!.demo
+    expect(last.path).toEqual([0, 1, 5])
+    expect(last.moves).toBe(1)
+  })
+
+  it('on the trap tray, walking straight down is caught, and the demo route is the shortest', () => {
+    const m = TRAP, { you, pi } = TRAP_START
+    expect(turn(m, you, pi, 2).out).toBe('caught')
+    expect(walk(m, you, m.exit)).toBe(2)
+    const sol = solve(m, you, pi)!
+    const demo = [...CHASER_HOWTO[1].frames, ...CHASER_HOWTO[2].frames].filter(f => f.tap).length
+    expect(sol.par).toBe(4)
+    expect(demo).toBe(sol.par)
+    expect(CHASER_HOWTO[2].par).toBe(sol.par)
+    // Pi gets stuck on the stick on both of the first two moves.
+    const turns = playOut(m, you, pi, [1, 2, 3, 2])!
+    expect(turns.map(t => t.bumps.length > 0)).toEqual([true, true, false, false])
+    expect(turns.at(-1)!.out).toBe('won')
+  })
+
+  it('step 3 carries on from where step 2 stopped, and ends escaped', () => {
+    const end2 = replay(CHASER_HOWTO[1]).at(-1)!.demo, s3 = CHASER_HOWTO[2]
+    expect([s3.start.you, s3.start.pi, s3.start.moves]).toEqual([end2.you, end2.pi, end2.moves])
+    expect(replay(s3).at(-1)!.demo.won).toBe(true)
+  })
+
+  it('every still frame is a moment the demo really reaches', () => {
+    for (const st of CHASER_HOWTO) {
+      const still = stillShot(st), shots = replay(st)
+      const fields = Object.keys(st.still).filter(k => k !== 'hand') as (keyof ChaserDemo)[]
+      expect(shots.some(s => fields.every(f => JSON.stringify(s.demo[f]) === JSON.stringify(still.demo[f])) && s.hand === st.still.hand), st.caption).toBe(true)
+    }
+  })
+
+  it('the script refuses a move into a wall, into Pi or out of a finished board', () => {
+    expect(() => chaserScript(OPEN, at(0, 15)).move(0)).toThrow()
+    expect(() => chaserScript(OPEN, at(1, 0)).move(3)).toThrow()
+    expect(() => chaserScript(TRAP, at(8, 1)).move(2).move(0)).toThrow()
+  })
+})
