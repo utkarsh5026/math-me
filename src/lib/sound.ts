@@ -403,6 +403,12 @@ export const sfx = {
   jarDrop(f = 0) { if (!on()) return; const k = Math.pow(2, (Math.min(f, 5) * 3) / 12); tone(392 * k, 0, 0.08, 'sine', 0.1, 520 * k) },
   /** Pi cheats: Pi grabs its jar, a low square click and a bright triangle pop. */
   jarGrab() { if (!on()) return; tone(300, 0, 0.08, 'square', 0.05, 480); tone(980, 0.08, 0.12, 'triangle', 0.1) },
+  /** Groups: a word drops into a bin, a soft wooden tock that climbs with how full the bin is (1 to 4 words). */
+  groupDrop(n = 1) { if (!on()) return; const f = [392, 440, 494, 523][Math.max(0, Math.min(n, 4) - 1)]; tone(f, 0, 0.06, 'triangle', 0.12); tone(f * 3, 0, 0.02, 'sine', 0.03) },
+  /** Groups: four words snap into a group. Four quick triangle plucks up C major (C6 E6 G6 C7), then a soft low thud. */
+  groupSnap() { if (!on()) return; [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, i * 0.035, 0.06, 'triangle', 0.08)); tone(190, 0.16, 0.12, 'sine', 0.16, 110) },
+  /** Groups: a wrong bin, the four words spring back to the pile. A falling sine glide under a soft double bonk. */
+  groupBounce() { if (!on()) return; tone(520, 0, 0.22, 'sine', 0.08, 220); tone(180, 0.02, 0.09, 'square', 0.05); tone(150, 0.11, 0.1, 'square', 0.045) },
   /** Word square: a tile lands, a short wooden plink, higher the fuller its row is. */
   squarePlink(fill = 0) { if (!on()) return; const f = [523, 587, 659, 784, 880, 988, 1047][Math.min(fill, 6)]; tone(f, 0, 0.07, 'triangle', 0.14); tone(f * 2, 0, 0.04, 'sine', 0.05) },
   /** Word square: a row or column becomes a word, a quick major triad that climbs with each word found. */
