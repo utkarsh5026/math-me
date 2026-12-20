@@ -95,6 +95,16 @@ export const sfx = {
   slide(tiles = 1) { if (!on()) return; for (let i = 0; i < Math.min(tiles, 4); i++) tone(760 + i * 90, i * 0.035, 0.04, 'sine', 0.05) },
   /** Slide: a soft thud when a tap can't move anything. */
   bump() { if (!on()) return; tone(200, 0, 0.09, 'sine', 0.09, 140) },
+  /** Robots' bumper: a springy bonk, a quick upward glide with a bright tick. */
+  bonk() { if (!on()) return; tone(260, 0, 0.14, 'sine', 0.13, 620); tone(1500, 0, 0.03, 'triangle', 0.05) },
+  /** Robots' one-way door swinging: two short wooden clicks. */
+  swing() { if (!on()) return; tone(900, 0, 0.03, 'square', 0.03); tone(520, 0.05, 0.05, 'triangle', 0.07) },
+  /** Robots' portal: a whoosh down into one ring and up out of the other. */
+  warp() { if (!on()) return; tone(1200, 0, 0.12, 'sine', 0.08, 300); tone(300, 0.12, 0.16, 'sine', 0.08, 1400) },
+  /** Robots' sticky pad: a soft squelch, a low sag with a tiny wet blip. */
+  squelch() { if (!on()) return; tone(220, 0, 0.16, 'sine', 0.14, 120); tone(700, 0.05, 0.04, 'triangle', 0.04, 400) },
+  /** A robot finds a new piece: a bright little fanfare. */
+  found() { if (!on()) return; [523, 784, 1046].forEach((f, i) => tone(f, i * 0.08, 0.16, 'triangle', 0.13)); tone(1568, 0.26, 0.4, 'sine', 0.08) },
   /** Robots: a robot stops against a brick wall, a dull low thud with a gritty knock. */
   thud() { if (!on()) return; tone(150, 0, 0.12, 'sine', 0.16, 90); tone(260, 0.02, 0.05, 'square', 0.03) },
   /** Nim: candies taken, a short wooden clack for each one (up to 4). */
@@ -222,6 +232,15 @@ export const sfx = {
   pair() { if (!on()) return; tone(392, 0, 0.14, 'triangle', 0.12); tone(784, 0.12, 0.2, 'triangle', 0.12) },
   /** Ladder, opposite ladders: the two words meet on a solve, the pair's two notes again and then a C chord. */
   meet() { if (!on()) return; tone(392, 0, 0.1, 'triangle', 0.12); tone(784, 0.08, 0.1, 'triangle', 0.12); [523, 784, 1046].forEach(f => tone(f, 0.2, 0.4, 'triangle', 0.09)) },
+  /** Ladder relays: the goal is handed on and you step up a floor of the tower, a quick rising G4 B4 D5 and a soft floor thud. */
+  floorUp() { if (!on()) return; [392, 494, 587].forEach((f, i) => tone(f, i * 0.06, 0.1, 'triangle', 0.1)); tone(180, 0.18, 0.12, 'sine', 0.14, 110) },
+  /** Ladder relays: a relay is done, one note per leg up a scale (bright for a leg at par, soft for one over), then a C chord. */
+  relayDone(atPar: readonly boolean[]) {
+    if (!on()) return
+    const scale = [523, 587, 659, 784, 880]
+    atPar.forEach((p, i) => tone(scale[i % scale.length], i * 0.11, 0.14, p ? 'triangle' : 'sine', p ? 0.11 : 0.05))
+    ;[523, 659, 784, 1046].forEach(f => tone(f, atPar.length * 0.11 + 0.08, 0.5, 'triangle', 0.08))
+  },
   /** A proof lands ("Can't be done" was right): a low note, a fourth up, then a held fifth, like a lock clicking shut. */
   proved() { if (!on()) return; tone(392, 0, 0.12, 'triangle', 0.12); tone(523, 0.1, 0.12, 'triangle', 0.12); tone(784, 0.2, 0.4, 'sine', 0.12, 800) },
   /** Sprint: a new kind of card turns over, two quick soft notes. */
@@ -280,6 +299,10 @@ export const sfx = {
   bossParryCall() { if (!on()) return; tone(1046, 0, 0.07, 'square', 0.04); tone(1046, 0.11, 0.07, 'square', 0.04) },
   /** Boss Battle: a parry, a bright ring, then the counter hit. */
   bossParry() { if (!on()) return; tone(2093, 0, 0.3, 'triangle', 0.08, 1760); tone(1568, 0.02, 0.22, 'sine', 0.06); thump('fast2') },
+  /** Boss Battle: up a floor of the tower, four quick rising notes (C5 E5 G5 C6). */
+  bossClimb() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.06, 0.09, 'triangle', 0.09)) },
+  /** Boss Battle: a new boss look joins your collection, a sparkle (E6 G6 C7) over a soft G5. */
+  bossCollect() { if (!on()) return; tone(784, 0, 0.35, 'sine', 0.05); [1318, 1568, 2093].forEach((f, i) => tone(f, 0.04 + i * 0.05, 0.12, 'sine', 0.07)) },
   /** Pattern: the note of one pad. Pentatonic, rising to the right and up the grid, so every pattern plays as a short tune. */
   patternNote(r: number, c: number, n: number) { if (!on()) return; tone(220 * Math.pow(2, pentatonic(r, c, n) / 12), 0, 0.26, 'triangle', 0.11) },
   /** Glow: the bulb you tap plays its own note, Pattern's layout from C4 (so a 5×5 board runs up to G5), under the chime. */
