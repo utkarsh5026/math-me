@@ -29,6 +29,7 @@ const Pancakes = lazy(() => import('./pages/Pancakes'))
 const Curtain = lazy(() => import('./pages/Curtain'))
 const Liars = lazy(() => import('./pages/Liars'))
 const Untangle = lazy(() => import('./pages/Untangle'))
+const Dominoes = lazy(() => import('./pages/Dominoes'))
 const Keys = lazy(() => import('./pages/Keys'))
 const Fold = lazy(() => import('./pages/Fold'))
 const Traffic = lazy(() => import('./pages/Traffic'))
@@ -101,6 +102,7 @@ export default function App() {
             <Route path="/curtain" element={<Curtain />} />
             <Route path="/liars" element={<Liars />} />
             <Route path="/untangle" element={<Untangle />} />
+            <Route path="/dominoes" element={<Dominoes />} />
             <Route path="/keys" element={<Keys />} />
             <Route path="/fold" element={<Fold />} />
             <Route path="/traffic" element={<Traffic />} />

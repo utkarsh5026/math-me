@@ -73,23 +73,30 @@ export function generate(dict: Dict, level: Level, rng: Rng = Math.random, avoid
 }
 
 /**
- * Par for an opposite pair on a level, or null if the pair isn't fair there.
- * Fair means what `generate` promises for every board: start and goal are
- * everyday words of the level's length, par (the fewest steps over the whole
- * list) is in the level's range, and some shortest ladder uses only everyday
- * words, here with the pair's `also` words counted as everyday. Every `also`
- * word must be in the list.
+ * Par for a board from `start` to `goal` on the level, or null if it isn't
+ * fair. Fair means what `generate` promises for every board: start and goal
+ * are different everyday words of the level's length, par (the fewest steps
+ * over the whole list) is in the level's range, and some shortest ladder uses
+ * only everyday words, here with `also` counted as everyday.
+ */
+export function legPar(dict: Dict, level: Level, start: string, goal: string, also?: readonly string[]): number | null {
+  const { len, par: [lo, hi] } = RULES[level]
+  if (dict.len !== len || start.length !== len || goal.length !== len || start === goal) return null
+  if (!dict.isCommon(start) || !dict.isCommon(goal)) return null
+  const par = distances(dict, start).get(goal)
+  if (par === undefined || par < lo || par > hi) return null
+  const usual = distances(dict, start, usualOn(dict, also)).get(goal)
+  return usual === par ? par : null
+}
+
+/**
+ * Par for an opposite pair on a level, or null if the pair isn't fair there
+ * (see `legPar`, with the pair's `also` words counted as everyday). Every
+ * `also` word must be in the list.
  */
 export function pairPar(dict: Dict, level: Level, pair: Pair): number | null {
-  const { len, par: [lo, hi] } = RULES[level]
-  if (dict.len !== len || pair.start.length !== len || pair.goal.length !== len || pair.start === pair.goal) return null
-  if (!dict.isCommon(pair.start) || !dict.isCommon(pair.goal)) return null
-  const also = new Set(pair.also ?? [])
-  if ([...also].some(w => !dict.has(w))) return null
-  const par = distances(dict, pair.start).get(pair.goal)
-  if (par === undefined || par < lo || par > hi) return null
-  const usual = distances(dict, pair.start, w => dict.isCommon(w) || also.has(w)).get(pair.goal)
-  return usual === par ? par : null
+  if (pair.also?.some(w => !dict.has(w))) return null
+  return legPar(dict, level, pair.start, pair.goal, pair.also)
 }
 
 /** The level's fair opposite ladders, as boards, in list order. Pairs of another length are skipped. */
@@ -121,12 +128,157 @@ export function deck(boards: readonly Board[], rng: Rng = Math.random, avoid?: B
   return out
 }
 
-/** Opposite boards are a surprise inside the normal deal: every third board, never the first. */
-export const OPPOSITE_EVERY = 3
-export const oppositeTurn = (n: number) => n > 0 && n % OPPOSITE_EVERY === 0
-
 /** Whether a word counts as everyday on this board: the list's everyday words plus an opposite pair's `also` words. */
-const usualOn = (dict: Dict, also?: readonly string[]) => (w: string) => dict.isCommon(w) || !!also?.includes(w)
+function usualOn(dict: Dict, also?: readonly string[]) { return (w: string) => dict.isCommon(w) || !!also?.includes(w) }
+
+/* Relays (docs/hooks/ladder.md, ladder-2) */
+
+/** Ladders in a relay. */
+export const RELAY_LEGS = 5
+/** Extra XP for a relay at par with no help from Pi's word, paid with the last leg. */
+export const RELAY_BONUS = 40
+
+/**
+ * Every fair goal for a board starting at `start` (the rule `generate` uses),
+ * leaving out words in `used`. In A–Z order.
+ */
+export function legGoals(dict: Dict, level: Level, start: string, used: ReadonlySet<string> = new Set()): string[] {
+  const { par: [lo, hi] } = RULES[level]
+  const all = distances(dict, start), usual = distances(dict, start, dict.isCommon)
+  return dict.common.filter(g => {
+    const d = all.get(g)
+    return d !== undefined && d >= lo && d <= hi && usual.get(g) === d && !used.has(g)
+  })
+}
+
+/** How many goals each leg tries before giving up on its start, and how many legs one search may look at in all. */
+const CHAIN_TRIES = 8, CHAIN_BUDGET = 60
+
+/**
+ * A chain of `legs` fair legs from `from`, as its words (legs + 1 of them),
+ * with no word twice. Goals are tried in a random order, and a goal with no
+ * fair onward leg is dropped for the next one (backtracking).
+ */
+function chain(dict: Dict, level: Level, from: string, legs: number, used: Set<string>, rng: Rng, budget: { left: number }): string[] | null {
+  if (legs === 0) return [from]
+  if (budget.left-- <= 0) return null
+  const goals = legGoals(dict, level, from, used)
+  for (let k = 0; k < CHAIN_TRIES && goals.length; k++) {
+    const g = goals.splice(Math.floor(rng() * goals.length), 1)[0]
+    used.add(g)
+    const rest = chain(dict, level, g, legs - 1, used, rng, budget)
+    if (rest) return [from, ...rest]
+    used.delete(g)
+  }
+  return null
+}
+
+/** Boards for consecutive words of a chain: each goal is the next leg's start. */
+const legsOf = (dict: Dict, level: Level, words: readonly string[]): Board[] =>
+  words.slice(1).map((goal, i) => ({ level, start: words[i], goal, par: distances(dict, words[i]).get(goal)! }))
+
+/**
+ * A relay: `legs` boards in a chain, where each leg starts on the last leg's
+ * goal. Every leg is fair by the same rule as `generate` (so its par is exact),
+ * no word is a start or goal twice, and the relay's par is the sum of the legs'.
+ *
+ * - With `start`, the first leg starts there.
+ * - With `last` (an opposite pair's board), the relay ends on it: the other
+ *   legs are found backwards from its start. The network goes both ways and
+ *   fairness doesn't care about direction, so each leg read forwards is fair.
+ * - With neither, the start is a random everyday word, tried again until a
+ *   chain is found.
+ *
+ * Null when a given `start` or `last` has no chain.
+ */
+export function relay(dict: Dict, level: Level, rng: Rng = Math.random, opts: { legs?: number; start?: string; last?: Board } = {}): Board[] | null {
+  const legs = opts.legs ?? RELAY_LEGS
+  if (dict.len !== RULES[level].len) throw new Error(`level ${level} needs ${RULES[level].len}-letter words, got ${dict.len}`)
+  const { last } = opts
+  if (last) {
+    if (legs < 1) return null
+    const back = chain(dict, level, last.start, legs - 1, new Set([last.start, last.goal]), rng, { left: CHAIN_BUDGET })
+    return back && [...legsOf(dict, level, [...back].reverse()), last]
+  }
+  if (opts.start !== undefined) {
+    const words = chain(dict, level, opts.start, legs, new Set([opts.start]), rng, { left: CHAIN_BUDGET })
+    return words && legsOf(dict, level, words)
+  }
+  for (let tries = 0; tries < 50; tries++) {
+    const start = dict.common[Math.floor(rng() * dict.common.length)]
+    const words = chain(dict, level, start, legs, new Set([start]), rng, { left: CHAIN_BUDGET })
+    if (words) return legsOf(dict, level, words)
+  }
+  /* v8 ignore next */
+  throw new Error(`no ${level}-letter relay found`)
+}
+
+/**
+ * A relay for the deal: one that ends on the first of `pairs` (opposite
+ * boards, in deck order) that a chain can reach, else a plain relay. Returns
+ * the legs and which pair it used (its index in `pairs`), if any.
+ */
+export function dealRelay(dict: Dict, level: Level, pairs: readonly Board[], rng: Rng = Math.random): { legs: Board[]; pair: number | null } {
+  for (let i = 0; i < pairs.length; i++) {
+    const legs = relay(dict, level, rng, { last: pairs[i] })
+    if (legs) return { legs, pair: i }
+  }
+  return { legs: relay(dict, level, rng)!, pair: null }
+}
+
+/** How one leg went: steps taken and whether Pi's word was used. */
+export interface LegResult { steps: number; helped: boolean }
+
+/**
+ * A relay's score from its legs so far: total steps against total par, stars
+ * by the shared rule on the totals, and the bonus for a relay at par with no
+ * help. A leg can't beat its par, so the relay is at par only when every leg is.
+ */
+export function relayScore(legs: readonly Board[], results: readonly LegResult[]) {
+  const par = legs.slice(0, results.length).reduce((s, l) => s + l.par, 0)
+  const steps = results.reduce((s, r) => s + r.steps, 0)
+  const helped = results.some(r => r.helped)
+  const perfect = steps <= par && !helped
+  return { par, steps, helped, perfect, stars: starsFor(steps, par, helped), bonus: perfect ? RELAY_BONUS : 0 }
+}
+
+/** A relay in progress as kept in storage: its words, whether the last leg is an opposite pair, and the legs played so far. */
+export interface SavedRelay { level: Level; words: string[]; pair: boolean; results: LegResult[]; n: number }
+
+export const saveRelay = (legs: readonly Board[], results: readonly LegResult[], n: number): SavedRelay => ({
+  level: legs[0].level, words: [legs[0].start, ...legs.map(l => l.goal)], pair: !!legs[legs.length - 1].tones, results: results.map(r => ({ ...r })), n,
+})
+
+/**
+ * A saved relay back as boards, checked again against today's word lists, or
+ * null if anything is off: a word list change that breaks a leg, a broken
+ * chain, a repeated word, a pair that's no longer listed, odd results, or a
+ * relay that's already over. The pair's colours and extra words come from the
+ * list, not from storage.
+ */
+export function loadRelay(dict: Dict, level: Level, saved: unknown, pairs: readonly Pair[] = PAIRS): { legs: Board[]; results: LegResult[]; n: number } | null {
+  if (!saved || typeof saved !== 'object') return null
+  const s = saved as Partial<SavedRelay>
+  if (s.level !== level || !Array.isArray(s.words) || s.words.length !== RELAY_LEGS + 1 || !Array.isArray(s.results)) return null
+  if (!s.words.every(w => typeof w === 'string') || new Set(s.words).size !== s.words.length) return null
+  if (typeof s.n !== 'number' || !Number.isInteger(s.n) || s.n < 1) return null
+  const words = s.words as string[]
+  const legs: Board[] = []
+  for (let i = 0; i < RELAY_LEGS; i++) {
+    const pair = s.pair && i === RELAY_LEGS - 1 ? pairs.find(p => p.start === words[i] && p.goal === words[i + 1]) : undefined
+    if (s.pair && i === RELAY_LEGS - 1 && !pair) return null
+    const par = pair ? pairPar(dict, level, pair) : legPar(dict, level, words[i], words[i + 1])
+    if (par === null) return null
+    legs.push({ level, start: words[i], goal: words[i + 1], par, ...(pair ? { tones: pair.tones, ...(pair.also?.length ? { also: pair.also } : {}) } : {}) })
+  }
+  const results = s.results as unknown[]
+  if (results.length >= RELAY_LEGS) return null
+  const ok = results.every((r, i): r is LegResult => {
+    const x = r as Partial<LegResult> | null
+    return !!x && typeof x.helped === 'boolean' && typeof x.steps === 'number' && Number.isInteger(x.steps) && x.steps >= legs[i].par && x.steps < 1000
+  })
+  return ok ? { legs, results: (results as LegResult[]).map(r => ({ steps: r.steps, helped: r.helped })), n: s.n } : null
+}
 
 /** Exact steps left from each word to the goal (the network goes both ways, so this is a search from the goal). */
 export const fromGoal = (dict: Dict, goal: string) => distances(dict, goal)
