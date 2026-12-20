@@ -18,6 +18,7 @@ Random start and goal words feel arbitrary, and each ladder stands alone.
 | ladder-2 | Relays | session | ✅ | #95 |
 | ladder-3 | Daily ladder | habit | 💡 |  |
 | ladder-4 | Word count | collection | 💡 |  |
+| ladder-5 | Opposites found by the code | delight | 💡 |  |
 
 Shared systems that matter most here: G2, G1 (see [`shared.md`](shared.md)).
 
@@ -126,10 +127,29 @@ Checked out of tree on 2026-12-17 against today's word lists: of about 150 candi
 
 **Approach.** A set of used words in storage (bounded).
 
+## ladder-5 · Opposites found by the code
+
+**Status:** 💡 · **Pull:** delight
+
+**What the player sees.** More opposite pairs as relay finales, including new ones nobody typed in (BEAR → BULL, COOL → HEAT, FOOT → HEAD), and, once the meanings are in (`G11`), each pair's two meanings on the banner after the climb.
+
+**Why it hooks.** The opposite finale is the relay's punchline; today there are only 31 hand-picked pairs (9 of 3 letters, 22 of 4), so they repeat.
+
+**Fairness.** Unchanged: a candidate pair is used only if `pairPar` passes it, exactly like a hand-made pair. WordNet only *suggests* pairs.
+
+**What the data says** (checked on 2026-12-20 against today's lists with `legPar`): WordNet marks 76 opposite pairs where both words are everyday and the same length (4 of 3 letters, 35 of 4, 19 of 5, 18 of 6). Under today's rule only 6 pairs are fair (both directions: 12 boards), and 3 of them are already in `opposites.json` (GIVE/TAKE, HEAD/TAIL, LIVE/DEAD). The rest fail because: 26 can't be reached at all (OPEN/SHUT, NORTH/SOUTH, FATHER/MOTHER on everyday paths), 25 have par outside the level's range, and **19 fail only because no shortest ladder is all everyday** (COOL→WARM 5 vs 6, FAST→SLOW 6 vs 9, FAIL→PASS 4 vs 7, TAME→WILD 4 vs 5, LESS→MORE 4 vs 5). Those 19 are the ones ladder-1's `also` mechanism was made for: a person checks the in-between word or two as everyday.
+
+**So the hook is a tool more than a feature.** A script (`npm run opposites`, *proposed*) lists WordNet's candidate pairs with their par, why each fails, and for "everyday only" failures the words a shortest ladder needs, so a person can approve `also` words in minutes. The game keeps reading only `opposites.json`.
+
+**Approach.** Needs antonyms in the `G11` build (a second small output, or the script reads WordNet directly as a dev step). Tests: every pair the script proposes as fair passes `pairPar`.
+
+**Open questions.** Add the 3 new fair pairs now? Is the review script worth it for 5- and 6-letter pairs, where today there are none?
+
 ---
 
 ## Log
 
+- 2026-12-20 · `claude/nice-pascal-42gwzc` · Added ladder-5 (opposites found by the code) with WordNet's numbers checked against `legPar`.
 - 2026-12-20 · #95 · ladder-2 built in the Tower look the user picked, with the proposed rules: every ladder is a relay leg, +40 XP for a relay at par, opposite pairs as the fifth leg on 3 and 4 letters (replacing every third board). Lab prototype removed.
 - 2026-12-19 · `claude/ladder-relays` · ladder-2 specced and claimed; three looks in the lab at /lab/relay (Tower, Baton, Departures); open questions for the user.
 - 2026-12-17 · #79 · The user asked for one mode, not two: the switch is gone and every third board is an opposite pair.
