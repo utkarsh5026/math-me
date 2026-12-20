@@ -320,6 +320,19 @@ describe('Trace stats', () => {
   })
 })
 
+describe('Groups stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts boards sorted, the hardest level sorted and boards with no slips', () => {
+    expect(stat('groups')).toMatchObject({ solves: 0, notes: [] })
+    update(d => { d.sessions = [s('groups', { tag: 'groups:Easy', stars: 3 }), s('groups', { tag: 'groups:Medium', stars: 2 }), s('groups', { tag: 'groups:Hard', correct: 0 })] })
+    // Hard was tried but not sorted, so the hardest level is Medium.
+    expect(stat('groups')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'Medium' }, { label: 'Clean boards', text: '1' }] })
+    update(d => { d.sessions = [s('groups', { tag: 'groups:Hard', stars: 1 })] })
+    expect(stat('groups').notes).toEqual([{ label: 'Hardest level', text: 'Hard' }])
+  })
+})
+
 describe('Keys stats', () => {
   beforeEach(() => resetAll())
 
