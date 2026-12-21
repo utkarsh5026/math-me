@@ -4,6 +4,7 @@ import { Btn, Card, PageTitle } from '../components/ui'
 import { CantBtn, LevelBar } from '../components/PuzzleKit'
 import { Net, proofWords, type Face } from '../components/UntanglePieces'
 import UntangleHowTo from '../components/UntangleHowTo'
+import { Gallery, glideMs, PictureArt, PictureBanner, PictureFills, useGlide } from '../components/UntanglePictures'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import Strategy from '../components/Strategy'
 import Celebrate, { blast, PopTile } from '../components/Celebrate'
@@ -12,8 +13,9 @@ import {
   bestKey, flatLimit, generate, hops, levelKey, LEVELS, meet, moveDot, RULES, starsForSolve, tangles, WRONG_CLAIM, xpForBoard,
   type Board, type Level, type Pt, type Tangles,
 } from '../lib/untangle'
+import { pictureById, pictureName, PICTURES } from '../lib/untanglePictures'
 import { loadPref, savePref } from '../lib/onboarding'
-import { markTried, setBest, useData } from '../lib/storage'
+import { getData, markTried, setBest, update, useData } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import { formatMs } from '../lib/dates'
 import type { Reward } from '../lib/game'
@@ -30,18 +32,20 @@ import { buzz, sfx } from '../lib/sound'
 
 /** A first visit opens on Learn; after that, the last level picked. */
 const LEVEL_KEY = 'mathme:untangle:level'
+/** A new board, preferring a picture that isn't in the gallery yet. */
+const deal1 = (l: Level) => generate(l, Math.random, undefined, { found: new Set(getData().untanglePics) })
 /** A relieved face lasts this long after a dot's crossings clear. */
 const RELIEF_MS = 900
 
 export default function Untangle() {
   const [run, setRun] = useState(() => {
     const l = loadPref<Level>(LEVEL_KEY, 'Learn', LEVELS)
-    return { level: l, board: generate(l), n: 1, round: 0 }
+    return { level: l, board: deal1(l), n: 1, round: 0 }
   })
   const help = useHowTo('untangle')
   const deal = (l: Level, fresh: boolean) => {
     savePref(LEVEL_KEY, l)
-    setRun(e => ({ level: l, board: generate(l), n: fresh ? 1 : e.n + 1, round: e.round + 1 }))
+    setRun(e => ({ level: l, board: deal1(l), n: fresh ? 1 : e.n + 1, round: e.round + 1 }))
   }
   const { level, board, n, round } = run
 
@@ -78,6 +82,13 @@ function Game({ board, level, kicker, onNext, onHelp, picker }: {
   const [celebrate, setCelebrate] = useState(false)
   const [pi, react] = usePi('think')
   useImmersive(drags > 0 && !celebrate)
+  // A picture board: on the win the dots glide into the picture, it fills in and joins the gallery.
+  const pic = pictureById(board.picture)
+  const glide = useGlide()
+  const [freshPic, setFreshPic] = useState(false)
+  const gallery = useData().untanglePics
+  /** The dots as last placed, for the glide (a key nudge wins before React re-renders). */
+  const latest = useRef(board.start)
 
   const startedAt = useRef<number | null>(null)
   const [now, setNow] = useState(0)
@@ -110,6 +121,7 @@ function Game({ board, level, kicker, onNext, onHelp, picker }: {
       setRelief(r => new Set([...r, ...freed]))
       later(() => setRelief(r => new Set([...r].filter(w => !freed.includes(w)))), RELIEF_MS)
     }
+    latest.current = next
     setState({ pos: next, t: nt })
     return nt
   }
@@ -142,12 +154,18 @@ function Game({ board, level, kicker, onNext, onHelp, picker }: {
     const ms = Math.round(elapsed())
     setPhase('won'); setWinFrom(v); setNow(ms)
     sfx.untangleSolve(); react('party'); buzz(40)
-    later(() => blast(0.8), reduce ? 0 : 350)
+    if (pic) {
+      const fresh = !getData().untanglePics.includes(pic.id)
+      if (fresh) update(d => { d.untanglePics = [...d.untanglePics, pic.id] })
+      setFreshPic(fresh)
+      glide.start(latest.current, pic.pts, reduce)
+      later(() => { sfx.untanglePicture(); react('impressed'); buzz(25); blast(fresh ? 1 : 0.7) }, reduce ? 0 : glideMs(n) + 150)
+    } else later(() => blast(0.8), reduce ? 0 : 350)
     const stars = starsForSolve(wrongClaim)
     const record = setBest(bestKey(level), ms, true)
     const reward = completeOther('untangle', { correct: 1, attempted: 1, durationMs: ms, score: dragCount.current, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: wrongClaim })
     setWon({ reward, stars, ms, best, record })
-    later(() => setCelebrate(true), reduce ? 900 : 2300)
+    later(() => setCelebrate(true), pic ? (reduce ? 1600 : glideMs(n) + 2800) : reduce ? 900 : 2300)
   }
 
   const claim = () => {
@@ -198,7 +216,7 @@ function Game({ board, level, kicker, onNext, onHelp, picker }: {
     )
     return (
       <Celebrate reward={won.reward} kicker={kicker} headline="Untangled!"
-        sub={won.record && won.best !== undefined ? `New best time on ${level}!` : won.best !== undefined ? `Best on ${level}: ${formatMs(won.best)}` : wrongClaim ? 'Max 2 stars after the wrong "Can\'t be done".' : `First ${level} network done!`}
+        sub={pic && freshPic ? `New picture! ${gallery.length} / ${PICTURES.length} in your gallery.` : won.record && won.best !== undefined ? `New best time on ${level}!` : won.best !== undefined ? `Best on ${level}: ${formatMs(won.best)}` : wrongClaim ? 'Max 2 stars after the wrong "Can\'t be done".' : `First ${level} network done!`}
         onAgain={onNext} againLabel="Next network"
         tiles={<>
           <PopTile label="TIME" tone="sky">{formatMs(won.ms)}</PopTile>
@@ -206,9 +224,9 @@ function Game({ board, level, kicker, onNext, onHelp, picker }: {
           <PopTile label="STARS" tone="sun">{won.stars}/3</PopTile>
         </>}>
         <Card className="text-left">
-          <div className="mx-auto w-40"><Net edges={edges} pos={pos} faces={Array(n).fill('happy')} still /></div>
+          <div className="mx-auto w-40">{pic ? <PictureArt pic={pic} /> : <Net edges={edges} pos={pos} faces={Array(n).fill('happy')} still />}</div>
           <p className="mt-2 font-semibold leading-relaxed text-body">
-            This network fits flat: {edges.length} lines, and {n} dots have room for up to {flatLimit(n)}.
+            {pic && `It was ${pictureName(pic)} all along. `}This network fits flat: {edges.length} lines, and {n} dots have room for up to {flatLimit(n)}.
           </p>
         </Card>
       </Celebrate>
@@ -216,7 +234,7 @@ function Game({ board, level, kicker, onNext, onHelp, picker }: {
   }
 
   const left = t.count
-  const msg = phase === 'won' ? 'Untangled! Everyone can breathe.'
+  const msg = phase === 'won' ? (pic ? (glide.done ? `Untangled! It was ${pictureName(pic)} all along!` : 'Untangled! Wait, the dots are moving…') : 'Untangled! Everyone can breathe.')
     : phase === 'count' ? (proof && counted > edges.length ? proofWords(proof.lines, n, proof.limit, proof.kind === 'teams') : proof?.kind === 'teams' ? 'Blue dots only join orange ones. Count the lines with me…' : 'Count the lines with me…')
     : wrongClaim ? WRONG_CLAIM
     : drags === 0 ? 'Drag a dot. Get every line uncrossed.'
@@ -236,13 +254,16 @@ function Game({ board, level, kicker, onNext, onHelp, picker }: {
         <span className="text-sm font-extrabold text-muted">Time <b className="num font-display text-lg text-ink">{formatClock(time)}</b></span>
       </div>
 
-      <div className="mt-3 rounded-3xl bg-card p-2 shadow-[0_5px_0_var(--color-side)]">
-        <Net edges={edges} pos={pos} faces={faces} bad={phase === 'play' ? t.bad : undefined} pairs={phase === 'play' ? t.pairs : []}
+      <div className="relative mt-3 rounded-3xl bg-card p-2 shadow-[0_5px_0_var(--color-side)]">
+        {pic && phase === 'won' && glide.done && <div className="pointer-events-none absolute inset-2"><PictureFills pic={pic} still={reduce} /></div>}
+        <Net edges={edges} pos={glide.pos ?? pos} faces={faces} bad={phase === 'play' ? t.bad : undefined} pairs={phase === 'play' ? t.pairs : []}
           over={phase === 'play' ? new Set(t.over.map(([w]) => w)) : undefined} held={held} twang={twang} pops={pops} deal
-          won={winHops ? { from: winFrom, hops: winHops } : null}
+          won={winHops && (!pic || glide.done) ? { from: winFrom, hops: winHops } : null}
           count={phase === 'count' && proof ? { n: Math.min(counted, edges.length), limit: proof.limit, teams: proof.kind === 'teams' ? proof.teams : null } : null}
           onGrab={grab} onMove={move} onDrop={drop} onKey={nudge} />
       </div>
+
+      {pic && phase === 'won' && glide.done && <PictureBanner pic={pic} fresh={freshPic} count={gallery.length} still={reduce} />}
 
       <div className="mt-3 flex items-center gap-3">
         <Mascot {...pi} size={60} />
@@ -257,6 +278,8 @@ function Game({ board, level, kicker, onNext, onHelp, picker }: {
       </div>}
 
       <p className="mt-3 hidden text-center text-xs font-bold text-muted sm:block">Keys: Tab to a dot, arrows move it (Shift moves further)</p>
+
+      <Gallery found={new Set(gallery)} fresh={freshPic && pic ? pic.id : null} />
 
       <Strategy mode="untangle">
         <p className="mt-2 font-semibold leading-relaxed text-body">Find a ring of lines that don't cross, like a triangle or a square, and spread it wide. Then tuck each other dot inside or outside the ring, next to the dots it joins. The dots with the most worried faces usually belong somewhere else entirely.</p>

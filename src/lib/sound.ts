@@ -362,6 +362,8 @@ export const sfx = {
   /** Untangle: every crossing is gone, a quick arpeggio up and a bright chord, like bands humming in tune. */
   untangleSolve() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.07, 0.18, 'triangle', 0.14)); [1046, 1318, 1568].forEach(f => tone(f, 0.32, 0.5, 'triangle', 0.08)) },
   /** Untangle's count of the lines: a tick rising a semitone per line, and a low double thud on a line past the limit. */
+  /** An Untangle picture appears: a bright C E G C "ta-da" on a triangle, then a high sparkle. */
+  untanglePicture() { if (!on()) return; [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.07, 0.16, 'triangle', 0.13)); tone(1568, 0.32, 0.4, 'sine', 0.07) },
   untangleCount(i = 0, over = false) { if (!on()) return; if (over) { tone(150, 0, 0.3, 'square', 0.08); tone(110, 0.1, 0.35, 'square', 0.07) } else tone(392 * Math.pow(2, Math.min(i, 24) / 12), 0, 0.07, 'triangle', 0.09) },
   /** Loop: a piece of rope goes down, a springy pluck that climbs a little as the loop grows. */
   loopDraw(len = 0) { if (!on()) return; const f = 392 * Math.pow(2, (Math.min(len, 24) * 0.5) / 12); tone(f, 0, 0.09, 'triangle', 0.11, f * 1.35) },

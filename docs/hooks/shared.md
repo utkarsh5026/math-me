@@ -6,7 +6,7 @@ Built once, used by every game. Each game's file says which of these matter most
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| F1 | Honest level-up line | (fix) | 🔨 | `claude/untangle-pictures` |
+| F1 | Honest level-up line | (fix) | ✅ | #121 |
 | M1 | Event counts | (measurement) | 📝 | |
 | G1 | Retry for ★★★ | near miss | 📝 | |
 | G2 | Daily board | habit | 📝 | |
@@ -25,7 +25,7 @@ Built once, used by every game. Each game's file says which of these matter most
 
 ## F1 · Honest level-up line
 
-**Status:** 📝
+**Status:** ✅ #121 (`TITLE_LINES` and `titleLine` in `src/lib/game.ts`)
 
 `LevelUp` in `src/components/Celebrate.tsx` says **"Your brain just got an upgrade."** That's the kind of claim principle 10 rules out. Replace it with something true about the game, for example the meaning of the new title: "Planner: you think several moves ahead." A title → line table can live next to `TITLES` in `src/lib/game.ts`, one short line per title, with a test that every title has one.
 
@@ -295,6 +295,7 @@ As ROADMAP Phase 4 suggests: a week is kept at **5 of 7 days**, and the daily-pu
 
 ## Log
 
+- 2026-12-21 · #121 · F1 built: the level-up card shows a line for the new title ("You think several moves ahead."), tested so every title has one and none claims a brain upgrade.
 - 2026-12-21 · #113 · G12 built: `WordShelf` and the card in all eight word games' end screens, `sfx.cardOpen`/`cardClose`, `loadMeaning` and `wordsIn` in `defs.ts`, 112 more plain meanings. Lab prototype removed.
 - 2026-12-21 · `claude/nice-pascal-42gwzc` · The user picked A Flip for every word game; approved design written above. Building.
 - 2026-12-21 · `claude/nice-pascal-42gwzc` · G12 claimed; three looks in the lab at /lab/wordcard (A Flip, B Pi explains, C Deck) on a fake Hive end screen with today's real meanings; waiting for the user's pick.
