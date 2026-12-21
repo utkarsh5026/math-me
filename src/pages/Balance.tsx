@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { AnimatePresence, LayoutGroup, motion, type PanInfo } from 'motion/react'
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion, type PanInfo } from 'motion/react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
 import { HoldBtn } from '../components/PuzzleKit'
 import Strategy from '../components/Strategy'
@@ -9,7 +9,7 @@ import { HowToBtn, useHowTo } from '../components/HowTo'
 import BalanceHowTo from '../components/BalanceHowTo'
 import { Critter, PathCard, PICK, PutHere, Seesaw, SeesawEnd, Tray, TraySpot, WRONG } from '../components/BalancePieces'
 import {
-  accuse, bestKey, canWeigh, capacity, coachPlace, coinCount, LEVEL, LEVELS, OUT_TEXT, OUTS, piPick, sides, splitOf, startHyps, statusOf, suspectsOf, xpForWin,
+  accuse, bestKey, canWeigh, capacity, coachPlace, coinCount, LEVEL, LEVELS, OUT_TEXT, OUTS, piLine, piPick, sides, splitOf, startHyps, statusOf, suspectsOf, xpForWin,
   type Hyp, type Level, type Out, type Place, type Side,
 } from '../lib/balance'
 import { markTried, setBest, useData } from '../lib/storage'
@@ -78,6 +78,10 @@ function Round({ level, streak, best, onResult, onNext }: {
     ? `I hid one fake coin. It's heavier or lighter, and I won't say which. You have ${weighs} weighings.`
     : `I hid one fake coin, and it's heavier. You have ${weighs} weighings.`)
   const [hint, setHint] = useState(0)
+  /** Pi's line about the result it just picked (hooks balance-2). `n` replays the entrance and Pi's face. */
+  const [quip, setQuip] = useState<{ text: string; n: number } | null>(null)
+  const quips = useRef<string[]>([])
+  const reduce = useReducedMotion()
   const [won, setWon] = useState<null | { reward: Reward; streak: number; newBest: boolean; coached: boolean }>(null)
   const [celebrate, setCelebrate] = useState(false)
 
@@ -140,7 +144,7 @@ function Round({ level, streak, best, onResult, onNext }: {
 
   function weigh() {
     if (!ready) return
-    setSel(null); setPhase('deciding'); setMood('think'); setSaid('Hmm… which way should it go?'); setChosen(null); sfx.creak()
+    setSel(null); setPhase('deciding'); setMood('think'); setQuip(null); setSaid('Hmm… which way should it go?'); setChosen(null); sfx.creak()
     later(() => {
       const out = piPick(hyps, place)
       const next = splitOf(hyps, place)[out]
@@ -148,7 +152,9 @@ function Round({ level, streak, best, onResult, onNext }: {
       setHyps(next); setTilt(out); setChosen(out); setLog(l => [...l, out]); setHint(0)
       sfx.clunk(out === 0)
       if (out !== 0) { setBounce(b => b + 1); later(() => sfx.boing(), 120) }
-      setMood(next.length === 1 ? 'sad' : 'happy')
+      const line = piLine(out, next.length <= 1, quips.current)
+      quips.current.push(line.text)
+      setQuip(q => ({ text: line.text, n: (q?.n ?? quips.current.length) + 1 })); setMood(line.mood)
       if (done) { setPhase('accuse'); setSaid(`${OUT_TEXT[out]} ${unit(count(next))} left. Which coin is the fake? Tap it.`) }
       else { setPhase('weigh'); setSaid(`${OUT_TEXT[out]} ${unit(count(next))} left.`) }
     }, PI_DECIDE_MS)
@@ -166,6 +172,7 @@ function Round({ level, streak, best, onResult, onNext }: {
   function name(d: 1 | -1) {
     if (picked === null) return
     const r = accuse(hyps, picked, d)
+    setQuip(null)
     if (r.ok) {
       setPhase('won'); setMood('wow'); setSaid(`Caught! Coin ${picked + 1} is the ${d === 1 ? 'heavy' : 'light'} fake.`); sfx.win()
       later(finish, 500)
@@ -260,10 +267,23 @@ function Round({ level, streak, best, onResult, onNext }: {
     <Card>
       <LayoutGroup>
         <div className="flex items-center gap-3">
-          <motion.div animate={phase === 'deciding' ? { rotate: [0, -6, 6, 0] } : { rotate: 0 }} transition={{ duration: 0.6, repeat: phase === 'deciding' ? Infinity : 0 }}>
-            <Mascot mood={mood} size={64} />
+          <motion.div animate={phase === 'deciding' ? { rotate: [0, -6, 6, 0] } : quip && !reduce ? { rotate: 0, y: [0, -10, 0, -3, 0] } : { rotate: 0, y: 0 }}
+            transition={phase === 'deciding' ? { duration: 0.6, repeat: Infinity } : { duration: 0.5 }} key={quip?.n ?? 0}>
+            <Mascot mood={mood} size={64} play={quip?.n ?? 0} />
           </motion.div>
-          <div className="flex-1 rounded-2xl bg-soft px-3 py-2 font-bold" aria-live="polite">{said}</div>
+          <div className="flex-1 rounded-2xl bg-soft px-3 py-2 font-bold" aria-live="polite">
+            <AnimatePresence initial={false}>
+              {quip && (
+                <motion.span key={quip.n} className="block origin-left font-display text-[17px] leading-snug text-violet-d"
+                  initial={reduce ? false : { opacity: 0, scale: 0.6, y: 6, rotate: -5 }}
+                  animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
+                  transition={{ type: 'spring', stiffness: 520, damping: 16 }}>
+                  {quip.text}
+                </motion.span>
+              )}
+            </AnimatePresence>
+            <span className={quip ? 'mt-0.5 block text-sm text-body' : undefined}>{said}</span>
+          </div>
         </div>
         <div className="mt-3 flex justify-center gap-5 text-sm font-extrabold text-muted">
           <span>Streak <b className="num font-display text-lg text-ink">{streak}</b></span>
