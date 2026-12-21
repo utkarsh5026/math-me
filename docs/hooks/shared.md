@@ -287,13 +287,15 @@ As ROADMAP Phase 4 suggests: a week is kept at **5 of 7 days**, and the daily-pu
 - **Missed words** (the faded chips) open too: learning a missed word is part of the reward (proposed in the lab; the user didn't object).
 - **No meaning:** "No meaning in Pi's word book yet." (proposed in the lab).
 - **Reduced motion:** the flip becomes a fade.
-- **Sounds:** `sfx.flip` (a sine swish E5→E6 over 0.08 s, then a soft triangle tick at G6) on opening or turning; `sfx.unflip` (the swish falling) on closing. A light `buzz(15)` on opening.
+- **Sounds:** `sfx.cardOpen` (a sine swish E5→E6 over 0.08 s, then a soft triangle tick at G6) on opening or turning; `sfx.cardClose` (the swish falling) on closing. A light `buzz(15)` on opening.
+- **Data:** 160 plain meanings written by hand so far (`scripts/defs-plain.json`), aimed at the wrong-sense and textbook-style ones the lab showed (PLANT, PLATE, LEND, PLANET, ACE, LID, PEDAL). About one everyday meaning in six still reads oddly; `npm run defs` lists candidates.
 - **Word book:** not part of this item; it stays with `ladder-4`.
 
 ---
 
 ## Log
 
+- 2026-12-21 · `claude/nice-pascal-42gwzc` · G12 built: `WordShelf` and the card in all eight word games' end screens, `sfx.cardOpen`/`cardClose`, `loadMeaning` and `wordsIn` in `defs.ts`, 112 more plain meanings. Lab prototype removed.
 - 2026-12-21 · `claude/nice-pascal-42gwzc` · The user picked A Flip for every word game; approved design written above. Building.
 - 2026-12-21 · `claude/nice-pascal-42gwzc` · G12 claimed; three looks in the lab at /lab/wordcard (A Flip, B Pi explains, C Deck) on a fake Hive end screen with today's real meanings; waiting for the user's pick.
 - 2026-12-20 · #112 · G11 built: 28,293 of 30,730 playable words and 6,191 of 6,278 everyday words have a meaning; 48 plain meanings and about 170 irregular forms by hand. No game shows them yet (that's G12 and the per-game items).
