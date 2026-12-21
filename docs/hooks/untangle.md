@@ -14,7 +14,7 @@ No par, only a time. Every network is random dots and lines, so one solve looks 
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| untangle-1 | Untangle into a picture | reveal, collection | 📝 | |
+| untangle-1 | Untangle into a picture | reveal, collection | 🔨 | `claude/untangle-pictures` |
 | untangle-2 | Bands that sing | juice | 💡 | |
 | untangle-3 | Bigger networks | ceiling | 💡 | |
 | untangle-4 | Free play | toy | 💡 | |

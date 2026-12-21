@@ -6,7 +6,7 @@ Built once, used by every game. Each game's file says which of these matter most
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| F1 | Honest level-up line | (fix) | 📝 | |
+| F1 | Honest level-up line | (fix) | 🔨 | `claude/untangle-pictures` |
 | M1 | Event counts | (measurement) | 📝 | |
 | G1 | Retry for ★★★ | near miss | 📝 | |
 | G2 | Daily board | habit | 📝 | |
