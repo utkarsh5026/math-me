@@ -222,3 +222,66 @@ export const xpForWin = (level: Level, coached: boolean) => 30 + LEVEL_XP[level]
 
 /** Best win streak against Pi, saved per level. */
 export const bestKey = (level: Level) => `balance:${level}`
+
+// ---------------------------------------------------------------------------
+// Pi narrates the dodge (hooks balance-2).
+//
+// After each weighing Pi says a line about the result it chose, so the
+// adversary feels like a schemer. Lines are picked by the result only; they
+// never change what Pi picks or what the player learns. A line only says what
+// the seesaw did (or, for an even result, that the fake is off the seesaw,
+// which is always true), never which coin is fake.
+// ---------------------------------------------------------------------------
+
+/** The face Pi makes with a line: a Mascot reaction or base mood. */
+export type PiLineMood = 'giggle' | 'smug' | 'cheer' | 'deflated' | 'shrug' | 'oops'
+export interface PiLine { text: string; mood: PiLineMood }
+
+/** Pi's lines for each result it picks. */
+export const PI_LINES: Record<Out, readonly PiLine[]> = {
+  1: [
+    { text: 'Ha! Down goes the left.', mood: 'giggle' },
+    { text: 'Thunk! I pick the left.', mood: 'smug' },
+    { text: 'Left end sinks. Surprised?', mood: 'giggle' },
+    { text: 'Down on the left. Sneaky me.', mood: 'smug' },
+    { text: 'The left dips. All part of my plan.', mood: 'cheer' },
+    { text: 'Whoops, the left got heavy. Hee hee.', mood: 'giggle' },
+  ],
+  [-1]: [
+    { text: 'Ha! Down goes the right.', mood: 'giggle' },
+    { text: 'Thunk! I pick the right.', mood: 'smug' },
+    { text: 'Right end sinks. Surprised?', mood: 'giggle' },
+    { text: 'Down on the right. Sneaky me.', mood: 'smug' },
+    { text: 'The right dips. All part of my plan.', mood: 'cheer' },
+    { text: 'Whoops, the right got heavy. Hee hee.', mood: 'giggle' },
+  ],
+  0: [
+    { text: 'Perfectly even. It was never on the seesaw!', mood: 'giggle' },
+    { text: 'Balanced! Every coin up there was real.', mood: 'smug' },
+    { text: 'No tilt for you. Ha!', mood: 'giggle' },
+    { text: 'Level as a table. The fake is off the seesaw.', mood: 'smug' },
+    { text: 'Even! Did you really think it was up there?', mood: 'cheer' },
+    { text: 'Not a wobble. I hid it in the tray.', mood: 'giggle' },
+  ],
+} as Record<Out, readonly PiLine[]>
+
+/** What Pi says when every result leaves one case: the player has it pinned. */
+export const PI_CORNERED: readonly PiLine[] = [
+  { text: 'Hmph. Every path was a trap.', mood: 'deflated' },
+  { text: "Rats. Nowhere left to hide.", mood: 'oops' },
+  { text: "Oh no. You've cornered me.", mood: 'deflated' },
+  { text: 'Fine, fine. That was the best I had.', mood: 'shrug' },
+]
+
+/**
+ * Pi's line after a weighing. `cornered` when the result leaves one case or
+ * none. `used` is what Pi has said this round, oldest first: a line it hasn't
+ * used yet is picked when there is one, and never the line it said last.
+ */
+export function piLine(out: Out, cornered: boolean, used: readonly string[] = [], rng: Rng = Math.random): PiLine {
+  const pool = cornered ? PI_CORNERED : PI_LINES[out]
+  const fresh = pool.filter(l => !used.includes(l.text))
+  const last = used[used.length - 1]
+  const from = fresh.length ? fresh : pool.filter(l => l.text !== last)
+  return from[Math.floor(rng() * from.length)]
+}

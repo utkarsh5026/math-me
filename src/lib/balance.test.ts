@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  accuse, afterKinds, bestKey, canWeigh, capacity, casesOf, coachPlace, coinCount, isSafe, kindsOf, LEVEL, LEVELS, outOf, piPick,
+  accuse, afterKinds, bestKey, PI_CORNERED, PI_LINES, piLine, canWeigh, capacity, casesOf, coachPlace, coinCount, isSafe, kindsOf, LEVEL, LEVELS, outOf, piPick,
   safeWeighing, sides, solvable, splitOf, startHyps, statusOf, suspectsOf, xpForWin, type Hyp, type Out, type Place, type Side,
 } from './balance'
 import { seeded } from './rng'
@@ -168,5 +168,52 @@ describe('balance solver', () => {
     expect(coachPlace(allCases(13, true), 13, 3)).toBeNull()
     expect(safeWeighing({ u: 0, h: 1, l: 0, g: 3 }, 2)).toBeNull()
     expect(safeWeighing({ u: 0, h: 3, l: 0, g: 0 }, 0)).toBeNull()
+  })
+})
+
+describe("Pi's lines (balance-2)", () => {
+  it('has several lines for every result and for being cornered', () => {
+    for (const o of OUTS) expect(PI_LINES[o].length).toBeGreaterThanOrEqual(5)
+    expect(PI_CORNERED.length).toBeGreaterThanOrEqual(3)
+  })
+
+  it('only names the end that went down, and never says the fake is on the seesaw after an even result', () => {
+    for (const l of PI_LINES[1]) { expect(l.text).toMatch(/left/i); expect(l.text).not.toMatch(/right/i) }
+    for (const l of PI_LINES[-1]) { expect(l.text).toMatch(/right/i); expect(l.text).not.toMatch(/left/i) }
+    for (const l of PI_LINES[0]) expect(l.text).not.toMatch(/left|right|down|dips|sinks/i)
+  })
+
+  it('picks from the table for the result, or the cornered table', () => {
+    const rng = seeded(4)
+    for (const o of OUTS) for (let i = 0; i < 30; i++) {
+      expect(PI_LINES[o]).toContain(piLine(o, false, [], rng))
+      expect(PI_CORNERED).toContain(piLine(o, true, [], rng))
+    }
+  })
+
+  it('uses every line before repeating one, and never says the same line twice in a row', () => {
+    for (const seed of [1, 2, 3, 7, 99]) {
+      const rng = seeded(seed), used: string[] = []
+      for (let i = 0; i < 40; i++) {
+        const o = OUTS[Math.floor(rng() * 3)], cornered = rng() < 0.2
+        const pool = cornered ? PI_CORNERED : PI_LINES[o]
+        const fresh = pool.filter(l => !used.includes(l.text))
+        const line = piLine(o, cornered, used, rng)
+        if (fresh.length) expect(fresh).toContain(line)
+        if (used.length) expect(line.text).not.toBe(used[used.length - 1])
+        used.push(line.text)
+      }
+    }
+  })
+
+  it("doesn't change what Pi picks", () => {
+    const hyps = startHyps('Medium')
+    const place: Place = Array.from({ length: 12 }, (_, c) => (c < 4 ? 'L' : c < 8 ? 'R' : null))
+    const a = seeded(5), b = seeded(5)
+    for (let i = 0; i < 20; i++) {
+      const out = piPick(hyps, place, a)
+      piLine(out, false, [], seeded(i))
+      expect(out).toBe(piPick(hyps, place, b))
+    }
   })
 })

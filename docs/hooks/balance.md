@@ -61,9 +61,15 @@ Shared systems that matter most here: G3, G7.
 
 ## balance-2 · Pi narrates the dodge
 
-**Status:** 💡 · **Pull:** character
+**Status:** 🔨 · **Pull:** character
 
-After each weighing Pi says a line about the result it chose ("Ha! Not on the left."), so the adversary feels like a scheming character. Lines in a table, picked by outcome; no effect on play.
+After each weighing Pi says a line about the result it chose ("Ha! Down goes the left."), so the adversary feels like a scheming character. Lines in a table, picked by outcome; no effect on play.
+
+**What the player sees.** When the seesaw lands, Pi hops and a line pops into its speech bubble with a spring, in bold above the usual "The left end went down. 4 suspects left." Pi's face matches the line (a giggle, a smug look, a cheer). When the result leaves one coin, Pi grumbles instead ("Rats. Nowhere left to hide."). With reduced motion the line just appears.
+
+**Rules.** `PI_LINES` in `src/lib/balance.ts` has six lines for each result and `PI_CORNERED` four for when one case or none is left. `piLine(out, cornered, used)` picks a line from that table that Pi hasn't said this round, and never the line it said last. A line only says which end went down, or for an even result that the fake is off the seesaw (always true), so it never misleads; it never names a coin.
+
+**Tests.** Every table has enough lines; left lines only say left, right lines only right, even lines never mention an end going down; every line is used before one repeats and none comes twice in a row; picking a line doesn't change `piPick`.
 
 ## balance-3 · Your plan as a tree
 
@@ -80,3 +86,4 @@ After a win, a tree fills in: every branch your weighings would have handled, wh
 ## Log
 
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created. Impossible steps limited to ones a count proves.
+- 2026-12-21 · `claude/balance-pi-narrates` · balance-2 built: Pi's lines by result, a cornered table, no back-to-back repeats.

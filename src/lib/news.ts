@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'balance-pi-lines', date: '2026-12-21', kind: 'update', to: '/balance', title: 'Pi talks back in Balance',
+    text: 'After every weighing Pi gloats about the result it picked. Pin the fake down and hear it grumble.' },
   { id: 'gears', date: '2026-12-21', kind: 'game', to: '/gears', title: 'Gears',
     text: 'Link gears on a pegboard so the output turns the right way at the right speed. Touching gears turn opposite ways, so watch out for loops that jam.' },
   { id: 'word-cards', date: '2026-12-21', kind: 'update', to: '/hive', title: 'What does that word mean?',
