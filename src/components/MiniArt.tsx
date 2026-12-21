@@ -365,10 +365,25 @@ const Cipher = () => (
   </span>
 )
 
+/** Gears: a big orange gear driving a small sun one, the small one with its pointer. */
+const cog = (cx: number, cy: number, r: number, n: number, t: Tone, rot = 0) => {
+  const pts = Array.from({ length: n * 4 }, (_, i) => {
+    const a = (i / (n * 4)) * 2 * Math.PI + rot, d = i % 4 < 2 ? r + 2 : r - 1.5
+    return `${(cx + d * Math.cos(a)).toFixed(1)},${(cy + d * Math.sin(a)).toFixed(1)}`
+  }).join(' ')
+  return <g key={`${cx},${cy}`}><polygon points={pts} transform="translate(0 1.5)" fill={PALETTE[t][1]} /><polygon points={pts} fill={PALETTE[t][0]} /><circle cx={cx} cy={cy} r={r * 0.3} fill={PALETTE[t][1]} /></g>
+}
+const Gears = () => (
+  <svg viewBox="0 0 56 52" width={56} height={52}>
+    {cog(20, 30, 14, 10, 'orange')}
+    {cog(37, 18, 7, 5, 'sun', 0.3)}
+  </svg>
+)
+
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
-  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/target': Target,
+  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/gears': Gears, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/picheats': PiCheats, '/groups': Groups,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/boss': MiniBoss, '/memory': MiniMemory, '/tricks': MiniTricks,
 }
