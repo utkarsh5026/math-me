@@ -15,7 +15,7 @@ Three levels, then nothing new. Once the 12-coin plan is learned, it's done.
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
 | balance-1 | How far can you push it? | unlock, proof | 📝 | |
-| balance-2 | Pi narrates the dodge | character | 💡 | |
+| balance-2 | Pi narrates the dodge | character | 🔨 | `claude/balance-pi-narrates` |
 | balance-3 | Your plan as a tree | reveal | 💡 | |
 | balance-4 | A How to play sheet | onboarding | 💡 | |
 
