@@ -7,10 +7,11 @@ import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { type Mood } from '../components/Mascot'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import BalanceHowTo from '../components/BalanceHowTo'
+import BalancePlan from '../components/BalancePlan'
 import { Critter, PathCard, PICK, PutHere, Seesaw, SeesawEnd, Tray, TraySpot, WRONG } from '../components/BalancePieces'
 import {
-  accuse, bestKey, canWeigh, capacity, coachPlace, coinCount, LEVEL, LEVELS, OUT_TEXT, OUTS, piLine, piPick, sides, splitOf, startHyps, statusOf, suspectsOf, xpForWin,
-  type Hyp, type Level, type Out, type Place, type Side,
+  accuse, bestKey, canWeigh, capacity, coachPlace, coinCount, LEVEL, LEVELS, OUT_TEXT, OUTS, piLine, piPick, planTree, sides, splitOf, startHyps, statusOf, suspectsOf, xpForWin,
+  type Hyp, type Level, type Out, type Place, type PlanNode, type Play, type Side,
 } from '../lib/balance'
 import { markTried, setBest, useData } from '../lib/storage'
 import { completeOther } from '../lib/play'
@@ -82,13 +83,15 @@ function Round({ level, streak, best, onResult, onNext }: {
   const [quip, setQuip] = useState<{ text: string; n: number } | null>(null)
   const quips = useRef<string[]>([])
   const reduce = useReducedMotion()
-  const [won, setWon] = useState<null | { reward: Reward; streak: number; newBest: boolean; coached: boolean }>(null)
+  const [won, setWon] = useState<null | { reward: Reward; streak: number; newBest: boolean; coached: boolean; plan: PlanNode }>(null)
   const [celebrate, setCelebrate] = useState(false)
 
   const [sel, setSel] = useState<number | null>(null)
   const zoneL = useRef<HTMLDivElement>(null), zoneR = useRef<HTMLDivElement>(null), zoneT = useRef<HTMLDivElement>(null)
   const dragging = useRef(false)
   const coached = useRef(false)
+  /** The weighings made and what Pi showed, for the plan tree after a win. */
+  const plays = useRef<Play[]>([])
   const started = useRef<number | null>(null)
   const timers = useRef<number[]>([])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
@@ -149,6 +152,7 @@ function Round({ level, streak, best, onResult, onNext }: {
       const out = piPick(hyps, place)
       const next = splitOf(hyps, place)[out]
       const done = log.length + 1 >= weighs || next.length <= 1
+      plays.current.push({ place, out })
       setHyps(next); setTilt(out); setChosen(out); setLog(l => [...l, out]); setHint(0)
       sfx.clunk(out === 0)
       if (out !== 0) { setBounce(b => b + 1); later(() => sfx.boing(), 120) }
@@ -166,7 +170,7 @@ function Round({ level, streak, best, onResult, onNext }: {
     const ms = started.current === null ? 0 : performance.now() - started.current
     const reward = completeOther('balance', { correct: 1, attempted: 1, durationMs: ms, score: nextStreak, xp: xpForWin(level, coached.current), tag: bestKey(level), helped: coached.current })
     onResult(true)
-    setWon({ reward, streak: nextStreak, newBest, coached: coached.current })
+    setWon({ reward, streak: nextStreak, newBest, coached: coached.current, plan: planTree(level, plays.current) })
   }
 
   function name(d: 1 | -1) {
@@ -216,7 +220,9 @@ function Round({ level, streak, best, onResult, onNext }: {
         <PopTile label="STREAK" tone="sun">{won.streak}</PopTile>
         <PopTile label="BEST" tone="sky">{Math.max(best, won.streak)}</PopTile>
         <PopTile label="WEIGHINGS" tone="orange">{log.length}</PopTile>
-      </>} />
+      </>}>
+      <BalancePlan root={won.plan} level={level} />
+    </Celebrate>
   )
 
   const split = splitOf(hyps, place)

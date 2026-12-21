@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  accuse, afterKinds, bestKey, PI_CORNERED, PI_LINES, piLine, canWeigh, capacity, casesOf, coachPlace, coinCount, isSafe, kindsOf, LEVEL, LEVELS, outOf, piPick,
-  safeWeighing, sides, solvable, splitOf, startHyps, statusOf, suspectsOf, xpForWin, type Hyp, type Out, type Place, type Side,
+  accuse, afterKinds, bestKey, planEnds, planTree, PI_CORNERED, PI_LINES, piLine, canWeigh, capacity, casesOf, coachPlace, coinCount, isSafe, kindsOf, LEVEL, LEVELS, outOf, piPick,
+  safeWeighing, sides, solvable, splitOf, startHyps, statusOf, suspectsOf, xpForWin, type Hyp, type Out, type Place, type PlanNode, type Play, type Side,
 } from './balance'
 import { seeded } from './rng'
 
@@ -214,6 +214,77 @@ describe("Pi's lines (balance-2)", () => {
       const out = piPick(hyps, place, a)
       piLine(out, false, [], seeded(i))
       expect(out).toBe(piPick(hyps, place, b))
+    }
+  })
+})
+
+describe('the plan tree (balance-3)', () => {
+  const key = (h: Hyp) => `${h.c}:${h.d}`
+  const nodes = (n: PlanNode): PlanNode[] => [n, ...(n.kids ? OUTS.flatMap(o => nodes(n.kids![o])) : [])]
+  /** A game where the player follows the coach and Pi picks as it does in play. */
+  function coachGame(level: (typeof LEVELS)[number], seed: number): Play[] {
+    const rng = seeded(seed), total = coinCount(level), plays: Play[] = []
+    let hyps = startHyps(level)
+    for (let w = LEVEL[level].weighs; w > 0 && hyps.length > 1; w--) {
+      const place = coachPlace(hyps, total, w)!
+      const out = piPick(hyps, place, rng)
+      plays.push({ place, out }); hyps = splitOf(hyps, place)[out]
+    }
+    return plays
+  }
+
+  it('splits the start cases exactly among its endings', () => {
+    for (const level of LEVELS) for (const seed of [1, 2, 3]) {
+      const ends = planEnds(planTree(level, coachGame(level, seed)))
+      const seen = ends.flatMap(e => e.hyps.map(key)).sort()
+      expect(seen).toEqual(startHyps(level).map(key).sort())
+    }
+  })
+
+  it('pins every ending to one case or none on a winning plan, within the weighings', () => {
+    for (const level of LEVELS) for (const seed of [1, 2, 3, 4, 5]) {
+      const root = planTree(level, coachGame(level, seed))
+      for (const e of planEnds(root)) { expect(e.hyps.length).toBeLessThanOrEqual(1); expect(e.lost).toBe(false); expect(e.depth).toBeLessThanOrEqual(LEVEL[level].weighs) }
+    }
+  })
+
+  it("follows the player's weighings and Pi's results on their path, and only there", () => {
+    for (const level of LEVELS) for (const seed of [6, 7, 8]) {
+      const plays = coachGame(level, seed), root = planTree(level, plays)
+      let n = root
+      plays.forEach((p, i) => {
+        expect(n.mine).toBe(true); expect(n.place).toEqual(p.place)
+        for (const o of OUTS) expect(n.kids![o].mine).toBe(o === p.out)
+        n = n.kids![p.out]; expect(n.depth).toBe(i + 1)
+      })
+      expect(n.kids).toBeNull(); expect(n.hyps).toHaveLength(1)
+      expect(nodes(root).filter(x => x.mine)).toHaveLength(plays.length + 1)
+    }
+  })
+
+  it("marks a branch lost exactly when no plan can win it after the player's own weighing", () => {
+    const rng = seeded(11)
+    for (const level of ['Medium', 'Hard'] as const) {
+      const total = coinCount(level), w = LEVEL[level].weighs
+      let lost = 0, fine = 0
+      for (let t = 0; t < 120; t++) {
+        // A random first weighing of the player's, safe or not.
+        const per = 1 + Math.floor(rng() * Math.floor(total / 2))
+        const order = Array.from({ length: total }, (_, c) => c).sort(() => rng() - 0.5)
+        const place: (Side | null)[] = Array(total).fill(null)
+        order.slice(0, per).forEach(c => (place[c] = 'L')); order.slice(per, 2 * per).forEach(c => (place[c] = 'R'))
+        if (!canWeigh(place)) continue
+        const hyps = startHyps(level), out = piPick(hyps, place, rng)
+        const root = planTree(level, [{ place, out }])
+        for (const o of OUTS) {
+          if (o === out) continue
+          const kid = root.kids![o]
+          const winnable = solvable(kindsOf(kid.hyps, total), w - 1)
+          expect(nodes(kid).some(x => x.lost)).toBe(!winnable)
+          if (winnable) fine++; else lost++
+        }
+      }
+      expect(lost).toBeGreaterThan(0); expect(fine).toBeGreaterThan(0)
     }
   })
 })

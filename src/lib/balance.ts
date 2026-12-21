@@ -285,3 +285,54 @@ export function piLine(out: Out, cornered: boolean, used: readonly string[] = []
   const from = fresh.length ? fresh : pool.filter(l => l.text !== last)
   return from[Math.floor(rng() * from.length)]
 }
+
+// ---------------------------------------------------------------------------
+// Your plan as a tree (hooks balance-3).
+//
+// After a win, the whole plan: from the start, the player's own weighing at
+// each step of the path they played, and the coach's weighing everywhere
+// else, until one case or none is left. A branch no plan can win from (only
+// possible under a weighing of the player's that wasn't safe) ends there,
+// marked `lost`: Pi could have beaten the player on that branch.
+// ---------------------------------------------------------------------------
+
+/** One weighing the player made, and the result Pi showed. */
+export interface Play { place: Place; out: Out }
+
+/** A node of the plan: the cases still alive and, unless it is an ending, the weighing made there. */
+export interface PlanNode {
+  /** The path from the start: 'n', then L, E or R for each result (left down, even, right down). */
+  id: string
+  hyps: Hyp[]
+  /** How many weighings were made to get here. */
+  depth: number
+  /** The weighing made here, or null at an ending. */
+  place: Place | null
+  /** On the path the player actually played. */
+  mine: boolean
+  /** An ending with more than one case left: Pi could have won here. */
+  lost: boolean
+  kids: Record<Out, PlanNode> | null
+}
+
+const STEP: Record<Out, string> = { 1: 'L', 0: 'E', [-1]: 'R' } as Record<Out, string>
+
+/** The plan tree for a game played with `plays` on `level`. */
+export function planTree(level: Level, plays: readonly Play[]): PlanNode {
+  const total = coinCount(level)
+  const grow = (hyps: Hyp[], w: number, depth: number, mine: boolean, id: string): PlanNode => {
+    const end = (lost: boolean): PlanNode => ({ id, hyps, depth, place: null, mine, lost, kids: null })
+    if (hyps.length <= 1) return end(false)
+    const play = mine ? plays[depth] : undefined
+    const place = play ? play.place : w > 0 ? coachPlace(hyps, total, w) : null
+    if (!place) return end(true)
+    const g = splitOf(hyps, place)
+    const kids = {} as Record<Out, PlanNode>
+    for (const o of OUTS) kids[o] = grow(g[o], w - 1, depth + 1, !!play && play.out === o, id + STEP[o])
+    return { id, hyps, depth, place, mine, lost: false, kids }
+  }
+  return grow(startHyps(level), LEVEL[level].weighs, 0, true, 'n')
+}
+
+/** Every ending of a plan, left to right. */
+export const planEnds = (n: PlanNode): PlanNode[] => (n.kids ? OUTS.flatMap(o => planEnds(n.kids![o])) : [n])
