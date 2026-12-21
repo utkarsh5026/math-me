@@ -16,7 +16,7 @@ Three levels, then nothing new. Once the 12-coin plan is learned, it's done.
 |---|---|---|---|---|
 | balance-1 | How far can you push it? | unlock, proof | 📝 | |
 | balance-2 | Pi narrates the dodge | character | ✅ | #116 |
-| balance-3 | Your plan as a tree | reveal | ✅ | #117 |
+| balance-3 | Your plan as a tree | reveal | ✅ | #118 |
 | balance-4 | A How to play sheet | onboarding | 💡 | |
 
 Shared systems that matter most here: G3, G7.
@@ -73,7 +73,7 @@ After each weighing Pi says a line about the result it chose ("Ha! Down goes the
 
 ## balance-3 · Your plan as a tree
 
-**Status:** ✅ (#117) · **Pull:** reveal
+**Status:** ✅ (#118; looks in #117) · **Pull:** reveal
 
 After a win, a tree fills in: every branch your weighings would have handled, whatever Pi did, ending in one coin each. A picture of the proof the player just made. Computing the tree from the player's weighings needs the player's plan for branches they didn't take, so v1 shows the coach's plan for the branches not taken, clearly labelled.
 
