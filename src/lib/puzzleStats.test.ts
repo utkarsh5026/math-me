@@ -322,6 +322,19 @@ describe('Trace stats', () => {
   })
 })
 
+describe('Compass stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts runs finished, the hardest level finished and perfect runs', () => {
+    expect(stat('compass')).toMatchObject({ solves: 0, notes: [] })
+    update(d => { d.sessions = [s('compass', { tag: 'compass:Easy', stars: 3 }), s('compass', { tag: 'compass:Normal', stars: 2 }), s('compass', { tag: 'compass:Hard', correct: 0 })] })
+    // Hard was tried but nothing found, so the hardest level is Normal.
+    expect(stat('compass')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'Normal' }, { label: 'Perfect runs', text: '1' }] })
+    update(d => { d.sessions = [s('compass', { tag: 'compass:Hard', stars: 1 })] })
+    expect(stat('compass').notes).toEqual([{ label: 'Hardest level', text: 'Hard' }])
+  })
+})
+
 describe('Groups stats', () => {
   beforeEach(() => resetAll())
 

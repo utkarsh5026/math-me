@@ -57,6 +57,7 @@ export const PAGES: Record<string, Page> = {
   '/fold': page(() => import('./pages/Fold')),
   '/traffic': page(() => import('./pages/Traffic')),
   '/pattern': page(() => import('./pages/Pattern')),
+  '/compass': page(() => import('./pages/Compass')),
   '/chime': page(() => import('./pages/Chime')),
   '/robots': page(() => import('./pages/Robots')),
   '/wrap': page(() => import('./pages/Wrap')),

@@ -26,6 +26,7 @@ export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'loop', to: '/loop', title: 'Loop', sub: 'Draw one loop round the numbers', icon: 'loop', tone: 'orange' },
   { mode: 'curtain', to: '/curtain', title: 'Curtain', sub: 'Remember the row, sort it blind', icon: 'curtain', tone: 'pink' },
   { mode: 'pattern', to: '/pattern', title: 'Pattern', sub: 'Pads light up, tap them back', icon: 'pads', tone: 'violet' },
+  { mode: 'compass', to: '/compass', title: 'Compass', sub: 'The sky turns, find the buddies', icon: 'compass', tone: 'lilac' },
   { mode: 'chime', to: '/chime', title: 'Chime', sub: 'Hear the groove, play it back', icon: 'bell', tone: 'mint' },
   { mode: 'untangle', to: '/untangle', title: 'Untangle', sub: 'Drag dots till no lines cross', icon: 'untangle', tone: 'lime' },
   { mode: 'dominoes', to: '/dominoes', title: 'Dominoes', sub: 'Cover the board, or prove you can\'t', icon: 'domino', tone: 'pink' },
