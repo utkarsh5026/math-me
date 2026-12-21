@@ -19,7 +19,7 @@ Built once, used by every game. Each game's file says which of these matter most
 | G9 | "If you liked this, try that" | discovery | 💡 | |
 | G10 | Gentle streaks | habit without anxiety | 💡 | |
 | G11 | Word meanings (groundwork) | reveal | ✅ | #112 |
-| G12 | Word card | reveal, collection | 🔨 | `claude/nice-pascal-42gwzc` |
+| G12 | Word card | reveal, collection | ✅ | #113 |
 
 ---
 
@@ -270,7 +270,7 @@ As ROADMAP Phase 4 suggests: a week is kept at **5 of 7 days**, and the daily-pu
 
 ## G12 · Word card
 
-**Status:** 🔨 (the user picked the Flip look for every word game) · **Pull:** reveal, collection
+**Status:** ✅ (PR #113; the user picked the Flip look for every word game) · **Pull:** reveal, collection
 
 **What the player sees.** On the end screen of any word game (Ladder, Hive, Trace, Fill-in, Word square, Pi cheats, Cipher, Groups), tap a word and it flips over, like a card, to show its meaning, its kind (thing, doing word, describing word) and, for a form, its base word ("BAGS · more than one BAG"). Later, a **word book** on Stats: every word you've found or climbed through, with its meaning, a collection that only grows. This is Ladder's `ladder-4` word count with something to read.
 
@@ -295,7 +295,7 @@ As ROADMAP Phase 4 suggests: a week is kept at **5 of 7 days**, and the daily-pu
 
 ## Log
 
-- 2026-12-21 · `claude/nice-pascal-42gwzc` · G12 built: `WordShelf` and the card in all eight word games' end screens, `sfx.cardOpen`/`cardClose`, `loadMeaning` and `wordsIn` in `defs.ts`, 112 more plain meanings. Lab prototype removed.
+- 2026-12-21 · #113 · G12 built: `WordShelf` and the card in all eight word games' end screens, `sfx.cardOpen`/`cardClose`, `loadMeaning` and `wordsIn` in `defs.ts`, 112 more plain meanings. Lab prototype removed.
 - 2026-12-21 · `claude/nice-pascal-42gwzc` · The user picked A Flip for every word game; approved design written above. Building.
 - 2026-12-21 · `claude/nice-pascal-42gwzc` · G12 claimed; three looks in the lab at /lab/wordcard (A Flip, B Pi explains, C Deck) on a fake Hive end screen with today's real meanings; waiting for the user's pick.
 - 2026-12-20 · #112 · G11 built: 28,293 of 30,730 playable words and 6,191 of 6,278 everyday words have a meaning; 48 plain meanings and about 170 irregular forms by hand. No game shows them yet (that's G12 and the per-game items).
