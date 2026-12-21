@@ -19,7 +19,7 @@ Built once, used by every game. Each game's file says which of these matter most
 | G9 | "If you liked this, try that" | discovery | 💡 | |
 | G10 | Gentle streaks | habit without anxiety | 💡 | |
 | G11 | Word meanings (groundwork) | reveal | ✅ | #112 |
-| G12 | Word card | reveal, collection | 💡 | |
+| G12 | Word card | reveal, collection | 🧪 | `claude/nice-pascal-42gwzc` |
 
 ---
 
@@ -270,7 +270,7 @@ As ROADMAP Phase 4 suggests: a week is kept at **5 of 7 days**, and the daily-pu
 
 ## G12 · Word card
 
-**Status:** 💡 · **Pull:** reveal, collection
+**Status:** 🧪 (three looks at `/lab/wordcard`: Flip, Pi explains, Deck) · **Pull:** reveal, collection
 
 **What the player sees.** On the end screen of any word game (Ladder, Hive, Trace, Fill-in, Word square, Pi cheats, Cipher, Groups), tap a word and it flips over, like a card, to show its meaning, its kind (thing, doing word, describing word) and, for a form, its base word ("BAGS · more than one BAG"). Later, a **word book** on Stats: every word you've found or climbed through, with its meaning, a collection that only grows. This is Ladder's `ladder-4` word count with something to read.
 
@@ -286,6 +286,7 @@ As ROADMAP Phase 4 suggests: a week is kept at **5 of 7 days**, and the daily-pu
 
 ## Log
 
+- 2026-12-21 · `claude/nice-pascal-42gwzc` · G12 claimed; three looks in the lab at /lab/wordcard (A Flip, B Pi explains, C Deck) on a fake Hive end screen with today's real meanings; waiting for the user's pick.
 - 2026-12-20 · #112 · G11 built: 28,293 of 30,730 playable words and 6,191 of 6,278 everyday words have a meaning; 48 plain meanings and about 170 irregular forms by hand. No game shows them yet (that's G12 and the per-game items).
 - 2026-12-20 · `claude/nice-pascal-42gwzc` · Added G11 (word meanings groundwork, claimed) and G12 (word card). Checked against today's lists: WordNet has a meaning for 4,767 of the 6,278 everyday words directly and 6,049 (96%) once forms point to their base words; the everyday file is about 128 KB gzipped.
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
