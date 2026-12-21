@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { comboMult, levelInfo, toNextMult, xpForAnswer, xpToNext, award, buyFreeze, FREEZE_COST } from './game'
+import { comboMult, levelInfo, TITLES, titleLine, toNextMult, xpForAnswer, xpToNext, award, buyFreeze, FREEZE_COST } from './game'
 import { applyFreezes, getData, resetAll, streak, update, type Session } from './storage'
 
 const session = (day: string): Session => ({ mode: 'sprint', at: `${day}T12:00:00Z`, day, durationMs: 60000, attempted: 10, correct: 10, score: 10 })
@@ -56,5 +56,15 @@ describe('awards', () => {
     expect(r.badges.map(b => b.id).sort()).toEqual(['combo10', 'first'])
     const again = award(0, { mode: 'sprint', correct: 10, attempted: 10, bestCombo: 10, fastCount: 0, durationMs: 60000 })
     expect(again.badges).toEqual([])
+  })
+})
+
+describe('title lines', () => {
+  it('gives every title an honest level-up line', () => {
+    for (const t of TITLES) {
+      expect(titleLine(t).length, t).toBeGreaterThan(10)
+      // Principle 10: say what the puzzles practise, never that they upgrade a brain or raise IQ.
+      expect(titleLine(t), t).not.toMatch(/brain|IQ|smarter|intelligen/i)
+    }
   })
 })
