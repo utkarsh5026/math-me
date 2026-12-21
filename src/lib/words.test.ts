@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import data from '../data/words.json'
+import longData from '../data/words-long.json'
+import blocklistSource from '../../scripts/blocklist.mjs?raw'
 import { anagramKey, checkStep, distances, fitsPattern, hamming, isBlank, loadWords, makeDict, parseWords, WORD_LENGTHS, type WordData } from './words'
 
 // Independent model: a word's neighbours by scanning the whole list letter by
@@ -233,5 +235,16 @@ describe('the bundled word lists', () => {
     expect(loadWords()).toBe(p)
     const d = await p
     expect(d[4].all).toEqual(DICTS[4].all)
+  })
+})
+
+describe('the blocklist', () => {
+  // Read from scripts/blocklist.mjs itself, so the test and the build can't drift apart.
+  const BLOCK = blocklistSource.match(/`([^`]*)`/)![1].trim().split(/\s+/)
+  it('keeps every blocked word and its listed forms out of both word lists', () => {
+    expect(BLOCK).toEqual(expect.arrayContaining(['cum', 'cums', 'cumming', 'farting', 'damns']))
+    const files = [data, longData] as WordData[]
+    const words = new Set(files.flatMap(f => [...Object.values(f.all), ...Object.values(f.common)].flatMap(s => s.split(' '))))
+    for (const w of BLOCK) expect(words.has(w), w).toBe(false)
   })
 })
