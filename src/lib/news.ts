@@ -35,7 +35,7 @@ export interface NewsItem {
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
   { id: 'shopkeeper', date: '2026-12-22', kind: 'game', to: '/shop', title: 'Shopkeeper',
-    text: 'Customers queue with a bill: hand back the change in the fewest coins before they lose patience. Then try the Moon market, where grabbing the biggest coin can lose.' },
+    text: 'Hand back the change in the fewest coins before customers lose patience. Then try the Moon market, where grabbing the biggest coin can lose.' },
   { id: 'balance-plan-tree', date: '2026-12-21', kind: 'update', to: '/balance', title: 'See your Balance plan',
     text: 'Catch the fake and your plan grows into a tree, showing how every result Pi could have picked still ends in one coin.' },
   { id: 'compass', date: '2026-12-21', kind: 'game', to: '/compass', title: 'Compass',
