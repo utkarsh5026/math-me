@@ -37,7 +37,7 @@ export const GROUPS: readonly Group[] = [
   { k: 'pi', title: 'Beat Pi', pitch: 'Two-player games. Pi plays well, so find its weak spot.', ask: 'Out-think Pi',
     modes: ['nim', 'hex'] },
   { k: 'memory', title: 'Memory and rhythm', pitch: 'Watch, listen, then play it back.', ask: 'Test my memory',
-    modes: ['pattern', 'curtain', 'chime', 'keys'] },
+    modes: ['pattern', 'curtain', 'chime', 'keys', 'compass'] },
   { k: 'shapes', title: 'Shapes and numbers', pitch: 'Drag, fold and add your way to the answer.', ask: 'Play with shapes',
     modes: ['untangle', 'fold', 'target', 'sumtrail'] },
   { k: 'words', title: 'Words', pitch: 'The same fair puzzles, played with letters.', ask: 'Play with words',
@@ -48,6 +48,7 @@ export const GROUPS: readonly Group[] = [
 export const WHY: Partial<Record<PuzzleMode, string>> = {
   pour: 'Measure 4 litres with a 3 and a 5. The first boards teach you.',
   slide: 'The classic sliding tiles, with a best score to chase.',
+  compass: 'Remember where the buddies sit, then find them after the sky turns.',
   robots: 'Zip only stops at walls. Bounce it onto the star.',
   glow: 'Every tap flips its neighbours too. Switch them all off.',
   roll: 'Tip the die across the board so it lands the right way up.',
