@@ -15,7 +15,8 @@ function onScreen(move: Move, [r, c]: Cell, n: number): Cell {
   const dot = ax * x + ay * y
   const nx = x * cos + (ay * 0 - az * y) * sin + ax * dot * (1 - cos)
   const ny = y * cos + (az * x - ax * 0) * sin + ay * dot * (1 - cos)
-  return [Math.round(ny + m), Math.round(nx + m)]
+  // + 0 turns a rounded -0 into 0.
+  return [Math.round(ny + m) + 0, Math.round(nx + m) + 0]
 }
 
 const cellsOf = (n: number) => Array.from({ length: n * n }, (_, i): Cell => [Math.floor(i / n), i % n])
