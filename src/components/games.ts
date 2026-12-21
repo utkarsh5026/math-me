@@ -61,6 +61,7 @@ export const TRAINING: Game[] = [
   { to: '/gates', title: 'Gate Runner', sub: 'Grow your crowd, smash the wall', icon: 'gate', tone: 'mint' },
   { to: '/beat', title: 'Beat Tables', sub: 'Tap the right answer on the beat', icon: 'xylo', tone: 'sky' },
   { to: '/checkout', title: 'Checkout', sub: 'Darts down to exactly 0', icon: 'target', tone: 'coral' },
+  { to: '/shop', title: 'Shopkeeper', sub: 'Fewest coins for the change', icon: 'coins', tone: 'sun' },
   { to: '/boss', title: 'Boss Battle', sub: 'Answer fast, beat the boss', icon: 'crown', tone: 'violet' },
   { to: '/compare', title: 'Bigger?', sub: 'Spot the bigger side, fast', icon: 'swap', tone: 'sky' },
   { to: '/memory', title: 'Memory', sub: 'Remember the digits', icon: 'grid', tone: 'orange' },

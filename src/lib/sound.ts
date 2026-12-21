@@ -291,6 +291,10 @@ export const sfx = {
   oche() { if (!on()) return; tone(1318, 0, 0.09, 'triangle', 0.11); tone(1318, 0.1, 0.09, 'triangle', 0.11); [523, 659, 784, 1046].forEach(f => tone(f, 0.2, 0.5, 'sine', 0.07)) },
   /** Checkout: a bust, the score snaps back with a quick falling slide and a soft low note. */
   bust() { if (!on()) return; tone(660, 0, 0.16, 'sine', 0.09, 200); tone(196, 0.14, 0.26, 'triangle', 0.1, 150) },
+  /** Shopkeeper: the change is handed over, the till's ka-ching: two square ticks (the drawer), then C6 and G6 bells. */
+  kaching() { if (!on()) return; tone(2600, 0, 0.03, 'square', 0.03); tone(2200, 0.05, 0.03, 'square', 0.03); tone(1046, 0.1, 0.4, 'triangle', 0.13); tone(1568, 0.1, 0.5, 'sine', 0.07) },
+  /** Shopkeeper: a customer runs out of patience and walks off, a falling sigh (A4 to D4). */
+  huff() { if (!on()) return; tone(440, 0, 0.12, 'sine', 0.1); tone(294, 0.1, 0.25, 'sine', 0.1) },
   /** Boss Battle: a hit lands, a low thump and a short swipe, with a bright ping on a very fast one. */
   bossHit(speed: 'plain' | 'fast' | 'fast2' = 'plain') { if (!on()) return; thump(speed) },
   /** Boss Battle: a hit on the weak spot, the thump, then three quick notes up (G-C-E). */
