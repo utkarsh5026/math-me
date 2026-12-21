@@ -19,7 +19,7 @@ Built once, used by every game. Each game's file says which of these matter most
 | G9 | "If you liked this, try that" | discovery | 💡 | |
 | G10 | Gentle streaks | habit without anxiety | 💡 | |
 | G11 | Word meanings (groundwork) | reveal | ✅ | #112 |
-| G12 | Word card | reveal, collection | 💡 | |
+| G12 | Word card | reveal, collection | ✅ | #113 |
 
 ---
 
@@ -270,7 +270,7 @@ As ROADMAP Phase 4 suggests: a week is kept at **5 of 7 days**, and the daily-pu
 
 ## G12 · Word card
 
-**Status:** 💡 · **Pull:** reveal, collection
+**Status:** ✅ (PR #113; the user picked the Flip look for every word game) · **Pull:** reveal, collection
 
 **What the player sees.** On the end screen of any word game (Ladder, Hive, Trace, Fill-in, Word square, Pi cheats, Cipher, Groups), tap a word and it flips over, like a card, to show its meaning, its kind (thing, doing word, describing word) and, for a form, its base word ("BAGS · more than one BAG"). Later, a **word book** on Stats: every word you've found or climbed through, with its meaning, a collection that only grows. This is Ladder's `ladder-4` word count with something to read.
 
@@ -280,12 +280,24 @@ As ROADMAP Phase 4 suggests: a week is kept at **5 of 7 days**, and the daily-pu
 
 **Approach.** One shared component (`src/components/WordCard.tsx`) fed by `meaning()` from `G11`; each game's end screen passes its words. A new look and motion, so it goes through the lab first (`/lab/wordcard`). The word book is a bounded set of words in storage (shape to be decided with `ladder-4`).
 
-**Open questions.** Which games first? Word book in this item or in `ladder-4`?
+**Approved design** (2026-12-21; the user picked direction A, Flip, for all word games, from `/lab/wordcard`):
+- **Where:** the end screen of every word game: Hive, Trace, Ladder, Fill-in, Word square, Pi cheats, Cipher and Groups. Never during play.
+- **Look:** tap a word chip and it turns over (a spring, `rotateX` from the top, about 0.3 s) into a card in the chip's own candy colour, right under the chip's row: the word in Fredoka, a tag with its kind (thing, doing word, describing word, how or when), the meaning in Nunito, `text-deep` on the candy face in both themes. One card open at a time; tapping another word swaps it, tapping the same word or the ✕ closes it.
+- **Forms:** a form shows "a form of LEND" as a tag; tapping it turns the card to the base word's meaning, with "back to LENT".
+- **Missed words** (the faded chips) open too: learning a missed word is part of the reward (proposed in the lab; the user didn't object).
+- **No meaning:** "No meaning in Pi's word book yet." (proposed in the lab).
+- **Reduced motion:** the flip becomes a fade.
+- **Sounds:** `sfx.cardOpen` (a sine swish E5→E6 over 0.08 s, then a soft triangle tick at G6) on opening or turning; `sfx.cardClose` (the swish falling) on closing. A light `buzz(15)` on opening.
+- **Data:** 160 plain meanings written by hand so far (`scripts/defs-plain.json`), aimed at the wrong-sense and textbook-style ones the lab showed (PLANT, PLATE, LEND, PLANET, ACE, LID, PEDAL). About one everyday meaning in six still reads oddly; `npm run defs` lists candidates.
+- **Word book:** not part of this item; it stays with `ladder-4`.
 
 ---
 
 ## Log
 
+- 2026-12-21 · #113 · G12 built: `WordShelf` and the card in all eight word games' end screens, `sfx.cardOpen`/`cardClose`, `loadMeaning` and `wordsIn` in `defs.ts`, 112 more plain meanings. Lab prototype removed.
+- 2026-12-21 · `claude/nice-pascal-42gwzc` · The user picked A Flip for every word game; approved design written above. Building.
+- 2026-12-21 · `claude/nice-pascal-42gwzc` · G12 claimed; three looks in the lab at /lab/wordcard (A Flip, B Pi explains, C Deck) on a fake Hive end screen with today's real meanings; waiting for the user's pick.
 - 2026-12-20 · #112 · G11 built: 28,293 of 30,730 playable words and 6,191 of 6,278 everyday words have a meaning; 48 plain meanings and about 170 irregular forms by hand. No game shows them yet (that's G12 and the per-game items).
 - 2026-12-20 · `claude/nice-pascal-42gwzc` · Added G11 (word meanings groundwork, claimed) and G12 (word card). Checked against today's lists: WordNet has a meaning for 4,767 of the 6,278 everyday words directly and 6,049 (96%) once forms point to their base words; the everyday file is about 128 KB gzipped.
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.

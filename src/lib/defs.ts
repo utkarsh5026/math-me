@@ -82,3 +82,18 @@ export function loadDefs(opts: { rare?: boolean } = {}): Promise<Defs> {
   everyday ??= import('../data/defs.json').then(m => parseDefs(m.default as DefsData))
   return everyday
 }
+
+/**
+ * The meaning of one word, loading only what it needs: the everyday file
+ * first, and the rare file only when the word isn't in it (a bonus word, an
+ * odd ladder step). Null when neither has one.
+ */
+export async function loadMeaning(word: string): Promise<Meaning | null> {
+  const m = (await loadDefs()).meaning(word)
+  return m ?? (await loadDefs({ rare: true })).meaning(word)
+}
+
+/** Every different word in a text, lowercase, in the order they first appear ("A friend in need" → a, friend, in, need). */
+export function wordsIn(text: string): string[] {
+  return [...new Set(text.toLowerCase().match(/[a-z]+/g) ?? [])]
+}

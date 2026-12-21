@@ -6,7 +6,7 @@ import wordsLong from '../data/words-long.json'
 import plainFile from '../../scripts/defs-plain.json'
 import formsFile from '../../scripts/defs-forms.json'
 import blocklistSource from '../../scripts/blocklist.mjs?raw'
-import { KIND_NAMES, loadDefs, parseDefs, type DefsData } from './defs'
+import { KIND_NAMES, loadDefs, loadMeaning, parseDefs, wordsIn, type DefsData } from './defs'
 import type { WordData } from './words'
 
 const common = everyday as DefsData
@@ -134,5 +134,21 @@ describe('loadDefs', () => {
     expect(all.size).toBe(Object.keys(merged).length)
     expect(d.meaning('zebra')).toBeNull()
     expect(all.meaning('zebra')?.kind).toBe('n')
+  })
+})
+
+describe('loadMeaning', () => {
+  it('finds everyday words, then rare ones, else null', async () => {
+    expect((await loadMeaning('Cold'))?.text).toBe('having a low temperature; not warm')
+    expect((await loadMeaning('zebra'))?.kind).toBe('n') // only in the rare file
+    expect(await loadMeaning('the')).toBeNull()
+  })
+})
+
+describe('wordsIn', () => {
+  it('lists each word once, lowercase, in order', () => {
+    expect(wordsIn('A FRIEND IN NEED IS A FRIEND INDEED')).toEqual(['a', 'friend', 'in', 'need', 'is', 'indeed'])
+    expect(wordsIn("Don't panic!")).toEqual(['don', 't', 'panic'])
+    expect(wordsIn('')).toEqual([])
   })
 })

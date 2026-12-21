@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'word-cards', date: '2026-12-21', kind: 'update', to: '/hive', title: 'What does that word mean?',
+    text: 'After any word game, tap a word and it flips over to show what it means, even the ones you missed.' },
   { id: 'cipher', date: '2026-12-20', kind: 'game', to: '/cipher', title: 'Cipher',
     text: 'Every letter of a saying was swapped for another. Name the real letters and watch the tiles flip until it reads right.' },
   { id: 'beat-tables', date: '2026-12-20', kind: 'game', to: '/beat', title: 'Beat Tables',

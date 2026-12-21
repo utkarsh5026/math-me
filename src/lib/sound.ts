@@ -41,6 +41,10 @@ export const sfx = {
   correct(run = 0) { if (!on()) return; const base = 520 * Math.pow(2, Math.min(run, 12) / 12); tone(base, 0, 0.12, 'triangle'); tone(base * 1.5, 0.06, 0.14, 'triangle', 0.12) },
   wrong() { if (!on()) return; tone(180, 0, 0.18, 'square', 0.08); tone(140, 0.09, 0.22, 'square', 0.08) },
   tap() { if (!on()) return; tone(880, 0, 0.04, 'sine', 0.05) },
+  /** Word card: a word turns over to show its meaning. A quick sine swish up an octave (E5 to E6), then a soft triangle tick at G6. */
+  cardOpen() { if (!on()) return; tone(659, 0, 0.08, 'sine', 0.08, 1318); tone(1568, 0.07, 0.05, 'triangle', 0.06) },
+  /** Word card: the card closes. The same swish, falling. */
+  cardClose() { if (!on()) return; tone(1318, 0, 0.08, 'sine', 0.06, 659) },
   /** The loading screen's toy: a springy triangle glide up a sixth from G4 with a soft sine tick, a whole tone higher for each quick tap (up to 8). */
   squish(step = 0) { if (!on()) return; const f = 392 * Math.pow(2, (Math.min(step, 8) * 2) / 12); tone(f, 0, 0.13, 'triangle', 0.12, f * 1.68); tone(f * 2, 0.02, 0.05, 'sine', 0.04) },
   /** Home: an answer to Pi's "What sounds fun?" picked, a soft pop then a little three-note ta-da as Pi's picks fly in. */

@@ -8,6 +8,7 @@ import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import LadderHowTo from '../components/LadderHowTo'
+import { WordShelf } from '../components/WordCard'
 import { Keys, NetworkPic, PairBanner, pairBlend, ParPips, RelayFloors, RelayGauge, WordRow } from '../components/LadderPieces'
 import { changedAt, dealRelay, deck, floor, fromGoal, levelKey, LEVELS, loadRelay, network, nextWord, opposites, relayScore, RULES, saveRelay, shortestLadders, starsFor, xpForBoard, type Board, type LegResult, type Level } from '../lib/ladder'
 import { checkStep, loadWords, type Dict, type StepCheck, type WordLength } from '../lib/words'
@@ -277,7 +278,7 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
         </Card>
         <Card className="text-left">
           <h2 className="font-display text-xl font-bold">{board.tones ? `${board.start.toUpperCase()} became ${board.goal.toUpperCase()}` : 'The last leg'}</h2>
-          <p className="mt-1 font-display font-bold uppercase tracking-widest text-violet-d">{path.join(' › ')}</p>
+          <div className="mt-2"><WordShelf rows={[{ words: path }]} tone={w => (w === board.start || w === board.goal ? 'sun' : 'sky')} note="Your ladder, start to finish. Tap any word to see what it means." /></div>
           <div className="mt-3"><NetworkPic net={net} len={len} still={!!reduce} /></div>
           <p className="mt-2 text-sm font-semibold leading-relaxed text-body">
             <b className="text-mint-d">Mint</b>: shortest ladders. <b className="text-violet-d">Violet</b>: yours.{' '}
