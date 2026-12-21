@@ -483,6 +483,18 @@ export const sfx = {
   cipherFlip(k = 0) { if (!on()) return; const f = 500 * Math.pow(2, Math.min(k, 8) / 12); tone(f, 0, 0.07, 'sine', 0.07, f * 1.8) },
   /** Cipher: the saying is cracked, two low clicks like a lock opening, then four bright notes up C major. */
   cipherUnlock() { if (!on()) return; tone(220, 0, 0.06, 'square', 0.06); tone(330, 0.07, 0.06, 'square', 0.06); [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16 + i * 0.07, 0.22, 'triangle', 0.13)) },
+  /** Gears: a gear clacks onto its peg, a square click and a low sine thunk, a little lower for a bigger gear (r = 1, 2, 3). */
+  gearPlace(r = 1) { if (!on()) return; tone(1500 - r * 200, 0, 0.02, 'square', 0.04); tone(260 - r * 40, 0.01, 0.09, 'sine', 0.14, 140 - r * 20) },
+  /** Gears: a gear lifted off its peg, a soft sine falling from 700 to 300 Hz. */
+  gearLift() { if (!on()) return; tone(700, 0, 0.1, 'sine', 0.07, 300) },
+  /** Gears: the output turning for a second, short square ticks spread over it, 6 per second at ×1 (so ×2 ticks twice as fast), at most 14. */
+  gearRun(speed = 1) { if (!on()) return; const n = Math.max(2, Math.min(Math.round(6 * speed), 14)); for (let i = 0; i < n; i++) tone(1900, i / n, 0.012, 'square', 0.025) },
+  /** Gears: the machine jams, a low clunk gliding down an octave and a long quiet sawtooth creak. */
+  gearJam() { if (!on()) return; tone(170, 0, 0.18, 'sine', 0.16, 85); tone(140, 0.08, 0.45, 'sawtooth', 0.025, 95) },
+  /** Gears: the output turns the wrong way, two falling triangle notes. */
+  gearWrongWay() { if (!on()) return; tone(520, 0, 0.12, 'triangle', 0.09, 390); tone(390, 0.12, 0.14, 'triangle', 0.08, 300) },
+  /** Gears: the machine runs as the goal asks, a quick ratchet of four rising clicks, then C6 E6 G6. */
+  gearSolve() { if (!on()) return; [0, 0.05, 0.1, 0.15].forEach((t, i) => tone(1200 + i * 150, t, 0.015, 'square', 0.03)); [1046, 1318, 1568].forEach((f, i) => tone(f, 0.22 + i * 0.08, 0.3, 'triangle', 0.12)) },
 }
 
 /**

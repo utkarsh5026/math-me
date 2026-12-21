@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'gears', date: '2026-12-21', kind: 'game', to: '/gears', title: 'Gears',
+    text: 'Link gears on a pegboard so the output turns the right way at the right speed. Touching gears turn opposite ways, so watch out for loops that jam.' },
   { id: 'word-cards', date: '2026-12-21', kind: 'update', to: '/hive', title: 'What does that word mean?',
     text: 'After any word game, tap a word and it flips over to show what it means, even the ones you missed.' },
   { id: 'cipher', date: '2026-12-20', kind: 'game', to: '/cipher', title: 'Cipher',

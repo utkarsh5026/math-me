@@ -394,3 +394,20 @@ describe('Cipher stats', () => {
     expect(stat('cipher')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'medium' }] })
   })
 })
+
+describe('Gears stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts machines built and boards proved, par over the built ones, and the hardest level cleared', () => {
+    expect(stat('gears')).toMatchObject({ solves: 0, proved: 0, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('gears', { tag: 'gears:Learn', par: true }),
+        s('gears', { tag: 'gears:Easy', par: false }),
+        s('gears', { tag: 'gears:Easy', proved: true }),
+        s('gears', { tag: 'gears:Hard', correct: 0 }),
+      ]
+    })
+    expect(stat('gears')).toMatchObject({ solves: 3, par: { hit: 1, of: 2 }, proved: 1, notes: [{ label: 'Hardest level', text: 'Easy' }] })
+  })
+})
