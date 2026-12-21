@@ -36,6 +36,8 @@ export interface NewsItem {
 export const NEWS: readonly NewsItem[] = [
   { id: 'balance-plan-tree', date: '2026-12-21', kind: 'update', to: '/balance', title: 'See your Balance plan',
     text: 'Catch the fake and your plan grows into a tree, showing how every result Pi could have picked still ends in one coin.' },
+  { id: 'compass', date: '2026-12-21', kind: 'game', to: '/compass', title: 'Compass',
+    text: 'Study the buddies on a night sky and plant your pin. The lights go out and the sky turns or flips: can you tap where they all went?' },
   { id: 'balance-pi-lines', date: '2026-12-21', kind: 'update', to: '/balance', title: 'Pi talks back in Balance',
     text: 'After every weighing Pi gloats about the result it picked. Pin the fake down and hear it grumble.' },
   { id: 'gears', date: '2026-12-21', kind: 'game', to: '/gears', title: 'Gears',

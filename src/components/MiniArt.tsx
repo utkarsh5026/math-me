@@ -346,6 +346,20 @@ const WordSquare = () => (
 )
 
 const GROUP_BINS: [Tone, string][] = [['sun', 'LL'], ['mint', 'ABC'], ['sky', 'ONE'], ['pink', '?']]
+/** Compass: a little night dome with three buddies and a coral pin. */
+const Compass = () => (
+  <span className="relative grid size-[38px] shrink-0 place-items-center rounded-full" style={{ background: 'radial-gradient(circle at 50% 38%, #3a2f86, #241c5c 72%)', boxShadow: '0 2px 0 #120d33' }}>
+    <span className="grid grid-cols-2 gap-[2px]">
+      {(['pink', 'sky', 'sun', null] as (Tone | null)[]).map((t, i) => (
+        <span key={i} className="relative size-[11px] rounded-full" style={t ? { background: PALETTE[t][0], boxShadow: `0 1.5px 0 ${PALETTE[t][1]}` } : undefined}>
+          {t && <span className="absolute left-[2.5px] top-[4px] h-[2px] w-[6px] rounded-full" style={{ borderTop: '1.5px dotted #2a1f5c' }} />}
+        </span>
+      ))}
+    </span>
+    <span className="absolute right-[5px] top-[4px] size-[7px] rounded-full" style={{ background: '#ff6b6b', boxShadow: '0 1px 0 #d64545' }} />
+  </span>
+)
+
 /** Groups: four rule bins, each with a letter clue on it. */
 const Groups = () => (
   <span className="grid shrink-0 grid-cols-2 gap-[3px]">
@@ -383,7 +397,7 @@ const Gears = () => (
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
-  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/gears': Gears, '/target': Target,
+  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/gears': Gears, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/picheats': PiCheats, '/groups': Groups,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/boss': MiniBoss, '/memory': MiniMemory, '/tricks': MiniTricks,
 }
