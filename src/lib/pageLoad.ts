@@ -23,6 +23,26 @@ export const RETRY_AFTER = 400
 export const RELOAD_GAP = 10_000
 export const RELOAD_KEY = 'mathme:chunk-reload'
 
+/** Once the loader has been up this long (ms from the tap), a line about the game's math fades in. */
+export const FACT_AT = 1500
+/** A load this long brings Pi in, thinking (ms from the tap). */
+export const THINK_AT = 3000
+/** ...and this long sends Pi to sleep. */
+export const SLEEP_AT = 8000
+
+export type LoaderStage = 'build' | 'think' | 'sleepy'
+/** What the loader shows after `ms` of waiting: the board building, then Pi thinking, then Pi dozing. */
+export function loaderStage(ms: number): LoaderStage {
+  return ms >= SLEEP_AT ? 'sleepy' : ms >= THINK_AT ? 'think' : 'build'
+}
+
+/** Taps on the loader closer together than this (ms) count as one run, so each boings higher. */
+export const TAP_RUN_GAP = 600
+/** The step of a tap in a run of quick taps: 0 for a lone tap, +1 for each tap within TAP_RUN_GAP of the last. */
+export function tapStep(prev: { step: number; at: number } | null, now: number): number {
+  return prev && now - prev.at < TAP_RUN_GAP ? prev.step + 1 : 0
+}
+
 let shownAt: number | null = null
 /** The loading screen calls this when it becomes visible. */
 export function loaderShown(now = Date.now()) { shownAt ??= now }
