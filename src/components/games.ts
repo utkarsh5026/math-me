@@ -22,6 +22,7 @@ export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'robots', to: '/robots', title: 'Robots', sub: 'Slide Zip onto the star', icon: 'robot', tone: 'sky' },
   { mode: 'dollar', to: '/dollar', title: 'Dollar Game', sub: 'Get every villager out of debt', icon: 'coins', tone: 'mint' },
   { mode: 'code', to: '/code', title: 'Code', sub: 'Ask the owls, find the code', icon: 'owl', tone: 'lilac' },
+  { mode: 'rule', to: '/rule', title: 'Rule', sub: 'Who gets in? Find the hidden rule', icon: 'door', tone: 'violet' },
   { mode: 'wrap', to: '/wrap', title: 'Wrap', sub: 'Slide the gumdrops round home', icon: 'wrap', tone: 'lime' },
   { mode: 'mines', to: '/mines', title: 'Mines', sub: 'Find every candy bomb by logic', icon: 'mine', tone: 'coral' },
   { mode: 'liars', to: '/liars', title: 'Liars', sub: "Who's honest, and who lies?", icon: 'liars', tone: 'lilac' },

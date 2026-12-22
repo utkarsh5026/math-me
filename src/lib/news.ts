@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'rule', date: '2026-12-23', kind: 'game', to: '/rule', title: 'Rule',
+    text: 'Only some trios of numbers get into the club. Send any three, work out the hidden rule, then take over the door to prove it.' },
   { id: 'traffic-park', date: '2026-12-23', kind: 'update', to: '/traffic', title: 'Park it',
     text: 'Traffic has a new goal: park in the bay marked P. Clear the way, stop right on it, and the show lift takes your car for a spin.' },
   { id: 'chaser', date: '2026-12-22', kind: 'game', to: '/chaser', title: 'Chaser',
