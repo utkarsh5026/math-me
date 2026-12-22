@@ -61,5 +61,6 @@ Shared systems that matter most here: G11, G2, G3 (see [`shared.md`](shared.md))
 
 ## Log
 
+- 2026-12-23 · `claude/groups-hidden-animals` · Fix: Hides an animal learned 13 animals (CROWN, BOAT, CODE, STAGE and more now count), and lookalike endings (CROWD, CODING, RATING) no longer hide one.
 - 2026-12-23 · #132 · groups-1 built. The user okayed the word lists and gave Easy the meaning bins too.
 - 2026-12-20 · `claude/nice-pascal-42gwzc` · Created, with groups-1 (meaning bins).
