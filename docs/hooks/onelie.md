@@ -14,10 +14,10 @@ Read from the design; there's no play data yet. Once "half the shelled, half the
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| onelie-1 | Two lies | unlock | 💡 | |
-| onelie-2 | Your questions as a tree | reveal | 💡 | |
-| onelie-3 | You hide, Pi asks | rivalry | 💡 | |
-| onelie-4 | Range questions only | unlock | 💡 | |
+| onelie-1 | Two lies | unlock | 🔨 | `claude/youthful-rubin-3vkpe9` |
+| onelie-2 | Your questions as a tree | reveal | 🔨 | `claude/youthful-rubin-3vkpe9` |
+| onelie-3 | You hide, Pi asks | rivalry | 🔨 | `claude/youthful-rubin-3vkpe9` |
+| onelie-4 | Range questions only | unlock | 🔨 | `claude/youthful-rubin-3vkpe9` |
 
 Shared systems that matter most here: G1, G3 (see [`shared.md`](shared.md)).
 
