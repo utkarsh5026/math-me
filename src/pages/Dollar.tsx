@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
-import { CantBtn, LevelBar } from '../components/PuzzleKit'
-import { parRange, wrongClaimMsg } from '../lib/puzzle'
+import { CantBtn, HintBtn, LevelBar } from '../components/PuzzleKit'
+import { gaveMove, HINT_STEPS, parRange, wrongClaimMsg } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
-import { BANDS, generate, hintTap, LADDER, layout, levelKey, LEVELS, levelOf, nextRung, solve, solved, starsFor, tap, total, xpForBoard, type Board, type Level } from '../lib/dollar'
+import { BANDS, generate, hintTap, LADDER, layout, levelKey, LEVELS, levelOf, nextRung, sitsOut, solve, solved, starsFor, tap, total, xpForBoard, type Board, type Level } from '../lib/dollar'
 import { loadPref, savePref } from '../lib/onboarding'
 import { markTried } from '../lib/storage'
 import { completeOther } from '../lib/play'
@@ -27,7 +27,7 @@ import { HowToBtn, useHowTo } from '../components/HowTo'
  * money: a grin when rich, a worried wobble in debt, tears deep in debt. They
  * blink, watch where the coins go, wince as they give, catch what they get,
  * cheer when they climb out of debt and all celebrate at the end. A wrong
- * "Can't be done" or the second hint caps the stars at 2, as in Roll.
+ * "Can't be done" or the last hint caps the stars at 2, as in Roll.
  * Difficulty is a ladder: each level is a band of rungs, and a run climbs a
  * rung after a board at par with no help and steps back after a 1-star or
  * helped one. Each level remembers its rung between visits.
@@ -114,6 +114,8 @@ function Game({ board: b, kicker, onNext, onRestart, onHelp, picker }: { board: 
   const [shown, setShown] = useState<number[]>(() => [...b.money])
   const [log, setLog] = useState<number[]>([])
   const [hint, setHint] = useState(0)
+  /** Hint 2: a villager who never has to give. */
+  const [rests, setRests] = useState<number | null>(null)
   const [wrongClaim, setWrongClaim] = useState(false)
   const [msg, setMsg] = useState('')
   const [end, setEnd] = useState<null | 'won' | 'cant'>(null)
@@ -140,7 +142,7 @@ function Game({ board: b, kicker, onNext, onRestart, onHelp, picker }: { board: 
   const later = useCallback((fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }, [])
   useImmersive(taps > 0 && !celebrate)
 
-  const capped = hint >= 2 || wrongClaim
+  const capped = gaveMove(hint) || wrongClaim
   const mood = useCallback((v: number, m: Mood | null, ms?: number) => {
     clearTimeout(moodTimers.current[v])
     setMoods(a => a.map((x, j) => (j === v ? m : x)))
@@ -223,12 +225,21 @@ function Game({ board: b, kicker, onNext, onRestart, onHelp, picker }: { board: 
     setLog(l); reset(l.reduce((m, v) => tap(m, b.adj, v), [...b.money]))
   }
   const nextHint = () => {
-    if (end || !taps) return
+    if (end || !taps || hint >= HINT_STEPS) return
     markTried('dollar')
     if (hint === 0) { setHint(1); react('aha'); setMsg(`Add up everyone's money: ${fmt(total(money))}. A tap only moves money around, so that total never changes.`); return }
-    setHint(2); react('encourage')
+    const stuck = `The total is ${fmt(total(money))}. Could everyone have $0 or more with that much between them?`
+    if (hint === 1) {
+      setHint(2); react('aha')
+      const out = sitsOut(money, b.adj)
+      setRests(out)
+      if (out === null) setMsg(stuck)
+      else { setMsg(`If everybody gave once, nothing would change, so somebody can always sit out. Here ${CAST[out].name} never has to give. Who should?`); bubble(out, "I'll sit out!"); sfx.villager(out) }
+      return
+    }
+    setHint(3); react('encourage')
     const v = hintTap(money, b.adj)
-    if (v === null) setMsg(`The total is ${fmt(total(money))}. Could everyone have $0 or more with that much between them?`)
+    if (v === null) setMsg(stuck)
     else { setMsg(`Pi says: tap ${CAST[v].name}.`); bubble(v, 'Me? Okay!'); sfx.villager(v) }
   }
   const claimCant = () => {
@@ -250,7 +261,9 @@ function Game({ board: b, kicker, onNext, onRestart, onHelp, picker }: { board: 
     setWon({ reward, stars }); sfx.win()
     later(() => setCelebrate(true), 50)
   }
-  const nudge = hint >= 2 && !end ? hintTap(money, b.adj) : null
+  // The second hint's villager stays faded while there is still a shortest finish without them.
+  const resting = useMemo(() => (rests !== null && !end && solve(money, b.adj)?.sigma[rests] === 0 ? rests : null), [rests, end, money, b])
+  const nudge = gaveMove(hint) && !end ? hintTap(money, b.adj) : null
 
   // Keyboard: 1 to 7 tap a villager, Z undoes.
   useEffect(() => {
@@ -312,7 +325,7 @@ function Game({ board: b, kicker, onNext, onRestart, onHelp, picker }: { board: 
               const gx = target === null ? 0 : pts[target][0] - x, gy = target === null ? 0 : pts[target][1] - y
               const len = Math.hypot(gx, gy) || 1
               return <Dweller key={v} v={v} x={x} y={y} money={m} mood={md} blink={blink === v} px={(gx / len) * 0.75} py={(gy / len) * 0.6}
-                bounce={bounce[v]} nudge={nudge === v} reduce={reduce} settled={!!end} onPress={() => press(v)} />
+                bounce={bounce[v]} nudge={nudge === v} rests={resting === v} reduce={reduce} settled={!!end} onPress={() => press(v)} />
             })}
           </svg>
           <div aria-live="polite" className="pointer-events-none absolute inset-0">
@@ -346,9 +359,7 @@ function Game({ board: b, kicker, onNext, onRestart, onHelp, picker }: { board: 
         : <AnimatePresence>
             {!end && <motion.div exit={{ opacity: 0 }} className="mt-4 grid grid-cols-2 gap-3">
               <Btn tone="white" depth={5} className="px-3 text-base" disabled={!taps} onClick={undo}>Undo</Btn>
-              <Btn tone="white" depth={5} className="px-3 text-base leading-tight" disabled={!taps || hint >= 2} onClick={nextHint}>
-                <Icon name="lightbulb" size={18} className="mr-1 inline" />{!taps ? 'Hints after 1 tap' : hint === 0 ? 'Hint' : 'Hint 2 (max 2 stars)'}
-              </Btn>
+              <HintBtn step={hint} ready={taps > 0} unit="tap" onHint={nextHint} />
               {LADDER[b.rung].impossible > 0 && <CantBtn className="col-span-2" disabled={wrongClaim} onClick={claimCant} />}
             </motion.div>}
           </AnimatePresence>}

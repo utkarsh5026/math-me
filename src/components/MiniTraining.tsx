@@ -4,7 +4,7 @@ import { PALETTE, type Tone } from './ui'
  * Tiny still pictures for the Training banners on Home, in the same plain
  * shapes as the puzzles' (MiniArt): Sprint's ticking card, Survival's last
  * heart, Adaptive's staircase, Bigger?'s two sides, Memory's flashing digits,
- * Gate Runner's two gates, Checkout's dartboard, Boss Battle's blob and a Tricks shortcut worked out, plus the Daily Mix's calendar page.
+ * Gate Runner's two gates, Checkout's dartboard, Shopkeeper's coins and bill, Boss Battle's blob and a Tricks shortcut worked out, plus the Daily Mix's calendar page.
  * Kept apart from the modes so Home doesn't load them.
  */
 
@@ -98,6 +98,16 @@ export const MiniCheckout = () => (
     }} />
     <span className="absolute left-[19px] top-[1px] block size-[6px] rounded-full border-[1.5px] border-[#2a1f5c] bg-white" />
     <span className={`${chip} absolute bottom-0 right-0 h-[16px] text-[10px]`} style={tile('sun')}>D20</span>
+  </span>
+)
+
+/** Shopkeeper: a little stack of candy coins beside a bill with its change. */
+export const MiniShop = () => (
+  <span className="relative block h-[46px] w-[54px] shrink-0">
+    {([['sun', 0, 22], ['mint', 10, 14], ['orange', 20, 6]] as const).map(([t, x, y]) => (
+      <span key={t} className="absolute block size-[20px] rounded-full" style={{ left: x, top: y, ...tile(t) }} />
+    ))}
+    <span className={`${chip} absolute bottom-0 right-0 h-[16px] text-[10px]`} style={WHITE}>+13</span>
   </span>
 )
 

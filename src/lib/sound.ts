@@ -291,6 +291,10 @@ export const sfx = {
   oche() { if (!on()) return; tone(1318, 0, 0.09, 'triangle', 0.11); tone(1318, 0.1, 0.09, 'triangle', 0.11); [523, 659, 784, 1046].forEach(f => tone(f, 0.2, 0.5, 'sine', 0.07)) },
   /** Checkout: a bust, the score snaps back with a quick falling slide and a soft low note. */
   bust() { if (!on()) return; tone(660, 0, 0.16, 'sine', 0.09, 200); tone(196, 0.14, 0.26, 'triangle', 0.1, 150) },
+  /** Shopkeeper: the change is handed over, the till's ka-ching: two square ticks (the drawer), then C6 and G6 bells. */
+  kaching() { if (!on()) return; tone(2600, 0, 0.03, 'square', 0.03); tone(2200, 0.05, 0.03, 'square', 0.03); tone(1046, 0.1, 0.4, 'triangle', 0.13); tone(1568, 0.1, 0.5, 'sine', 0.07) },
+  /** Shopkeeper: a customer runs out of patience and walks off, a falling sigh (A4 to D4). */
+  huff() { if (!on()) return; tone(440, 0, 0.12, 'sine', 0.1); tone(294, 0.1, 0.25, 'sine', 0.1) },
   /** Boss Battle: a hit lands, a low thump and a short swipe, with a bright ping on a very fast one. */
   bossHit(speed: 'plain' | 'fast' | 'fast2' = 'plain') { if (!on()) return; thump(speed) },
   /** Boss Battle: a hit on the weak spot, the thump, then three quick notes up (G-C-E). */
@@ -421,6 +425,18 @@ export const sfx = {
   groupSnap() { if (!on()) return; [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, i * 0.035, 0.06, 'triangle', 0.08)); tone(190, 0.16, 0.12, 'sine', 0.16, 110) },
   /** Groups: a wrong bin, the four words spring back to the pile. A falling sine glide under a soft double bonk. */
   groupBounce() { if (!on()) return; tone(520, 0, 0.22, 'sine', 0.08, 220); tone(180, 0.02, 0.09, 'square', 0.05); tone(150, 0.11, 0.1, 'square', 0.045) },
+  /** Compass: a buddy pops up to be studied. A bubbly sine boop that rises a fifth, one step higher up the pentatonic per buddy. */
+  compassHello(i = 0) { if (!on()) return; const f = [523, 587, 659, 784, 880, 1046][Math.max(0, i) % 6]; tone(f, 0, 0.1, 'sine', 0.1, f * 1.5); tone(f * 2, 0.05, 0.05, 'sine', 0.03) },
+  /** Compass: the pin goes in. A triangle tock falling a fifth (330 to 220 Hz) over a soft low sine thump. */
+  compassPin() { if (!on()) return; tone(330, 0, 0.09, 'triangle', 0.14, 220); tone(110, 0.03, 0.12, 'sine', 0.18, 70) },
+  /** Compass: the lights go out and the buddies doze off, one soft sine sigh falling an octave each, 70 ms apart. */
+  compassSleep(k = 4) { if (!on()) return; for (let i = 0; i < k; i++) tone(1046 - i * 60, i * 0.07, 0.2, 'sine', 0.05, 523 - i * 30) },
+  /** Compass: the sky turns, a slow sine swell up a fourth with three dial ticks; a mirror swells down instead. */
+  compassTurn(mirror = false) { if (!on()) return; tone(mirror ? 330 : 247, 0, 0.8, 'sine', 0.08, mirror ? 247 : 330); [0.2, 0.45, 0.7].forEach(t => tone(2400, t, 0.025, 'square', 0.025)) },
+  /** Compass: a buddy found where it went, a happy squeak (a triangle up an octave) and a chirp, higher for each one found. */
+  compassFound(i = 0) { if (!on()) return; const f = 523 * Math.pow(2, (Math.min(i, 8) * 2) / 12); tone(f, 0, 0.1, 'triangle', 0.12, f * 2); tone(f * 2, 0.08, 0.06, 'sine', 0.05) },
+  /** Compass: a buddy you missed peeks out, a small falling sine "aww". */
+  compassMiss() { if (!on()) return; tone(440, 0, 0.25, 'sine', 0.07, 330) },
   /** Word square: a tile lands, a short wooden plink, higher the fuller its row is. */
   squarePlink(fill = 0) { if (!on()) return; const f = [523, 587, 659, 784, 880, 988, 1047][Math.min(fill, 6)]; tone(f, 0, 0.07, 'triangle', 0.14); tone(f * 2, 0, 0.04, 'sine', 0.05) },
   /** Word square: a row or column becomes a word, a quick major triad that climbs with each word found. */

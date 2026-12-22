@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { flip, gapList, gapListFor, gaps, generate, generateOrder, isSorted, LEVELS, levelKey, matches, ORDERS, ORDERS_KEY, relabel, RULES, settledFor, solve, solveFor, starsFor, xpForBoard, xpForOrder } from './pancakes'
+import { topNeighbours, flip, gapList, gapListFor, gaps, generate, generateOrder, isSorted, LEVELS, levelKey, matches, ORDERS, ORDERS_KEY, relabel, RULES, settledFor, solve, solveFor, starsFor, xpForBoard, xpForOrder } from './pancakes'
 import { seeded, shuffle } from './rng'
 
 // Independent model: a flip written by hand, position by position, and a plain BFS over every
@@ -218,5 +218,22 @@ describe('pancakes: diner orders (a ticket instead of smallest on top)', () => {
   it('pays Orders like Easy and tags them', () => {
     expect([xpForOrder(2), xpForOrder(3)]).toEqual([60, 80])
     expect(ORDERS_KEY).toBe('pancakes:Orders')
+  })
+})
+
+describe('topNeighbours (the "where to look" hint)', () => {
+  it('finds where the top pancake belongs, and knows whether any flip can close a gap (every stack of 6)', () => {
+    const sorted = [1, 2, 3, 4, 5, 6]
+    const all = (xs: number[]): number[][] => (xs.length ? xs.flatMap((x, i) => all(xs.filter((_, j) => j !== i)).map(r => [x, ...r])) : [[]])
+    for (const s of all(sorted)) {
+      const { at, closes } = topNeighbours(s, sorted), under = [...s, 7]
+      expect(at).toEqual(under.map((v, i) => (i > 1 && (v === s[0] + 1 || v === s[0] - 1) ? i : -1)).filter(i => i >= 0))
+      expect(closes).toBe([1, 2, 3, 4, 5].some(k => gaps(handFlip(s, k)) < gaps(s)))
+    }
+  })
+
+  it('reads a ticket by its places', () => {
+    // On the ticket 3-1-2, the 2 is last, so its neighbours are the 1 and the plate.
+    expect(topNeighbours([2, 3, 1], [3, 1, 2])).toEqual({ at: [2, 3], closes: true })
   })
 })

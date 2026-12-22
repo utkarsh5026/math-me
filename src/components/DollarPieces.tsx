@@ -34,23 +34,23 @@ export const moodOf = (m: number): Mood => (m <= -3 ? 'cry' : m < 0 ? 'worried' 
  * when `bounce` changes, the face, and the money tag under it. `settled`
  * stops the idle wobble once the board is over.
  */
-export function Dweller({ v, x, y, money: m, mood: md, blink, px, py, bounce, nudge, reduce, settled, onPress }: {
+export function Dweller({ v, x, y, money: m, mood: md, blink, px, py, bounce, nudge, rests = false, reduce, settled, onPress }: {
   v: number; x: number; y: number; money: number; mood: Mood; blink: boolean; px: number; py: number
-  bounce: number; nudge: boolean; reduce: boolean; settled: boolean; onPress: () => void
+  bounce: number; nudge: boolean; rests?: boolean; reduce: boolean; settled: boolean; onPress: () => void
 }) {
   const sad = m < 0
   return (
     <g transform={`translate(${x} ${y})`} role="button" tabIndex={0} className="cursor-pointer outline-none [&:focus-visible>circle:first-child]:stroke-violet"
-      aria-label={`${CAST[v].name}: ${sad ? `owes $${-m}` : `has $${m}`}`}
+      aria-label={`${CAST[v].name}: ${sad ? `owes $${-m}` : `has $${m}`}${rests ? ', can sit out' : ''}`}
       onPointerDown={e => { e.preventDefault(); onPress() }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPress() } }}>
       <circle r={13.4} fill="transparent" stroke={nudge ? '#ffc83d' : 'transparent'} strokeWidth={1.6} strokeDasharray="3 2" />
-      <motion.g key={bounce} initial={reduce || !bounce ? false : md === 'give' ? { scaleX: 1.12, scaleY: 0.8, y: 1.5 } : { y: -3, scale: 1.08 }}
+      <g opacity={rests ? 0.4 : 1}><motion.g key={bounce} initial={reduce || !bounce ? false : md === 'give' ? { scaleX: 1.12, scaleY: 0.8, y: 1.5 } : { y: -3, scale: 1.08 }}
         animate={{ scaleX: 1, scaleY: 1, scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 520, damping: 11 }}>
         <g transform={`scale(${FACE})`}><motion.g animate={!reduce && md === 'cry' && !settled ? { x: [0, -0.5, 0.5, -0.4, 0] } : !reduce && md === 'rich' && !settled ? { rotate: [0, -4, 4, 0] } : { x: 0, rotate: 0 }}
           transition={md === 'cry' ? { duration: 0.35, repeat: Infinity, repeatDelay: 0.9 } : { duration: 1.2, repeat: Infinity, repeatDelay: 2 + v * 0.3 }}>
           <Villager v={v} mood={md} blink={blink} px={px} py={py} reduce={reduce} />
         </motion.g></g>
-      </motion.g>
+      </motion.g></g>
       <g transform="translate(0 16.4)"><motion.g key={`t${m}`} initial={reduce ? false : { scale: 1.2 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 600, damping: 15 }}>
         <rect x={-11} y={-2.9} width={22} height={5.8} rx={2.9} fill={sad ? RED_BG : 'var(--color-card)'} stroke={sad ? RED : 'var(--color-line)'} strokeWidth={0.5} />
         <text x={-1} textAnchor="end" dominantBaseline="central" fontSize={3.3} fontWeight={600} fill="var(--color-muted)" className="font-display">{CAST[v].name}</text>

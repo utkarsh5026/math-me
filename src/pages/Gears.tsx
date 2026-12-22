@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
-import { CantBtn, LevelBar } from '../components/PuzzleKit'
-import { parRange, wrongClaimMsg } from '../lib/puzzle'
+import { CantBtn, HintBtn, LevelBar } from '../components/PuzzleKit'
+import { gaveMove, HINT_STEPS, parRange, wrongClaimMsg } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
@@ -81,7 +81,7 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: {
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   useImmersive(count > 0 && !celebrate)
 
-  const helped = hint >= 2
+  const helped = gaveMove(hint)
   const capped = helped || wrongClaim
 
   function finish(stars: number, how: { par?: boolean; proved?: boolean }) {
@@ -136,18 +136,23 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: {
   }
 
   const nextHint = () => {
-    if (end || !count) return
+    if (end || !count || hint >= HINT_STEPS) return
     markTried('gears')
     if (hint === 0) {
       setHint(1)
       setMsg('Paint the pegs like a chessboard. Medium gears keep their peg\'s colour, Small and Large swap it. Every gear the motor turns shows the motor\'s colour.')
       return
     }
+    if (hint === 1) {
+      setHint(2); react('aha')
+      setMsg(`Work backwards from the ringed axle. Only its gear sets the speed: ${teeth(board.motor.r)} motor teeth ÷ its teeth = ${speedText(board.goal.speed)}. Which size is that, and which paint does it have there?`)
+      return
+    }
     const rest = solve(board, placed)
-    setHint(2)
+    setHint(3); react('encourage')
     setMsg(rest ? `Pi says: a ${SIZE_NAME[rest[0].r]} gear on the ringed peg.` : "No machine works from here. Take a gear back, or maybe it can't be done?")
   }
-  const hintGear = hint >= 2 && !end ? solve(board, placed)?.[0] ?? null : null
+  const hintGear = useMemo(() => (helped && !end ? solve(board, placed)?.[0] ?? null : null), [helped, end, board, placed])
 
   if (won && celebrate) return (
     <Celebrate reward={won.reward} kicker={kicker}
@@ -180,7 +185,7 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: {
 
       <div className="mt-3">
         <GearsBoard board={board} placed={placed} m={m} tau={tau} still={reduce} paintView={hint >= 1 || end === 'cant'} needGhost={end === 'cant' ? need : null}
-          hint={hintGear} pick={end ? undefined : pick} onTap={end ? undefined : tap} refused={refused} canGo={p => canPlace(board, placed, { ...p, r: pick })} />
+          hint={hintGear} axle={hint === 2 && !end} pick={end ? undefined : pick} onTap={end ? undefined : tap} refused={refused} canGo={p => canPlace(board, placed, { ...p, r: pick })} />
       </div>
 
       <div className="mt-2 flex items-center gap-3">
@@ -197,9 +202,7 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: {
               <div className="mt-4"><Tray pick={pick} left={s => left(board, placed, s)} onPick={s => { sfx.tap(); setPick(s) }} /></div>
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <Btn tone="white" depth={5} className="px-3 text-base" disabled={!count || !!end} onClick={undo}>Undo</Btn>
-                <Btn tone="white" depth={5} className="px-3 text-base leading-tight" disabled={!count || hint >= 2 || !!end} onClick={nextHint}>
-                  <Icon name="lightbulb" size={18} className="mr-1 inline" />{!count ? 'Hints after 1 gear' : hint === 0 ? 'Hint' : 'Hint 2 (max 2 stars)'}
-                </Btn>
+                <HintBtn step={hint} ready={count > 0} unit="gear" onHint={nextHint} disabled={!!end} />
                 <CantBtn className="col-span-2" disabled={!!end || wrongClaim} onClick={claimCant} />
               </div>
             </motion.div>}

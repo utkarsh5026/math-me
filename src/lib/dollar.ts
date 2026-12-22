@@ -134,6 +134,19 @@ export function hintTap(money: readonly number[], adj: readonly (readonly number
   return s.sigma.indexOf(Math.max(...s.sigma))
 }
 
+/**
+ * The "where to look" hint: a villager who never has to give in a shortest
+ * finish from here (the richest such, so it rules out a tempting one). There
+ * always is one: if everybody gives once, every line carries $1 each way and
+ * nothing changes, so a finish where everybody gives could drop a round.
+ * Null when it's already solved or can't be done.
+ */
+export function sitsOut(money: readonly number[], adj: readonly (readonly number[])[]): number | null {
+  const s = solve(money, adj)
+  if (!s || s.par === 0) return null
+  return s.sigma.reduce((a, k, v) => (k === 0 && (a < 0 || money[v] > money[a]) ? v : a), -1)
+}
+
 export const LEVELS = ['Easy', 'Medium', 'Hard'] as const
 export type Level = (typeof LEVELS)[number]
 

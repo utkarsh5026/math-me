@@ -15,8 +15,8 @@ Three levels, then nothing new. Once the 12-coin plan is learned, it's done.
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
 | balance-1 | How far can you push it? | unlock, proof | 📝 | |
-| balance-2 | Pi narrates the dodge | character | 💡 | |
-| balance-3 | Your plan as a tree | reveal | 🧪 | `claude/balance-plan-tree` |
+| balance-2 | Pi narrates the dodge | character | ✅ | #116 |
+| balance-3 | Your plan as a tree | reveal | ✅ | #118 |
 | balance-4 | A How to play sheet | onboarding | 💡 | |
 
 Shared systems that matter most here: G3, G7.
@@ -61,23 +61,29 @@ Shared systems that matter most here: G3, G7.
 
 ## balance-2 · Pi narrates the dodge
 
-**Status:** 💡 · **Pull:** character
+**Status:** ✅ (#116) · **Pull:** character
 
-After each weighing Pi says a line about the result it chose ("Ha! Not on the left."), so the adversary feels like a scheming character. Lines in a table, picked by outcome; no effect on play.
+After each weighing Pi says a line about the result it chose ("Ha! Down goes the left."), so the adversary feels like a scheming character. Lines in a table, picked by outcome; no effect on play.
+
+**What the player sees.** When the seesaw lands, Pi hops and a line pops into its speech bubble with a spring, in bold above the usual "The left end went down. 4 suspects left." Pi's face matches the line (a giggle, a smug look, a cheer). When the result leaves one coin, Pi grumbles instead ("Rats. Nowhere left to hide."). With reduced motion the line just appears.
+
+**Rules.** `PI_LINES` in `src/lib/balance.ts` has six lines for each result and `PI_CORNERED` four for when one case or none is left. `piLine(out, cornered, used)` picks a line from that table that Pi hasn't said this round, and never the line it said last. A line only says which end went down, or for an even result that the fake is off the seesaw (always true), so it never misleads; it never names a coin.
+
+**Tests.** Every table has enough lines; left lines only say left, right lines only right, even lines never mention an end going down; every line is used before one repeats and none comes twice in a row; picking a line doesn't change `piPick`.
 
 ## balance-3 · Your plan as a tree
 
-**Status:** 🧪 · **Pull:** reveal
+**Status:** ✅ (#118; looks in #117) · **Pull:** reveal
 
 After a win, a tree fills in: every branch your weighings would have handled, whatever Pi did, ending in one coin each. A picture of the proof the player just made. Computing the tree from the player's weighings needs the player's plan for branches they didn't take, so v1 shows the coach's plan for the branches not taken, clearly labelled.
 
 **What the player sees.** On the win screen, under the tiles, a card headed "Your plan, whatever Pi did" fills in row by row: the weighings, three results under each, and a coin at the end of every branch (with ↑ or ↓ on the heavy-or-light levels; a dash where a result can't happen). The player's own weighings and the path Pi chose are solid violet; the coach's plan for the results Pi didn't show is dashed lilac, with a legend. The player's caught coin pops last. Tapping a weighing shows which coins went on each end. With reduced motion the whole tree shows at once.
 
-**Rules.** `planTree(level, plays)` in `src/lib/balance.ts`: from the start, use the player's placement at each step of their path, and `coachPlace` everywhere else, until one case or none is left or the weighings run out. A branch of the player's own weighing that no plan can win (possible only when the player's weighing wasn't safe and Pi didn't pick that branch) ends in a node marked "Pi could have beaten you here", which is true and keeps the picture honest. Nothing about play or scoring changes.
+**Rules.** `planTree(level, plays)` in `src/lib/balance.ts`: from the start, use the player's placement at each step of their path, and `coachPlace` everywhere else, until one case or none is left or the weighings run out. A branch of the player's own weighing that no plan can win (possible only when the player's weighing wasn't safe and Pi didn't pick that branch) ends in a node marked "Pi could have beaten you here", which is true and keeps the picture honest. Nothing about play or scoring changes. An ending reached with more than one case is marked lost with a coral !.
 
 **Tests.** The leaves split the start cases exactly (every case in one leaf); on the coach's own plan every leaf has one case or none for all three levels; the player's path in the tree is exactly their weighings and Pi's results; a branch is marked unwinnable only when `solvable` says so.
 
-**Looks.** Three prototypes at `/lab/balance-tree`: Branches (a top-down tree), Rings (a sunburst from the middle out) and Steps (your weighings as cards with "if" chips for the other results).
+**Look.** Branches, picked from three lab prototypes (Branches, Rings, Steps): a top-down tree, with the third weighing's three coins stacked under it on the 3-weighing levels so it fits a phone. `src/components/BalancePlan.tsx`. A clink as each row lands and a boing as your coin pops (existing `sfx`).
 
 ## balance-4 · A How to play sheet
 
@@ -88,4 +94,5 @@ After a win, a tree fills in: every branch your weighings would have handled, wh
 ## Log
 
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created. Impossible steps limited to ones a count proves.
-- 2026-12-21 · `claude/balance-plan-tree` · balance-3 specced; three looks in the lab.
+- 2026-12-21 · `claude/balance-pi-narrates` · balance-2 built: Pi's lines by result, a cornered table, no back-to-back repeats.
+- 2026-12-21 · `claude/balance-plan-tree` · balance-3 specced; three looks in the lab; Branches picked and built.
