@@ -4,7 +4,7 @@ import confetti from 'canvas-confetti'
 import Mascot, { type Mood } from './Mascot'
 import { Btn, BtnLink, CountUp } from './ui'
 import { Icon, type IconName } from './icons'
-import { chestAvailable, levelInfo, openChest, type Badge, type Reward } from '../lib/game'
+import { chestAvailable, levelInfo, openChest, titleLine, type Badge, type Reward } from '../lib/game'
 import { sfx } from '../lib/sound'
 import { useData } from '../lib/storage'
 
@@ -73,7 +73,7 @@ export function LevelUp({ level, onClose }: { level: number; onClose: () => void
           <motion.div initial={{ scale: 0 }} animate={{ scale: [0, 1.3, 1] }} transition={{ delay: 0.25, duration: 0.6 }}
             className="mx-auto mt-3 grid size-32 place-items-center rounded-full bg-sun font-display text-6xl font-bold text-[#4a2c00] shadow-[0_6px_0_#d99a00]">{level}</motion.div>
           <div className="mt-4 font-display text-2xl font-bold">{levelInfo(levelXp(level)).title}</div>
-          <p className="mt-1 font-semibold text-[#e4dcff]">Your brain just got an upgrade.</p>
+          <p className="mt-1 font-semibold text-[#e4dcff]">{titleLine(levelInfo(levelXp(level)).title)}</p>
           <Btn tone="sun" className="mt-6 w-full" onClick={onClose} autoFocus>Awesome!</Btn>
         </div>
       </motion.div>

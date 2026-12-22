@@ -134,5 +134,6 @@ Add the idea to the file of the game it belongs to. An idea that helps every gam
 
 Newest first. One line per change to this folder: date, who/branch, what.
 
+- 2026-12-21 · #121 · untangle-1 (Untangle pictures) and F1 (honest level-up line) built.
 - 2026-12-20 · `claude/nice-pascal-42gwzc` · Word meanings: added G11 (groundwork, claimed) and G12 (word card) to shared, ladder-5, hive-4, fillin-4, and a new Groups file with groups-1. Suggested order unchanged.
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Folder created from the engagement analysis. Two ideas corrected while writing specs: Checkout's "501 leg" dropped (aiming is exact, so T20 every dart makes it trivial) in favour of `checkout-1` Be the scorer; Balance's impossible steps limited to ones a count proves (13 coins heavy-or-light in 3 weighings is impossible, but 26 ≤ 27, so counting doesn't show it).
