@@ -379,6 +379,19 @@ describe('Groups stats', () => {
   })
 })
 
+describe('Rule stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts rules proved, the hardest level proved and 3-star rules', () => {
+    expect(stat('rule')).toMatchObject({ solves: 0, notes: [] })
+    update(d => { d.sessions = [s('rule', { tag: 'rule:Easy', stars: 3 }), s('rule', { tag: 'rule:Medium', stars: 2 }), s('rule', { tag: 'rule:Hard', correct: 0 })] })
+    // Hard was tried but not proved, so the hardest level is Medium.
+    expect(stat('rule')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'Medium' }, { label: '3-star rules', text: '1' }] })
+    update(d => { d.sessions = [s('rule', { tag: 'rule:Hard', stars: 1 })] })
+    expect(stat('rule').notes).toEqual([{ label: 'Hardest level', text: 'Hard' }])
+  })
+})
+
 describe('Keys stats', () => {
   beforeEach(() => resetAll())
 

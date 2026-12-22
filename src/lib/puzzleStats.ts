@@ -35,6 +35,7 @@ import { levelKey as cipherKey, LEVELS as CIPHER_LEVELS } from './cipher'
 import { levelKey as gearsKey, LEVELS as GEARS_LEVELS } from './gears'
 import { levelKey as compassKey, LEVELS as COMPASS_LEVELS } from './compass'
 import { levelKey as chaserKey, LEVELS as CHASER_LEVELS } from './chaser'
+import { levelKey as ruleKey, LEVELS as RULE_LEVELS } from './rule'
 import { formatMs } from './dates'
 import { BEST_KEY as SUMTRAIL_RUN, LADDER_CLOCK_KEY as SUMTRAIL_LADDER_CLOCK, LADDER_KEY as SUMTRAIL_LADDER, RUN as SUMTRAIL_TARGETS } from './sumtrail'
 import { CLEAR_KEY as SUMTRAIL_CLEAR, CLEAR_RUN as SUMTRAIL_CLEAR_LEVELS } from './sumtrailClear'
@@ -51,7 +52,7 @@ const SUMTRAIL_STARS = 3 * SUMTRAIL_TARGETS
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'cut', 'onelie', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats', 'groups', 'cipher', 'gears', 'compass', 'chaser'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'cut', 'onelie', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats', 'groups', 'cipher', 'gears', 'compass', 'chaser', 'rule'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -265,6 +266,12 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         const top = [...COMPASS_LEVELS].reverse().find(l => ss.some(s => s.tag === compassKey(l)))
         const perfect = ss.filter(s => s.stars === 3).length
         return { mode, solves: ss.length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(perfect ? [{ label: 'Perfect runs', text: `${perfect}` }] : [])] }
+      }
+      case 'rule': {
+        // Rules found and proved, the hardest level, and rules worth all three stars.
+        const top = [...RULE_LEVELS].reverse().find(l => ss.some(s => s.tag === ruleKey(l)))
+        const sharp = ss.filter(s => s.stars === 3).length
+        return { mode, solves: ss.length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(sharp ? [{ label: '3-star rules', text: `${sharp}` }] : [])] }
       }
       case 'groups': {
         // Boards sorted, the hardest level sorted, and boards with no wrong bin or peek.

@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'rule', date: '2026-12-23', kind: 'game', to: '/rule', title: 'Rule',
+    text: 'Only some trios of numbers get into the club. Send any three, work out the hidden rule, then take over the door to prove it.' },
   { id: 'groups-meaning', date: '2026-12-23', kind: 'update', to: '/groups', title: 'Bins that go by meaning',
     text: 'Groups now sorts animals, clothes, vehicles and weather too. BAT is an animal, but BATH only hides one.' },
   { id: 'traffic-park', date: '2026-12-23', kind: 'update', to: '/traffic', title: 'Park it',

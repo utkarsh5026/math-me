@@ -63,6 +63,8 @@ const P: Record<string, string> = {
   domino: 'M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM6 12h12M12 7.5h.01M12 16.5h.01',
   untangle: 'M5 5a2 2 0 1 0 0 .1M19 5a2 2 0 1 0 0 .1M19 19a2 2 0 1 0 0 .1M5 19a2 2 0 1 0 0 .1M7 5h10M7 19h10M6.5 6.5l11 11M17.5 6.5l-11 11',
   /** Keys: a key, its round bow and two teeth. */
+  /** Rule: an arched club door, ajar, with its knob. */
+  door: 'M5 21V10a7 7 0 0 1 14 0v11M3 21h18M9 21V11l6-2v12M12.5 15v1',
   /** Compass: a round dial with its needle pointing up and to the right. */
   compass: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zM15.5 8.5l-2 5-5 2 2-5z',
   /** Groups: two bins, a letter tile dropping into one. */
