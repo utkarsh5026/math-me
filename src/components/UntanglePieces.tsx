@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { PALETTE, type Tone } from './ui'
-import { meet, R, SIZE, type Edge, type Pt } from '../lib/untangle'
+import { meet, R, SIZE, type Edge, type Pt, type Proof } from '../lib/untangle'
 
 /**
  * Untangle's pieces, in the Bands look: candy dots with faces on rubber bands.
@@ -14,12 +14,13 @@ import { meet, R, SIZE, type Edge, type Pt } from '../lib/untangle'
 
 export type Face = 'calm' | 'worried' | 'held' | 'relief' | 'happy' | 'sheepish'
 
-/** What a band shows: plain, tangled, part of a win, or counted in the proof (within the limit or past it). */
-type BandState = 'idle' | 'bad' | 'won' | 'counted' | 'over'
+/** What a band shows: plain, tangled, part of a win, counted in the proof (within the limit or past it), or faded because the proof isn't about it. */
+type BandState = 'idle' | 'bad' | 'won' | 'counted' | 'over' | 'faded'
 
 const CANDY: Tone[] = ['violet', 'mint', 'sun', 'pink', 'sky', 'orange', 'lime', 'lilac', 'coral']
 const BAND: Record<BandState, [string, string]> = {
   idle: ['#a48ff0', '#7d68d6'],
+  faded: ['#a48ff0', '#7d68d6'],
   bad: [PALETTE.coral[0], PALETTE.coral[1]],
   won: [PALETTE.mint[0], PALETTE.mint[1]],
   counted: [PALETTE.sun[0], PALETTE.sun[1]],
@@ -52,11 +53,11 @@ function useWobble(twang: { v: number; n: number } | null | undefined, off: bool
   return (e: Edge) => (twang && !off && t < 0.5 && (e[0] === twang.v || e[1] === twang.v) ? 32 * Math.exp(-t / 0.12) * Math.sin(t * 42) : 0)
 }
 
-/** One rubber band: a darker underside, the candy face and a shiny streak. Thins as it stretches. */
-function Band({ a, b, state, off, delay, deal, still, label }: {
-  a: Pt; b: Pt; state: BandState; off: number; delay: number; deal: number | null; still: boolean; label?: number
+/** One rubber band: a darker underside, the candy face and a shiny streak. Thins as it stretches; `k` thins it more on a board with small dots. */
+function Band({ a, b, k, state, off, delay, deal, still, label }: {
+  a: Pt; b: Pt; k: number; state: BandState; off: number; delay: number; deal: number | null; still: boolean; label?: number
 }) {
-  const w = Math.max(11, Math.min(26, (26 * 220) / Math.max(len(a, b), 1)))
+  const w = Math.max(11, Math.min(26, (26 * 220) / Math.max(len(a, b), 1))) * k
   const [face, side] = BAND[state]
   const d = bent(a, b, off)
   const trans = { transition: `stroke 220ms ${delay}ms` }
@@ -66,7 +67,7 @@ function Band({ a, b, state, off, delay, deal, still, label }: {
       initial={draw ? { pathLength: 0 } : false} animate={{ pathLength: 1 }} transition={{ duration: 0.45, delay: deal ?? 0, ease: 'easeOut' }} />
   )
   return (
-    <g>
+    <g opacity={state === 'faded' ? 0.2 : 1} style={{ transition: 'opacity 400ms' }}>
       {p(side, w, w * 0.35)}
       {p(face, w, 0)}
       {p('#fff', w * 0.28, -w * 0.17, 0.45)}
@@ -135,10 +136,10 @@ function DotFace({ face, look, blink, still }: { face: Face; look: Pt; blink: nu
 }
 
 /** A crossing coming undone: a ring and a few candy sparks flying out. */
-function Pop({ at, still }: { at: Pt; still: boolean }) {
+function Pop({ at, k, still }: { at: Pt; k: number; still: boolean }) {
   if (still) return null
   return (
-    <g transform={`translate(${at.x} ${at.y})`} pointerEvents="none">
+    <g transform={`translate(${at.x} ${at.y}) scale(${k})`} pointerEvents="none">
       <motion.circle r={60} fill="none" stroke={PALETTE.mint[0]} strokeWidth={10} initial={{ scale: 0.2, opacity: 0.9 }} animate={{ scale: 1, opacity: 0 }} transition={{ duration: 0.5, ease: 'easeOut' }} />
       {Array.from({ length: 6 }, (_, i) => {
         const a = (i / 6) * Math.PI * 2
@@ -148,6 +149,19 @@ function Pop({ at, still }: { at: Pt; still: boolean }) {
     </g>
   )
 }
+
+/** Many crossings at once: plain coral beads, drawn as one path so a crowded board stays quick to drag. */
+function Knots({ at, k }: { at: readonly Pt[]; k: number }) {
+  return <path d={at.map(p => `M${p.x} ${p.y}h0`).join('')} fill="none" stroke={PALETTE.coral[0]} strokeWidth={24 * k} strokeLinecap="round" opacity={0.85} pointerEvents="none" />
+}
+
+/** A window onto the board, in board units. */
+export interface View { x: number; y: number; w: number; h: number }
+export const WHOLE: View = { x: 0, y: 0, w: SIZE, h: SIZE }
+/** On a board with small dots, a finger this close to a dot's middle picks it up (about 26 px on a phone). */
+const REACH = 80
+/** Past this many crossings the markers stop pulsing: a hundred of them would be noise, and slow on a phone. */
+const PULSE_MAX = 24
 
 export interface NetProps {
   edges: readonly Edge[]
@@ -166,10 +180,14 @@ export interface NetProps {
   pops?: readonly { id: number; at: Pt }[]
   /** The win: the dot it started from and how many lines each dot is from it, for the wave. */
   won?: { from: number; hops: readonly number[] } | null
-  /** The proof: how many lines are counted so far, the limit, and the two teams when that is the reason. */
-  count?: { n: number; limit: number; teams: readonly number[] | null } | null
+  /** The proof: how many lines are counted so far, the limit, the two teams when that is the reason, and the dots and lines it is about when that isn't all of them. */
+  count?: { n: number; limit: number; teams: readonly number[] | null; part?: Proof['part'] } | null
   /** Play the deal-in: dots pop up and bands draw in, one after another. */
   deal?: boolean
+  /** A dot's radius. Below R the bands thin to match, and a finger that lands near a dot still grabs it. */
+  r?: number
+  /** The part of the board on show, in board units: all of it unless zoomed or a taller board. */
+  view?: View
   /** No motion: How to play's still frame, or reduced motion. */
   still?: boolean
   /** Dragging: called with the dot and where it should go, in board units. Leave out for a picture. */
@@ -183,7 +201,9 @@ export interface NetProps {
 
 /** The board: bands, crossing markers and candy dots with faces, on a square that scales to its box. */
 export function Net(props: NetProps) {
-  const { edges, pos, faces, bad, pairs = [], over, held = null, twang, pops = [], won, count, deal = false, className = '', children } = props
+  const { edges, pos, faces, bad, pairs = [], over, held = null, twang, pops = [], won, count, deal = false, r = R, view = WHOLE, className = '', children } = props
+  /** Everything on a dot is drawn for radius R, then scaled by this. */
+  const k = r / R
   const reduce = !!useReducedMotion()
   const still = !!props.still || reduce
   const wob = useWobble(twang, still)
@@ -192,36 +212,59 @@ export function Net(props: NetProps) {
   const live = !!props.onGrab
 
   const toBoard = (e: { clientX: number; clientY: number }): Pt => {
-    const r = ref.current!.getBoundingClientRect()
-    return { x: ((e.clientX - r.left) / r.width) * SIZE, y: ((e.clientY - r.top) / r.height) * SIZE }
+    const box = ref.current!.getBoundingClientRect()
+    return { x: view.x + ((e.clientX - box.left) / box.width) * view.w, y: view.y + ((e.clientY - box.top) / box.height) * view.h }
+  }
+  /** Picks up dot v. The pointer stays with the board from here on. */
+  const take = (e: PointerEvent<SVGElement>, v: number) => {
+    e.stopPropagation()
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    const b = toBoard(e)
+    grip.current = { x: pos[v].x - b.x, y: pos[v].y - b.y }
+    props.onGrab?.(v)
+  }
+  /** A near miss on a board with small dots: the nearest dot in reach. */
+  const near = (e: PointerEvent<SVGElement>) => {
+    const b = toBoard(e), d = pos.map(p => len(p, b)), v = d.indexOf(Math.min(...d))
+    if (d[v] <= Math.max(r, REACH * (view.w / SIZE))) take(e, v)
   }
   const lookAt = (v: number): Pt => {
     if (held === null || held === v) return { x: 0, y: 0 }
     const dx = pos[held].x - pos[v].x, dy = pos[held].y - pos[v].y, l = Math.hypot(dx, dy) || 1
     return { x: (dx / l) * 3.5, y: (dy / l) * 3.5 }
   }
-  const bandState = (i: number): BandState =>
-    won ? 'won' : count ? (i < count.n ? (i >= count.limit ? 'over' : 'counted') : 'idle') : bad?.has(i) ? 'bad' : 'idle'
+  /** A line's place in the proof's count, from 0, or −1 when the proof isn't about it. */
+  const nth = (i: number) => (count?.part ? count.part.at.indexOf(i) : i)
+  const bandState = (i: number): BandState => {
+    if (won) return 'won'
+    if (!count) return bad?.has(i) ? 'bad' : 'idle'
+    const at = nth(i)
+    return at < 0 ? 'faded' : at >= count.n ? 'idle' : at >= count.limit ? 'over' : 'counted'
+  }
+  /** Where a crossing pair of lines meets. */
+  const knot = ([i, j]: readonly [number, number]) => meet(pos[edges[i][0]], pos[edges[i][1]], pos[edges[j][0]], pos[edges[j][1]])
   const wave = (i: number) => (won && !still ? Math.min(won.hops[edges[i][0]], won.hops[edges[i][1]]) * WAVE * 1000 : 0)
 
   return (
-    <motion.div className={`relative aspect-square w-full ${className}`}
+    <motion.div className={`relative w-full ${className}`} style={{ aspectRatio: `${view.w} / ${view.h}` }}
       animate={won && !still ? { scale: [1, 1.035, 0.99, 1] } : { scale: 1 }} transition={{ duration: 0.6, delay: 0.15 }}>
-      <svg ref={ref} viewBox={`0 0 ${SIZE} ${SIZE}`} className="block size-full touch-none select-none overflow-visible"
+      <svg ref={ref} viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className={`block size-full touch-none select-none ${view.w < SIZE ? 'overflow-hidden rounded-2xl' : 'overflow-visible'}`}
+        onPointerDown={live && r < R ? near : undefined}
         onPointerMove={live ? e => { if (held !== null) props.onMove?.({ x: toBoard(e).x + grip.current.x, y: toBoard(e).y + grip.current.y }) } : undefined}
         onPointerUp={live ? () => props.onDrop?.() : undefined} onPointerCancel={live ? () => props.onDrop?.() : undefined}>
         {won && !still && (
           <motion.circle cx={pos[won.from].x} cy={pos[won.from].y} fill="none" stroke={PALETTE.mint[0]} pointerEvents="none"
-            initial={{ r: R, opacity: 0.7, strokeWidth: 40 }} animate={{ r: 1300, opacity: 0, strokeWidth: 4 }} transition={{ duration: 1.1, ease: 'easeOut' }} />
+            initial={{ r, opacity: 0.7, strokeWidth: 40 }} animate={{ r: 1300, opacity: 0, strokeWidth: 4 }} transition={{ duration: 1.1, ease: 'easeOut' }} />
         )}
         {edges.map((e, i) => (
-          <Band key={i} a={pos[e[0]]} b={pos[e[1]]} state={bandState(i)} off={wob(e)} delay={wave(i)} still={still}
-            deal={deal ? 0.25 + i * 0.03 : null} label={count && i < count.n ? i + 1 : undefined} />
+          <Band key={i} a={pos[e[0]]} b={pos[e[1]]} k={k} state={bandState(i)} off={wob(e)} delay={wave(i)} still={still}
+            deal={deal ? 0.25 + i * 0.03 : null} label={count && nth(i) >= 0 && nth(i) < count.n ? nth(i) + 1 : undefined} />
         ))}
-        {!won && !count && pairs.map(([i, j]) => {
-          const at = meet(pos[edges[i][0]], pos[edges[i][1]], pos[edges[j][0]], pos[edges[j][1]])
+        {!won && !count && pairs.length > PULSE_MAX && <Knots at={pairs.map(knot)} k={k} />}
+        {!won && !count && pairs.length <= PULSE_MAX && pairs.map(([i, j]) => {
+          const at = knot([i, j])
           return (
-            <g key={`${i}-${j}`} transform={`translate(${at.x} ${at.y})`} pointerEvents="none">
+            <g key={`${i}-${j}`} transform={`translate(${at.x} ${at.y}) scale(${k})`} pointerEvents="none">
               <motion.circle r={26} fill="none" stroke={PALETTE.coral[0]} strokeWidth={8}
                 initial={{ scale: 0.4, opacity: 0 }} animate={still ? { scale: 1, opacity: 0.9 } : { scale: [1, 1.35, 1], opacity: [0.9, 0.45, 0.9] }}
                 transition={still ? { duration: 0 } : { duration: 1.1, repeat: Infinity }} />
@@ -229,45 +272,43 @@ export function Net(props: NetProps) {
             </g>
           )
         })}
-        {pops.map(p => <Pop key={p.id} at={p.at} still={still} />)}
+        {pops.map(p => <Pop key={p.id} at={p.at} k={k} still={still} />)}
         {pos.map((p, v) => {
-          const tone: Tone = count?.teams ? (count.teams[v] ? 'orange' : 'sky') : CANDY[v % CANDY.length]
+          const team = count?.teams?.[v] ?? -1, faded = !!count?.part && !count.part.dots.includes(v)
+          const tone: Tone = team >= 0 ? (team ? 'orange' : 'sky') : CANDY[v % CANDY.length]
           const [face, side] = PALETTE[tone]
           const lift = held === v
           const hop = won ? won.hops[v] * WAVE : 0
           return (
             <motion.g key={v}
               tabIndex={live ? 0 : undefined} role={live ? 'button' : undefined} aria-label={live ? `Dot ${v + 1}. Drag it, or use the arrow keys.` : undefined}
-              onPointerDown={live ? (e: PointerEvent<SVGGElement>) => {
-                e.currentTarget.setPointerCapture?.(e.pointerId)
-                const b = toBoard(e)
-                grip.current = { x: p.x - b.x, y: p.y - b.y }
-                props.onGrab?.(v)
-              } : undefined}
+              onPointerDown={live ? e => take(e, v) : undefined}
               onKeyDown={live ? (e: KeyboardEvent<SVGGElement>) => {
                 const k: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
                 const d = k[e.key]
                 if (d) { e.preventDefault(); const s = e.shiftKey ? 75 : 25; props.onKey?.(v, d[0] * s, d[1] * s) }
               } : undefined}
-              className={live ? 'outline-none [&:focus-visible>circle:first-child]:opacity-100' : undefined}
-              style={{ cursor: live ? (lift ? 'grabbing' : 'grab') : undefined, transformBox: 'view-box', transformOrigin: `${p.x}px ${p.y}px` }}
+              className={live ? 'outline-none' : undefined}
+              style={{ cursor: live ? (lift ? 'grabbing' : 'grab') : undefined, filter: faded ? 'saturate(0.3) opacity(0.35)' : undefined, transformBox: 'view-box', transformOrigin: `${p.x}px ${p.y}px` }}
               initial={deal && !still ? { scale: 0, opacity: 0 } : false}
               animate={won && !still ? { scale: [1, 1.2, 0.95, 1], y: [0, -70, 0, -18, 0], opacity: 1 } : { scale: lift ? 1.2 : 1, y: 0, opacity: 1 }}
               transition={won && !still ? { duration: 0.75, delay: hop, ease: 'easeOut' } : { type: 'spring', stiffness: 600, damping: 20, delay: deal && !still ? v * 0.06 : 0 }}>
-              {live && <circle cx={p.x} cy={p.y} r={R + 16} fill="none" stroke={PALETTE.violet[0]} strokeWidth={6} strokeDasharray="14 10" opacity={0} />}
-              <ellipse cx={p.x} cy={p.y + R + (lift ? 26 : 10)} rx={R * (lift ? 0.8 : 0.9)} ry={lift ? 10 : 12} fill={INK} opacity={lift ? 0.12 : 0.16} />
-              <circle cx={p.x} cy={p.y + 10} r={R} fill={side} />
-              <circle cx={p.x} cy={p.y} r={R} fill={face} stroke={over?.has(v) && !won ? PALETTE.coral[0] : 'none'} strokeWidth={9} />
-              <ellipse cx={p.x - 16} cy={p.y - 22} rx={12} ry={7} fill="#fff" opacity={0.45} transform={`rotate(-30 ${p.x - 16} ${p.y - 22})`} />
-              <g transform={`translate(${p.x} ${p.y + 4})`}>
-                <motion.g key={faces[v]} initial={still ? false : { scale: 0.6, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }}
-                  transition={{ type: 'spring', stiffness: 700, damping: 22 }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }}>
-                  <DotFace face={faces[v]} look={lookAt(v)} blink={(v * 0.73) % 2.2} still={still} />
-                </motion.g>
+              <g transform={`translate(${p.x} ${p.y}) scale(${k})`}>
+                {live && <circle r={R + 16} fill="none" stroke={PALETTE.violet[0]} strokeWidth={6} strokeDasharray="14 10" className="opacity-0 [:focus-visible>g>&]:opacity-100" />}
+                <ellipse cy={R + (lift ? 26 : 10)} rx={R * (lift ? 0.8 : 0.9)} ry={lift ? 10 : 12} fill={INK} opacity={lift ? 0.12 : 0.16} />
+                <circle cy={10} r={R} fill={side} />
+                <circle r={R} fill={face} stroke={over?.has(v) && !won ? PALETTE.coral[0] : 'none'} strokeWidth={9} />
+                <ellipse cx={-16} cy={-22} rx={12} ry={7} fill="#fff" opacity={0.45} transform="rotate(-30 -16 -22)" />
+                <g transform="translate(0 4)">
+                  <motion.g key={faces[v]} initial={still ? false : { scale: 0.6, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }}
+                    transition={{ type: 'spring', stiffness: 700, damping: 22 }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }}>
+                    <DotFace face={faces[v]} look={lookAt(v)} blink={(v * 0.73) % 2.2} still={still} />
+                  </motion.g>
+                </g>
               </g>
               {won && !still && (
                 <motion.path d={v % 2 ? SPARK : HEART} fill={v % 2 ? PALETTE.sun[0] : PALETTE.pink[0]} pointerEvents="none"
-                  initial={{ x: p.x, y: p.y - R, scale: 0, opacity: 0 }} animate={{ x: p.x + (v % 3 - 1) * 24, y: p.y - R - 120, scale: [0, 1.3, 1], opacity: [0, 1, 0] }}
+                  initial={{ x: p.x, y: p.y - r, scale: 0, opacity: 0 }} animate={{ x: p.x + (v % 3 - 1) * 24, y: p.y - r - 120, scale: [0, 1.3, 1], opacity: [0, 1, 0] }}
                   transition={{ duration: 1, delay: hop + 0.2, ease: 'easeOut' }} />
               )}
             </motion.g>
@@ -279,8 +320,26 @@ export function Net(props: NetProps) {
   )
 }
 
-/** The words for the proof, under the counted lines. */
-export function proofWords(lines: number, n: number, limit: number, teams: boolean): string {
+/** The board again, small and plain (no faces, no motion): for the lens and the little map on the big levels. */
+export function MiniNet({ edges, pos, r = R, view = WHOLE, bad, held, knots = [], className = '', children }: {
+  edges: readonly Edge[]; pos: readonly Pt[]; r?: number; view?: View; bad?: ReadonlySet<number>; held?: number | null; knots?: readonly Pt[]; className?: string; children?: ReactNode
+}) {
+  return (
+    <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className={`block ${className}`} aria-hidden="true">
+      {edges.map(([u, v], i) => <line key={i} x1={pos[u].x} y1={pos[u].y} x2={pos[v].x} y2={pos[v].y} stroke={BAND[bad?.has(i) ? 'bad' : 'idle'][0]} strokeWidth={r * 0.36} strokeLinecap="round" />)}
+      <Knots at={knots} k={r / R} />
+      {pos.map((p, v) => {
+        const [face, side] = PALETTE[CANDY[v % CANDY.length]]
+        return <circle key={v} cx={p.x} cy={p.y} r={r} fill={face} stroke={v === held ? '#fff' : side} strokeWidth={r * 0.2} />
+      })}
+      {children}
+    </svg>
+  )
+}
+
+/** The words for the proof, under the counted lines. `part`: it is about the n lit dots, not the whole network. */
+export function proofWords(lines: number, n: number, limit: number, teams: boolean, part = false): string {
+  if (part) return `${teams ? `Look at the ${n} lit dots: every line between them joins a blue one to an orange one. That makes` : `The ${n} lit dots have`} ${lines} lines between them, and room for only ${limit} with no crossings. They can't lie flat, so the whole network can't.`
   return teams
     ? `Every line joins a blue dot to an orange one. Two teams of ${n} dots have room for only ${limit} lines with no crossings, and this network has ${lines}.`
     : `${n} dots have room for only ${limit} lines with no crossings, and this network has ${lines}. Some line always has to cross.`

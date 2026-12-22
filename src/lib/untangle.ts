@@ -1,4 +1,4 @@
-import type { Rng } from './rng'
+import { shuffle, type Rng } from './rng'
 import { boardXp, CAPPED_STARS, starsFor } from './puzzle'
 import { pickPicture, pictureById, PICTURE_SHARE } from './untanglePictures'
 
@@ -24,6 +24,12 @@ import { pickPicture, pictureById, PICTURE_SHARE } from './untanglePictures'
  *   each extra dot brings 3 more lines to the five (the limit grows by 3), or
  *   2 or more lines to one team of the houses board (the limit grows by 2).
  *   So `proof` always finds the reason, and the reveal shows it.
+ * - On the big levels (Expert and Master) that whole-board count would need far
+ *   more lines than a board that can be done, so the pattern hides instead: a
+ *   few dots inside the network break the limit by themselves (`hidden`), while
+ *   the board as a whole has a perfectly ordinary number of lines. If a part
+ *   can't be drawn flat, neither can the whole, so the count of that part is
+ *   the proof.
  *
  * The board is an integer grid, SIZE by SIZE, and dots sit on whole points,
  * so every crossing test is exact integer arithmetic, with no rounding.
@@ -37,7 +43,7 @@ export type Edge = readonly [number, number]
 
 /** The board is SIZE × SIZE units. */
 export const SIZE = 1000
-/** A dot's radius. A line closer than this to a dot it isn't part of runs over it, which counts as a tangle. */
+/** A dot's radius (smaller on the big levels, see RULES). A line closer than this to a dot it isn't part of runs over it, which counts as a tangle. */
 export const R = 44
 /** Dots stay this far inside the edge of the board. */
 export const EDGE = R + 8
@@ -53,16 +59,16 @@ export function crosses(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
 }
 
 /**
- * Whether the segment ab passes within R of p (p not an end of it). Exact:
+ * Whether the segment ab passes within r of p (p not an end of it). Exact:
  * compares squared distances, all whole numbers well under 2^53.
  */
-export function runsOver(p: Pt, a: Pt, b: Pt): boolean {
+export function runsOver(p: Pt, a: Pt, b: Pt, r = R): boolean {
   const abx = b.x - a.x, aby = b.y - a.y, apx = p.x - a.x, apy = p.y - a.y
   const ab2 = abx * abx + aby * aby, dot = apx * abx + apy * aby
-  if (ab2 === 0 || dot <= 0) return apx * apx + apy * apy < R * R
-  if (dot >= ab2) { const bx = p.x - b.x, by = p.y - b.y; return bx * bx + by * by < R * R }
+  if (ab2 === 0 || dot <= 0) return apx * apx + apy * apy < r * r
+  if (dot >= ab2) { const bx = p.x - b.x, by = p.y - b.y; return bx * bx + by * by < r * r }
   // Squared distance to the line is (|ap|² · |ab|² − dot²) / |ab|².
-  return (apx * apx + apy * apy) * ab2 - dot * dot < R * R * ab2
+  return (apx * apx + apy * apy) * ab2 - dot * dot < r * r * ab2
 }
 
 /** Where two crossing segments meet, for drawing the marker (not used to decide anything). */
@@ -85,8 +91,8 @@ export interface Tangles {
   count: number
 }
 
-/** Every tangle on the board. */
-export function tangles(edges: readonly Edge[], pos: readonly Pt[]): Tangles {
+/** Every tangle on a board with dots of radius r. */
+export function tangles(edges: readonly Edge[], pos: readonly Pt[], r = R): Tangles {
   const pairs: [number, number][] = [], over: [number, number][] = [], bad = new Set<number>(), upset = new Set<number>()
   edges.forEach(([u, v], i) => {
     for (let j = i + 1; j < edges.length; j++) {
@@ -95,14 +101,14 @@ export function tangles(edges: readonly Edge[], pos: readonly Pt[]): Tangles {
       if (crosses(pos[u], pos[v], pos[s], pos[t])) { pairs.push([i, j]); bad.add(i); bad.add(j) }
     }
     for (let w = 0; w < pos.length; w++) {
-      if (w !== u && w !== v && runsOver(pos[w], pos[u], pos[v])) { over.push([w, i]); bad.add(i); upset.add(w) }
+      if (w !== u && w !== v && runsOver(pos[w], pos[u], pos[v], r)) { over.push([w, i]); bad.add(i); upset.add(w) }
     }
   })
   for (const i of bad) { upset.add(edges[i][0]); upset.add(edges[i][1]) }
   return { pairs, over, bad, upset, count: pairs.length + over.length }
 }
 
-export const isUntangled = (edges: readonly Edge[], pos: readonly Pt[]) => tangles(edges, pos).count === 0
+export const isUntangled = (edges: readonly Edge[], pos: readonly Pt[], r = R) => tangles(edges, pos, r).count === 0
 
 // ---------------------------------------------------------------- why some can't be done
 
@@ -129,9 +135,14 @@ export function twoTeams(n: number, edges: readonly Edge[]): number[] | null {
   return team
 }
 
-export type Proof =
-  | { kind: 'flat'; lines: number; limit: number }
-  | { kind: 'teams'; lines: number; limit: number; teams: number[] }
+/**
+ * Why a network can't be drawn flat: more lines than there is room for.
+ * `part` is there when only some of the dots break the limit: those dots, and
+ * which lines (by index) join them. Then `teams` is −1 for every other dot.
+ */
+export type Proof = { lines: number; limit: number; part?: { dots: number[]; at: number[] } } & (
+  | { kind: 'flat' }
+  | { kind: 'teams'; teams: number[] })
 
 /** The counting reason a network can't be drawn flat, or null if counting doesn't rule it out. */
 export function proof(n: number, edges: readonly Edge[]): Proof | null {
@@ -142,16 +153,35 @@ export function proof(n: number, edges: readonly Edge[]): Proof | null {
   return null
 }
 
+/** The counting reason some of the dots can't be drawn flat by themselves, or null. Looks only at the lines between those dots. */
+export function partProof(n: number, edges: readonly Edge[], dots: readonly number[]): Proof | null {
+  const at = edges.flatMap(([u, v], i) => (dots.includes(u) && dots.includes(v) ? [i] : []))
+  const p = proof(dots.length, at.map((i): Edge => norm(dots.indexOf(edges[i][0]), dots.indexOf(edges[i][1]))))
+  if (!p) return null
+  const part = { dots: [...dots], at }
+  if (p.kind === 'flat') return { ...p, part }
+  const teams: number[] = Array(n).fill(-1)
+  dots.forEach((v, i) => { teams[v] = p.teams[i] })
+  return { ...p, teams, part }
+}
+
 // ---------------------------------------------------------------- levels and boards
 
-export const LEVELS = ['Learn', 'Easy', 'Hard'] as const
+export const LEVELS = ['Learn', 'Easy', 'Hard', 'Expert', 'Master'] as const
 export type Level = (typeof LEVELS)[number]
 
-/** Dots, lines on a board that can be done, the fewest tangles at the start, and how often a board can't be done. */
-export const RULES: Record<Level, { n: number; lines: readonly [number, number]; minTangles: number; cant: number }> = {
-  Learn: { n: 6, lines: [7, 9], minTangles: 3, cant: 0.2 },
-  Easy: { n: 8, lines: [11, 14], minTangles: 5, cant: 0.25 },
-  Hard: { n: 11, lines: [19, 23], minTangles: 8, cant: 0.25 },
+/**
+ * Dots, lines on a board that can be done, the fewest tangles at the start, how
+ * often a board can't be done, and the radius of a dot. `core` is on the big
+ * levels, where a board that can't be done has a line count from the same range
+ * and hides a pattern of that many dots (fewest and most) in it.
+ */
+export const RULES: Record<Level, { n: number; lines: readonly [number, number]; minTangles: number; cant: number; r: number; core?: readonly [number, number] }> = {
+  Learn: { n: 6, lines: [7, 9], minTangles: 3, cant: 0.2, r: R },
+  Easy: { n: 8, lines: [11, 14], minTangles: 5, cant: 0.25, r: R },
+  Hard: { n: 11, lines: [19, 23], minTangles: 8, cant: 0.25, r: R },
+  Expert: { n: 14, lines: [26, 31], minTangles: 60, cant: 0.25, r: 36, core: [5, 7] },
+  Master: { n: 18, lines: [33, 39], minTangles: 100, cant: 0.25, r: 30, core: [5, 8] },
 }
 
 export interface Board {
@@ -197,9 +227,9 @@ function scatter(n: number, rng: Rng, gap = 190): Pt[] {
  * tried shortest-ish first and kept only if they cross no line already kept
  * and pass well clear of every other dot.
  */
-export function planar(n: number, lines: readonly [number, number], rng: Rng): { edges: Edge[]; solution: Pt[] } {
+export function planar(n: number, lines: readonly [number, number], rng: Rng, r = R): { edges: Edge[]; solution: Pt[] } {
   for (;;) {
-    const pts = scatter(n, rng)
+    const pts = scatter(n, rng, Math.round((190 * r) / R))
     const want = lines[0] + Math.floor(rng() * (lines[1] - lines[0] + 1))
     const cands: { e: Edge; w: number }[] = []
     for (let u = 0; u < n; u++) for (let v = u + 1; v < n; v++) cands.push({ e: [u, v], w: Math.hypot(pts[u].x - pts[v].x, pts[u].y - pts[v].y) * (0.6 + 0.8 * rng()) })
@@ -208,7 +238,7 @@ export function planar(n: number, lines: readonly [number, number], rng: Rng): {
     const clear = (p: Pt, a: Pt, b: Pt) => {
       // Keep lines at least 1.6 dot radii from other dots in the solution, so it reads clearly.
       const abx = b.x - a.x, aby = b.y - a.y, apx = p.x - a.x, apy = p.y - a.y
-      const ab2 = abx * abx + aby * aby, dot = apx * abx + apy * aby, c = 1.6 * R
+      const ab2 = abx * abx + aby * aby, dot = apx * abx + apy * aby, c = 1.6 * r
       if (dot <= 0 || dot >= ab2) return true
       return (apx * apx + apy * apy) * ab2 - dot * dot >= c * c * ab2
     }
@@ -218,7 +248,7 @@ export function planar(n: number, lines: readonly [number, number], rng: Rng): {
       if (pts.some((p, w) => w !== u && w !== v && !clear(p, pts[u], pts[v]))) continue
       edges.push([u, v])
     }
-    if (edges.length === want && connectedMinDeg2(n, edges) && isUntangled(edges, pts)) return { edges, solution: pts }
+    if (edges.length === want && connectedMinDeg2(n, edges) && isUntangled(edges, pts, r)) return { edges, solution: pts }
   }
 }
 
@@ -236,7 +266,7 @@ function choose(rng: Rng, m: number, k: number): number[] {
  * random order, so the core isn't always dots 0 to 4.
  */
 export function tangled(n: number, rng: Rng): Edge[] {
-  const flat = rng() < 0.5
+  const flat = n < 6 || rng() < 0.5
   const edges: Edge[] = []
   if (flat) {
     for (let u = 0; u < 5; u++) for (let v = u + 1; v < 5; v++) edges.push([u, v])
@@ -257,6 +287,28 @@ export function tangled(n: number, rng: Rng): Edge[] {
   return edges.map(([u, v]) => norm(relabel[u], relabel[v])).filter(([u, v]) => !seen.has(key(u, v)) && !!seen.add(key(u, v)))
 }
 
+/**
+ * A big network that can't be untangled, with a line count from the same range
+ * as one that can: a small `tangled` pattern of `core` dots, the other dots
+ * joined on by two lines each, then lines added anywhere except between two
+ * dots of the pattern until there are enough. Returns the pattern's dots too.
+ * The count is picked first and the pattern to fit it, so neither the number
+ * of lines nor the numbering of the dots gives the answer away.
+ */
+export function hidden(n: number, lines: readonly [number, number], core: readonly [number, number], rng: Rng): { edges: Edge[]; dots: number[] } {
+  const want = lines[0] + Math.floor(rng() * (lines[1] - lines[0] + 1))
+  for (;;) {
+    const c = core[0] + Math.floor(rng() * (core[1] - core[0] + 1))
+    const edges = tangled(c, rng), seen = new Set(edges.map(([u, v]) => key(u, v)))
+    if (edges.length + 2 * (n - c) > want) continue
+    const add = (u: number, v: number) => { if (u !== v && !seen.has(key(u, v))) { seen.add(key(u, v)); edges.push(norm(u, v)) } }
+    for (let x = c; x < n; x++) for (const w of choose(rng, x, 2)) add(w, x)
+    while (edges.length < want) add(Math.floor(rng() * n), c + Math.floor(rng() * (n - c)))
+    const relabel = choose(rng, n, n)
+    return { edges: shuffle(rng, edges.map(([u, v]) => norm(relabel[u], relabel[v]))), dots: relabel.slice(0, c).sort((a, b) => a - b) }
+  }
+}
+
 /** The dots on a circle in a shuffled order: the classic tangled start. */
 export function circleStart(n: number, rng: Rng): Pt[] {
   const order = choose(rng, n, n), pos: Pt[] = Array(n)
@@ -270,7 +322,7 @@ export function circleStart(n: number, rng: Rng): Pt[] {
 /**
  * A new board for the level. `wantCant` forces a board that can (false) or
  * can't (true) be done. About one board in three that can be done is a
- * picture (PICTURE_SHARE): its drawing is the solution, so it is fair the same
+ * picture (PICTURE_SHARE) on the levels that have pictures: its drawing is the solution, so it is fair the same
  * way. `found` is the gallery, so a new picture is preferred; `picture` forces
  * one by id.
  */
@@ -279,16 +331,18 @@ export function generate(level: Level, rng: Rng = Math.random, wantCant?: boolea
   const forced = pictureById(opts.picture)
   const cant = forced ? false : wantCant ?? rng() < r.cant
   const pic = cant ? null : forced ?? (rng() < PICTURE_SHARE ? pickPicture(level, rng, opts.found) : null)
-  const { edges, solution } = cant ? { edges: tangled(r.n, rng), solution: null }
+  const maze = cant && r.core ? hidden(r.n, r.lines, r.core, rng) : null
+  const { edges, solution } = maze ? { edges: maze.edges, solution: null }
+    : cant ? { edges: tangled(r.n, rng), solution: null }
     : pic ? { edges: pic.edges.map(([u, v]): Edge => [u, v]), solution: pic.pts.map(p => ({ ...p })) }
-    : planar(r.n, r.lines, rng)
+    : planar(r.n, r.lines, rng, r.r)
   // The most tangled of a few circle orders that reach the level's minimum.
-  let start = circleStart(r.n, rng), best = tangles(edges, start).count
+  let start = circleStart(r.n, rng), best = tangles(edges, start, r.r).count
   for (let k = 0; k < 40 && best < r.minTangles; k++) {
-    const s = circleStart(r.n, rng), c = tangles(edges, s).count
+    const s = circleStart(r.n, rng), c = tangles(edges, s, r.r).count
     if (c > best) { start = s; best = c }
   }
-  return { level, n: r.n, edges, start, solution, proof: proof(r.n, edges), picture: pic?.id ?? null }
+  return { level, n: r.n, edges, start, solution, proof: maze ? partProof(r.n, edges, maze.dots) : proof(r.n, edges), picture: pic?.id ?? null }
 }
 
 /** Keeps a dragged dot on the board, on a whole point. */
@@ -322,7 +376,7 @@ export function hops(n: number, edges: readonly Edge[], from: number): number[] 
 /** What Pi says after a wrong "Can't be done": the board goes on, stars capped. */
 export const WRONG_CLAIM = `It can be done. Keep dragging. Max ${CAPPED_STARS} stars now.`
 
-const LEVEL_XP: Record<Level, number> = { Learn: 0, Easy: 30, Hard: 70 }
+const LEVEL_XP: Record<Level, number> = { Learn: 0, Easy: 30, Hard: 70, Expert: 120, Master: 180 }
 /**
  * Untangle has no exact par (the fewest drags is too hard to work out
  * exactly), so a solve earns 3 stars, or 2 after a wrong "Can't be done".

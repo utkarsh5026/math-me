@@ -81,9 +81,9 @@ function Game({ board, level, kicker, onNext, onHelp, picker }: {
   board: Board; level: Level; kicker: string; onNext: () => void; onHelp: () => void; picker: ReactNode
 }) {
   const reduce = !!useReducedMotion()
-  const { edges, n } = board
+  const { edges, n } = board, { r } = RULES[level]
   const best = useData().best[bestKey(level)]
-  const [state, setState] = useState(() => ({ pos: board.start, t: tangles(edges, board.start) }))
+  const [state, setState] = useState(() => ({ pos: board.start, t: tangles(edges, board.start, r) }))
   const { pos, t } = state
   const [held, setHeld] = useState<number | null>(null)
   const [drags, setDrags] = useState(0)
@@ -125,7 +125,7 @@ function Game({ board, level, kicker, onNext, onHelp, picker }: {
   const note = (v: number, at: readonly Pt[]) => singHz(stretch(edges, at, v))
   /** Moves dot v to p: its bands sing as they stretch, a chord plays for a crossing undone and a buzz for one made, the undone ones pop, and dots that are free cheer up. */
   const place = (v: number, p: Pt) => {
-    const next = moveDot(pos, v, p), nt = tangles(edges, next)
+    const next = moveDot(pos, v, p), nt = tangles(edges, next, r)
     sfx.untangleSing(note(v, next), 0.3 + Math.hypot(next[v].x - pos[v].x, next[v].y - pos[v].y) / 40)
     if (nt.count < t.count) { sfx.untangleClear(cleared.current++); buzz(6) } else if (nt.count > t.count) sfx.untangleKnot()
     const keep = new Set(nt.pairs.map(([i, j]) => `${i}-${j}`))
@@ -198,7 +198,7 @@ function Game({ board, level, kicker, onNext, onHelp, picker }: {
   // The proof: count the lines one at a time, rising, with a thud on each one past the limit.
   useEffect(() => {
     if (phase !== 'count' || !board.proof) return
-    const p = board.proof, total = edges.length
+    const p = board.proof, total = p.lines
     if (counted > total) return
     const id = window.setTimeout(() => {
       if (counted < total) { sfx.untangleCount(counted, counted >= p.limit); setCounted(c => c + 1); return }
@@ -229,7 +229,7 @@ function Game({ board, level, kicker, onNext, onHelp, picker }: {
         </>}>
         <Card className="text-left">
           <h2 className="font-display text-xl font-bold">Why it can't be done</h2>
-          <p className="mt-1 font-semibold leading-relaxed text-body">{proofWords(proof.lines, n, proof.limit, proof.kind === 'teams')}</p>
+          <p className="mt-1 font-semibold leading-relaxed text-body">{proofWords(proof.lines, proof.part?.dots.length ?? n, proof.limit, proof.kind === 'teams', !!proof.part)}</p>
         </Card>
       </Celebrate>
     )
@@ -243,7 +243,7 @@ function Game({ board, level, kicker, onNext, onHelp, picker }: {
           <PopTile label="STARS" tone="sun">{won.stars}/3</PopTile>
         </>}>
         <Card className="text-left">
-          <div className="mx-auto w-40">{pic ? <PictureArt pic={pic} /> : <Net edges={edges} pos={pos} faces={Array(n).fill('happy')} still />}</div>
+          <div className="mx-auto w-40">{pic ? <PictureArt pic={pic} /> : <Net edges={edges} pos={pos} r={r} faces={Array(n).fill('happy')} still />}</div>
           <p className="mt-2 font-semibold leading-relaxed text-body">
             {pic && `It was ${pictureName(pic)} all along. `}This network fits flat: {edges.length} lines, and {n} dots have room for up to {flatLimit(n)}.
           </p>
@@ -254,7 +254,7 @@ function Game({ board, level, kicker, onNext, onHelp, picker }: {
 
   const left = t.count
   const msg = phase === 'won' ? (pic ? (glide.done ? `Untangled! It was ${pictureName(pic)} all along!` : 'Untangled! Wait, the dots are moving…') : 'Untangled! Everyone can breathe.')
-    : phase === 'count' ? (proof && counted > edges.length ? proofWords(proof.lines, n, proof.limit, proof.kind === 'teams') : proof?.kind === 'teams' ? 'Blue dots only join orange ones. Count the lines with me…' : 'Count the lines with me…')
+    : phase === 'count' ? (proof && counted > proof.lines ? proofWords(proof.lines, proof.part?.dots.length ?? n, proof.limit, proof.kind === 'teams', !!proof.part) : proof?.part ? 'The knot is hiding in these dots. Count their lines with me…' : proof?.kind === 'teams' ? 'Blue dots only join orange ones. Count the lines with me…' : 'Count the lines with me…')
     : wrongClaim ? WRONG_CLAIM
     : drags === 0 ? 'Drag a dot. Get every line uncrossed.'
     : t.over.length ? 'A dot sitting on a line counts as a tangle too.'
@@ -275,10 +275,10 @@ function Game({ board, level, kicker, onNext, onHelp, picker }: {
 
       <div className="relative mt-3 rounded-3xl bg-card p-2 shadow-[0_5px_0_var(--color-side)]">
         {pic && phase === 'won' && glide.done && <div className="pointer-events-none absolute inset-2"><PictureFills pic={pic} still={reduce} /></div>}
-        <Net edges={edges} pos={glide.pos ?? pos} faces={faces} bad={phase === 'play' ? t.bad : undefined} pairs={phase === 'play' ? t.pairs : []}
+        <Net edges={edges} pos={glide.pos ?? pos} r={r} faces={faces} bad={phase === 'play' ? t.bad : undefined} pairs={phase === 'play' ? t.pairs : []}
           over={phase === 'play' ? new Set(t.over.map(([w]) => w)) : undefined} held={held} twang={twang} pops={pops} deal
           won={winHops && (!pic || glide.done) ? { from: winFrom, hops: winHops } : null}
-          count={phase === 'count' && proof ? { n: Math.min(counted, edges.length), limit: proof.limit, teams: proof.kind === 'teams' ? proof.teams : null } : null}
+          count={phase === 'count' && proof ? { n: Math.min(counted, proof.lines), limit: proof.limit, teams: proof.kind === 'teams' ? proof.teams : null, part: proof.part } : null}
           onGrab={grab} onMove={move} onDrop={drop} onKey={nudge} />
       </div>
 
@@ -289,7 +289,7 @@ function Game({ board, level, kicker, onNext, onHelp, picker }: {
         <p className={`min-h-12 flex-1 rounded-2xl bg-soft px-3 py-2 text-[15px] font-bold ${wrongClaim && phase === 'play' ? 'text-bad' : ''}`} aria-live="polite">{msg}</p>
       </div>
 
-      {phase === 'count' && proof && <ProofCount lines={edges.length} limit={proof.limit} shown={counted} />}
+      {phase === 'count' && proof && <ProofCount lines={proof.lines} limit={proof.limit} shown={counted} />}
 
       {phase === 'play' && <div className="mt-4 grid grid-cols-2 gap-3">
         <CantBtn disabled={wrongClaim} onClick={claim} />

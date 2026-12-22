@@ -16,7 +16,7 @@ No par, only a time. Every network is random dots and lines, so one solve looks 
 |---|---|---|---|---|
 | untangle-1 | Untangle into a picture | reveal, collection | ✅ | #121 |
 | untangle-2 | Bands that sing | juice | 🔨 | `claude/untangle-sing-free` |
-| untangle-3 | Bigger networks | ceiling | 💡 | |
+| untangle-3 | Bigger networks | ceiling | 🧪 | `claude/untangle-expert` |
 | untangle-4 | Free play | toy | 🔨 | `claude/untangle-sing-free` |
 
 Shared systems that matter most here: G5, G2.
