@@ -3,7 +3,7 @@ import data from '../data/words.json'
 import { parseWords, type WordData } from './words'
 import { seeded } from './rng'
 import {
-  ANIMALS, binTakes, BODY, checkBin, decoys, doubleFits, EXTRA, hasMeaning, HEARTS, hidden, isMeaning, judge, levelKey, LEVELS, makeBoard, makePool,
+  ANIMALS, binTakes, BODY, checkBin, decoys, doubleFits, EXTRA, HEARTS, hidden, isMeaning, judge, levelKey, LEVELS, makeBoard, makePool,
   maskOf, MEANING_IDS, MEANING_LISTS, nextPeek, NEVER, NUMBERS, revealBins, RULE_IDS, RULES, RULES_FOR, SKIP, splits, starsFor, TWO_MEANINGS, twoMeanings, xpForBoard, type Board, type RuleId,
 } from './groups'
 
@@ -164,10 +164,10 @@ describe('the meaning lists', () => {
     expect(twoMeanings('book', ['double'])).toBeNull()
   })
 
-  it('are used on Medium and Hard, not on Easy, and turn up on most of their boards', () => {
-    expect(LEVELS.map(hasMeaning)).toEqual([false, true, true])
+  it('are used on every level, and turn up on most of their boards', () => {
+    for (const level of LEVELS) for (const id of MEANING_IDS) expect(RULES_FOR[level].rules, level).toContain(id)
     const rng = seeded(9)
-    for (const level of ['Medium', 'Hard'] as const) {
+    for (const level of LEVELS) {
       const n = Array.from({ length: 40 }, () => makeBoard(level, POOL, rng)).filter(b => b.rules.some(isMeaning)).length
       expect(n, level).toBeGreaterThan(20)
     }

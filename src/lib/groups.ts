@@ -5,7 +5,7 @@ import { shuffle, type Rng } from './rng'
 /**
  * Groups: sort 16 words into 4 bins of 4. Each bin is a rule the code can
  * check: most are about letters (double letters, mirror words, a number spelled
- * inside, letters in ABC order...), and on Medium and Hard some are about what
+ * inside, letters in ABC order...), and some are about what
  * the word means (Is an animal, You can wear it...). Some words fit two of the
  * board's rules: traps. Easy names all four bins, Medium two, Hard none, so on
  * Hard you find the rules too.
@@ -133,7 +133,7 @@ export const RULE_IDS = Object.keys(RULES) as RuleId[]
 
 /** Which rules each level draws from, how many of a board's rules it shows, and how many trap words it wants. */
 export const RULES_FOR: Record<Level, { rules: readonly RuleId[]; shown: number; traps: readonly [number, number] }> = {
-  Easy: { rules: ['double', 'mirror', 'bookend', 'number', 'animal', 'body'], shown: 4, traps: [1, 2] },
+  Easy: { rules: ['double', 'mirror', 'bookend', 'number', 'animal', 'body', ...MEANING_IDS], shown: 4, traps: [1, 2] },
   Medium: { rules: ['double', 'mirror', 'bookend', 'number', 'animal', 'body', 'abc', 'novowel', ...MEANING_IDS], shown: 2, traps: [2, 3] },
   Hard: { rules: RULE_IDS, shown: 0, traps: [3, 5] },
 }
@@ -332,9 +332,6 @@ export function nextPeek(b: Board, sorted: readonly number[], peeked: readonly n
 export function doubleFits(b: Board): { word: string; rules: RuleId[] }[] {
   return b.words.map(w => ({ word: w, rules: RULE_IDS.filter(id => RULES[id].test(w)) })).filter(x => x.rules.length > 1)
 }
-
-/** Does this level ever deal a bin about meaning? */
-export const hasMeaning = (level: Level) => RULES_FOR[level].rules.some(isMeaning)
 
 /** The two meanings of a word, when one of its rules here is about meaning and it has a second everyday one; else null. */
 export function twoMeanings(w: string, rules: readonly RuleId[]): readonly string[] | null {

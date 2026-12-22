@@ -119,7 +119,7 @@ export const GROUPS_HOWTO: GroupsStep[] = [
   },
   {
     caption: 'Some bins go by meaning',
-    sub: 'On **Medium** and **Hard**: **BAT** _is_ an animal, **BATH** only _hides_ one.',
+    sub: '**BAT** _is_ an animal. **BATH** only _hides_ one, in its letters.',
     board: DEMO_MEANING, start: step3.start, frames: step3.frames,
     still: { pile: ['bath'], bins: [{ bin: 0, words: ['tiger', 'frog', 'duck', 'bat'], done: true }, START_MEANING.bins[1]], pi: 'correct', hand: 'w-bath' },
   },

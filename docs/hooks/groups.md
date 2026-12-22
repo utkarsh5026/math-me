@@ -14,7 +14,7 @@ Every rule is about letters (double letters, mirror words, a hidden number), so 
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| groups-1 | Meaning bins | reveal, ceiling | 🔨 | `claude/groups-meaning-bins` |
+| groups-1 | Meaning bins | reveal, ceiling | ✅ | #132 |
 
 Shared systems that matter most here: G11, G2, G3 (see [`shared.md`](shared.md)).
 
@@ -22,7 +22,7 @@ Shared systems that matter most here: G11, G2, G3 (see [`shared.md`](shared.md))
 
 ## groups-1 · Meaning bins
 
-**Status:** 🔨 · **Pull:** reveal, ceiling
+**Status:** ✅ (PR #132) · **Pull:** reveal, ceiling
 
 **What the player sees.** New bins about what a word *means*, not how it's spelled: **Is an animal**, **Something you wear**, **Something that moves you** (a vehicle), **Weather**. They mix with the letter rules, so the traps get sneaky: BAT is an animal, BATH *hides* an animal, and BOOT is something you wear with double letters.
 
@@ -40,9 +40,9 @@ Shared systems that matter most here: G11, G2, G3 (see [`shared.md`](shared.md))
 
 ### Spec (2026-12-23)
 
-**Bins.** Four, as proposed: Is an animal, You can wear it, Is a vehicle, Weather. Medium and Hard draw them like any other rule; Easy has none (*proposed*, waiting on the user).
+**Bins.** Four, as proposed: Is an animal, You can wear it, Is a vehicle, Weather. Every level draws them like any other rule. The user chose to give them to Easy too: an animal is easier to spot than a mirror word.
 
-**Lists** (`src/data/groups-meaning.json`; **not yet checked by the user**):
+**Lists** (`src/data/groups-meaning.json`; the user looked over every list on 2026-12-23):
 
 | Bin | In the bin | Never dealt |
 |---|---|---|
@@ -61,5 +61,5 @@ Shared systems that matter most here: G11, G2, G3 (see [`shared.md`](shared.md))
 
 ## Log
 
-- 2026-12-23 · `claude/groups-meaning-bins` · groups-1 specced and built on a draft PR; the word lists, the bins and Easy wait on the user.
+- 2026-12-23 · #132 · groups-1 built. The user okayed the word lists and gave Easy the meaning bins too.
 - 2026-12-20 · `claude/nice-pascal-42gwzc` · Created, with groups-1 (meaning bins).
