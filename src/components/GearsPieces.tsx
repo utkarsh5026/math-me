@@ -122,6 +122,8 @@ export interface BoardProps {
   needGhost?: Size | null
   /** A ring on the next gear to place (the last hint). */
   hint?: Gear | null
+  /** A ring on the output axle (the second hint). */
+  axle?: boolean
   /** The gear the player is about to place, under the pointer. */
   pick?: Size
   onTap?: (p: Peg) => void
@@ -135,7 +137,7 @@ export interface BoardProps {
 }
 
 /** The pegboard with every gear on it, turning. */
-export function GearsBoard({ board, placed, m, tau, still, paintView, needGhost, hint, pick, onTap, aim, aimPegs, refused, canGo }: BoardProps) {
+export function GearsBoard({ board, placed, m, tau, still, paintView, needGhost, hint, axle, pick, onTap, aim, aimPegs, refused, canGo }: BoardProps) {
   const n = board.n
   const gs = useMemo(() => allGears(board, placed), [board, placed])
   const ang = useAngles(gs, m)
@@ -220,6 +222,9 @@ export function GearsBoard({ board, placed, m, tau, still, paintView, needGhost,
 
         {hint && <motion.circle cx={hint.x} cy={hint.y} r={hint.r + 0.35} fill="none" stroke={PALETTE.violet[0]} strokeWidth={0.14} strokeDasharray="0.3 0.2"
           initial={{ opacity: 0 }} animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.2, repeat: Infinity }} />}
+
+        {axle && <motion.circle cx={board.out.x} cy={board.out.y} r={0.85} fill="none" stroke={PALETTE.mint[0]} strokeWidth={0.18} strokeDasharray="0.02 0.3" strokeLinecap="round"
+          initial={{ opacity: 0 }} animate={{ opacity: still ? 1 : [0.4, 1, 0.4] }} transition={still ? undefined : { duration: 1.2, repeat: Infinity }} />}
 
         <AnimatePresence>
           {sparks.map(sp => <motion.circle key={sp.key} cx={sp.x} cy={sp.y} initial={{ r: 0.1, opacity: 1 }} animate={{ r: 0.7, opacity: 0 }} exit={{ opacity: 0 }}

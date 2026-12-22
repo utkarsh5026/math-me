@@ -34,8 +34,10 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
-  { id: 'untangle-pictures', date: '2026-12-21', kind: 'update', to: '/untangle', title: 'Untangle pictures',
+  { id: 'untangle-pictures', date: '2026-12-22', kind: 'update', to: '/untangle', title: 'Untangle pictures',
     text: 'Some networks are secretly a house, a fish, a rocket or an owl. Untangle one and watch the dots spring into the picture, then fill your gallery.' },
+  { id: 'shopkeeper', date: '2026-12-22', kind: 'game', to: '/shop', title: 'Shopkeeper',
+    text: 'Hand back the change in the fewest coins before customers lose patience. Then try the Moon market, where grabbing the biggest coin can lose.' },
   { id: 'balance-plan-tree', date: '2026-12-21', kind: 'update', to: '/balance', title: 'See your Balance plan',
     text: 'Catch the fake and your plan grows into a tree, showing how every result Pi could have picked still ends in one coin.' },
   { id: 'compass', date: '2026-12-21', kind: 'game', to: '/compass', title: 'Compass',
