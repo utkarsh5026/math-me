@@ -22,6 +22,7 @@ export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'robots', to: '/robots', title: 'Robots', sub: 'Slide Zip onto the star', icon: 'robot', tone: 'sky' },
   { mode: 'dollar', to: '/dollar', title: 'Dollar Game', sub: 'Get every villager out of debt', icon: 'coins', tone: 'mint' },
   { mode: 'code', to: '/code', title: 'Code', sub: 'Ask the owls, find the code', icon: 'owl', tone: 'lilac' },
+  { mode: 'rule', to: '/rule', title: 'Rule', sub: 'Who gets in? Find the hidden rule', icon: 'door', tone: 'violet' },
   { mode: 'wrap', to: '/wrap', title: 'Wrap', sub: 'Slide the gumdrops round home', icon: 'wrap', tone: 'lime' },
   { mode: 'mines', to: '/mines', title: 'Mines', sub: 'Find every candy bomb by logic', icon: 'mine', tone: 'coral' },
   { mode: 'liars', to: '/liars', title: 'Liars', sub: "Who's honest, and who lies?", icon: 'liars', tone: 'lilac' },
@@ -48,7 +49,7 @@ export const WORDS: (Game & { mode: PuzzleMode })[] = [
   { mode: 'trace', to: '/trace', title: 'Trace', sub: 'Drag letters into words', icon: 'trace', tone: 'violet' },
   { mode: 'wordsquare', to: '/wordsquare', title: 'Word square', sub: 'Every row and column a word', icon: 'wordsquare', tone: 'lime' },
   { mode: 'picheats', to: '/picheats', title: 'Pi cheats', sub: "Corner Pi's dodging word", icon: 'jar', tone: 'mint' },
-  { mode: 'groups', to: '/groups', title: 'Groups', sub: 'Sort the words by their letters', icon: 'groups', tone: 'orange' },
+  { mode: 'groups', to: '/groups', title: 'Groups', sub: 'Sort words by spelling or meaning', icon: 'groups', tone: 'orange' },
   { mode: 'cipher', to: '/cipher', title: 'Cipher', sub: 'Crack the swapped-letter saying', icon: 'cipher', tone: 'lilac' },
 ]
 
