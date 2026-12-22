@@ -91,6 +91,8 @@ const P: Record<string, string> = {
   /** Deck Run: a card with a plus on it, a second card peeking out behind. */
   cards: 'M4.5 16.5L3 8.2a2 2 0 0 1 1.6-2.3L7 5.5M9 4h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM10.5 12h6M13.5 9v6',
   /** Cipher: two letter tiles, one turned over, with a swap arrow between them. */
+  /** Chaser: a corner of a maze with you inside and Pi's two hop marks outside. */
+  chaser: 'M3 3h18v18H3zM10 3v8h6M8 16a2 2 0 1 0 0 .01M16 15.5h.01M19 15.5h.01',
   cipher: 'M3 4h7v7H3zM14 13h7v7h-7zM5.5 9l1-3 1 3M6 8h1M17.5 15v3M16.5 18h2M14 6.5h4.5l-2-2M10 17.5H5.5l2 2',
 }
 export type IconName = keyof typeof P

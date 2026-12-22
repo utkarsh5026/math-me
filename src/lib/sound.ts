@@ -509,6 +509,16 @@ export const sfx = {
   cipherFlip(k = 0) { if (!on()) return; const f = 500 * Math.pow(2, Math.min(k, 8) / 12); tone(f, 0, 0.07, 'sine', 0.07, f * 1.8) },
   /** Cipher: the saying is cracked, two low clicks like a lock opening, then four bright notes up C major. */
   cipherUnlock() { if (!on()) return; tone(220, 0, 0.06, 'square', 0.06); tone(330, 0.07, 0.06, 'square', 0.06); [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16 + i * 0.07, 0.22, 'triangle', 0.13)) },
+  /** Chaser: your step, a light triangle pip (E6, 50 ms). */
+  chaseStep() { if (!on()) return; tone(1318, 0, 0.05, 'triangle', 0.07) },
+  /** Chaser: Pi's hops, a low sine thump gliding down (220 to 150 Hz) per hop, 140 ms apart to match the animation. */
+  chaseHops(count = 2) { if (!on()) return; for (let i = 0; i < Math.min(count, 2); i++) tone(220, i * 0.14, 0.09, 'sine', 0.16, 150) },
+  /** Chaser: Pi pushes into a wall, a woody square knock then a wobbly boing (520 to 390 Hz). */
+  chaseBonk() { if (!on()) return; tone(260, 0, 0.06, 'square', 0.06); tone(520, 0.04, 0.16, 'sine', 0.1, 390) },
+  /** Chaser: caught, a silly sliding wah-wah down (two sawtooth glides). */
+  chaseCaught() { if (!on()) return; tone(440, 0, 0.22, 'sawtooth', 0.05, 330); tone(330, 0.22, 0.32, 'sawtooth', 0.05, 200) },
+  /** Chaser: out of the door, a sine swinging up (400 to 900 Hz) then four triangle notes up C major. */
+  chaseEscape() { if (!on()) return; tone(400, 0, 0.16, 'sine', 0.1, 900); [523, 659, 784, 1046].forEach((f, k) => tone(f, 0.18 + k * 0.08, 0.2, 'triangle', 0.13)) },
   /** Deck Run: a number card flicked onto the line, a quick downward swish. */
   cardFlick() { if (!on()) return; tone(1400, 0, 0.05, 'sawtooth', 0.03, 500) },
   /** Deck Run: an operator card clicks into place, a short wood-block knock. */

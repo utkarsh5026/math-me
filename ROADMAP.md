@@ -276,7 +276,7 @@ A pool to draw on once the kit (Phase 2) and the grid engine (Phase 6) make each
 |---|---|---|---|---|
 | ✅ | **Traffic** (sliding blocks) | Slide cars and trucks to free one car. Built as Drag: one lot at a time, Easy, Normal and Hard graded by par, three-step hints and How to play. | Which blocker to move first. Exact par; generated boards graded by par. | Small |
 | 💭 | **Crates** (box pushing) | Push crates onto targets; you can't pull. | Dead squares: a crate in a corner that isn't a target is lost. Small rooms, not big mazes. | Medium |
-| 💭 | **Chaser** (logic maze) | Every step you take, a monster takes two steps towards you. | Use walls to trap a greedy chaser. | Small |
+| ✅ | **Chaser** (logic maze) | Every step you take, Pi takes two greedy steps towards you. Built in the Candy look: a gumdrop on a baking tray with licorice walls, Learn, Easy and Hard graded by exact par, three-step hints and How to play. | Use walls to trap a greedy chaser. Exact par over (your square, Pi's square). | Small |
 | 💭 | **Towers of Hanoi** | Move the stack; never a big disc on a small one; then four pegs. | Par is 2ⁿ − 1, and the moves trace a binary Gray code. | Small |
 | 💭 | **Flood** | Change the colour of your region to swallow neighbours; fill the board in few moves. | Greedy isn't optimal. Exact par on small boards. | Small |
 | 💭 | **Few comparisons** (sorting) | Sort hidden weights with a two-pan scale in as few weighings as possible; Pi picks the worst answers. | 5 items have 120 orders, each weighing at most halves them, so 7 is the floor, and 7 is enough. | Small |
