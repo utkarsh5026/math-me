@@ -155,9 +155,6 @@ function Knots({ at, k }: { at: readonly Pt[]; k: number }) {
   return <path d={at.map(p => `M${p.x} ${p.y}h0`).join('')} fill="none" stroke={PALETTE.coral[0]} strokeWidth={24 * k} strokeLinecap="round" opacity={0.85} pointerEvents="none" />
 }
 
-/** A window onto the board, in board units. */
-export interface View { x: number; y: number; w: number; h: number }
-export const WHOLE: View = { x: 0, y: 0, w: SIZE, h: SIZE }
 /** On a board with small dots, a finger this close to a dot's middle picks it up (about 26 px on a phone). */
 const REACH = 80
 /** Past this many crossings the markers stop pulsing: a hundred of them would be noise, and slow on a phone. */
@@ -186,8 +183,6 @@ export interface NetProps {
   deal?: boolean
   /** A dot's radius. Below R the bands thin to match, and a finger that lands near a dot still grabs it. */
   r?: number
-  /** The part of the board on show, in board units: all of it unless zoomed or a taller board. */
-  view?: View
   /** No motion: How to play's still frame, or reduced motion. */
   still?: boolean
   /** Dragging: called with the dot and where it should go, in board units. Leave out for a picture. */
@@ -201,7 +196,7 @@ export interface NetProps {
 
 /** The board: bands, crossing markers and candy dots with faces, on a square that scales to its box. */
 export function Net(props: NetProps) {
-  const { edges, pos, faces, bad, pairs = [], over, held = null, twang, pops = [], won, count, deal = false, r = R, view = WHOLE, className = '', children } = props
+  const { edges, pos, faces, bad, pairs = [], over, held = null, twang, pops = [], won, count, deal = false, r = R, className = '', children } = props
   /** Everything on a dot is drawn for radius R, then scaled by this. */
   const k = r / R
   const reduce = !!useReducedMotion()
@@ -213,7 +208,7 @@ export function Net(props: NetProps) {
 
   const toBoard = (e: { clientX: number; clientY: number }): Pt => {
     const box = ref.current!.getBoundingClientRect()
-    return { x: view.x + ((e.clientX - box.left) / box.width) * view.w, y: view.y + ((e.clientY - box.top) / box.height) * view.h }
+    return { x: ((e.clientX - box.left) / box.width) * SIZE, y: ((e.clientY - box.top) / box.height) * SIZE }
   }
   /** Picks up dot v. The pointer stays with the board from here on. */
   const take = (e: PointerEvent<SVGElement>, v: number) => {
@@ -226,7 +221,7 @@ export function Net(props: NetProps) {
   /** A near miss on a board with small dots: the nearest dot in reach. */
   const near = (e: PointerEvent<SVGElement>) => {
     const b = toBoard(e), d = pos.map(p => len(p, b)), v = d.indexOf(Math.min(...d))
-    if (d[v] <= Math.max(r, REACH * (view.w / SIZE))) take(e, v)
+    if (d[v] <= REACH) take(e, v)
   }
   const lookAt = (v: number): Pt => {
     if (held === null || held === v) return { x: 0, y: 0 }
@@ -246,9 +241,9 @@ export function Net(props: NetProps) {
   const wave = (i: number) => (won && !still ? Math.min(won.hops[edges[i][0]], won.hops[edges[i][1]]) * WAVE * 1000 : 0)
 
   return (
-    <motion.div className={`relative w-full ${className}`} style={{ aspectRatio: `${view.w} / ${view.h}` }}
+    <motion.div className={`relative aspect-square w-full ${className}`}
       animate={won && !still ? { scale: [1, 1.035, 0.99, 1] } : { scale: 1 }} transition={{ duration: 0.6, delay: 0.15 }}>
-      <svg ref={ref} viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className={`block size-full touch-none select-none ${view.w < SIZE ? 'overflow-hidden rounded-2xl' : 'overflow-visible'}`}
+      <svg ref={ref} viewBox={`0 0 ${SIZE} ${SIZE}`} className="block size-full touch-none select-none overflow-visible"
         onPointerDown={live && r < R ? near : undefined}
         onPointerMove={live ? e => { if (held !== null) props.onMove?.({ x: toBoard(e).x + grip.current.x, y: toBoard(e).y + grip.current.y }) } : undefined}
         onPointerUp={live ? () => props.onDrop?.() : undefined} onPointerCancel={live ? () => props.onDrop?.() : undefined}>
@@ -320,20 +315,47 @@ export function Net(props: NetProps) {
   )
 }
 
-/** The board again, small and plain (no faces, no motion): for the lens and the little map on the big levels. */
-export function MiniNet({ edges, pos, r = R, view = WHOLE, bad, held, knots = [], className = '', children }: {
-  edges: readonly Edge[]; pos: readonly Pt[]; r?: number; view?: View; bad?: ReadonlySet<number>; held?: number | null; knots?: readonly Pt[]; className?: string; children?: ReactNode
-}) {
+/** How much of the board the lens shows, in board units, and how wide it is, in px: about twice life size on a phone. */
+const LENS_VIEW = 210, LENS = 132
+
+/**
+ * The big levels' magnifier: a round window that floats over a dragged dot and
+ * shows what the finger hides, twice as large. It sits above the finger, or
+ * beside it near the top of the board, and never slides off the sides. Goes
+ * inside `Net`, whose box it is placed in.
+ */
+export function Lens({ edges, pos, faces, r, v, bad, pairs }: Required<Pick<NetProps, 'edges' | 'pos' | 'faces' | 'r' | 'bad' | 'pairs'>> & { v: number }) {
+  const at = pos[v], k = r / R
+  // A gap between the two switches, so the lens doesn't dither on the line between them.
+  const beside = useRef(at.y < 420)
+  if (at.y < 380) beside.current = true
+  if (at.y > 460) beside.current = false
+  const near = (p: Pt, by: number) => Math.abs(p.x - at.x) < LENS_VIEW / 2 + by && Math.abs(p.y - at.y) < LENS_VIEW / 2 + by
+  const knots = pairs.map(([i, j]) => meet(pos[edges[i][0]], pos[edges[i][1]], pos[edges[j][0]], pos[edges[j][1]])).filter(p => near(p, r))
   return (
-    <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className={`block ${className}`} aria-hidden="true">
-      {edges.map(([u, v], i) => <line key={i} x1={pos[u].x} y1={pos[u].y} x2={pos[v].x} y2={pos[v].y} stroke={BAND[bad?.has(i) ? 'bad' : 'idle'][0]} strokeWidth={r * 0.36} strokeLinecap="round" />)}
-      <Knots at={knots} k={r / R} />
-      {pos.map((p, v) => {
-        const [face, side] = PALETTE[CANDY[v % CANDY.length]]
-        return <circle key={v} cx={p.x} cy={p.y} r={r} fill={face} stroke={v === held ? '#fff' : side} strokeWidth={r * 0.2} />
-      })}
-      {children}
-    </svg>
+    <div className="pointer-events-none absolute z-20" aria-hidden="true"
+      style={{ left: `clamp(${LENS / 2}px, ${(at.x / SIZE) * 100}%, calc(100% - ${LENS / 2}px))`, top: `${(at.y / SIZE) * 100}%` }}>
+      <motion.div className="absolute overflow-hidden rounded-full bg-card"
+        style={{ width: LENS, height: LENS, left: -LENS / 2, top: -LENS / 2, boxShadow: `0 0 0 5px #fff, 0 0 0 9px ${PALETTE.violet[0]}, 0 10px 22px rgb(42 31 92 / .35)` }}
+        initial={{ scale: 0.2, opacity: 0, x: 0, y: 0 }} animate={{ scale: 1, opacity: 1, x: beside.current ? (at.x < SIZE / 2 ? 118 : -118) : 0, y: beside.current ? 0 : -112 }}
+        transition={{ type: 'spring', stiffness: 500, damping: 28 }}>
+        <svg viewBox={`${at.x - LENS_VIEW / 2} ${at.y - LENS_VIEW / 2} ${LENS_VIEW} ${LENS_VIEW}`} className="block size-full">
+          {edges.map(([a, b], i) => <line key={i} x1={pos[a].x} y1={pos[a].y} x2={pos[b].x} y2={pos[b].y} stroke={BAND[bad.has(i) ? 'bad' : 'idle'][0]} strokeWidth={16 * k} strokeLinecap="round" />)}
+          <Knots at={knots} k={k} />
+          {pos.map((p, w) => {
+            if (!near(p, r)) return null
+            const [face, side] = PALETTE[CANDY[w % CANDY.length]]
+            return (
+              <g key={w} transform={`translate(${p.x} ${p.y}) scale(${k})`}>
+                <circle cy={10} r={R} fill={side} />
+                <circle r={R} fill={face} />
+                <DotFace face={faces[w]} look={{ x: 0, y: 0 }} blink={0} still />
+              </g>
+            )
+          })}
+        </svg>
+      </motion.div>
+    </div>
   )
 }
 

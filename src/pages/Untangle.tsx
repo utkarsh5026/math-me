@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
 import { CantBtn, LevelBar } from '../components/PuzzleKit'
-import { Net, proofWords, type Face } from '../components/UntanglePieces'
+import { Lens, Net, proofWords, type Face } from '../components/UntanglePieces'
 import UntangleFree from '../components/UntangleFree'
 import UntangleHowTo from '../components/UntangleHowTo'
 import { Gallery, glideMs, PictureArt, PictureBanner, PictureFills, useGlide } from '../components/UntanglePictures'
@@ -11,7 +11,7 @@ import Strategy from '../components/Strategy'
 import Celebrate, { blast, PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import {
-  bestKey, flatLimit, generate, hops, levelKey, LEVELS, meet, moveDot, RULES, singHz, starsForSolve, stretch, tangles, WRONG_CLAIM, xpForBoard,
+  bestKey, flatLimit, generate, hops, levelKey, LEVELS, meet, moveDot, R, RULES, singHz, starsForSolve, stretch, tangles, WRONG_CLAIM, xpForBoard,
   type Board, type Level, type Pt, type Tangles,
 } from '../lib/untangle'
 import { FREE_NETS } from '../lib/untangleFree'
@@ -28,6 +28,7 @@ import { buzz, sfx } from '../lib/sound'
  * Untangle, in the Bands look: candy dots with faces on rubber bands. Drag
  * the dots until no two bands cross; some networks can't be untangled, and
  * "Can't be done" counts their lines against the most a flat drawing holds.
+ * The big levels have smaller dots and a lens over the one being dragged.
  * The rules live in src/lib/untangle.ts; the board in
  * src/components/UntanglePieces.tsx. Free play, the last choice in the level
  * picker, is a board with nothing to solve (src/components/UntangleFree.tsx).
@@ -279,7 +280,9 @@ function Game({ board, level, kicker, onNext, onHelp, picker }: {
           over={phase === 'play' ? new Set(t.over.map(([w]) => w)) : undefined} held={held} twang={twang} pops={pops} deal
           won={winHops && (!pic || glide.done) ? { from: winFrom, hops: winHops } : null}
           count={phase === 'count' && proof ? { n: Math.min(counted, proof.lines), limit: proof.limit, teams: proof.kind === 'teams' ? proof.teams : null, part: proof.part } : null}
-          onGrab={grab} onMove={move} onDrop={drop} onKey={nudge} />
+          onGrab={grab} onMove={move} onDrop={drop} onKey={nudge}>
+          {r < R && held !== null && phase === 'play' && <Lens edges={edges} pos={pos} faces={faces} r={r} v={held} bad={t.bad} pairs={t.pairs} />}
+        </Net>
       </div>
 
       {pic && phase === 'won' && glide.done && <PictureBanner pic={pic} fresh={freshPic} count={gallery.length} still={reduce} />}
@@ -303,6 +306,7 @@ function Game({ board, level, kicker, onNext, onHelp, picker }: {
       <Strategy mode="untangle">
         <p className="mt-2 font-semibold leading-relaxed text-body">Find a ring of lines that don't cross, like a triangle or a square, and spread it wide. Then tuck each other dot inside or outside the ring, next to the dots it joins. The dots with the most worried faces usually belong somewhere else entirely.</p>
         <p className="mt-2 font-semibold leading-relaxed text-body">Why some can't be done: a flat drawing with no crossings cuts the board into faces, and Euler's formula, V − E + F = 2, means V dots can hold at most 3V − 6 lines. Five dots all joined have 10 lines and room for 9. When every line joins two teams, each face needs 4 lines, so the room drops to 2V − 4: three houses joined to three utilities have 9 lines and room for 8.</p>
+        {RULES[level].core && <p className="mt-2 font-semibold leading-relaxed text-body">On Expert and Master, counting every line won't tell you: a network that can't be done has an ordinary number of them. The knot hides in a few dots, five to eight of them, with too many lines between themselves. Hunt for five dots all joined to each other, or three that each join the same other three.</p>}
       </Strategy>
     </div>
   )
