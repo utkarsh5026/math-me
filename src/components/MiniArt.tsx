@@ -387,7 +387,7 @@ const Compass = () => (
 const Rule = () => (
   <svg viewBox="0 0 66 48" width={64} height={47} className="shrink-0">
     <path d="M44 45V19a10 10 0 0 1 20 0v26z" fill="#ffc83d" /><path d="M46.5 45V19a7.5 7.5 0 0 1 15 0v26z" fill="#138a66" /><path d="M48.5 45V19a5.5 5.5 0 0 1 11 0v26z" fill="#22c493" /><circle cx={51} cy={32} r={1.4} fill="#ffc83d" />
-    {([[2, 'sky', 22], [4, 'pink', 28], [6, 'lilac', 34]] as [number, Tone, number][]).map(([v, t, h], i) => (
+    {([[2, 'sky', 22], [4, 'mint', 28], [6, 'lilac', 34]] as [number, Tone, number][]).map(([v, t, h], i) => (
       <g key={v} transform={`translate(${1 + i * 14} ${45 - h})`}>
         <rect y={1.5} width={12.5} height={h} rx={5} fill={PALETTE[t][1]} /><rect width={12.5} height={h} rx={5} fill={PALETTE[t][0]} />
         <circle cx={4} cy={6.5} r={1.9} fill="#fff" /><circle cx={8.5} cy={6.5} r={1.9} fill="#fff" /><circle cx={4.3} cy={6.5} r={1} fill="#2a1f5c" /><circle cx={8.8} cy={6.5} r={1} fill="#2a1f5c" />
