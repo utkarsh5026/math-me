@@ -215,6 +215,12 @@ describe('puzzle stats', () => {
     update(d => { d.sessions = []; delete d.best['traffic:rush'] })
   })
 
+  it('Traffic: Park it lots count as lots and towards par, with a hardest level of their own', () => {
+    update(d => { d.sessions = [s('traffic', { tag: 'traffic:Easy', par: true }), s('traffic', { tag: 'traffic:park:Easy', par: true }), s('traffic', { tag: 'traffic:park:Normal', par: false }), s('traffic', { tag: 'traffic:park:Hard', correct: 0 })] })
+    expect(stat('traffic')).toMatchObject({ solves: 3, par: { hit: 2, of: 3 }, notes: [{ label: 'Hardest level', text: 'Easy' }, { label: 'Hardest Park it', text: 'Normal' }] })
+    update(d => { d.sessions = [] })
+  })
+
   it('Wrap: boards solved, par over solvable ones only, proofs, and the hardest level cleared', () => {
     update(d => { d.sessions = [s('wrap', { tag: 'wrap:Learn', par: true }), s('wrap', { tag: 'wrap:Easy', par: false }), s('wrap', { tag: 'wrap:Easy', proved: true }), s('wrap', { tag: 'wrap:Hard', correct: 0 })] })
     expect(stat('wrap')).toMatchObject({ solves: 3, par: { hit: 1, of: 2 }, proved: 1, notes: [{ label: 'Hardest level', text: 'Easy' }] })

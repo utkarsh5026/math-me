@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'traffic-park', date: '2026-12-23', kind: 'update', to: '/traffic', title: 'Park it',
+    text: 'Traffic has a new goal: park in the bay marked P. Clear the way, stop right on it, and the show lift takes your car for a spin.' },
   { id: 'chaser', date: '2026-12-22', kind: 'game', to: '/chaser', title: 'Chaser',
     text: 'Pi hops twice for every step you take, so you can\'t outrun it. Lure it behind a licorice stick, where it gets stuck, and slip out of the door.' },
   { id: 'deckrun', date: '2026-12-22', kind: 'game', to: '/deckrun', title: 'Deck Run',
