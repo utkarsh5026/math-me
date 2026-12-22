@@ -34,6 +34,10 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'untangle-expert', date: '2026-12-23', kind: 'update', to: '/untangle', title: 'Untangle: Expert and Master',
+    text: 'Networks of 14 and 18 dots, with a magnifier over your finger. Some hide a knot in just a few dots: can you spot it?' },
+  { id: 'untangle-free', date: '2026-12-23', kind: 'update', to: '/untangle', title: 'Untangle sings, and Free play',
+    text: 'Stretch a rubber band and hear it climb. Then try Free play: no goal, no clock, just bands that boing when you let go.' },
   { id: 'rule', date: '2026-12-23', kind: 'game', to: '/rule', title: 'Rule',
     text: 'Only some trios of numbers get into the club. Send any three, work out the hidden rule, then take over the door to prove it.' },
   { id: 'groups-meaning', date: '2026-12-23', kind: 'update', to: '/groups', title: 'Bins that go by meaning',
