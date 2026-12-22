@@ -65,6 +65,7 @@ export const PAGES: Record<string, Page> = {
   '/dollar': page(() => import('./pages/Dollar')),
   '/code': page(() => import('./pages/Code')),
   '/mines': page(() => import('./pages/Mines')),
+  '/picture': page(() => import('./pages/Picture')),
   '/loop': page(() => import('./pages/Loop')),
   '/ladder': page(() => import('./pages/Ladder')),
   '/onelie': page(() => import('./pages/OneLie')),

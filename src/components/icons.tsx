@@ -73,6 +73,7 @@ const P: Record<string, string> = {
   ladder: 'M7 3v18M17 3v18M7 7.5h10M7 12h10M7 16.5h10',
   /** Pi cheats: a jar with a lid, two words inside. */
   onelie: 'M4 4h16v11H10l-4 4v-4H4zM10 7.8l2-1.3v6M10 12.5h4',
+  picture: 'M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16M10.5 10.5h3v3h-3z',
   jar: 'M8 3h8M9 3v3M15 3v3M7 6h10v2a1 1 0 0 1-1 1v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V9a1 1 0 0 1-1-1zM10 13h4M10 16.5h4',
   crossword: 'M3 9h18v6H3zM9 3h6v6H9zM9 15h6v6H9zM9 9v6M15 9v6',
   flower: 'M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5zM12 9.5a3 3 0 1 1 0-6 3 3 0 1 1 0 6zM12 14.5a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM9.6 10.6a3 3 0 1 1-5.2-3 3 3 0 1 1 5.2 3zM14.4 13.4a3 3 0 1 0 5.2 3 3 3 0 1 0-5.2-3zM14.4 10.6a3 3 0 1 1 5.2-3 3 3 0 1 1-5.2 3zM9.6 13.4a3 3 0 1 0-5.2 3 3 3 0 1 0 5.2-3z',

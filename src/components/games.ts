@@ -23,6 +23,7 @@ export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'code', to: '/code', title: 'Code', sub: 'Ask the owls, find the code', icon: 'owl', tone: 'lilac' },
   { mode: 'wrap', to: '/wrap', title: 'Wrap', sub: 'Slide the gumdrops round home', icon: 'wrap', tone: 'lime' },
   { mode: 'mines', to: '/mines', title: 'Mines', sub: 'Find every candy bomb by logic', icon: 'mine', tone: 'coral' },
+  { mode: 'picture', to: '/picture', title: 'Picture logic', sub: 'Crack the numbers, find the picture', icon: 'picture', tone: 'violet' },
   { mode: 'liars', to: '/liars', title: 'Liars', sub: "Who's honest, and who lies?", icon: 'liars', tone: 'lilac' },
   { mode: 'loop', to: '/loop', title: 'Loop', sub: 'Draw one loop round the numbers', icon: 'loop', tone: 'orange' },
   { mode: 'curtain', to: '/curtain', title: 'Curtain', sub: 'Remember the row, sort it blind', icon: 'curtain', tone: 'pink' },

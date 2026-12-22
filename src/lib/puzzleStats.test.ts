@@ -287,6 +287,19 @@ describe('One Lie stats', () => {
   })
 })
 
+describe('Picture logic stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts solves, the hardest level, drawings found and flawless boards', () => {
+    expect(stat('picture')).toMatchObject({ solves: 0, notes: [] })
+    update(d => {
+      d.sessions = [s('picture', { tag: 'picture:Easy', stars: 3 }), s('picture', { tag: 'picture:Medium', stars: 2 })]
+      d.best = { 'picture:pic:heart': 3, 'picture:pic:cat': 2 }
+    })
+    expect(stat('picture')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'Medium' }, { label: 'Pictures found', text: '2/40' }, { label: 'Flawless boards', text: '1' }] })
+  })
+})
+
 describe('Hive stats', () => {
   beforeEach(() => resetAll())
 

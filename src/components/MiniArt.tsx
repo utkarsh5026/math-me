@@ -340,6 +340,14 @@ const PiCheats = () => (
   </span>
 )
 
+/** Picture logic: a heart coming out of a grid. */
+const HEART = '.r.r.rrrrrrrrrr.rrr...r..'
+const Picture = () => (
+  <span className="grid shrink-0 grid-cols-5 gap-[2px]">
+    {[...HEART].map((c, i) => <span key={i} className="size-[9px] rounded-[2.5px]" style={c === 'r' ? tile('pink') : { background: 'rgba(255,255,255,.28)' }} />)}
+  </span>
+)
+
 /** One Lie: four candies, two in their shells, one cracked and worried, one popped. */
 const OneLie = () => (
   <span className="grid shrink-0 grid-cols-2 gap-[6px]">
@@ -407,7 +415,7 @@ const Gears = () => (
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
-  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/gears': Gears, '/target': Target,
+  '/wrap': Wrap, '/mines': Mines, '/picture': Picture, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/gears': Gears, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/picheats': PiCheats, '/onelie': OneLie, '/groups': Groups,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/shop': MiniShop, '/boss': MiniBoss, '/memory': MiniMemory, '/tricks': MiniTricks,
 }

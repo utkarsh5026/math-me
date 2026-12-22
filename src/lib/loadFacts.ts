@@ -15,6 +15,7 @@ export const LOAD_FACTS: Readonly<Record<string, string>> = {
   '/dominoes': 'Every domino covers one light and one dark square, so unequal colours mean no tiling.',
   '/code': 'A yes-or-no answer can at best halve the codes still possible.',
   '/mines': 'Each number counts the bombs touching it. Two numbers side by side often settle the squares between them.',
+  '/picture': 'Every board here can be solved one line at a time, which also proves it has only one answer.',
   '/traffic': 'Before you move a blocker, ask what blocks it: the plan grows backwards from the exit.',
   '/target': 'Some hands only reach 24 through a fraction, like 8 ÷ (3 − 8 ÷ 3).',
   '/sprint': 'Adding 9? Add 10, then take 1 away.',

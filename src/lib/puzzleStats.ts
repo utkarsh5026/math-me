@@ -17,6 +17,7 @@ import { levelKey as dollarKey, LEVELS as DOLLAR_LEVELS } from './dollar'
 import { levelKey as codeKey, LEVELS as CODE_LEVELS } from './code'
 import { levelKey as wrapKey, LEVELS as WRAP_LEVELS } from './wrap'
 import { LEVELS as MINES_LEVELS } from './mines'
+import { levelKey as pictureKey, LEVELS as PICTURE_LEVELS, solvedIds as picturesFound, TOTAL as PICTURE_TOTAL } from './picture'
 import { LEVELS as LIARS_LEVELS } from './liars'
 import { LEVELS as LOOP_LEVELS } from './loop'
 import { levelKey as keysKey, LEVELS as KEYS_LEVELS } from './keys'
@@ -49,7 +50,7 @@ const SUMTRAIL_STARS = 3 * SUMTRAIL_TARGETS
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'onelie', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats', 'groups', 'cipher', 'gears', 'compass'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'onelie', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'picture', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats', 'groups', 'cipher', 'gears', 'compass'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -235,6 +236,12 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         const top = [...MINES_LEVELS].reverse().find(l => ss.some(s => s.tag?.split(':')[1] === l))
         const flawless = ss.filter(s => s.stars === 3).length
         return { mode, solves: ss.length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(flawless ? [{ label: 'Flawless boards', text: `${flawless}` }] : [])] }
+      }
+      case 'picture': {
+        // Boards solved, the hardest level solved, drawings found, and boards solved with no slip or last hint.
+        const top = [...PICTURE_LEVELS].reverse().find(l => ss.some(s => s.tag === pictureKey(l)))
+        const found = picturesFound(d.best).length, flawless = ss.filter(s => s.stars === 3).length
+        return { mode, solves: ss.length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(found ? [{ label: 'Pictures found', text: `${found}/${PICTURE_TOTAL}` }] : []), ...(flawless ? [{ label: 'Flawless boards', text: `${flawless}` }] : [])] }
       }
       case 'loop': {
         // Loops closed, the hardest level closed, and loops closed without a sour loop or the hint's last step.

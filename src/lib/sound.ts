@@ -415,6 +415,12 @@ export const sfx = {
   shell(n = 1) { if (!on()) return; for (let i = 0; i < Math.min(n, 6); i++) { tone(2400 - i * 160, i * 0.035, 0.04, 'triangle', 0.07); tone(900 - i * 60, i * 0.035 + 0.008, 0.03, 'square', 0.02) } },
   /** One Lie: the lie is unmasked and Pi's nose grows, a slide whistle up (E5 to E6) and back down to C5. */
   fib() { if (!on()) return; tone(659, 0, 0.3, 'sine', 0.12, 1318); tone(1318, 0.34, 0.34, 'sine', 0.12, 523) },
+  /** Picture logic: a cross goes down, two dry pencil flicks. */
+  pictureCross() { if (!on()) return; tone(1900, 0, 0.025, 'square', 0.018, 1200); tone(1500, 0.035, 0.025, 'square', 0.018, 900) },
+  /** Picture logic: a line matches its numbers, a quick four-note zip up that starts higher the more lines are done. */
+  pictureLine(done = 0) { if (!on()) return; const b = 440 * Math.pow(2, Math.min(done, 24) / 24); [1, 1.25, 1.5, 2].forEach((r, i) => tone(b * r, i * 0.035, 0.09, 'triangle', 0.09)) },
+  /** Picture logic: the picture colours in, a harp run up two octaves of C pentatonic. */
+  pictureReveal() { if (!on()) return; [262, 294, 330, 392, 440, 523, 587, 659, 784, 880, 1047].forEach((f, i) => tone(f, i * 0.06, 0.35, 'triangle', 0.08)) },
   /** Pi cheats: Pi swaps its word, a quick sine swish up then a triangle flick down. */
   piSwap() { if (!on()) return; tone(700, 0, 0.07, 'sine', 0.1, 1300); tone(1300, 0.07, 0.11, 'triangle', 0.08, 600) },
   /** Pi cheats: words drop out of play, a soft falling pip. */
