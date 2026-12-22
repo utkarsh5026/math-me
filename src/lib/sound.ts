@@ -42,7 +42,7 @@ function hushBand() {
   if (!band) return
   const { o, g } = band, t = ac().currentTime
   band = null
-  g.gain.cancelScheduledValues(t)
+  g.gain.cancelScheduledValues(t + 0.001)
   g.gain.setTargetAtTime(0.0001, t, 0.03)
   o.stop(t + 0.2)
 }
@@ -381,7 +381,7 @@ export const sfx = {
     if (!band) {
       const o = c.createOscillator(), soft = c.createBiquadFilter(), g = c.createGain()
       o.type = 'triangle'; soft.type = 'lowpass'; soft.frequency.value = 1400
-      o.frequency.setValueAtTime(hz, t); g.gain.setValueAtTime(0.0001, t)
+      o.frequency.value = hz; g.gain.value = 0.0001
       o.connect(soft).connect(g).connect(c.destination)
       o.start(t)
       const mine = { o, g }
@@ -390,7 +390,8 @@ export const sfx = {
     }
     const { o, g } = band
     o.frequency.setTargetAtTime(hz, t, 0.025)
-    g.gain.cancelScheduledValues(t)
+    // Drop the fade planned by the last move, but keep what is already under way: clearing that would jump the volume.
+    g.gain.cancelScheduledValues(t + 0.001)
     g.gain.setTargetAtTime(0.055 * Math.max(0, Math.min(1, loud)), t, 0.03)
     g.gain.setTargetAtTime(0.0001, t + 0.1, 0.08)
     o.stop(t + 1)
