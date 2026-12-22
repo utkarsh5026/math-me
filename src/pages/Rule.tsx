@@ -170,8 +170,10 @@ function Game({ board, level, kicker, onNext, onHelp, paused, picker }: { board:
 
   const takeDoor = () => {
     if (phase !== 'test' || !tests.length) return
+    // A test still on its way in counts as seen too.
+    const last = fly ? [fly.t] : []
     land()
-    setProof(makeProof(board, [...tests, ...judged])); setK(0); setPhase('prove'); setHop(n => n + 1)
+    setProof(makeProof(board, [...tests, ...last, ...judged])); setK(0); setPhase('prove'); setHop(n => n + 1)
     sfx.ruleYours(); react('ready')
     setLine(<>Bruno’s on his break. <b className="text-ink">You’re on the door:</b> who gets in?</>)
   }
@@ -183,7 +185,7 @@ function Game({ board, level, kicker, onNext, onHelp, paused, picker }: { board:
       send(t, false, 'Right!', () => {
         if (k + 1 < PROOF) { setK(k + 1); setLine(<>{PROOF - k - 1} to go.</>); return }
         win()
-      }, 750)
+      }, 640)
       return
     }
     markTried('rule')
