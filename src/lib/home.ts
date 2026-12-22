@@ -31,7 +31,7 @@ export interface Group {
 
 export const GROUPS: readonly Group[] = [
   { k: 'plan', title: 'Plan ahead', pitch: 'Find the shortest way. Every board has a best answer.', ask: 'Plan clever moves',
-    modes: ['pour', 'slide', 'robots', 'glow', 'roll', 'pancakes', 'traffic', 'wrap', 'dollar', 'gears'] },
+    modes: ['pour', 'slide', 'robots', 'glow', 'roll', 'pancakes', 'traffic', 'wrap', 'dollar', 'gears', 'chaser'] },
   { k: 'detective', title: 'Detective', pitch: 'Every clue counts. Work it out, never guess.', ask: 'Solve a mystery',
     modes: ['mines', 'liars', 'code', 'onelie', 'balance', 'loop', 'dominoes', 'dots'] },
   { k: 'pi', title: 'Beat Pi', pitch: 'Two-player games. Pi plays well, so find its weak spot.', ask: 'Out-think Pi',
@@ -50,6 +50,7 @@ export const WHY: Partial<Record<PuzzleMode, string>> = {
   slide: 'The classic sliding tiles, with a best score to chase.',
   compass: 'Remember where the buddies sit, then find them after the sky turns.',
   robots: 'Zip only stops at walls. Bounce it onto the star.',
+  chaser: 'Pi hops twice for each of your steps. Trap it behind licorice.',
   glow: 'Every tap flips its neighbours too. Switch them all off.',
   roll: 'Tip the die across the board so it lands the right way up.',
   pancakes: 'Flip the stack with a spatula until it sits in order.',
