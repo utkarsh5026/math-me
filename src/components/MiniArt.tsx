@@ -2,7 +2,7 @@ import { PALETTE, type Tone } from './ui'
 import MiniFlower from './MiniFlower'
 import MiniGrid from './MiniGrid'
 import MiniTrace from './MiniTrace'
-import { MiniAdaptive, MiniBoss, MiniCheckout, MiniShop, MiniCompare, MiniGates, MiniPop, MiniBeat, MiniMemory, MiniSprint, MiniSurvival, MiniTricks } from './MiniTraining'
+import { MiniAdaptive, MiniBoss, MiniCheckout, MiniDeckRun, MiniShop, MiniCompare, MiniGates, MiniPop, MiniBeat, MiniMemory, MiniSprint, MiniSurvival, MiniTricks } from './MiniTraining'
 
 /**
  * The little picture on each Home banner: a tiny, still board of the game in
@@ -63,6 +63,19 @@ const Nim = () => (
       </span>
     ))}
   </span>
+)
+
+/** Three candy canes on a strip of pink frosting: yellow ones and a purple one on top. */
+const Cut = () => (
+  <svg viewBox="0 0 54 40" width={54} height={40} className="shrink-0" aria-hidden>
+    <rect x={2} y={33} width={50} height={5} rx={2.5} fill={PALETTE.pink[0]} />
+    {([[10, 33, 10, 19, 'sun'], [10, 19, 10, 7, 'violet'], [27, 33, 27, 15, 'sun'], [27, 15, 19, 6, 'violet'], [27, 15, 35, 6, 'sun'], [44, 33, 44, 18, 'violet']] as const).map(([x1, y1, x2, y2, t], k) => (
+      <g key={k}>
+        <path d={`M${x1} ${y1}L${x2} ${y2}`} stroke={PALETTE[t][0]} strokeWidth={5} strokeLinecap="round" />
+        <path d={`M${x1} ${y1}L${x2} ${y2}`} stroke="#fff" strokeOpacity={0.7} strokeWidth={5} strokeDasharray="2 3" />
+      </g>
+    ))}
+  </svg>
 )
 
 /** A 3×3 rhombus of hexes with your yellow chain running top to bottom and two of Pi's purple hexes. */
@@ -340,6 +353,16 @@ const PiCheats = () => (
   </span>
 )
 
+/** One Lie: four candies, two in their shells, one cracked and worried, one popped. */
+const OneLie = () => (
+  <span className="grid shrink-0 grid-cols-2 gap-[6px]">
+    {([[3, 2], [7, 1], [5, 0], [8, 2]] as const).map(([n, l]) => (
+      <span key={n} className="num grid size-[20px] place-items-center rounded-[6px] text-[11px] font-bold text-deep"
+        style={l ? { ...tile(l === 2 ? 'sky' : 'orange'), outline: l === 2 ? '2px solid rgba(255,255,255,.85)' : undefined, outlineOffset: 1, transform: l === 1 ? 'rotate(-8deg)' : undefined } : { background: 'rgba(255,255,255,.25)', opacity: 0.6, transform: 'scale(.75)' }}>{n}</span>
+    ))}
+  </span>
+)
+
 const SQUARE = 'catagopen'
 const WordSquare = () => (
   <Grid3 cells={i => <span key={i} className={`${sq} font-display uppercase`} style={i < 3 || i % 3 === 0 ? tile('sun') : WHITE}>{SQUARE[i]}</span>} />
@@ -358,6 +381,20 @@ const Compass = () => (
     </span>
     <span className="absolute right-[5px] top-[4px] size-[7px] rounded-full" style={{ background: '#ff6b6b', boxShadow: '0 1px 0 #d64545' }} />
   </span>
+)
+
+/** Rule: 2, 4 and 6 in a row, each as tall as its number, and the club door. */
+const Rule = () => (
+  <svg viewBox="0 0 66 48" width={64} height={47} className="shrink-0">
+    <path d="M44 45V19a10 10 0 0 1 20 0v26z" fill="#ffc83d" /><path d="M46.5 45V19a7.5 7.5 0 0 1 15 0v26z" fill="#138a66" /><path d="M48.5 45V19a5.5 5.5 0 0 1 11 0v26z" fill="#22c493" /><circle cx={51} cy={32} r={1.4} fill="#ffc83d" />
+    {([[2, 'sky', 22], [4, 'mint', 28], [6, 'lilac', 34]] as [number, Tone, number][]).map(([v, t, h], i) => (
+      <g key={v} transform={`translate(${1 + i * 14} ${45 - h})`}>
+        <rect y={1.5} width={12.5} height={h} rx={5} fill={PALETTE[t][1]} /><rect width={12.5} height={h} rx={5} fill={PALETTE[t][0]} />
+        <circle cx={4} cy={6.5} r={1.9} fill="#fff" /><circle cx={8.5} cy={6.5} r={1.9} fill="#fff" /><circle cx={4.3} cy={6.5} r={1} fill="#2a1f5c" /><circle cx={8.8} cy={6.5} r={1} fill="#2a1f5c" />
+        <text x={6.25} y={h - 3} textAnchor="middle" fontFamily="Fredoka,sans-serif" fontWeight="700" fontSize={10} fill="#2a1f5c">{v}</text>
+      </g>
+    ))}
+  </svg>
 )
 
 /** Groups: four rule bins, each with a letter clue on it. */
@@ -394,6 +431,20 @@ const Gears = () => (
   </svg>
 )
 
+/** Chaser: a little pink tray, a licorice stick, the mint gumdrop by the door and Pi stuck behind the stick. */
+const Chaser = () => (
+  <svg viewBox="0 0 54 54" width={52} height={52} className="shrink-0">
+    <rect x={2} y={2} width={50} height={50} rx={8} fill="#ffe3ee" />
+    {[[10, 12, '#7b61ff'], [40, 40, '#22c493'], [14, 42, '#ffc83d']].map(([x, y, c]) => <rect key={String(c)} x={Number(x)} y={Number(y)} width={6} height={2.5} rx={1.2} fill={String(c)} transform={`rotate(30 ${x} ${y})`} />)}
+    <rect x={38} y={30} width={12} height={20} rx={3} fill="#6fd3ff" stroke="#2a9fd6" strokeWidth={1.5} />
+    <line x1={8} y1={27} x2={30} y2={27} stroke="#1c0d14" strokeWidth={5} strokeLinecap="round" />
+    <line x1={8} y1={26} x2={30} y2={26} stroke="#3b1f2b" strokeWidth={5} strokeLinecap="round" />
+    <line x1={8} y1={26} x2={30} y2={26} stroke="#ff6b6b" strokeWidth={1.2} strokeDasharray="3 3" />
+    <circle cx={19} cy={15} r={7} fill="#ff8fb8" stroke="#d65a8a" strokeWidth={1.5} />
+    <path d="M15 44c0-10 3-14 7-14s7 4 7 14z" fill="#22c493" stroke="#138a66" strokeWidth={1.5} />
+  </svg>
+)
+
 /** Kaleidoscope: a stained-glass square cut into eight panes, in pink, sky and sun, held in dark lead. */
 const KALEIDO_PTS: [number, number][] = [[28, 6], [48, 6], [48, 26], [48, 46], [28, 46], [8, 46], [8, 26], [8, 6]]
 const KALEIDO_TONES: Tone[] = ['pink', 'sky', 'sun', 'sky', 'pink', 'sky', 'sun', 'sky']
@@ -408,11 +459,11 @@ const Kaleidoscope = () => (
 )
 
 const ART: Record<string, () => React.ReactNode> = {
-  '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/balance': Balance,
-  '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
-  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/gears': Gears, '/kaleidoscope': Kaleidoscope, '/target': Target,
-  '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/picheats': PiCheats, '/groups': Groups,
-  '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/shop': MiniShop, '/boss': MiniBoss, '/memory': MiniMemory, '/tricks': MiniTricks,
+  '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/cut': Cut, '/balance': Balance,
+  '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code, '/rule': Rule,
+  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/gears': Gears, '/kaleidoscope': Kaleidoscope, '/target': Target,
+  '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/picheats': PiCheats, '/onelie': OneLie, '/groups': Groups,
+  '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/shop': MiniShop, '/boss': MiniBoss, '/deckrun': MiniDeckRun, '/memory': MiniMemory, '/tricks': MiniTricks,
 }
 
 /** The picture for a game's banner, by its route; nothing for a game without one. */

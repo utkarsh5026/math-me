@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { replay, stepProblems, stillShot, STEP_RANGE } from './howto'
 import { blockers, grid, par, room, won } from './traffic'
-import { ONE, ONE_START, TRAFFIC_HOWTO, TRAFFIC_RUSH_HOWTO, trafficScript, TWO, TWO_START, type TrafficDemo } from './trafficHowto'
+import { BAY, BAY_START, ONE, ONE_START, PAST, PAST_START, TRAFFIC_HOWTO, TRAFFIC_PARK_HOWTO, TRAFFIC_RUSH_HOWTO, trafficScript, TWO, TWO_START, type TrafficDemo } from './trafficHowto'
 
-const SHEETS = [...TRAFFIC_HOWTO, ...TRAFFIC_RUSH_HOWTO]
+const SHEETS = [...TRAFFIC_HOWTO, ...TRAFFIC_RUSH_HOWTO, ...TRAFFIC_PARK_HOWTO]
 
 // The demos must never show something the real game wouldn't: every drag is
 // replayed and checked against Traffic's own rules.
@@ -12,7 +12,7 @@ const at = (cars: TrafficDemo['cars'], pos: TrafficDemo['pos']): TrafficDemo => 
 
 describe("Traffic's How to play", () => {
   it('has a sensible number of steps, each following the house rules', () => {
-    for (const sheet of [TRAFFIC_HOWTO, TRAFFIC_RUSH_HOWTO]) {
+    for (const sheet of [TRAFFIC_HOWTO, TRAFFIC_RUSH_HOWTO, TRAFFIC_PARK_HOWTO]) {
       expect(sheet.length).toBeGreaterThanOrEqual(STEP_RANGE[0])
       expect(sheet.length).toBeLessThanOrEqual(STEP_RANGE[1])
     }
@@ -31,7 +31,9 @@ describe("Traffic's How to play", () => {
   it('every change on the board is one legal drag, and the moves count is right', () => {
     for (const st of SHEETS) {
       const shots = replay(st)
-      expect(st.start.par).toBe(st.start.cars === TWO ? 3 : 2)
+      const bay = st.start.bay?.at
+      expect(st.start.par).toBe(bay === undefined ? (st.start.cars === TWO ? 3 : 2) : par(st.start.cars, st.start.pos, undefined, bay))
+      let last = -1
       for (let k = 1; k < shots.length; k++) {
         const a = shots[k - 1].demo, z = shots[k].demo, tapped = shots[k].taps === shots[k - 1].taps + 1
         expect(shots[k].taps - shots[k - 1].taps).toBeLessThanOrEqual(1)
@@ -48,16 +50,22 @@ describe("Traffic's How to play", () => {
           expect(shots[k].hand).toBe(`c${i}`)
           expect(by).toBeGreaterThanOrEqual(lo)
           expect(by).toBeLessThanOrEqual(hi)
-          expect(z.moves).toBe(a.moves + 1)
+          // The same car again straight after is still the same move.
+          expect(z.moves).toBe(a.moves + (i === last ? 0 : 1))
+          last = i
           expect(a.exited).toBe(false)
+          expect(a.bay?.parked ?? false).toBe(false)
         } else {
           expect(tapped).toBe(false)
           expect(z.moves).toBe(a.moves)
         }
         // Your car only drives out from the exit, and Pi only cheers once it has.
         if (z.exited && !a.exited) expect(won(z.pos)).toBe(true)
-        // Pi only cheers once your car is out, and not on the lot that ends a run.
-        expect(z.pi === 'party').toBe(z.exited && !z.rush?.over)
+        // Your car only counts as parked once it has stopped in its bay. The bay never moves.
+        expect(z.bay?.at).toBe(bay)
+        if (z.bay?.parked && !a.bay!.parked) expect(won(z.pos, bay)).toBe(true)
+        // Pi only cheers once your car is out or parked, and not on the lot that ends a run.
+        expect(z.pi === 'party').toBe((z.exited && !z.rush?.over) || (z.bay?.parked ?? false))
         // Rush hour's count only moves when a lot is scored: one more at par, or the run over past par.
         if (z.rush && (z.rush.cleared !== a.rush!.cleared || z.rush.over !== a.rush!.over)) {
           expect(z.exited).toBe(true)
@@ -68,14 +76,14 @@ describe("Traffic's How to play", () => {
       }
       // A lot that ends with your car out ends at par (the demo shows the best way), except the one that shows a run ending.
       const end = shots[shots.length - 1].demo
-      if (end.exited && !end.rush?.over) expect(end.moves).toBe(end.par)
+      if ((end.exited && !end.rush?.over) || end.bay) expect(end.moves).toBe(end.par)
     }
   })
 
   it('shows a still frame that is a real moment of the demo', () => {
     for (const st of SHEETS) {
       const s = stillShot(st).demo
-      const seen = replay(st).some(x => x.demo.pos.every((p, i) => p === s.pos[i]) && x.demo.moves === s.moves && x.demo.exited === s.exited)
+      const seen = replay(st).some(x => x.demo.pos.every((p, i) => p === s.pos[i]) && x.demo.moves === s.moves && x.demo.exited === s.exited && x.demo.bay?.parked === s.bay?.parked)
       expect(seen, st.caption).toBe(true)
     }
   })
@@ -90,6 +98,20 @@ describe("Traffic's How to play", () => {
     expect(() => trafficScript({ ...at(ONE, ONE_START), rush: { cleared: 0, over: false } }).rushEnd()).toThrow()
     expect(() => trafficScript({ ...at(ONE, [0, 0, 1]), rush: { cleared: 0, over: false } }).slide(0, 4).out().rushEnd().rushEnd()).toThrow()
     expect(() => trafficScript(at(ONE, [0, 0, 1])).slide(0, 4).out().rushEnd()).toThrow()
+  })
+
+  it("Park it's sheet clears the way and parks, then drives past the bay and comes back", () => {
+    expect(par(BAY, BAY_START, undefined, 3)).toBe(2)
+    expect(blockers(BAY, BAY_START, 3)).toEqual({ first: [1], second: [] })
+    expect(par(PAST, PAST_START, undefined, 1)).toBe(1)
+    for (const st of TRAFFIC_PARK_HOWTO) expect(replay(st).at(-1)!.demo.bay!.parked).toBe(true)
+    // The second demo really goes past the bay before it stops in it.
+    expect(replay(TRAFFIC_PARK_HOWTO[1]).map(x => x.demo.pos[0])).toContain(0)
+    // Only a car stopped in its bay can be parked, and then nothing moves.
+    const start = TRAFFIC_PARK_HOWTO[1].start
+    expect(() => trafficScript(start).slide(0, 0).park()).toThrow()
+    expect(() => trafficScript(start).slide(0, 1).park().slide(1, 1)).toThrow()
+    expect(() => trafficScript(at(ONE, ONE_START)).park()).toThrow()
   })
 
   it("won't write a demo that breaks the rules", () => {

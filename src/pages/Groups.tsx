@@ -11,7 +11,7 @@ import Celebrate, { blast, PopTile } from '../components/Celebrate'
 import { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
 import {
-  checkBin, HEARTS, levelKey, LEVELS, makeBoard, makePool, nextPeek, revealBins, RULES, starsFor, xpForBoard,
+  checkBin, HEARTS, levelKey, LEVELS, makeBoard, makePool, nextPeek, revealBins, RULES, starsFor, twoMeanings, xpForBoard,
   type Board, type Level,
 } from '../lib/groups'
 import { loadWords } from '../lib/words'
@@ -25,7 +25,8 @@ import { shuffle } from '../lib/rng'
 import { WordShelf } from '../components/WordCard'
 
 /**
- * Groups: sort 16 words into 4 bins by letter rules. Tap a word, then a bin;
+ * Groups: sort 16 words into 4 bins by rule: how a word is spelled or
+ * what it means. Tap a word, then a bin;
  * a bin checks itself when it holds four. Easy names all four bins, Medium
  * two, Hard none. Some words fit two rules (traps), so count what each bin
  * still needs. A wrong four costs a heart; three and the board is over.
@@ -38,6 +39,8 @@ import { WordShelf } from '../components/WordCard'
 /** A first visit opens on Easy, where every bin is named; after that, the last level picked. */
 const LEVEL_KEY = 'mathme:groups:level'
 
+const SUB = 'Sort the words by spelling or meaning.'
+const LOOK = 'Look at the letters, then at what the words mean.'
 const INFO: Record<Level, string> = { Easy: 'All 4 rules shown', Medium: '2 of 4 rules shown', Hard: 'Rules hidden' }
 
 export default function Groups() {
@@ -62,7 +65,7 @@ export default function Groups() {
       ? <Game key={deal.round} board={deal.board} level={level} kicker={`${level.toUpperCase()} · BOARD ${deal.n}`} onHelp={help.show}
           onNext={() => next(level, false)} onRetry={() => setDeal(d => d && { ...d, round: d.round + 1 })} picker={picker} />
       : <div className="mx-auto max-w-md">
-          <PageTitle title="Groups" sub="Sort the words by their letters." action={<HowToBtn onClick={help.show} />} />
+          <PageTitle title="Groups" sub={SUB} action={<HowToBtn onClick={help.show} />} />
           <p className="mt-8 text-center font-bold text-muted">Shuffling the words…</p>
         </div>}
     <AnimatePresence>{help.open && <GroupsHowTo onClose={help.close} />}</AnimatePresence>
@@ -89,7 +92,7 @@ function Game({ board, level, kicker, onNext, onRetry, onHelp, picker }: {
   const [phase, setPhase] = useState<Phase>('play')
   const [book, setBook] = useState(false)
   const [secs, setSecs] = useState(0)
-  const [line, setLine] = useState<ReactNode>(board.shown === 4 ? 'Tap a word, then the bin whose rule it fits.' : board.shown ? 'Two bins are named. Find the rules of the other two.' : 'Every rule is hidden. Look at the letters, not the meaning.')
+  const [line, setLine] = useState<ReactNode>(board.shown === 4 ? 'Tap a word, then the bin whose rule it fits.' : board.shown ? 'Two bins are named. Find the rules of the other two.' : `Every rule is hidden. ${LOOK}`)
   const [won, setWon] = useState<null | { reward: Reward; stars: number }>(null)
   const [celebrate, setCelebrate] = useState(false)
   const [lostHeart, setLostHeart] = useState(0)
@@ -144,7 +147,7 @@ function Game({ board, level, kicker, onNext, onRetry, onHelp, picker }: {
     setLine(c.why === 'wrong-bin' ? <>Right four, wrong bin! Those are <b className="text-ink">{RULES[board.rules[c.group!]].name}</b>.</>
       : c.why === 'trap' ? <>They all fit <b className="text-ink">{rule}</b>, but one of them is needed in another bin. A trap!</>
         : c.why === 'one-away' ? <>One away! Three of those belong together.</>
-          : <>Not a group. Look at the letters, not the meaning.</>)
+          : <>Not a group. {LOOK}</>)
     later(() => { sfx.groupBounce(); setBins(bb => bb.map((x, i) => i === b ? [] : x)); setBad(null); if (h <= 0) lose() }, 650)
   }
 
@@ -183,7 +186,7 @@ function Game({ board, level, kicker, onNext, onRetry, onHelp, picker }: {
 
   const stars = starsFor(slips)
   const canPeek = !ended && nextPeek(board, sorted, peeked) !== null
-  const traps = useMemo(() => board.traps.map(w => ({ w, home: board.groups.findIndex(g => g.includes(w)), also: board.rules.map((_, i) => i).filter(i => RULES[board.rules[i]].test(w) && !board.groups[i].includes(w)) })), [board])
+  const traps = useMemo(() => board.traps.map(w => ({ w, home: board.groups.findIndex(g => g.includes(w)), also: board.rules.map((_, i) => i).filter(i => RULES[board.rules[i]].test(w) && !board.groups[i].includes(w)), two: twoMeanings(w, board.rules) })), [board])
 
   if (won && celebrate) return (
     <Celebrate reward={won.reward} kicker={kicker} mood={won.stars === 3 ? 'starstruck' : 'party'}
@@ -198,15 +201,17 @@ function Game({ board, level, kicker, onNext, onRetry, onHelp, picker }: {
       <Card className="text-left">
         <h2 className="font-display text-xl font-bold">The four groups</h2>
         <div className="mt-2"><WordShelf labelAbove rows={board.rules.map((id, i) => ({ label: RULES[id].name, words: board.groups[i] }))}
-          tone={w => GROUP_TONES[Math.max(0, board.groups.findIndex(g => g.includes(w)))]} note="The rules are about letters, but every word means something too. Tap one to see what." /></div>
+          tone={w => GROUP_TONES[Math.max(0, board.groups.findIndex(g => g.includes(w)))]} /></div>
       </Card>
       <Card className="text-left">
         <h2 className="font-display text-xl font-bold">The traps</h2>
         <ul className="mt-2 grid gap-2 text-[15px] font-semibold text-body">
-          {traps.map(({ w, home, also }) => (
+          {traps.map(({ w, home, also, two }, k) => (
             <li key={w} className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="rounded-xl bg-soft px-2 py-0.5 text-ink"><Word w={w} rule={board.rules[home]} lit tone={GROUP_TONES[home]} size="sm" /></span>
               <span>fits {also.map(i => RULES[board.rules[i]].name).join(' and ')} too, but only <b className="text-ink">{RULES[board.rules[home]].name}</b> was missing a word.</span>
+              {two && <motion.span initial={reduced ? false : { opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 24, delay: 0.3 + k * 0.12 }}
+                className="w-full rounded-xl bg-soft px-3 py-2 text-sm leading-snug"><b className="text-violet-d">Two meanings:</b> {two[0]}, or {two[1]}.</motion.span>}
             </li>
           ))}
         </ul>
@@ -218,7 +223,7 @@ function Game({ board, level, kicker, onNext, onRetry, onHelp, picker }: {
 
   return (
     <div className="mx-auto max-w-md select-none">
-      <PageTitle title="Groups" sub="Sort the words by their letters." action={<HowToBtn onClick={onHelp} />} />
+      <PageTitle title="Groups" sub={SUB} action={<HowToBtn onClick={onHelp} />} />
       {picker}
 
       <div className="relative flex items-center justify-between rounded-3xl bg-card px-4 py-2 shadow-[0_5px_0_var(--color-side)]">
@@ -297,7 +302,8 @@ function Game({ board, level, kicker, onNext, onRetry, onHelp, picker }: {
       </div>
 
       <Strategy mode="groups">
-        <p className="mt-2 font-semibold leading-relaxed text-body">Read each word letter by letter, not for its meaning: look for a letter twice in a row, the same letter at both ends, a small word hiding inside.</p>
+        <p className="mt-2 font-semibold leading-relaxed text-body">Read each word letter by letter: look for a letter twice in a row, the same letter at both ends, a small word hiding inside.</p>
+        <p className="mt-2 font-semibold leading-relaxed text-body">Then read it for what it means: animals, things you wear, vehicles, weather. A word can do both. BOOT is something you wear with double letters, and only one of those bins needs it.</p>
         <p className="mt-2 font-semibold leading-relaxed text-body">Count. If a rule fits five words, one of them is a trap: find the bin that can only be filled with it, and fill that bin first.</p>
         <p className="mt-2 font-semibold leading-relaxed text-body">On Hard, sort the group you're surest of first. Each right four names its bin and leaves fewer words to explain.</p>
       </Strategy>

@@ -1,7 +1,7 @@
-import { motion, useReducedMotion } from 'motion/react'
+import { motion, useReducedMotion, type TargetAndTransition } from 'motion/react'
 import { Card, PALETTE, type Tone } from './ui'
 import { Burst } from './Celebrate'
-import { RULES, RULES_FOR, type Level, type RuleId } from '../lib/groups'
+import { isMeaning, RULES, RULES_FOR, type Level, type MeaningId, type RuleId } from '../lib/groups'
 
 /**
  * Groups' pieces, shared by the page and its How to play: a word with the
@@ -15,11 +15,20 @@ export const GROUP_TONES: readonly Tone[] = ['sun', 'mint', 'sky', 'pink']
 /** A small fixed tilt per word, so the pile looks like loose letter tiles (the same word always tilts the same way). */
 export const tiltOf = (w: string) => ((w.charCodeAt(0) * 7 + w.length * 13) % 7) - 3
 
+/** How a word shows a meaning rule once it's sorted: animals hop, clothes swing on a hanger, vehicles drive in, weather drifts down. */
+const ACTS: Record<MeaningId, TargetAndTransition> = {
+  creature: { y: [0, -9, 0, -5, 0], transition: { duration: 0.6, delay: 0.15 } },
+  wear: { rotate: [0, -9, 7, -4, 0], transition: { duration: 0.7, delay: 0.15 } },
+  vehicle: { x: [-18, 3, 0], transition: { duration: 0.5, delay: 0.1, ease: 'easeOut' } },
+  weather: { y: [-12, 2, 0], opacity: [0.3, 1, 1], transition: { duration: 0.7, delay: 0.15, ease: 'easeOut' } },
+}
+
 /**
  * A word in capitals. With `lit`, the letters that show `rule` light up one
  * after another: ABC words climb like stairs, ZYX words step down, mirror
  * words get a mirror line down the middle, and the rest get a bright pill
- * under each marked letter.
+ * under each marked letter. A word sorted by its meaning has no letters to
+ * light, so the whole word acts it out (see ACTS).
  */
 export function Word({ w, rule, lit = false, tone = 'sun', size = 'md', still = false }: {
   w: string; rule?: RuleId; lit?: boolean; tone?: Tone; size?: 'lg' | 'md' | 'sm'; still?: boolean
@@ -33,7 +42,8 @@ export function Word({ w, rule, lit = false, tone = 'sun', size = 'md', still = 
   const mid = (w.length - 1) / 2
   const text = size === 'lg' ? 'text-lg' : size === 'md' ? 'text-[15px]' : 'text-[13px]'
   return (
-    <span className={`relative inline-flex font-display font-bold uppercase tracking-wide ${text}`} aria-label={w}>
+    <motion.span className={`relative inline-flex font-display font-bold uppercase tracking-wide ${text}`} style={{ transformOrigin: 'top' }} aria-label={w}
+      animate={on && isMeaning(rule) && !still && !reduced ? ACTS[rule] : undefined}>
       {[...w].map((c, i) => (
         <motion.span key={i} aria-hidden initial={still || reduced ? false : undefined}
           animate={{ y: stairs * (i - mid) * 1.6, scale: marks.has(i) && pill ? [1, 1.35, 1] : 1 }}
@@ -45,7 +55,7 @@ export function Word({ w, rule, lit = false, tone = 'sun', size = 'md', still = 
       ))}
       {mirror && <motion.span aria-hidden initial={still || reduced ? false : { scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: 0.15, duration: 0.3 }}
         className="absolute inset-y-[-3px] left-1/2 border-l-2 border-dashed border-current opacity-60" />}
-    </span>
+    </motion.span>
   )
 }
 
@@ -142,16 +152,27 @@ export function Bin({ name, hint, tone, words, state, glow, solved, flash = 0, o
 
 /** Every rule a level can use, with an example word lit up, so Hard's hidden rules are never a guess from nowhere. */
 export function RuleBook({ level }: { level: Level }) {
+  const ids = RULES_FOR[level].rules
+  const meaning = ids.filter(isMeaning), letters = ids.filter(id => !isMeaning(id))
+  const row = (id: RuleId) => {
+    const k = ids.indexOf(id)
+    return (
+      <motion.li key={id} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: k * 0.04 }}
+        className="flex items-center justify-between gap-2 text-sm">
+        <span className="leading-snug"><b className="text-ink">{RULES[id].name}</b> <span className="text-muted">· {RULES[id].hint}</span></span>
+        <span className="shrink-0 rounded-xl bg-soft px-2 py-1 text-ink"><Word w={RULES[id].example.toLowerCase()} rule={id} lit tone={GROUP_TONES[k % 4]} size="sm" /></span>
+      </motion.li>
+    )
+  }
   return (
     <Card className="mb-3">
       <div className="mb-2 font-display text-lg font-bold">Rule book · {level}</div>
-      <ul className="grid gap-2">{RULES_FOR[level].rules.map((id, k) => (
-        <motion.li key={id} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: k * 0.04 }}
-          className="flex items-center justify-between gap-2 text-sm">
-          <span className="leading-snug"><b className="text-ink">{RULES[id].name}</b> <span className="text-muted">· {RULES[id].hint}</span></span>
-          <span className="shrink-0 rounded-xl bg-soft px-2 py-1 text-ink"><Word w={RULES[id].example.toLowerCase()} rule={id} lit tone={GROUP_TONES[k % 4]} size="sm" /></span>
-        </motion.li>
-      ))}</ul>
+      {meaning.length > 0 && <>
+        <h3 className="mb-1 font-display text-sm font-bold text-violet-d">What the word means</h3>
+        <ul className="mb-3 grid gap-2">{meaning.map(row)}</ul>
+        <h3 className="mb-1 font-display text-sm font-bold text-violet-d">How it’s spelled</h3>
+      </>}
+      <ul className="grid gap-2">{letters.map(row)}</ul>
     </Card>
   )
 }

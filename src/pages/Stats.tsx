@@ -10,7 +10,7 @@ import { ALL_PUZZLES } from '../components/games'
 import { Icon } from '../components/icons'
 import { PALETTE } from '../components/ui'
 
-const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', survival: 'Survival', zen: 'Adaptive', daily: 'Daily', trick: 'Trick', review: 'Review', compare: 'Compare', target: 'Make 24', memory: 'Digit span', slide: 'Slide', glow: 'Glow', sumtrail: 'Sum Trail', pour: 'Pour', nim: 'Nim', hex: 'Hex', balance: 'Balance', dots: 'Dots', roll: 'Roll', pancakes: 'Pancakes', robots: 'Robots', dollar: 'Dollar Game', code: 'Code', wrap: 'Wrap', mines: 'Mines', liars: 'Liars', loop: 'Loop', ladder: 'Ladder', hive: 'Hive', fillin: 'Fill-in', trace: 'Trace', wordsquare: 'Word square', curtain: 'Curtain', pattern: 'Pattern', chime: 'Chime', untangle: 'Untangle', keys: 'Keys', fold: 'Fold', traffic: 'Traffic', pop: 'Pop', gates: 'Gate Runner', checkout: 'Checkout', shop: 'Shopkeeper', boss: 'Boss Battle', picheats: 'Pi cheats', dominoes: 'Dominoes', groups: 'Groups', compass: 'Compass', beat: 'Beat Tables', cipher: 'Cipher', gears: 'Gears', kaleidoscope: 'Kaleidoscope' }
+const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', survival: 'Survival', zen: 'Adaptive', daily: 'Daily', trick: 'Trick', review: 'Review', compare: 'Compare', target: 'Make 24', memory: 'Digit span', slide: 'Slide', glow: 'Glow', sumtrail: 'Sum Trail', pour: 'Pour', nim: 'Nim', hex: 'Hex', cut: 'Cut', onelie: 'One Lie', balance: 'Balance', dots: 'Dots', roll: 'Roll', pancakes: 'Pancakes', robots: 'Robots', dollar: 'Dollar Game', code: 'Code', wrap: 'Wrap', mines: 'Mines', liars: 'Liars', loop: 'Loop', ladder: 'Ladder', hive: 'Hive', fillin: 'Fill-in', trace: 'Trace', wordsquare: 'Word square', curtain: 'Curtain', pattern: 'Pattern', chime: 'Chime', untangle: 'Untangle', keys: 'Keys', fold: 'Fold', traffic: 'Traffic', pop: 'Pop', gates: 'Gate Runner', checkout: 'Checkout', shop: 'Shopkeeper', boss: 'Boss Battle', picheats: 'Pi cheats', dominoes: 'Dominoes', groups: 'Groups', compass: 'Compass', beat: 'Beat Tables', cipher: 'Cipher', gears: 'Gears', kaleidoscope: 'Kaleidoscope', deckrun: 'Deck Run', chaser: 'Chaser', rule: 'Rule' }
 
 export default function Stats() {
   const d = useData()
@@ -167,7 +167,7 @@ function PuzzleRow({ p }: { p: PuzzleStat }) {
       </div>
       <div className="text-right">
         <div className="num font-display text-2xl font-bold leading-none">{p.solves}</div>
-        <div className="text-[11px] font-extrabold tracking-wider text-muted">{p.mode === 'sumtrail' ? 'TRAILS' : p.mode === 'nim' || p.mode === 'hex' ? 'WINS' : p.mode === 'balance' ? 'FOUND' : 'SOLVED'}</div>
+        <div className="text-[11px] font-extrabold tracking-wider text-muted">{p.mode === 'sumtrail' ? 'TRAILS' : p.mode === 'nim' || p.mode === 'hex' || p.mode === 'cut' ? 'WINS' : p.mode === 'balance' ? 'FOUND' : 'SOLVED'}</div>
       </div>
     </li>
   )

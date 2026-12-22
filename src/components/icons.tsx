@@ -5,6 +5,8 @@ const P: Record<string, string> = {
   gem: 'M6 3h12l4 6-10 12L2 9zM2 9h20M12 21L8 9l4-6 4 6z',
   /** Hex: one hexagon with a line running through it, top to bottom. */
   hex: 'M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9zM12 7.5v9',
+  /** Cut: a pair of scissors. */
+  scissors: 'M6 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM6 15a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM8.2 7.8L20 19M8.2 16.2L20 5M13.5 12l1.5 1.5',
   heart: 'M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z',
   bolt: 'M13 2L4 14h7l-1 8 9-12h-7z',
   star: 'M12 2l3 6.5 7 .8-5.2 4.8 1.4 7-6.2-3.6-6.2 3.6 1.4-7L2 9.3l7-.8z',
@@ -61,6 +63,8 @@ const P: Record<string, string> = {
   domino: 'M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM6 12h12M12 7.5h.01M12 16.5h.01',
   untangle: 'M5 5a2 2 0 1 0 0 .1M19 5a2 2 0 1 0 0 .1M19 19a2 2 0 1 0 0 .1M5 19a2 2 0 1 0 0 .1M7 5h10M7 19h10M6.5 6.5l11 11M17.5 6.5l-11 11',
   /** Keys: a key, its round bow and two teeth. */
+  /** Rule: an arched club door, ajar, with its knob. */
+  door: 'M5 21V10a7 7 0 0 1 14 0v11M3 21h18M9 21V11l6-2v12M12.5 15v1',
   /** Compass: a round dial with its needle pointing up and to the right. */
   compass: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zM15.5 8.5l-2 5-5 2 2-5z',
   /** Groups: two bins, a letter tile dropping into one. */
@@ -72,6 +76,7 @@ const P: Record<string, string> = {
   car: 'M3 16v-4l2-1 2.5-4h8l3 4 2.5.8V16zM7.5 11h11M12 7v4M5 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   ladder: 'M7 3v18M17 3v18M7 7.5h10M7 12h10M7 16.5h10',
   /** Pi cheats: a jar with a lid, two words inside. */
+  onelie: 'M4 4h16v11H10l-4 4v-4H4zM10 7.8l2-1.3v6M10 12.5h4',
   jar: 'M8 3h8M9 3v3M15 3v3M7 6h10v2a1 1 0 0 1-1 1v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V9a1 1 0 0 1-1-1zM10 13h4M10 16.5h4',
   crossword: 'M3 9h18v6H3zM9 3h6v6H9zM9 15h6v6H9zM9 9v6M15 9v6',
   flower: 'M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5zM12 9.5a3 3 0 1 1 0-6 3 3 0 1 1 0 6zM12 14.5a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM9.6 10.6a3 3 0 1 1-5.2-3 3 3 0 1 1 5.2 3zM14.4 13.4a3 3 0 1 0 5.2 3 3 3 0 1 0-5.2-3zM14.4 10.6a3 3 0 1 1 5.2-3 3 3 0 1 1-5.2 3zM9.6 13.4a3 3 0 1 0-5.2 3 3 3 0 1 0 5.2-3z',
@@ -87,7 +92,11 @@ const P: Record<string, string> = {
   /** Gears: a cog, a ring with a hole and eight teeth. */
   gear: 'M12 6a6 6 0 1 0 0 12 6 6 0 1 0 0-12zM12 10a2 2 0 1 0 0 4 2 2 0 1 0 0-4zM12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M19.1 4.9l-2.8 2.8M7.7 16.3l-2.8 2.8',
   wordsquare: 'M4 4h16v16H4zM9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16',
+  /** Deck Run: a card with a plus on it, a second card peeking out behind. */
+  cards: 'M4.5 16.5L3 8.2a2 2 0 0 1 1.6-2.3L7 5.5M9 4h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM10.5 12h6M13.5 9v6',
   /** Cipher: two letter tiles, one turned over, with a swap arrow between them. */
+  /** Chaser: a corner of a maze with you inside and Pi's two hop marks outside. */
+  chaser: 'M3 3h18v18H3zM10 3v8h6M8 16a2 2 0 1 0 0 .01M16 15.5h.01M19 15.5h.01',
   cipher: 'M3 4h7v7H3zM14 13h7v7h-7zM5.5 9l1-3 1 3M6 8h1M17.5 15v3M16.5 18h2M14 6.5h4.5l-2-2M10 17.5H5.5l2 2',
 }
 export type IconName = keyof typeof P

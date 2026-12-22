@@ -36,6 +36,19 @@ function thump(speed: 'plain' | 'fast' | 'fast2') {
   if (speed === 'fast2') tone(1760, 0.04, 0.12, 'triangle', 0.08)
 }
 
+/** Untangle's one singing band while a dot is dragged, or null when it is quiet. */
+let band: { o: OscillatorNode; g: GainNode } | null = null
+function hushBand() {
+  if (!band) return
+  const { o, g } = band, t = ac().currentTime
+  band = null
+  g.gain.cancelScheduledValues(t + 0.001)
+  g.gain.setTargetAtTime(0.0001, t, 0.03)
+  o.stop(t + 0.2)
+}
+/** The notes of C major from C4 up: three in a row make the chord for a crossing undone. */
+const UNDONE = [262, 330, 392, 523, 659, 784, 1046, 1318, 1568]
+
 /** Kaleidoscope's glass bell: a sine with two quieter higher partials (2.76× and 5.4×) that fade sooner, like struck glass. */
 function glassBell(f: number, start: number, vol: number) { tone(f, start, 0.7, 'sine', vol); tone(f * 2.76, start, 0.25, 'sine', vol * 0.3); tone(f * 5.4, start, 0.1, 'sine', vol * 0.1) }
 
@@ -360,10 +373,38 @@ export const sfx = {
   liarsStep(i = 0) { if (!on()) return; tone(392 * Math.pow(2, (Math.min(i, 14) * 2) / 12), 0, 0.1, 'triangle', 0.08) },
   /** Untangle: a dot is picked up, a quick soft rising blip. */
   untangleGrab() { if (!on()) return; tone(500, 0, 0.06, 'sine', 0.08, 640) },
-  /** Untangle: a dot is let go and its bands snap back, a low twang that wobbles down. */
-  untangleTwang() { if (!on()) return; tone(220, 0, 0.16, 'triangle', 0.12, 150); tone(330, 0.03, 0.1, 'triangle', 0.05, 260) },
-  /** Untangle: a crossing comes undone mid-drag, a pentatonic note a step higher for each one in the same drag. */
-  untangleClear(k = 0) { if (!on()) return; tone([523, 587, 659, 784, 880, 1046, 1175, 1318][Math.min(k, 7)], 0, 0.08, 'triangle', 0.1) },
+  /**
+   * Untangle: the held dot's bands sing, one soft note that glides to `hz` (see
+   * `singHz` in untangle.ts) with each move of the drag. It fades by itself a
+   * tenth of a second after the last move, so a dot held still is silent.
+   */
+  untangleSing(hz: number, loud = 1) {
+    if (!on()) return hushBand()
+    const c = ac(), t = c.currentTime
+    if (!band) {
+      const o = c.createOscillator(), soft = c.createBiquadFilter(), g = c.createGain()
+      o.type = 'triangle'; soft.type = 'lowpass'; soft.frequency.value = 1400
+      o.frequency.value = hz; g.gain.value = 0.0001
+      o.connect(soft).connect(g).connect(c.destination)
+      o.start(t)
+      const mine = { o, g }
+      o.onended = () => { if (band === mine) band = null }
+      band = mine
+    }
+    const { o, g } = band
+    o.frequency.setTargetAtTime(hz, t, 0.025)
+    // Drop the fade planned by the last move, but keep what is already under way: clearing that would jump the volume.
+    g.gain.cancelScheduledValues(t + 0.001)
+    g.gain.setTargetAtTime(0.055 * Math.max(0, Math.min(1, loud)), t, 0.03)
+    g.gain.setTargetAtTime(0.0001, t + 0.1, 0.08)
+    o.stop(t + 1)
+  },
+  /** Untangle: the singing stops at once (the dot is let go, or the page closes). */
+  untangleHush() { hushBand() },
+  /** Untangle: a dot is let go and its bands snap back, a low twang that wobbles down from the note they were singing (A3 if none). */
+  untangleTwang(hz = 220) { if (!on()) return; tone(hz, 0, 0.16, 'triangle', 0.12, hz * 0.68); tone(hz * 1.5, 0.03, 0.1, 'triangle', 0.05, hz * 1.18) },
+  /** Untangle: a crossing comes undone mid-drag, a small C major chord that climbs a step (C E G, E G C, G C E…) for each one in the same drag. */
+  untangleClear(k = 0) { if (!on()) return; const at = Math.min(k, UNDONE.length - 3); UNDONE.slice(at, at + 3).forEach((f, i) => tone(f, 0, i === 2 ? 0.12 : 0.1, 'triangle', i === 2 ? 0.09 : 0.04)) },
   /** Untangle: a new crossing appears mid-drag, a tiny low buzz. */
   untangleKnot() { if (!on()) return; tone(260, 0, 0.05, 'square', 0.04, 200) },
   /** Untangle: every crossing is gone, a quick arpeggio up and a bright chord, like bands humming in tune. */
@@ -412,8 +453,14 @@ export const sfx = {
   park() { if (!on()) return; tone(1500, 0, 0.05, 'sine', 0.035, 1100) },
   /** Traffic: your car drives out, a low engine revving 110 to 330 Hz over 0.4 s, then a two-note toot. */
   vroom() { if (!on()) return; tone(110, 0, 0.4, 'sawtooth', 0.04, 330); tone(880, 0.3, 0.07, 'triangle', 0.08); tone(1046, 0.4, 0.1, 'triangle', 0.08) },
+  /** Traffic, Park it: the show lift. A motor rising 140 to 420 Hz over 0.6 s, then the lot's cars hoot one after another (C5 E5 D5 G5 F5, 120 ms apart). */
+  showLift() { if (!on()) return; tone(140, 0, 0.6, 'sawtooth', 0.03, 420); [523, 659, 587, 784, 698].forEach((f, i) => tone(f, 0.5 + i * 0.12, 0.11, 'triangle', 0.08)) },
   /** Pi cheats: Pi says its number, that many soft ticks rising a major third each, 70 ms apart; zero is one low bonk. */
   piCount(n: number) { if (!on()) return; if (n === 0) tone(220, 0, 0.16, 'triangle', 0.12, 150); else for (let i = 0; i < Math.min(n, 5); i++) tone(660 * Math.pow(2, (i * 4) / 12), i * 0.07, 0.07, 'triangle', 0.09) },
+  /** One Lie: shells crack, up to six quick glassy ticks, falling, one per number hit. */
+  shell(n = 1) { if (!on()) return; for (let i = 0; i < Math.min(n, 6); i++) { tone(2400 - i * 160, i * 0.035, 0.04, 'triangle', 0.07); tone(900 - i * 60, i * 0.035 + 0.008, 0.03, 'square', 0.02) } },
+  /** One Lie: the lie is unmasked and Pi's nose grows, a slide whistle up (E5 to E6) and back down to C5. */
+  fib() { if (!on()) return; tone(659, 0, 0.3, 'sine', 0.12, 1318); tone(1318, 0.34, 0.34, 'sine', 0.12, 523) },
   /** Pi cheats: Pi swaps its word, a quick sine swish up then a triangle flick down. */
   piSwap() { if (!on()) return; tone(700, 0, 0.07, 'sine', 0.1, 1300); tone(1300, 0.07, 0.11, 'triangle', 0.08, 600) },
   /** Pi cheats: words drop out of play, a soft falling pip. */
@@ -430,6 +477,18 @@ export const sfx = {
   groupSnap() { if (!on()) return; [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, i * 0.035, 0.06, 'triangle', 0.08)); tone(190, 0.16, 0.12, 'sine', 0.16, 110) },
   /** Groups: a wrong bin, the four words spring back to the pile. A falling sine glide under a soft double bonk. */
   groupBounce() { if (!on()) return; tone(520, 0, 0.22, 'sine', 0.08, 220); tone(180, 0.02, 0.09, 'square', 0.05); tone(150, 0.11, 0.1, 'square', 0.045) },
+  /** Rule: a digit goes into the trio, a soft triangle blip pitched by the digit (a whole tone each), so a trio plays as three notes. */
+  ruleDigit(v: number) { if (!on()) return; tone(330 * Math.pow(2, (v * 2) / 12), 0, 0.09, 'triangle', 0.1) },
+  /** Rule: a trio at the club door, two low knocks with a woody click. */
+  ruleKnock() { if (!on()) return; [0, 0.11].forEach(t => { tone(170, t, 0.07, 'sine', 0.18, 95); tone(900, t, 0.02, 'triangle', 0.04) }) },
+  /** Rule: the door opens and two beats of the party spill out, a kick and an off-beat chord (C major, then up a fourth). */
+  ruleIn() { if (!on()) return; [0, 0.2].forEach((t, k) => { tone(120, t, 0.1, 'sine', 0.2, 55); [523, 659, 784].forEach(f => tone(f * (k ? 4 / 3 : 1), t + 0.1, 0.12, 'triangle', 0.07)) }) },
+  /** Rule: turned away, the rope clicks shut and a small "aww" slides down. Never harsh: a no is worth having. */
+  ruleAway() { if (!on()) return; tone(1500, 0, 0.02, 'square', 0.03); tone(392, 0.05, 0.16, 'triangle', 0.1, 330); tone(311, 0.2, 0.24, 'triangle', 0.1, 247) },
+  /** Rule: cards in the rule book flip over, a flick and a flop each, a little lower every time. */
+  ruleFlip(n = 1) { if (!on()) return; for (let i = 0; i < Math.min(n, 6); i++) { tone(900 - i * 60, i * 0.07, 0.05, 'triangle', 0.08, 500 - i * 30); tone(160, i * 0.07 + 0.05, 0.06, 'sine', 0.12, 90) } },
+  /** Rule: you take over the door, the cap lands and three notes climb (C5 E5 B5). */
+  ruleYours() { if (!on()) return; tone(200, 0, 0.08, 'sine', 0.15, 110); [523, 659, 988].forEach((f, i) => tone(f, 0.1 + i * 0.08, 0.13, 'triangle', 0.12)) },
   /** Compass: a buddy pops up to be studied. A bubbly sine boop that rises a fifth, one step higher up the pentatonic per buddy. */
   compassHello(i = 0) { if (!on()) return; const f = [523, 587, 659, 784, 880, 1046][Math.max(0, i) % 6]; tone(f, 0, 0.1, 'sine', 0.1, f * 1.5); tone(f * 2, 0.05, 0.05, 'sine', 0.03) },
   /** Compass: the pin goes in. A triangle tock falling a fifth (330 to 220 Hz) over a soft low sine thump. */
@@ -482,6 +541,10 @@ export const sfx = {
   beatMiss() { if (!on()) return; tone(160, 0, 0.12, 'square', 0.05); tone(120, 0.07, 0.16, 'square', 0.05) },
   /** Beat Tables: the track speeds up, a short rising whoosh and a bright tick as it lands. */
   faster() { if (!on()) return; tone(300, 0, 0.35, 'sawtooth', 0.03, 1200); tone(1200, 0.3, 0.1, 'triangle', 0.06) },
+  /** Cut: a snip, two quick bright clicks like scissor blades closing; Pi's is the same a fifth lower. */
+  cutSnip(pi = false) { if (!on()) return; const k = pi ? 2 / 3 : 1; tone(2400 * k, 0, 0.025, 'triangle', 0.09); tone(1700 * k, 0.045, 0.04, 'triangle', 0.08, 1300 * k) },
+  /** Cut: canes clatter down off the cake, one knock per cane (up to six), each lower. */
+  cutTumble(n = 2) { if (!on()) return; for (let k = 0; k < Math.min(n, 6); k++) tone(520 - k * 55, 0.08 + k * 0.07, 0.09, 'triangle', 0.08, 260 - k * 20) },
   /** Dominoes: a domino lands, a wooden click and a low knock, a little higher as the board fills. */
   dominoPlace(filled = 0) { if (!on()) return; const p = Math.pow(2, Math.min(filled, 12) / 24); tone(1900 * p, 0, 0.018, 'square', 0.035); tone(260 * p, 0.008, 0.08, 'sine', 0.15, 170 * p) },
   /** Dominoes: a domino lifted off, a soft upward slide. */
@@ -504,6 +567,26 @@ export const sfx = {
   cipherFlip(k = 0) { if (!on()) return; const f = 500 * Math.pow(2, Math.min(k, 8) / 12); tone(f, 0, 0.07, 'sine', 0.07, f * 1.8) },
   /** Cipher: the saying is cracked, two low clicks like a lock opening, then four bright notes up C major. */
   cipherUnlock() { if (!on()) return; tone(220, 0, 0.06, 'square', 0.06); tone(330, 0.07, 0.06, 'square', 0.06); [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16 + i * 0.07, 0.22, 'triangle', 0.13)) },
+  /** Chaser: your step, a light triangle pip (E6, 50 ms). */
+  chaseStep() { if (!on()) return; tone(1318, 0, 0.05, 'triangle', 0.07) },
+  /** Chaser: Pi's hops, a low sine thump gliding down (220 to 150 Hz) per hop, 140 ms apart to match the animation. */
+  chaseHops(count = 2) { if (!on()) return; for (let i = 0; i < Math.min(count, 2); i++) tone(220, i * 0.14, 0.09, 'sine', 0.16, 150) },
+  /** Chaser: Pi pushes into a wall, a woody square knock then a wobbly boing (520 to 390 Hz). */
+  chaseBonk() { if (!on()) return; tone(260, 0, 0.06, 'square', 0.06); tone(520, 0.04, 0.16, 'sine', 0.1, 390) },
+  /** Chaser: caught, a silly sliding wah-wah down (two sawtooth glides). */
+  chaseCaught() { if (!on()) return; tone(440, 0, 0.22, 'sawtooth', 0.05, 330); tone(330, 0.22, 0.32, 'sawtooth', 0.05, 200) },
+  /** Chaser: out of the door, a sine swinging up (400 to 900 Hz) then four triangle notes up C major. */
+  chaseEscape() { if (!on()) return; tone(400, 0, 0.16, 'sine', 0.1, 900); [523, 659, 784, 1046].forEach((f, k) => tone(f, 0.18 + k * 0.08, 0.2, 'triangle', 0.13)) },
+  /** Deck Run: a number card flicked onto the line, a quick downward swish. */
+  cardFlick() { if (!on()) return; tone(1400, 0, 0.05, 'sawtooth', 0.03, 500) },
+  /** Deck Run: an operator card clicks into place, a short wood-block knock. */
+  cardKnock() { if (!on()) return; tone(320, 0, 0.06, 'triangle', 0.14, 220) },
+  /** Deck Run: a line banked, coins dropping, one ping per 10 points (3 to 8). */
+  bank(points = 30) { if (!on()) return; const n = Math.min(8, Math.max(3, Math.round(points / 10))); for (let k = 0; k < n; k++) tone(1320 + (k % 3) * 220, k * 0.055, 0.09, 'sine', 0.1) },
+  /** Deck Run: a perk picked, a sparkly run up. */
+  perk() { if (!on()) return; [880, 1108, 1318, 1760].forEach((f, i) => tone(f, i * 0.045, 0.14, 'sine', 0.1)) },
+  /** Deck Run: a round banked at par, the win jingle with a high sparkle on top. */
+  parBank() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.09, 0.22, 'triangle', 0.16)); tone(2093, 0.4, 0.3, 'sine', 0.08) },
   /** Gears: a gear clacks onto its peg, a square click and a low sine thunk, a little lower for a bigger gear (r = 1, 2, 3). */
   gearPlace(r = 1) { if (!on()) return; tone(1500 - r * 200, 0, 0.02, 'square', 0.04); tone(260 - r * 40, 0.01, 0.09, 'sine', 0.14, 140 - r * 20) },
   /** Gears: a gear lifted off its peg, a soft sine falling from 700 to 300 Hz. */
