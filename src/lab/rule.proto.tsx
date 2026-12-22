@@ -392,7 +392,7 @@ function Game({ look, level, board, onNew }: { look: Look; level: Level; board: 
   return (
     <div className="mx-auto max-w-md select-none">
       <div className="mb-3 flex items-center justify-between text-sm font-extrabold text-muted">
-        <span>Tests <b className="num font-display text-lg text-ink">{tests.length}</b> · par {phase === 'done' ? board.par : '?'} · ★★★ up to <b className="text-ink">{board.par + SPARE}</b></span>
+        <span>Tests <b className="num font-display text-lg text-ink">{tests.length}</b> · par {board.par} · ★★★ up to <b className="text-ink">{board.par + SPARE}</b></span>
         <Chip on={false} onClick={onNew}>New rule</Chip>
       </div>
       <Scene trio={phase === 'prove' ? proof[done.length] ?? trio : trio} sel={phase === 'test' ? sel : null} onSel={phase === 'test' ? i => { sfx.tap(); setSel(i) } : undefined}
