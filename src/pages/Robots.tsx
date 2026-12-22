@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
-import { LevelBar } from '../components/PuzzleKit'
-import { parRange } from '../lib/puzzle'
+import { HintBtn, LevelBar } from '../components/PuzzleKit'
+import { gaveMove, HINT_STEPS, parRange } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
-import { blockers, DEBUT, debut, DIRS, generate, innerWalls, wallAt, type WallSeg, levelKey, LEVELS, nextStage, pieceKey, pieceOpen, pieceProgress, PIECES, RULES, solve, starsFor, stops, trace, unlockedPieces, xpForBoard, type Board, type Level, type Piece, type PieceKind, type Step } from '../lib/robots'
+import { blockers, DEBUT, debut, DIRS, generate, wallAt, type WallSeg, levelKey, LEVELS, lookAt, nextStage, pieceKey, pieceOpen, pieceProgress, PIECES, RULES, solve, starsFor, stops, trace, unlockedPieces, xpForBoard, type Board, type Level, type Piece, type PieceKind } from '../lib/robots'
+import { BoardFrame, BrickWalls, CAST, Cells, COLORS, Face, Hat, PathTrails, PIECE_INFO, PieceArt, PieceOnBoard, RobotToken, Spots, Star, travel, type Mood } from '../components/RobotsPieces'
+import RobotsHowTo from '../components/RobotsHowTo'
+import { HowToBtn, useHowTo } from '../components/HowTo'
 import { loadPref, savePref } from '../lib/onboarding'
 import { getData, markTried, setBest } from '../lib/storage'
 import { completeOther } from '../lib/play'
@@ -26,28 +29,7 @@ import { buzz, sfx } from '../lib/sound'
 
 /** A first visit opens on Easy; after that, the last level picked. */
 const LEVEL_KEY = 'mathme:robots:level'
-/** Face and side colours: Zip red, Bop blue, Pip green. */
-const COLORS = [['#ff6b6b', '#d64545'], ['#6fd3ff', '#2a9fd6'], ['#22c493', '#138a66']] as const
-/** Brick walls: face, mortar and dust. */
-const BRICK = '#ffa76b', MORTAR = '#a8521c', DUST = '#d6c3a8'
-/** A slide's length on screen: quick for one cell, a little longer for each cell after. */
-const travel = (cells: number) => 110 + cells * 55
-
-type Mood = 'idle' | 'sleepy' | 'wow' | 'happy' | 'cross' | 'dizzy'
-const CAST = [
-  { name: 'Zip', trait: 'wants the star, now', hat: 'antenna', go: ['Wheee!', 'Zoom!', 'Here I go!'], blocked: ['Can’t go!', 'Stuck!'], hit: '', help: '', picked: 'Ready!', win: 'I did it!' },
-  { name: 'Bop', trait: 'is a bit sleepy', hat: 'cap', go: ['Huh? Okay…', 'Mmkay.', 'Fine, fine.'], blocked: ['Nope.'], hit: 'Oof!', help: 'Glad to help.', picked: 'Hm?', win: 'Yay…' },
-  { name: 'Pip', trait: 'is very jumpy', hat: 'tuft', go: ['Eek!', 'Whoa whoa!', 'Okay okay!'], blocked: ['Can’t!'], hit: 'Hey!', help: 'You’re welcome!', picked: 'Me?!', win: 'Hooray!' },
-] as const
 const line = (a: readonly string[]) => a[Math.floor(Math.random() * a.length)]
-
-/** Each piece: its name, the robot who finds it, the line on its debut card, its rule in one line, and its colours. */
-const PIECE_INFO: Record<PieceKind, { name: string; plural: string; finder: number; found: string; rule: string; look: string; tone: string; side: string }> = {
-  bumper: { name: 'Bumper', plural: 'Bumpers', finder: 1, found: 'Bop found a bumper!', rule: 'Slide into a bumper and you turn the way it slants.', look: 'Follow Zip’s slide through each bumper: where does the turn send it?', tone: '#ffc83d', side: '#d99a00' },
-  door: { name: 'One-way door', plural: 'One-way doors', finder: 2, found: 'Pip found a one-way door!', rule: 'Doors let robots through the way the arrow points. The other way, they’re a wall.', look: 'A door is a wall from one side only. Which side of each door could Zip stop against?', tone: '#c9b8ff', side: '#9a85e6' },
-  portal: { name: 'Portals', plural: 'Portals', finder: 0, found: 'Zip found a pair of portals!', rule: 'Slide into one portal and you come out of the other, still going the same way.', look: 'Think of the two portals as one cell: what lies past each of them?', tone: '#ff8fb8', side: '#d65a8a' },
-  pad: { name: 'Sticky pad', plural: 'Sticky pads', finder: 1, found: 'Bop sat on a sticky pad!', rule: 'Slide onto a sticky pad and you stop right there.', look: 'A pad is a stop in open space. Which pad can Zip reach, and where can it go from there?', tone: '#b8f28c', side: '#7cc24a' },
-}
 
 export default function Robots() {
   const [best, setBestState] = useState(() => ({ ...getData().best }))
@@ -82,10 +64,11 @@ export default function Robots() {
     deal(level, true)
     setNews(d.kind)
   }
+  const help = useHowTo('robots')
   const kicker = d ? `${PIECE_INFO[d.kind].name.toUpperCase()} · BOARD ${d.stage + 1} OF ${DEBUT.length}` : `${level.toUpperCase()} · BOARD ${n}`
 
   return <>
-    <Game key={round} board={board} kicker={kicker} onNext={onNext} onWin={onWin}
+    <Game key={round} board={board} kicker={kicker} onNext={onNext} onWin={onWin} onHelp={help.show}
       onRestart={() => { markTried('robots'); setRound(x => x + 1) }}
       picker={<>
         <LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} onNew={() => { markTried('robots'); if (d) openPiece(d.kind); else deal(level, false) }}
@@ -95,6 +78,7 @@ export default function Robots() {
           className="mb-3 rounded-2xl bg-soft px-3 py-2 text-center text-sm font-bold">{PIECE_INFO[news].plural} now turn up in Medium and Hard boards.</motion.p>}</AnimatePresence>
       </>} />
     <AnimatePresence>{card && <DebutCard kind={card} onGo={() => setCard(null)} />}</AnimatePresence>
+    <AnimatePresence>{help.open && <RobotsHowTo onClose={help.close} />}</AnimatePresence>
   </>
 }
 
@@ -167,7 +151,7 @@ function DebutCard({ kind, onGo }: { kind: PieceKind; onGo: () => void }) {
   )
 }
 
-function Game({ board: b, kicker, onNext, onWin, onRestart, picker }: { board: Board; kicker: string; onNext: () => void; onWin: () => void; onRestart: () => void; picker: ReactNode }) {
+function Game({ board: b, kicker, onNext, onWin, onRestart, onHelp, picker }: { board: Board; kicker: string; onNext: () => void; onWin: () => void; onRestart: () => void; onHelp: () => void; picker: ReactNode }) {
   const reduce = !!useReducedMotion()
   const n = b.n
   const [pos, setPos] = useState<number[]>(() => [...b.robots])
@@ -249,7 +233,6 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, picker }: { board: B
   }, [home, reduce, b.robots.length, bubble, later])
 
   const rc = (c: number) => [Math.floor(c / n), c % n] as const
-  const pct = (k: number) => `${(k * 100) / n}%`
 
   /** A piece reacts when a robot touches it: a bumper springs, a door swings or rattles, portals pulse, a pad squishes. */
   const poke = useCallback((k: number, how: 'bump' | 'door' | 'shut' | 'warp' | 'pad') => {
@@ -326,14 +309,14 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, picker }: { board: B
     }, t)
     if (goal) {
       setHome(true)
-      const stars = starsFor(nextMoves, b.par, hint >= 2)
+      const stars = starsFor(nextMoves, b.par, gaveMove(hint))
       later(() => {
         sfx.win(); react(stars === 3 ? 'party' : 'proud')
         mood(0, 'happy'); bubble(0, CAST[0].win)
         for (let j = 1; j < np.length; j++) { mood(j, 'happy'); hop(j, 2, 150 * j); bubble(j, CAST[j].win, 300 + 250 * j) }
         if (!reduce) body?.animate?.([{ translate: '0 0', rotate: '0deg' }, { translate: '0 -30%', rotate: '180deg' }, { translate: '0 0', rotate: '360deg' }, { translate: '0 -15%', rotate: '360deg' }, { translate: '0 0', rotate: '360deg' }], { duration: 760, easing: 'ease-out' })
         const ms = started.current === null ? 0 : performance.now() - started.current
-        const reward = completeOther('robots', { correct: 1, attempted: 1, durationMs: ms, score: nextMoves, xp: xpForBoard(b.level, stars), tag: levelKey(b.level), stars, helped: hint >= 2, par: nextMoves <= b.par && hint < 2 })
+        const reward = completeOther('robots', { correct: 1, attempted: 1, durationMs: ms, score: nextMoves, xp: xpForBoard(b.level, stars), tag: levelKey(b.level), stars, helped: gaveMove(hint), par: nextMoves <= b.par && !gaveMove(hint) })
         onWin()
         setWon({ reward, stars })
       }, t + 120)
@@ -353,7 +336,7 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, picker }: { board: B
     setMover(null); setPos(hist[hist.length - 1]); setHist(h => h.slice(0, -1)); setMsg('')
   }
   const nextHint = () => {
-    if (home || !moves) return
+    if (home || !moves || hint >= HINT_STEPS) return
     markTried('robots')
     if (hint === 0) {
       setHint(1); react('aha')
@@ -362,12 +345,24 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, picker }: { board: B
         : 'Zip only stops on the star if something blocks it there. The yellow squares are where another robot would make that wall.')
       return
     }
-    setHint(2); react('encourage'); setMsg('Pi says: the ringed robot moves next, the way the arrow points.')
+    if (hint === 1) {
+      const at = lookAt(n, b.walls, pos, b.target, b.pieces)
+      setHint(2); react('aha')
+      setMsg(!at ? 'Zip is stuck from here. Undo a move or two.'
+        : at.kind === 'launch' ? "Work backwards: Zip's last slide starts from the yellow square. How could Zip stop there?"
+        : at.kind === 'helper' ? 'Zip is already in the right place. Another robot has to reach the yellow square first.'
+        : 'Everything is in place. Zip is one slide from the star.')
+      return
+    }
+    setHint(3); react('encourage'); setMsg(next3() ? 'Pi says: the ringed robot moves next, the way the arrow points.' : 'Zip is stuck from here. Undo a move or two.')
   }
-  const next = hint >= 2 && !home ? solve(n, b.walls, pos, b.target, false, 20, b.pieces)?.moves[0] : undefined
+  const next3 = () => solve(n, b.walls, pos, b.target, false, 20, b.pieces)?.moves[0]
+  // The later hints follow the robots, worked out once per position (the search is too slow for every blink).
+  const next = useMemo(() => (gaveMove(hint) && !home ? next3() : undefined), [hint, home, pos, b]) // eslint-disable-line react-hooks/exhaustive-deps
+  const look = useMemo(() => (hint >= 2 && !home ? lookAt(n, b.walls, pos, b.target, b.pieces) : null), [hint, home, pos, b, n])
   const onPad = b.pieces.some(p => p.kind === 'pad' && p.cell === b.target)
-  // The first hint: on a debut board, the pieces themselves; otherwise the cells that would stop Zip on the star.
-  const glow = hint < 1 || home ? [] : b.debut ? b.pieces.flatMap(p => (p.kind === 'portal' ? [p.a, p.b] : [p.cell])) : onPad ? [b.target] : blockers(n, b.walls, b.target)
+  // The first hint: on a debut board, the pieces themselves; otherwise the cells that would stop Zip on the star. The second: the cell the last slide starts from, or the one a helper has to reach.
+  const glow = hint < 1 || home ? [] : hint >= 2 ? (look ? [look.cell] : []) : b.debut ? b.pieces.flatMap(p => (p.kind === 'portal' ? [p.a, p.b] : [p.cell])) : onPad ? [b.target] : blockers(n, b.walls, b.target)
   const spots = home ? [] : stops(n, b.walls, pos, sel, b.pieces)
 
   // Keyboard: 1 2 3 pick a robot, arrows slide it, Z undoes.
@@ -418,7 +413,6 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, picker }: { board: B
     const box = el.getBoundingClientRect(), k = Math.floor(((x - box.left) / box.width) * n), r = Math.floor(((y - box.top) / box.height) * n)
     return k < 0 || r < 0 || k >= n || r >= n ? -1 : r * n + k
   }
-  const cellBox = (c: number) => { const [r, k] = rc(c); return { left: pct(k), top: pct(r), width: pct(1), height: pct(1) } }
   /** Where a robot looks when it isn't moving: Zip at the star, the others at the picked robot, or at Zip. */
   const gazeAt = (i: number): [number, number] => {
     const to = home ? pos[i] + n : i === 0 ? b.target : sel !== i ? pos[sel] : pos[0]
@@ -428,7 +422,7 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, picker }: { board: B
 
   return (
     <div className="mx-auto max-w-xl">
-      <PageTitle title="Robots" sub="Help Zip reach the star. Robots slide until something stops them." />
+      <PageTitle title="Robots" sub="Help Zip reach the star." action={<HowToBtn onClick={onHelp} />} />
       {picker}
       <div className="flex items-center justify-between rounded-3xl bg-card px-4 py-2 shadow-[0_5px_0_var(--color-side)]">
         <span className="text-sm font-extrabold text-muted">Moves <b className={`num font-display text-lg ${moves > b.par ? 'text-coral' : 'text-ink'}`}>{moves}</b></span>
@@ -445,59 +439,35 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, picker }: { board: B
         ))}
       </div>
 
-      <div className="relative mx-auto mt-3 aspect-square w-full max-w-[440px] rounded-3xl bg-card p-2 shadow-[0_6px_0_var(--color-side)] select-none" style={{ touchAction: 'manipulation' }}
-        role="group" aria-label={`Robots board, ${n} by ${n}. ${CAST[sel].name} is picked and can stop on ${spots.length} cells.`}>
-        <div className="relative h-full w-full overflow-hidden rounded-2xl"
-          onClick={e => {
-            const c = cellAt(e.clientX, e.clientY, e.currentTarget), i = pos.indexOf(c)
-            if (i >= 0) { pick(i); return }
-            const s = spots.find(x => x.to === c)
-            if (s) move(sel, s.dir)
-          }}>
-          {Array.from({ length: n * n }, (_, c) => {
-            const [r, k] = rc(c)
-            return <div key={c} className="absolute" style={{ ...cellBox(c), background: glow.includes(c) ? '#ffc83d88' : (r + k) % 2 ? 'var(--color-line)' : 'var(--color-soft)' }} />
-          })}
-          {b.pieces.map((p, k) => <PieceOnBoard key={k} piece={p} n={n} reduce={reduce} refs={els => { pieceEls.current.set(k, els) }} />)}
-          <div className="absolute grid place-items-center" style={cellBox(b.target)}>
-            <svg viewBox="0 0 24 24" aria-hidden className="h-[72%] w-[72%] drop-shadow-[0_2px_0_#d64545]"><path fill="#ff6b6b" d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" /></svg>
+      <BoardFrame className="mt-3" style={{ touchAction: 'manipulation' }} label={`Robots board, ${n} by ${n}. ${CAST[sel].name} is picked and can stop on ${spots.length} cells.`}
+        onClick={e => {
+          const c = cellAt(e.clientX, e.clientY, e.currentTarget), i = pos.indexOf(c)
+          if (i >= 0) { pick(i); return }
+          const s = spots.find(x => x.to === c)
+          if (s) move(sel, s.dir)
+        }}
+        over={
+          <div aria-live="polite" className="pointer-events-none absolute inset-2 z-[8]">
+            {bubbles.map(bb => {
+              const [r, k] = rc(pos[bb.i]), w = 100 / n, top = r === 0
+              return <span key={bb.id} className={`absolute whitespace-nowrap rounded-xl bg-card px-2 py-1 font-display text-[13px] font-semibold text-ink shadow-[0_3px_0_var(--color-side)] -translate-x-1/2 ${top ? '' : '-translate-y-full'}`}
+                style={{ left: `${(k + 0.5) * w}%`, top: top ? `${(r + 1) * w}%` : `${r * w + w * 0.05}%` }}><span className="sr-only">{CAST[bb.i].name}: </span>{bb.text}</span>
+            })}
           </div>
-          <BrickWalls n={n} walls={b.walls} dust={dust} reduce={reduce} refs={bricks.current} />
-          {b.pieces.length > 0 && <PathTrails n={n} color={COLORS[sel][0]} paths={spots.map(s => trace(n, b.walls, pos, sel, s.dir, b.pieces).path)} />}
-          {spots.map(s => {
-            const [r1, k1] = rc(pos[sel]), [r2, k2] = rc(s.to), w = 100 / n
-            return [
-              b.pieces.length ? null :
-              <div key={`t${s.dir}`} className="pointer-events-none absolute z-[2] rounded-full opacity-30" style={{ background: COLORS[sel][0], top: `${Math.min(r1, r2) * w + w * 0.4}%`, left: `${Math.min(k1, k2) * w + w * 0.4}%`, height: `${Math.abs(r1 - r2) * w + w * 0.2}%`, width: `${Math.abs(k1 - k2) * w + w * 0.2}%` }} />,
-              <div key={`s${s.dir}`} className="absolute z-[4] grid cursor-pointer place-items-center" style={cellBox(s.to)} aria-label={`Slide ${CAST[sel].name} ${['up', 'right', 'down', 'left'][s.dir]}`}>
-                <i className={`h-[38%] w-[38%] rounded-full border-[3px] border-dashed ${reduce ? '' : 'animate-pulse'}`} style={{ borderColor: COLORS[sel][0], background: `${COLORS[sel][0]}38` }} />
-              </div>,
-            ]
-          })}
-          {pos.map((p, i) => {
-            const [r, k] = rc(p), t = mover?.i === i ? mover.t : 0
-            return (
-              <div key={i} className="absolute left-0 top-0 z-[5] cursor-pointer" aria-label={`${CAST[i].name}, ${CAST[i].trait}`}
-                style={{ width: pct(1), height: pct(1), transform: `translate(${k * 100}%, ${r * 100}%)`, transition: `transform ${t}ms cubic-bezier(.2,.8,.25,1)` }}>
-                <div ref={el => { bodies.current[i] = el }} className="absolute inset-[9%] rounded-[28%]"
-                  style={{ background: COLORS[i][0], boxShadow: `inset 0 -5px 0 ${COLORS[i][1]}, 0 3px 0 rgba(0,0,0,.18)`, outline: next?.robot === i ? '3px dashed #ffc83d' : sel === i && !home ? '3px solid var(--color-ink)' : undefined, outlineOffset: 2 }}>
-                  <Hat kind={CAST[i].hat} side={COLORS[i][1]} hero={i === 0} reduce={reduce} />
-                  <Face mood={moods[i] ?? (i === 1 && !home && Date.now() - lastAct.current > 7000 ? 'sleepy' : 'idle')} blink={blink === i} color={COLORS[i][0]}
-                    gx={facing[i]?.[0] ?? gazeAt(i)[0]} gy={facing[i]?.[1] ?? gazeAt(i)[1]} />
-                  {next?.robot === i && <span className="absolute inset-0 grid place-items-center font-display text-2xl font-bold text-[#ffc83d] [text-shadow:0_2px_0_#d99a00]">{'↑→↓←'[next.dir]}</span>}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-        <div aria-live="polite" className="pointer-events-none absolute inset-2 z-[8]">
-          {bubbles.map(bb => {
-            const [r, k] = rc(pos[bb.i]), w = 100 / n, top = r === 0
-            return <span key={bb.id} className={`absolute whitespace-nowrap rounded-xl bg-card px-2 py-1 font-display text-[13px] font-semibold text-ink shadow-[0_3px_0_var(--color-side)] -translate-x-1/2 ${top ? '' : '-translate-y-full'}`}
-              style={{ left: `${(k + 0.5) * w}%`, top: top ? `${(r + 1) * w}%` : `${r * w + w * 0.05}%` }}><span className="sr-only">{CAST[bb.i].name}: </span>{bb.text}</span>
-          })}
-        </div>
-      </div>
+        }>
+        <Cells n={n} glow={glow} />
+        {b.pieces.map((p, k) => <PieceOnBoard key={k} piece={p} n={n} reduce={reduce} refs={els => { pieceEls.current.set(k, els) }} />)}
+        <Star n={n} cell={b.target} />
+        <BrickWalls n={n} walls={b.walls} dust={dust} reduce={reduce} refs={bricks.current} />
+        {b.pieces.length > 0 && <PathTrails n={n} color={COLORS[sel][0]} paths={spots.map(s => trace(n, b.walls, pos, sel, s.dir, b.pieces).path)} />}
+        <Spots n={n} i={sel} from={pos[sel]} spots={spots} trails={!b.pieces.length} reduce={reduce} />
+        {pos.map((p, i) => (
+          <RobotToken key={i} i={i} n={n} cell={p} t={mover?.i === i ? mover.t : 0} bodyRef={el => { bodies.current[i] = el }}
+            ring={next?.robot === i ? 'hint' : sel === i && !home ? 'picked' : undefined} arrow={next?.robot === i ? next.dir : undefined}
+            mood={moods[i] ?? (i === 1 && !home && Date.now() - lastAct.current > 7000 ? 'sleepy' : 'idle')} blink={blink === i}
+            gx={facing[i]?.[0] ?? gazeAt(i)[0]} gy={facing[i]?.[1] ?? gazeAt(i)[1]} reduce={reduce} />
+        ))}
+      </BoardFrame>
 
       <div className="mt-3 flex items-center gap-3">
         <Mascot {...pi} size={60} />
@@ -509,9 +479,7 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, picker }: { board: B
       <AnimatePresence>
         {!home && <motion.div exit={{ opacity: 0 }} className="mt-4 grid grid-cols-2 gap-3">
           <Btn tone="white" depth={5} className="px-3 text-base" disabled={!moves} onClick={undo}>Undo</Btn>
-          <Btn tone="white" depth={5} className="px-3 text-base leading-tight" disabled={!moves || hint >= 2} onClick={nextHint}>
-            <Icon name="lightbulb" size={18} className="mr-1 inline" />{!moves ? 'Hints after 1 move' : hint === 0 ? 'Hint' : 'Hint 2 (max 2 stars)'}
-          </Btn>
+          <HintBtn step={hint} ready={moves > 0} unit="move" onHint={nextHint} />
         </motion.div>}
       </AnimatePresence>
 
@@ -521,151 +489,5 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, picker }: { board: B
         <p className="mt-2 font-semibold leading-relaxed text-body">New pieces add new stops and new routes. A sticky pad is a stop in open space; a door is a wall from one side only; a bumper and a pair of portals change where a slide ends up. Trace the slide one cell at a time and the trick shows itself.</p>
       </Strategy>
     </div>
-  )
-}
-
-/** A robot's face. Eyes follow (gx, gy); the mood swaps eyes and mouth; blink closes the lids. */
-function Face({ mood, gx, gy, blink, color }: { mood: Mood; gx: number; gy: number; blink: boolean; color: string }) {
-  const len = Math.hypot(gx, gy) || 1, px = (gx / len) * 2.4, py = (gy / len) * 2.4
-  const lid = blink ? 1 : mood === 'sleepy' ? 0.55 : 0
-  const ink = { fill: 'none', stroke: '#2a1f5c', strokeWidth: 2.3, strokeLinecap: 'round' } as const
-  return (
-    <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
-      {mood === 'happy' ? <path d="M9 18q4-5 8 0M23 18q4-5 8 0" {...ink} />
-        : mood === 'dizzy' ? <path d="M10 14l6 6M16 14l-6 6M24 14l6 6M30 14l-6 6" {...ink} />
-        : [13, 27].map(x => (
-          <g key={x} style={{ transformBox: 'fill-box', transformOrigin: 'center', transform: mood === 'wow' ? 'scale(1.15)' : undefined }}>
-            <circle cx={x} cy={17} r={5.6} fill="#fff" />
-            <circle cx={x} cy={17} r={2.7} fill="#2a1f5c" style={{ transform: `translate(${px}px, ${py}px)`, transition: 'transform .18s ease-out' }} />
-            <rect x={x - 6} y={11} width={12} height={12} fill={color} style={{ transformBox: 'fill-box', transformOrigin: '50% 0', transform: `scaleY(${lid})`, transition: 'transform .09s' }} />
-          </g>))}
-      {mood === 'cross' && <path d="M8 10l9 3M32 10l-9 3" {...ink} />}
-      {mood === 'wow' ? <ellipse cx={20} cy={28.5} rx={3} ry={3.6} fill="#2a1f5c" />
-        : mood === 'happy' ? <path d="M13 25.5h14q-1 7-7 7t-7-7z" fill="#2a1f5c" />
-        : <path d={{ idle: 'M15 27q5 4 10 0', sleepy: 'M16 28h8', cross: 'M15 30q5-4 10 0', dizzy: 'M13 28q2-2 4 0t4 0t4 0t4 0' }[mood]} {...ink} />}
-    </svg>
-  )
-}
-
-/** Zip's glowing antenna, Bop's cap, Pip's tuft. */
-function Hat({ kind, side, hero, reduce }: { kind: string; side: string; hero: boolean; reduce: boolean }) {
-  if (kind === 'cap') return <span className="absolute left-[20%] top-[-8%] h-[16%] w-[60%] rounded-t-full rounded-b-sm" style={{ background: side }} />
-  if (kind === 'tuft') return <span className="absolute left-[30%] top-[-10%] flex h-[18%] w-[40%] justify-between">{[0, 1, 2].map(k => <i key={k} className="h-full w-[22%] rounded-t-full" style={{ background: side }} />)}</span>
-  return <span className={`absolute left-1/2 top-[-6%] h-[16%] w-[16%] -translate-x-1/2 rounded-full ${hero && !reduce ? 'animate-pulse' : ''}`} style={{ background: hero ? '#ffc83d' : side, boxShadow: hero ? '0 0 0 2px #d99a00' : undefined }} />
-}
-
-/** A wall's two ends, in cells. */
-const ends = (n: number, w: WallSeg) => {
-  const r = Math.floor(w.cell / n), c = w.cell % n
-  return w.side === 'r' ? [c + 1, r, c + 1, r + 1] : [c, r + 1, c + 1, r + 1]
-}
-
-/**
- * The inner walls as brick walls, two bricks a cell on a darker mortar line,
- * drawn in one SVG in cell units so the bricks of an L meet cleanly. Each wall
- * is a group the board can jolt; `dust` puffs come off the side a robot hit.
- */
-function BrickWalls({ n, walls, dust, reduce, refs }: { n: number; walls: readonly number[]; dust: { id: number; seg: WallSeg; d: number }[]; reduce: boolean; refs: Map<string, SVGGElement | null> }) {
-  const segs = innerWalls(n, walls)
-  return (
-    <svg viewBox={`0 0 ${n} ${n}`} className="pointer-events-none absolute inset-0 z-[3] h-full w-full overflow-visible" aria-hidden>
-      {segs.map(w => {
-        const [x1, y1, x2, y2] = ends(n, w)
-        return <line key={`m${w.cell}${w.side}`} x1={x1} y1={y1 + 0.06} x2={x2} y2={y2 + 0.06} stroke={MORTAR} strokeWidth={0.22} strokeLinecap="round" />
-      })}
-      {segs.map(w => {
-        const [x1, y1] = ends(n, w), h = w.side === 'd'
-        return (
-          <g key={`${w.cell}${w.side}`} ref={el => { refs.set(`${w.cell}${w.side}`, el) }}>
-            {[0, 1].map(k => {
-              const a = (h ? x1 : y1) + k * 0.5 - (k === 0 ? 0.08 : 0), len = 0.54
-              const r = h ? { x: a + 0.02, y: y1 - 0.11, width: len, height: 0.2 } : { x: x1 - 0.11, y: a + 0.02, width: 0.22, height: len }
-              return <g key={k}><rect {...r} rx={0.04} fill={BRICK} /><rect x={r.x + 0.03} y={r.y + 0.03} width={r.width - 0.06} height={0.035} rx={0.02} fill="#fff" fillOpacity={0.4} /></g>
-            })}
-          </g>
-        )
-      })}
-      {!reduce && dust.map(p => {
-        const [x1, y1, x2, y2] = ends(n, p.seg), D = DIRS[p.d], cx = (x1 + x2) / 2 - D.dc * 0.12, cy = (y1 + y2) / 2 - D.dr * 0.12
-        return [-0.25, 0, 0.25].map((o, k) => <Puff key={`${p.id}-${k}`} x={cx + (D.dc ? 0 : o)} y={cy + (D.dr ? 0 : o)} dx={D.dc ? -D.dc * 0.22 : o * 0.6} dy={D.dr ? -D.dr * 0.22 : o * 0.6} />)
-      })}
-    </svg>
-  )
-}
-
-/** One puff of brick dust, drifting off and fading once. */
-function Puff({ x, y, dx, dy }: { x: number; y: number; dx: number; dy: number }) {
-  const el = useRef<SVGCircleElement>(null)
-  useEffect(() => { el.current?.animate?.([{ translate: '0 0', opacity: 0.9 }, { translate: `${dx}px ${dy}px`, opacity: 0 }], { duration: 420, easing: 'ease-out', fill: 'forwards' }) }, [dx, dy])
-  return <circle ref={el} cx={x} cy={y} r={0.06} fill={DUST} />
-}
-
-/** The faint trail to each spot on a board with pieces: a slide may bend at a bumper or jump through a portal, so each is a polyline in cell units. */
-function PathTrails({ n, color, paths }: { n: number; color: string; paths: Step[][] }) {
-  const xy = (c: number) => `${(c % n) + 0.5},${Math.floor(c / n) + 0.5}`
-  return (
-    <svg viewBox={`0 0 ${n} ${n}`} className="pointer-events-none absolute inset-0 z-[2] h-full w-full opacity-30" aria-hidden>
-      {paths.flatMap((path, k) => {
-        // Split at portals, so the trail doesn't draw a line through the board between the two rings.
-        const parts: number[][] = [[]]
-        path.forEach(st => { if (st.event === 'warp-out') parts.push([]); parts[parts.length - 1].push(st.cell) })
-        return parts.map((cells, j) => <polyline key={`${k}-${j}`} points={cells.map(xy).join(' ')} fill="none" stroke={color} strokeWidth={0.2} strokeLinecap="round" strokeLinejoin="round" />)
-      })}
-    </svg>
-  )
-}
-
-/** A piece placed on the board. Portals draw both rings; a door sits on the edge it guards. */
-function PieceOnBoard({ piece: p, n, reduce, refs }: { piece: Piece; n: number; reduce: boolean; refs: (els: (HTMLDivElement | null)[]) => void }) {
-  const els = useRef<(HTMLDivElement | null)[]>([])
-  useEffect(() => { refs(els.current) })
-  const box = (c: number) => ({ left: `${((c % n) * 100) / n}%`, top: `${(Math.floor(c / n) * 100) / n}%`, width: `${100 / n}%`, height: `${100 / n}%` })
-  const cells = p.kind === 'portal' ? [p.a, p.b] : [p.cell]
-  return <>{cells.map((c, k) => {
-    // A door is centred on the edge between its cell and the next one.
-    const style = p.kind === 'door'
-      ? { ...box(c), left: `${(((c % n) + [0, 0.5, 0, -0.5][p.dir]) * 100) / n}%`, top: `${((Math.floor(c / n) + [-0.5, 0, 0.5, 0][p.dir]) * 100) / n}%` }
-      : box(c)
-    return <div key={k} ref={el => { els.current[k] = el }} className={`pointer-events-none absolute ${p.kind === 'door' ? 'z-[3]' : 'z-[1]'}`} style={style}><PieceArt piece={p} reduce={reduce} /></div>
-  })}</>
-}
-
-/** How a piece looks: a sun-yellow bumper bar, a lilac door flap with its arrow, a pink swirling ring, a lime blob of goo. */
-function PieceArt({ piece: p, reduce }: { piece: Piece; reduce: boolean }) {
-  const I = PIECE_INFO[p.kind]
-  if (p.kind === 'bumper') {
-    return (
-      <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full" aria-label={`Bumper, slanting ${p.slant === '/' ? 'up to the right' : 'up to the left'}`} style={{ transform: p.slant === '\\' ? 'scaleX(-1)' : undefined }}>
-        <line x1={8} y1={32} x2={32} y2={8} stroke={I.side} strokeWidth={8} strokeLinecap="round" transform="translate(0 2)" />
-        <line x1={8} y1={32} x2={32} y2={8} stroke={I.tone} strokeWidth={8} strokeLinecap="round" />
-        <circle cx={8} cy={32} r={3} fill="#fff" fillOpacity={0.7} /><circle cx={32} cy={8} r={3} fill="#fff" fillOpacity={0.7} />
-      </svg>
-    )
-  }
-  if (p.kind === 'door') {
-    // Drawn passing right, then turned to the door's direction.
-    return (
-      <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full overflow-visible" aria-label={`One-way door, through going ${['up', 'right', 'down', 'left'][p.dir]}`} style={{ transform: `rotate(${(p.dir - 1) * 90}deg)` }}>
-        <rect x={17} y={4} width={6} height={32} rx={3} fill={I.side} />
-        <rect x={16} y={3} width={6} height={32} rx={3} fill={I.tone} />
-        <path d="M24 14l7 6-7 6" fill="none" stroke="#2a1f5c" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    )
-  }
-  if (p.kind === 'portal') {
-    return (
-      <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full" aria-label="Portal">
-        <circle cx={20} cy={20} r={14} fill={`${I.tone}55`} stroke={I.side} strokeWidth={3} />
-        <circle cx={20} cy={20} r={9} fill="none" stroke={I.tone} strokeWidth={3} strokeDasharray="6 5" className={reduce ? '' : 'origin-center animate-[spin_3s_linear_infinite]'} />
-        <circle cx={20} cy={20} r={3} fill="#fff" fillOpacity={0.8} />
-      </svg>
-    )
-  }
-  return (
-    <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full" aria-label="Sticky pad">
-      <path d="M8 26q-3-10 6-13q6-6 13 0q9 3 5 13q-2 6-12 6t-12-6z" fill={I.side} transform="translate(0 2)" />
-      <path d="M8 26q-3-10 6-13q6-6 13 0q9 3 5 13q-2 6-12 6t-12-6z" fill={I.tone} />
-      <circle cx={15} cy={19} r={2.2} fill="#fff" fillOpacity={0.6} /><circle cx={25} cy={23} r={1.6} fill="#fff" fillOpacity={0.6} />
-    </svg>
   )
 }

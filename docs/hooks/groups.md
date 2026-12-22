@@ -1,0 +1,45 @@
+# Groups
+
+> Mode `groups` · Page `src/pages/Groups.tsx` · Logic `src/lib/groups.ts` · How to play `src/lib/groupsHowto.ts`
+
+## The fun
+
+Sixteen words, a trap that looks right, and the moment the four letter rules click into place.
+
+## Why people stop
+
+Every rule is about letters (double letters, mirror words, a hidden number), so once you've learned the ten rules in the book, boards start to feel the same. Read from the design; there's no data yet.
+
+## Items
+
+| ID | Item | Pull | Status | Branch / PR |
+|---|---|---|---|---|
+| groups-1 | Meaning bins | reveal, ceiling | 💡 | |
+
+Shared systems that matter most here: G11, G2, G3 (see [`shared.md`](shared.md)).
+
+---
+
+## groups-1 · Meaning bins
+
+**Status:** 💡 · **Pull:** reveal, ceiling
+
+**What the player sees.** New bins about what a word *means*, not how it's spelled: **Is an animal**, **Something you wear**, **Something that moves you** (a vehicle), **Weather**. They mix with the letter rules, so the traps get sneaky: BAT is an animal, BATH *hides* an animal, and BOOT is something you wear with double letters.
+
+**Why it hooks.** It doubles the rule book and gives the "it fits two rules" trap a new flavour: meaning against spelling. Words with two meanings (BAT the animal and the bat you hit with) are the best traps of all.
+
+**Rules (proposed).** A meaning rule is a fixed list of words, like today's `ANIMALS` and `BODY` lists for the hidden-word rules, so its test is plain membership. Easy gets none at first (*proposed*), Medium and Hard draw from them like any other rule.
+
+**Fairness.** Unchanged in kind: the generator keeps a board only when the exact-cover count against the whole rule book is 1, and meaning rules are just more rules in the book. The risk is a word that *really* belongs to a bin but isn't on its list (a player says "a COW is an animal!" and is told no). So each list must be complete over the everyday words, not only correct.
+
+**What the data says** (checked on 2026-12-20, WordNet "is a kind of" over today's 3–6 letter everyday words): taking only each word's main sense, *animal* finds 48 words, *clothing* 22, *vehicle* 12, *body part* 53, *colour* 8; taking any sense, 100, 50, 39, 130 and 17. Both are noisy (PET and BEEF count as animals, GIN as food, DUG and LID as body parts, LOW and QUIET as weather). So WordNet can propose candidates, and **a person must check every list**, keeping words a child would agree with and listing the borderline ones as never-dealt (so they can't be on a board at all, inside or outside the bin).
+
+**Approach.** Lists in `src/data/groups-meaning.json` (*proposed*) with a `never` list per bin; the rules in `src/lib/groups.ts`; a test that every rule's words are everyday, that `never` words are never dealt, and the existing brute-force check of the exact cover. Uses `G11` only to suggest candidates and, on the end screen, to show a trap word's two meanings.
+
+**Open questions.** Which bins? Should Easy get meaning bins (they're easier to see than letter rules, which might suit newcomers better)?
+
+---
+
+## Log
+
+- 2026-12-20 · `claude/nice-pascal-42gwzc` · Created, with groups-1 (meaning bins).

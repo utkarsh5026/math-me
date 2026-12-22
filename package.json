@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc -b",
     "test:coverage": "vitest run --coverage",
-    "words": "node scripts/build-words.mjs"
+    "words": "node scripts/build-words.mjs",
+    "defs": "node scripts/build-defs.mjs"
   },
   "dependencies": {
     "@fontsource/fredoka": "^5.3.1",
@@ -32,6 +33,7 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2",
-    "wordlist-english": "^1.2.1"
+    "wordlist-english": "^1.2.1",
+    "wordnet-db": "^3.1.14"
   }
 }

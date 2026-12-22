@@ -14,6 +14,7 @@ export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'nim', to: '/nim', title: 'Nim', sub: 'Take the last candy from Pi', icon: 'gem', tone: 'orange' },
   { mode: 'hex', to: '/hex', title: 'Hex', sub: 'Link your sides before Pi does', icon: 'hex', tone: 'sky' },
   { mode: 'cut', to: '/cut', title: 'Cut', sub: 'Snip your canes, outlast Pi', icon: 'scissors', tone: 'pink' },
+  { mode: 'onelie', to: '/onelie', title: 'One Lie', sub: 'Find the number. Pi lies once', icon: 'onelie', tone: 'pink' },
   { mode: 'balance', to: '/balance', title: 'Balance', sub: "Find Pi's fake coin", icon: 'scale', tone: 'lilac' },
   { mode: 'dots', to: '/dots', title: 'Dots', sub: 'Make every colour even', icon: 'prism', tone: 'lime' },
   { mode: 'roll', to: '/roll', title: 'Roll', sub: 'Tip the die onto the goal', icon: 'die', tone: 'coral' },
@@ -27,12 +28,14 @@ export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'loop', to: '/loop', title: 'Loop', sub: 'Draw one loop round the numbers', icon: 'loop', tone: 'orange' },
   { mode: 'curtain', to: '/curtain', title: 'Curtain', sub: 'Remember the row, sort it blind', icon: 'curtain', tone: 'pink' },
   { mode: 'pattern', to: '/pattern', title: 'Pattern', sub: 'Pads light up, tap them back', icon: 'pads', tone: 'violet' },
+  { mode: 'compass', to: '/compass', title: 'Compass', sub: 'The sky turns, find the buddies', icon: 'compass', tone: 'lilac' },
   { mode: 'chime', to: '/chime', title: 'Chime', sub: 'Hear the groove, play it back', icon: 'bell', tone: 'mint' },
   { mode: 'untangle', to: '/untangle', title: 'Untangle', sub: 'Drag dots till no lines cross', icon: 'untangle', tone: 'lime' },
   { mode: 'dominoes', to: '/dominoes', title: 'Dominoes', sub: 'Cover the board, or prove you can\'t', icon: 'domino', tone: 'pink' },
   { mode: 'keys', to: '/keys', title: 'Keys', sub: 'Remember the keys, open the locks', icon: 'keys', tone: 'sun' },
   { mode: 'fold', to: '/fold', title: 'Fold', sub: 'Pick the net that folds into the cube', icon: 'fold', tone: 'sky' },
   { mode: 'traffic', to: '/traffic', title: 'Traffic', sub: 'Slide the cars until yours drives out', icon: 'car', tone: 'orange' },
+  { mode: 'gears', to: '/gears', title: 'Gears', sub: 'Link gears to turn the output just right', icon: 'gear', tone: 'orange' },
   { mode: 'target', to: '/target', title: 'Make 24', sub: 'Four numbers, one target', icon: 'plus', tone: 'pink' },
 ]
 
@@ -44,6 +47,8 @@ export const WORDS: (Game & { mode: PuzzleMode })[] = [
   { mode: 'trace', to: '/trace', title: 'Trace', sub: 'Drag letters into words', icon: 'trace', tone: 'violet' },
   { mode: 'wordsquare', to: '/wordsquare', title: 'Word square', sub: 'Every row and column a word', icon: 'wordsquare', tone: 'lime' },
   { mode: 'picheats', to: '/picheats', title: 'Pi cheats', sub: "Corner Pi's dodging word", icon: 'jar', tone: 'mint' },
+  { mode: 'groups', to: '/groups', title: 'Groups', sub: 'Sort the words by their letters', icon: 'groups', tone: 'orange' },
+  { mode: 'cipher', to: '/cipher', title: 'Cipher', sub: 'Crack the swapped-letter saying', icon: 'cipher', tone: 'lilac' },
 ]
 
 /** Every puzzle, maths and words, for Stats. */
@@ -56,7 +61,9 @@ export const TRAINING: Game[] = [
   { to: '/zen', title: 'Adaptive', sub: 'Always at your level', icon: 'infinity', tone: 'lilac' },
   { to: '/pop', title: 'Pop', sub: 'Pop what fits the rule', icon: 'bubble', tone: 'pink' },
   { to: '/gates', title: 'Gate Runner', sub: 'Grow your crowd, smash the wall', icon: 'gate', tone: 'mint' },
+  { to: '/beat', title: 'Beat Tables', sub: 'Tap the right answer on the beat', icon: 'xylo', tone: 'sky' },
   { to: '/checkout', title: 'Checkout', sub: 'Darts down to exactly 0', icon: 'target', tone: 'coral' },
+  { to: '/shop', title: 'Shopkeeper', sub: 'Fewest coins for the change', icon: 'coins', tone: 'sun' },
   { to: '/boss', title: 'Boss Battle', sub: 'Answer fast, beat the boss', icon: 'crown', tone: 'violet' },
   { to: '/compare', title: 'Bigger?', sub: 'Spot the bigger side, fast', icon: 'swap', tone: 'sky' },
   { to: '/memory', title: 'Memory', sub: 'Remember the digits', icon: 'grid', tone: 'orange' },

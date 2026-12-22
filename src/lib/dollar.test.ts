@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adjacency, BANDS, candidates, clampRung, generate, hintTap, LADDER, layout, LEVELS, levelKey, levelOf, nextRung, randomGraph, solve, solved, starsFor, tap, total, xpForBoard, type Board } from './dollar'
+import { sitsOut, adjacency, BANDS, candidates, clampRung, generate, hintTap, LADDER, layout, LEVELS, levelKey, levelOf, nextRung, randomGraph, solve, solved, starsFor, tap, total, xpForBoard, type Board } from './dollar'
 import { seeded } from './rng'
 
 /**
@@ -179,5 +179,28 @@ describe('dollar game', () => {
     expect([xpForBoard(0, 3), xpForBoard(3, 2), xpForBoard(6, 1)]).toEqual([50, 60, 100])
     expect([xpForBoard(2, 3), xpForBoard(5, 1), xpForBoard(9, 3)]).toEqual([70, 80, 150])
     expect(levelKey('Hard')).toBe('dollar:Hard')
+  })
+})
+
+describe('sitsOut (the "where to look" hint)', () => {
+  it('names someone who can really stay out: par is the same without their tap', () => {
+    const rng = seeded(63)
+    for (const rung of [0, 1, 2, 3]) for (let k = 0; k < 6; k++) {
+      const b = generate(rung, rng)
+      const v = sitsOut(b.money, b.adj)
+      if (b.par === null) { expect(v).toBeNull(); continue }
+      // Search real taps, one at a time, with that villager's tap taken away.
+      let edge = [b.money.slice()], d = 0
+      const seen = new Set(edge.map(m => m.join()))
+      while (!edge.some(solved)) {
+        d++
+        edge = edge.flatMap(m => m.map((_, u) => u).filter(u => u !== v).map(u => tap(m, b.adj, u))).filter(m => !seen.has(m.join()) && !!seen.add(m.join()))
+      }
+      expect(d).toBe(b.par)
+    }
+  })
+
+  it('has nothing to say once nobody is in debt', () => {
+    expect(sitsOut([1, 0], [[1], [0]])).toBeNull()
   })
 })

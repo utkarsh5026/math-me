@@ -2,7 +2,7 @@ import { PALETTE, type Tone } from './ui'
 import MiniFlower from './MiniFlower'
 import MiniGrid from './MiniGrid'
 import MiniTrace from './MiniTrace'
-import { MiniAdaptive, MiniBoss, MiniCheckout, MiniCompare, MiniGates, MiniPop, MiniMemory, MiniSprint, MiniSurvival, MiniTricks } from './MiniTraining'
+import { MiniAdaptive, MiniBoss, MiniCheckout, MiniShop, MiniCompare, MiniGates, MiniPop, MiniBeat, MiniMemory, MiniSprint, MiniSurvival, MiniTricks } from './MiniTraining'
 
 /**
  * The little picture on each Home banner: a tiny, still board of the game in
@@ -353,17 +353,76 @@ const PiCheats = () => (
   </span>
 )
 
+/** One Lie: four candies, two in their shells, one cracked and worried, one popped. */
+const OneLie = () => (
+  <span className="grid shrink-0 grid-cols-2 gap-[6px]">
+    {([[3, 2], [7, 1], [5, 0], [8, 2]] as const).map(([n, l]) => (
+      <span key={n} className="num grid size-[20px] place-items-center rounded-[6px] text-[11px] font-bold text-deep"
+        style={l ? { ...tile(l === 2 ? 'sky' : 'orange'), outline: l === 2 ? '2px solid rgba(255,255,255,.85)' : undefined, outlineOffset: 1, transform: l === 1 ? 'rotate(-8deg)' : undefined } : { background: 'rgba(255,255,255,.25)', opacity: 0.6, transform: 'scale(.75)' }}>{n}</span>
+    ))}
+  </span>
+)
+
 const SQUARE = 'catagopen'
 const WordSquare = () => (
   <Grid3 cells={i => <span key={i} className={`${sq} font-display uppercase`} style={i < 3 || i % 3 === 0 ? tile('sun') : WHITE}>{SQUARE[i]}</span>} />
 )
 
+const GROUP_BINS: [Tone, string][] = [['sun', 'LL'], ['mint', 'ABC'], ['sky', 'ONE'], ['pink', '?']]
+/** Compass: a little night dome with three buddies and a coral pin. */
+const Compass = () => (
+  <span className="relative grid size-[38px] shrink-0 place-items-center rounded-full" style={{ background: 'radial-gradient(circle at 50% 38%, #3a2f86, #241c5c 72%)', boxShadow: '0 2px 0 #120d33' }}>
+    <span className="grid grid-cols-2 gap-[2px]">
+      {(['pink', 'sky', 'sun', null] as (Tone | null)[]).map((t, i) => (
+        <span key={i} className="relative size-[11px] rounded-full" style={t ? { background: PALETTE[t][0], boxShadow: `0 1.5px 0 ${PALETTE[t][1]}` } : undefined}>
+          {t && <span className="absolute left-[2.5px] top-[4px] h-[2px] w-[6px] rounded-full" style={{ borderTop: '1.5px dotted #2a1f5c' }} />}
+        </span>
+      ))}
+    </span>
+    <span className="absolute right-[5px] top-[4px] size-[7px] rounded-full" style={{ background: '#ff6b6b', boxShadow: '0 1px 0 #d64545' }} />
+  </span>
+)
+
+/** Groups: four rule bins, each with a letter clue on it. */
+const Groups = () => (
+  <span className="grid shrink-0 grid-cols-2 gap-[3px]">
+    {GROUP_BINS.map(([t, c]) => <span key={t} className="grid h-[15px] w-[22px] place-items-center rounded-[4px] font-display text-[8px] font-bold leading-none text-deep" style={tile(t)}>{c}</span>)}
+  </span>
+)
+
+/** Cipher: a saying in candy tiles, the letters already named turned over white. */
+const CIPHER: [string, boolean][][] = [[['A', true]], [['T', true], ['Q', false], ['E', true]], [['K', false], ['A', true], ['Y', false]]]
+const Cipher = () => (
+  <span className="flex flex-col items-center gap-[3px]">
+    {[CIPHER.slice(0, 2), CIPHER.slice(2)].map((line, li) => (
+      <span key={li} className="flex gap-[6px]">
+        {line.map((w, wi) => <span key={wi} className="flex gap-[2px]">{w.map(([c, up], i) => <span key={i} className={`${sq} font-display`} style={up ? WHITE : tile('sun')}>{c}</span>)}</span>)}
+      </span>
+    ))}
+  </span>
+)
+
+/** Gears: a big orange gear driving a small sun one, the small one with its pointer. */
+const cog = (cx: number, cy: number, r: number, n: number, t: Tone, rot = 0) => {
+  const pts = Array.from({ length: n * 4 }, (_, i) => {
+    const a = (i / (n * 4)) * 2 * Math.PI + rot, d = i % 4 < 2 ? r + 2 : r - 1.5
+    return `${(cx + d * Math.cos(a)).toFixed(1)},${(cy + d * Math.sin(a)).toFixed(1)}`
+  }).join(' ')
+  return <g key={`${cx},${cy}`}><polygon points={pts} transform="translate(0 1.5)" fill={PALETTE[t][1]} /><polygon points={pts} fill={PALETTE[t][0]} /><circle cx={cx} cy={cy} r={r * 0.3} fill={PALETTE[t][1]} /></g>
+}
+const Gears = () => (
+  <svg viewBox="0 0 56 52" width={56} height={52}>
+    {cog(20, 30, 14, 10, 'orange')}
+    {cog(37, 18, 7, 5, 'sun', 0.3)}
+  </svg>
+)
+
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/cut': Cut, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
-  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/target': Target,
-  '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/picheats': PiCheats,
-  '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/checkout': MiniCheckout, '/boss': MiniBoss, '/memory': MiniMemory, '/tricks': MiniTricks,
+  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/gears': Gears, '/target': Target,
+  '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/picheats': PiCheats, '/onelie': OneLie, '/groups': Groups,
+  '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/shop': MiniShop, '/boss': MiniBoss, '/memory': MiniMemory, '/tricks': MiniTricks,
 }
 
 /** The picture for a game's banner, by its route; nothing for a game without one. */

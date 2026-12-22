@@ -38,9 +38,9 @@ Test for any hook: **does the player want the next board because they want to ge
 
 **Shared:** [`shared.md`](shared.md)
 
-**Puzzles:** [Pour](pour.md) · [Glow](glow.md) · [Slide](slide.md) · [Sum Trail](sumtrail.md) · [Make 24](target.md) · [Nim](nim.md) · [Balance](balance.md) · [Dots](dots.md) · [Roll](roll.md) · [Pancakes](pancakes.md) · [Robots](robots.md) · [Dollar Game](dollar.md) · [Code](code.md) · [Wrap](wrap.md) · [Mines](mines.md) · [Liars](liars.md) · [Loop](loop.md) · [Curtain](curtain.md) · [Pattern](pattern.md) · [Untangle](untangle.md) · [Fold](fold.md) · [Traffic](traffic.md)
+**Puzzles:** [Pour](pour.md) · [Glow](glow.md) · [Slide](slide.md) · [Sum Trail](sumtrail.md) · [Make 24](target.md) · [Nim](nim.md) · [Balance](balance.md) · [Dots](dots.md) · [Roll](roll.md) · [Pancakes](pancakes.md) · [Robots](robots.md) · [Dollar Game](dollar.md) · [Code](code.md) · [Wrap](wrap.md) · [Mines](mines.md) · [Liars](liars.md) · [Loop](loop.md) · [Curtain](curtain.md) · [Pattern](pattern.md) · [Untangle](untangle.md) · [Fold](fold.md) · [Traffic](traffic.md) · [One Lie](onelie.md)
 
-**Words:** [Ladder](ladder.md) · [Hive](hive.md) · [Trace](trace.md) · [Fill-in](fillin.md)
+**Words:** [Ladder](ladder.md) · [Hive](hive.md) · [Trace](trace.md) · [Fill-in](fillin.md) · [Groups](groups.md)
 
 **Training:** [Sprint](sprint.md) · [Survival](survival.md) · [Adaptive](zen.md) · [Daily Mix](daily.md) · [Pop](pop.md) · [Gate Runner](gates.md) · [Checkout](checkout.md) · [Boss Battle](boss.md) · [Bigger?](compare.md) · [Digit span](memory.md) · [Tricks](tricks.md) · [Review](review.md)
 
@@ -134,4 +134,8 @@ Add the idea to the file of the game it belongs to. An idea that helps every gam
 
 Newest first. One line per change to this folder: date, who/branch, what.
 
+- 2026-12-22 · #125 · onelie-1, onelie-2 and onelie-4 built; onelie-3 dropped (one simple rule wins it).
+- 2026-12-22 · `claude/youthful-rubin-3vkpe9` · One Lie file created with four 💡 ideas. Suggested order unchanged.
+- 2026-12-21 · #121 · untangle-1 (Untangle pictures) and F1 (honest level-up line) built.
+- 2026-12-20 · `claude/nice-pascal-42gwzc` · Word meanings: added G11 (groundwork, claimed) and G12 (word card) to shared, ladder-5, hive-4, fillin-4, and a new Groups file with groups-1. Suggested order unchanged.
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Folder created from the engagement analysis. Two ideas corrected while writing specs: Checkout's "501 leg" dropped (aiming is exact, so T20 every dart makes it trivial) in favour of `checkout-1` Be the scorer; Balance's impossible steps limited to ones a count proves (13 coins heavy-or-light in 3 weighings is impossible, but 26 ≤ 27, so counting doesn't show it).

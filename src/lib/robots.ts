@@ -213,6 +213,22 @@ export function blockers(n: number, walls: readonly number[], target: number): n
   return DIRS.filter(D => !(walls[target] & D.bit)).map(D => (r + D.dr) * n + c + D.dc)
 }
 
+/**
+ * The "where to look" hint: the end of a shortest way home, worked backwards.
+ * `launch` is the cell Zip's last slide starts from. When Zip is already on
+ * it, `helper` is the cell another robot has to reach first, and when nothing
+ * is missing but that slide, `last`. Null when Zip is home or no way exists.
+ */
+export function lookAt(n: number, walls: readonly number[], pos: readonly number[], target: number, pieces: readonly Piece[] = NONE): { kind: 'launch' | 'helper' | 'last'; cell: number } | null {
+  const moves = solve(n, walls, pos, target, false, 20, pieces)?.moves
+  if (!moves?.length) return null
+  const before = moves.slice(0, -1).reduce<readonly number[]>((p, m) => apply(n, walls, p, m, pieces), pos)
+  if (moves.length === 1) return { kind: 'last', cell: pos[0] }
+  if (before[0] !== pos[0]) return { kind: 'launch', cell: before[0] }
+  // Zip's set-up ends where it stands now, so something else must move first: the last helper to do so is the one Zip is waiting for.
+  return { kind: 'helper', cell: before[moves.filter(m => m.robot !== 0).at(-1)!.robot] }
+}
+
 export const LEVELS = ['Easy', 'Medium', 'Hard'] as const
 export type Level = (typeof LEVELS)[number]
 

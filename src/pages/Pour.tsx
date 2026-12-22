@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
-import { CantBtn, HoldBtn, LevelBar } from '../components/PuzzleKit'
-import { parRange, wrongClaimMsg } from '../lib/puzzle'
+import { CantBtn, HintBtn, LevelBar } from '../components/PuzzleKit'
+import { HINT_STEPS, parRange, wrongClaimMsg } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot from '../components/Mascot'
 import { Icon } from '../components/icons'
-import { amounts, bestKey, capsOf, describe, gcdOf, generate, hasTarget, into, LEVELS, pairReasons, RULES, solve, starsFor, step, targetOf, xpForBoard, type Board, type Level, type Move } from '../lib/pour'
+import { amounts, bestKey, capsOf, describe, gcdOf, generate, hasTarget, into, lastPour, LEVELS, pairReasons, RULES, solve, starsFor, step, targetOf, xpForBoard, type Board, type LastPour, type Level, type Move } from '../lib/pour'
 import { loadPref, savePref } from '../lib/onboarding'
 import { markTried, setBest } from '../lib/storage'
 import { completeOther } from '../lib/play'
@@ -92,6 +92,8 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: { boa
   /** The jug that just tried a move it can't make winces for a moment; `n` restarts the wince on a repeat. */
   const [oops, setOops] = useState<{ i: number; n: number } | null>(null)
   const [hint, setHint] = useState(0)
+  /** Hint 2: the pour that would make the target, kept as it was when asked for. */
+  const [ending, setEnding] = useState<LastPour | null>(null)
   const [wrongClaim, setWrongClaim] = useState(false)
   const [msg, setMsg] = useState('')
   const [end, setEndState] = useState<End>(null)
@@ -183,12 +185,20 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: { boa
   }
   const piMove = () => {
     const m = solve(caps, live.current, target)?.[0]
+    // Asking is what costs, even when Pi has no move to make: that answer gives the board away.
+    cappedRef.current = true
     if (!m) { setMsg("No move gets there from here. Maybe it can't be done?"); return }
-    cappedRef.current = true; act(m); setMsg(`Pi: ${describe(caps, m)}.`)
+    act(m); setMsg(`Pi: ${describe(caps, m)}.`)
   }
 
-  const next = hint >= 2 && !end ? solve(caps, s, target)?.[0] ?? null : null
-  const pulse = (i: number) => !!next && sel === null && (next.i === i || (next.k === 'pour' && into(next) === i))
+  /** 1: the amounts made so far. 2: the last pour, to work backwards from. 3 (and again after that): Pi makes a move. */
+  const nextHint = () => {
+    if (endRef.current || !movesRef.current) return
+    markTried('pour')
+    if (hint === 0) { setHint(1); setMsg('Look at the amounts you can make. What do they have in common?') }
+    else if (hint === 1) { setHint(2); setEnding(lastPour(caps, live.current, target)); setMsg('Work backwards: what would the jugs hold just before the end?') }
+    else { setHint(HINT_STEPS); piMove() }
+  }
   const g = gcdOf(caps)
 
   if (won && celebrate) return (
@@ -218,13 +228,13 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: { boa
         </div>
 
         <div className="mt-4 flex flex-col gap-4">
-          <Station kind="faucet" active={sel !== null || next?.k === 'fill'} nudge={nudge} onClick={() => station('fill')} />
+          <Station kind="faucet" active={sel !== null} nudge={nudge} onClick={() => station('fill')} />
           <div className={`flex items-end justify-center ${trio ? 'gap-3' : 'gap-8'}`} style={{ minHeight: JUG_HEIGHT + 30 }}>
             {caps.map((_, i) => (
               <button key={i} type="button" onClick={() => tapJug(i)} aria-pressed={sel === i}
                 aria-label={`${caps[i]} litre jug holding ${s[i]} litres${sel === i ? ', picked up' : ''}`} className="flex flex-col items-center rounded-2xl p-1">
                 <Jug cap={caps[i]} amount={s[i]} unit={unit} width={trio ? 72 : 84} lifted={sel === i} tilt={pouring?.from === i ? (pouring.to > i ? 24 : -24) : 0}
-                  glow={end === 'won' && (trio || s[i] === target)} pulse={pulse(i)} look={i === 0 ? 1 : i === caps.length - 1 ? -1 : 0}
+                  glow={end === 'won' && (trio || s[i] === target)} pulse={false} look={i === 0 ? 1 : i === caps.length - 1 ? -1 : 0}
                   flow={pouring?.from === i ? 'out' : pouring?.to === i ? 'in' : null} oops={oops?.i === i}
                   end={end === 'won' ? (s[i] === target ? 'won' : 'cheer') : null} />
                 <span className="mt-1.5 text-center">
@@ -235,7 +245,7 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: { boa
             ))}
           </div>
           {trio && end === 'won' && <Bridges caps={caps} target={target} />}
-          {!(trio && end === 'won') && <Station kind="sink" active={sel !== null || next?.k === 'empty'} nudge={nudge} onClick={() => station('empty')} />}
+          {!(trio && end === 'won') && <Station kind="sink" active={sel !== null} nudge={nudge} onClick={() => station('empty')} />}
         </div>
 
         <p className="mt-3 min-h-6 text-center font-bold text-muted" aria-live="polite">{msg || (moves === 0 ? 'Tap a jug to pick it up.' : '')}</p>
@@ -249,12 +259,13 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: { boa
               {made.length ? [...made].sort((a, b) => a - b).map(v => <span key={v} className="num rounded-full border-2 border-line bg-soft px-2.5 text-sm font-bold">{v} L</span>) : <span className="text-sm font-bold text-muted">nothing yet</span>}
             </div>
           )}
+          {ending && (
+            <p className="rounded-2xl bg-soft px-3 py-2 text-center text-[15px] font-bold">
+              With {ending.from} L in the {caps[ending.i]} L jug and {ending.to} L in the {caps[ending.j]} L jug, one pour would leave {target} L. Can you get there?
+            </p>
+          )}
           <div className="flex gap-3">
-            {hint < 2
-              ? <Btn tone="white" depth={5} className="min-w-0 flex-1 px-3 text-base leading-tight" disabled={moves < 1} onClick={() => { markTried('pour'); setHint(h => h + 1); if (hint === 1) setMsg('Pi points at the next step.') }}>
-                  <Icon name="lightbulb" size={18} className="mr-1 inline" />{moves < 1 ? 'Hints after 1 move' : `Hint ${hint + 1}`}
-                </Btn>
-              : <HoldBtn onDone={piMove}>Hold: Pi moves (max 2 stars)</HoldBtn>}
+            <HintBtn className="min-w-0 flex-1" step={hint} ready={moves > 0} unit="move" onHint={nextHint} again="Hold: Pi moves (max 2 stars)" />
             <CantBtn className="min-w-0 flex-1" disabled={wrongClaim} onClick={claimCant} />
           </div>
         </div>}

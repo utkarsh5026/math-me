@@ -39,6 +39,8 @@ const P: Record<string, string> = {
   check: 'M5 12l5 5 9-11',
   lightbulb: 'M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z',
   timer: 'M12 6a7 7 0 1 0 0 14 7 7 0 1 0 0-14zM12 9v4M10 2h4',
+  /** Beat Tables: three xylophone bars getting shorter, and a mallet. */
+  xylo: 'M3 6h4v12H3zM9 7.5h4v9H9zM15 9h4v6h-4zM14 21l7-7M21 14a1.5 1.5 0 1 1 0 .01',
   jug: 'M7 3h8l-1 3h2a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V8zM15 9h1a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-1',
   faucet: 'M4 8h10a4 4 0 0 1 4 4v2M18 18v.1M18 21v.1M8 8V5h4v3',
   sink: 'M3 11h18l-2 6a3 3 0 0 1-3 2H8a3 3 0 0 1-3-2zM12 11V6a2 2 0 0 1 4 0',
@@ -61,6 +63,10 @@ const P: Record<string, string> = {
   domino: 'M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM6 12h12M12 7.5h.01M12 16.5h.01',
   untangle: 'M5 5a2 2 0 1 0 0 .1M19 5a2 2 0 1 0 0 .1M19 19a2 2 0 1 0 0 .1M5 19a2 2 0 1 0 0 .1M7 5h10M7 19h10M6.5 6.5l11 11M17.5 6.5l-11 11',
   /** Keys: a key, its round bow and two teeth. */
+  /** Compass: a round dial with its needle pointing up and to the right. */
+  compass: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zM15.5 8.5l-2 5-5 2 2-5z',
+  /** Groups: two bins, a letter tile dropping into one. */
+  groups: 'M3 12h8l-1 8H4zM13 12h8l-1 8h-6zM15 3h4v4h-4zM17 9v1.5',
   keys: 'M7.5 8.5a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM11.5 12.5H21M17.5 12.5v3M20.5 12.5v2.5M6.5 12.5h.01',
   /** Fold: a cube seen corner-on, its front, top and right faces. */
   fold: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
@@ -68,6 +74,7 @@ const P: Record<string, string> = {
   car: 'M3 16v-4l2-1 2.5-4h8l3 4 2.5.8V16zM7.5 11h11M12 7v4M5 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   ladder: 'M7 3v18M17 3v18M7 7.5h10M7 12h10M7 16.5h10',
   /** Pi cheats: a jar with a lid, two words inside. */
+  onelie: 'M4 4h16v11H10l-4 4v-4H4zM10 7.8l2-1.3v6M10 12.5h4',
   jar: 'M8 3h8M9 3v3M15 3v3M7 6h10v2a1 1 0 0 1-1 1v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V9a1 1 0 0 1-1-1zM10 13h4M10 16.5h4',
   crossword: 'M3 9h18v6H3zM9 3h6v6H9zM9 15h6v6H9zM9 9v6M15 9v6',
   flower: 'M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5zM12 9.5a3 3 0 1 1 0-6 3 3 0 1 1 0 6zM12 14.5a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM9.6 10.6a3 3 0 1 1-5.2-3 3 3 0 1 1 5.2 3zM14.4 13.4a3 3 0 1 0 5.2 3 3 3 0 1 0-5.2-3zM14.4 10.6a3 3 0 1 1 5.2-3 3 3 0 1 1-5.2 3zM9.6 13.4a3 3 0 1 0-5.2 3 3 3 0 1 0 5.2-3z',
@@ -78,7 +85,11 @@ const P: Record<string, string> = {
   trail: 'M5 5a2 2 0 1 0 0 .1M12 12a2 2 0 1 0 0 .1M19 5a2 2 0 1 0 0 .1M19 19a2 2 0 1 0 0 .1M6.5 6.5l4 4M13.5 10.5l4-4M13.5 13.5l4 4',
   /** Gate Runner: an arch with an inner arch, on a ground line. */
   gate: 'M5 21V10a7 7 0 0 1 14 0v11M9 21v-9a3 3 0 0 1 6 0v9M3 21h18',
+  /** Gears: a cog, a ring with a hole and eight teeth. */
+  gear: 'M12 6a6 6 0 1 0 0 12 6 6 0 1 0 0-12zM12 10a2 2 0 1 0 0 4 2 2 0 1 0 0-4zM12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M19.1 4.9l-2.8 2.8M7.7 16.3l-2.8 2.8',
   wordsquare: 'M4 4h16v16H4zM9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16',
+  /** Cipher: two letter tiles, one turned over, with a swap arrow between them. */
+  cipher: 'M3 4h7v7H3zM14 13h7v7h-7zM5.5 9l1-3 1 3M6 8h1M17.5 15v3M16.5 18h2M14 6.5h4.5l-2-2M10 17.5H5.5l2 2',
 }
 export type IconName = keyof typeof P
 

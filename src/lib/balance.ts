@@ -27,6 +27,8 @@ export type Side = 'L' | 'R'
 export type Place = readonly (Side | null)[]
 
 export const OUTS: readonly Out[] = [1, 0, -1]
+/** What Pi says the seesaw did. */
+export const OUT_TEXT: Record<Out, string> = { 1: 'The left end went down.', 0: 'It stayed even.', [-1]: 'The right end went down.' } as Record<Out, string>
 
 export const LEVELS = ['Easy', 'Medium', 'Hard'] as const
 export type Level = (typeof LEVELS)[number]
@@ -220,3 +222,117 @@ export const xpForWin = (level: Level, coached: boolean) => 30 + LEVEL_XP[level]
 
 /** Best win streak against Pi, saved per level. */
 export const bestKey = (level: Level) => `balance:${level}`
+
+// ---------------------------------------------------------------------------
+// Pi narrates the dodge (hooks balance-2).
+//
+// After each weighing Pi says a line about the result it chose, so the
+// adversary feels like a schemer. Lines are picked by the result only; they
+// never change what Pi picks or what the player learns. A line only says what
+// the seesaw did (or, for an even result, that the fake is off the seesaw,
+// which is always true), never which coin is fake.
+// ---------------------------------------------------------------------------
+
+/** The face Pi makes with a line: a Mascot reaction or base mood. */
+export type PiLineMood = 'giggle' | 'smug' | 'cheer' | 'deflated' | 'shrug' | 'oops'
+export interface PiLine { text: string; mood: PiLineMood }
+
+/** Pi's lines for each result it picks. */
+export const PI_LINES: Record<Out, readonly PiLine[]> = {
+  1: [
+    { text: 'Ha! Down goes the left.', mood: 'giggle' },
+    { text: 'Thunk! I pick the left.', mood: 'smug' },
+    { text: 'Left end sinks. Surprised?', mood: 'giggle' },
+    { text: 'Down on the left. Sneaky me.', mood: 'smug' },
+    { text: 'The left dips. All part of my plan.', mood: 'cheer' },
+    { text: 'Whoops, the left got heavy. Hee hee.', mood: 'giggle' },
+  ],
+  [-1]: [
+    { text: 'Ha! Down goes the right.', mood: 'giggle' },
+    { text: 'Thunk! I pick the right.', mood: 'smug' },
+    { text: 'Right end sinks. Surprised?', mood: 'giggle' },
+    { text: 'Down on the right. Sneaky me.', mood: 'smug' },
+    { text: 'The right dips. All part of my plan.', mood: 'cheer' },
+    { text: 'Whoops, the right got heavy. Hee hee.', mood: 'giggle' },
+  ],
+  0: [
+    { text: 'Perfectly even. It was never on the seesaw!', mood: 'giggle' },
+    { text: 'Balanced! Every coin up there was real.', mood: 'smug' },
+    { text: 'No tilt for you. Ha!', mood: 'giggle' },
+    { text: 'Level as a table. The fake is off the seesaw.', mood: 'smug' },
+    { text: 'Even! Did you really think it was up there?', mood: 'cheer' },
+    { text: 'Not a wobble. I hid it in the tray.', mood: 'giggle' },
+  ],
+} as Record<Out, readonly PiLine[]>
+
+/** What Pi says when every result leaves one case: the player has it pinned. */
+export const PI_CORNERED: readonly PiLine[] = [
+  { text: 'Hmph. Every path was a trap.', mood: 'deflated' },
+  { text: "Rats. Nowhere left to hide.", mood: 'oops' },
+  { text: "Oh no. You've cornered me.", mood: 'deflated' },
+  { text: 'Fine, fine. That was the best I had.', mood: 'shrug' },
+]
+
+/**
+ * Pi's line after a weighing. `cornered` when the result leaves one case or
+ * none. `used` is what Pi has said this round, oldest first: a line it hasn't
+ * used yet is picked when there is one, and never the line it said last.
+ */
+export function piLine(out: Out, cornered: boolean, used: readonly string[] = [], rng: Rng = Math.random): PiLine {
+  const pool = cornered ? PI_CORNERED : PI_LINES[out]
+  const fresh = pool.filter(l => !used.includes(l.text))
+  const last = used[used.length - 1]
+  const from = fresh.length ? fresh : pool.filter(l => l.text !== last)
+  return from[Math.floor(rng() * from.length)]
+}
+
+// ---------------------------------------------------------------------------
+// Your plan as a tree (hooks balance-3).
+//
+// After a win, the whole plan: from the start, the player's own weighing at
+// each step of the path they played, and the coach's weighing everywhere
+// else, until one case or none is left. A branch no plan can win from (only
+// possible under a weighing of the player's that wasn't safe) ends there,
+// marked `lost`: Pi could have beaten the player on that branch.
+// ---------------------------------------------------------------------------
+
+/** One weighing the player made, and the result Pi showed. */
+export interface Play { place: Place; out: Out }
+
+/** A node of the plan: the cases still alive and, unless it is an ending, the weighing made there. */
+export interface PlanNode {
+  /** The path from the start: 'n', then L, E or R for each result (left down, even, right down). */
+  id: string
+  hyps: Hyp[]
+  /** How many weighings were made to get here. */
+  depth: number
+  /** The weighing made here, or null at an ending. */
+  place: Place | null
+  /** On the path the player actually played. */
+  mine: boolean
+  /** An ending with more than one case left: Pi could have won here. */
+  lost: boolean
+  kids: Record<Out, PlanNode> | null
+}
+
+const STEP: Record<Out, string> = { 1: 'L', 0: 'E', [-1]: 'R' } as Record<Out, string>
+
+/** The plan tree for a game played with `plays` on `level`. */
+export function planTree(level: Level, plays: readonly Play[]): PlanNode {
+  const total = coinCount(level)
+  const grow = (hyps: Hyp[], w: number, depth: number, mine: boolean, id: string): PlanNode => {
+    const end = (lost: boolean): PlanNode => ({ id, hyps, depth, place: null, mine, lost, kids: null })
+    if (hyps.length <= 1) return end(false)
+    const play = mine ? plays[depth] : undefined
+    const place = play ? play.place : w > 0 ? coachPlace(hyps, total, w) : null
+    if (!place) return end(true)
+    const g = splitOf(hyps, place)
+    const kids = {} as Record<Out, PlanNode>
+    for (const o of OUTS) kids[o] = grow(g[o], w - 1, depth + 1, !!play && play.out === o, id + STEP[o])
+    return { id, hyps, depth, place, mine, lost: false, kids }
+  }
+  return grow(startHyps(level), LEVEL[level].weighs, 0, true, 'n')
+}
+
+/** Every ending of a plan, left to right. */
+export const planEnds = (n: PlanNode): PlanNode[] => (n.kids ? OUTS.flatMap(o => planEnds(n.kids![o])) : [n])
