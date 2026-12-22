@@ -450,6 +450,8 @@ export const sfx = {
   park() { if (!on()) return; tone(1500, 0, 0.05, 'sine', 0.035, 1100) },
   /** Traffic: your car drives out, a low engine revving 110 to 330 Hz over 0.4 s, then a two-note toot. */
   vroom() { if (!on()) return; tone(110, 0, 0.4, 'sawtooth', 0.04, 330); tone(880, 0.3, 0.07, 'triangle', 0.08); tone(1046, 0.4, 0.1, 'triangle', 0.08) },
+  /** Traffic, Park it: the show lift. A motor rising 140 to 420 Hz over 0.6 s, then the lot's cars hoot one after another (C5 E5 D5 G5 F5, 120 ms apart). */
+  showLift() { if (!on()) return; tone(140, 0, 0.6, 'sawtooth', 0.03, 420); [523, 659, 587, 784, 698].forEach((f, i) => tone(f, 0.5 + i * 0.12, 0.11, 'triangle', 0.08)) },
   /** Pi cheats: Pi says its number, that many soft ticks rising a major third each, 70 ms apart; zero is one low bonk. */
   piCount(n: number) { if (!on()) return; if (n === 0) tone(220, 0, 0.16, 'triangle', 0.12, 150); else for (let i = 0; i < Math.min(n, 5); i++) tone(660 * Math.pow(2, (i * 4) / 12), i * 0.07, 0.07, 'triangle', 0.09) },
   /** One Lie: shells crack, up to six quick glassy ticks, falling, one per number hit. */
@@ -472,6 +474,18 @@ export const sfx = {
   groupSnap() { if (!on()) return; [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, i * 0.035, 0.06, 'triangle', 0.08)); tone(190, 0.16, 0.12, 'sine', 0.16, 110) },
   /** Groups: a wrong bin, the four words spring back to the pile. A falling sine glide under a soft double bonk. */
   groupBounce() { if (!on()) return; tone(520, 0, 0.22, 'sine', 0.08, 220); tone(180, 0.02, 0.09, 'square', 0.05); tone(150, 0.11, 0.1, 'square', 0.045) },
+  /** Rule: a digit goes into the trio, a soft triangle blip pitched by the digit (a whole tone each), so a trio plays as three notes. */
+  ruleDigit(v: number) { if (!on()) return; tone(330 * Math.pow(2, (v * 2) / 12), 0, 0.09, 'triangle', 0.1) },
+  /** Rule: a trio at the club door, two low knocks with a woody click. */
+  ruleKnock() { if (!on()) return; [0, 0.11].forEach(t => { tone(170, t, 0.07, 'sine', 0.18, 95); tone(900, t, 0.02, 'triangle', 0.04) }) },
+  /** Rule: the door opens and two beats of the party spill out, a kick and an off-beat chord (C major, then up a fourth). */
+  ruleIn() { if (!on()) return; [0, 0.2].forEach((t, k) => { tone(120, t, 0.1, 'sine', 0.2, 55); [523, 659, 784].forEach(f => tone(f * (k ? 4 / 3 : 1), t + 0.1, 0.12, 'triangle', 0.07)) }) },
+  /** Rule: turned away, the rope clicks shut and a small "aww" slides down. Never harsh: a no is worth having. */
+  ruleAway() { if (!on()) return; tone(1500, 0, 0.02, 'square', 0.03); tone(392, 0.05, 0.16, 'triangle', 0.1, 330); tone(311, 0.2, 0.24, 'triangle', 0.1, 247) },
+  /** Rule: cards in the rule book flip over, a flick and a flop each, a little lower every time. */
+  ruleFlip(n = 1) { if (!on()) return; for (let i = 0; i < Math.min(n, 6); i++) { tone(900 - i * 60, i * 0.07, 0.05, 'triangle', 0.08, 500 - i * 30); tone(160, i * 0.07 + 0.05, 0.06, 'sine', 0.12, 90) } },
+  /** Rule: you take over the door, the cap lands and three notes climb (C5 E5 B5). */
+  ruleYours() { if (!on()) return; tone(200, 0, 0.08, 'sine', 0.15, 110); [523, 659, 988].forEach((f, i) => tone(f, 0.1 + i * 0.08, 0.13, 'triangle', 0.12)) },
   /** Compass: a buddy pops up to be studied. A bubbly sine boop that rises a fifth, one step higher up the pentatonic per buddy. */
   compassHello(i = 0) { if (!on()) return; const f = [523, 587, 659, 784, 880, 1046][Math.max(0, i) % 6]; tone(f, 0, 0.1, 'sine', 0.1, f * 1.5); tone(f * 2, 0.05, 0.05, 'sine', 0.03) },
   /** Compass: the pin goes in. A triangle tock falling a fifth (330 to 220 Hz) over a soft low sine thump. */
