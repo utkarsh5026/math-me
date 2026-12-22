@@ -39,7 +39,7 @@ export const GROUPS: readonly Group[] = [
   { k: 'memory', title: 'Memory and rhythm', pitch: 'Watch, listen, then play it back.', ask: 'Test my memory',
     modes: ['pattern', 'curtain', 'chime', 'keys', 'compass'] },
   { k: 'shapes', title: 'Shapes and numbers', pitch: 'Drag, fold and add your way to the answer.', ask: 'Play with shapes',
-    modes: ['untangle', 'fold', 'target', 'sumtrail'] },
+    modes: ['untangle', 'fold', 'target', 'sumtrail', 'kaleidoscope'] },
   { k: 'words', title: 'Words', pitch: 'The same fair puzzles, played with letters.', ask: 'Play with words',
     modes: ['ladder', 'hive', 'picheats', 'trace', 'groups', 'fillin', 'wordsquare', 'cipher'] },
 ]
@@ -56,6 +56,7 @@ export const WHY: Partial<Record<PuzzleMode, string>> = {
   traffic: 'Shuffle the cars until yours can drive out.',
   wrap: 'Slide whole rows round until every gumdrop is home.',
   dollar: 'Lend and borrow coins until nobody is in debt.',
+  kaleidoscope: 'Lay mirrors and turns until one tile becomes the whole pattern.',
   gears: 'Link gears so the last one turns the right way, at the right speed.',
   mines: 'Every candy bomb can be found by logic alone.',
   liars: 'Some tell the truth, some always lie. Who is who?',

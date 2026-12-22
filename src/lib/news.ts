@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'kaleidoscope', date: '2026-12-22', kind: 'game', to: '/kaleidoscope', title: 'Kaleidoscope',
+    text: 'Lay mirrors and turns on a stained-glass window until one tile becomes the target pattern. Every piece copies every copy, so plan ahead.' },
   { id: 'shopkeeper', date: '2026-12-22', kind: 'game', to: '/shop', title: 'Shopkeeper',
     text: 'Hand back the change in the fewest coins before customers lose patience. Then try the Moon market, where grabbing the biggest coin can lose.' },
   { id: 'balance-plan-tree', date: '2026-12-21', kind: 'update', to: '/balance', title: 'See your Balance plan',

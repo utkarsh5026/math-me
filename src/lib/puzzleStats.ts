@@ -31,6 +31,7 @@ import { levelKey as picheatsKey, LEVELS as PICHEATS_LEVELS } from './picheats'
 import { levelKey as wordsquareKey, LEVELS as WORDSQUARE_LEVELS } from './wordsquare'
 import { levelKey as cipherKey, LEVELS as CIPHER_LEVELS } from './cipher'
 import { levelKey as gearsKey, LEVELS as GEARS_LEVELS } from './gears'
+import { levelKey as kaleidoscopeKey, LEVELS as KALEIDOSCOPE_LEVELS } from './kaleidoscope'
 import { levelKey as compassKey, LEVELS as COMPASS_LEVELS } from './compass'
 import { formatMs } from './dates'
 import { BEST_KEY as SUMTRAIL_RUN, LADDER_CLOCK_KEY as SUMTRAIL_LADDER_CLOCK, LADDER_KEY as SUMTRAIL_LADDER, RUN as SUMTRAIL_TARGETS } from './sumtrail'
@@ -48,7 +49,7 @@ const SUMTRAIL_STARS = 3 * SUMTRAIL_TARGETS
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats', 'groups', 'cipher', 'gears', 'compass'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats', 'groups', 'cipher', 'gears', 'compass', 'kaleidoscope'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -141,6 +142,11 @@ export function puzzleStats(d: Data): PuzzleStat[] {
       case 'roll': {
         // Boards solved or proved impossible; par over the solved ones, and the hardest level cleared.
         const top = [...ROLL_LEVELS].reverse().find(l => ss.some(s => s.tag === rollKey(l)))
+        return { mode, solves: ss.length, par: parOf(ss.filter(s => !s.proved)), proved: ss.filter(s => s.proved).length, notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+      }
+      case 'kaleidoscope': {
+        // Windows matched or proved impossible; par over the matched ones, and the hardest level cleared.
+        const top = [...KALEIDOSCOPE_LEVELS].reverse().find(l => ss.some(s => s.tag === kaleidoscopeKey(l)))
         return { mode, solves: ss.length, par: parOf(ss.filter(s => !s.proved)), proved: ss.filter(s => s.proved).length, notes: top ? [{ label: 'Hardest level', text: top }] : [] }
       }
       case 'gears': {

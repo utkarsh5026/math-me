@@ -424,3 +424,19 @@ describe('Gears stats', () => {
     expect(stat('gears')).toMatchObject({ solves: 3, par: { hit: 1, of: 2 }, proved: 1, notes: [{ label: 'Hardest level', text: 'Easy' }] })
   })
 })
+
+describe('Kaleidoscope stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts windows matched and boards proved, par over the matched ones, and the hardest level cleared', () => {
+    expect(stat('kaleidoscope')).toMatchObject({ solves: 0, proved: 0, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('kaleidoscope', { tag: 'kaleidoscope:Learn', par: true }),
+        s('kaleidoscope', { tag: 'kaleidoscope:Hard', par: false }),
+        s('kaleidoscope', { tag: 'kaleidoscope:Easy', proved: true }),
+      ]
+    })
+    expect(stat('kaleidoscope')).toMatchObject({ solves: 3, par: { hit: 1, of: 2 }, proved: 1, notes: [{ label: 'Hardest level', text: 'Hard' }] })
+  })
+})
