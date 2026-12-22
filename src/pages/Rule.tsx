@@ -139,7 +139,8 @@ function Game({ board, level, kicker, onNext, onHelp, paused, picker }: { board:
     return () => clearTimeout(id)
   }, [paused])
 
-  const seen = [board.open, ...tests, ...judged]
+  // A narrow rule's proof can bring back a trio you'd already seen, so each shows once.
+  const seen = [...new Map([board.open, ...tests, ...judged].map(t => [at(t), t])).values()]
   const rules = book(level), left = standing(rules, board.rule, seen)
   /** Easy crosses rules off for you; on the other levels that's your job. */
   const auto = level === 'Easy'
