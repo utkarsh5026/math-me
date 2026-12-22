@@ -270,6 +270,23 @@ describe('Pi cheats stats', () => {
   })
 })
 
+describe('One Lie stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts Pi cornered and boards proved, par over the cornered ones only, and the hardest level cleared', () => {
+    expect(stat('onelie')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, proved: 0, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('onelie', { tag: 'onelie:Easy', par: true }),
+        s('onelie', { tag: 'onelie:Learn', par: false }),
+        s('onelie', { tag: 'onelie:Medium', proved: true }),
+        s('onelie', { tag: 'onelie:Hard', correct: 0 }),
+      ]
+    })
+    expect(stat('onelie')).toMatchObject({ solves: 3, par: { hit: 1, of: 2 }, proved: 1, notes: [{ label: 'Hardest level', text: 'Medium' }] })
+  })
+})
+
 describe('Hive stats', () => {
   beforeEach(() => resetAll())
 
