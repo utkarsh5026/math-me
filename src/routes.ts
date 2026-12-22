@@ -35,6 +35,7 @@ export const PAGES: Record<string, Page> = {
   '/gates': page(() => import('./pages/GateRunner')),
   '/beat': page(() => import('./pages/BeatTables')),
   '/checkout': page(() => import('./pages/Checkout')),
+  '/shop': page(() => import('./pages/Shopkeeper')),
   '/boss': page(() => import('./pages/BossBattle')),
   '/target': page(() => import('./pages/Target')),
   '/memory': page(() => import('./pages/Memory')),
