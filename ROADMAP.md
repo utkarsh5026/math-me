@@ -57,6 +57,8 @@ Chosen (December 2026) from everything in Phases 3–8 by the test in `CLAUDE.md
 
 Close behind: **Traffic** (Phase 7: sliding cars everyone already understands) and **Pi cheats** (Phase 8) are both built.
 
+After these: twenty new games in kinds of thinking the app barely touches yet (language, time, scheduling, money, 3D), in build order in [Phase 9](#phase-9-new-kinds-of-thinking). **Phrasebook**, **Spill** and **Achoo** come first.
+
 Lower than their place in the phases suggests: Chime (tap timing and phone audio lag), Groups (rule-made groups may feel less clever than hand-made ones), Few comparisons, Tangles and Shapes (good maths, less toy-like), and the logic pack beyond one or two (Lamps, Stars, Islands feel alike; build them after the Phase 6 grid engine).
 
 ## Phase 1: Finish the pivot ✅
@@ -311,6 +313,91 @@ Shared groundwork, built once before the first word game:
 | ✅ 8 | **Groups** (word sorting by rule) | Sort 16 words into 4 groups of 4. Groups are letter rules the code can check (palindromes, hidden numbers, alphabetical letters, double letters), with words that fit two rules as traps. | Look for structure in the letters, not only the meanings. | Every word fits exactly one group once you see all four rules; checked by the generator. | Generated from rules, not hand-written; a wrong group costs a life, as a wrong Impossible does elsewhere. **Built** as "Bins": ten letter rules, later joined by four meaning rules (`groups-1`), four rule bins (Easy names all four, Medium two, Hard none), 1–5 trap words by level, fairness checked as an exact cover against the whole rule book (tested against brute force), 3 hearts, a peek that names a hidden rule for a star, and a How to play sheet. Not yet: a badge, a daily board. | Medium |
 | 💭 9 | **Word rules** (a Rule mode) | Rule (Phase 5) with words: find the hidden rule ("has a double letter", "letters in alphabetical order") by testing words of your own. | Same as Rule: test words that could prove you wrong. | Same as Rule. | Same as Rule. | Small, once Rule exists |
 | 💭 10 | **Cryptic clues, one at a time** | Tap the parts of a cryptic clue: the definition, the anagram signal, the letters to reverse or hide. | Clues are tiny programs: definition + wordplay. | Hand-written clues, each checked by the code (the anagram really is one, the hidden word really is there). | A daily clue rather than a generated game. | Medium |
+
+## Phase 9: New kinds of thinking
+
+Twenty new games from a December 2026 research pass that looked for depth **and** fun outside what MathMe already covers. The app is strong on planning to an exact par, logic grids, letters and arithmetic. It is thin on grammar, time, things that move by themselves, scheduling, economics, 3D building and pitch. None of these is in the phases above. (Chance is thin too: **Odds** in Phase 5 is still the answer there.)
+
+What "deep" means here: the rules fit in one or two sentences, and the difficulty comes from how the pieces affect each other, not from more rules. Each game's *Idea to discover* says where that comes from.
+
+The numbers are the order I'd build them: most fun for the least risk first. Names, characters and art are our own; the games that inspired them are only named under Sources. Each still goes through `/prototype-mode` first.
+
+"Tested" marks a quick throwaway check on random boards made for this list, to see whether fair boards and an exact par are realistic. Nobody has played any of these, and each game needs its own solver and tests in `src/lib/` when it's built.
+
+**Language and stories**
+
+| | Puzzle | Player does | Idea to discover | Fair boards / impossible | Par / solver | Why it should be fun | Main risk | Size |
+|---|---|---|---|---|---|---|---|---|
+| 💭 1 | **Phrasebook** (cracking a language) | Watch short cartoons captioned in an invented language, then build a sentence of your own from its words. The creatures act out what you really said. | Compare two captions that differ in one thing. That separates word order, plurals and endings, which you only ever see mixed together. | One answer per question. Tested: 300 of 300 puzzles from 144 grammars had exactly one, usually from two cartoons. | Exact: try every grammar and word list that fits the cartoons. Par is the fewest sentences tried. | A wrong sentence is a joke (the fish chases the cat), and it tells you what to fix. | A player may spot a sensible rule that isn't in our set of grammars. Keep the set small and show the rule at the end. | Medium–Large |
+| 💭 4 | **Alibi** (a timeline mystery) | Each guest came to the party once and says who they met. Two stories disagree. Slide the guests' bars along a timeline to find the liar. | One visit is one unbroken bar. Four guests can't meet only in a ring (A–B–C–D–A) with nobody crossing it, so one story has to break. | Keep only stories where the timeline fits one version and not the other. Tested: about 1 in 7 random six-guest stories work. | Exact: check whether the meetings can be drawn as overlapping bars. Stars by wrong accusations. | A detective story you solve with your hands, and the reveal is the timeline snapping together. | Must feel different from Liars: here nobody's words matter, only the times. | Medium |
+
+**Things that move by themselves**
+
+| | Puzzle | Player does | Idea to discover | Fair boards / impossible | Par / solver | Why it should be fun | Main risk | Size |
+|---|---|---|---|---|---|---|---|---|
+| 💭 2 | **Spill** (containing a spread) | Jam spreads to every touching square each turn. Place one biscuit a turn and save as much of the picnic as you can. | The edge of the jam grows faster than you can block it, so give up some squares and reach a narrow gap in time. | Every board has a best result. Tested: always taking the best-looking block missed it on about half to three-quarters of boards. | Exact search, which matched brute force on 200 small boards. 7×7 is quick with 8 or more obstacles; open boards can take over a second. | The whole board answers every tap. | Open boards solve slowly, so each needs obstacles. | Small–Medium |
+| 💭 3 | **Achoo** (chain reactions) | Numbered creatures are about to sneeze in straight lines, in order. Each sneeze blows whoever it hits back a square. Nudge creatures so every cake stays dry. | Nothing is hidden, but sneeze 1 can move the creature that fires sneeze 2, so run the whole chain in your head. | Every board kept is solvable. Tested: par 0–4 on random boards. | Exact (BFS over nudges), under 20 ms on 6×6. | Slapstick: you set it up, press go and watch it unfold. | The blow-back only decided about 1 in 10 of the harder random boards, so the generator has to look for those. | Medium |
+| 💭 5 | **Past Me** (planning in time) | Walk a route, rewind, then walk again while your earlier self repeats it and holds doors open. | Plan two or three people at once, all of them you. | Pads only ever open doors, so a new walk can never break an old one. Tested: 248 of 3,000 random rooms need two or three selves. | Exact BFS over all the selves together, about 30 ms. | Teamwork with yourself. | Games like this get tedious when you wait and redo. Take turns, let the player drag the timeline, and allow editing any walk. | Medium |
+
+**People, money and fairness**
+
+| | Puzzle | Player does | Idea to discover | Fair boards / impossible | Par / solver | Why it should be fun | Main risk | Size |
+|---|---|---|---|---|---|---|---|---|
+| 💭 6 | **Slice** (I cut, you choose) | Cut a decorated cake in two. Pi takes the piece Pi likes better, and you get the other. End up with as much as you can of what you love. | Tastes differ, so a cut that looks unfair can give you both more than half. | Every cake has a best cut. Tested: it gave the player over half on 97% of cakes, and an even cut missed it on 95%. | Exact: try every cut. | Outwitting Pi by being generous. | Pi's tastes must be visible at a glance. Later levels need more cuts or more guests to stay deep. | Small |
+| 💭 10 | **Borders** (areas and votes) | Two teams of sweets are scattered on a 5×5 tray. Split it into five equal, connected areas so the smaller team wins three. | Where the lines go matters as much as the votes: win narrowly, lose heavily. | Three areas need 3 sweets each, so 8 can never win: a "Can't be done" anyone can count. With 9, some boards also fail but no count proves it, so never offer those as impossible. | Exact: all 4,006 maps of a 5×5 board. | The same crowd gives opposite results as you drag a line. | The theme is political. Keep it to sweets. | Small–Medium |
+| 💭 11 | **Partners** (settled pairs) | Pair up dancers who each rank the others. If two would rather dance together, they run off. Find pairs that stay. | Look for two people who prefer each other, not for the happiest person. | Tested: with 6 dancers, about 6% of random groups can never settle. Offer "Can't be done" only when three love each other in a circle and nobody wants the fourth. | Exact: check every pairing (15 for 6 dancers, 105 for 8). | Runaways are funny, and each one is a clue. | Ranked lists are a lot to read. Start with 4 and show faces, not lists. | Medium |
+| 💭 15 | **Tug** (bidding) | You and Pi secretly bid coins to pull a rope one step. The higher bid wins the step and pays the coins to the other side. | Every win makes your rival richer, so ask what one step is worth. | No luck: tested on 7- and 9-step ropes, one side always has a bid that wins even if the other sees it. | Exact win and lose table, as in Nim. | A bluffing feel with nothing random. | Little evidence yet that people love it beyond the people who invented it. Prototype before committing. | Small |
+
+**Networks and logistics**
+
+| | Puzzle | Player does | Idea to discover | Fair boards / impossible | Par / solver | Why it should be fun | Main risk | Size |
+|---|---|---|---|---|---|---|---|---|
+| 💭 7 | **Postman** (every street once) | Draw one walk that uses every street in town, repeating as little as you can. | Count the streets at each corner. Every odd corner has to be a start, an end or a repeat. | "Can you do it with no repeats?" is impossible with more than two odd corners. The reveal lights them up. | Exact: pair up the odd corners by the shortest repeats. | One unbroken line under your finger. | Plain one-line puzzles are common, so lead with the repeats and par. | Small |
+| 💭 8 | **Rails** (the shortest network) | Join all the towns with as little track as you can. You may add junctions where there is no town. | An extra stop can make the whole network shorter. | Every board has a best network. Tested: a junction beat joining towns directly on 55% of five-town boards. | Exact (Steiner tree by dynamic programming), about 10 ms on 6×6. | Trains run on whatever you build. | Short boards may differ from par by only one or two pieces. | Medium |
+| 💭 9 | **Shunt** (sorting with sidings) | Push train cars in and out of sidings until the train is in order. | A dead-end siding turns the order round: last in, first out. | With one siding you can't send the third car first and then the first before the second, because the second is in the way. Tested: only 42 of 120 orders of 5 cars work. | Exact BFS. Three sidings and 6 cars have 1,080 positions, par up to 9. | Coupling, clanking and a train that leaves when it's right. | Close to Pancakes and Curtain in feel, so lean on the sidings. | Small–Medium |
+| 💭 12 | **Kitchen** (cooking in parallel) | Order the steps of several dishes across a knife, a pan and an oven, then press play and watch them cook. | Find the bottleneck: hurrying anything else changes nothing. | "Can't be done by 7 o'clock" when one station's work alone runs past it. Tested: the better of two common rules of thumb missed the best time on 45% of four-dish boards. | Exact: every order of 3–4 dishes. Five dishes needs a smarter search. | Plan, press play, and see your plan work or jam. | Could feel like a timetable unless the cooking is very lively. Must look different from Pour's Café. | Medium |
+| 💭 16 | **Ferry** (crossing at night) | A group crosses a bridge with one lantern, two at a time, each at their own pace. Get everyone over as fast as you can. | Sending the two slowest together can beat having the fastest walk everyone over. | Always solvable. Tested: "the fastest walks everyone" missed the best time on 69% of five-person groups. | Exact shortest-path search. | An old riddle that fools almost everybody, with new numbers each time. | One trick solves a lot of it. Add rules about who can't be left together. | Small |
+
+**Space and shape**
+
+| | Puzzle | Player does | Idea to discover | Fair boards / impossible | Par / solver | Why it should be fun | Main risk | Size |
+|---|---|---|---|---|---|---|---|---|
+| 💭 13 | **Punch** (fold and punch) | Fold a paper square, punch it and unfold it. Match a pattern of holes with the fewest folds and punches. | Every fold is a mirror, so work backwards from the pattern's mirror lines. | A single hole with no mirror twin can't come from folded paper, and the reveal shows the missing twin. Tested: 208 different one-punch patterns from up to three folds on 8×8. | Exact search over folds, then the fewest punches. | The unfolding is a reveal every time. | Close to Fold and Kaleidoscope (PR #119). Build it only if the unfolding feels different. | Medium |
+| 💭 14 | **Shadows** (3D building) | Build with cubes so the shape casts three given shadows (front, side and top), using as few cubes as you can. | One tower can serve two shadows at once. | The tallest point must match in the front and side shadows. If it doesn't, nothing fits. | Exact search on 3×3 and 4×4 floors. | Turning your building round in the light. | Turning a 3D model with a thumb is fiddly. | Medium |
+| 💭 17 | **Night Watch** (guarding a museum) | Place as few guards as you can so that every corner of the museum is seen. | Look for the hidden corners first: each needs its own guard, and those decide the rest. | If four spots can't be seen two at a time from anywhere, three guards can't do it. The reveal marks those spots. Tested: always taking the widest view missed the fewest on 43% of 7×7 museums. | Exact cover search, a few ms. | Torch beams sweep the rooms as you drag a guard. | Overlaps with Lamps in Phase 7. Build one of the two. | Medium |
+
+**Balance, counting and sound**
+
+| | Puzzle | Player does | Idea to discover | Fair boards / impossible | Par / solver | Why it should be fun | Main risk | Size |
+|---|---|---|---|---|---|---|---|---|
+| 💭 18 | **Mobiles** (balancing weights) | Hang charms on a mobile so that every bar balances. Distance from the string multiplies the weight. | Weight times distance has to match on both sides, so start at the bottom bar and work up. | With equal arms and whole-number weights, a bar whose charms add up to an odd number can never balance. Not tested yet. | Exact: try every placement of up to 8 charms. | It sways, tips and settles as you hang things. | Too close to equations if the numbers lead. Let the swaying lead. | Medium |
+| 💭 19 | **Sow** (a mancala duel with Pi) | Pick up all the seeds in one pit and drop them one by one round the board. Land well to capture. | Count where the last seed lands, and leave Pi without a good reply. | Rough test: with 3 pits a side the first player came out ahead from 2, 3 and 4 seeds a pit, so the player starts. | Exact on small boards (about 130,000 positions). Bigger boards need a search. | Dropping seeds one by one is a toy in itself, and the family of games is thousands of years old. | A sixth or so duel against Pi. Keep it until the others have settled. | Medium |
+| 💭 20 | **Canon** (a tune that fits itself) | Put eight notes in order so that the tune sounds good when a second voice sings it two beats behind. | Each note has to fit the one two places back, so the tune is really two chains. | Tested: 28% of random note sets can be arranged, usually in about five ways. Keep only those. | Exact: try every order. | You compose a real round and then hear it sung. | Needs sound, so it has to work on screen too (notes that hug or clash), and tastes in harmony differ. | Medium |
+
+**Left out after a look:** a clue-giving game where Pi reads between the lines (in one study, listeners mostly did no better than guessing with that kind of clue), a marble computer (the last levels are daunting, and it is close to the programming puzzles under Not planned), a suspects grid (Liars already does it), and laying random tiles for points (the draw decides too much).
+
+**Sources.** Reviews and papers behind the choices. Similar games being loved is a good sign, not proof that ours will be.
+
+- Phrasebook: *Chants of Sennaar* ([review, 90%](https://adventuregamehotspot.com/review/672/chants-of-sennaar); [another player on getting stuck](https://tech.caltech.edu/2025/12/02/should-you-play-chants-of-sennaar-/)) and [linguistics olympiad puzzles](https://www.cs.jhu.edu/~jason/papers/littell+al.tnlp13.pdf).
+- Alibi: [the professors puzzle](https://mathcentral.uregina.ca/mp/archives/previous2001/sept01sol.html), solved with interval graphs.
+- Spill: [the firefighter problem](https://arxiv.org/pdf/1305.7076). A cousin, *enclose.horse*, [reports about 15,000 players a day](https://enclose.horse/blog/how-we-design-daily-puzzles).
+- Achoo: *Into the Breach* ([88 from 74 critics](https://opencritic.com/game/5606/z)) and its makers on [clarity before cool ideas](https://gamedeveloper.com/design/-i-into-the-breach-i-dev-on-ui-design-sacrifice-cool-ideas-for-the-sake-of-clarity-every-time-).
+- Past Me: [a designer on record-and-replay puzzles](https://knexator.github.io/time-genres/record-clones) and why they get fiddly.
+- Slice: [divide and choose](https://en.wikipedia.org/wiki/Divide_and_choose).
+- Borders: [the 4,006 maps of a 5×5 grid](https://mggg.org/5x5) and [a team that made this kind of puzzle fun](https://gamedeveloper.com/design/teaching-players-to-rig-elections).
+- Partners: [a roommates session at a maths teachers' circle](https://archive.mathteacherscircle.org/news/mtc-magazine/spring19/roommate).
+- Tug: [discrete bidding games](https://arxiv.org/pdf/0801.0579).
+- Postman: [a one-line drawing game, 4.8 from 79 ratings](https://apps.apple.com/bg/app/id1179975506).
+- Rails: [Steiner trees](https://en.wikipedia.org/wiki/Steiner_tree_problem), and *Mini Metro* ([4 out of 5](https://www.pocketgamer.com/mini-metro/review/)) for the pleasure of drawing networks.
+- Shunt: [Inglenook shunting puzzles](https://ar5iv.labs.arxiv.org/html/1810.07970).
+- Kitchen: [job-shop scheduling](https://en.wikipedia.org/wiki/Job-shop_scheduling), and *Overcooked* ([86](https://www.pcgamer.com/uk/overcooked-review/)), though much of its fun is playing together.
+- Ferry: [crossing the bridge at night](https://page.mi.fu-berlin.de/rote/Papers/abstract/Crossing+the+bridge+at+night.html).
+- Punch: [a hole-punch symmetry lesson](https://www.oise.utoronto.ca/robertson/lesson-plans/hole-punch-symmetry).
+- Night Watch: [the art gallery problem](https://en.wikipedia.org/wiki/Art_gallery_problem).
+- Mobiles: [SolveMe Mobiles](https://multiplex.videohall.com/presentations/580.html).
+- Sow: [awari, solved as a draw](https://www.sciencenews.org/article/solving-ancient-african-game).
+- Canon: [composing canons](https://open.lib.umn.edu/musiccomposition/chapter/composing-canons/).
+- Left out: [the clue-reading study](https://pmc.ncbi.nlm.nih.gov/articles/PMC7968720/) and [a marble computer review](https://newatlas.com/children/turing-tumble-review-marble-computer).
 
 ## Not planned, and why
 
