@@ -81,7 +81,7 @@ export const WHY: Partial<Record<PuzzleMode, string>> = {
   hive: 'Seven letters. How many words can you find?',
   picheats: 'Pi keeps changing its secret word. Corner it.',
   trace: 'Drag across the letters to spell hidden words.',
-  groups: 'Sort sixteen words into four groups by their letters.',
+  groups: 'Sort sixteen words into four groups by spelling or meaning.',
   fillin: 'Every word fits in exactly one place.',
   wordsquare: 'Every row and every column spells a word.',
   cipher: 'Every letter of a saying was swapped. Crack it back.',
