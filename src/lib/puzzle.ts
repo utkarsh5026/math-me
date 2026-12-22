@@ -23,6 +23,23 @@ export function starsFor(moves: number, par: number | null, capped: boolean): St
   return (capped ? Math.min(s, CAPPED_STARS) : s) as Stars
 }
 
+/**
+ * The hint ladder every par-scored puzzle climbs, one step at a time and only
+ * after a try: 1 a way of looking at the board, 2 where to look, 3 a single
+ * move. The first two are free, so they must never give a move away, or show
+ * by what they say that a board can't be done. The third caps the stars.
+ */
+export const HINT_STEPS = 3
+/** Whether the hints taken so far include one that gave a move away. */
+export const gaveMove = (step: number) => step >= HINT_STEPS
+
+/** The hint button's words: `unit` is what the player has to do once before hints open ("roll", "flip"). */
+export function hintLabel(step: number, ready: boolean, unit: string): string {
+  if (!ready && step === 0) return `Hints after 1 ${unit}`
+  if (step >= HINT_STEPS) return 'No hints left'
+  return step === HINT_STEPS - 1 ? `Hold: hint ${HINT_STEPS} (max ${CAPPED_STARS} stars)` : `Hint ${step + 1}`
+}
+
 /** XP for a board: 30 for any clear, plus the level's bonus, plus 20 for 3 stars. */
 export const boardXp = (levelBonus: number, stars: number) => 30 + levelBonus + (stars === 3 ? 20 : 0)
 

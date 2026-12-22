@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
-import { LevelBar } from '../components/PuzzleKit'
-import { parRange } from '../lib/puzzle'
+import { HintBtn, LevelBar } from '../components/PuzzleKit'
+import { gaveMove, HINT_STEPS, parRange } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
@@ -10,7 +10,7 @@ import { Icon } from '../components/icons'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import PancakesHowTo from '../components/PancakesHowTo'
 import { BATTER, HOP, Pancake, Plate, restLine, Spatula, STEP, Syrup } from '../components/PancakesPieces'
-import { flip, gapListFor, generate, generateOrder, levelKey, LEVELS, matches, ORDERS, ORDERS_KEY, RULES, settledFor, solveFor, starsFor, xpForBoard, xpForOrder, type Level } from '../lib/pancakes'
+import { flip, gapListFor, generate, generateOrder, levelKey, LEVELS, matches, ORDERS, ORDERS_KEY, RULES, settledFor, solveFor, starsFor, topNeighbours, xpForBoard, xpForOrder, type Level } from '../lib/pancakes'
 import { loadPref, savePref } from '../lib/onboarding'
 import { markTried } from '../lib/storage'
 import { completeOther } from '../lib/play'
@@ -152,12 +152,12 @@ function Game({ board, level, table, kicker, onNext, onRestart, onHelp, picker }
     if (hint >= 1 && closed) later(() => sfx.brim(), cascadeMs(k))
     if (!undoing && matches(next, goal)) {
       setSorted(true)
-      const stars = starsFor(nextFlips, board.par, hint >= 2)
+      const stars = starsFor(nextFlips, board.par, gaveMove(hint))
       later(() => {
         setServed(true); react('party')
         if (order) { sfx.orderUp(); buzz(40) }
         const ms = started.current === null ? 0 : performance.now() - started.current
-        const reward = completeOther('pancakes', { correct: 1, attempted: 1, durationMs: ms, score: nextFlips, xp: level === 'Orders' ? xpForOrder(stars) : xpForBoard(level as Level, stars), tag: level === 'Orders' ? ORDERS_KEY : levelKey(level as Level), stars, helped: hint >= 2, par: nextFlips <= board.par && hint < 2 })
+        const reward = completeOther('pancakes', { correct: 1, attempted: 1, durationMs: ms, score: nextFlips, xp: level === 'Orders' ? xpForOrder(stars) : xpForBoard(level as Level, stars), tag: level === 'Orders' ? ORDERS_KEY : levelKey(level as Level), stars, helped: gaveMove(hint), par: nextFlips <= board.par && !gaveMove(hint) })
         setWon({ reward, stars })
       }, cascadeMs(k))
       later(() => setCelebrate(true), cascadeMs(k) + (reduce ? 600 : 1900))
@@ -170,13 +170,22 @@ function Game({ board, level, table, kicker, onNext, onRestart, onHelp, picker }
   }
 
   const nextHint = () => {
-    if (sorted || !flips) return
+    if (sorted || !flips || hint >= HINT_STEPS) return
     markTried('pancakes')
     if (hint === 0) { setHint(1); react('aha'); setMsg(order ? "Look for gaps (✕): two neighbours that aren't next to each other on the ticket. A flip only changes the pair at the spatula, so it closes at most one gap." : "Look for gaps (✕): two neighbours that aren't next in size. A flip only changes the pair at the spatula, so it closes at most one gap."); return }
-    setHint(2); setMsg('Pi says: flip at the ringed pancake.')
+    if (hint === 1) {
+      const { at, closes } = topNeighbours(stack, goal)
+      setHint(2); react('aha')
+      setMsg(closes ? `Look at the top pancake. ${at.length > 1 ? 'Its neighbours are' : 'Its neighbour is'} ringed with dots: a flip that lands it there can close a gap.`
+        : "The top pancake can't close a gap from here, wherever it lands. You need a set-up flip first: which pancake would you like on top?")
+      return
+    }
+    setHint(3); react('encourage'); setMsg('Pi says: flip at the ringed pancake.')
   }
-  const hintAt = useMemo(() => (hint >= 2 && !sorted ? solveFor(stack, goal)[0] ?? null : null), [hint, sorted, stack, goal])
+  const hintAt = useMemo(() => (gaveMove(hint) && !sorted ? solveFor(stack, goal)[0] ?? null : null), [hint, sorted, stack, goal])
   const gapSet = useMemo(() => new Set(hint >= 1 && !sorted ? gapListFor(stack, goal) : []), [hint, sorted, stack, goal])
+  // The second hint: where the top pancake's neighbours are (the plate is position n). Shown only while landing there can close a gap.
+  const homes = useMemo(() => { const t = topNeighbours(stack, goal); return new Set(hint === 2 && !sorted && t.closes ? t.at : []) }, [hint, sorted, stack, goal])
   // On a ticket, the pancakes from the plate up that already match it get a tick, on the ticket and on the stack.
   const settled = order ? settledFor(stack, goal) : 0
 
@@ -256,14 +265,14 @@ function Game({ board, level, table, kicker, onNext, onRestart, onHelp, picker }
             const up = shown != null && shown > 0 && i <= shown
             return (
               <Pancake key={v} ref={el => { if (el) els.current.set(v, el); else els.current.delete(v) }} v={v} i={i} n={n} up={up} snap={snap}
-                ring={hintAt === i} gap={gapSet.has(i) && i < n - 1}>
+                ring={hintAt === i} home={homes.has(i)} gap={gapSet.has(i) && i < n - 1}>
                 {order && i >= n - settled && <motion.span aria-hidden initial={reduce ? false : { scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 600, damping: 18 }}
                   className="absolute -left-7 grid size-5 place-items-center rounded-full bg-mint text-xs font-extrabold text-deep">✓</motion.span>}
                 {served && i === 0 && <Syrup reduce={!!reduce} />}
               </Pancake>
             )
           })}
-          <Plate gap={gapSet.has(n - 1)} />
+          <Plate gap={gapSet.has(n - 1)} home={homes.has(n)} />
           {spatTop != null && <Spatula top={spatTop} reduce={!!reduce} />}
         </div>
       </div>
@@ -279,9 +288,7 @@ function Game({ board, level, table, kicker, onNext, onRestart, onHelp, picker }
       <AnimatePresence>
         {!sorted && <motion.div exit={{ opacity: 0 }} className="mt-4 grid grid-cols-2 gap-3">
           <Btn tone="white" depth={5} className="px-3 text-base" disabled={!flips} onClick={undo}>Undo</Btn>
-          <Btn tone="white" depth={5} className="px-3 text-base leading-tight" disabled={!flips || hint >= 2} onClick={nextHint}>
-            <Icon name="lightbulb" size={18} className="mr-1 inline" />{!flips ? 'Hints after 1 flip' : hint === 0 ? 'Hint' : 'Hint 2 (max 2 stars)'}
-          </Btn>
+          <HintBtn step={hint} ready={flips > 0} unit="flip" onHint={nextHint} />
         </motion.div>}
       </AnimatePresence>
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boardXp, CAPPED_STARS, parRange, STAR_MARGIN, starsFor, wrongClaimMsg } from './puzzle'
+import { gaveMove, HINT_STEPS, hintLabel, boardXp, CAPPED_STARS, parRange, STAR_MARGIN, starsFor, wrongClaimMsg } from './puzzle'
 
 describe('starsFor', () => {
   it('gives 3 at or under par, 2 within the margin, 1 beyond', () => {
@@ -46,5 +46,19 @@ describe('wrongClaimMsg', () => {
     expect(wrongClaimMsg(1, 'tap')).toBe('It can be done: 1 more tap from here. Max 2 stars now.')
     expect(wrongClaimMsg(0, 'move')).toBe('It can be done: 0 more moves from here. Max 2 stars now.')
     expect(wrongClaimMsg(null, 'move')).toBe('It can be done from the start. Undo a few moves and look again. Max 2 stars now.')
+  })
+})
+
+describe('the hint ladder', () => {
+  it('has three steps, and only the last gives a move away', () => {
+    expect(HINT_STEPS).toBe(3)
+    expect([0, 1, 2, 3].map(gaveMove)).toEqual([false, false, false, true])
+  })
+
+  it('opens after a try and names the price of the last step', () => {
+    expect(hintLabel(0, false, 'roll')).toBe('Hints after 1 roll')
+    expect([0, 1, 2, 3].map(s => hintLabel(s, true, 'roll'))).toEqual(['Hint 1', 'Hint 2', 'Hold: hint 3 (max 2 stars)', 'No hints left'])
+    // Undoing back to the start doesn't take back a hint already open.
+    expect(hintLabel(1, false, 'roll')).toBe('Hint 2')
   })
 })
