@@ -131,6 +131,19 @@ export function solve(b: Pick<Board, 'n' | 'walls' | 'goal'>, from: Pos): Dir[] 
   return null
 }
 
+/**
+ * The "where to look" hint: every free square next to the goal, with the
+ * number that must be on top there for the last roll to land the die right.
+ * It's the goal rolled backwards, so it holds on every board, and says
+ * nothing about whether this one can be done.
+ */
+export function approaches(b: Pick<Board, 'n' | 'walls' | 'goal'>): { x: number; y: number; dir: Dir; top: number }[] {
+  return DIRS.flatMap(dir => {
+    const x = b.goal.x - STEP[dir][0], y = b.goal.y - STEP[dir][1]
+    return isFree(b, x, y) ? [{ x, y, dir, top: top(mul(transpose(TURN[dir]), b.goal.R)) }] : []
+  })
+}
+
 /** Whether every free square can be reached from every other, so walls never cut the board in two. */
 export function connected(n: number, walls: readonly number[]): boolean {
   const free = [...Array(n * n).keys()].filter(i => !walls.includes(i))

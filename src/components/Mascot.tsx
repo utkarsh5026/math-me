@@ -242,13 +242,15 @@ type Props = {
   combo?: number
   /** Tapping Pi makes it giggle. */
   tappable?: boolean
+  /** Something for Pi to wear, drawn on its face in the 104×104 box so it moves with Pi (One Lie's growing nose). */
+  wear?: ReactNode
   /** Pi dozes off after a minute with no taps or keys, and wakes up on the next one. */
   dozes?: boolean
 }
 
 const DOZE_MS = 60_000
 
-export default function Mascot({ mood = 'idle', size = 104, className = '', rest = 'idle', play = 0, loop, combo, tappable, dozes }: Props) {
+export default function Mascot({ mood = 'idle', size = 104, className = '', rest = 'idle', play = 0, loop, combo, tappable, dozes, wear }: Props) {
   const reduce = useReducedMotion()
   const asked = norm(mood)
   const key = `${asked}:${play}`
@@ -311,6 +313,7 @@ export default function Mascot({ mood = 'idle', size = 104, className = '', rest
         {!def.noBlush && BLUSH}
         {faces.map((f, i) => <g key={i} className={`fc fc${i}`}>{f}</g>)}
         {showOn && def.on}
+        {wear}
         {shown === 'cheer' && <Flame combo={combo} />}
       </g>
       {showFront && def.front}

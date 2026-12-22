@@ -19,6 +19,8 @@ import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
 import { buzz, sfx } from '../lib/sound'
+import { WordShelf } from '../components/WordCard'
+import { wordsIn } from '../lib/defs'
 
 /**
  * Cipher, the "Tiles" design: a short saying where every letter was swapped
@@ -225,6 +227,7 @@ function Game({ dict, board, level, kicker, onHelp, onNext, picker }: {
         <Card className="text-left">
           <h2 className="font-display text-xl font-bold">“{sentence(board.saying.text)}”</h2>
           <p className="mt-2 font-semibold text-body"><span className="font-extrabold">What it means: </span>{board.saying.meaning}</p>
+          <div className="mt-3"><WordShelf rows={[{ words: wordsIn(board.saying.text) }]} tone={() => 'lilac'} note="Tap any word of the saying to see what it means." /></div>
           <p className="mt-3 text-sm font-semibold text-muted">
             Where to start next time: one-letter words (A or I), a three-letter word that comes up twice (often THE), and the letter used most (often E).
           </p>

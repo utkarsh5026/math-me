@@ -65,8 +65,10 @@ function partTurn(d: Dir, deg: number): Mat {
   return d === 'E' || d === 'W' ? [[c, 0, t], [0, 1, 0], [-t, 0, c]] : [[1, 0, 0], [0, c, -t], [0, t, c]]
 }
 
-export function Stage({ board, cur, preview, done, chess, hintDir, onPreview, onMove, aim }: {
+export function Stage({ board, cur, preview, done, chess, hintDir, from, onPreview, onMove, aim }: {
   board: Board; cur: Pos; preview: Dir | null; done: boolean; chess: boolean; hintDir: Dir | null
+  /** The squares the last roll can start from, each with the number that must be on top there (the second hint). */
+  from?: readonly { x: number; y: number; top: number }[]
   onPreview: (d: Dir | null) => void; onMove: (d: Dir) => void
   /** For How to play: marks square `i` (row by row) as something the ghost hand can point at. */
   aim?: (i: number) => (el: HTMLElement | null) => void
@@ -138,9 +140,10 @@ export function Stage({ board, cur, preview, done, chess, hintDir, onPreview, on
       onPointerLeave={e => { if (e.pointerType === 'mouse' && !press.current) onPreview(null) }}
       onPointerCancel={() => { press.current = null; onPreview(null) }}>
       <div className="relative mx-auto grid rounded-[22px] bg-line" role="grid" aria-label={`Roll board, ${n} by ${n}. The die is at column ${cur.x + 1}, row ${cur.y + 1}, with ${top(cur.R)} on top.`}
-        style={{ width: W, padding: PAD, gap: GAP, gridTemplateColumns: `repeat(${n},minmax(0,1fr))`, transform: 'rotateX(42deg)', transformStyle: 'preserve-3d', boxShadow: '0 12px 0 var(--color-side)', marginBottom: -W * 0.16, marginTop: -W * 0.04 }}>
+        style={{ width: W, padding: PAD, gap: GAP, gridTemplateColumns: `repeat(${n},minmax(0,1fr))`, transform: 'rotateX(42deg)', transformStyle: 'preserve-3d', boxShadow: '0 12px 0 var(--color-side)', marginBottom: -W * 0.02, marginTop: -W * 0.04 }}>
         {Array.from({ length: n * n }, (_, i) => {
           const x = i % n, y = Math.floor(i / n), wall = board.walls.includes(i), goal = x === board.goal.x && y === board.goal.y
+          const need = from?.find(f => f.x === x && f.y === y)
           const near = !done && !wall && dirTo(x, y) !== null, land = landing && landing.x === x && landing.y === y
           return (
             <div key={i} ref={aim?.(i)} data-x={x} data-y={y} className="relative aspect-square rounded-xl transition-colors duration-500" style={{
@@ -152,6 +155,9 @@ export function Stage({ board, cur, preview, done, chess, hintDir, onPreview, on
                 <Pips n={goalTop} className="pointer-events-none absolute inset-[16%] rounded-[18%] bg-white/55" />
                 <span className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-deep px-2 py-0.5 font-display text-xs font-bold text-white">▲ {goalFar}</span>
               </>}
+              {need && <span className="pointer-events-none absolute inset-0 rounded-xl border-4 border-dotted border-mint" aria-label={`Last roll starts here with ${need.top} on top`}>
+                <Pips n={need.top} className="absolute inset-[14%] rounded-[18%] bg-white/75" />
+              </span>}
               {hintDir && dirTo(x, y) === hintDir && <span className="pointer-events-none absolute inset-1.5 animate-pulse rounded-lg border-4 border-dashed border-violet" />}
             </div>
           )

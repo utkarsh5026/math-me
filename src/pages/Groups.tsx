@@ -22,6 +22,7 @@ import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
 import { buzz, sfx } from '../lib/sound'
 import { shuffle } from '../lib/rng'
+import { WordShelf } from '../components/WordCard'
 
 /**
  * Groups: sort 16 words into 4 bins by letter rules. Tap a word, then a bin;
@@ -194,6 +195,11 @@ function Game({ board, level, kicker, onNext, onRetry, onHelp, picker }: {
         <PopTile label="SLIPS" tone="sun">{slips}</PopTile>
         <PopTile label="TIME" tone="sky">{mmss(secs)}</PopTile>
       </>}>
+      <Card className="text-left">
+        <h2 className="font-display text-xl font-bold">The four groups</h2>
+        <div className="mt-2"><WordShelf labelAbove rows={board.rules.map((id, i) => ({ label: RULES[id].name, words: board.groups[i] }))}
+          tone={w => GROUP_TONES[Math.max(0, board.groups.findIndex(g => g.includes(w)))]} note="The rules are about letters, but every word means something too. Tap one to see what." /></div>
+      </Card>
       <Card className="text-left">
         <h2 className="font-display text-xl font-bold">The traps</h2>
         <ul className="mt-2 grid gap-2 text-[15px] font-semibold text-body">

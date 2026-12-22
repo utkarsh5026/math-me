@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
-import {
+import { approaches,
   atGoal, checks, connected, DIR_WORD, DIRS, distance, far, faceAt, generate, ID, isFree, LEVELS, levelKey, mul, ORIENTATIONS, parityAllows,
   PIPS, roll, RULES, SIDE, solve, starsFor, top, transpose, TURN, turnParity, UP, xpForBoard, type Board, type Dir, type Mat, type Pos,
 } from './roll'
@@ -216,5 +216,21 @@ describe('roll: scoring', () => {
     expect(levelKey('Hard')).toBe('roll:Hard')
     expect(Object.values(DIR_WORD)).toEqual(['up', 'right', 'down', 'left'])
     for (const f of [1, 2, 3, 4, 5, 6]) expect(PIPS[f]).toHaveLength(f)
+  })
+})
+
+describe('approaches (the "where to look" hint)', () => {
+  it('lists every free square beside the goal, with the top number the last roll needs', () => {
+    const rng = seeded(77)
+    for (const level of LEVELS) for (let k = 0; k < 25; k++) {
+      const b = generate(level, rng), got = approaches(b)
+      const beside = DIRS.filter(d => isFree(b, b.goal.x - { N: 0, E: 1, S: 0, W: -1 }[d], b.goal.y - { N: -1, E: 0, S: 1, W: 0 }[d]))
+      expect(got.map(a => a.dir)).toEqual(beside)
+      for (const a of got) {
+        // Only one way up lands right from there, and it has that number on top.
+        const right = ORIENTATIONS.filter(R => { const p = roll(b, { x: a.x, y: a.y, R }, a.dir); return p && atGoal(p, b.goal) })
+        expect(right.map(top)).toEqual([a.top])
+      }
+    }
   })
 })

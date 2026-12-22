@@ -7,7 +7,8 @@ import Celebrate, { blast, PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import FillinHowTo from '../components/FillinHowTo'
-import { CardStrip, Grid, Progress, useCellSize, type Clash, type Landed } from '../components/FillinPieces'
+import { CardStrip, Grid, Progress, toneOf, useCellSize, type Clash, type Landed } from '../components/FillinPieces'
+import { WordShelf } from '../components/WordCard'
 import {
   clashes, gapsFor, generate, isSolved, levelKey, LEVELS, loadFillin, RULES, starsFor, sureMove, unplaced, xpFor,
   type Board, type FillDict, type Level, type Placed,
@@ -223,6 +224,7 @@ function Game({ board, level, kicker, onHelp, onNext, picker }: {
         <Card className="text-left">
           <h2 className="font-display text-xl font-bold">The grid</h2>
           <div className="mt-3 overflow-x-auto"><Grid board={board} placed={placed} glow={new Set()} clash={null} landed={null} size={Math.max(18, Math.min(30, Math.floor((Math.min(window.innerWidth, 576) - 100 - (board.w - 1) * 3) / board.w)))} still label="The finished grid" /></div>
+          <div className="mt-3"><WordShelf rows={[{ words: board.words }]} tone={w => toneOf(w.length)} /></div>
           <p className="mt-3 text-sm font-semibold text-body">
             Where to start next time: a length only one word has gives that word one home. Then every word you place hands its crossings a letter, and a letter is often enough to choose between two words of the same length.
           </p>

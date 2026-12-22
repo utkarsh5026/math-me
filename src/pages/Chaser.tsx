@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
-import { LevelBar } from '../components/PuzzleKit'
+import { HintBtn, LevelBar } from '../components/PuzzleKit'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
@@ -12,7 +12,7 @@ import { HowToBtn, useHowTo } from '../components/HowTo'
 import {
   generate, levelKey, LEVELS, nextTrap, playOut, RULES, solve, starsFor, stepTo, trapsIn, turn, WAIT, xpForBoard, type Board, type Level,
 } from '../lib/chaser'
-import { parRange } from '../lib/puzzle'
+import { gaveMove, HINT_STEPS, parRange } from '../lib/puzzle'
 import { loadPref, savePref } from '../lib/onboarding'
 import { markTried } from '../lib/storage'
 import { completeOther } from '../lib/play'
@@ -94,7 +94,7 @@ function Game({ board: b, kicker, onNext, onRestart, onHelp, picker }: { board: 
   useImmersive(moves > 0 && !celebrate)
 
   const live = out === 'play'
-  const best = useMemo(() => (live && hint >= 3 ? solve(b, cur.you, cur.pi) : null), [b, cur, live, hint])
+  const best = useMemo(() => (live && gaveMove(hint) ? solve(b, cur.you, cur.pi) : null), [b, cur, live, hint])
   const trap = useMemo(() => (live && hint >= 2 ? nextTrap(b, cur.you, cur.pi) : null), [b, cur, live, hint])
   const ghost = live && hint >= 1 ? turn(b, cur.you, cur.pi, WAIT).path.slice(1).filter((c, i, a) => c !== cur.pi && a.indexOf(c) === i) : []
   const lost = live && hint >= 1 && !solve(b, cur.you, cur.pi)
@@ -114,11 +114,11 @@ function Game({ board: b, kicker, onNext, onRestart, onHelp, picker }: { board: 
 
     if (t.out === 'won') {
       setOut('won')
-      const stars = starsFor(next, b.par, hint >= 3)
+      const stars = starsFor(next, b.par, gaveMove(hint))
       later(() => {
         sfx.chaseEscape(); react(stars === 3 ? 'impressed' : 'shrug'); setSay(line(LINES.won))
         const ms = started.current === null ? 0 : performance.now() - started.current
-        const reward = completeOther('chaser', { correct: 1, attempted: 1, durationMs: ms, score: next, xp: xpForBoard(b.level, stars), tag: levelKey(b.level), stars, helped: hint >= 3, par: next <= b.par && hint < 3 })
+        const reward = completeOther('chaser', { correct: 1, attempted: 1, durationMs: ms, score: next, xp: xpForBoard(b.level, stars), tag: levelKey(b.level), stars, helped: gaveMove(hint), par: next <= b.par && !gaveMove(hint) })
         setWon({ reward, stars })
       }, 200)
       later(() => setCelebrate(true), reduce ? 700 : 1700)
@@ -144,11 +144,11 @@ function Game({ board: b, kicker, onNext, onRestart, onHelp, picker }: { board: 
     setHist(h => h.slice(0, -1)); setOut('play'); setPath([prev.pi]); setHop(++ids.current); setCrumbs([]); setBump(null); setMsg('')
   }
   const nextHint = () => {
-    if (!live || (!moves && !tried) || hint >= 3) return
+    if (!live || (!moves && !tried) || hint >= HINT_STEPS) return
     markTried('chaser')
     const h = hint + 1
     setHint(h)
-    react(h === 3 ? 'encourage' : 'aha')
+    react(gaveMove(h) ? 'encourage' : 'aha')
     setMsg(h === 1 ? "The dashed rings show where Pi hops if you wait. Pi closes the side-to-side gap first, then up and down, and never walks round."
       : h === 2 ? 'The glowing stick is where Pi gets stuck next on the shortest way out.'
         : 'The green arrow is the best next step. Max 2 stars now.')
@@ -261,9 +261,7 @@ function Game({ board: b, kicker, onNext, onRestart, onHelp, picker }: { board: 
           </div>
           <div className="grid w-36 gap-2">
             <Btn tone="white" depth={4} className="px-3 py-2.5 text-base" disabled={!moves} onClick={undo}>Undo</Btn>
-            <Btn tone="sun" depth={4} className="px-3 py-2.5 text-base leading-tight" disabled={!live || (!moves && !tried) || hint >= 3} onClick={nextHint}>
-              <Icon name="lightbulb" size={18} className="mr-1 inline" />{!moves && !tried ? 'Hints after 1 move' : hint === 0 ? 'Hint' : hint === 1 ? 'Hint 2' : hint === 2 ? 'Hint 3 (max 2 stars)' : 'Hints used'}
-            </Btn>
+<HintBtn step={hint} ready={moves > 0 || tried} unit="move" onHint={nextHint} disabled={!live} />
           </div>
         </div>
       )}

@@ -17,6 +17,7 @@ A new board every time means there's never a reason to come back to *this* board
 | hive-1 | Daily hive | habit | 📝 | |
 | hive-2 | Word of the day | reveal | 💡 | |
 | hive-3 | Every word on Hard badge | goal | 💡 | |
+| hive-4 | Meaning hint | reveal | 💡 | |
 
 Shared systems that matter most here: G2, G3.
 
@@ -58,7 +59,7 @@ Shared systems that matter most here: G2, G3.
 
 **Status:** 💡 · **Pull:** reveal
 
-Each daily board marks one everyday word (not the seven) as the word of the day; finding it gets its own small celebration and a definition-free "Nice find!". Picked by the seed from the board's everyday list, preferring 6+ letters.
+Each daily board marks one everyday word (not the seven) as the word of the day; finding it gets its own small celebration and a "Nice find!" with the word's meaning, once meanings exist (`G11`); before then, without one. Picked by the seed from the board's everyday list, preferring 6+ letters.
 
 ## hive-3 · Every word on Hard badge
 
@@ -66,8 +67,25 @@ Each daily board marks one everyday word (not the seven) as the word of the day;
 
 A badge for finding every everyday word on a Hard board without a hint. Part of G3's Gold for Hive.
 
+## hive-4 · Meaning hint
+
+**Status:** 💡 · **Pull:** reveal
+
+**What the player sees.** A new middle step on the hint ladder: "A 5-letter word meaning *a flexible container*." Today's three steps are words left by length, then by first two letters, then half of one word (which caps the stars at 2). The meaning step tells you where to look and what to think about without spelling anything.
+
+**Why it hooks.** It's the "where to look" step principle 4 asks for, and it's a little riddle to solve rather than a giveaway. The meaning of a word you then find also sticks better.
+
+**Rules (proposed).** The meaning step sits between today's hint 2 and hint 3, picks a word left that has a meaning (shortest, then A–Z, as hint 3 does), and doesn't cap stars. If no word left has a meaning, the step is skipped. A form (BAGS) is never picked, only words whose meaning is their own (Hive has no S, so few forms show up anyway).
+
+**Fairness.** Hints don't change the board; the solver's word list is unchanged. The meaning must not contain the word itself or its base (a test checks every board's hint).
+
+**Approach.** `meaningHint(board, found, defs)` in `src/lib/hive.ts` next to the three hints; the page loads `defs` alongside the word lists. Needs `G11`.
+
+**Open questions.** Does the meaning step cap stars (at 3 or 2)? Replace hint 2, or add a fourth step?
+
 ---
 
 ## Log
 
+- 2026-12-20 · `claude/nice-pascal-42gwzc` · Added hive-4 (meaning hint); hive-2 can now show a meaning once `G11` lands.
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.

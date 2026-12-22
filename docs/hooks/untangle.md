@@ -14,7 +14,7 @@ No par, only a time. Every network is random dots and lines, so one solve looks 
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| untangle-1 | Untangle into a picture | reveal, collection | 📝 | |
+| untangle-1 | Untangle into a picture | reveal, collection | ✅ | #121 |
 | untangle-2 | Bands that sing | juice | 💡 | |
 | untangle-3 | Bigger networks | ceiling | 💡 | |
 | untangle-4 | Free play | toy | 💡 | |
@@ -25,7 +25,7 @@ Shared systems that matter most here: G5, G2.
 
 ## untangle-1 · Untangle into a picture
 
-**Status:** 📝 · **Pull:** reveal, collection
+**Status:** ✅ #121 · **Pull:** reveal, collection
 
 **What the player sees.** Some boards are secretly a picture: a house, a star, a fish, a cat, Pi's face, a rocket. The player untangles as usual. On the win, the dots glide (spring) from wherever the player left them into the picture's shape, the bands draw the picture, and its name pops up: **"A house!"** The picture goes into a gallery on the Untangle page ("7 / 24 pictures").
 
@@ -48,6 +48,8 @@ Shared systems that matter most here: G5, G2.
 **Done when.** At least 6 pictures per level; gallery persists; reduced motion shows the picture without the glide.
 
 **Open questions.** Which pictures? Should the gallery show silhouettes of unfound pictures?
+
+**Built (#121).** The user picked the Pop-out look in the lab: candy fills spring up behind the happy dots after the glide, details pop on, a sun banner names the picture with a New! sticker on a first find, and `sfx.untanglePicture` plays a C E G C ta-da. 19 pictures: Learn house, fish, rocket, heart, gem, boat, tree; Easy cat, butterfly, crown, car, gift, umbrella; Hard star, turtle, castle, owl, whale, pine. The gallery is a card on the Untangle page, one row per level, with grey silhouettes for pictures not found (as the Pop-out prototype showed). A new board prefers a picture not yet in the gallery. Found pictures are kept in `Data.untanglePics` (like Boss Battle's `bossLooks`, so they travel with the backup export) rather than a separate `mathme:untangle-gallery` key.
 
 ---
 
@@ -73,4 +75,6 @@ A board with no goal and no clock, just bands to pull. Cheap, and it's what peop
 
 ## Log
 
+- 2026-12-21 · #121 · untangle-1 built in the Pop-out look: 19 pictures, glide and reveal, gallery with silhouettes, What's new card. Lab prototype removed.
+- 2026-12-21 · `claude/untangle-pictures` · untangle-1 claimed; three looks in the lab at /lab/untangle-pictures (Pop-out, Sketchbook, Night sky).
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
