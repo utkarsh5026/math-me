@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'cut', date: '2026-12-22', kind: 'game', to: '/cut', title: 'Cut',
+    text: 'Snip your candy canes off a cake, one at a time, against Pi. Whatever loses the cake falls off, and whoever runs out of cuts loses.' },
   { id: 'onelie-two-lies', date: '2026-12-22', kind: 'update', to: '/onelie', title: 'Two lies, and Runs only',
     text: 'Let Pi lie twice, or ask only about runs of neighbours. Then see the road Pi took to dodge you.' },
   { id: 'onelie', date: '2026-12-22', kind: 'game', to: '/onelie', title: 'One Lie',

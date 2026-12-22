@@ -483,6 +483,10 @@ export const sfx = {
   beatMiss() { if (!on()) return; tone(160, 0, 0.12, 'square', 0.05); tone(120, 0.07, 0.16, 'square', 0.05) },
   /** Beat Tables: the track speeds up, a short rising whoosh and a bright tick as it lands. */
   faster() { if (!on()) return; tone(300, 0, 0.35, 'sawtooth', 0.03, 1200); tone(1200, 0.3, 0.1, 'triangle', 0.06) },
+  /** Cut: a snip, two quick bright clicks like scissor blades closing; Pi's is the same a fifth lower. */
+  cutSnip(pi = false) { if (!on()) return; const k = pi ? 2 / 3 : 1; tone(2400 * k, 0, 0.025, 'triangle', 0.09); tone(1700 * k, 0.045, 0.04, 'triangle', 0.08, 1300 * k) },
+  /** Cut: canes clatter down off the cake, one knock per cane (up to six), each lower. */
+  cutTumble(n = 2) { if (!on()) return; for (let k = 0; k < Math.min(n, 6); k++) tone(520 - k * 55, 0.08 + k * 0.07, 0.09, 'triangle', 0.08, 260 - k * 20) },
   /** Dominoes: a domino lands, a wooden click and a low knock, a little higher as the board fills. */
   dominoPlace(filled = 0) { if (!on()) return; const p = Math.pow(2, Math.min(filled, 12) / 24); tone(1900 * p, 0, 0.018, 'square', 0.035); tone(260 * p, 0.008, 0.08, 'sine', 0.15, 170 * p) },
   /** Dominoes: a domino lifted off, a soft upward slide. */

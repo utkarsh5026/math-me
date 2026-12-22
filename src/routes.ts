@@ -45,6 +45,7 @@ export const PAGES: Record<string, Page> = {
   '/pour': page(() => import('./pages/Pour')),
   '/nim': page(() => import('./pages/Nim')),
   '/hex': page(() => import('./pages/Hex')),
+  '/cut': page(() => import('./pages/Cut')),
   '/balance': page(() => import('./pages/Balance')),
   '/dots': page(() => import('./pages/Dots')),
   '/roll': page(() => import('./pages/Roll')),
