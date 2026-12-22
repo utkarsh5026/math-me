@@ -2,11 +2,12 @@ import { motion, useReducedMotion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Card, PALETTE, type Tone } from './ui'
 import Mascot, { type Mood } from './Mascot'
-import type { Ask } from '../lib/onelie'
+import { roomFor, type Ask } from '../lib/onelie'
 
 /**
  * One Lie's pieces, in the Shields look: candies in glassy shells that crack,
- * worry, and pop into little ghosts; Pi on a stage with its secret card, a
+ * worry, and pop into little ghosts (with two lies, a gold shell round the
+ * lilac one); the snake that keeps neighbours touching for Runs only; Pi on a stage with its secret card, a
  * stamp for each answer, a nose that grows when the lie comes out, and the
  * dash it makes when it gets away. Shared by the game (src/pages/OneLie.tsx)
  * and its How to play (OneLieHowTo.tsx).
@@ -62,15 +63,16 @@ function Ghost({ n, delay, small }: { n: number; delay: number; small?: boolean 
 }
 
 /**
- * One number as a candy. Two lives: blue, in its shell. One: the shell is gone
+ * One number as a candy. Three lives (`max` 3, when Pi may lie twice): a gold
+ * shell round the lilac one. Two lives: blue, in its shell. One: the shell is gone
  * and it leans, orange and worried. None: a faint chip where it stood. A change
  * of `lives` plays its crack or pop after `delay` seconds, so an answer ripples
  * across the board; the state itself is already right for screen readers.
  */
-export function Candy({ n, lives, on, winner, face, blink, small, delay = 0, still, nudge }: {
-  n: number; lives: number; on?: boolean; winner?: boolean; face: Face; blink?: boolean; small?: boolean; delay?: number; still?: boolean; nudge?: boolean
+export function Candy({ n, lives, on, winner, face, blink, small, delay = 0, still, nudge, max = 2 }: {
+  n: number; lives: number; max?: 2 | 3; on?: boolean; winner?: boolean; face: Face; blink?: boolean; small?: boolean; delay?: number; still?: boolean; nudge?: boolean
 }) {
-  const [fill, side, ink] = PALETTE[winner ? 'sun' : lives === 2 ? 'sky' : 'orange']
+  const [fill, side, ink] = PALETTE[winner ? 'sun' : lives >= 2 ? 'sky' : 'orange']
   const t = still ? { duration: 0 } : undefined
   const ring = small ? 4 : 7, gap = small ? 1 : 3
   const radius = small ? 'rounded-xl' : 'rounded-2xl'
@@ -88,16 +90,19 @@ export function Candy({ n, lives, on, winner, face, blink, small, delay = 0, sti
         }}>
         {/* Startled by a hit: a squash and a jump, keyed by the lives left so it plays once per hit. */}
         <motion.span key={lives} className="grid w-full justify-items-center" initial={false}
-          animate={still || lives !== 1 ? undefined : { y: [0, -9, 2, 0], scaleY: [1, 1.18, 0.88, 1] }} transition={{ duration: 0.42, delay }}>
+          animate={still || !lives || lives === max ? undefined : { y: [0, -9, 2, 0], scaleY: [1, 1.18, 0.88, 1] }} transition={{ duration: 0.42, delay }}>
           {lives > 0 && !small && <CandyFace face={face} blink={blink} />}
           <span className={lives ? '' : 'line-through'}>{n}</span>
         </motion.span>
       </motion.span>
       {/* The shell. It stays mounted, so its crack waits for this answer's ripple like everything else. */}
       <motion.span className={`absolute block ${small ? '-inset-[3px] rounded-[15px] border-[3px]' : '-inset-[6px] rounded-[22px] border-4'}`} style={{ borderColor: PALETTE.lilac[1] }}
-        initial={false} animate={lives === 2 && !winner ? { scale: 1, opacity: on ? 0 : 1 } : { scale: 1.3, opacity: 0 }} transition={t ?? { duration: 0.18, delay: on || lives === 2 ? 0 : delay }}>
+        initial={false} animate={lives >= 2 && !winner ? { scale: 1, opacity: on ? 0 : 1 } : { scale: 1.3, opacity: 0 }} transition={t ?? { duration: 0.18, delay: on || lives >= 2 ? 0 : delay }}>
         <span className="absolute left-1.5 top-1 block h-1.5 w-3 rounded-full bg-white/80" />
       </motion.span>
+      {max === 3 && <motion.span className={`absolute block ${small ? '-inset-[7px] rounded-[18px] border-[3px]' : '-inset-[11px] rounded-[26px] border-4'}`} style={{ borderColor: PALETTE.sun[0] }}
+        initial={false} animate={lives === 3 && !winner ? { scale: 1, opacity: 1 } : { scale: 1.3, opacity: 0 }} transition={t ?? { duration: 0.18, delay: lives === 3 ? 0 : delay }} />}
+      {!still && max === 3 && lives === 2 && !winner && <Bits key="gold" glass delay={delay} colors={[PALETTE.sun[0], PALETTE.sun[1], '#ffffff']} r={small ? 24 : 44} />}
       {!still && lives === 1 && !winner && <Bits key="crack" glass delay={delay} colors={[PALETTE.lilac[1], PALETTE.lilac[0], '#ffffff']} r={small ? 22 : 40} />}
       {!still && lives === 0 && <><Bits key="pop" delay={delay} colors={[PALETTE.orange[0], PALETTE.orange[1], PALETTE.sun[0]]} r={small ? 26 : 46} /><Ghost n={n} delay={delay} small={small} /></>}
       {winner && <motion.svg viewBox="0 0 40 26" className="absolute -top-5 left-1/2 z-10 w-9 -translate-x-1/2" initial={still ? false : { y: -40, rotate: -30, opacity: 0 }} animate={{ y: 0, rotate: 6, opacity: 1 }} transition={BOUNCE} aria-hidden="true">
@@ -107,10 +112,10 @@ export function Candy({ n, lives, on, winner, face, blink, small, delay = 0, sti
   )
 }
 
-/** Pi's nose, growing out like a telescope when its lie comes out, with a leaf on the tip. Drawn on Pi's face (Mascot's `wear`). */
-export function Nose({ still }: { still?: boolean }) {
+/** Pi's nose, growing out like a telescope when its lie comes out, and again for a second one, with a leaf on the tip. Drawn on Pi's face (Mascot's `wear`). */
+export function Nose({ lies = 1, still }: { lies?: number; still?: boolean }) {
   return (
-    <motion.g initial={still ? false : { scaleX: 0.05 }} animate={{ scaleX: 1 }} transition={{ type: 'spring', stiffness: 170, damping: 7 }} style={{ originX: '52px', originY: '62px' }}>
+    <motion.g initial={still ? false : { scaleX: 0.05 }} animate={{ scaleX: lies > 1 ? 1.4 : 1 }} transition={{ type: 'spring', stiffness: 170, damping: 7 }} style={{ originX: '52px', originY: '62px' }}>
       <path d="M52 57.5h42a4 4 0 0 1 0 8H52a4 4 0 0 1 0-8z" fill="#ff8fb8" stroke="#d65a8a" strokeWidth="2.5" />
       <path d="M64 58.5v6M76 58.5v6" stroke="#d65a8a" strokeWidth="1.6" strokeLinecap="round" />
       <path d="M95 57c-1-7 4-11 10-11 0 7-4 11-10 11z" fill="#22c493" stroke="#138a66" strokeWidth="1.8" strokeLinejoin="round" />
@@ -136,7 +141,7 @@ export const DASH_S = 1.5
 /** Pi, its card and its speech bubble. `dash` sends Pi off one side with its card and back in from the other. */
 export function PiStage({ pi, say, big, size = 92, card, dash, lied, rattled, still, onPoke, children }: {
   pi: { mood: Mood; rest?: Parameters<typeof Mascot>[0]['rest']; play?: number }; say: string; big?: 'yes' | 'no' | null; size?: number
-  card: { n: number | null; open: boolean }; dash?: number; lied?: boolean; rattled?: boolean; still?: boolean; onPoke?: () => void; children?: ReactNode
+  card: { n: number | null; open: boolean }; dash?: number; lied?: number; rattled?: boolean; still?: boolean; onPoke?: () => void; children?: ReactNode
 }) {
   const reduce = !!useReducedMotion() || still
   return (
@@ -144,11 +149,11 @@ export function PiStage({ pi, say, big, size = 92, card, dash, lied, rattled, st
       <motion.div key={dash ?? 0} className="relative shrink-0" onPointerDown={onPoke}
         animate={dash && !reduce ? { x: [0, -10, -10, 460, 460, -170, 0], rotate: [0, -8, -8, 16, 0, 10, 0] } : undefined}
         transition={{ duration: DASH_S, times: [0, 0.1, 0.18, 0.45, 0.46, 0.62, 1], ease: 'easeInOut' }}>
-        <Mascot {...pi} loop={lied} size={size} tappable={!!onPoke} wear={lied ? <Nose still={reduce} /> : undefined} />
+        <Mascot {...pi} loop={!!lied} size={size} tappable={!!onPoke} wear={lied ? <Nose lies={lied} still={reduce} /> : undefined} />
         <span className="absolute bottom-0 -left-1"><SecretCard {...card} rattled={rattled} still={reduce} size={size * 0.34} /></span>
       </motion.div>
       <motion.div key={say} role="status" initial={still ? false : { scale: 0.7, x: -14 }} animate={{ scale: 1, x: 0 }} transition={{ type: 'spring', stiffness: 560, damping: 17 }} style={{ originX: 0 }}
-        className={`relative min-w-0 rounded-2xl px-4 py-2.5 font-display font-bold leading-snug shadow-[0_4px_0_var(--color-side)] ${lied ? 'ml-5' : ''} ${big === 'yes' ? 'bg-mint-l' : big === 'no' ? 'bg-coral-l' : 'bg-card'}`}>
+        className={`relative min-w-0 rounded-2xl px-4 py-2.5 font-display font-bold leading-snug shadow-[0_4px_0_var(--color-side)] ${lied ? (lied > 1 ? 'ml-11' : 'ml-5') : ''} ${big === 'yes' ? 'bg-mint-l' : big === 'no' ? 'bg-coral-l' : 'bg-card'}`}>
         <span aria-hidden className={`absolute -left-1.5 top-1/2 size-3 -translate-y-1/2 rotate-45 ${big === 'yes' ? 'bg-mint-l' : big === 'no' ? 'bg-coral-l' : 'bg-card'}`} />
         <span className="relative">{say}</span>{children}
       </motion.div>
@@ -168,16 +173,16 @@ export function Stamp({ yes, small }: { yes: boolean; small?: boolean }) {
   )
 }
 
-/** The question counter: a lamp per question, lit with Pi's answer. At the end the lie's lamp spins round and owns up. */
-export function Lamps({ q, log, lie, still }: { q: number; log: readonly Ask[]; lie: number; still?: boolean }) {
+/** The question counter: a lamp per question, lit with Pi's answer. At the end each lie's lamp spins round and owns up. Nine or ten lamps stand in two rows. */
+export function Lamps({ q, log, lies, still }: { q: number; log: readonly Ask[]; lies: readonly number[]; still?: boolean }) {
   return (
-    <div className={`flex justify-center ${q > 7 ? 'gap-1' : 'gap-1.5'}`} role="img" aria-label={`${log.length} of ${q} questions asked`}>
+    <div className={q > 8 ? 'grid grid-cols-5 gap-1.5' : `flex justify-center ${q > 7 ? 'gap-1' : 'gap-1.5'}`} role="img" aria-label={`${log.length} of ${q} questions asked`}>
       {Array.from({ length: q }, (_, i) => {
-        const x = log[i], isLie = i === lie, last = i === q - 1 && i === log.length && lie < 0
+        const x = log[i], isLie = lies.includes(i), last = i === q - 1 && i === log.length && !lies.length
         const [face, side, ink] = PALETTE[isLie ? 'coral' : x?.yes ? 'mint' : 'orange']
         return (
           <motion.div key={`${i}${x ? (isLie ? 'lie' : 'lit') : ''}`} initial={still || !x ? false : isLie ? { rotate: -360, scale: 0.4 } : { scale: 1.6, y: -8 }} animate={{ rotate: isLie ? -8 : 0, scale: isLie ? 1.25 : 1, y: 0 }} transition={BOUNCE}
-            className={`grid h-9 place-items-center rounded-xl font-display font-bold ${q > 7 ? 'w-[34px] text-[13px]' : 'w-9 text-sm'} ${x ? '' : last ? 'border-2 border-coral text-bad' : 'border-2 border-dashed border-line text-muted'} ${isLie ? 'z-10' : ''}`}
+            className={`grid place-items-center rounded-xl font-display font-bold ${q > 8 ? 'h-8 w-12 text-sm' : q > 7 ? 'h-9 w-[34px] text-[13px]' : 'h-9 w-9 text-sm'} ${x ? '' : last ? 'border-2 border-coral text-bad' : 'border-2 border-dashed border-line text-muted'} ${isLie ? 'z-10' : ''}`}
             style={x ? { background: face, color: ink, boxShadow: `0 3px 0 ${side}` } : undefined}>
             {isLie ? 'LIE!' : x ? (x.yes ? 'Yes' : 'No') : i + 1}
           </motion.div>
@@ -187,15 +192,45 @@ export function Lamps({ q, log, lie, still }: { q: number; log: readonly Ask[]; 
   )
 }
 
+/** Where n sits when rows alternate direction, so neighbours always touch. */
+export const snakeAt = (n: number, cols: number) => {
+  const r = Math.floor((n - 1) / cols), k = (n - 1) % cols
+  return { r, c: r % 2 ? cols - 1 - k : k }
+}
+/** The path under the numbers when only runs may be asked about, with the picked run lit. `ratio` is a cell's height over its width. */
+export function SnakePath({ N, cols, run, ratio = 1 }: { N: number; cols: number; run: readonly number[]; ratio?: number }) {
+  const rows = Math.ceil(N / cols), h = 20 * ratio
+  const line = (ns: readonly number[]) => `M${ns.map(n => { const { r, c } = snakeAt(n, cols); return `${c * 20 + 10} ${r * h + h / 2}` }).join('L')}${ns.length === 1 ? 'h.01' : ''}`
+  return (
+    <svg viewBox={`0 0 ${cols * 20} ${rows * h}`} className="absolute inset-0 size-full" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={line(Array.from({ length: N }, (_, i) => i + 1))} stroke="var(--color-line)" strokeWidth="4.5" />
+      {run.length > 0 && <path d={line(run)} stroke={PALETTE.violet[0]} strokeWidth="7" />}
+    </svg>
+  )
+}
+
 const TONES: Tone[] = ['sky', 'sun', 'pink', 'mint', 'orange', 'lilac', 'lime', 'violet']
+/** Squares one number needs with q questions: Pi honest, one lie, or two. */
+const squares = (q: number, lies: 1 | 2) => (lies === 2 ? roomFor(0, 0, q, 1) : roomFor(1, 0, q)).used
 /**
- * The squares: 2^q strings of answers, each number filling q + 1 of them, one
- * number after another. On an impossible board the first number that doesn't
- * fit spills over in coral.
+ * The squares: 2^q strings of answers, each number filling the ones it needs,
+ * one number after another. On an impossible board the first number that
+ * doesn't fit spills over in coral.
  */
-export function RoomGrid({ N, q, still }: { N: number; q: number; still?: boolean }) {
-  const cells = 2 ** q, each = q + 1, over = N * each > cells, fit = Math.floor(cells / each)
+export function RoomGrid({ N, q, lies = 1, still }: { N: number; q: number; lies?: 1 | 2; still?: boolean }) {
+  const cells = 2 ** q, each = squares(q, lies), over = N * each > cells, fit = Math.floor(cells / each)
   const shown = over ? fit + 1 : N, cols = q >= 7 ? 16 : 8
+  // Past 256 squares: small ones drawn as one picture, a number at a time.
+  if (cells > 256) return (
+    <svg viewBox={`0 0 320 ${cells / 3.2}`} className="mx-auto w-full max-w-80" aria-hidden="true">
+      {Array.from({ length: Math.max(shown, Math.ceil(cells / each)) }, (_, n) => (
+        <motion.g key={n} initial={still || n >= shown ? false : { opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 20, delay: still ? 0 : 0.2 + n * 0.09 }}>
+          {Array.from({ length: Math.min(each, cells - n * each) }, (_, k) => { const i = n * each + k
+            return <rect key={k} x={(i % 32) * 10 + 0.5} y={Math.floor(i / 32) * 10 + 0.5} width="9" height="9" rx="2.5" fill={n >= shown ? 'var(--color-soft)' : PALETTE[over && n === fit ? 'coral' : TONES[n % TONES.length]][0]} /> })}
+        </motion.g>
+      ))}
+    </svg>
+  )
   return (
     <div className="mx-auto grid w-full max-w-80 gap-1" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }} aria-hidden="true">
       {Array.from({ length: cells }, (_, i) => {
@@ -213,13 +248,13 @@ export function RoomGrid({ N, q, still }: { N: number; q: number; still?: boolea
 }
 
 /** Why a board can't be done, or how tight it was: the count, square by square. */
-export function RoomCard({ N, q, still }: { N: number; q: number; still?: boolean }) {
-  const cells = 2 ** q, each = q + 1, used = N * each, over = used > cells
+export function RoomCard({ N, q, lies = 1, still }: { N: number; q: number; lies?: 1 | 2; still?: boolean }) {
+  const cells = 2 ** q, each = squares(q, lies), used = N * each, over = used > cells
   return (
     <Card className="text-left">
       <h2 className="font-display text-xl font-bold">{over ? 'Not enough room' : used === cells ? 'A perfect fit' : 'Why it could be done'}</h2>
-      <p className="mb-3 mt-1 font-semibold leading-relaxed text-body">{q} yes or no answers can come out {cells} different ways, one per square. Each number needs <b className="text-ink">{each}</b> squares of its own: one if Pi is honest, and one for each question it could lie on.</p>
-      <RoomGrid N={N} q={q} still={still} />
+      <p className="mb-3 mt-1 font-semibold leading-relaxed text-body">{q} yes or no answers can come out {cells} different ways, one per square. Each number needs <b className="text-ink">{each}</b> squares of its own: {lies === 2 ? `1 if Pi is honest, ${q} for one lie and ${each - q - 1} for each pair of questions it could lie on.` : 'one if Pi is honest, and one for each question it could lie on.'}</p>
+      <RoomGrid N={N} q={q} lies={lies} still={still} />
       <p className="num mt-3 text-center text-lg font-bold">{N} × {each} = <span className={over ? 'text-bad' : 'text-mint-d'}>{used}</span> {over ? '>' : used === cells ? '=' : '<'} {cells}</p>
       <p className="mt-1 text-center font-semibold text-body">
         {over ? `Only ${Math.floor(cells / each)} numbers fit. Two of the ${N} would have to share a square, and then you couldn’t tell them apart.`

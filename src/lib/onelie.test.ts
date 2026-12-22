@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
 import {
-  aliveIn, answer, bestAsk, canCorner, damage, generate, hits, HOT, levelKey, LEVELS, lieAt, lineFor, LINES, livesOf, makeBoard, need, roomFor, RULES, starsFor, tally, upTo, wasted, xpForBoard,
-  type Ask,
+  aliveIn, ALL_LEVELS, answer, bestAsk, canCorner, canCornerRun, damage, generate, hits, HOT, levelKey, LEVELS, lieAt, liesAt, lineFor, LINES, livesOf, makeBoard, need, needRun, parFor, PLAIN, pokeLine, POKES, roads, roomFor, RULES, starsFor, tally, toGo, TWO, upTo, wasted, xpForBoard,
+  type Ask, type Twist,
 } from './onelie'
 
 // Independent model of the game: a list of [number, lies so far] and a plain
@@ -91,6 +91,23 @@ describe('Pi', () => {
       const log = play(N, l => bestAsk(N, l), s), [last] = aliveIn(N, log)
       expect(log.length, `${N}`).toBe(need(N, 0))
       expect(liesFor(last, log)).toBeLessThanOrEqual(1)
+    }
+  })
+
+  it('splits each group in half, as the hint before it says, whenever that is a best question', () => {
+    // 28 numbers after one half-and-half question: 14 in their shells, 14 cracked.
+    const log: Ask[] = [{ set: upTo(14), yes: false }], pick = bestAsk(28, log)
+    expect([1, 2].map(l => pick.filter(n => livesOf(n, log) === l).length)).toEqual([7, 7])
+    for (let a = 0; a <= 12; a++) for (let b = 0; b <= 12; b++) {
+      if (a + b < 2) continue
+      const N = a + b, l: Ask[] = b ? [{ set: upTo(b), yes: false }] : [], set = bestAsk(N, l)
+      const x = set.filter(n => livesOf(n, l) === 2).length, y = set.length - x
+      const worst = (i: number, j: number) => Math.max(need(i, a - i + j), need(a - i, b - j + i))
+      const halves = [[Math.ceil(a / 2), Math.floor(b / 2)], [Math.floor(a / 2), Math.ceil(b / 2)]]
+      if (halves.some(([i, j]) => i + j > 0 && i + j < N && worst(i, j) === worst(x, y))) {
+        expect(Math.abs(2 * x - a), `${a} shelled, ${b} cracked`).toBeLessThanOrEqual(1)
+        expect(Math.abs(2 * y - b), `${a} shelled, ${b} cracked`).toBeLessThanOrEqual(1)
+      }
     }
   })
 
@@ -183,5 +200,149 @@ describe('scoring and lines', () => {
     }
     expect(LINES.yesHot).toContain(lineFor(true, HOT, 1))
     expect(LINES.no).toContain(lineFor(false, HOT + 1, 1))
+  })
+})
+
+// ---- Two lies and Runs only ----
+
+const TWISTS: Twist[] = [{ lies: 2, runs: false }, { lies: 1, runs: true }, { lies: 2, runs: true }]
+/** An independent search that works on lives in order and tries every allowed question, with no counting, no symmetry and no memory between sizes. */
+function plain(lives: number[], q: number, runs: boolean, seen = new Map<string, boolean>()): boolean {
+  if (lives.length <= 1) return true
+  if (!q) return false
+  const k = `${lives.join('')},${q}`
+  if (seen.has(k)) return seen.get(k)!
+  let r = false
+  for (let m = 1; m < 2 ** lives.length - 1 && !r; m++) {
+    const inside = lives.map((_, i) => (m >> i) & 1)
+    if (runs && inside.join('').replace(/^0+|0+$/g, '').includes('0')) continue
+    r = [1, 0].every(yes => plain(lives.map((l, i) => l - (inside[i] === yes ? 0 : 1)).filter(l => l > 0), q - 1, runs, seen))
+  }
+  seen.set(k, r)
+  return r
+}
+function playTwist(N: number, t: Twist, choose: (log: Ask[]) => number[], seed: number, max = 60) {
+  const rng = seeded(seed), log: Ask[] = []
+  while (aliveIn(N, log, t.lies).length > 1 && log.length < max) { const set = choose(log); log.push({ set, yes: answer(N, log, set, rng, t) }) }
+  return log
+}
+/** A random question the rules allow and that tells you something. */
+function anyAsk(N: number, t: Twist, log: Ask[], r: () => number): number[] {
+  for (;;) {
+    const i = Math.floor(r() * N), j = i + 1 + Math.floor(r() * (N - i))
+    const set = t.runs ? upTo(N).slice(i, j) : upTo(N).filter(() => r() < 0.5)
+    if (!wasted(N, log, set, t.lies)) return set
+  }
+}
+const isRun = (set: readonly number[]) => set.every((n, i) => !i || n === set[i - 1] + 1)
+
+describe('two lies', () => {
+  it('matches a plain search from every small position', () => {
+    const seen = new Map<string, boolean>()
+    for (let c = 0; c <= 3; c++) for (let a = 0; a <= 3 - Math.max(0, c - 2); a++) for (let b = 0; b <= 2; b++) for (let q = 0; q <= 7; q++)
+      expect(canCorner(a, b, q, c), `${c},${a},${b},${q}`).toBe(plain([...Array(c).fill(3), ...Array(a).fill(2), ...Array(b).fill(1)], q, false, seen))
+  })
+
+  it('knows par, and where the count is one question short, so those sizes are never dealt', () => {
+    expect([7, 8, 12, 14, 15, 16, 19, 20].map(N => parFor(TWO, N))).toEqual([9, 9, 10, 10, 10, 10, 11, 11])
+    const short = upTo(20).filter(N => N > 1 && (({ used, room }) => used <= room)(roomFor(0, 0, need(0, 0, N) - 1, N)))
+    expect(short).toEqual([3, 4, 5, 6, 9, 10, 11, 17, 18])
+    const { sizes, trapSizes } = RULES[TWO]
+    for (const N of [...sizes, ...trapSizes!]) expect(short).not.toContain(N)
+  })
+
+  it('counts lives down from three, and finds up to two lies', () => {
+    const log: Ask[] = [{ set: [1, 2], yes: false }, { set: [1, 3], yes: false }, { set: [1, 2], yes: false }]
+    expect(upTo(4).map(n => livesOf(n, log, 2))).toEqual([0, 1, 2, 3])
+    expect(tally(4, log, 2)).toEqual({ a: 1, b: 1, c: 1 })
+    expect(aliveIn(4, log, 2)).toEqual([2, 3, 4])
+    expect(liesAt(2, log)).toEqual([0, 2])
+    expect(liesAt(4, log)).toEqual([])
+    expect(damage(4, log, [4], true, 2)).toEqual({ crack: 1, pop: 1 })
+    expect(damage(4, log, [4], false, 2)).toEqual({ crack: 1, pop: 0 })
+  })
+
+  it('deals boards the questions alone never give away, each solvable or shown impossible by the count', () => {
+    const r = seeded(21), bs = Array.from({ length: 600 }, () => generate(TWO, r))
+    for (const b of bs) {
+      expect(b.par).toBe(b.q >= need(0, 0, b.N) ? need(0, 0, b.N) : null)
+      const { used, room } = roomFor(0, 0, b.q, b.N)
+      expect(used > room).toBe(b.par === null)
+    }
+    expect([...new Set(bs.map(b => b.q))].sort()).toEqual([10, 9])
+    for (const q of [9, 10]) expect(new Set(bs.filter(b => b.q === q).map(b => b.par === null)).size, `${q} questions`).toBe(2)
+    expect(Math.abs(bs.filter(b => b.par === null).length / bs.length - RULES[TWO].traps)).toBeLessThan(0.06)
+    expect(ALL_LEVELS).toEqual([...LEVELS, TWO])
+    expect(xpForBoard(TWO, 3)).toBe(120)
+  })
+})
+
+describe('runs only', () => {
+  it('matches a plain search from every order of lives on up to 5 numbers', () => {
+    const seen = new Map<string, boolean>()
+    for (let len = 1; len <= 5; len++) for (let k = 0; k < 3 ** len; k++) {
+      const lives = Array.from({ length: len }, (_, i) => 1 + (Math.floor(k / 3 ** i) % 3))
+      if (len === 5 && lives.filter(l => l === 3).length > 1) continue
+      for (let q = 0; q <= 6; q++) expect(canCornerRun(lives.join(''), q), `${lives.join('')},${q}`).toBe(plain(lives, q, true, seen))
+    }
+  })
+
+  it('takes the same par as free questions at every size any level deals, so the count still explains impossible boards', () => {
+    for (const l of ALL_LEVELS) for (const N of new Set([...RULES[l].sizes, ...(RULES[l].trapSizes ?? [])])) expect(needRun(`${RULES[l].lies + 1}`.repeat(N)), `${l} ${N}`).toBe(parFor(l, N))
+  })
+
+  it('can cost a question more than free questions, but only on long, scattered boards', () => {
+    const counts = (l: string) => [2, 1, 3].map(k => [...l].filter(x => Number(x) === k).length) as [number, number, number]
+    for (const l of ['2222112222221112222211', '221111111121231']) expect(needRun(l), l).toBe(need(...counts(l)) + 1)
+    for (let len = 2; len <= 10; len++) for (let m = 0; m < 2 ** len; m++) {
+      const l = Array.from({ length: len }, (_, i) => ((m >> i) & 1 ? '2' : '1')).join('')
+      expect(needRun(l), l).toBe(need(...counts(l)))
+    }
+  })
+})
+
+describe('Pi under every rule', () => {
+  it('is cornered in exactly par by best questions, which are always allowed', () => {
+    for (const t of TWISTS) for (const N of t.lies === 2 ? [2, 4, 7, 8, 12, 16] : [2, 4, 6, 8, 10, 16, 17, 28]) for (let s = 0; s < 3; s++) {
+      const log = playTwist(N, t, l => bestAsk(N, l, t), s), [last] = aliveIn(N, log, t.lies)
+      expect(log.length, `${N} ${JSON.stringify(t)}`).toBe(t.lies === 2 ? need(0, 0, N) : need(N, 0))
+      expect(liesAt(last, log).length).toBeLessThanOrEqual(t.lies)
+      if (t.runs) for (const { set } of log) expect(isRun(set)).toBe(true)
+    }
+  })
+
+  it('never falls below par to random questions, gives the harder answer, and its road adds up', () => {
+    for (const t of [PLAIN, ...TWISTS]) for (let s = 0; s < 40; s++) {
+      const r = seeded(900 + s), N = 4 + Math.floor(r() * 9), par = toGo(N, [], t)
+      const log = playTwist(N, t, l => anyAsk(N, t, l, r), s), rs = roads(N, log, t)
+      expect(aliveIn(N, log, t.lies)).toHaveLength(1)
+      expect(log.length).toBeGreaterThanOrEqual(par)
+      expect(rs.filter(x => x.cost).length + par).toBe(log.length)
+      rs.forEach((x, i) => {
+        const past = log.slice(0, i)
+        expect(x.took.toGo).toBeGreaterThanOrEqual(x.other.toGo)
+        expect(x.took).toEqual({ numbers: aliveIn(N, log.slice(0, i + 1), t.lies).length, toGo: toGo(N, log.slice(0, i + 1), t) })
+        expect(x.yes).toBe(log[i].yes)
+        expect(x.asked).toBe(aliveIn(N, past, t.lies).filter(n => log[i].set.includes(n)).length)
+      })
+      expect(rs.at(-1)!.took).toEqual({ numbers: 1, toGo: 0 })
+    }
+  })
+
+  it('marks no question on a road played at par', () => {
+    for (const t of [PLAIN, ...TWISTS]) expect(roads(8, playTwist(8, t, l => bestAsk(8, l, t), 5), t).some(x => x.cost)).toBe(false)
+  })
+
+  it('always gets away on an impossible board', () => {
+    for (const runs of [false, true]) for (const N of [12, 16, 20]) {
+      const t: Twist = { lies: 2, runs }, log = playTwist(N, t, l => bestAsk(N, l, t), N, need(0, 0, N) - 1)
+      expect(aliveIn(N, log, 2).length).toBeGreaterThan(1)
+    }
+  })
+
+  it('tells the truth about how often it lies when poked', () => {
+    expect(POKES.map((_, k) => pokeLine(k))).toEqual([...POKES])
+    expect(pokeLine(2, 2)).toContain('twice')
+    expect(pokeLine(POKES.length)).toBe(POKES[0])
   })
 })
