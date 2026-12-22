@@ -36,6 +36,19 @@ function thump(speed: 'plain' | 'fast' | 'fast2') {
   if (speed === 'fast2') tone(1760, 0.04, 0.12, 'triangle', 0.08)
 }
 
+/** Untangle's one singing band while a dot is dragged, or null when it is quiet. */
+let band: { o: OscillatorNode; g: GainNode } | null = null
+function hushBand() {
+  if (!band) return
+  const { o, g } = band, t = ac().currentTime
+  band = null
+  g.gain.cancelScheduledValues(t)
+  g.gain.setTargetAtTime(0.0001, t, 0.03)
+  o.stop(t + 0.2)
+}
+/** The notes of C major from C4 up: three in a row make the chord for a crossing undone. */
+const UNDONE = [262, 330, 392, 523, 659, 784, 1046, 1318, 1568]
+
 export const sfx = {
   /** Rising pitch with the combo, so a streak literally sounds like it is building. */
   correct(run = 0) { if (!on()) return; const base = 520 * Math.pow(2, Math.min(run, 12) / 12); tone(base, 0, 0.12, 'triangle'); tone(base * 1.5, 0.06, 0.14, 'triangle', 0.12) },
@@ -357,10 +370,37 @@ export const sfx = {
   liarsStep(i = 0) { if (!on()) return; tone(392 * Math.pow(2, (Math.min(i, 14) * 2) / 12), 0, 0.1, 'triangle', 0.08) },
   /** Untangle: a dot is picked up, a quick soft rising blip. */
   untangleGrab() { if (!on()) return; tone(500, 0, 0.06, 'sine', 0.08, 640) },
-  /** Untangle: a dot is let go and its bands snap back, a low twang that wobbles down. */
-  untangleTwang() { if (!on()) return; tone(220, 0, 0.16, 'triangle', 0.12, 150); tone(330, 0.03, 0.1, 'triangle', 0.05, 260) },
-  /** Untangle: a crossing comes undone mid-drag, a pentatonic note a step higher for each one in the same drag. */
-  untangleClear(k = 0) { if (!on()) return; tone([523, 587, 659, 784, 880, 1046, 1175, 1318][Math.min(k, 7)], 0, 0.08, 'triangle', 0.1) },
+  /**
+   * Untangle: the held dot's bands sing, one soft note that glides to `hz` (see
+   * `singHz` in untangle.ts) with each move of the drag. It fades by itself a
+   * tenth of a second after the last move, so a dot held still is silent.
+   */
+  untangleSing(hz: number, loud = 1) {
+    if (!on()) return hushBand()
+    const c = ac(), t = c.currentTime
+    if (!band) {
+      const o = c.createOscillator(), soft = c.createBiquadFilter(), g = c.createGain()
+      o.type = 'triangle'; soft.type = 'lowpass'; soft.frequency.value = 1400
+      o.frequency.setValueAtTime(hz, t); g.gain.setValueAtTime(0.0001, t)
+      o.connect(soft).connect(g).connect(c.destination)
+      o.start(t)
+      const mine = { o, g }
+      o.onended = () => { if (band === mine) band = null }
+      band = mine
+    }
+    const { o, g } = band
+    o.frequency.setTargetAtTime(hz, t, 0.025)
+    g.gain.cancelScheduledValues(t)
+    g.gain.setTargetAtTime(0.055 * Math.max(0, Math.min(1, loud)), t, 0.03)
+    g.gain.setTargetAtTime(0.0001, t + 0.1, 0.08)
+    o.stop(t + 1)
+  },
+  /** Untangle: the singing stops at once (the dot is let go, or the page closes). */
+  untangleHush() { hushBand() },
+  /** Untangle: a dot is let go and its bands snap back, a low twang that wobbles down from the note they were singing (A3 if none). */
+  untangleTwang(hz = 220) { if (!on()) return; tone(hz, 0, 0.16, 'triangle', 0.12, hz * 0.68); tone(hz * 1.5, 0.03, 0.1, 'triangle', 0.05, hz * 1.18) },
+  /** Untangle: a crossing comes undone mid-drag, a small C major chord that climbs a step (C E G, E G C, G C E…) for each one in the same drag. */
+  untangleClear(k = 0) { if (!on()) return; const at = Math.min(k, UNDONE.length - 3); UNDONE.slice(at, at + 3).forEach((f, i) => tone(f, 0, i === 2 ? 0.12 : 0.1, 'triangle', i === 2 ? 0.09 : 0.04)) },
   /** Untangle: a new crossing appears mid-drag, a tiny low buzz. */
   untangleKnot() { if (!on()) return; tone(260, 0, 0.05, 'square', 0.04, 200) },
   /** Untangle: every crossing is gone, a quick arpeggio up and a bright chord, like bands humming in tune. */

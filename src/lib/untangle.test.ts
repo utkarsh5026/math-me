@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
 import {
   bestKey, circleStart, clampPt, crosses, EDGE, flatLimit, generate, hops, isUntangled, LEVELS, levelKey, meet, moveDot,
-  planar, proof, R, RULES, runsOver, SIZE, starsForSolve, tangled, tangles, teamLimit, twoTeams, WRONG_CLAIM, xpForBoard,
+  planar, proof, R, RULES, runsOver, SING, singHz, SIZE, starsForSolve, stretch, tangled, tangles, teamLimit, twoTeams, WRONG_CLAIM, xpForBoard,
   type Edge, type Pt,
 } from './untangle'
 
@@ -213,5 +213,23 @@ describe('untangle: moving, scoring and keys', () => {
     expect(WRONG_CLAIM).toMatch(/Max 2 stars/)
     expect(levelKey('Easy')).toBe('untangle:Easy')
     expect(bestKey('Hard')).toBe('untangle:time:Hard')
+  })
+})
+
+describe('untangle: bands that sing', () => {
+  it('measures a dot by the average length of its own bands', () => {
+    const pos = [{ x: 0, y: 0 }, { x: 300, y: 400 }, { x: 100, y: 0 }, { x: 900, y: 900 }]
+    const edges: Edge[] = [[0, 1], [0, 2], [1, 2]]
+    expect(stretch(edges, pos, 0)).toBe(300)
+    expect(stretch(edges, pos, 3)).toBe(0)
+  })
+
+  it('climbs from G3 to G5, always higher for a longer stretch, and holds still past either end', () => {
+    expect(singHz(SING.short)).toBe(196)
+    expect(singHz(SING.long)).toBe(784)
+    expect(singHz((SING.short + SING.long) / 2)).toBeCloseTo(392)
+    for (let l = SING.short; l < SING.long; l += 25) expect(singHz(l + 25)).toBeGreaterThan(singHz(l))
+    expect(singHz(0)).toBe(196)
+    expect(singHz(2000)).toBe(784)
   })
 })

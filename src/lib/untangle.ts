@@ -299,6 +299,16 @@ export const clampPt = (p: Pt): Pt => ({
 /** The dots after moving dot v to p (kept on the board). Never changes its input. */
 export const moveDot = (pos: readonly Pt[], v: number, p: Pt): Pt[] => pos.map((q, i) => (i === v ? clampPt(p) : q))
 
+/** The average length of dot v's lines: how far its bands are stretched, for the note they sing. 0 for a dot with no lines. */
+export function stretch(edges: readonly Edge[], pos: readonly Pt[], v: number): number {
+  const mine = edges.filter(([a, b]) => a === v || b === v)
+  return mine.reduce((sum, [a, b]) => sum + Math.hypot(pos[a].x - pos[b].x, pos[a].y - pos[b].y), 0) / Math.max(1, mine.length)
+}
+/** Bands this short sing the lowest note (G3), and this long the highest (G5, two octaves up). */
+export const SING = { short: 100, long: 900, low: 196 } as const
+/** The pitch a band stretched to `length` sings, in Hz: the same stretch always climbs the same musical step. */
+export const singHz = (length: number) => SING.low * Math.pow(2, 2 * Math.max(0, Math.min(1, (length - SING.short) / (SING.long - SING.short))))
+
 /** How many lines from the dot to each other dot, for the win wave. */
 export function hops(n: number, edges: readonly Edge[], from: number): number[] {
   const d: number[] = Array(n).fill(Infinity), nb: number[][] = Array.from({ length: n }, () => [])
