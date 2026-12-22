@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'onelie', date: '2026-12-22', kind: 'game', to: '/onelie', title: 'One Lie',
+    text: 'Ask Pi yes or no to find its number, but one answer may be a lie. Corner Pi, then watch its nose grow.' },
   { id: 'untangle-pictures', date: '2026-12-22', kind: 'update', to: '/untangle', title: 'Untangle pictures',
     text: 'Some networks are secretly a house, a fish, a rocket or an owl. Untangle one and watch the dots spring into the picture, then fill your gallery.' },
   { id: 'shopkeeper', date: '2026-12-22', kind: 'game', to: '/shop', title: 'Shopkeeper',

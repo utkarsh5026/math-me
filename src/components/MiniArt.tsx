@@ -340,6 +340,16 @@ const PiCheats = () => (
   </span>
 )
 
+/** One Lie: four candies, two in their shells, one cracked and worried, one popped. */
+const OneLie = () => (
+  <span className="grid shrink-0 grid-cols-2 gap-[6px]">
+    {([[3, 2], [7, 1], [5, 0], [8, 2]] as const).map(([n, l]) => (
+      <span key={n} className="num grid size-[20px] place-items-center rounded-[6px] text-[11px] font-bold text-deep"
+        style={l ? { ...tile(l === 2 ? 'sky' : 'orange'), outline: l === 2 ? '2px solid rgba(255,255,255,.85)' : undefined, outlineOffset: 1, transform: l === 1 ? 'rotate(-8deg)' : undefined } : { background: 'rgba(255,255,255,.25)', opacity: 0.6, transform: 'scale(.75)' }}>{n}</span>
+    ))}
+  </span>
+)
+
 const SQUARE = 'catagopen'
 const WordSquare = () => (
   <Grid3 cells={i => <span key={i} className={`${sq} font-display uppercase`} style={i < 3 || i % 3 === 0 ? tile('sun') : WHITE}>{SQUARE[i]}</span>} />
@@ -398,7 +408,7 @@ const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
   '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/gears': Gears, '/target': Target,
-  '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/picheats': PiCheats, '/groups': Groups,
+  '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/picheats': PiCheats, '/onelie': OneLie, '/groups': Groups,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/shop': MiniShop, '/boss': MiniBoss, '/memory': MiniMemory, '/tricks': MiniTricks,
 }
 

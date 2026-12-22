@@ -411,6 +411,10 @@ export const sfx = {
   vroom() { if (!on()) return; tone(110, 0, 0.4, 'sawtooth', 0.04, 330); tone(880, 0.3, 0.07, 'triangle', 0.08); tone(1046, 0.4, 0.1, 'triangle', 0.08) },
   /** Pi cheats: Pi says its number, that many soft ticks rising a major third each, 70 ms apart; zero is one low bonk. */
   piCount(n: number) { if (!on()) return; if (n === 0) tone(220, 0, 0.16, 'triangle', 0.12, 150); else for (let i = 0; i < Math.min(n, 5); i++) tone(660 * Math.pow(2, (i * 4) / 12), i * 0.07, 0.07, 'triangle', 0.09) },
+  /** One Lie: shells crack, up to six quick glassy ticks, falling, one per number hit. */
+  shell(n = 1) { if (!on()) return; for (let i = 0; i < Math.min(n, 6); i++) { tone(2400 - i * 160, i * 0.035, 0.04, 'triangle', 0.07); tone(900 - i * 60, i * 0.035 + 0.008, 0.03, 'square', 0.02) } },
+  /** One Lie: the lie is unmasked and Pi's nose grows, a slide whistle up (E5 to E6) and back down to C5. */
+  fib() { if (!on()) return; tone(659, 0, 0.3, 'sine', 0.12, 1318); tone(1318, 0.34, 0.34, 'sine', 0.12, 523) },
   /** Pi cheats: Pi swaps its word, a quick sine swish up then a triangle flick down. */
   piSwap() { if (!on()) return; tone(700, 0, 0.07, 'sine', 0.1, 1300); tone(1300, 0.07, 0.11, 'triangle', 0.08, 600) },
   /** Pi cheats: words drop out of play, a soft falling pip. */
