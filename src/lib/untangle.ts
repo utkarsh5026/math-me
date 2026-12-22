@@ -1,5 +1,6 @@
 import type { Rng } from './rng'
 import { boardXp, CAPPED_STARS, starsFor } from './puzzle'
+import { pickPicture, pictureById, PICTURE_SHARE } from './untanglePictures'
 
 /**
  * Untangle: a network of dots joined by lines. Drag the dots until no two
@@ -162,6 +163,8 @@ export interface Board {
   solution: Pt[] | null
   /** Why it can't be done. Null when it can. */
   proof: Proof | null
+  /** The picture this network secretly is (an id in untanglePictures.ts), or null. Only boards that can be done are pictures. */
+  picture: string | null
 }
 
 const key = (u: number, v: number) => (u < v ? `${u}-${v}` : `${v}-${u}`)
@@ -264,18 +267,28 @@ export function circleStart(n: number, rng: Rng): Pt[] {
   return pos
 }
 
-/** A new board for the level. `wantCant` forces a board that can (false) or can't (true) be done. */
-export function generate(level: Level, rng: Rng = Math.random, wantCant?: boolean): Board {
+/**
+ * A new board for the level. `wantCant` forces a board that can (false) or
+ * can't (true) be done. About one board in three that can be done is a
+ * picture (PICTURE_SHARE): its drawing is the solution, so it is fair the same
+ * way. `found` is the gallery, so a new picture is preferred; `picture` forces
+ * one by id.
+ */
+export function generate(level: Level, rng: Rng = Math.random, wantCant?: boolean, opts: { found?: ReadonlySet<string>; picture?: string } = {}): Board {
   const r = RULES[level]
-  const cant = wantCant ?? rng() < r.cant
-  const { edges, solution } = cant ? { edges: tangled(r.n, rng), solution: null } : planar(r.n, r.lines, rng)
+  const forced = pictureById(opts.picture)
+  const cant = forced ? false : wantCant ?? rng() < r.cant
+  const pic = cant ? null : forced ?? (rng() < PICTURE_SHARE ? pickPicture(level, rng, opts.found) : null)
+  const { edges, solution } = cant ? { edges: tangled(r.n, rng), solution: null }
+    : pic ? { edges: pic.edges.map(([u, v]): Edge => [u, v]), solution: pic.pts.map(p => ({ ...p })) }
+    : planar(r.n, r.lines, rng)
   // The most tangled of a few circle orders that reach the level's minimum.
   let start = circleStart(r.n, rng), best = tangles(edges, start).count
   for (let k = 0; k < 40 && best < r.minTangles; k++) {
     const s = circleStart(r.n, rng), c = tangles(edges, s).count
     if (c > best) { start = s; best = c }
   }
-  return { level, n: r.n, edges, start, solution, proof: proof(r.n, edges) }
+  return { level, n: r.n, edges, start, solution, proof: proof(r.n, edges), picture: pic?.id ?? null }
 }
 
 /** Keeps a dragged dot on the board, on a whole point. */

@@ -69,6 +69,8 @@ export interface Data {
   news: string[]
   /** Boss Battle's collection: the boss looks beaten so far (ids from lookId in src/lib/bossBattle.ts). */
   bossLooks: string[]
+  /** Untangle's gallery: the pictures found so far (ids from src/lib/untanglePictures.ts). */
+  untanglePics: string[]
 }
 
 const KEY = 'mathme:v1'
@@ -76,7 +78,7 @@ const MAX_SESSIONS = 1000
 
 const empty = (): Data => ({
   version: 1, sessions: [], levels: {}, cards: {}, best: {}, daily: {}, dailyGoal: 3,
-  xp: 0, gems: 0, badges: {}, freezes: 0, frozenDays: [], chests: [], sound: true, tried: [], howto: [], news: [], bossLooks: [],
+  xp: 0, gems: 0, badges: {}, freezes: 0, frozenDays: [], chests: [], sound: true, tried: [], howto: [], news: [], bossLooks: [], untanglePics: [],
 })
 
 function load(): Data {
