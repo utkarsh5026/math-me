@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { gaveMove, HINT_STEPS, hintLabel, boardXp, CAPPED_STARS, parRange, STAR_MARGIN, starsFor, wrongClaimMsg } from './puzzle'
+import { gaveMove, HINT_STEPS, hintLabel, boardXp, nearMiss, retryXp, CAPPED_STARS, parRange, STAR_MARGIN, starsFor, wrongClaimMsg } from './puzzle'
 
 describe('starsFor', () => {
   it('gives 3 at or under par, 2 within the margin, 1 beyond', () => {
@@ -29,6 +29,21 @@ describe('boardXp', () => {
   it('is 30 plus the level bonus plus 20 for 3 stars', () => {
     expect([boardXp(0, 1), boardXp(0, 2), boardXp(0, 3)]).toEqual([30, 30, 50])
     expect([boardXp(70, 2), boardXp(70, 3)]).toEqual([100, 120])
+  })
+})
+
+describe('retries', () => {
+  it('pay only what the new stars add, never twice', () => {
+    for (const bonus of [0, 40]) for (const a of [1, 2, 3]) for (const b of [1, 2, 3]) {
+      const best = Math.max(a, b)
+      expect(boardXp(bonus, a) + retryXp(bonus, a, b)).toBe(boardXp(bonus, best))
+      expect(retryXp(bonus, best, b)).toBe(0)
+    }
+    expect(retryXp(20, 2, 3)).toBe(20)
+  })
+
+  it('name how close an over-par solve came', () => {
+    expect([4, 5, 6, 8].map(n => nearMiss(n, 5, 'step'))).toEqual([null, null, '1 step off par!', '3 steps off par'])
   })
 })
 

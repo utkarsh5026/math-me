@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'ladder-retry', date: '2026-12-22', kind: 'update', to: '/ladder', title: 'Try that ladder again',
+    text: 'Missed par in Ladder? See the exact word where it slipped, then climb the same leg again for three stars.' },
   { id: 'onelie-two-lies', date: '2026-12-22', kind: 'update', to: '/onelie', title: 'Two lies, and Runs only',
     text: 'Let Pi lie twice, or ask only about runs of neighbours. Then see the road Pi took to dodge you.' },
   { id: 'onelie', date: '2026-12-22', kind: 'game', to: '/onelie', title: 'One Lie',

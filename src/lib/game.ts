@@ -151,6 +151,18 @@ export function award(answerXp: number, s: SessionResult): Reward {
   return { xpGained, before, after, leveledUp: after.level > before.level, badges: fresh, goalJustMet: playedToday === d1.dailyGoal }
 }
 
+/**
+ * XP earned by doing a board just finished again, added to the reward it
+ * already gave. No session, completion bonus or badges: the board counted once
+ * when it was first solved, so a retry can't fill the daily goal.
+ */
+export function awardRetry(xp: number, first: Reward): Reward {
+  if (xp <= 0) return first
+  update(d => { d.xp += xp })
+  const after = levelInfo(getData().xp)
+  return { ...first, xpGained: first.xpGained + xp, after, leveledUp: after.level > first.before.level }
+}
+
 // ---------- Daily chest & shop ----------
 export const chestAvailable = (d: Data, today = dayKey()) =>
   d.sessions.filter(s => s.day === today).length >= d.dailyGoal && !d.chests.includes(today)

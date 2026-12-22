@@ -19,6 +19,10 @@ Random start and goal words feel arbitrary, and each ladder stands alone.
 | ladder-3 | Daily ladder | habit | 💡 |  |
 | ladder-4 | Word count | collection | 💡 |  |
 | ladder-5 | Opposites found by the code | delight | 💡 |  |
+| ladder-6 | One screen | flow | ✅ | `claude/charming-wozniak-swz4a9` |
+| ladder-7 | Where par slipped, and retry | near miss, reveal | ✅ | `claude/charming-wozniak-swz4a9` |
+| ladder-8 | Climb from both ends | depth | 💡 |  |
+| ladder-9 | Relays that build up | flow | 💡 |  |
 
 Shared systems that matter most here: G2, G1 (see [`shared.md`](shared.md)).
 
@@ -147,8 +151,50 @@ Checked out of tree on 2026-12-17 against today's word lists: of about 150 candi
 
 ---
 
+## ladder-6 · One screen
+
+**Status:** ✅ · **Pull:** flow
+
+**What the player sees.** The goal, the newest word, the keys, Undo and hints are always on screen, and only the older rungs scroll. Before, on a 390×844 phone, Undo sat below the fold and every new leg opened with your word above the top of the screen.
+
+**Rules.** Under 740 px of window height the small labels go; under 620 px the controls join the header row, the opposite banner goes (the rails keep its colours) and the tiles and keys shrink. Checked by tapping a whole relay with no scrolling at 390×664, 375×553 (tap and type) and 1280×800.
+
+---
+
+## ladder-7 · Where par slipped, and retry
+
+**Status:** ✅ · **Pull:** near miss, reveal
+
+**What the player sees.** After a leg, the rungs show how many steps were left at each word, and the card names the first word that got no closer. Over par, "Try again" replays the leg.
+
+**Rules.**
+- A word's cost is 1 + the change in exact distance to the goal: 0, 1 or 2. The costs add up to the steps over par (`review`, tested on random walks).
+- The look back only talks about words the player used, so a retry is still a real solve. Seeing a shortest ladder ends the retries.
+- The better result is kept (`bestLeg`). A retry pays only the difference in XP (`retryXp`), records no session, and never earns the relay bonus. Pi's word stays used.
+
+---
+
+## ladder-8 · Climb from both ends
+
+**Status:** 💡 · **Pull:** depth
+
+**What the player sees.** Work down from the goal as well as up from the start, and meet in the middle.
+
+**Fairness.** The network goes both ways, so par is unchanged. Prototype in the lab first.
+
+---
+
+## ladder-9 · Relays that build up
+
+**Status:** 💡 · **Pull:** flow
+
+**What the player sees.** Leg 1 is short and direct, later legs need detours, and the last is the hardest. Today every leg is about as hard: on 30 dealt 4-letter relays, average par by leg was 4.8, 4.7, 4.7, 4.7, 5.0.
+
+---
+
 ## Log
 
+- 2026-12-22 · `claude/charming-wozniak-swz4a9` · ladder-6 and ladder-7 built; added ladder-8 and ladder-9.
 - 2026-12-20 · `claude/nice-pascal-42gwzc` · Added ladder-5 (opposites found by the code) with WordNet's numbers checked against `legPar`.
 - 2026-12-20 · #95 · ladder-2 built in the Tower look the user picked, with the proposed rules: every ladder is a relay leg, +40 XP for a relay at par, opposite pairs as the fifth leg on 3 and 4 letters (replacing every third board). Lab prototype removed.
 - 2026-12-19 · `claude/ladder-relays` · ladder-2 specced and claimed; three looks in the lab at /lab/relay (Tower, Baton, Departures); open questions for the user.
