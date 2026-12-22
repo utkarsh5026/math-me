@@ -15,7 +15,7 @@ Read from the design: one lot at a time with nothing carried from one lot to the
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
 | traffic-1 | Rush hour | streak, escalation | ✅ | `claude/traffic-rush` · #88 |
-| traffic-2 | Park it | new rule | 🧪 | `claude/traffic-park` |
+| traffic-2 | Park it | new rule | ✅ | `claude/traffic-park` · #130 |
 
 Shared systems that matter most here: G1, G3.
 
@@ -50,7 +50,7 @@ Shared systems that matter most here: G1, G3.
 
 ## traffic-2 · Park it
 
-**Status:** 🧪 (`claude/traffic-park`) · **Pull:** new rule
+**Status:** ✅ (#130) · **Pull:** new rule
 
 **What the player sees.** The reverse goal: a marked bay somewhere in the lot, and a given car has to end up parked in it.
 
@@ -73,7 +73,9 @@ Shared systems that matter most here: G1, G3.
 
 **Checked numbers** (150 lots a level): par is in range on all of them, the bay lands in all five places, about half the lots need your car to go backwards, and your car itself has to move more than once on about half of the Hard ones. Lots take about 2 ms (Easy) to 50 ms (Hard) to make.
 
-**Look.** Three in the lab at `/lab/traffic-park`: *Nap time* (cars with eyes; the bay is your car's bed), *Sensor* (a lit lane that beeps faster as you get close) and *Show lift* (the bay lifts and turns your car).
+**Look.** Show lift was picked from three in the lab (*Nap time*, cars with eyes and a bay that's your car's bed; *Sensor*, arrows and beeps on the way in; *Show lift*): the bay is painted on a round plate that turns slowly, a car you bump into gives a little shove, and when you park the plate lifts your car, turns it once and sets it down while the others hop and hoot. The pieces are `BayMark` and `ShowCar` in `src/components/TrafficPieces.tsx`; the logic is `parkBoard` and `parkKey` in `src/lib/traffic.ts`; the two-step sheet is `TRAFFIC_PARK_HOWTO` in `src/lib/trafficHowto.ts`; the sound is `sfx.showLift`.
+
+**Still open.** A Rush hour run of Park it lots; parking a truck.
 
 ---
 
@@ -83,3 +85,4 @@ Shared systems that matter most here: G1, G3.
 - 2026-12-19 · claude/traffic-rush · traffic-1 claimed (🧪), spec written, prototype at /lab/traffic-rush with three looks.
 - 2026-12-19 · claude/traffic-rush · traffic-1 built with the Road look (#88): Rush hour beside the levels, its own How to play, best run in Stats. Prototype deleted.
 - 2026-12-23 · claude/traffic-park · traffic-2 claimed (🧪), spec written, `won`, `par` and `blockers` take a goal, `parkBoard` makes the lots; prototype at /lab/traffic-park with three looks.
+- 2026-12-23 · claude/traffic-park · traffic-2 built with the Show lift look (#130): Park it beside One lot and Rush hour, its own How to play, hardest level in Stats. Prototype deleted.

@@ -409,6 +409,8 @@ export const sfx = {
   park() { if (!on()) return; tone(1500, 0, 0.05, 'sine', 0.035, 1100) },
   /** Traffic: your car drives out, a low engine revving 110 to 330 Hz over 0.4 s, then a two-note toot. */
   vroom() { if (!on()) return; tone(110, 0, 0.4, 'sawtooth', 0.04, 330); tone(880, 0.3, 0.07, 'triangle', 0.08); tone(1046, 0.4, 0.1, 'triangle', 0.08) },
+  /** Traffic, Park it: the show lift. A motor rising 140 to 420 Hz over 0.6 s, then the lot's cars hoot one after another (C5 E5 D5 G5 F5, 120 ms apart). */
+  showLift() { if (!on()) return; tone(140, 0, 0.6, 'sawtooth', 0.03, 420); [523, 659, 587, 784, 698].forEach((f, i) => tone(f, 0.5 + i * 0.12, 0.11, 'triangle', 0.08)) },
   /** Pi cheats: Pi says its number, that many soft ticks rising a major third each, 70 ms apart; zero is one low bonk. */
   piCount(n: number) { if (!on()) return; if (n === 0) tone(220, 0, 0.16, 'triangle', 0.12, 150); else for (let i = 0; i < Math.min(n, 5); i++) tone(660 * Math.pow(2, (i * 4) / 12), i * 0.07, 0.07, 'triangle', 0.09) },
   /** One Lie: shells crack, up to six quick glassy ticks, falling, one per number hit. */

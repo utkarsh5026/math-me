@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
 import {
-  addMove, bestMove, blockers, cells, enc, EXIT_ROW, GOAL, grid, LEVELS, levelForPar, levelKey, makeBoard, N, par, parkBoard, room, RULES, RUSH_KEY, RUSH_START, RUSH_TOP, rushBoard, rushPar, rushXp, slides, slideWord, starsFor,
+  addMove, bestMove, blockers, cells, enc, EXIT_ROW, GOAL, grid, LEVELS, levelForPar, levelKey, makeBoard, N, par, parkBoard, parkKey, room, RULES, RUSH_KEY, RUSH_START, RUSH_TOP, rushBoard, rushPar, rushXp, slides, slideWord, starsFor,
   won, xpForBoard, YOU, type Board, type Car, type Move,
 } from './traffic'
 
@@ -324,6 +324,11 @@ describe('Traffic: Park it', () => {
     const b = parkBoard('Easy', seeded(8), a)
     expect(JSON.stringify([b.cars, b.pos, b.goal])).not.toBe(JSON.stringify([a.cars, a.pos, a.goal]))
     expect(parkBoard('Easy').par).toBeGreaterThanOrEqual(RULES.Easy.par[0])
+  })
+
+  it('tags its lots apart from the exit lots of the same level', () => {
+    expect(LEVELS.map(parkKey)).toEqual(['traffic:park:Easy', 'traffic:park:Normal', 'traffic:park:Hard'])
+    expect(LEVELS.map(parkKey).some(k => LEVELS.map(levelKey).includes(k))).toBe(false)
   })
 
   it('lights the cars between yours and the bay, whichever way you have to go', () => {

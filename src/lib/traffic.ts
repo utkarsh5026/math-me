@@ -348,6 +348,9 @@ export const RUSH_KEY = 'traffic:rush'
  * positions gives an exact par.
  */
 
+/** The session tag of a Park it lot on a level: kept apart from the exit lots, so Stats can tell them apart. */
+export const parkKey = (level: Level) => `traffic:park:${level}`
+
 /** The last place a two-long car can have on its lane. */
 const LAST = N - 2
 

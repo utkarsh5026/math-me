@@ -23,7 +23,7 @@ import { LEVELS as LOOP_LEVELS } from './loop'
 import { levelKey as keysKey, LEVELS as KEYS_LEVELS } from './keys'
 import { levelKey as groupsKey, LEVELS as GROUPS_LEVELS } from './groups'
 import { levelKey as foldKey, LEVELS as FOLD_LEVELS } from './fold'
-import { levelKey as trafficKey, LEVELS as TRAFFIC_LEVELS, RUSH_KEY as TRAFFIC_RUSH } from './traffic'
+import { levelKey as trafficKey, LEVELS as TRAFFIC_LEVELS, parkKey as trafficPark, RUSH_KEY as TRAFFIC_RUSH } from './traffic'
 import { levelKey as ladderKey, LEVELS as LADDER_LEVELS } from './ladder'
 import { levelKey as hiveKey, LEVELS as HIVE_LEVELS } from './hive'
 import { levelKey as fillinKey, LEVELS as FILLIN_LEVELS } from './fillin'
@@ -210,12 +210,13 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         return { mode, solves: ss.length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(flawless ? [{ label: 'Flawless runs', text: `${flawless}` }] : [])] }
       }
       case 'traffic': {
-        // Lots cleared (a Rush hour run counts each of its lots at par), par over the single lots, the hardest level cleared and the best run.
+        // Lots cleared (a Rush hour run counts each of its lots at par), par over the single lots, the hardest level cleared, the hardest Park it level and the best run.
         const lots = ss.filter(s => s.tag !== TRAFFIC_RUSH), runs = ss.filter(s => s.tag === TRAFFIC_RUSH)
         const top = [...TRAFFIC_LEVELS].reverse().find(l => lots.some(s => s.tag === trafficKey(l)))
+        const parked = [...TRAFFIC_LEVELS].reverse().find(l => lots.some(s => s.tag === trafficPark(l)))
         const run = d.best[TRAFFIC_RUSH]
         return { mode, solves: lots.length + runs.reduce((t, s) => t + s.correct, 0), par: parOf(lots),
-          notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(run ? [{ label: 'Best Rush hour', text: `${run} at par` }] : [])] }
+          notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(parked ? [{ label: 'Hardest Park it', text: parked }] : []), ...(run ? [{ label: 'Best Rush hour', text: `${run} at par` }] : [])] }
       }
       case 'robots': {
         // Boards solved, par over them, and the hardest level cleared.

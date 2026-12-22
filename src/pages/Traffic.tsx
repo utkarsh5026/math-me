@@ -2,14 +2,14 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerE
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
 import { LevelBar } from '../components/PuzzleKit'
-import { Lot, RushRoad, useLotSize, type Glow } from '../components/TrafficPieces'
+import { LIFT_S, Lot, RushRoad, useLotSize, type Glow, type Knock } from '../components/TrafficPieces'
 import TrafficHowTo from '../components/TrafficHowTo'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
-import { addMove, bestMove, blockers, levelKey, LEVELS, makeBoard, N, room, RULES, RUSH_KEY, RUSH_START, RUSH_TOP, rushBoard, rushPar, rushXp, slideWord, starsFor, won, xpForBoard, type Board, type Level, type Move } from '../lib/traffic'
+import { addMove, bestMove, blockers, grid, levelKey, LEVELS, makeBoard, N, parkBoard, parkKey, room, RULES, RUSH_KEY, RUSH_START, RUSH_TOP, rushBoard, rushPar, rushXp, slideWord, starsFor, won, xpForBoard, type Board, type Level, type Move } from '../lib/traffic'
 import { parRange } from '../lib/puzzle'
 import { loadPref, savePref } from '../lib/onboarding'
 import { getData, markTried, setBest } from '../lib/storage'
@@ -32,55 +32,62 @@ import { buzz, sfx } from '../lib/sound'
  * Rush hour (hook traffic-1) sits beside the levels: lot after lot, par one
  * higher each time, until a lot is finished over par. Its score is the lots
  * at par in a row, and the best run is kept.
+ *
+ * Park it (hook traffic-2) turns the goal round: no exit, and your car, in any
+ * row or column, has to stop in a marked bay on its lane.
  */
 
 /** A first visit opens on Easy; after that, the last level picked. */
 const LEVEL_KEY = 'mathme:traffic:level'
-/** One lot at a time or Rush hour: the last one picked. */
+/** Park it keeps its own level. */
+const PARK_LEVEL_KEY = 'mathme:traffic:parklevel'
+/** One lot at a time, Rush hour or Park it: the last one picked. */
 const WAY_KEY = 'mathme:traffic:way'
-const WAYS = ['lot', 'rush'] as const
+const WAYS = ['lot', 'rush', 'park'] as const
 type Way = (typeof WAYS)[number]
 
 export default function Traffic() {
   const [way, setWay] = useState<Way>(() => loadPref<Way>(WAY_KEY, 'lot', WAYS))
   const help = useHowTo('traffic')
-  // Rush hour's own sheet opens the first time it's picked, until a run has a best.
-  const [rushHelp, setRushHelp] = useState(false)
+  // Rush hour's own sheet opens when it's picked until a run has a best, and Park it's until a lot has been parked.
+  const [wayHelp, setWayHelp] = useState<'rush' | 'park' | null>(null)
   const pickWay = (w: Way) => {
     savePref(WAY_KEY, w); setWay(w)
-    if (w === 'rush' && getData().best[RUSH_KEY] === undefined) setRushHelp(true)
+    if (w === 'rush' && getData().best[RUSH_KEY] === undefined) setWayHelp('rush')
+    if (w === 'park' && !getData().sessions.some(s => LEVELS.some(l => s.tag === parkKey(l)))) setWayHelp('park')
   }
-  const ways = <div className="mb-3 flex justify-center"><Segmented value={way} onChange={pickWay} options={[{ v: 'lot', label: 'One lot' }, { v: 'rush', label: 'Rush hour' }]} /></div>
+  const ways = <div className="mb-3 flex justify-center"><Segmented value={way} onChange={pickWay} options={[{ v: 'lot', label: 'One lot' }, { v: 'rush', label: 'Rush hour' }, { v: 'park', label: 'Park it' }]} /></div>
   return <>
-    {way === 'lot' ? <Lots ways={ways} onHelp={help.show} /> : <Rush ways={ways} onHelp={() => setRushHelp(true)} />}
+    {way === 'rush' ? <Rush ways={ways} onHelp={() => setWayHelp('rush')} /> : <Lots key={way} park={way === 'park'} ways={ways} onHelp={way === 'park' ? () => setWayHelp('park') : help.show} />}
     <AnimatePresence>{help.open && <TrafficHowTo onClose={help.close} />}</AnimatePresence>
-    <AnimatePresence>{rushHelp && !help.open && <TrafficHowTo rush onClose={() => setRushHelp(false)} />}</AnimatePresence>
+    <AnimatePresence>{wayHelp && !help.open && <TrafficHowTo way={wayHelp} onClose={() => setWayHelp(null)} />}</AnimatePresence>
   </>
 }
 
-/** One lot at a time, at the level picked. */
-function Lots({ ways, onHelp }: { ways: ReactNode; onHelp: () => void }) {
+/** One lot at a time, at the level picked: out of the exit, or into a bay when `park`. */
+function Lots({ park, ways, onHelp }: { park: boolean; ways: ReactNode; onHelp: () => void }) {
+  const prefKey = park ? PARK_LEVEL_KEY : LEVEL_KEY, make = park ? parkBoard : makeBoard
   const [run, setRun] = useState(() => {
-    const l = loadPref<Level>(LEVEL_KEY, 'Easy', LEVELS)
-    return { level: l, board: makeBoard(l), n: 1 }
+    const l = loadPref<Level>(prefKey, 'Easy', LEVELS)
+    return { level: l, board: make(l), n: 1 }
   })
   const [round, setRound] = useState(0)
   // The next board is made while this one is played, so "Next lot" never waits (a Hard board can take a few hundred ms).
   const ahead = useRef<Board | null>(null)
   useEffect(() => {
     ahead.current = null
-    const t = window.setTimeout(() => { ahead.current = makeBoard(run.level, Math.random, run.board) }, 900)
+    const t = window.setTimeout(() => { ahead.current = make(run.level, Math.random, run.board) }, 900)
     return () => clearTimeout(t)
-  }, [run])
+  }, [run, make])
   const deal = (l: Level, fresh: boolean) => {
-    savePref(LEVEL_KEY, l)
+    savePref(prefKey, l)
     const made = l === run.level ? ahead.current : null
-    setRun(e => ({ level: l, board: made ?? makeBoard(l, Math.random, e.board), n: fresh ? 1 : e.n + 1 }))
+    setRun(e => ({ level: l, board: made ?? make(l, Math.random, e.board), n: fresh ? 1 : e.n + 1 }))
     setRound(r => r + 1)
   }
   const { level, board, n } = run, R = RULES[level]
 
-  return <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · LOT ${n}`} onNext={() => deal(level, false)} onHelp={onHelp}
+  return <Game key={round} board={board} level={level} park={park} kicker={`${park ? 'PARK IT · ' : ''}${level.toUpperCase()} · LOT ${n}`} onNext={() => deal(level, false)} onHelp={onHelp}
     picker={<>{ways}<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} newLabel="New lot" tone="orange"
       onNew={() => { markTried('traffic'); deal(level, false) }}
       info={<span className="whitespace-nowrap">{R.cars[0]}–{R.cars[1] + R.trucks[1]} cars{R.trucks[1] ? ' and trucks' : ''} · par {parRange(R.par)}</span>} /></>} />
@@ -160,7 +167,7 @@ function Rush({ ways, onHelp }: { ways: ReactNode; onHelp: () => void }) {
 /** In a Rush hour run: the count so far, the best run, and what to do when a lot ends. */
 interface RushPlay { cleared: number; best: number; onCleared: () => void; onMissed: (moves: number) => void; onEnd: () => void }
 
-function Game({ board: b, level, kicker, onNext, onHelp, picker, rush }: { board: Board; level: Level; kicker: string; onNext: () => void; onHelp: () => void; picker: ReactNode; rush?: RushPlay }) {
+function Game({ board: b, level, park = false, kicker, onNext, onHelp, picker, rush }: { board: Board; level: Level; park?: boolean; kicker: string; onNext: () => void; onHelp: () => void; picker: ReactNode; rush?: RushPlay }) {
   const reduce = !!useReducedMotion()
   const [pos, setPos] = useState<number[]>(() => [...b.pos])
   const [hist, setHist] = useState<Move[]>([])
@@ -168,7 +175,10 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker, rush }: { board
   const [hint, setHint] = useState(0)
   /** A hint that gave away a move was used on this board: stars are capped at 2. */
   const [helped, setHelped] = useState(false)
+  /** Your car is out of the exit, or in its bay: the lot is over. */
   const [exited, setExited] = useState(false)
+  /** Park it: the car your drag just bumped into, for its little shove. */
+  const [knock, setKnock] = useState<Knock | null>(null)
   const [said, setSaid] = useState('')
   const [result, setWon] = useState<null | { reward: Reward; stars: number; moves: number }>(null)
   const [celebrate, setCelebrate] = useState(false)
@@ -192,12 +202,13 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker, rush }: { board
     const nh = addMove(hist, car, pos[car], to)
     setPos(np); setHist(nh); setHint(0); setSaid('')
     sfx.slide(Math.abs(to - pos[car])); sfx.park()
-    if (won(np)) finish(nh.length)
-    else if (nh.length === b.par) setSaid(rush ? "That's par used up, and your car isn't out yet. Undo to keep the run going." : "That's par used up, and your car isn't out yet. Undo, or finish for fewer stars.")
+    if (won(np, b.goal)) finish(nh.length)
+    else if (nh.length === b.par) setSaid(park ? "That's par used up, and you're not in the bay yet. Undo, or finish for fewer stars." : rush ? "That's par used up, and your car isn't out yet. Undo to keep the run going." : "That's par used up, and your car isn't out yet. Undo, or finish for fewer stars.")
   }
 
   function finish(m: number) {
-    setExited(true); setDrag(null); sfx.vroom(); buzz(20)
+    setExited(true); setDrag(null); buzz(20)
+    if (park) sfx.showLift(); else sfx.vroom()
     if (rush) {
       const atPar = m <= b.par
       later(() => {
@@ -208,14 +219,18 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker, rush }: { board
       return
     }
     const stars = starsFor(m, b.par, helped)
+    const done = park ? 'Parked' : 'Out'
+    // The show lift plays before the score sounds.
+    const lift = park && !reduce ? LIFT_S * 1000 : 0
+    if (park) { react('impressed'); setSaid('Right in the bay. Up you go!') }
     later(() => {
-      if (m <= b.par) { sfx.par(); react('party'); setSaid(helped ? `Out in ${m}, right on par.` : `Out in ${m}, that's par!`) }
-      else { sfx.correct(0); react('cheer'); setSaid(`Out in ${m}. Par is ${b.par}.`) }
+      if (m <= b.par) { sfx.par(); react('party'); setSaid(helped ? `${done} in ${m}, right on par.` : `${done} in ${m}, that's par!`) }
+      else { sfx.correct(0); react('cheer'); setSaid(`${done} in ${m}. Par is ${b.par}.`) }
       const ms = started.current === null ? 0 : performance.now() - started.current
-      const reward = completeOther('traffic', { correct: 1, attempted: 1, durationMs: ms, score: m, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped, par: m <= b.par && !helped })
+      const reward = completeOther('traffic', { correct: 1, attempted: 1, durationMs: ms, score: m, xp: xpForBoard(level, stars), tag: (park ? parkKey : levelKey)(level), stars, helped, par: m <= b.par && !helped })
       setWon({ reward, stars, moves: m })
-    }, reduce ? 0 : 460)
-    later(() => setCelebrate(true), reduce ? 900 : 2000)
+    }, reduce ? 0 : lift || 460)
+    later(() => setCelebrate(true), reduce ? 900 : lift ? lift + 1100 : 2000)
   }
 
   function undo() {
@@ -242,7 +257,15 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker, rush }: { board
       const d = dragging.current
       if (!d) return
       const raw = (h ? ev.clientX : ev.clientY) - d.start
-      if (!d.bumped && (raw < d.lo * cs - 14 || raw > d.hi * cs + 14)) { d.bumped = true; sfx.bump(); buzz(15) }
+      if (!d.bumped && (raw < d.lo * cs - 14 || raw > d.hi * cs + 14)) {
+        d.bumped = true; sfx.bump(); buzz(15)
+        if (park) {
+          // The car it bumped into, if it wasn't the wall.
+          const s = raw > 0 ? 1 : -1, c = b.cars[i], p = s > 0 ? pos[i] + d.hi + c.len : pos[i] + d.lo - 1
+          const hit = p < 0 || p >= N ? -1 : grid(b.cars, pos)[h ? c.lane * N + p : p * N + c.lane]
+          if (hit >= 0) setKnock(k => ({ car: hit, x: h ? s : 0, y: h ? 0 : s, n: (k?.n ?? 0) + 1 }))
+        }
+      }
       setDrag({ car: i, px: Math.max(d.lo * cs, Math.min(d.hi * cs, raw)) })
     }
     const up = (ev: PointerEvent) => {
@@ -271,9 +294,10 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker, rush }: { board
   }
 
   /* Hints, a step at a time: 1 the cars in your way, 2 the car to move (stars capped at 2), 3 where it goes. */
-  const block = useMemo(() => blockers(b.cars, pos), [b, pos])
+  const block = useMemo(() => blockers(b.cars, pos, b.goal), [b, pos])
   const best = useMemo(() => (hint >= 2 && !exited ? bestMove(b, pos) : null), [hint, exited, b, pos])
   const glow = (i: number): Glow => (best && i === best[0] ? 'hint' : hint === 1 ? (block.first.includes(i) ? 'first' : block.second.includes(i) ? 'second' : null) : null)
+  const clear = park ? 'The way to your bay is clear: park!' : 'Your road is clear: drive out!'
   function askHint() {
     if (exited) return
     // In Rush hour only the first hint, a way of looking at the lot, is there: every lot in the count is your own.
@@ -281,18 +305,18 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker, rush }: { board
     setHint(k); sfx.tap(); react(k === 1 ? 'aha' : 'encourage'); markTried('traffic')
     if (k === 1) {
       const f = block.first.length
-      setSaid(!f ? 'Your road is clear: drive out!' : `${f === 1 ? 'This car is' : `These ${f} cars are`} on your road${block.second.length ? ', and the dashed ones are in their way' : ''}. Which can move first?`)
+      setSaid(!f ? clear : `${f === 1 ? 'This car is' : `These ${f} cars are`} ${park ? 'between you and the bay' : 'on your road'}${block.second.length ? ', and the dashed ones are in their way' : ''}. Which can move first?`)
       return
     }
     setHelped(true)
     const m = bestMove(b, pos)
-    if (!m) setSaid('Your road is clear: drive out!')
+    if (!m) setSaid(clear)
     else setSaid(k === 2 ? `Try moving the green car.${helped ? '' : ' (Max 2 stars now.)'}` : `Slide it ${slideWord(b.cars[m[0]], m[1] - pos[m[0]])}.`)
   }
 
   if (result && celebrate) return (
     <Celebrate reward={result.reward} kicker={kicker} mood={result.stars === 3 ? 'party' : 'proud'}
-      headline="You're out!"
+      headline={park ? 'Parked!' : "You're out!"}
       sub={result.moves <= b.par ? (helped ? 'Right on par, with a hint' : 'Right on par') : `Par is ${b.par}. Can you match it?`}
       onAgain={onNext} againLabel="Next lot"
       tiles={<>
@@ -303,13 +327,15 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker, rush }: { board
       <Card className="text-left">
         <h2 className="font-display text-xl font-bold">Where does par come from?</h2>
         <p className="mt-1 font-semibold leading-relaxed text-body">
-          The computer tried every way these cars can stand and found the fewest moves to the exit: {b.par}. A move is one car slid any distance, so sliding a car all the way in one go saves moves.
+          The computer tried every way these cars can stand and found the fewest moves {park ? 'into the bay' : 'to the exit'}: {b.par}. A move is one car slid any distance, so sliding a car all the way in one go saves moves.
         </p>
       </Card>
     </Celebrate>
   )
 
   const live = moves <= b.par
+  // One spot off the bay: half in it, which doesn't count.
+  const half = park && Math.abs(pos[0] - b.goal) === 1
   return (
     <div className="mx-auto max-w-md select-none">
       {rush ? <>
@@ -322,7 +348,7 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker, rush }: { board
         </div>
         <div className="mb-3"><RushRoad cleared={rush.cleared} best={rush.best} still={reduce} /></div>
       </> : <>
-        <PageTitle title="Traffic" sub="Drag the cars and trucks along their lanes until yours can drive out." action={<HowToBtn onClick={onHelp} />} />
+        <PageTitle title="Traffic" sub={park ? 'Make room, then park your car in the bay marked P.' : 'Drag the cars and trucks along their lanes until yours can drive out.'} action={<HowToBtn onClick={onHelp} />} />
         {picker}
       </>}
 
@@ -336,12 +362,12 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker, rush }: { board
       <div className="mt-3 flex items-center gap-3">
         <Mascot {...pi} size={56} />
         <p className="min-h-12 flex-1 rounded-2xl bg-soft px-3 py-2 text-[15px] font-bold leading-snug" aria-live="polite">
-          {said || (moves === 0 ? (rush ? `Par ${b.par}. Drive out in ${b.par} moves to keep the run going.` : 'Drag the cars out of the way, then drive yours out the gap on the right.') : rush && !live ? 'Over par. Undo to get back to par before you drive out.' : 'Which car is in your way now?')}
+          {said || (moves === 0 ? (rush ? `Par ${b.par}. Drive out in ${b.par} moves to keep the run going.` : park ? 'Clear the way, then stop your car in the bay marked P.' : 'Drag the cars out of the way, then drive yours out the gap on the right.') : rush && !live ? 'Over par. Undo to get back to par before you drive out.' : park ? (half ? 'Half in! Your car has to fill the whole bay.' : "What's between you and the bay now?") : 'Which car is in your way now?')}
         </p>
       </div>
 
       <div ref={box} className="relative mt-3">
-        <Lot cars={b.cars} pos={pos} exited={exited} size={size} still={reduce} glow={glow}
+        <Lot cars={b.cars} pos={pos} exited={exited && !park} bay={park ? { at: b.goal, parked: exited } : undefined} knock={knock} size={size} still={reduce} glow={glow}
           drag={drag} onDown={onDown} onKey={onKey}
           ghost={hint >= 3 && best ? { car: best[0], at: best[1] } : null} onGhost={commit} />
         <AnimatePresence>
@@ -363,8 +389,10 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker, rush }: { board
       </AnimatePresence>
 
       <Strategy mode="traffic">
-        <p className="mt-2 font-semibold leading-relaxed text-body">Start from the exit and work back. Which cars stand on your road? For each one, where would it have to go to get off your row, and what's standing there?</p>
-        <p className="mt-2 font-semibold leading-relaxed text-body">The car to move first is often not the one on your road but the one behind it. And slide each car all the way in one go: a slide is one move however far it goes.</p>
+        <p className="mt-2 font-semibold leading-relaxed text-body">{park
+          ? "Start from the bay and work back. Which cars stand between it and yours, or on the bay itself? For each one, where would it have to go to get off your lane, and what's standing there?"
+          : "Start from the exit and work back. Which cars stand on your road? For each one, where would it have to go to get off your row, and what's standing there?"}</p>
+        <p className="mt-2 font-semibold leading-relaxed text-body">The car to move first is often not the one in your way but the one behind it. And slide each car all the way in one go: a slide is one move however far it goes.</p>
       </Strategy>
     </div>
   )
