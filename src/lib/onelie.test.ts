@@ -94,6 +94,23 @@ describe('Pi', () => {
     }
   })
 
+  it('splits each group in half, as the hint before it says, whenever that is a best question', () => {
+    // 28 numbers after one half-and-half question: 14 in their shells, 14 cracked.
+    const log: Ask[] = [{ set: upTo(14), yes: false }], pick = bestAsk(28, log)
+    expect([1, 2].map(l => pick.filter(n => livesOf(n, log) === l).length)).toEqual([7, 7])
+    for (let a = 0; a <= 12; a++) for (let b = 0; b <= 12; b++) {
+      if (a + b < 2) continue
+      const N = a + b, l: Ask[] = b ? [{ set: upTo(b), yes: false }] : [], set = bestAsk(N, l)
+      const x = set.filter(n => livesOf(n, l) === 2).length, y = set.length - x
+      const worst = (i: number, j: number) => Math.max(need(i, a - i + j), need(a - i, b - j + i))
+      const halves = [[Math.ceil(a / 2), Math.floor(b / 2)], [Math.floor(a / 2), Math.ceil(b / 2)]]
+      if (halves.some(([i, j]) => i + j > 0 && i + j < N && worst(i, j) === worst(x, y))) {
+        expect(Math.abs(2 * x - a), `${a} shelled, ${b} cracked`).toBeLessThanOrEqual(1)
+        expect(Math.abs(2 * y - b), `${a} shelled, ${b} cracked`).toBeLessThanOrEqual(1)
+      }
+    }
+  })
+
   it('is never cornered below par by lucky questions, always leaves a number that fits, and always gives the harder answer', () => {
     for (let s = 0; s < 150; s++) {
       const r = seeded(500 + s), N = 2 + Math.floor(r() * 15)

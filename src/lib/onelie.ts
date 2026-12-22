@@ -107,17 +107,22 @@ export function damage(N: number, log: readonly Ask[], set: readonly number[], y
   return { crack: hit.filter(n => livesOf(n, log) === 2).length, pop: hit.filter(n => livesOf(n, log) === 1).length }
 }
 
-/** A best question from here: one whose worse answer leaves the fewest questions, split as evenly as it can be. */
+/**
+ * A best question from here: one whose worse answer leaves the fewest questions.
+ * Of those, the one closest to half of each group (what the second hint says to
+ * do), then the one whose two answers are closest in damage.
+ */
 export function bestAsk(N: number, log: readonly Ask[]): number[] {
   const alive = aliveIn(N, log), full = alive.filter(n => livesOf(n, log) === 2), hurt = alive.filter(n => livesOf(n, log) === 1)
   const a = full.length, b = hurt.length
-  let best: number[] = [], score = [Infinity, Infinity]
+  let best: number[] = [], score = [Infinity, Infinity, Infinity]
   for (let x = 0; x <= a; x++) for (let y = 0; y <= b; y++) {
     if (x + y === 0 || x + y === a + b) continue
     const yes = [x, a - x + y] as const, no = [a - x, b - y + x] as const
     const q = Math.max(need(...yes), need(...no))
     const gap = Math.abs(roomFor(...yes, q).used - roomFor(...no, q).used)
-    if (q < score[0] || (q === score[0] && gap < score[1])) { score = [q, gap]; best = [...full.slice(0, x), ...hurt.slice(0, y)] }
+    const now = [q, Math.abs(2 * x - a) + Math.abs(2 * y - b), gap], k = now.findIndex((v, i) => v !== score[i])
+    if (now[k] < score[k]) { score = now; best = [...full.slice(0, x), ...hurt.slice(0, y)] }
   }
   return best
 }
