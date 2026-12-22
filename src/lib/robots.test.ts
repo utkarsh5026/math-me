@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
-import { addWall, apply, blockers, DEBUT, debut, DIRS, emptyWalls, generate, innerWalls, LEVELS, levelKey, nextStage, pieceKey, pieceOpen, pieceProgress, PIECES, unlockedPieces, RULES, slide, solve, starsFor, stops, trace, xpForBoard, type Board, type Piece, type PieceKind, wallAt } from './robots'
+import { lookAt, addWall, apply, blockers, DEBUT, debut, DIRS, emptyWalls, generate, innerWalls, LEVELS, levelKey, nextStage, pieceKey, pieceOpen, pieceProgress, PIECES, unlockedPieces, RULES, slide, solve, starsFor, stops, trace, xpForBoard, type Board, type Piece, type PieceKind, wallAt } from './robots'
 
 // Independent model: walls as a set of blocked edges between neighbouring cells (no bitmasks),
 // robots stepped one cell at a time, and an iterative-deepening search over every move sequence.
@@ -415,5 +415,33 @@ describe('robots: the piece trail', () => {
     best[pieceKey('door')] = 9 // a bad saved value counts as done, no more
     expect([pieceProgress(best).door, unlockedPieces(best)]).toEqual([3, ['bumper', 'door']])
     expect(pieceKey('pad')).toBe('robots:piece:pad')
+  })
+})
+
+describe('lookAt (the "where to look" hint)', () => {
+  it('points at the end of a shortest way home, all the way there', () => {
+    const rng = seeded(41), seen = new Set<string>()
+    const boards = [...LEVELS.flatMap(l => Array.from({ length: 12 }, () => generate(l, rng))), ...LEVELS.map(l => generate(l, rng, undefined, PIECES)), ...PIECES.flatMap(k => [0, 1, 2].map(s => debut(k, s, rng)))]
+    for (const b of boards) {
+      let pos: readonly number[] = b.robots
+      for (;;) {
+        const way = solve(b.n, b.walls, pos, b.target, false, 20, b.pieces)!, look = lookAt(b.n, b.walls, pos, b.target, b.pieces)
+        if (!way.par) { expect(look).toBeNull(); break }
+        seen.add(look!.kind)
+        expect(look!.kind === 'last').toBe(way.par === 1)
+        // Play it out: just before the last slide, Zip (or the helper) stands on the cell shown.
+        const before = way.moves.slice(0, -1).reduce<readonly number[]>((p, m) => apply(b.n, b.walls, p, m, b.pieces), pos)
+        expect(look!.kind === 'helper' ? before.slice(1) : [before[0]]).toContain(look!.cell)
+        if (look!.kind === 'helper') expect(before[0]).toBe(pos[0])
+        if (look!.kind === 'launch') expect(look!.cell).not.toBe(pos[0])
+        pos = apply(b.n, b.walls, pos, way.moves[0], b.pieces)
+      }
+    }
+    expect([...seen].sort()).toEqual(['helper', 'last', 'launch'])
+  })
+
+  it('has nothing to say when Zip is stuck', () => {
+    // One robot in an empty box only ever reaches corners, never the middle.
+    expect(lookAt(3, emptyWalls(3), [0], 4)).toBeNull()
   })
 })

@@ -34,6 +34,24 @@ export function xpForAnswer(run: number, ms: number): number {
 // ---------- Levels ----------
 /** Titles name what a player does at each stage: try things, spot patterns, plan, prove. */
 export const TITLES = ['Tinkerer', 'Explorer', 'Puzzler', 'Pattern Spotter', 'Solver', 'Planner', 'Strategist', 'Prover', 'Mastermind', 'Grandmaster']
+/**
+ * What each title means, shown on the level-up card. Plain words about how the
+ * puzzles get played, never a claim about intelligence (CLAUDE.md, principle 10).
+ */
+export const TITLE_LINES: Record<string, string> = {
+  Tinkerer: 'You poke at a puzzle to see how it works.',
+  Explorer: 'You go looking for new kinds of puzzles.',
+  Puzzler: 'You stay with a board until it gives.',
+  'Pattern Spotter': 'You notice what repeats, and use it.',
+  Solver: 'You turn a tangle into an answer.',
+  Planner: 'You think several moves ahead.',
+  Strategist: 'You pick a plan before the first move.',
+  Prover: 'You can say why, not just what.',
+  Mastermind: 'Few boards here are new to you.',
+  Grandmaster: 'The top title. Every level from here is a bonus.',
+}
+/** The level-up line for a title. */
+export const titleLine = (title: string) => TITLE_LINES[title] ?? ''
 /** XP needed to go from level n to n + 1. Grows gently so early levels come fast. */
 export const xpToNext = (level: number) => 100 + 60 * (level - 1)
 

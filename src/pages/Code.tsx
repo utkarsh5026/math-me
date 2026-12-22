@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
-import { LevelBar } from '../components/PuzzleKit'
-import { parRange } from '../lib/puzzle'
+import { HintBtn, LevelBar } from '../components/PuzzleKit'
+import { gaveMove, HINT_STEPS, parRange } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
@@ -76,7 +76,7 @@ function Game({ board: b, level, kicker, onNext, onRestart, onHelp, paused, pick
   const [shake, setShake] = useState(0)
   const [pi, react] = usePi('focus')
   const t = codeOf(dial)
-  const capped = hint >= 2 || wrongGuess
+  const capped = gaveMove(hint) || wrongGuess
 
   // The owls' life: moods, blinks, where they look, hops, speech, the last answer's badge.
   const [moods, setMoods] = useState<(Mood | null)[]>(() => b.fams.map(() => null))
@@ -143,7 +143,8 @@ function Game({ board: b, level, kicker, onNext, onRestart, onHelp, paused, pick
     started.current ??= performance.now()
     wake()
     const v = ((dial[i] - 1 + step + 5) % 5) + 1
-    sfx.dial(v); buzz(4); setNudge(null)
+    // The last hint names a code, so turning a dial drops it; the second only names an owl, so it stays.
+    sfx.dial(v); buzz(4); if (gaveMove(hint)) setNudge(null)
     setDial(d => d.map((x, k) => (k === i ? v : x)))
     // Every owl glances up at the dial that moved.
     setLook({ x: i - 1, y: -1 }); later(() => setLook(null), 900)
@@ -197,7 +198,7 @@ function Game({ board: b, level, kicker, onNext, onRestart, onHelp, paused, pick
     setMsg(`Not ${dial.join(' ')}: ${OWLS[j].name}'s rule says no. Max 2 stars now.`)
   }
   const nextHint = () => {
-    if (end || !asked.length) return
+    if (end || !asked.length || hint >= HINT_STEPS) return
     wake(); markTried('code')
     if (hint === 0) {
       setHint(1); react('aha')
@@ -205,7 +206,14 @@ function Game({ board: b, level, kicker, onNext, onRestart, onHelp, paused, pick
       return
     }
     const q = best(alive)
-    setHint(2); react('encourage')
+    if (hint === 1) {
+      setHint(2); react('aha')
+      if (!q) { setMsg('You can already pin it down. Which code fits every answer?'); return }
+      setNudge(q.owl); mood(q.owl, 'wave', 1600); say(q.owl, OWLS[q.owl].wave); sfx.hoot(q.owl, true)
+      setMsg(`Ask ${OWLS[q.owl].name} next. Which of its rules are still possible? Find a code that some of them allow and the others don't.`)
+      return
+    }
+    setHint(3); react('encourage')
     if (!q) { setMsg('You can already pin it down. Which code fits every answer?'); return }
     setDial(digits(q.code)); setNudge(q.owl)
     mood(q.owl, 'wave', 1600); say(q.owl, OWLS[q.owl].wave); sfx.hoot(q.owl, true)
@@ -294,9 +302,7 @@ function Game({ board: b, level, kicker, onNext, onRestart, onHelp, paused, pick
       <AnimatePresence>
         {!end && <motion.div exit={{ opacity: 0 }} className="mt-4 grid grid-cols-2 gap-3">
           <Btn tone="mint" className="col-span-2" onClick={guess}>Try {dial.join(' ')}</Btn>
-          <Btn tone="white" depth={5} className="col-span-2 px-3 text-base leading-tight" disabled={!asked.length || hint >= 2} onClick={nextHint}>
-            <Icon name="lightbulb" size={18} className="mr-1 inline" />{!asked.length ? 'Hints after 1 question' : hint === 0 ? 'Hint' : 'Hint 2 (max 2 stars)'}
-          </Btn>
+          <HintBtn className="col-span-2" step={hint} ready={asked.length > 0} unit="question" onHint={nextHint} />
         </motion.div>}
       </AnimatePresence>
 

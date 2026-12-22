@@ -71,6 +71,14 @@ describe('puzzle stats', () => {
     expect(stat('nim').notes).toEqual([{ label: 'Beaten on', text: 'Hard' }, { label: 'Best streak', text: '1' }]) // no saved best yet
   })
 
+  it('Cut: wins, the hardest level beaten and the best streak there', () => {
+    expect(stat('cut')).toMatchObject({ solves: 0, notes: [] })
+    update(d => { d.best['cut:Easy'] = 3; d.sessions = [s('cut', { tag: 'cut:Learn' }), s('cut', { tag: 'cut:Easy' })] })
+    expect(stat('cut')).toMatchObject({ solves: 2, notes: [{ label: 'Beaten on', text: 'Easy' }, { label: 'Best streak', text: '3' }] })
+    update(d => { d.sessions.push(s('cut', { tag: 'cut:Hard' })) })
+    expect(stat('cut').notes).toEqual([{ label: 'Beaten on', text: 'Hard' }, { label: 'Best streak', text: '1' }]) // no saved best yet
+  })
+
   it('Hex: wins, the biggest board beaten and the best streak at full strength', () => {
     update(d => { d.sessions = [] })
     expect(stat('hex')).toMatchObject({ solves: 0, notes: [] })
@@ -270,6 +278,23 @@ describe('Pi cheats stats', () => {
   })
 })
 
+describe('One Lie stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts Pi cornered and boards proved, par over the cornered ones only, and the hardest level cleared', () => {
+    expect(stat('onelie')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, proved: 0, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('onelie', { tag: 'onelie:Easy', par: true }),
+        s('onelie', { tag: 'onelie:Learn', par: false }),
+        s('onelie', { tag: 'onelie:Medium', proved: true }),
+        s('onelie', { tag: 'onelie:Hard', correct: 0 }),
+      ]
+    })
+    expect(stat('onelie')).toMatchObject({ solves: 3, par: { hit: 1, of: 2 }, proved: 1, notes: [{ label: 'Hardest level', text: 'Medium' }] })
+  })
+})
+
 describe('Hive stats', () => {
   beforeEach(() => resetAll())
 
@@ -319,6 +344,19 @@ describe('Trace stats', () => {
     })
     // Hard was played but never taken to Halfway, so the hardest level is Medium; the timed best counts every timed board.
     expect(stat('trace')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'medium' }, { label: 'Every word', text: '1' }, { label: 'Most in 3 minutes', text: '30' }] })
+  })
+})
+
+describe('Compass stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts runs finished, the hardest level finished and perfect runs', () => {
+    expect(stat('compass')).toMatchObject({ solves: 0, notes: [] })
+    update(d => { d.sessions = [s('compass', { tag: 'compass:Easy', stars: 3 }), s('compass', { tag: 'compass:Normal', stars: 2 }), s('compass', { tag: 'compass:Hard', correct: 0 })] })
+    // Hard was tried but nothing found, so the hardest level is Normal.
+    expect(stat('compass')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'Normal' }, { label: 'Perfect runs', text: '1' }] })
+    update(d => { d.sessions = [s('compass', { tag: 'compass:Hard', stars: 1 })] })
+    expect(stat('compass').notes).toEqual([{ label: 'Hardest level', text: 'Hard' }])
   })
 })
 
@@ -392,5 +430,22 @@ describe('Cipher stats', () => {
       ]
     })
     expect(stat('cipher')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'medium' }] })
+  })
+})
+
+describe('Gears stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts machines built and boards proved, par over the built ones, and the hardest level cleared', () => {
+    expect(stat('gears')).toMatchObject({ solves: 0, proved: 0, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('gears', { tag: 'gears:Learn', par: true }),
+        s('gears', { tag: 'gears:Easy', par: false }),
+        s('gears', { tag: 'gears:Easy', proved: true }),
+        s('gears', { tag: 'gears:Hard', correct: 0 }),
+      ]
+    })
+    expect(stat('gears')).toMatchObject({ solves: 3, par: { hit: 1, of: 2 }, proved: 1, notes: [{ label: 'Hardest level', text: 'Easy' }] })
   })
 })

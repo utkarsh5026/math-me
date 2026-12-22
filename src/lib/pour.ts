@@ -83,6 +83,33 @@ export function solve(caps: readonly number[], start: readonly number[], target:
   return null
 }
 
+/** A pour that ends on the target: jug `i` holding `from` poured into jug `j` holding `to`. */
+export interface LastPour { i: number; j: number; from: number; to: number }
+
+/**
+ * The "where to look" hint: what the jugs hold just before the pour that makes
+ * the target, so the player can work backwards. On a board that can be done
+ * it's the end of a shortest route from `s`. On one that can't, it's a pour
+ * that would work if those amounts could be made, so the hint looks the same
+ * and never says which kind of board this is: a full smaller jug d goes into
+ * the biggest jug c, which either had target − d in it, or had just enough
+ * room to leave the target behind in d.
+ *
+ * Null only when the target is a jug's own size, or already there.
+ */
+export function lastPour(caps: readonly number[], s: readonly number[], target: number): LastPour | null {
+  if (caps.includes(target) || hasTarget(s, target)) return null
+  const path = solve(caps, s, target)
+  if (path) {
+    // Fills and empties only ever leave a jug full or empty, so the last move is a pour.
+    const m = path[path.length - 1], j = into(m)
+    const before = path.slice(0, -1).reduce<readonly number[]>((at, x) => step(caps, at, x)!, s)
+    return { i: m.i, j, from: before[m.i], to: before[j] }
+  }
+  const j = caps.indexOf(Math.max(...caps)), i = caps.findIndex((_, x) => x !== j), d = caps[i]
+  return { i, j, from: d, to: target > d ? target - d : caps[j] - (d - target) }
+}
+
 /** The jug sizes and the target of a board. */
 export const capsOf = (b: Board): number[] => b.slice(0, -1)
 export const targetOf = (b: Board): number => b[b.length - 1]

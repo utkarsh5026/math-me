@@ -21,6 +21,7 @@ import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
 import { buzz, sfx } from '../lib/sound'
+import { WordShelf } from '../components/WordCard'
 
 /**
  * Pi cheats, the "Jars" design. Pi hides one word from the table and answers
@@ -172,6 +173,7 @@ function Game({ board, level, kicker, onHelp, onNext, onRestart, picker }: {
               : 'Every guess split the jars as evenly as it could: Pi never had an easy way out.'}
           </p>
           <div className="mt-3"><Log words={words} turns={turns} /></div>
+          <div className="mt-3"><WordShelf rows={[{ words }]} tone={w => (w === words[held] ? 'sun' : 'lilac')} note="Pi's last word is in gold. Tap any word to see what it means." /></div>
         </Card>
       </Celebrate>
     )

@@ -7,6 +7,7 @@ import Celebrate, { blast, PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import WordSquareHowTo from '../components/WordSquareHowTo'
+import { WordShelf } from '../components/WordCard'
 import { flashOf, Progress, SquareGrid, statesOf, TileTray, useSquareSize, type Flash } from '../components/WordSquarePieces'
 import {
   cellsOf, generate, gridOf, inTray, isSolved, levelKey, LEVELS, lineKey, linesOf, loadWordSquare, placeSure, RULES, starsFor, sureTile, tightest,
@@ -237,11 +238,8 @@ function Game({ dict, board, level, kicker, onHelp, onNext, picker }: {
           <h2 className="font-display text-xl font-bold">The square</h2>
           <div className="mt-3 flex flex-wrap items-start gap-5">
             <SquareGrid board={board} states={states} placed={placed} size={n === 5 ? 34 : 40} still label="The finished square" />
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              <div><div className="font-display font-bold text-muted">Across</div>{board.rows.map(w => <div key={w} className="font-display font-bold uppercase">{w}</div>)}</div>
-              <div><div className="font-display font-bold text-muted">Down</div>{cols.map(w => <div key={w} className="font-display font-bold uppercase">{w}</div>)}</div>
-            </div>
           </div>
+          <div className="mt-3"><WordShelf rows={RULES[level].same ? [{ words: board.rows }] : [{ label: 'Across', words: board.rows }, { label: 'Down', words: cols }]} labelWidth="w-14" tone={() => 'mint'} /></div>
           <p className="mt-3 text-sm font-semibold text-body">
             Where to start next time: the line with the fewest words that fit. A square where its row and its column agree on only one letter is certain.
           </p>

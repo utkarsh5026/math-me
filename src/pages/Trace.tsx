@@ -7,7 +7,8 @@ import Celebrate, { blast, PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import TraceHowTo from '../components/TraceHowTo'
-import { FlashLine, Garden, Meter, WordChip, WordLine, type Flash } from '../components/HivePieces'
+import { chipTone, FlashLine, Garden, Meter, WordLine, type Flash } from '../components/HivePieces'
+import { CardSlot, TapWord, useOpenWord } from '../components/WordCard'
 import { TraceBoard, useTraceDrag, type Pt } from '../components/TracePieces'
 import {
   byEnding, check, findPath, generate, halfPath, heat, hotStart, lengthsLeft, levelKey, LEVELS, loadTrace, MAX_LEN, RULES, spell, stageOf, STAGES,
@@ -303,6 +304,7 @@ function Reveal({ board, found, bonus, won, stage, helped, kicker, onNext }: {
   const total = board.common.length, all = found.length === total
   const [show, setShow] = useState<string>(() => board.common.find(w => !found.includes(w)) ?? board.hidden)
   const h = heat(board)
+  const card = useOpenWord()
   const sub = won.best
     ? (won.best.isNew ? `A new best: ${found.length} words in 3 minutes` : `${found.length} words · your best is ${won.best.value}`)
     : all ? (helped ? 'Every word, with a hand from Pi' : 'You found every word!') : `You found ${found.length} of ${total} words${won.stars ? '' : '. Halfway earns a star'}.`
@@ -317,7 +319,7 @@ function Reveal({ board, found, bonus, won, stage, helped, kicker, onNext }: {
       <Card className="text-left">
         <h2 className="font-display text-xl font-bold">Where the words were</h2>
         <p className="mt-1 text-sm font-semibold text-body">
-          {found.includes(board.hidden) ? 'You found the hidden word, ' : 'The hidden word was '}<b className="uppercase">{board.hidden}</b>. Tap any word to see its path. Gold rings mark the tiles most words pass through.
+          {found.includes(board.hidden) ? 'You found the hidden word, ' : 'The hidden word was '}<b className="uppercase">{board.hidden}</b>. Tap any word to see its path and what it means. Gold rings mark the tiles most words pass through.
         </p>
         <div className="mt-3 flex gap-3">
           <div className="w-[44%] shrink-0">
@@ -331,15 +333,15 @@ function Reveal({ board, found, bonus, won, stage, helped, kicker, onNext }: {
                 <div className="font-display text-sm font-bold text-violet-d">{g.ending === 'other' ? 'other' : `-${g.ending}`}</div>
                 <div className="flex flex-wrap gap-1">
                   {g.words.map(w => (
-                    <button key={w} type="button" onClick={() => { sfx.tap(); setShow(w) }} aria-pressed={show === w} className={`rounded-lg ${show === w ? 'ring-2 ring-violet' : ''}`}>
-                      <WordChip w={w} faded={!found.includes(w)} />
-                    </button>
+                    <TapWord key={w} w={w} tone={chipTone(w)} faded={!found.includes(w)} on={show === w}
+                      onTap={() => { setShow(w); card.toggle(w) }} />
                   ))}
                 </div>
               </div>
             ))}
           </div>
         </div>
+        <CardSlot word={card.open} tone={card.open ? chipTone(card.open) : 'lilac'} onClose={card.close} />
         <p className="mt-2 text-xs font-bold text-muted">Coloured words are yours. Only words of 3 to {MAX_LEN} letters count, so longer words on a big board don't score.</p>
       </Card>
     </Celebrate>

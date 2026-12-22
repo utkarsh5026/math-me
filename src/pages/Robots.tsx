@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
-import { LevelBar } from '../components/PuzzleKit'
-import { parRange } from '../lib/puzzle'
+import { HintBtn, LevelBar } from '../components/PuzzleKit'
+import { gaveMove, HINT_STEPS, parRange } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
-import { blockers, DEBUT, debut, DIRS, generate, wallAt, type WallSeg, levelKey, LEVELS, nextStage, pieceKey, pieceOpen, pieceProgress, PIECES, RULES, solve, starsFor, stops, trace, unlockedPieces, xpForBoard, type Board, type Level, type Piece, type PieceKind } from '../lib/robots'
+import { blockers, DEBUT, debut, DIRS, generate, wallAt, type WallSeg, levelKey, LEVELS, lookAt, nextStage, pieceKey, pieceOpen, pieceProgress, PIECES, RULES, solve, starsFor, stops, trace, unlockedPieces, xpForBoard, type Board, type Level, type Piece, type PieceKind } from '../lib/robots'
 import { BoardFrame, BrickWalls, CAST, Cells, COLORS, Face, Hat, PathTrails, PIECE_INFO, PieceArt, PieceOnBoard, RobotToken, Spots, Star, travel, type Mood } from '../components/RobotsPieces'
 import RobotsHowTo from '../components/RobotsHowTo'
 import { HowToBtn, useHowTo } from '../components/HowTo'
@@ -309,14 +309,14 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, onHelp, picker }: { 
     }, t)
     if (goal) {
       setHome(true)
-      const stars = starsFor(nextMoves, b.par, hint >= 2)
+      const stars = starsFor(nextMoves, b.par, gaveMove(hint))
       later(() => {
         sfx.win(); react(stars === 3 ? 'party' : 'proud')
         mood(0, 'happy'); bubble(0, CAST[0].win)
         for (let j = 1; j < np.length; j++) { mood(j, 'happy'); hop(j, 2, 150 * j); bubble(j, CAST[j].win, 300 + 250 * j) }
         if (!reduce) body?.animate?.([{ translate: '0 0', rotate: '0deg' }, { translate: '0 -30%', rotate: '180deg' }, { translate: '0 0', rotate: '360deg' }, { translate: '0 -15%', rotate: '360deg' }, { translate: '0 0', rotate: '360deg' }], { duration: 760, easing: 'ease-out' })
         const ms = started.current === null ? 0 : performance.now() - started.current
-        const reward = completeOther('robots', { correct: 1, attempted: 1, durationMs: ms, score: nextMoves, xp: xpForBoard(b.level, stars), tag: levelKey(b.level), stars, helped: hint >= 2, par: nextMoves <= b.par && hint < 2 })
+        const reward = completeOther('robots', { correct: 1, attempted: 1, durationMs: ms, score: nextMoves, xp: xpForBoard(b.level, stars), tag: levelKey(b.level), stars, helped: gaveMove(hint), par: nextMoves <= b.par && !gaveMove(hint) })
         onWin()
         setWon({ reward, stars })
       }, t + 120)
@@ -336,7 +336,7 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, onHelp, picker }: { 
     setMover(null); setPos(hist[hist.length - 1]); setHist(h => h.slice(0, -1)); setMsg('')
   }
   const nextHint = () => {
-    if (home || !moves) return
+    if (home || !moves || hint >= HINT_STEPS) return
     markTried('robots')
     if (hint === 0) {
       setHint(1); react('aha')
@@ -345,12 +345,24 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, onHelp, picker }: { 
         : 'Zip only stops on the star if something blocks it there. The yellow squares are where another robot would make that wall.')
       return
     }
-    setHint(2); react('encourage'); setMsg('Pi says: the ringed robot moves next, the way the arrow points.')
+    if (hint === 1) {
+      const at = lookAt(n, b.walls, pos, b.target, b.pieces)
+      setHint(2); react('aha')
+      setMsg(!at ? 'Zip is stuck from here. Undo a move or two.'
+        : at.kind === 'launch' ? "Work backwards: Zip's last slide starts from the yellow square. How could Zip stop there?"
+        : at.kind === 'helper' ? 'Zip is already in the right place. Another robot has to reach the yellow square first.'
+        : 'Everything is in place. Zip is one slide from the star.')
+      return
+    }
+    setHint(3); react('encourage'); setMsg(next3() ? 'Pi says: the ringed robot moves next, the way the arrow points.' : 'Zip is stuck from here. Undo a move or two.')
   }
-  const next = hint >= 2 && !home ? solve(n, b.walls, pos, b.target, false, 20, b.pieces)?.moves[0] : undefined
+  const next3 = () => solve(n, b.walls, pos, b.target, false, 20, b.pieces)?.moves[0]
+  // The later hints follow the robots, worked out once per position (the search is too slow for every blink).
+  const next = useMemo(() => (gaveMove(hint) && !home ? next3() : undefined), [hint, home, pos, b]) // eslint-disable-line react-hooks/exhaustive-deps
+  const look = useMemo(() => (hint >= 2 && !home ? lookAt(n, b.walls, pos, b.target, b.pieces) : null), [hint, home, pos, b, n])
   const onPad = b.pieces.some(p => p.kind === 'pad' && p.cell === b.target)
-  // The first hint: on a debut board, the pieces themselves; otherwise the cells that would stop Zip on the star.
-  const glow = hint < 1 || home ? [] : b.debut ? b.pieces.flatMap(p => (p.kind === 'portal' ? [p.a, p.b] : [p.cell])) : onPad ? [b.target] : blockers(n, b.walls, b.target)
+  // The first hint: on a debut board, the pieces themselves; otherwise the cells that would stop Zip on the star. The second: the cell the last slide starts from, or the one a helper has to reach.
+  const glow = hint < 1 || home ? [] : hint >= 2 ? (look ? [look.cell] : []) : b.debut ? b.pieces.flatMap(p => (p.kind === 'portal' ? [p.a, p.b] : [p.cell])) : onPad ? [b.target] : blockers(n, b.walls, b.target)
   const spots = home ? [] : stops(n, b.walls, pos, sel, b.pieces)
 
   // Keyboard: 1 2 3 pick a robot, arrows slide it, Z undoes.
@@ -467,9 +479,7 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, onHelp, picker }: { 
       <AnimatePresence>
         {!home && <motion.div exit={{ opacity: 0 }} className="mt-4 grid grid-cols-2 gap-3">
           <Btn tone="white" depth={5} className="px-3 text-base" disabled={!moves} onClick={undo}>Undo</Btn>
-          <Btn tone="white" depth={5} className="px-3 text-base leading-tight" disabled={!moves || hint >= 2} onClick={nextHint}>
-            <Icon name="lightbulb" size={18} className="mr-1 inline" />{!moves ? 'Hints after 1 move' : hint === 0 ? 'Hint' : 'Hint 2 (max 2 stars)'}
-          </Btn>
+          <HintBtn step={hint} ready={moves > 0} unit="move" onHint={nextHint} />
         </motion.div>}
       </AnimatePresence>
 

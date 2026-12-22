@@ -139,6 +139,21 @@ export const gapListFor = (s: readonly number[], ticket: readonly number[]) => g
 /** A shortest list of flips that turns the stack into the ticket's order. */
 export const solveFor = (s: readonly number[], ticket: readonly number[]) => solve(relabel(s, ticket))
 
+/**
+ * The "where to look" hint. A flip changes one pair only: the pancake on top
+ * lands on whatever is under the spatula. So look for the top pancake's
+ * neighbours (one place away in the goal's order; the plate, at position n, is
+ * the neighbour of the last one). `at` lists where they are, leaving out one
+ * it already sits on; `closes` says whether landing on one of them would close
+ * a gap now. When it's false no flip can close a gap, and the next one has to
+ * be a set-up.
+ */
+export function topNeighbours(s: readonly number[], goal: readonly number[]): { at: number[]; closes: boolean } {
+  const r = [...relabel(s, goal), s.length + 1], open = new Set(gapList(r.slice(0, -1)))
+  const at = r.map((_, i) => i).filter(i => i > 1 && Math.abs(r[i] - r[0]) === 1)
+  return { at, closes: at.some(i => open.has(i - 1)) }
+}
+
 /** How many pancakes, from the plate up, already match the ticket and never need to move again. */
 export function settledFor(s: readonly number[], ticket: readonly number[]): number {
   let k = 0

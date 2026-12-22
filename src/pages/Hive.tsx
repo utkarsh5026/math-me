@@ -8,7 +8,8 @@ import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import HiveHowTo from '../components/HiveHowTo'
-import { Flower, FlashLine, Garden, Meter, WordChip, WordLine, type Flash } from '../components/HivePieces'
+import { chipTone, Flower, FlashLine, Garden, Meter, WordLine, type Flash } from '../components/HivePieces'
+import { WordShelf } from '../components/WordCard'
 import {
   byEnding, check, generate, halfWord, isSeven, lengthsLeft, levelKey, LEVELS, loadHive, RULES, stageOf, STAGES, starsFor, startsLeft, xpFor,
   type Board, type HiveDict, type Level,
@@ -214,15 +215,11 @@ function Game({ board, level, kicker, onHelp, paused, onNext, picker }: {
           <p className="mt-1 text-sm font-semibold text-body">
             {gotSeven ? 'You found the word that uses all seven letters.' : <>The word with all seven letters: <b className="uppercase">{sevens.join(', ')}</b>.</>}
           </p>
-          <div className="mt-3 grid gap-2">
-            {byEnding(board.common).map(g => (
-              <div key={g.ending} className="flex flex-wrap items-center gap-1.5">
-                <span className="w-12 shrink-0 font-display text-sm font-bold text-violet-d">{g.ending === 'other' ? 'other' : `-${g.ending}`}</span>
-                {g.words.map(w => <WordChip key={w} w={w} faded={!found.includes(w)} />)}
-              </div>
-            ))}
+          <div className="mt-3">
+            <WordShelf rows={byEnding(board.common).map(g => ({ label: g.ending === 'other' ? 'other' : `-${g.ending}`, words: g.words }))}
+              tone={chipTone} faded={w => !found.includes(w)}
+              note="Coloured words are yours; tap any word to see what it means. Endings like -ING and -ER are where words hide: find one, then try it on other words." />
           </div>
-          <p className="mt-2 text-xs font-bold text-muted">Coloured words are yours. Endings like -ING and -ER are where words hide: find one, then try it on other words.</p>
         </Card>
       </Celebrate>
     )

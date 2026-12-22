@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
-import { CantBtn, LevelBar } from '../components/PuzzleKit'
-import { parRange, wrongClaimMsg } from '../lib/puzzle'
+import { CantBtn, HintBtn, LevelBar } from '../components/PuzzleKit'
+import { gaveMove, HINT_STEPS, parRange, wrongClaimMsg } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
-import { Icon } from '../components/icons'
 import { Arrows, Counts, GoalStrip, Stage } from '../components/RollPieces'
 import RollHowTo from '../components/RollHowTo'
 import { HowToBtn, useHowTo } from '../components/HowTo'
-import { checks, DIR_WORD, generate, levelKey, LEVELS, roll, RULES, solve, starsFor, xpForBoard, type Board, type Dir, type Level, type Pos } from '../lib/roll'
+import { approaches, checks, DIR_WORD, generate, levelKey, LEVELS, roll, RULES, solve, starsFor, xpForBoard, type Board, type Dir, type Level, type Pos } from '../lib/roll'
 import { loadPref, savePref } from '../lib/onboarding'
 import { markTried } from '../lib/storage'
 import { completeOther } from '../lib/play'
@@ -73,7 +72,7 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, paused, picker 
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   useImmersive(moves > 0 && !celebrate)
 
-  const helped = hint >= 2
+  const helped = gaveMove(hint)
   const capped = helped || wrongClaim
 
   function finish(stars: number, how: { par?: boolean; proved?: boolean }) {
@@ -118,14 +117,15 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, paused, picker 
   }
 
   const nextHint = () => {
-    if (end || !moves) return
+    if (end || !moves || hint >= HINT_STEPS) return
     markTried('roll')
     if (hint === 0) { setHint(1); setMsg('Colour the board like a chessboard. Every roll changes the colour under the die and gives it a quarter turn. Watch both.'); return }
+    if (hint === 1) { setHint(2); react('aha'); setMsg('Work backwards from gold. The last roll starts on one of the squares beside it, with the number shown there on top.'); return }
     const path = solve(board, cur)
-    setHint(2)
+    setHint(3); react('encourage')
     setMsg(path ? `Pi says: roll ${DIR_WORD[path[0]]}.` : "No route reaches the goal from here. Maybe it can't be done?")
   }
-  const hintDir = hint >= 2 && !end ? solve(board, cur)?.[0] ?? null : null
+  const hintDir = helped && !end ? solve(board, cur)?.[0] ?? null : null
 
   // Keyboard: arrows or WASD roll, Z undoes. Not while How to play is open: its arrows turn the pages.
   useEffect(() => {
@@ -161,7 +161,7 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, paused, picker 
       <GoalStrip board={board} shown={shown} previewing={!!preview} moves={moves} onRestart={() => { sfx.tap(); onRestart() }} />
 
       <div className="mt-3">
-        <Stage board={board} cur={cur} preview={preview} done={!!end} chess={end === 'cant' || hint >= 1} hintDir={hintDir} onPreview={setPreview} onMove={move} />
+        <Stage board={board} cur={cur} preview={preview} done={!!end} chess={end === 'cant' || hint >= 1} hintDir={hintDir} from={hint >= 2 && !end ? approaches(board) : undefined} onPreview={setPreview} onMove={move} />
       </div>
 
       <div className="mt-2 flex items-center gap-3">
@@ -180,9 +180,7 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, paused, picker 
               <Arrows disabled={!!end} onPreview={setPreview} onMove={move} />
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <Btn tone="white" depth={5} className="px-3 text-base" disabled={!moves || !!end} onClick={undo}>Undo</Btn>
-                <Btn tone="white" depth={5} className="px-3 text-base leading-tight" disabled={!moves || hint >= 2 || !!end} onClick={nextHint}>
-                  <Icon name="lightbulb" size={18} className="mr-1 inline" />{!moves ? 'Hints after 1 roll' : hint === 0 ? 'Hint' : 'Hint 2 (max 2 stars)'}
-                </Btn>
+                <HintBtn step={hint} ready={moves > 0} unit="roll" onHint={nextHint} disabled={!!end} />
                 <CantBtn className="col-span-2" disabled={!!end || wrongClaim} onClick={claimCant} />
               </div>
             </motion.div>}

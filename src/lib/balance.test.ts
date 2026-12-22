@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  accuse, afterKinds, bestKey, canWeigh, capacity, casesOf, coachPlace, coinCount, isSafe, kindsOf, LEVEL, LEVELS, outOf, piPick,
-  safeWeighing, sides, solvable, splitOf, startHyps, statusOf, suspectsOf, xpForWin, type Hyp, type Out, type Place, type Side,
+  accuse, afterKinds, bestKey, planEnds, planTree, PI_CORNERED, PI_LINES, piLine, canWeigh, capacity, casesOf, coachPlace, coinCount, isSafe, kindsOf, LEVEL, LEVELS, outOf, piPick,
+  safeWeighing, sides, solvable, splitOf, startHyps, statusOf, suspectsOf, xpForWin, type Hyp, type Out, type Place, type PlanNode, type Play, type Side,
 } from './balance'
 import { seeded } from './rng'
 
@@ -168,5 +168,123 @@ describe('balance solver', () => {
     expect(coachPlace(allCases(13, true), 13, 3)).toBeNull()
     expect(safeWeighing({ u: 0, h: 1, l: 0, g: 3 }, 2)).toBeNull()
     expect(safeWeighing({ u: 0, h: 3, l: 0, g: 0 }, 0)).toBeNull()
+  })
+})
+
+describe("Pi's lines (balance-2)", () => {
+  it('has several lines for every result and for being cornered', () => {
+    for (const o of OUTS) expect(PI_LINES[o].length).toBeGreaterThanOrEqual(5)
+    expect(PI_CORNERED.length).toBeGreaterThanOrEqual(3)
+  })
+
+  it('only names the end that went down, and never says the fake is on the seesaw after an even result', () => {
+    for (const l of PI_LINES[1]) { expect(l.text).toMatch(/left/i); expect(l.text).not.toMatch(/right/i) }
+    for (const l of PI_LINES[-1]) { expect(l.text).toMatch(/right/i); expect(l.text).not.toMatch(/left/i) }
+    for (const l of PI_LINES[0]) expect(l.text).not.toMatch(/left|right|down|dips|sinks/i)
+  })
+
+  it('picks from the table for the result, or the cornered table', () => {
+    const rng = seeded(4)
+    for (const o of OUTS) for (let i = 0; i < 30; i++) {
+      expect(PI_LINES[o]).toContain(piLine(o, false, [], rng))
+      expect(PI_CORNERED).toContain(piLine(o, true, [], rng))
+    }
+  })
+
+  it('uses every line before repeating one, and never says the same line twice in a row', () => {
+    for (const seed of [1, 2, 3, 7, 99]) {
+      const rng = seeded(seed), used: string[] = []
+      for (let i = 0; i < 40; i++) {
+        const o = OUTS[Math.floor(rng() * 3)], cornered = rng() < 0.2
+        const pool = cornered ? PI_CORNERED : PI_LINES[o]
+        const fresh = pool.filter(l => !used.includes(l.text))
+        const line = piLine(o, cornered, used, rng)
+        if (fresh.length) expect(fresh).toContain(line)
+        if (used.length) expect(line.text).not.toBe(used[used.length - 1])
+        used.push(line.text)
+      }
+    }
+  })
+
+  it("doesn't change what Pi picks", () => {
+    const hyps = startHyps('Medium')
+    const place: Place = Array.from({ length: 12 }, (_, c) => (c < 4 ? 'L' : c < 8 ? 'R' : null))
+    const a = seeded(5), b = seeded(5)
+    for (let i = 0; i < 20; i++) {
+      const out = piPick(hyps, place, a)
+      piLine(out, false, [], seeded(i))
+      expect(out).toBe(piPick(hyps, place, b))
+    }
+  })
+})
+
+describe('the plan tree (balance-3)', () => {
+  const key = (h: Hyp) => `${h.c}:${h.d}`
+  const nodes = (n: PlanNode): PlanNode[] => [n, ...(n.kids ? OUTS.flatMap(o => nodes(n.kids![o])) : [])]
+  /** A game where the player follows the coach and Pi picks as it does in play. */
+  function coachGame(level: (typeof LEVELS)[number], seed: number): Play[] {
+    const rng = seeded(seed), total = coinCount(level), plays: Play[] = []
+    let hyps = startHyps(level)
+    for (let w = LEVEL[level].weighs; w > 0 && hyps.length > 1; w--) {
+      const place = coachPlace(hyps, total, w)!
+      const out = piPick(hyps, place, rng)
+      plays.push({ place, out }); hyps = splitOf(hyps, place)[out]
+    }
+    return plays
+  }
+
+  it('splits the start cases exactly among its endings', () => {
+    for (const level of LEVELS) for (const seed of [1, 2, 3]) {
+      const ends = planEnds(planTree(level, coachGame(level, seed)))
+      const seen = ends.flatMap(e => e.hyps.map(key)).sort()
+      expect(seen).toEqual(startHyps(level).map(key).sort())
+    }
+  })
+
+  it('pins every ending to one case or none on a winning plan, within the weighings', () => {
+    for (const level of LEVELS) for (const seed of [1, 2, 3, 4, 5]) {
+      const root = planTree(level, coachGame(level, seed))
+      for (const e of planEnds(root)) { expect(e.hyps.length).toBeLessThanOrEqual(1); expect(e.lost).toBe(false); expect(e.depth).toBeLessThanOrEqual(LEVEL[level].weighs) }
+    }
+  })
+
+  it("follows the player's weighings and Pi's results on their path, and only there", () => {
+    for (const level of LEVELS) for (const seed of [6, 7, 8]) {
+      const plays = coachGame(level, seed), root = planTree(level, plays)
+      let n = root
+      plays.forEach((p, i) => {
+        expect(n.mine).toBe(true); expect(n.place).toEqual(p.place)
+        for (const o of OUTS) expect(n.kids![o].mine).toBe(o === p.out)
+        n = n.kids![p.out]; expect(n.depth).toBe(i + 1)
+      })
+      expect(n.kids).toBeNull(); expect(n.hyps).toHaveLength(1)
+      expect(nodes(root).filter(x => x.mine)).toHaveLength(plays.length + 1)
+    }
+  })
+
+  it("marks a branch lost exactly when no plan can win it after the player's own weighing", () => {
+    const rng = seeded(11)
+    for (const level of ['Medium', 'Hard'] as const) {
+      const total = coinCount(level), w = LEVEL[level].weighs
+      let lost = 0, fine = 0
+      for (let t = 0; t < 120; t++) {
+        // A random first weighing of the player's, safe or not.
+        const per = 1 + Math.floor(rng() * Math.floor(total / 2))
+        const order = Array.from({ length: total }, (_, c) => c).sort(() => rng() - 0.5)
+        const place: (Side | null)[] = Array(total).fill(null)
+        order.slice(0, per).forEach(c => (place[c] = 'L')); order.slice(per, 2 * per).forEach(c => (place[c] = 'R'))
+        if (!canWeigh(place)) continue
+        const hyps = startHyps(level), out = piPick(hyps, place, rng)
+        const root = planTree(level, [{ place, out }])
+        for (const o of OUTS) {
+          if (o === out) continue
+          const kid = root.kids![o]
+          const winnable = solvable(kindsOf(kid.hyps, total), w - 1)
+          expect(nodes(kid).some(x => x.lost)).toBe(!winnable)
+          if (winnable) fine++; else lost++
+        }
+      }
+      expect(lost).toBeGreaterThan(0); expect(fine).toBeGreaterThan(0)
+    }
   })
 })
