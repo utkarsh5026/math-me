@@ -1,22 +1,23 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Btn, Card, PageTitle, Segmented } from '../components/ui'
-import { HoldBtn, LevelBar } from '../components/PuzzleKit'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'motion/react'
+import { Btn, Card, Segmented } from '../components/ui'
+import { HoldBtn } from '../components/PuzzleKit'
 import Strategy from '../components/Strategy'
-import Celebrate, { PopTile } from '../components/Celebrate'
+import Celebrate, { blast, PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import LadderHowTo from '../components/LadderHowTo'
 import { WordShelf } from '../components/WordCard'
-import { Keys, NetworkPic, PairBanner, pairBlend, ParPips, RelayFloors, RelayGauge, WordRow } from '../components/LadderPieces'
-import { changedAt, dealRelay, deck, floor, fromGoal, levelKey, LEVELS, loadRelay, network, nextWord, opposites, relayScore, RULES, saveRelay, shortestLadders, starsFor, xpForBoard, type Board, type LegResult, type Level } from '../lib/ladder'
+import { Keys, NetworkPic, PairBanner, pairBlend, ParPips, RelayFloors, RelayGauge, RungNotes, WordRow } from '../components/LadderPieces'
+import { bestLeg, changedAt, dealRelay, deck, floor, fromGoal, levelKey, LEVELS, loadRelay, network, nextWord, opposites, relayScore, review, RULES, saveRelay, starsFor, xpForBoard, type Board, type LegResult, type Level, type Review } from '../lib/ladder'
 import { checkStep, loadWords, type Dict, type StepCheck, type WordLength } from '../lib/words'
-import { parRange } from '../lib/puzzle'
+import { nearMiss, retryXp } from '../lib/puzzle'
 import { loadPref, savePref } from '../lib/onboarding'
 import { markTried } from '../lib/storage'
 import { completeOther } from '../lib/play'
-import type { Reward } from '../lib/game'
+import { awardRetry, type Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
 import { buzz, sfx } from '../lib/sound'
 
@@ -32,6 +33,12 @@ import { buzz, sfx } from '../lib/sound'
  * floors under the start word, a gauge up the side shows the leg you're on,
  * and the last leg ends on a screen with the whole tower against total par.
  * A relay in progress is kept in storage until it's finished or replaced.
+ *
+ * One screen: the goal, your newest word, the keys and Undo always fit the
+ * phone's height, and only the older rungs in the middle scroll. A finished leg
+ * is looked back over on the same screen (each rung's steps left, and the rung
+ * where par slipped), and a leg over par can be tried again until the player
+ * asks to see a shortest ladder.
  *
  * Opposite ladders (the Banner look): at a level with pairs, a relay's last leg
  * is one from the hand-made list (src/data/opposites.json), dealt from a
@@ -63,9 +70,25 @@ export default function Ladder() {
   </>
 }
 
-function Title({ onHelp }: { onHelp: () => void }) {
-  return <PageTitle title="Ladder" sub="Climb to the goal word, one letter at a time." action={<HowToBtn onClick={onHelp} />} />
+const CTRL = 'min-h-10 rounded-2xl bg-card font-display font-semibold text-muted shadow-[0_4px_0_var(--color-side)] hover:text-ink'
+const BACK = 'grid size-10 shrink-0 place-items-center rounded-xl text-muted hover:text-ink'
+
+/** One slim row, so the board gets the height: back, the name (or, on a short window, the controls in its place), How to play. */
+function Title({ onHelp, children }: { onHelp: () => void; children?: ReactNode }) {
+  return (
+    <header className="flex shrink-0 items-center gap-1">
+      <Link to="/" aria-label="Back" className={`${BACK} -ml-2`}><Icon name="back" size={22} /></Link>
+      <h1 className={children ? 'sr-only' : 'flex-1 font-display text-2xl font-bold leading-tight'}>Ladder</h1>
+      {children && <div className="flex flex-1 items-center justify-between gap-1 text-sm">{children}</div>}
+      <HowToBtn onClick={onHelp} />
+    </header>
+  )
 }
+
+/** Window heights where the board gives up its extras: under TIGHT (a phone browser with its bars showing) labels go, under SHORT (a small phone) tiles and keys shrink too. */
+const TIGHT = 740, SHORT = 620
+const onResize = (cb: () => void) => { window.addEventListener('resize', cb); return () => window.removeEventListener('resize', cb) }
+const useUnder = (h: number) => useSyncExternalStore(onResize, () => window.innerHeight < h)
 
 function Loading({ onHelp }: { onHelp: () => void }) {
   return (
@@ -117,27 +140,26 @@ function Deal({ dicts, onHelp, paused }: { dicts: Record<WordLength, Dict>; onHe
     setRun(newRelay(l, n, run.legs[run.legs.length - 1]))
     setRound(r => r + 1)
   }
-  const { level, legs, leg, n, results } = run, r = RULES[level], board = legs[leg]
+  const { level, legs, leg, n, results } = run, board = legs[leg]
   return (
     <Game key={`${n}-${leg}-${round}`} dict={dictOf(level)} board={board} level={level} kicker={`${level} LETTERS · RELAY ${n} · LEG ${leg + 1} OF ${legs.length}`}
       input={input} setInput={setInput} onHelp={onHelp} paused={paused} onRestart={() => { markTried('ladder'); setRound(x => x + 1) }}
       relay={{ legs, leg, results }}
-      onLegDone={res => setRun(x => (x.results.length === x.leg ? { ...x, results: [...x.results, res] } : x))}
+      onLegDone={res => setRun(x => ({ ...x, results: [...x.results.slice(0, x.leg), res] }))}
       onNext={() => {
         if (leg + 1 < legs.length) { sfx.floorUp(); setRun(x => ({ ...x, leg: x.leg + 1 })) }
         else fresh(level, n + 1)
       }}
-      picker={<LevelBar levels={LEVELS} level={level} onLevel={l => fresh(l, 1)} newLabel="New relay" tone="pink" onNew={() => { markTried('ladder'); fresh(level, n + 1) }}
-        info={<span className="whitespace-nowrap">{r.len}-letter words · par {parRange(r.par)} a leg</span>} />} />
+      onLevel={l => fresh(l, 1)} onNew={() => { markTried('ladder'); fresh(level, n + 1) }} />
   )
 }
 
-function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onNext, onRestart, picker, relay, onLegDone }: {
+function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onNext, onRestart, onLevel, onNew, relay, onLegDone }: {
   dict: Dict; board: Board; level: Level; kicker: string; input: Input; setInput: (v: Input) => void
-  onHelp: () => void; paused: boolean; onNext: () => void; onRestart: () => void; picker: ReactNode
+  onHelp: () => void; paused: boolean; onNext: () => void; onRestart: () => void; onLevel: (l: Level) => void; onNew: () => void
   /** The relay this board is a leg of: all its legs, which one this is, and how the earlier ones went. */
   relay: { legs: readonly Board[]; leg: number; results: readonly LegResult[] }
-  /** Called once when this leg's goal is reached, with how it went. */
+  /** Called when this leg's goal is reached, with the result the leg keeps (the best of its tries). */
   onLegDone: (r: LegResult) => void
 }) {
   const reduce = useReducedMotion()
@@ -148,8 +170,17 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
   const [msg, setMsg] = useState('')
   const [hint, setHint] = useState(0)
   const [done, setDone] = useState(false)
-  const [won, setWon] = useState<null | { reward: Reward; stars: number }>(null)
-  const [celebrate, setCelebrate] = useState(false)
+  // The leg's kept result and everything it has earned. Still set while the leg is tried again.
+  const [won, setWon] = useState<null | { result: LegResult; reward: Reward; gained: number; better: boolean }>(null)
+  // After a solve: the look back over the leg, then (last leg only) the relay's end screen.
+  const [stage, setStage] = useState<'play' | 'card' | 'end'>('play')
+  // The word network is open. Once a shortest ladder has been seen, trying the leg again would only be copying.
+  const [net, setNet] = useState(false)
+  const [sawNet, setSawNet] = useState(false)
+  const [wordUsed, setWordUsed] = useState(false)
+  const short = useUnder(SHORT), tight = useUnder(TIGHT)
+  const hop = useAnimationControls()
+  const rungs = useRef<HTMLDivElement>(null)
   const [pi, react] = usePi('focus')
   const front = path[path.length - 1], steps = path.length - 1, len = board.start.length
   const last = relay.leg === relay.legs.length - 1
@@ -159,12 +190,22 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
   const timers = useRef<number[]>([])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
-  useImmersive(steps > 0 && !celebrate)
+  useImmersive(stage !== 'end')
   useEffect(() => { setSel(null); setDraft('') }, [input])
   // An opposite board opens with its two-note chime.
   useEffect(() => { if (board.tones) sfx.pair() }, [board])
 
-  const helped = hint >= 3
+  // Pi's word stays used on a retry: the player has seen part of the answer.
+  const helped = wordUsed || hint >= 3
+  useEffect(() => { if (steps && !reduce) void hop.start({ y: [22, 0] }, { type: 'spring', stiffness: 400, damping: 14 }) }, [steps, reduce, hop])
+  // Keep the newest word in view; on the look back, the rung where par slipped.
+  useEffect(() => {
+    const box = rungs.current
+    if (!box) return
+    const slip = stage === 'card' ? box.querySelector<HTMLElement>('[data-slip]') : null
+    const top = slip ? box.scrollTop + slip.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - slip.offsetHeight) / 2 : 0
+    box.scrollTo({ top, behavior: slip && !reduce ? 'smooth' : 'auto' })
+  }, [steps, stage, net, reduce])
 
   function fail(why: Exclude<StepCheck, 'ok'>) {
     setMsg(FAIL[why]); setShake(s => s + 1)
@@ -183,27 +224,54 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
     setPath(p => [...p, next]); setSel(null); setMsg('')
     if (next === board.goal) {
       setDone(true); react('party')
-      const stars = starsFor(now, board.par, helped)
       const ms = performance.now() - started.current
-      const result = { steps: now, helped }
+      const attempt: LegResult = { steps: now, helped }
+      const result = won ? bestLeg(board.par, won.result, attempt) : attempt
+      const stars = starsFor(result.steps, board.par, result.helped)
       onLegDone(result)
-      // The relay bonus comes with the last leg, so the end screen shows it in the XP.
       const before = relay.results.slice(0, relay.leg)
-      const bonus = last ? relayScore(relay.legs, [...before, result]).bonus : 0
-      const reward = completeOther('ladder', { correct: 1, attempted: 1, durationMs: ms, score: now, xp: xpForBoard(level, stars) + bonus, tag: levelKey(level), stars, helped, par: now <= board.par && !helped })
-      // The rungs light up bottom to top, a note higher each, then the leg card (or, after the last leg, the end screen).
-      const gap = reduce ? 0 : 80
+      let reward: Reward, gained: number
+      if (won) {
+        // Another try only adds what its new stars are worth; the leg already counted as a game.
+        gained = retryXp(RULES[level].xp, starsFor(won.result.steps, board.par, won.result.helped), stars)
+        reward = awardRetry(gained, won.reward)
+      } else {
+        // The relay bonus comes with the last leg, so the end screen shows it in the XP.
+        const bonus = last ? relayScore(relay.legs, [...before, result]).bonus : 0
+        reward = completeOther('ladder', { correct: 1, attempted: 1, durationMs: ms, score: now, xp: xpForBoard(level, stars) + bonus, tag: levelKey(level), stars, helped, par: now <= board.par && !helped })
+        gained = reward.xpGained
+      }
+      // The rungs light up bottom to top, a note higher each, then the leg card (or, after a last leg at par, the end screen).
+      const gap = reduce ? 0 : 80, toEnd = last && now <= board.par
       if (!reduce) for (let i = 0; i <= now; i++) later(() => sfx.plink(i), 120 + i * gap)
       if (board.tones) later(() => sfx.meet(), 200 + (now + 1) * gap)
-      if (last) later(() => sfx.relayDone([...before, result].map((r, i) => r.steps <= relay.legs[i].par)), reduce ? 300 : 500 + (now + 1) * gap)
-      later(() => setWon({ reward, stars }), 200)
-      later(() => setCelebrate(true), reduce ? 700 : (last ? 1500 : 900) + now * gap)
+      if (toEnd) later(() => relaySound(result), reduce ? 300 : 500 + (now + 1) * gap)
+      // Par on another try is the bigger party.
+      if (won && now <= board.par && !toEnd) later(() => { sfx.par(); blast(0.7) }, reduce ? 300 : 300 + (now + 1) * gap)
+      setWon({ result, reward, gained, better: !!won && result !== won.result })
+      later(() => setStage(toEnd ? 'end' : 'card'), reduce ? 500 : (toEnd ? 1500 : 700) + now * gap)
       return true
     }
     sfx.plink(now); react('correct')
     if (next[at] === board.goal[at]) later(() => sfx.brim(), 90)
-    if (now === board.par) setMsg("That's par used up and you're not there yet. Undo, or finish for fewer stars.")
+    if (now === board.par) setMsg('Par is used up. Undo, or finish for fewer stars.')
     return true
+  }
+
+  const relaySound = (result: LegResult) => sfx.relayDone([...relay.results.slice(0, relay.leg), result].map((x, i) => x.steps <= relay.legs[i].par))
+
+  /** The same leg from its start word. What it has earned so far is kept. */
+  const again = () => {
+    timers.current.forEach(clearTimeout); timers.current = []
+    started.current = null
+    setWordUsed(helped); setHint(0); setPath([board.start]); setSel(null); setDraft(''); setMsg(''); setDone(false); setStage('play'); setNet(false)
+    react('encourage')
+  }
+  // Mid-retry, a restart must stay in this retry: starting over from outside would pay for the leg twice.
+  const restart = () => { if (won) again(); else onRestart() }
+  const canRetry = done && steps > board.par && !sawNet
+  const next = () => {
+    if (last && won) { relaySound(won.result); setStage('end') } else onNext()
   }
 
   const undo = () => {
@@ -242,8 +310,21 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  // On the leg card: Enter goes on, R tries again. A focused button handles its own Enter.
+  useEffect(() => {
+    if (stage !== 'card' || paused) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.key === 'Enter' && !(e.target instanceof Element && e.target.closest('button, a'))) { e.preventDefault(); next() }
+      else if (e.key.toLowerCase() === 'r' && canRetry) { e.preventDefault(); again() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
   const takeHint = () => {
     if (done || steps === 0) return
+    setMsg('')
     markTried('ladder')
     setHint(h => Math.min(3, h + 1)); react(hint >= 2 ? 'encourage' : 'aha')
   }
@@ -251,10 +332,10 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
   const best = !done && hint >= 2 ? nextWord(dict, toGoal, front, board.also) : null
   const hintAt = best ? changedAt(front, best) : null
 
-  if (won && celebrate && last) {
+  if (won && stage === 'end') {
     const f = floor(board)
-    const net = network(dict, board, path)
-    const results = [...relay.results.slice(0, relay.leg), { steps, helped }]
+    const words = network(dict, board, path)
+    const results = [...relay.results.slice(0, relay.leg), won.result]
     const score = relayScore(relay.legs, results)
     const over = score.steps - score.par
     return (
@@ -273,13 +354,14 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
             The relay's par is the sum of its legs' pars: each leg starts where the last one ended, so no leg can save steps for another.{' '}
             {score.perfect ? `Every leg was at par, which earns the relay bonus of ${score.bonus} XP.`
               : over > 0 ? `You took ${over} step${over === 1 ? '' : 's'} more than that in all. Gold floors were at par.`
-                : "Every leg was at par, but Pi's word was used, so there's no relay bonus this time."}
+                : score.helped ? "Every leg was at par, but Pi's word was used, so there's no relay bonus this time."
+                  : 'Every leg got to par in the end. The relay bonus is for getting there with no leg tried again.'}
           </p>
         </Card>
         <Card className="text-left">
           <h2 className="font-display text-xl font-bold">{board.tones ? `${board.start.toUpperCase()} became ${board.goal.toUpperCase()}` : 'The last leg'}</h2>
           <div className="mt-2"><WordShelf rows={[{ words: path }]} tone={w => (w === board.start || w === board.goal ? 'sun' : 'sky')} note="Your ladder, start to finish. Tap any word to see what it means." /></div>
-          <div className="mt-3"><NetworkPic net={net} len={len} still={!!reduce} /></div>
+          <div className="mt-3"><NetworkPic net={words} len={len} still={!!reduce} /></div>
           <p className="mt-2 text-sm font-semibold leading-relaxed text-body">
             <b className="text-mint-d">Mint</b>: shortest ladders. <b className="text-violet-d">Violet</b>: yours.{' '}
             <span className="uppercase">{board.start}</span> and <span className="uppercase">{board.goal}</span> differ in {f.differ} letter{f.differ === 1 ? '' : 's'}, and a step changes one, so no ladder is shorter than {f.differ}.{' '}
@@ -292,98 +374,112 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
 
   // Opposite boards: the rails fade from the goal's colour at the top to the start's at the bottom.
   const rails = board.tones ? { background: `linear-gradient(to bottom, ${pairBlend(board.tones, 1)}, ${pairBlend(board.tones, 0)})` } : undefined
-  const size = len <= 3 ? 56 : len === 4 ? 52 : len === 5 ? 46 : 40
+  const size = Math.min(len <= 3 ? 56 : len === 4 ? 52 : len === 5 ? 46 : 40, short ? 42 : 56)
+  const frontSize = tight && input === 'type' ? size - 12 : size
   const relayPar = relay.legs.reduce((t, l) => t + l.par, 0)
   const relayTotal = relay.results.slice(0, relay.leg).reduce((t, x) => t + x.steps, 0) + steps
   // The goal row and the next leg's start row share a layoutId, so on the handoff the goal drops to the bottom of the ladder.
   const handoff = (w: string) => (reduce ? undefined : `ladder-relay-${w}`)
+  const levels = <Segmented value={level} onChange={onLevel} options={LEVELS.map(l => ({ v: l, label: l }))} />
+  const newRelay = <button type="button" aria-label="New relay" onClick={() => { sfx.tap(); onNew() }} className={`${CTRL} px-2.5`}>New</button>
+  const look = stage === 'card' ? review(toGoal, path) : null
   const guide = msg || (done ? 'You made it!' : input === 'tap'
     ? (sel === null ? 'Tap a letter of your word to change it.' : `Pick a new letter ${sel + 1}.`)
-    : `Type the next word, one letter different from ${front.toUpperCase()}.`)
+    : `Type a word one letter from ${front.toUpperCase()}.`)
 
   return (
     <div className="mx-auto max-w-xl">
-      <Title onHelp={onHelp} />
-      {picker}
-      {board.tones && <PairBanner start={board.start} goal={board.goal} tones={board.tones} won={done} />}
-      <div className="mb-3 flex justify-center">
-        <Segmented value={input} onChange={setInput} options={[{ v: 'tap', label: 'Tap a tile' }, { v: 'type', label: 'Type word' }]} />
-      </div>
-      <div className="flex items-center justify-between gap-2 rounded-3xl bg-card px-4 py-2 shadow-[0_5px_0_var(--color-side)]">
-        <ParPips steps={steps} par={board.par} />
-        <span className="num ml-auto whitespace-nowrap text-sm font-extrabold text-muted" aria-label={`Relay: ${relayTotal} steps, par ${relayPar}`}>
-          Relay <b className="font-display text-lg text-ink">{relayTotal}</b>/{relayPar}
-        </span>
-        <button type="button" aria-label="Restart this ladder" onClick={() => { sfx.tap(); onRestart() }} className="grid size-10 shrink-0 place-items-center rounded-xl text-muted hover:text-ink"><Icon name="refresh" size={20} /></button>
-      </div>
+      {/* One screen: the height is the window's, less the page's top padding. Only the rungs in the middle give way. */}
+      <div className="flex h-[calc(100dvh-1.25rem)] max-h-[860px] min-h-[460px] flex-col pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <Title onHelp={onHelp}>{short && <>
+          {levels}
+          <button type="button" aria-label={input === 'tap' ? 'Type whole words instead' : 'Tap tiles instead'} onClick={() => { sfx.tap(); setInput(input === 'tap' ? 'type' : 'tap') }} className={`${CTRL} px-2.5`}>{input === 'tap' ? 'Tap' : 'Type'}</button>
+          {newRelay}
+        </>}</Title>
+        {!short && !(tight && look) && (
+          <div className="mt-1 flex shrink-0 flex-wrap items-center justify-between gap-x-1 gap-y-2 text-sm">
+            {levels}
+            <Segmented value={input} onChange={setInput} options={[{ v: 'tap', label: 'Tap' }, { v: 'type', label: 'Type' }]} />
+            {newRelay}
+          </div>
+        )}
+        <div className="mt-3 flex shrink-0 items-center justify-between gap-2 rounded-2xl bg-card py-0.5 pl-3 pr-1 shadow-[0_4px_0_var(--color-side)]">
+          <ParPips steps={steps} par={board.par} />
+          <span className="num ml-auto whitespace-nowrap text-sm font-extrabold text-muted" aria-label={`Relay: ${relayTotal} steps, par ${relayPar}`}>
+            Relay <b className="font-display text-lg text-ink">{relayTotal}</b>/{relayPar}
+          </span>
+          <button type="button" aria-label="Restart this ladder" disabled={done} onClick={() => { sfx.tap(); restart() }} className="grid size-10 shrink-0 place-items-center rounded-xl text-muted hover:text-ink disabled:opacity-30"><Icon name="refresh" size={20} /></button>
+        </div>
+        {board.tones && !short && !(tight && look) && <PairBanner start={board.start} goal={board.goal} tones={board.tones} won={done} short={tight} />}
 
-      {/* The ladder: rails behind, the goal at the top, your words climbing up from the start. */}
-      <div className="relative mx-auto mt-4 max-w-sm">
-        <RelayGauge legs={relay.legs} results={done ? [...relay.results.slice(0, relay.leg), { steps, helped }] : relay.results.slice(0, relay.leg)} leg={relay.leg} />
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 left-[9%] w-2.5 rounded-full bg-side" style={rails} />
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 right-[9%] w-2.5 rounded-full bg-side" style={rails} />
-        <div className="relative flex flex-col gap-3 py-2">
-          <motion.div layoutId={handoff(board.goal)} transition={{ type: 'spring', stiffness: 380, damping: 30 }}>
+        {/* The ladder: rails behind, the goal pinned at the top, then your words from the newest down to the start. */}
+        <div className="relative mx-auto mt-3 flex min-h-0 w-full max-w-sm flex-1 flex-col">
+          <RelayGauge legs={relay.legs} results={done && won ? [...relay.results.slice(0, relay.leg), won.result] : relay.results.slice(0, relay.leg)} leg={relay.leg} />
+          <div aria-hidden className="pointer-events-none absolute inset-y-0 left-[9%] w-2.5 rounded-full bg-side" style={rails} />
+          <div aria-hidden className="pointer-events-none absolute inset-y-0 right-[9%] w-2.5 rounded-full bg-side" style={rails} />
+          <motion.div layoutId={handoff(board.goal)} transition={{ type: 'spring', stiffness: 380, damping: 30 }} className="relative shrink-0 pt-1">
             <WordRow word={board.goal} size={size} state={done ? 'lit' : 'ghost'} label={`Goal: ${board.goal}`} />
           </motion.div>
-          <p className="-mt-1 text-center text-xs font-extrabold uppercase tracking-wider text-lilac-d">{last ? 'Finish line' : `Goal of leg ${relay.leg + 1}`}</p>
-          {input === 'type' && !done && <WordRow word={draft} aim={board.goal} size={size} state="draft" shake={shake} label="The word you are typing" />}
-          <AnimatePresence initial={false}>
-            {[...path].reverse().map((w, ri) => {
-              const i = path.length - 1 - ri, isFront = i === path.length - 1
-              return (
-                <motion.div key={`${i}-${w}`} layout={!reduce} layoutId={i === 0 ? handoff(w) : undefined} initial={reduce ? false : { opacity: 0, y: -24, scale: 0.9 }}
-                  animate={{ opacity: isFront || done ? 1 : 0.8, y: 0, scale: done ? [1, 1.08, 1] : 1 }} exit={{ opacity: 0, y: -20 }}
-                  transition={done ? { delay: i * 0.08, duration: 0.25 } : { type: 'spring', stiffness: 500, damping: 26 }} className="relative flex items-center justify-center">
-                  {isFront && (
-                    <motion.div layoutId="ladder-pi" className="pointer-events-none absolute -left-1 bottom-0 z-10" transition={{ type: 'spring', stiffness: 400, damping: 22 }}>
-                      <Mascot {...pi} size={48} />
-                    </motion.div>
-                  )}
-                  <WordRow word={w} aim={board.goal} size={isFront && !done ? size : size - 12}
-                    sel={isFront && input === 'tap' && !done ? sel : null} hintAt={isFront ? hintAt : null}
-                    onTile={isFront && input === 'tap' && !done ? t => { sfx.tap(); setSel(s => (s === t ? null : t)); setMsg('') } : undefined}
-                    shake={isFront && input === 'tap' ? shake : undefined} label={isFront ? `Your word: ${w}` : undefined} />
-                </motion.div>
-              )
-            })}
-          </AnimatePresence>
-          <p className="-mt-1 text-center text-xs font-extrabold uppercase tracking-wider text-muted">{relay.leg === 0 ? 'Start' : `Handed on from leg ${relay.leg}`}</p>
-          <RelayFloors legs={relay.legs} results={relay.results.slice(0, relay.leg)} />
-        </div>
-      </div>
-
-      {/* Docked to the bottom while playing: each step adds a rung above, which would otherwise push the keys off screen. */}
-      {won && celebrate && !last
-        ? <LegCard dict={dict} board={board} leg={relay.leg} steps={steps} stars={won.stars} xp={won.reward.xpGained}
-            stillPerfect={relayScore(relay.legs, [...relay.results.slice(0, relay.leg), { steps, helped }]).perfect} onNext={onNext} />
-        : <div className={done ? '' : 'sticky bottom-0 z-20 -mx-4 bg-bg/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1 backdrop-blur'}>
-          <p className={`mt-1 min-h-6 text-center text-sm font-extrabold ${msg ? 'text-bad' : 'text-muted'}`} aria-live="polite">{guide}</p>
-          <div className="mt-2">
-            <Keys onKey={k => { sfx.tap(); press(k) }} onBack={input === 'type' ? () => { sfx.tap(); back() } : undefined}
-              dim={input === 'tap' && sel === null} disabled={done} />
-          </div>
-        </div>}
-
-      <AnimatePresence>
-        {!done && <motion.div exit={{ opacity: 0 }} className="mt-4 flex gap-3">
-          <Btn tone="white" depth={5} className="flex-1 px-3 text-base" disabled={!steps} onClick={undo}>Undo</Btn>
-          <HoldBtn onDone={takeHint} disabled={!steps || hint >= 3}>
-            {!steps ? 'Hints after 1 step' : hint === 0 ? 'Hold for a hint' : hint === 1 ? 'Hold: where to look' : hint === 2 ? "Hold: Pi's word (max 2 stars)" : 'No more hints'}
-          </HoldBtn>
-        </motion.div>}
-      </AnimatePresence>
-      <AnimatePresence>
-        {hint > 0 && !done && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-3">
-            <Card tone="sun" className="grid gap-1 text-sm font-bold">
-              <p>{left === 0 ? 'You are on the goal.' : `${front.toUpperCase()} is ${left} step${left === 1 ? '' : 's'} from the goal. Watch this number as you climb.`}</p>
-              {hint >= 2 && hintAt !== null && hintAt >= 0 && <p>Look at letter {hintAt + 1} (ringed): change that one next.</p>}
-              {hint >= 3 && best && <p>Pi would climb to <span className="uppercase">{best}</span>.</p>}
-            </Card>
+          <p className={`relative mt-2 shrink-0 text-center text-xs font-extrabold uppercase tracking-wider text-lilac-d ${short || (tight && (board.tones || input === 'type')) ? 'sr-only' : ''}`}>{last ? 'Finish line' : `Goal of leg ${relay.leg + 1}`}</p>
+          {input === 'type' && !done && <div className="relative mt-2 shrink-0"><WordRow word={draft} aim={board.goal} size={size} state="draft" shake={shake} label="The word you are typing" /></div>}
+          <motion.div ref={rungs} layoutScroll className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-width:none]"
+            style={{ maskImage: 'linear-gradient(to bottom, #000 calc(100% - 20px), transparent)' }}>
+            {net
+              ? <div className="mx-auto max-w-[78%] py-3"><NetworkPic net={network(dict, board, path)} len={len} still={!!reduce} /></div>
+              : <div className="relative flex flex-col gap-3 pb-5 pt-2.5">
+                {/* One Pi, beside the newest word (always the top row), hopping up with each step. Shared between rows, a word on its way out would leave two. */}
+                {!look && <motion.div animate={hop} className="pointer-events-none absolute left-0 z-10" style={{ top: Math.max(0, 10 + Math.round(frontSize * 1.1) - 48) }}><Mascot {...pi} size={48} /></motion.div>}
+                <AnimatePresence initial={false}>
+                  {[...path].reverse().map((w, ri) => {
+                    const i = path.length - 1 - ri, isFront = i === path.length - 1
+                    // On the look back, the lit goal row above stands for the last rung.
+                    if (look && isFront) return null
+                    return (
+                      <motion.div key={`${i}-${w}`} data-slip={look?.turn === i ? '' : undefined} layout={!reduce} layoutId={i === 0 ? handoff(w) : undefined} initial={reduce ? false : { opacity: 0, y: -24, scale: 0.9 }}
+                        animate={{ opacity: isFront || done ? 1 : 0.8, y: 0, scale: done && !look ? [1, 1.08, 1] : 1 }} exit={{ opacity: 0, y: -20 }}
+                        transition={done && !look ? { delay: i * 0.08, duration: 0.25 } : { type: 'spring', stiffness: 500, damping: 26 }} className="relative flex shrink-0 items-center justify-center">
+                        {look && <RungNotes left={look.left[i]} cost={look.cost[i]} />}
+                        <WordRow word={w} aim={board.goal} size={isFront && !done ? frontSize : size - 12}
+                          sel={isFront && input === 'tap' && !done ? sel : null} hintAt={isFront ? hintAt : null}
+                          onTile={isFront && input === 'tap' && !done ? t => { sfx.tap(); setSel(x => (x === t ? null : t)); setMsg('') } : undefined}
+                          shake={isFront && input === 'tap' ? shake : undefined}
+                          label={look ? `${w}: ${look.left[i]} left${look.cost[i] ? `, cost ${look.cost[i]} extra` : ''}` : isFront ? `Your word: ${w}` : undefined} />
+                      </motion.div>
+                    )
+                  })}
+                </AnimatePresence>
+                <p className="-mt-1 text-center text-xs font-extrabold uppercase tracking-wider text-muted">{relay.leg === 0 ? 'Start' : `Handed on from leg ${relay.leg}`}</p>
+                <RelayFloors legs={relay.legs} results={relay.results.slice(0, relay.leg)} />
+              </div>}
           </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+
+        {/* The dock: always on screen, the keys while you play and the leg card once you're there. */}
+        {won && look
+          ? <LegCard board={board} leg={relay.leg} last={last} path={path} look={look} won={won} net={net} canRetry={canRetry}
+              stillPerfect={relayScore(relay.legs, [...relay.results.slice(0, relay.leg), won.result]).perfect}
+              onNet={() => { setNet(v => !v); setSawNet(true) }} onRetry={again} onNext={next} />
+          : <div className="shrink-0">
+            {hint > 0 && !msg && !done && (
+              <motion.p initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-1 rounded-xl bg-sun px-2 py-0.5 text-center text-sm font-bold text-deep" aria-live="polite">
+                {left === 0 ? 'You are on the goal.' : `${front.toUpperCase()}: ${left} step${left === 1 ? '' : 's'} left.`}
+                {hint >= 2 && hintAt !== null && hintAt >= 0 && ` Letter ${hintAt + 1} next.`}
+                {hint >= 3 && best && ` Try ${best.toUpperCase()}.`}
+              </motion.p>
+            )}
+            {(!hint || msg || done) && <p className={`mt-1 min-h-6 text-center text-sm font-extrabold ${msg ? 'text-bad' : 'text-muted'}`} aria-live="polite">{guide}</p>}
+            <div className="mt-1">
+              <Keys onKey={k => { sfx.tap(); press(k) }} onBack={input === 'type' ? () => { sfx.tap(); back() } : undefined}
+                dim={input === 'tap' && sel === null} disabled={done} short={short} />
+            </div>
+            <div className={`flex gap-3 ${short ? 'mt-2' : 'mt-3'}`}>
+              <Btn tone="white" depth={5} className="flex-1 px-3 py-2 text-base" disabled={!steps || done} onClick={undo}>Undo</Btn>
+              <HoldBtn onDone={takeHint} disabled={!steps || hint >= 3 || done}>
+                {!steps ? 'Hints after 1 step' : hint === 0 ? 'Hold for a hint' : hint === 1 ? 'Hold: where to look' : hint === 2 ? "Hold: Pi's word (max 2 stars)" : 'No more hints'}
+              </HoldBtn>
+            </div>
+          </div>}
+      </div>
 
       <Strategy mode="ladder">
         <p className="mt-2 font-semibold leading-relaxed text-body">Every step changes one letter, so a ladder needs at least as many steps as letters that differ between the start and the goal. When par is more than that, the ladder needs a detour: some letter has to change twice.</p>
@@ -394,25 +490,38 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
 }
 
 /**
- * What a finished leg earned, shown in place of the keys: steps against par,
- * stars, XP, whether the relay can still finish at par, and one shortest
- * ladder. "Next leg" hands the goal on.
+ * The look back over a finished leg, in place of the keys: how close to par it
+ * came, the word where par slipped, and what it earned. Over par it offers the
+ * same leg again. The shortest ladders stay behind a button, since seeing them
+ * ends the retry.
  */
-function LegCard({ dict, board, leg, steps, stars, xp, stillPerfect, onNext }: {
-  dict: Dict; board: Board; leg: number; steps: number; stars: number; xp: number; stillPerfect: boolean; onNext: () => void
+function LegCard({ board, leg, last, path, look, won, net, canRetry, stillPerfect, onNet, onRetry, onNext }: {
+  board: Board; leg: number; last: boolean; path: readonly string[]; look: Review
+  won: { result: LegResult; gained: number; better: boolean }; net: boolean; canRetry: boolean; stillPerfect: boolean
+  onNet: () => void; onRetry: () => void; onNext: () => void
 }) {
-  const best = useMemo(() => shortestLadders(dict, board.start, board.goal, 1, board.also)[0] ?? [], [dict, board])
-  const atPar = steps <= board.par
+  const steps = path.length - 1, atPar = steps <= board.par
+  const stars = starsFor(won.result.steps, board.par, won.result.helped)
+  const up = (w: string) => <b className="uppercase">{w}</b>
   return (
-    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }} className="mt-4">
-      <Card tone={atPar ? 'sun' : 'lilac'} className="grid gap-2">
+    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }} className="mt-2 shrink-0">
+      <Card tone={atPar ? 'sun' : 'lilac'} className="grid gap-1.5 px-4 pb-1.5 pt-3">
         <div className="flex items-baseline justify-between gap-2">
-          <p className="font-display text-lg font-bold">Leg {leg + 1} done: {steps} steps, par {board.par}</p>
-          <p className="whitespace-nowrap font-display font-bold" aria-label={`${stars} stars, ${xp} XP`}>{'★'.repeat(stars)}<span className="opacity-30">{'★'.repeat(3 - stars)}</span> +{xp}</p>
+          <h2 className="font-display text-xl font-bold leading-tight">{nearMiss(steps, board.par, 'step') ?? (won.better ? 'Nailed it!' : `Leg ${leg + 1} at par!`)}</h2>
+          <p className="whitespace-nowrap font-display font-bold" aria-label={`${stars} stars, ${won.gained} XP`}>{'★'.repeat(stars)}<span className="opacity-30">{'★'.repeat(3 - stars)}</span>{won.gained > 0 && ` +${won.gained}`}</p>
         </div>
-        <p className="text-sm font-bold">{stillPerfect ? 'On par, and so is every leg before it: the relay can still finish at par.' : atPar ? 'On par. The relay bonus is gone this time, but every leg still counts.' : 'Over par on this leg, so the relay can\'t finish at par. The next legs still count.'}</p>
-        {!atPar && best.length > 0 && <p className="text-xs font-bold uppercase tracking-wider opacity-80">Shortest: {best.join(' › ')}</p>}
-        <Btn tone="violet" className="mt-1 text-base" onClick={onNext}>Next leg from {board.goal.toUpperCase()}</Btn>
+        <p className="text-sm font-bold leading-snug" aria-live="polite">
+          {look.turn !== null
+            ? <>{up(path[look.turn - 1])} was {look.left[look.turn - 1]} from the goal. {up(path[look.turn])} {look.trap && 'matched a letter, but '}{look.cost[look.turn] === 2 ? `was ${look.left[look.turn]} away` : `was still ${look.left[look.turn]} away`}: that's where par slipped.</>
+            : stillPerfect ? `${steps} steps, and every one got closer. The relay can still finish at par.` : `${steps} steps, and every one got closer.`}
+        </p>
+        <div className="flex gap-2.5">
+          {canRetry && <Btn tone="sun" depth={5} className="flex-1 px-2 py-2.5 text-base leading-tight" onClick={onRetry}>Try again</Btn>}
+          <Btn tone="violet" depth={5} className="flex-1 px-2 py-2.5 text-base leading-tight" onClick={onNext}>{last ? 'Your tower' : 'Next leg'}</Btn>
+        </div>
+        <button type="button" onClick={() => { sfx.tap(); onNet() }} aria-pressed={net} className="min-h-9 text-sm font-extrabold underline underline-offset-4">
+          {net ? 'Back to your ladder' : canRetry ? 'Show the shortest (ends retries)' : 'See the word network'}
+        </button>
       </Card>
     </motion.div>
   )

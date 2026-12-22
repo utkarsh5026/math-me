@@ -43,6 +43,19 @@ export function hintLabel(step: number, ready: boolean, unit: string): string {
 /** XP for a board: 30 for any clear, plus the level's bonus, plus 20 for 3 stars. */
 export const boardXp = (levelBonus: number, stars: number) => 30 + levelBonus + (stars === 3 ? 20 : 0)
 
+/**
+ * XP for doing a solved board again: only what the new stars add over the best
+ * so far, so replaying a board can't farm XP and never pays twice.
+ */
+export const retryXp = (levelBonus: number, bestStars: number, stars: number) =>
+  Math.max(0, boardXp(levelBonus, stars) - boardXp(levelBonus, bestStars))
+
+/** How close an over-par solve came, as a headline: "1 step off par!", "3 steps off par". Null at par. */
+export function nearMiss(moves: number, par: number, unit: string): string | null {
+  const off = moves - par
+  return off <= 0 ? null : `${off} ${unit}${off === 1 ? '' : 's'} off par${off === 1 ? '!' : ''}`
+}
+
 /** A level's par range in words: "4", "3–6" or "8+" (no upper bound). */
 export function parRange([lo, hi]: readonly [number, number]): string {
   return hi === Infinity ? `${lo}+` : lo === hi ? `${lo}` : `${lo}–${hi}`

@@ -226,19 +226,29 @@ export function dealRelay(dict: Dict, level: Level, pairs: readonly Board[], rng
   return { legs: relay(dict, level, rng)!, pair: null }
 }
 
-/** How one leg went: steps taken and whether Pi's word was used. */
-export interface LegResult { steps: number; helped: boolean }
+/** How one leg went: steps taken, whether Pi's word was used, and whether this result came from trying the leg again. */
+export interface LegResult { steps: number; helped: boolean; retried?: boolean }
+
+/**
+ * The result a leg keeps after another try: the new one if it earns more stars,
+ * or the same stars in fewer steps, else the old one. A kept retry is marked,
+ * because the relay bonus is for legs at par the first time.
+ */
+export function bestLeg(par: number, before: LegResult, now: LegResult): LegResult {
+  const a = starsFor(before.steps, par, before.helped), b = starsFor(now.steps, par, now.helped)
+  return b > a || (b === a && now.steps < before.steps) ? { steps: now.steps, helped: now.helped, retried: true } : before
+}
 
 /**
  * A relay's score from its legs so far: total steps against total par, stars
  * by the shared rule on the totals, and the bonus for a relay at par with no
- * help. A leg can't beat its par, so the relay is at par only when every leg is.
+ * help and no leg tried again. A leg can't beat its par, so the relay is at par only when every leg is.
  */
 export function relayScore(legs: readonly Board[], results: readonly LegResult[]) {
   const par = legs.slice(0, results.length).reduce((s, l) => s + l.par, 0)
   const steps = results.reduce((s, r) => s + r.steps, 0)
   const helped = results.some(r => r.helped)
-  const perfect = steps <= par && !helped
+  const perfect = steps <= par && !helped && !results.some(r => r.retried)
   return { par, steps, helped, perfect, stars: starsFor(steps, par, helped), bonus: perfect ? RELAY_BONUS : 0 }
 }
 
@@ -275,9 +285,9 @@ export function loadRelay(dict: Dict, level: Level, saved: unknown, pairs: reado
   if (results.length >= RELAY_LEGS) return null
   const ok = results.every((r, i): r is LegResult => {
     const x = r as Partial<LegResult> | null
-    return !!x && typeof x.helped === 'boolean' && typeof x.steps === 'number' && Number.isInteger(x.steps) && x.steps >= legs[i].par && x.steps < 1000
+    return !!x && typeof x.helped === 'boolean' && (x.retried === undefined || typeof x.retried === 'boolean') && typeof x.steps === 'number' && Number.isInteger(x.steps) && x.steps >= legs[i].par && x.steps < 1000
   })
-  return ok ? { legs, results: (results as LegResult[]).map(r => ({ steps: r.steps, helped: r.helped })), n: s.n } : null
+  return ok ? { legs, results: (results as LegResult[]).map(r => ({ steps: r.steps, helped: r.helped, ...(r.retried ? { retried: true } : {}) })), n: s.n } : null
 }
 
 /** Exact steps left from each word to the goal (the network goes both ways, so this is a search from the goal). */
@@ -317,6 +327,31 @@ export function shortestLadders(dict: Dict, start: string, goal: string, max = 3
   }
   walk([start])
   return out
+}
+
+/** Where a finished ladder lost steps against par (see `review`). */
+export interface Review {
+  /** Exact steps left to the goal from each word of the ladder. */
+  left: number[]
+  /** Steps each word cost over a shortest ladder: 0 one closer, 1 no closer, 2 one further away. The start costs 0. */
+  cost: number[]
+  /** The first word that cost anything, or null at par. */
+  turn: number | null
+  /** The turn matched a new letter of the goal, and still led away from it. */
+  trap: boolean
+}
+
+/**
+ * Looks back over a finished ladder. A step moves at most one closer to the
+ * goal, so each word's cost is 1 + how much the distance left changed, and the
+ * costs add up to exactly the steps over par. It only talks about words the
+ * player used, so it shows where par slipped without giving a better word away.
+ */
+export function review(toGoal: ReadonlyMap<string, number>, path: readonly string[]): Review {
+  const left = path.map(w => toGoal.get(w)!), goal = path[path.length - 1]
+  const cost = left.map((d, i) => (i === 0 ? 0 : d - left[i - 1] + 1))
+  const at = cost.findIndex(c => c > 0)
+  return { left, cost, turn: at < 0 ? null : at, trap: at > 0 && hamming(path[at], goal) < hamming(path[at - 1], goal) }
 }
 
 export interface Network {
