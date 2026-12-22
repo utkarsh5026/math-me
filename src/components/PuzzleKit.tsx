@@ -13,12 +13,12 @@ import { HINT_STEPS, hintLabel } from '../lib/puzzle'
  * The strip above a puzzle: the level picker, a line about the level (size,
  * par range, "some can't be done") and a button for a fresh board.
  */
-export function LevelBar<L extends string>({ levels, level, onLevel, info, newLabel = 'New board', onNew, tone = 'sky', className = 'mb-3' }: {
+export function LevelBar<L extends string>({ levels, level, onLevel, info, newLabel = 'New board', onNew, tone = 'sky', className = 'mb-3', tight }: {
   levels: readonly L[]; level: L; onLevel: (l: L) => void
-  info: ReactNode; newLabel?: string; onNew: () => void; tone?: Tone; className?: string
+  info: ReactNode; newLabel?: string; onNew: () => void; tone?: Tone; className?: string; tight?: boolean
 }) {
   return <>
-    <div className="mb-2 flex justify-center"><Segmented value={level} onChange={onLevel} options={levels.map(l => ({ v: l, label: l }))} /></div>
+    <div className="mb-2 flex justify-center"><Segmented tight={tight} value={level} onChange={onLevel} options={levels.map(l => ({ v: l, label: l }))} /></div>
     <div className={`${className} flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-sm font-bold text-muted`}>
       {info}
       <Chip on={false} tone={tone} onClick={onNew}><span className="whitespace-nowrap">{newLabel}</span></Chip>
