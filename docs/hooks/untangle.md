@@ -15,9 +15,9 @@ No par, only a time. Every network is random dots and lines, so one solve looks 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
 | untangle-1 | Untangle into a picture | reveal, collection | ✅ | #121 |
-| untangle-2 | Bands that sing | juice | 🔨 | `claude/untangle-sing-free` |
+| untangle-2 | Bands that sing | juice | ✅ | #129 |
 | untangle-3 | Bigger networks | ceiling | 🧪 | `claude/untangle-expert` |
-| untangle-4 | Free play | toy | 🔨 | `claude/untangle-sing-free` |
+| untangle-4 | Free play | toy | ✅ | #129 |
 
 Shared systems that matter most here: G5, G2.
 
@@ -55,7 +55,7 @@ Shared systems that matter most here: G5, G2.
 
 ## untangle-2 · Bands that sing
 
-**Status:** 🔨 · **Pull:** juice
+**Status:** ✅ #129 · **Pull:** juice
 
 **What the player hears.** While a dot is dragged its bands sing one soft note that climbs as they stretch and falls as they relax. A crossing coming undone plays a small major chord, a step higher for each one in the same drag. Hold still and it goes quiet; let go and the twang starts from the note the bands were on.
 
@@ -69,13 +69,28 @@ Shared systems that matter most here: G5, G2.
 
 ## untangle-3 · Bigger networks
 
-**Status:** 💡 · **Pull:** ceiling
+**Status:** 🧪 · **Pull:** ceiling
 
-Expert levels with 14 and 18 dots. Needs the board to fit a phone (smaller dots, pinch-zoom) and the impossible-board maker to scale its hidden patterns.
+**What the player sees.** Two new levels after Hard: **Expert** with 14 dots and **Master** with 18. Dots are smaller, and a finger that lands near a dot still picks it up. About a quarter can't be done, and there the reveal fades the rest of the network, lights up the few dots that hide the knot and counts only their lines.
+
+**Why it hooks.** Strong players run out of board at 11 dots. The impossible boards also become a new question: not "are there too many lines?" but "where is the knot?"
+
+**Rules** (*proposed* numbers):
+
+| Level | Dots | Lines (both kinds of board) | Knot | Fewest tangles at the start | XP bonus |
+|---|---|---|---|---|---|
+| Expert | 14 | 26 to 31 | 5 to 7 dots | 60 | 120 |
+| Master | 18 | 33 to 39 | 5 to 8 dots | 100 | 180 |
+
+**Fairness.** A board that can be done is built from a flat drawing, as on every level. The old maker for impossible boards kept the *whole* board over 3V − 6, which at 14 dots needs 37 lines against 31 at most on a board that can be done: you could tell them apart by counting. `hidden()` now breaks the limit in a few dots only and picks the total from the same range as the other boards. If a part can't be drawn flat, neither can the whole, so counting that part is a full proof (`partProof`), and the player can see it.
+
+**Where it goes.** `RULES`, `hidden`, `partProof` and a dot radius for `tangles` in `src/lib/untangle.ts`; `r`, `view` and `count.part` on `Net` in `UntanglePieces.tsx`. Past 24 crossings the markers are drawn as plain beads, so a crowded board stays quick to drag. No pictures on these levels yet.
+
+**Open question.** How the board fits a phone, in the lab at `/lab/untangle-expert`: **Magnifier** (the whole board on screen, a lens over your finger), **Pinch zoom** (two fingers, a little map, the board follows a dot to the edge) or **Tall board** (a third taller, bigger dots). Suggested: Magnifier, because untangling needs the whole network in view.
 
 ## untangle-4 · Free play
 
-**Status:** 🔨 · **Pull:** toy
+**Status:** ✅ #129 · **Pull:** toy
 
 **What the player does.** Picks **Free play** at the end of the level picker and pulls. The bands are springs: neighbours are tugged after the held dot, and letting go makes the whole network boing back into shape, still singing as it wobbles, with music notes floating off. **New bands** deals the next of five networks, which bursts open from the middle.
 
@@ -89,7 +104,8 @@ Expert levels with 14 and 18 dots. Needs the board to fit a phone (smaller dots,
 
 ## Log
 
-- 2026-12-23 · `claude/untangle-sing-free` · untangle-2 and untangle-4 specced and built together (Free play sings too).
+- 2026-12-23 · `claude/untangle-expert` · untangle-3 specced, boards and hidden knots built, three phone fits in the lab.
+- 2026-12-23 · #129 · untangle-2 and untangle-4 specced and built together (Free play sings too).
 - 2026-12-21 · #121 · untangle-1 built in the Pop-out look: 19 pictures, glide and reveal, gallery with silhouettes, What's new card. Lab prototype removed.
 - 2026-12-21 · `claude/untangle-pictures` · untangle-1 claimed; three looks in the lab at /lab/untangle-pictures (Pop-out, Sketchbook, Night sky).
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.

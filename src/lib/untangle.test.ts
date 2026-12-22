@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
 import {
-  bestKey, circleStart, clampPt, crosses, EDGE, flatLimit, generate, hops, isUntangled, LEVELS, levelKey, meet, moveDot,
-  planar, proof, R, RULES, runsOver, SING, singHz, SIZE, starsForSolve, stretch, tangled, tangles, teamLimit, twoTeams, WRONG_CLAIM, xpForBoard,
+  bestKey, circleStart, clampPt, crosses, EDGE, flatLimit, generate, hidden, hops, isUntangled, LEVELS, levelKey, meet, moveDot,
+  partProof, planar, proof, R, RULES, runsOver, SING, singHz, SIZE, starsForSolve, stretch, tangled, tangles, teamLimit, twoTeams, WRONG_CLAIM, xpForBoard,
   type Edge, type Pt,
 } from './untangle'
 
@@ -144,8 +144,8 @@ describe('untangle: boards', () => {
   it('builds networks that can be done with a drawing that has no tangles', () => {
     const rng = seeded(5)
     for (const level of LEVELS) for (let k = 0; k < 25; k++) {
-      const { n, lines } = RULES[level]
-      const { edges, solution } = planar(n, lines, rng)
+      const { n, lines, r } = RULES[level]
+      const { edges, solution } = planar(n, lines, rng, r)
       expect(edges.length).toBeGreaterThanOrEqual(lines[0])
       expect(edges.length).toBeLessThanOrEqual(lines[1])
       expect(connected(n, edges)).toBe(true)
@@ -155,7 +155,7 @@ describe('untangle: boards', () => {
         const [u, v] = edges[i], [s, t] = edges[j]
         if (u !== s && u !== t && v !== s && v !== t) expect(handCross(solution[u], solution[v], solution[s], solution[t])).toBe(false)
       }
-      for (const [u, v] of edges) solution.forEach((p, w) => { if (w !== u && w !== v) expect(sampledDist(p, solution[u], solution[v])).toBeGreaterThan(R) })
+      for (const [u, v] of edges) solution.forEach((p, w) => { if (w !== u && w !== v) expect(sampledDist(p, solution[u], solution[v])).toBeGreaterThan(r) })
     }
   })
 
@@ -165,17 +165,17 @@ describe('untangle: boards', () => {
       expect(b.level).toBe(level)
       expect(b.start).toHaveLength(b.n)
       for (const p of b.start) { expect(p.x).toBeGreaterThanOrEqual(EDGE); expect(p.x).toBeLessThanOrEqual(SIZE - EDGE); expect(Number.isInteger(p.x) && Number.isInteger(p.y)).toBe(true) }
-      expect(tangles(b.edges, b.start).count).toBeGreaterThan(0)
+      expect(tangles(b.edges, b.start, RULES[level].r).count).toBeGreaterThan(0)
       // Exactly one of: a drawing that proves it can be done, or a count that proves it can't.
       expect((b.solution === null) !== (b.proof === null)).toBe(true)
-      if (b.solution) expect(isUntangled(b.edges, b.solution)).toBe(true)
+      if (b.solution) expect(isUntangled(b.edges, b.solution, RULES[level].r)).toBe(true)
     }
   })
 
   it('reaches the level minimum of tangles on most boards', () => {
     for (const level of LEVELS) {
       let met = 0
-      for (let k = 0; k < 40; k++) { const b = generate(level, seeded(300 + k), false); if (tangles(b.edges, b.start).count >= RULES[level].minTangles) met++ }
+      for (let k = 0; k < 40; k++) { const b = generate(level, seeded(300 + k), false); if (tangles(b.edges, b.start, RULES[level].r).count >= RULES[level].minTangles) met++ }
       expect(met).toBeGreaterThanOrEqual(36)
     }
   })
@@ -190,6 +190,66 @@ describe('untangle: boards', () => {
     const pos = circleStart(8, seeded(12))
     for (const p of pos) expect(Math.round(Math.hypot(p.x - 500, p.y - 500))).toBeGreaterThanOrEqual(379)
     expect(new Set(pos.map(p => `${p.x},${p.y}`)).size).toBe(8)
+  })
+})
+
+describe('untangle: the big levels', () => {
+  const BIG = ['Expert', 'Master'] as const
+
+  it('have smaller dots, and a dot counts as run over by its own size', () => {
+    expect(RULES.Expert.r).toBeLessThan(R)
+    expect(RULES.Master.r).toBeLessThan(RULES.Expert.r)
+    const p = { x: 500, y: 540 }, a = { x: 100, y: 500 }, b = { x: 900, y: 500 }
+    expect(runsOver(p, a, b)).toBe(true)
+    expect(runsOver(p, a, b, RULES.Expert.r)).toBe(false)
+  })
+
+  it('hide a knot in a network with an ordinary number of lines, which counting the whole board does not give away', () => {
+    const rng = seeded(21), kinds = new Set<string>()
+    for (const level of BIG) for (let k = 0; k < 150; k++) {
+      const { n, lines, core } = RULES[level]
+      const { edges, dots } = hidden(n, lines, core!, rng)
+      expect(edges.length).toBeGreaterThanOrEqual(lines[0])
+      expect(edges.length).toBeLessThanOrEqual(lines[1])
+      expect(new Set(edges.map(([u, v]) => `${u}-${v}`)).size).toBe(edges.length)
+      for (const [u, v] of edges) { expect(u).toBeLessThan(v); expect(v).toBeLessThan(n) }
+      expect(connected(n, edges)).toBe(true)
+      expect(degrees(n, edges).every(d => d >= 2)).toBe(true)
+      expect(edges.length).toBeLessThanOrEqual(flatLimit(n))
+      // The knot, counted by hand: more lines between those dots than a flat drawing of them holds.
+      expect(new Set(dots).size).toBe(dots.length)
+      expect(dots.length).toBeGreaterThanOrEqual(core![0])
+      expect(dots.length).toBeLessThanOrEqual(core![1])
+      const mine = edges.flatMap(([u, v], i) => (dots.includes(u) && dots.includes(v) ? [i] : []))
+      const p = partProof(n, edges, dots)!
+      kinds.add(p.kind)
+      expect(p.part).toEqual({ dots, at: mine })
+      expect(p.lines).toBe(mine.length)
+      expect(p.limit).toBe(p.kind === 'flat' ? 3 * dots.length - 6 : 2 * dots.length - 4)
+      expect(p.lines).toBeGreaterThan(p.limit)
+      if (p.kind === 'teams') {
+        p.teams.forEach((t, v) => expect(t >= 0).toBe(dots.includes(v)))
+        for (const i of mine) expect(p.teams[edges[i][0]]).not.toBe(p.teams[edges[i][1]])
+      }
+    }
+    expect(kinds.size).toBe(2)
+  })
+
+  it('deal both kinds of board with line counts from the same range, all of it used by each', () => {
+    for (const level of BIG) for (const cant of [true, false]) {
+      const seen = new Set<number>()
+      for (let k = 0; k < 150; k++) seen.add(generate(level, seeded(700 + k), cant).edges.length)
+      const [lo, hi] = RULES[level].lines
+      expect([...seen].sort((a, b) => a - b)).toEqual(Array.from({ length: hi - lo + 1 }, (_, i) => lo + i))
+    }
+  })
+
+  it('find no knot in dots that have room for their lines', () => {
+    expect(partProof(5, [[0, 1], [1, 2], [0, 2], [2, 3], [3, 4]], [0, 1, 2])).toBeNull()
+  })
+
+  it('are never pictures', () => {
+    for (const level of BIG) for (let k = 0; k < 30; k++) expect(generate(level, seeded(900 + k)).picture).toBeNull()
   })
 })
 
@@ -210,6 +270,8 @@ describe('untangle: moving, scoring and keys', () => {
     expect(starsForSolve(true)).toBe(2)
     expect(xpForBoard('Learn', 3)).toBe(50)
     expect(xpForBoard('Hard', 2)).toBe(100)
+    expect(xpForBoard('Expert', 3)).toBe(170)
+    expect(xpForBoard('Master', 3)).toBe(230)
     expect(WRONG_CLAIM).toMatch(/Max 2 stars/)
     expect(levelKey('Easy')).toBe('untangle:Easy')
     expect(bestKey('Hard')).toBe('untangle:time:Hard')
