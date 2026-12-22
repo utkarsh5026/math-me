@@ -54,7 +54,7 @@ const snd = {
 // ---------- the number buddies ----------
 const TONES: readonly Tone[] = ['pink', 'sky', 'sun', 'mint', 'orange', 'lilac', 'lime', 'coral', 'violet']
 type NumMood = 'idle' | 'cheer' | 'sad' | 'hope'
-const tallOf = (v: number) => 54 + v * 6
+const tallOf = (v: number) => 62 + v * 5
 
 /** A digit with a face and feet. Its height is its value, so "going up" really looks like stairs. */
 function Num({ v, mood = 'idle', w = 58, still = false, i = 0 }: { v: number; mood?: NumMood; w?: number; still?: boolean; i?: number }) {
@@ -63,14 +63,14 @@ function Num({ v, mood = 'idle', w = 58, still = false, i = 0 }: { v: number; mo
   return (
     <svg width={w} height={((h + 10) * w) / 64} viewBox={`0 -4 64 ${h + 10}`} className="block overflow-visible" role="img" aria-label={`${v}`}>
       <ellipse cx="32" cy={h + 3} rx="22" ry="3" fill="#000" opacity=".22" />
-      <motion.g animate={still || mood === 'sad' ? { rotate: 0 } : { rotate: [-3, 3, -3] }} transition={{ duration: 0.9 + i * 0.1, repeat: Infinity, ease: 'easeInOut' }} style={{ transformOrigin: `32px ${h}px` }}>
+      <motion.g animate={still || mood === 'sad' ? { rotate: 0 } : { rotate: [-3, 3, -3] }} transition={{ duration: 0.9 + i * 0.1, repeat: Infinity, ease: 'easeInOut' }} style={{ transformOrigin: '50% 100%' }}>
         <path d={mood === 'cheer' ? 'M9 30L-1 16M55 30L65 16' : mood === 'sad' ? 'M8 34L1 50M56 34L63 50' : 'M8 34L0 40M56 34L64 40'} {...ln} stroke={side} strokeWidth={6} />
         <ellipse cx="21" cy={h - 1} rx="8" ry="5" fill={side} /><ellipse cx="43" cy={h - 1} rx="8" ry="5" fill={side} />
         <rect x="6" y="4" width="52" height={h - 6} rx="19" fill={side} />
         <rect x="6" y="0" width="52" height={h - 6} rx="19" fill={face} />
         <ellipse cx="19" cy="8" rx="7" ry="3.5" fill="#fff" opacity=".45" transform="rotate(-18 19 8)" />
         {mood === 'cheer' ? <path d="M17 19q5-7 10 0M37 19q5-7 10 0" {...ln} /> : (
-          <motion.g style={{ transformOrigin: '32px 18px' }} animate={still ? undefined : { scaleY: [1, 1, 0.1, 1] }} transition={{ duration: 0.25, times: [0, 0.4, 0.6, 1], repeat: Infinity, repeatDelay: 2.2 + i * 0.8 }}>
+          <motion.g style={{ transformOrigin: '50% 50%' }} animate={still ? undefined : { scaleY: [1, 1, 0.1, 1] }} transition={{ duration: 0.25, times: [0, 0.4, 0.6, 1], repeat: Infinity, repeatDelay: 2.2 + i * 0.8 }}>
             {[22, 42].map(x => <g key={x}><circle cx={x} cy="18" r="6.5" fill="#fff" /><circle cx={x + (mood === 'hope' ? 2 : 0)} cy={mood === 'sad' ? 20.5 : mood === 'hope' ? 16.5 : 18.5} r="3.2" fill="#2a1f5c" /></g>)}
           </motion.g>
         )}
@@ -105,7 +105,7 @@ function Bruno({ mood, size = 118, still }: { mood: DoorMood; size?: number; sti
       {mood === 'no' ? <path d="M104 88Q126 84 124 62" fill="none" stroke="#7b61ff" strokeWidth="15" strokeLinecap="round" /> : <path d="M102 90Q118 104 92 112" fill="none" stroke="#4a2fc4" strokeWidth="14" strokeLinecap="round" />}
       <path d="M18 90Q2 104 28 112" fill="none" stroke="#4a2fc4" strokeWidth="14" strokeLinecap="round" />
       {mood === 'no' && <circle cx="124" cy="56" r="10" fill="#ffd7b0" />}
-      <motion.g key={mood} animate={move} transition={mood === 'idle' || mood === 'break' ? { duration: 2.2, repeat: Infinity, ease: 'easeInOut' } : { duration: mood === 'think' ? 0.4 : 0.5 }} style={{ transformOrigin: '60px 70px' }}>
+      <motion.g key={mood} animate={move} transition={mood === 'idle' || mood === 'break' ? { duration: 2.2, repeat: Infinity, ease: 'easeInOut' } : { duration: mood === 'think' ? 0.4 : 0.5 }} style={{ transformOrigin: '50% 100%' }}>
         <circle cx="60" cy="42" r="33" fill="#e0a878" /><circle cx="60" cy="39" r="33" fill="#ffd7b0" />
         <circle cx="27" cy="42" r="6" fill="#ffd7b0" /><circle cx="93" cy="42" r="6" fill="#ffd7b0" />
         {mood === 'break' ? <path d="M40 38q7 5 14 0M66 38q7 5 14 0" {...ln} /> : <>
@@ -141,7 +141,7 @@ function Trio3({ t, sel, onSel, mood, still }: { t: Trio; sel: number | null; on
         <motion.button key={i} type="button" disabled={!onSel} onClick={() => onSel?.(i)} aria-label={`Digit ${i + 1}: ${v}`} aria-pressed={sel === i}
           animate={{ y: sel === i ? -7 : 0 }} whileTap={onSel ? { scale: 0.92 } : undefined} transition={{ type: 'spring', stiffness: 520, damping: 22 }} className="relative">
           <motion.span key={v} className="block" initial={still ? false : { scaleY: 0.6, scaleX: 1.2 }} animate={{ scaleY: 1, scaleX: 1 }} transition={{ type: 'spring', stiffness: 560, damping: 14 }} style={{ transformOrigin: '50% 100%' }}>
-            <Num v={v} i={i} mood={mood} still={still} w={56} />
+            <Num v={v} i={i} mood={mood} still={still} w={50} />
           </motion.span>
           {sel === i && <motion.span layoutId="rule-sel" className="absolute -bottom-2.5 left-1/2 size-2.5 -translate-x-1/2 rounded-full bg-sun" />}
         </motion.button>
@@ -182,7 +182,7 @@ function DoorScene({ trio, sel, onSel, fly, doorman, sign, proving, still, n, pa
       </div>
 
       {/* the doorman, or the cap on Pi while you hold the door */}
-      <motion.div className="absolute bottom-7" initial={false} animate={{ right: proving ? -8 : 88, scale: proving ? 0.62 : 0.84 }} transition={{ type: 'spring', stiffness: 160, damping: 20 }} style={{ transformOrigin: '50% 100%' }}>
+      <motion.div className="absolute bottom-7" initial={false} animate={{ right: proving ? -34 : 88, scale: proving ? 0.5 : 0.84 }} transition={{ type: 'spring', stiffness: 160, damping: 20 }} style={{ transformOrigin: '50% 100%' }}>
         <Bruno mood={proving ? 'break' : doorman} size={104} still={still} />
       </motion.div>
       <AnimatePresence>{proving && (
