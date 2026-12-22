@@ -2,20 +2,20 @@
   "_about": "Word lists for Groups' meaning bins (groups-1 in docs/hooks/groups.md), written by hand and checked by a person. `in`: every everyday word (3 to 6 letters) that belongs in the bin. `never`: words someone could argue about, so Groups never deals them at all. `two`: words with a second everyday meaning, the bin's meaning first, shown on the end screen when the word was a trap. src/lib/groups.test.ts holds the lists to the rules.",
   "bins": {
     "creature": {
-      "in": ["bat", "bear", "bird", "bug", "bull", "cat", "cattle", "cow", "cuckoo", "doe", "dog", "duck", "eagle", "fish", "fly", "frog", "goat", "hog", "horse", "insect", "lark", "lion", "mice", "mole", "monkey", "mouse", "parrot", "pig", "pigeon", "pup", "python", "rabbit", "ram", "rat", "seal", "sheep", "snail", "tiger", "toad", "weasel", "whale", "wolf", "wombat", "worm"],
+      "in": ["bat", "bear", "bird", "bug", "bull", "cat", "cattle", "cow", "cuckoo", "doe", "dog", "duck", "eagle", "fish", "fly", "frog", "goat", "hog", "horse", "insect", "lark", "lion", "mice", "mole", "monkey", "mouse", "parrot", "pig", "pigeon", "pup", "python", "rabbit", "ram", "rat", "seal", "sheep", "snail", "tiger", "toad", "weasel", "whale", "wolf", "wombat", "worm", "wren"],
       "never": ["animal", "bass", "beast", "buck", "dragon", "flies", "guinea", "herd", "human", "kid", "kit", "leach", "pet", "ray", "sole", "steer", "tick", "yeti"]
     },
     "wear": {
       "in": ["anorak", "belt", "bib", "boot", "cap", "coat", "crown", "dress", "glove", "gown", "hat", "helmet", "jacket", "jeans", "mask", "ring", "scarf", "shirt", "shoe", "skirt", "sock", "suit", "tie", "watch"],
-      "never": ["badge", "band", "beard", "bow", "button", "cast", "chain", "clip", "cloth", "clothe", "collar", "cotton", "fur", "gear", "glass", "heel", "lens", "pant", "patch", "pin", "pocket", "ribbon", "short", "slip", "stole", "top", "wear", "wore", "worn"]
+      "never": ["badge", "band", "beard", "bow", "brief", "button", "cast", "chain", "clip", "clog", "cloth", "clothe", "collar", "cotton", "fur", "gear", "glass", "heel", "lens", "pad", "pant", "patch", "pin", "pocket", "pump", "ribbon", "short", "slip", "spur", "stole", "top", "wear", "wore", "worn", "wrap"]
     },
     "vehicle": {
       "in": ["boat", "bus", "car", "coach", "jet", "kayak", "lorry", "metro", "plane", "rocket", "ship", "subway", "taxi", "train", "truck", "van"],
-      "never": ["craft", "cruise", "cycle", "engine", "fleet", "flight", "float", "lift", "motor", "punt", "rail", "ride", "sail", "tank", "tube", "vessel"]
+      "never": ["craft", "cruise", "cycle", "engine", "estate", "fleet", "flight", "float", "junk", "launch", "lift", "motor", "punt", "rail", "ride", "sail", "tank", "tube", "vessel"]
     },
     "weather": {
       "in": ["breeze", "cloud", "fog", "hail", "mist", "rain", "shower", "snow", "storm", "sun", "sunny", "wind"],
-      "never": ["autumn", "bolt", "bright", "calm", "clear", "cold", "cool", "damp", "dry", "dull", "fair", "fine", "flood", "freeze", "front", "frozen", "hazy", "heat", "hot", "ice", "mild", "rained", "spring", "summer", "warm", "wet", "winter"]
+      "never": ["autumn", "bolt", "bright", "calm", "clear", "cold", "cool", "damp", "draft", "dreary", "dry", "dull", "fair", "fine", "flood", "foul", "freeze", "front", "frozen", "hazy", "heat", "hot", "ice", "mild", "rained", "spring", "summer", "warm", "wet", "winter"]
     }
   },
   "two": {
