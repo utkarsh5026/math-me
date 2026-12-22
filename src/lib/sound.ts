@@ -549,6 +549,16 @@ export const sfx = {
   cipherFlip(k = 0) { if (!on()) return; const f = 500 * Math.pow(2, Math.min(k, 8) / 12); tone(f, 0, 0.07, 'sine', 0.07, f * 1.8) },
   /** Cipher: the saying is cracked, two low clicks like a lock opening, then four bright notes up C major. */
   cipherUnlock() { if (!on()) return; tone(220, 0, 0.06, 'square', 0.06); tone(330, 0.07, 0.06, 'square', 0.06); [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16 + i * 0.07, 0.22, 'triangle', 0.13)) },
+  /** Deck Run: a number card flicked onto the line, a quick downward swish. */
+  cardFlick() { if (!on()) return; tone(1400, 0, 0.05, 'sawtooth', 0.03, 500) },
+  /** Deck Run: an operator card clicks into place, a short wood-block knock. */
+  cardKnock() { if (!on()) return; tone(320, 0, 0.06, 'triangle', 0.14, 220) },
+  /** Deck Run: a line banked, coins dropping, one ping per 10 points (3 to 8). */
+  bank(points = 30) { if (!on()) return; const n = Math.min(8, Math.max(3, Math.round(points / 10))); for (let k = 0; k < n; k++) tone(1320 + (k % 3) * 220, k * 0.055, 0.09, 'sine', 0.1) },
+  /** Deck Run: a perk picked, a sparkly run up. */
+  perk() { if (!on()) return; [880, 1108, 1318, 1760].forEach((f, i) => tone(f, i * 0.045, 0.14, 'sine', 0.1)) },
+  /** Deck Run: a round banked at par, the win jingle with a high sparkle on top. */
+  parBank() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.09, 0.22, 'triangle', 0.16)); tone(2093, 0.4, 0.3, 'sine', 0.08) },
   /** Gears: a gear clacks onto its peg, a square click and a low sine thunk, a little lower for a bigger gear (r = 1, 2, 3). */
   gearPlace(r = 1) { if (!on()) return; tone(1500 - r * 200, 0, 0.02, 'square', 0.04); tone(260 - r * 40, 0.01, 0.09, 'sine', 0.14, 140 - r * 20) },
   /** Gears: a gear lifted off its peg, a soft sine falling from 700 to 300 Hz. */

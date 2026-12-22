@@ -88,6 +88,8 @@ const P: Record<string, string> = {
   /** Gears: a cog, a ring with a hole and eight teeth. */
   gear: 'M12 6a6 6 0 1 0 0 12 6 6 0 1 0 0-12zM12 10a2 2 0 1 0 0 4 2 2 0 1 0 0-4zM12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M19.1 4.9l-2.8 2.8M7.7 16.3l-2.8 2.8',
   wordsquare: 'M4 4h16v16H4zM9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16',
+  /** Deck Run: a card with a plus on it, a second card peeking out behind. */
+  cards: 'M4.5 16.5L3 8.2a2 2 0 0 1 1.6-2.3L7 5.5M9 4h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM10.5 12h6M13.5 9v6',
   /** Cipher: two letter tiles, one turned over, with a swap arrow between them. */
   cipher: 'M3 4h7v7H3zM14 13h7v7h-7zM5.5 9l1-3 1 3M6 8h1M17.5 15v3M16.5 18h2M14 6.5h4.5l-2-2M10 17.5H5.5l2 2',
 }

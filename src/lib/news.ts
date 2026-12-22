@@ -36,6 +36,8 @@ export interface NewsItem {
 export const NEWS: readonly NewsItem[] = [
   { id: 'untangle-free', date: '2026-12-23', kind: 'update', to: '/untangle', title: 'Untangle sings, and Free play',
     text: 'Stretch a rubber band and hear it climb. Then try Free play: no goal, no clock, just bands that boing when you let go.' },
+  { id: 'deckrun', date: '2026-12-22', kind: 'game', to: '/deckrun', title: 'Deck Run',
+    text: 'Lay number and operator cards to land exactly on the target, and pick perks between rounds. Today\'s run is the same for everyone: how close to par can you get?' },
   { id: 'cut', date: '2026-12-22', kind: 'game', to: '/cut', title: 'Cut',
     text: 'Snip your candy canes off a cake, one at a time, against Pi. Whatever loses the cake falls off, and whoever runs out of cuts loses.' },
   { id: 'onelie-two-lies', date: '2026-12-22', kind: 'update', to: '/onelie', title: 'Two lies, and Runs only',
