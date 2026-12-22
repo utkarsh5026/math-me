@@ -1,5 +1,5 @@
 import { describe as group, expect, it } from 'vitest'
-import { amounts, jugMood, bestKey, describe, FULL_MARKS, gcd, gcdOf, generate, hasTarget, LEVELS, MOVES, movesFor, PAIR_LEVELS, pairCan, pairReasons, pairsTrap, par, parsFrom, pool, RULES, solve, starsFor, step, threeStars, xpForBoard, type Board, type Pair } from './pour'
+import { lastPour, amounts, jugMood, bestKey, describe, FULL_MARKS, gcd, gcdOf, generate, hasTarget, LEVELS, MOVES, movesFor, PAIR_LEVELS, pairCan, pairReasons, pairsTrap, par, parsFrom, pool, RULES, solve, starsFor, step, threeStars, xpForBoard, type Board, type Pair } from './pour'
 import { seeded } from './rng'
 
 // Independent helpers: the moves written out as plain arithmetic, and a depth-first search that tries every sequence.
@@ -342,3 +342,45 @@ group('pour jug faces', () => {
     expect(jugMood({ ...base, amount: 0, end: 'cheer' })).toBe('happy')
   })
 })
+
+group('lastPour (the "where to look" hint)', () => {
+  it('makes the target in one pour, on every board of every level', () => {
+    for (const level of LEVELS) {
+      const { solvable, impossible } = pool(level)
+      for (const b of [...solvable, ...impossible]) {
+        const caps = b.slice(0, -1), t = b[b.length - 1]
+        const p = lastPour(caps, caps.map(() => 0), t)!
+        expect(p.i).not.toBe(p.j)
+        for (const [v, c] of [[p.from, caps[p.i]], [p.to, caps[p.j]]]) expect(v >= 0 && v <= c).toBe(true)
+        const moved = Math.min(p.from, caps[p.j] - p.to)
+        expect(moved).toBeGreaterThan(0)
+        expect([p.from - moved, p.to + moved]).toContain(t)
+      }
+    }
+  })
+
+  it('is the end of a shortest route when there is one', () => {
+    for (const b of pool('Easy').solvable) {
+      const caps = b.slice(0, -1), t = b[2], p = lastPour(caps, [0, 0], t)!
+      const before = [0, 0]; before[p.i] = p.from; before[p.j] = p.to
+      const there = bfsTo(caps, before)
+      expect(there).toBe(par(b)! - 1)
+    }
+  })
+
+  it('has nothing to say when one fill does it or the target is there', () => {
+    expect(lastPour([3, 5], [0, 0], 5)).toBeNull()
+    expect(lastPour([3, 5], [0, 4], 4)).toBeNull()
+  })
+})
+
+/** Fewest moves from empty jugs to exactly this pair of amounts, with the hand-written moves. */
+function bfsTo([a, b]: readonly number[], goal: readonly number[]): number | null {
+  let edge: Pair[] = [[0, 0]]
+  const seen = new Set(['0,0'])
+  for (let d = 0; edge.length; d++) {
+    if (edge.some(s => s.join() === goal.join())) return d
+    edge = edge.flatMap(s => [0, 1, 2, 3, 4, 5].map(k => apply(a, b, s, k))).filter(s => !seen.has(s.join()) && !!seen.add(s.join()))
+  }
+  return null
+}

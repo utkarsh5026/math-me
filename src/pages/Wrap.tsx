@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, t
 import { AnimatePresence, animate, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
 import { BoardView, FAMILY, Goal, LOOP_COLOURS, mod, type Drag, type Mood } from '../components/WrapPieces'
-import { CantBtn, LevelBar } from '../components/PuzzleKit'
-import { parRange, wrongClaimMsg } from '../lib/puzzle'
+import { CantBtn, HintBtn, LevelBar } from '../components/PuzzleKit'
+import { gaveMove, HINT_STEPS, parRange, wrongClaimMsg } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
@@ -91,7 +91,7 @@ function Game({ board: b, level, kicker, onNext, onRestart, onHelp, picker }: { 
   const [shine, setShine] = useState<{ k: number; lines: string[] }>({ k: 0, lines: [] })
   const [pi, react] = usePi('focus')
   const moves = hist.length
-  const helped = hint >= 3
+  const helped = gaveMove(hint)
   const capped = helped || wrongClaim
 
   // The cast's life: moods, blinks and speech bubbles, keyed by gumdrop.
@@ -299,7 +299,7 @@ function Game({ board: b, level, kicker, onNext, onRestart, onHelp, picker }: { 
   }
 
   const nextHint = () => {
-    if (end || !moves || hint >= 3) return
+    if (end || !moves || hint >= HINT_STEPS) return
     markTried('wrap'); lastAct.current = Date.now()
     if (hint === 0) {
       setHint(1); react('aha')
@@ -381,9 +381,7 @@ function Game({ board: b, level, kicker, onNext, onRestart, onHelp, picker }: { 
             </motion.div>
           : <motion.div key="play" exit={{ opacity: 0 }} className="mt-4 grid grid-cols-2 gap-3">
               <Btn tone="white" depth={5} className="px-3 text-base" disabled={!moves || !!end} onClick={undo}>Undo</Btn>
-              <Btn tone="white" depth={5} className="px-3 text-base leading-tight" disabled={!moves || hint >= 3 || !!end} onClick={nextHint}>
-                <Icon name="lightbulb" size={18} className="mr-1 inline" />{!moves ? 'Hints after 1 move' : hint < 2 ? `Hint ${hint + 1}` : hint === 2 ? 'Hint 3 (max 2 stars)' : 'No hints left'}
-              </Btn>
+              <HintBtn step={hint} ready={moves > 0} unit="move" onHint={nextHint} disabled={!!end} />
               <div className="relative col-span-2">
                 {ring === null && hint >= 3 && !end && !solvable(tiles, n) && (
                   <motion.span aria-hidden="true" className="pointer-events-none absolute -inset-1.5 z-10 rounded-3xl border-[3px] border-dashed border-sun"
