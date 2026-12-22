@@ -14,7 +14,7 @@ Every rule is about letters (double letters, mirror words, a hidden number), so 
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| groups-1 | Meaning bins | reveal, ceiling | 💡 | |
+| groups-1 | Meaning bins | reveal, ceiling | 🔨 | `claude/groups-meaning-bins` |
 
 Shared systems that matter most here: G11, G2, G3 (see [`shared.md`](shared.md)).
 
@@ -22,7 +22,7 @@ Shared systems that matter most here: G11, G2, G3 (see [`shared.md`](shared.md))
 
 ## groups-1 · Meaning bins
 
-**Status:** 💡 · **Pull:** reveal, ceiling
+**Status:** 🔨 · **Pull:** reveal, ceiling
 
 **What the player sees.** New bins about what a word *means*, not how it's spelled: **Is an animal**, **Something you wear**, **Something that moves you** (a vehicle), **Weather**. They mix with the letter rules, so the traps get sneaky: BAT is an animal, BATH *hides* an animal, and BOOT is something you wear with double letters.
 
