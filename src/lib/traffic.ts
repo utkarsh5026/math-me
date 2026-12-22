@@ -75,16 +75,21 @@ const dec = (k: number, n: number) => {
   return pos
 }
 
-/** Your car's nose is at the exit, so it can drive out. */
-export const won = (pos: readonly number[]) => pos[0] === GOAL
+/**
+ * Your car is at the place that finishes the lot. That's `goal`, a place on
+ * your car's lane: its nose at the exit (GOAL) unless the lot says otherwise,
+ * as Park it's do with their bay.
+ */
+export const won = (pos: readonly number[], goal = GOAL) => pos[0] === goal
 
 /**
- * The fewest moves from `start` to the exit, by breadth-first search over
- * positions (a move is one car slid any distance). -1 if your car can never
- * get out, or the search passes `cap` positions.
+ * The fewest moves from `start` until your car is at `goal` (the exit unless
+ * told otherwise), by breadth-first search over positions (a move is one car
+ * slid any distance). -1 if your car can never get there, or the search
+ * passes `cap` positions.
  */
-export function par(cars: readonly Car[], start: readonly number[], cap = 200000): number {
-  if (won(start)) return 0
+export function par(cars: readonly Car[], start: readonly number[], cap = 200000, goal = GOAL): number {
+  if (won(start, goal)) return 0
   const seen = new Set([enc(start)])
   let layer = [start.slice()], d = 0
   while (layer.length && seen.size < cap) {
@@ -93,7 +98,7 @@ export function par(cars: readonly Car[], start: readonly number[], cap = 200000
     for (const p of layer) for (const q of slides(cars, p)) {
       const k = enc(q)
       if (seen.has(k)) continue
-      if (won(q)) return d
+      if (won(q, goal)) return d
       seen.add(k); nx.push(q)
     }
     layer = nx
@@ -136,83 +141,112 @@ export interface Board {
   cars: readonly Car[]
   /** Where every car starts. */
   pos: readonly number[]
+  /** Your car's place that finishes the lot: GOAL at the exit, or where the bay is in Park it. */
+  goal: number
   par: number
-  /** Moves to the exit from any position this traffic can reach from the start, -1 for any other. */
+  /** Moves to the goal from any position this traffic can reach from the start, -1 for any other. */
   left: (pos: readonly number[]) => number
 }
 
 /** Positions explored before a traffic layout is thrown away as too big to map quickly. */
 const MAX_STATES = 40000
 
+/** Some random traffic for the rules, round your car at `at`. A car is skipped if there's no room for it, or if `skip` says no. */
+function scatter(R: Rules, rng: Rng, you: Car, at: number, skip: (c: Car) => boolean = () => false): { cars: Car[]; pos: number[] } {
+  const cars: Car[] = [you], pos = [at]
+  const g = new Int8Array(N * N).fill(-1)
+  for (const x of cells(you, at)) g[x] = 0
+  const want = [...Array<2 | 3>(int(rng, ...R.trucks)).fill(3), ...Array<2 | 3>(int(rng, ...R.cars)).fill(2)]
+  for (const len of want) {
+    for (let t = 0; t < 30; t++) {
+      const dir: Dir = rng() < 0.55 ? 'v' : 'h'
+      const lane = int(rng, 0, N - 1)
+      const c: Car = { dir, len, lane }
+      if (skip(c)) continue
+      const p = int(rng, 0, N - len)
+      const cs = cells(c, p)
+      if (cs.some(x => g[x] >= 0)) continue
+      cs.forEach(x => (g[x] = cars.length)); cars.push(c); pos.push(p)
+      break
+    }
+  }
+  return { cars, pos }
+}
+
+/** Every position some traffic can reach: its number (`enc`) in the order found, the slides out of each as places in that list, and where each number is in it. */
+interface Reach { keys: number[]; adj: number[][]; idx: Map<number, number> }
+
+/** Maps every position this traffic can reach from `pos`; null when there are more than MAX_STATES. */
+function explore(cars: readonly Car[], pos: readonly number[]): Reach | null {
+  const n = cars.length, W = cars.map((_, i) => N ** (n - 1 - i))
+  const k0 = enc(pos)
+  const idx = new Map<number, number>([[k0, 0]]), keys: number[] = [k0], adj: number[][] = []
+  const at = new Int8Array(n), occ = new Int8Array(N * N)
+  for (let h = 0; h < keys.length; h++) {
+    if (keys.length > MAX_STATES) return null
+    let k = keys[h]
+    for (let i = n - 1; i >= 0; i--) { at[i] = k % N; k = (k - at[i]) / N }
+    occ.fill(-1)
+    for (let i = 0; i < n; i++) { const c = cars[i]; for (let s = 0; s < c.len; s++) occ[c.dir === 'h' ? c.lane * N + at[i] + s : (at[i] + s) * N + c.lane] = i }
+    const a: number[] = []
+    for (let i = 0; i < n; i++) {
+      const c = cars[i], step = c.dir === 'h' ? 1 : N, base = c.dir === 'h' ? c.lane * N : c.lane
+      for (let p = at[i] - 1; p >= 0 && occ[base + p * step] < 0; p--) a.push(keys[h] + (p - at[i]) * W[i])
+      for (let p = at[i] + 1; p + c.len - 1 < N && occ[base + (p + c.len - 1) * step] < 0; p++) a.push(keys[h] + (p - at[i]) * W[i])
+    }
+    for (let m = 0; m < a.length; m++) {
+      let j = idx.get(a[m])
+      if (j === undefined) { j = keys.length; idx.set(a[m], j); keys.push(a[m]) }
+      a[m] = j
+    }
+    adj.push(a)
+  }
+  return { keys, adj, idx }
+}
+
+/**
+ * Moves from every mapped position to the nearest one with your car at
+ * `goal`, -1 if there's none, and the most any of them needs. One
+ * breadth-first search out from all the finished positions at once, which
+ * works because any slide can be slid back.
+ */
+function distances({ keys, adj }: Reach, n: number, goal: number): { dist: Int32Array; top: number } {
+  const W0 = N ** (n - 1), dist = new Int32Array(keys.length).fill(-1), q: number[] = []
+  keys.forEach((k, j) => { if (Math.floor(k / W0) === goal) { dist[j] = 0; q.push(j) } })
+  for (let h = 0; h < q.length; h++) for (const j of adj[q[h]]) if (dist[j] < 0) { dist[j] = dist[q[h]] + 1; q.push(j) }
+  let top = 0
+  for (const d of dist) if (d > top) top = d
+  return { dist, top }
+}
+
+/** The board that starts exactly `par` moves from the goal, at a random one of the positions that far away. */
+function boardAt(level: Level, cars: readonly Car[], goal: number, { keys, idx }: Reach, dist: Int32Array, par: number, rng: Rng): Board {
+  const n = cars.length, far: number[] = []
+  dist.forEach((d, j) => { if (d === par) far.push(j) })
+  const start = dec(keys[far[Math.floor(rng() * far.length)]], n)
+  const left = (p: readonly number[]) => { const j = p.length === n ? idx.get(enc(p)) : undefined; return j === undefined ? -1 : dist[j] }
+  return { level, cars, pos: start, goal, par, left }
+}
+
 /**
  * A board for the level. Your car and some random traffic are placed (never
  * a car across your row going your way, which could never get out of it).
  * Then every position this traffic can reach is mapped, with how many moves
- * each is from the exit: one breadth-first search out from all the solved
- * positions at once, which works because any slide can be slid back. The
- * board starts from one of the furthest positions within the level's range,
- * so par is exact and the board is as tangled as that traffic allows.
+ * each is from the exit. The board starts from one of the furthest positions
+ * within the level's range, so par is exact and the board is as tangled as
+ * that traffic allows.
  * `avoid` is the board just played, so the same one never comes twice in a row.
  * `rules` replaces the level's own, as Rush hour does to ask for one exact par.
  */
 export function makeBoard(level: Level, rng: Rng = Math.random, avoid?: Board, rules: Rules = RULES[level]): Board {
-  const R = rules
   for (let tries = 0; tries < 1000; tries++) {
-    const cars: Car[] = [YOU], pos = [int(rng, 0, 2)]
-    const g = new Int8Array(N * N).fill(-1)
-    for (const x of cells(YOU, pos[0])) g[x] = 0
-    const want = [...Array<2 | 3>(int(rng, ...R.trucks)).fill(3), ...Array<2 | 3>(int(rng, ...R.cars)).fill(2)]
-    for (const len of want) {
-      for (let t = 0; t < 30; t++) {
-        const dir: Dir = rng() < 0.55 ? 'v' : 'h'
-        const lane = int(rng, 0, N - 1)
-        if (dir === 'h' && lane === EXIT_ROW) continue
-        const c: Car = { dir, len, lane }, p = int(rng, 0, N - len)
-        const cs = cells(c, p)
-        if (cs.some(x => g[x] >= 0)) continue
-        cs.forEach(x => (g[x] = cars.length)); cars.push(c); pos.push(p)
-        break
-      }
-    }
-    // Every position this traffic can reach, numbered as found, with the slides out of each.
-    const n = cars.length, W = cars.map((_, i) => N ** (n - 1 - i))
-    const k0 = enc(pos)
-    const idx = new Map<number, number>([[k0, 0]]), keys: number[] = [k0], adj: number[][] = []
-    const at = new Int8Array(n), occ = new Int8Array(N * N)
-    let big = false
-    for (let h = 0; h < keys.length; h++) {
-      if (keys.length > MAX_STATES) { big = true; break }
-      let k = keys[h]
-      for (let i = n - 1; i >= 0; i--) { at[i] = k % N; k = (k - at[i]) / N }
-      occ.fill(-1)
-      for (let i = 0; i < n; i++) { const c = cars[i]; for (let s = 0; s < c.len; s++) occ[c.dir === 'h' ? c.lane * N + at[i] + s : (at[i] + s) * N + c.lane] = i }
-      const a: number[] = []
-      for (let i = 0; i < n; i++) {
-        const c = cars[i], step = c.dir === 'h' ? 1 : N, base = c.dir === 'h' ? c.lane * N : c.lane
-        for (let p = at[i] - 1; p >= 0 && occ[base + p * step] < 0; p--) a.push(keys[h] + (p - at[i]) * W[i])
-        for (let p = at[i] + 1; p + c.len - 1 < N && occ[base + (p + c.len - 1) * step] < 0; p++) a.push(keys[h] + (p - at[i]) * W[i])
-      }
-      for (let m = 0; m < a.length; m++) {
-        let j = idx.get(a[m])
-        if (j === undefined) { j = keys.length; idx.set(a[m], j); keys.push(a[m]) }
-        a[m] = j
-      }
-      adj.push(a)
-    }
-    if (big) continue
-    // Moves to the exit from every position.
-    const dist = new Int32Array(keys.length).fill(-1), q: number[] = []
-    keys.forEach((k, j) => { if (Math.floor(k / W[0]) === GOAL) { dist[j] = 0; q.push(j) } })
-    for (let h = 0; h < q.length; h++) for (const j of adj[q[h]]) if (dist[j] < 0) { dist[j] = dist[q[h]] + 1; q.push(j) }
-    let top = 0
-    for (const d of dist) if (d > top) top = d
-    const aim = Math.min(top, R.par[1])
-    if (aim < R.par[0]) continue
-    const far: number[] = []
-    dist.forEach((d, j) => { if (d === aim) far.push(j) })
-    const start = dec(keys[far[Math.floor(rng() * far.length)]], n)
-    const left = (p: readonly number[]) => { const j = p.length === n ? idx.get(enc(p)) : undefined; return j === undefined ? -1 : dist[j] }
-    const b: Board = { level, cars, pos: start, par: aim, left }
+    const { cars, pos } = scatter(rules, rng, YOU, int(rng, 0, 2), c => c.dir === 'h' && c.lane === EXIT_ROW)
+    const map = explore(cars, pos)
+    if (!map) continue
+    const { dist, top } = distances(map, cars.length, GOAL)
+    const aim = Math.min(top, rules.par[1])
+    if (aim < rules.par[0]) continue
+    const b = boardAt(level, cars, GOAL, map, dist, aim, rng)
     if (avoid && same(b, avoid)) continue
     return b
   }
@@ -221,9 +255,9 @@ export function makeBoard(level: Level, rng: Rng = Math.random, avoid?: Board, r
 }
 
 const same = (a: Board, b: Board) =>
-  a.cars.length === b.cars.length && a.pos.every((p, i) => p === b.pos[i]) && a.cars.every((c, i) => c.dir === b.cars[i].dir && c.len === b.cars[i].len && c.lane === b.cars[i].lane)
+  a.goal === b.goal && a.cars.length === b.cars.length && a.pos.every((p, i) => p === b.pos[i]) && a.cars.every((c, i) => c.dir === b.cars[i].dir && c.len === b.cars[i].len && c.lane === b.cars[i].lane)
 
-/** One best next move from here, as [car, its new place]; null when your car is already at the exit or can't get there. */
+/** One best next move from here, as [car, its new place]; null when your car is already at the goal or can't get there. */
 export function bestMove(b: Board, pos: readonly number[]): [number, number] | null {
   const d = b.left(pos)
   if (d <= 0) return null
@@ -233,21 +267,29 @@ export function bestMove(b: Board, pos: readonly number[]): [number, number] | n
 }
 
 /**
- * The cars on your road to the exit (`first`), and for each of those that
- * slides up and down, the cars standing where it would have to go to clear
- * your row (`second`). The first hint lights both, so the player sees which
- * blocker to move first.
+ * The cars on your road to the goal (`first`), and for each of those, the cars
+ * standing where it would have to go to get off your road (`second`). The
+ * first hint lights both, so the player sees which blocker to move first.
+ * A blocker that crosses your lane has to end wholly to one side of it; one
+ * in your own lane (only Park it has those) has to pull on past the bay.
  */
-export function blockers(cars: readonly Car[], pos: readonly number[]): { first: number[]; second: number[] } {
+export function blockers(cars: readonly Car[], pos: readonly number[], goal = GOAL): { first: number[]; second: number[] } {
   const g = grid(cars, pos), first: number[] = [], second: number[] = []
-  for (let c = pos[0] + 2; c < N; c++) { const i = g[EXIT_ROW * N + c]; if (i > 0 && !first.includes(i)) first.push(i) }
+  const you = cars[0], on = goal >= pos[0]
+  const cell = (c: Car, p: number) => g[c.dir === 'h' ? c.lane * N + p : p * N + c.lane]
+  for (let p = on ? pos[0] + you.len : pos[0] - 1; on ? p < goal + you.len : p >= goal; p += on ? 1 : -1) {
+    const i = cell(you, p)
+    if (i > 0 && !first.includes(i)) first.push(i)
+  }
   for (const i of first) {
-    const c = cars[i]
-    if (c.dir !== 'v') continue
-    // To clear your row it must end with its bottom above it (top at most EXIT_ROW - len) or its top below it (top at least EXIT_ROW + 1).
-    for (const [a, z] of [[EXIT_ROW - c.len, pos[i]], [pos[i] + c.len, EXIT_ROW + c.len + 1]]) {
-      for (let r = Math.max(a, 0); r < Math.min(z, N); r++) {
-        const j = g[r * N + c.lane]
+    const c = cars[i], L = you.lane
+    // The stretches of its own lane it needs empty, one for each way it could go.
+    const ways = c.dir !== you.dir ? [[L - c.len, pos[i]], [pos[i] + c.len, L + c.len + 1]]
+      : on ? (goal + you.len + c.len <= N ? [[pos[i] + c.len, goal + you.len + c.len]] : [])
+      : (goal - c.len >= 0 ? [[goal - c.len, pos[i]]] : [])
+    for (const [a, z] of ways) {
+      for (let p = Math.max(a, 0); p < Math.min(z, N); p++) {
+        const j = cell(c, p)
         if (j >= 0 && j !== i && !first.includes(j) && !second.includes(j)) second.push(j)
       }
     }
@@ -298,3 +340,41 @@ export function rushXp(cleared: number): number {
 
 /** The best run is kept under this key in Data.best, and a run's session carries it as its tag. */
 export const RUSH_KEY = 'traffic:rush'
+
+/*
+ * Park it (hook traffic-2): the goal is a marked bay instead of the exit. Your
+ * car can stand in any lane, going either way, and the lot is done when it
+ * stops in the bay. The bay is a place on its lane, so the same map of
+ * positions gives an exact par.
+ */
+
+/** The last place a two-long car can have on its lane. */
+const LAST = N - 2
+
+/**
+ * A Park it lot for the level, with the level's own traffic and par range.
+ * Your car goes in any lane, and other cars may share it: one ahead of you has
+ * to pull past the bay, because nothing can jump over it. Every place your car
+ * could park is tried as the bay, and one that makes a par in range is picked.
+ */
+export function parkBoard(level: Level, rng: Rng = Math.random, avoid?: Board): Board {
+  const R = RULES[level]
+  for (let tries = 0; tries < 1000; tries++) {
+    const you: Car = { dir: rng() < 0.5 ? 'v' : 'h', len: 2, lane: int(rng, 0, N - 1) }
+    const { cars, pos } = scatter(R, rng, you, int(rng, 0, LAST))
+    const map = explore(cars, pos)
+    if (!map) continue
+    const bays: { goal: number; dist: Int32Array; top: number }[] = []
+    for (let goal = 0; goal <= LAST; goal++) {
+      const d = distances(map, cars.length, goal)
+      if (d.top >= R.par[0]) bays.push({ goal, ...d })
+    }
+    if (!bays.length) continue
+    const { goal, dist, top } = bays[int(rng, 0, bays.length - 1)]
+    const b = boardAt(level, cars, goal, map, dist, Math.min(top, R.par[1]), rng)
+    if (avoid && same(b, avoid)) continue
+    return b
+  }
+  /* v8 ignore next */
+  throw new Error(`Traffic: no ${level} Park it lot found`)
+}

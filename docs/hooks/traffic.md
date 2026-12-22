@@ -15,7 +15,7 @@ Read from the design: one lot at a time with nothing carried from one lot to the
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
 | traffic-1 | Rush hour | streak, escalation | ✅ | `claude/traffic-rush` · #88 |
-| traffic-2 | Park it | new rule | 💡 | |
+| traffic-2 | Park it | new rule | 🧪 | `claude/traffic-park` |
 
 Shared systems that matter most here: G1, G3.
 
@@ -50,7 +50,7 @@ Shared systems that matter most here: G1, G3.
 
 ## traffic-2 · Park it
 
-**Status:** 💡 · **Pull:** new rule
+**Status:** 🧪 (`claude/traffic-park`) · **Pull:** new rule
 
 **What the player sees.** The reverse goal: a marked bay somewhere in the lot, and a given car has to end up parked in it.
 
@@ -60,6 +60,21 @@ Shared systems that matter most here: G1, G3.
 
 **Approach.** Generalise `won` in `src/lib/traffic.ts` to a goal check per lot; the generator already searches backwards from every winning position.
 
+**Spec (2026-12-23).** Numbers marked *proposed* were picked while building and are open to change.
+
+- **Park it** sits beside *One lot* and *Rush hour*, with the same Easy, Normal and Hard.
+- The given car is always yours (coral, marked YOU), but it can stand in any lane and slide either way. The bay is a place on its lane: at an end or in the middle, ahead of it or behind it. The lot has no exit.
+- The lot is done when your car **stops** in the bay. Driving on past it doesn't count.
+- Other cars can share your lane here (at the exit that could never be solved). One between you and the bay has to pull on past it.
+- Moves, undo, restart, stars and hints work as in *One lot*. The first hint lights the cars between you and the bay, and what's in their way.
+- Traffic and par ranges are the ones each level already has (Easy 3–5, Normal 6–9, Hard 10–16) (*proposed*), and so is the XP (*proposed*).
+
+**Fairness.** `won`, `par` and `blockers` take the lot's goal (your car's finishing place; the exit is `GOAL`). `parkBoard` maps every position the traffic can reach once, measures the distance to each place your car could park, and picks a bay with a par in the level's range. The tests check that par against a separate search over pictures of the lot.
+
+**Checked numbers** (150 lots a level): par is in range on all of them, the bay lands in all five places, about half the lots need your car to go backwards, and your car itself has to move more than once on about half of the Hard ones. Lots take about 2 ms (Easy) to 50 ms (Hard) to make.
+
+**Look.** Three in the lab at `/lab/traffic-park`: *Nap time* (cars with eyes; the bay is your car's bed), *Sensor* (a lit lane that beeps faster as you get close) and *Show lift* (the bay lifts and turns your car).
+
 ---
 
 ## Log
@@ -67,3 +82,4 @@ Shared systems that matter most here: G1, G3.
 - 2026-12-17 · claude/traffic · Traffic built (Drag): this file started with two ideas.
 - 2026-12-19 · claude/traffic-rush · traffic-1 claimed (🧪), spec written, prototype at /lab/traffic-rush with three looks.
 - 2026-12-19 · claude/traffic-rush · traffic-1 built with the Road look (#88): Rush hour beside the levels, its own How to play, best run in Stats. Prototype deleted.
+- 2026-12-23 · claude/traffic-park · traffic-2 claimed (🧪), spec written, `won`, `par` and `blockers` take a goal, `parkBoard` makes the lots; prototype at /lab/traffic-park with three looks.
