@@ -38,8 +38,28 @@ Shared systems that matter most here: G11, G2, G3 (see [`shared.md`](shared.md))
 
 **Open questions.** Which bins? Should Easy get meaning bins (they're easier to see than letter rules, which might suit newcomers better)?
 
+### Spec (2026-12-23)
+
+**Bins.** Four, as proposed: Is an animal, You can wear it, Is a vehicle, Weather. Medium and Hard draw them like any other rule; Easy has none (*proposed*, waiting on the user).
+
+**Lists** (`src/data/groups-meaning.json`; **not yet checked by the user**):
+
+| Bin | In the bin | Never dealt |
+|---|---|---|
+| **Is an animal** | BAT, BEAR, BIRD, BUG, BULL, CAT, CATTLE, COW, CUCKOO, DOE, DOG, DUCK, EAGLE, FISH, FLY, FROG, GOAT, HOG, HORSE, INSECT, LARK, LION, MICE, MOLE, MONKEY, MOUSE, PARROT, PIG, PIGEON, PUP, PYTHON, RABBIT, RAM, RAT, SEAL, SHEEP, SNAIL, TIGER, TOAD, WEASEL, WHALE, WOLF, WOMBAT, WORM | ANIMAL, BASS, BEAST, BUCK, DRAGON, FLIES, GUINEA, HERD, HUMAN, KID, KIT, LEACH, PET, RAY, SOLE, STEER, TICK, YETI |
+| **You can wear it** | ANORAK, BELT, BIB, BOOT, CAP, COAT, CROWN, DRESS, GLOVE, GOWN, HAT, HELMET, JACKET, JEANS, MASK, RING, SCARF, SHIRT, SHOE, SKIRT, SOCK, SUIT, TIE, WATCH | BADGE, BAND, BEARD, BOW, BUTTON, CAST, CHAIN, CLIP, CLOTH, CLOTHE, COLLAR, COTTON, FUR, GEAR, GLASS, HEEL, LENS, PANT, PATCH, PIN, POCKET, RIBBON, SHORT, SLIP, STOLE, TOP, WEAR, WORE, WORN |
+| **Is a vehicle** | BOAT, BUS, CAR, COACH, JET, KAYAK, LORRY, METRO, PLANE, ROCKET, SHIP, SUBWAY, TAXI, TRAIN, TRUCK, VAN | CRAFT, CRUISE, CYCLE, ENGINE, FLEET, FLIGHT, FLOAT, LIFT, MOTOR, PUNT, RAIL, RIDE, SAIL, TANK, TUBE, VESSEL |
+| **Weather** | BREEZE, CLOUD, FOG, HAIL, MIST, RAIN, SHOWER, SNOW, STORM, SUN, SUNNY, WIND | AUTUMN, BOLT, BRIGHT, CALM, CLEAR, COLD, COOL, DAMP, DRY, DULL, FAIR, FINE, FLOOD, FREEZE, FRONT, FROZEN, HAZY, HEAT, HOT, ICE, MILD, RAINED, SPRING, SUMMER, WARM, WET, WINTER |
+
+**Two meanings.** 43 of the words in the bins have a second everyday meaning, written by hand because the `G11` file keeps one sense per word. The end screen's trap list shows both when the trap word is one of them.
+
+**Motion.** A word sorted by meaning has no letters to light, so the whole word acts it out: animals hop, clothes swing, vehicles drive in, weather drifts down. Off with reduced motion.
+
+**Differences from the idea.** BAT and BATH can't meet on a dealt board (no word may sit inside another), so that pair is shown in How to play instead.
+
 ---
 
 ## Log
 
+- 2026-12-23 · `claude/groups-meaning-bins` · groups-1 specced and built on a draft PR; the word lists, the bins and Easy wait on the user.
 - 2026-12-20 · `claude/nice-pascal-42gwzc` · Created, with groups-1 (meaning bins).

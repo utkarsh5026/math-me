@@ -2,10 +2,11 @@ import type { Frame, HowToStep } from './howto'
 import { checkBin, type Board, type RuleId } from './groups'
 
 /**
- * Groups' How to play: three self-playing steps on two small fixed boards.
+ * Groups' How to play: four self-playing steps on three small fixed boards.
  * Drop words into the bin whose rule they fit (a bin checks itself at four);
  * a word that fits two rules goes where it is still needed (PEEP is a mirror
- * word with double letters); and a wrong four costs a heart, with "?" bins on
+ * word with double letters); some bins go by meaning (BAT is an animal, BATH
+ * only hides one); and a wrong four costs a heart, with "?" bins on
  * Hard. Plain data, so groupsHowto.test.ts can replay every demo against the
  * real rules in src/lib/groups.ts. The board that draws it is
  * src/components/GroupsHowTo.tsx.
@@ -40,6 +41,8 @@ const groups = (g: string[][], shown: number, rules: RuleId[] = ['double', 'mirr
 /** The demo boards: real 16-word boards that sort only one way (checked in the test). */
 export const DEMO_EASY = groups([['apple', 'book', 'add', 'ladder'], ['level', 'noon', 'eye', 'radar'], ['bone', 'stone', 'often', 'money'], ['plant', 'giant', 'heel', 'chapel']], 4)
 export const DEMO_TRAP = groups([['apple', 'book', 'add', 'ladder'], ['level', 'noon', 'eye', 'peep'], ['bone', 'stone', 'often', 'money'], ['plant', 'giant', 'heel', 'chapel']], 4)
+/** BAT and BATH side by side: the game itself never deals a word inside another, but nothing shows meaning against spelling better. */
+export const DEMO_MEANING = groups([['tiger', 'frog', 'duck', 'bat'], ['plant', 'giant', 'meant', 'bath'], ['apple', 'book', 'add', 'ladder'], ['bone', 'stone', 'often', 'money']], 4, ['creature', 'animal', 'double', 'number'])
 export const DEMO_HARD = { ...DEMO_TRAP, shown: 0 }
 
 const GLIDE = 600, TAP = 420, LAND = 700, SNAP = 1100, BOUNCE = 1300
@@ -91,12 +94,15 @@ const base = { held: null, bad: null, hearts: 3, pi: 'focus' } as const
 export const START_EASY: GroupsDemo = { ...base, pile: ['radar', 'ladder'], bins: [{ bin: 0, words: ['apple', 'book', 'add'], done: false }, { bin: 1, words: ['level', 'noon', 'eye'], done: false }] }
 /** Step 2: the same, but PEEP (double letters and a mirror word) and LADDER are left. */
 export const START_TRAP: GroupsDemo = { ...START_EASY, pile: ['peep', 'ladder'] }
-/** Step 3: a "?" bin holding three words that hide a number. */
+/** Step 3: "Is an animal" and "Hides an animal", each one word short. */
+export const START_MEANING: GroupsDemo = { ...base, pile: ['bath', 'bat'], bins: [{ bin: 0, words: ['tiger', 'frog', 'duck'], done: false }, { bin: 1, words: ['plant', 'giant', 'meant'], done: false }] }
+/** Step 4: a "?" bin holding three words that hide a number. */
 export const START_HARD: GroupsDemo = { ...base, pile: ['plant', 'money'], bins: [{ bin: 2, words: ['bone', 'stone', 'often'], done: false }] }
 
 const step1 = groupsScript(DEMO_EASY, START_EASY).pick('ladder').drop(0).pick('radar').drop(1).rest(1400)
 const step2 = groupsScript(DEMO_TRAP, START_TRAP).pick('ladder').drop(0).pick('peep').drop(1).rest(1400)
-const step3 = groupsScript(DEMO_HARD, START_HARD).pick('plant').drop(0).rest(1200)
+const step3 = groupsScript(DEMO_MEANING, START_MEANING).pick('bat').drop(0).pick('bath').drop(1).rest(1400)
+const step4 = groupsScript(DEMO_HARD, START_HARD).pick('plant').drop(0).rest(1200)
 
 export const GROUPS_HOWTO: GroupsStep[] = [
   {
@@ -112,9 +118,15 @@ export const GROUPS_HOWTO: GroupsStep[] = [
     still: { pile: [], bins: [{ bin: 0, words: ['apple', 'book', 'add', 'ladder'], done: true }, { bin: 1, words: ['level', 'noon', 'eye', 'peep'], done: true }], pi: 'party', hand: 'b1' },
   },
   {
+    caption: 'Some bins go by meaning',
+    sub: 'On **Medium** and **Hard**: **BAT** _is_ an animal, **BATH** only _hides_ one.',
+    board: DEMO_MEANING, start: step3.start, frames: step3.frames,
+    still: { pile: ['bath'], bins: [{ bin: 0, words: ['tiger', 'frog', 'duck', 'bat'], done: true }, START_MEANING.bins[1]], pi: 'correct', hand: 'w-bath' },
+  },
+  {
     caption: 'A wrong four costs a heart',
     sub: 'On **Hard** every bin is a **?**: you find the rules too.',
-    board: DEMO_HARD, start: step3.start, frames: step3.frames,
+    board: DEMO_HARD, start: step4.start, frames: step4.frames,
     still: { bins: [{ bin: 2, words: ['bone', 'stone', 'often', 'plant'], done: false }], pile: ['money'], bad: 0, hearts: 2, pi: 'oops', hand: 'b0' },
   },
 ]

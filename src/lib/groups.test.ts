@@ -3,8 +3,8 @@ import data from '../data/words.json'
 import { parseWords, type WordData } from './words'
 import { seeded } from './rng'
 import {
-  ANIMALS, binTakes, BODY, checkBin, decoys, doubleFits, EXTRA, HEARTS, hidden, judge, levelKey, LEVELS, makeBoard, makePool,
-  maskOf, nextPeek, NUMBERS, revealBins, RULE_IDS, RULES, RULES_FOR, SKIP, splits, starsFor, xpForBoard, type Board, type RuleId,
+  ANIMALS, binTakes, BODY, checkBin, decoys, doubleFits, EXTRA, hasMeaning, HEARTS, hidden, isMeaning, judge, levelKey, LEVELS, makeBoard, makePool,
+  maskOf, MEANING_IDS, MEANING_LISTS, nextPeek, NEVER, NUMBERS, revealBins, RULE_IDS, RULES, RULES_FOR, SKIP, splits, starsFor, TWO_MEANINGS, twoMeanings, xpForBoard, type Board, type RuleId,
 } from './groups'
 
 const DICTS = parseWords(data as WordData)
@@ -40,11 +40,13 @@ describe('the rules', () => {
       double: ['apple', 'book', 'add'], mirror: ['level', 'noon', 'eye'], bookend: ['toast', 'eye', 'dread'],
       number: ['bone', 'often', 'weight', 'network', 'canine'], animal: ['plant', 'scatter', 'heel', 'cramp'], body: ['heart', 'chip', 'legal', 'machine'],
       abc: ['ghost', 'almost', 'billow'], zyx: ['spoon', 'wolf', 'zone'], novowel: ['rhythm', 'fly'], zigzag: ['tomato', 'banana', 'honey'],
+      creature: ['bat', 'cow', 'fly', 'mice'], wear: ['boot', 'ring', 'jeans'], vehicle: ['bus', 'kayak', 'coach'], weather: ['rain', 'fog', 'sunny'],
     }
     const no: Record<RuleId, string[]> = {
       double: ['apart', 'abc'], mirror: ['tall', 'ab', 'aa'], bookend: ['tall', 'aa'],
       number: ['one', 'tens', 'sixty', 'tenth', 'eighty', 'fiver', 'eighth', 'cat'], animal: ['cat', 'cats', 'hens', 'owls', 'dog'], body: ['arm', 'arms', 'armed', 'army', 'tree'],
       abc: ['act', 'abca'], zyx: ['zoo', 'apple'], novowel: ['math', 'any'], zigzag: ['tree', 'robot'.slice(0, 4), 'aaaaa'],
+      creature: ['bath', 'beef', 'yeti', 'robot'], wear: ['foot', 'sew', 'table'], vehicle: ['road', 'horse', 'driver'], weather: ['quiet', 'low', 'water'],
     }
     for (const id of RULE_IDS) {
       for (const w of yes[id]) expect(RULES[id].test(w), `${id} ${w}`).toBe(true)
@@ -63,11 +65,11 @@ describe('the rules', () => {
     expect(RULES.abc.marks('ghost')).toEqual([0, 1, 2, 3, 4])
     expect(RULES.novowel.marks('rhythm')).toEqual([2])
     expect(RULES.zigzag.marks('tomato')).toEqual([1, 3, 5])
-    // Every rule's marks sit inside the word, and a word that fits a rule has at least one mark (No A E I O U marks its Ys, if any).
+    // Every rule's marks sit inside the word, and a word that fits a rule has at least one mark (No A E I O U marks its Ys, if any; a meaning rule marks none).
     for (const w of POOL.slice(0, 600)) for (const id of RULE_IDS) {
       const m = RULES[id].marks(w)
       expect(m.every(i => i >= 0 && i < w.length)).toBe(true)
-      if (RULES[id].test(w) && id !== 'novowel') expect(m.length, `${id} ${w}`).toBeGreaterThan(0)
+      if (RULES[id].test(w) && id !== 'novowel' && !isMeaning(id)) expect(m.length, `${id} ${w}`).toBeGreaterThan(0)
     }
   })
 
@@ -117,6 +119,61 @@ describe('the word pool', () => {
   })
 })
 
+describe('the meaning lists', () => {
+  const everyday = new Set([...EVERYDAY, ...EXTRA])
+
+  it('hold everyday words Groups can deal, each in one place only', () => {
+    const seen = new Set<string>()
+    for (const id of MEANING_IDS) {
+      const { in: words, never } = MEANING_LISTS[id]
+      expect(words.length, id).toBeGreaterThanOrEqual(12)
+      for (const w of words) expect(POOL, `${id} ${w}`).toContain(w)
+      for (const w of [...words, ...never]) {
+        expect(everyday.has(w), `${id} ${w}`).toBe(true)
+        expect(seen.has(w), `${w} is listed twice`).toBe(false)
+        seen.add(w)
+      }
+      expect([...words], id).toEqual([...words].sort())
+      expect([...never], id).toEqual([...never].sort())
+    }
+  })
+
+  it('keep the arguable words out of the pool, so no board can hold one', () => {
+    expect(NEVER.size).toBe(MEANING_IDS.reduce((n, id) => n + MEANING_LISTS[id].never.length, 0))
+    for (const w of NEVER) expect(POOL, w).not.toContain(w)
+    for (const w of ['tank', 'yeti', 'badge', 'cold', 'human', 'winter']) expect(NEVER.has(w), w).toBe(true)
+  })
+
+  it('agree with the hidden-animal rule: every pool word it can hide is in the animal bin', () => {
+    for (const a of ANIMALS) if (POOL.includes(a)) expect(RULES.creature.test(a), a).toBe(true)
+  })
+
+  it('give a second meaning only to words in a bin, short enough to read at a glance', () => {
+    for (const [w, two] of Object.entries(TWO_MEANINGS)) {
+      expect(MEANING_IDS.some(id => RULES[id].test(w)), w).toBe(true)
+      expect(two.length, w).toBe(2)
+      expect(two[0]).not.toBe(two[1])
+      for (const t of two) { expect(t.length, t).toBeLessThanOrEqual(50); expect(t).toMatch(/^[a-z].*[a-z]$/) }
+    }
+  })
+
+  it('show both meanings only when a rule on the board is about meaning', () => {
+    expect(twoMeanings('bat', ['creature', 'double'])).toEqual(TWO_MEANINGS.bat)
+    expect(twoMeanings('bat', ['wear', 'double'])).toBeNull()
+    expect(twoMeanings('cow', ['creature'])).toBeNull()
+    expect(twoMeanings('book', ['double'])).toBeNull()
+  })
+
+  it('are used on Medium and Hard, not on Easy, and turn up on most of their boards', () => {
+    expect(LEVELS.map(hasMeaning)).toEqual([false, true, true])
+    const rng = seeded(9)
+    for (const level of ['Medium', 'Hard'] as const) {
+      const n = Array.from({ length: 40 }, () => makeBoard(level, POOL, rng)).filter(b => b.rules.some(isMeaning)).length
+      expect(n, level).toBeGreaterThan(20)
+    }
+  })
+})
+
 describe('splits (the fairness check)', () => {
   it('matches a brute force over every split on dealt boards', () => {
     const rng = seeded(11)
@@ -146,6 +203,14 @@ describe('splits (the fairness check)', () => {
       tried++
     }
     expect(tried).toBeGreaterThanOrEqual(1)
+  })
+
+  it('counts a word that fits by meaning and by spelling both ways, the same as the brute force', () => {
+    // BOOT and DRESS can each go in either bin, so the last places can be filled two ways: not a fair board.
+    const words = ['boot', 'dress', 'scarf', 'hat', 'shirt', 'apple', 'ladder', 'kitten', 'rain', 'fog', 'mist', 'snow', 'bus', 'car', 'van', 'taxi']
+    const want = brute(words)
+    expect(want.length).toBe(2)
+    expect(splits(words, 1e9).map(norm).sort()).toEqual(want.map(norm).sort())
   })
 
   it('finds no split when some word shares no rule with any three others', () => {
