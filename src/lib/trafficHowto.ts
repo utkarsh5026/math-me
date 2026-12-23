@@ -1,5 +1,5 @@
 import type { Frame, HowToStep } from './howto'
-import { addMove, clearRoad, GOAL, par, room, won, YOU, type Car, type Move } from './traffic'
+import { addMove, clearRoad, GOAL, par, room, YOU, type Car, type Move } from './traffic'
 
 /**
  * Traffic's How to play: three self-playing steps on two tiny lots. Drag a
