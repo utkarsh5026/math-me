@@ -16,6 +16,7 @@ Read from the design: one lot at a time with nothing carried from one lot to the
 |---|---|---|---|---|
 | traffic-1 | Rush hour | streak, escalation | ✅ | `claude/traffic-rush` · #88 |
 | traffic-2 | Park it | new rule | ✅ | `claude/traffic-park` · #130 |
+| traffic-3 | Who waits on whom | reveal | 🔨 | `claude/magical-archimedes-rebr2b` |
 
 Shared systems that matter most here: G1, G3.
 
