@@ -43,6 +43,43 @@ export function hintLabel(step: number, ready: boolean, unit: string): string {
 /** XP for a board: 30 for any clear, plus the level's bonus, plus 20 for 3 stars. */
 export const boardXp = (levelBonus: number, stars: number) => 30 + levelBonus + (stars === 3 ? 20 : 0)
 
+const plural = (unit: string) => (unit.endsWith('s') ? `${unit}es` : `${unit}s`)
+
+/** How a finish over par reads: "1 move off par!", or null at par. Past STAR_MARGIN it's no longer close, so it says so without the cheer. */
+export function nearMiss(moves: number, par: number, unit: string): { off: number; line: string } | null {
+  const off = moves - par
+  if (off <= 0) return null
+  return { off, line: `${off} ${off === 1 ? unit : plural(unit)} off par${off <= STAR_MARGIN ? '!' : ''}` }
+}
+
+/** XP for a retry of a board that has already paid `paid`: only what this result adds, so replaying a board can't farm XP. */
+export const retryXp = (paid: number, xp: number) => Math.max(0, xp - paid)
+
+export interface ParResult {
+  moves: number
+  /** Null on a board that can't be done: there is nothing to retry. */
+  par: number | null
+  stars: number
+  unit: string
+  /** The player has seen the whole solution of this board, now or on an earlier try: a retry can't beat CAPPED_STARS. */
+  seen: boolean
+  /** The most stars from earlier tries at this same board, or null on the first. */
+  before: number | null
+}
+
+/**
+ * What the results screen says about par. Over par it is the near miss; three
+ * stars on a retry is "Nailed it!". Fields left out mean the puzzle's own words
+ * stand. `canRetry` is whether another go at this board could earn more stars.
+ */
+export function parVerdict({ moves, par, stars, unit, seen, before }: ParResult): { headline?: string; sub?: string; nailed: boolean; canRetry: boolean } {
+  if (par === null) return { nailed: false, canRetry: false }
+  if (stars === 3) return before === null ? { nailed: false, canRetry: false } : { headline: 'Nailed it!', sub: `Par is ${par}, and this time you matched it.`, nailed: true, canRetry: false }
+  const canRetry = Math.max(stars, before ?? 0) < (seen ? CAPPED_STARS : 3), miss = nearMiss(moves, par, unit)
+  if (miss) return { headline: miss.line, sub: `You took ${moves}. Par is ${par}.`, nailed: false, canRetry }
+  return { ...(canRetry ? { sub: 'On par, with help. Can you do it on your own?' } : {}), nailed: false, canRetry }
+}
+
 /** A level's par range in words: "4", "3–6" or "8+" (no upper bound). */
 export function parRange([lo, hi]: readonly [number, number]): string {
   return hi === Infinity ? `${lo}+` : lo === hi ? `${lo}` : `${lo}–${hi}`
@@ -56,6 +93,6 @@ export function parRange([lo, hi]: readonly [number, number]): string {
  */
 export function wrongClaimMsg(left: number | null, unit: string): string {
   return left !== null
-    ? `It can be done: ${left} more ${unit}${left === 1 ? '' : 's'} from here. Max ${CAPPED_STARS} stars now.`
-    : `It can be done from the start. Undo a few ${unit}s and look again. Max ${CAPPED_STARS} stars now.`
+    ? `It can be done: ${left} more ${left === 1 ? unit : plural(unit)} from here. Max ${CAPPED_STARS} stars now.`
+    : `It can be done from the start. Undo a few ${plural(unit)} and look again. Max ${CAPPED_STARS} stars now.`
 }

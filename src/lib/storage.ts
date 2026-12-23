@@ -29,6 +29,8 @@ export interface Session {
   proved?: boolean
   /** The player had help (Nim's or Balance's coach). Unknown on sessions saved before it was recorded. */
   helped?: boolean
+  /** Another go at a board already finished. Left out of the daily goal, the par rate and the par badges. */
+  retry?: boolean
 }
 
 export interface Card {
@@ -174,6 +176,9 @@ export function importData(json: string) {
   if (parsed?.version !== 1) throw new Error('Not a MathMe backup')
   update(() => ({ ...empty(), ...parsed }))
 }
+
+/** Games that count toward a day's goal: everything finished that day except retries. */
+export const playedOn = (sessions: readonly Session[], day: string) => sessions.filter(s => s.day === day && !s.retry).length
 
 /** Consecutive days (ending today or yesterday) with at least one session. */
 export function streak(sessions: Session[], today = dayKey(), frozenDays: string[] = data.frozenDays): number {

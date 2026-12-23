@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
-import { CantBtn, HintBtn, LevelBar } from '../components/PuzzleKit'
+import { CantBtn, HintBtn, LevelBar, parResult, type Retry, useRetry } from '../components/PuzzleKit'
 import { gaveMove, HINT_STEPS, parRange, wrongClaimMsg } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
@@ -41,18 +41,19 @@ export default function Roll() {
   }
   const { level, board, n } = run, r = RULES[level]
   const help = useHowTo('roll')
+  const retry = useRetry(board, () => setRound(x => x + 1))
 
   return (<>
     <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => deal(level, false)}
-      onRestart={() => { markTried('roll'); setRound(x => x + 1) }} onHelp={help.show} paused={help.open}
+      onRestart={() => { markTried('roll'); setRound(x => x + 1) }} retry={retry} onHelp={help.show} paused={help.open}
       picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} onNew={() => { markTried('roll'); deal(level, false) }}
         info={<span className="whitespace-nowrap">Par {parRange(r.par)}{r.impossible > 0 ? " · some can't be done" : ''}</span>} />} />
     <AnimatePresence>{help.open && <RollHowTo onClose={help.close} />}</AnimatePresence>
   </>)
 }
 
-function Game({ board, level, kicker, onNext, onRestart, onHelp, paused, picker }: {
-  board: Board; level: Level; kicker: string; onNext: () => void; onRestart: () => void; onHelp: () => void; paused: boolean; picker: ReactNode
+function Game({ board, level, kicker, onNext, onRestart, retry, onHelp, paused, picker }: {
+  board: Board; level: Level; kicker: string; onNext: () => void; onRestart: () => void; retry: Retry; onHelp: () => void; paused: boolean; picker: ReactNode
 }) {
   const [cur, setCur] = useState<Pos>(board.start)
   const [hist, setHist] = useState<Pos[]>([])
@@ -77,7 +78,7 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, paused, picker 
 
   function finish(stars: number, how: { par?: boolean; proved?: boolean }) {
     const ms = started.current === null ? 0 : performance.now() - started.current
-    const reward = completeOther('roll', { correct: 1, attempted: 1, durationMs: ms, score: moves, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: capped, ...how })
+    const reward = completeOther('roll', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score: moves, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: capped, ...how })
     setWon({ reward, stars })
   }
 
@@ -145,6 +146,7 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, paused, picker 
       headline={end === 'cant' ? "Can't be done!" : 'Rolled home!'}
       sub={end === 'cant' ? 'The colours and the quarter turns never agree on this board.' : board.par !== null && moves > board.par ? `Par is ${board.par}. Can you match it?` : 'Right on par'}
       onAgain={onNext} againLabel="Next board"
+      {...parResult({ moves, par: board.par, stars: won.stars, xp: xpForBoard(level, won.stars), unit: 'roll' }, retry)}
       tiles={<>
         <PopTile label="ROLLS" tone="sun">{end === 'cant' ? '–' : moves}</PopTile>
         <PopTile label="PAR" tone="sky">{board.par ?? '–'}</PopTile>
