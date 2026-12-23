@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
-import { HintBtn, LevelBar } from '../components/PuzzleKit'
+import { HintBtn, LevelBar, parResult, type Retry, useRetry } from '../components/PuzzleKit'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
@@ -53,10 +53,11 @@ export default function Chaser() {
   }
   const { level, board, n } = run, r = RULES[level]
   const help = useHowTo('chaser')
+  const retry = useRetry(board, () => setRound(x => x + 1))
 
   return <>
     <Game key={round} board={board} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => deal(level, false)} onHelp={help.show}
-      onRestart={() => { markTried('chaser'); setRound(x => x + 1) }}
+      onRestart={() => { markTried('chaser'); setRound(x => x + 1) }} retry={retry}
       picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} onNew={() => { markTried('chaser'); deal(level, false) }} tone="orange"
         info={<span className="whitespace-nowrap">{r.n}×{r.n} · par {parRange(r.par)}</span>} />} />
     <AnimatePresence>{help.open && <ChaserHowTo onClose={help.close} />}</AnimatePresence>
@@ -65,7 +66,7 @@ export default function Chaser() {
 
 type Pos = { you: number; pi: number }
 
-function Game({ board: b, kicker, onNext, onRestart, onHelp, picker }: { board: Board; kicker: string; onNext: () => void; onRestart: () => void; onHelp: () => void; picker: ReactNode }) {
+function Game({ board: b, kicker, onNext, onRestart, retry, onHelp, picker }: { board: Board; kicker: string; onNext: () => void; onRestart: () => void; retry: Retry; onHelp: () => void; picker: ReactNode }) {
   const reduce = !!useReducedMotion()
   const n = b.n
   const [hist, setHist] = useState<Pos[]>([{ you: b.you, pi: b.pi }])
@@ -118,7 +119,7 @@ function Game({ board: b, kicker, onNext, onRestart, onHelp, picker }: { board: 
       later(() => {
         sfx.chaseEscape(); react(stars === 3 ? 'impressed' : 'shrug'); setSay(line(LINES.won))
         const ms = started.current === null ? 0 : performance.now() - started.current
-        const reward = completeOther('chaser', { correct: 1, attempted: 1, durationMs: ms, score: next, xp: xpForBoard(b.level, stars), tag: levelKey(b.level), stars, helped: gaveMove(hint), par: next <= b.par && !gaveMove(hint) })
+        const reward = completeOther('chaser', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score: next, xp: xpForBoard(b.level, stars), tag: levelKey(b.level), stars, helped: gaveMove(hint), par: next <= b.par && !gaveMove(hint) })
         setWon({ reward, stars })
       }, 200)
       later(() => setCelebrate(true), reduce ? 700 : 1700)
@@ -181,6 +182,7 @@ function Game({ board: b, kicker, onNext, onRestart, onHelp, picker }: { board: 
         headline="You got out!"
         sub={moves <= b.par ? 'Right on par' : `Par is ${b.par}. Can you lose Pi sooner?`}
         onAgain={onNext} againLabel="Next board"
+        {...parResult({ moves, par: b.par, stars: won.stars, xp: xpForBoard(b.level, won.stars), unit: 'move' }, retry)}
         tiles={<>
           <PopTile label="MOVES" tone="orange">{moves}</PopTile>
           <PopTile label="PAR" tone="lilac">{b.par}</PopTile>

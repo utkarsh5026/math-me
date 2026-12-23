@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
-import { LevelBar } from '../components/PuzzleKit'
+import { LevelBar, parResult, type Retry, useRetry } from '../components/PuzzleKit'
 import { LIFT_S, Lot, RushRoad, useLotSize, type Glow, type Knock } from '../components/TrafficPieces'
 import TrafficHowTo from '../components/TrafficHowTo'
 import { HowToBtn, useHowTo } from '../components/HowTo'
@@ -86,8 +86,9 @@ function Lots({ park, ways, onHelp }: { park: boolean; ways: ReactNode; onHelp: 
     setRound(r => r + 1)
   }
   const { level, board, n } = run, R = RULES[level]
+  const retry = useRetry(board, () => setRound(r => r + 1))
 
-  return <Game key={round} board={board} level={level} park={park} kicker={`${park ? 'PARK IT · ' : ''}${level.toUpperCase()} · LOT ${n}`} onNext={() => deal(level, false)} onHelp={onHelp}
+  return <Game key={round} board={board} level={level} park={park} kicker={`${park ? 'PARK IT · ' : ''}${level.toUpperCase()} · LOT ${n}`} onNext={() => deal(level, false)} onHelp={onHelp} retry={retry}
     picker={<>{ways}<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} newLabel="New lot" tone="orange"
       onNew={() => { markTried('traffic'); deal(level, false) }}
       info={<span className="whitespace-nowrap">{R.cars[0]}–{R.cars[1] + R.trucks[1]} cars{R.trucks[1] ? ' and trucks' : ''} · par {parRange(R.par)}</span>} /></>} />
@@ -167,7 +168,7 @@ function Rush({ ways, onHelp }: { ways: ReactNode; onHelp: () => void }) {
 /** In a Rush hour run: the count so far, the best run, and what to do when a lot ends. */
 interface RushPlay { cleared: number; best: number; onCleared: () => void; onMissed: (moves: number) => void; onEnd: () => void }
 
-function Game({ board: b, level, park = false, kicker, onNext, onHelp, picker, rush }: { board: Board; level: Level; park?: boolean; kicker: string; onNext: () => void; onHelp: () => void; picker: ReactNode; rush?: RushPlay }) {
+function Game({ board: b, level, park = false, kicker, onNext, onHelp, picker, rush, retry }: { board: Board; level: Level; park?: boolean; kicker: string; onNext: () => void; onHelp: () => void; picker: ReactNode; rush?: RushPlay; retry?: Retry }) {
   const reduce = !!useReducedMotion()
   const [pos, setPos] = useState<number[]>(() => [...b.pos])
   const [hist, setHist] = useState<Move[]>([])
@@ -227,7 +228,7 @@ function Game({ board: b, level, park = false, kicker, onNext, onHelp, picker, r
       if (m <= b.par) { sfx.par(); react('party'); setSaid(helped ? `${done} in ${m}, right on par.` : `${done} in ${m}, that's par!`) }
       else { sfx.correct(0); react('cheer'); setSaid(`${done} in ${m}. Par is ${b.par}.`) }
       const ms = started.current === null ? 0 : performance.now() - started.current
-      const reward = completeOther('traffic', { correct: 1, attempted: 1, durationMs: ms, score: m, xp: xpForBoard(level, stars), tag: (park ? parkKey : levelKey)(level), stars, helped, par: m <= b.par && !helped })
+      const reward = completeOther('traffic', { paid: retry?.paid, correct: 1, attempted: 1, durationMs: ms, score: m, xp: xpForBoard(level, stars), tag: (park ? parkKey : levelKey)(level), stars, helped, par: m <= b.par && !helped })
       setWon({ reward, stars, moves: m })
     }, reduce ? 0 : lift || 460)
     later(() => setCelebrate(true), reduce ? 900 : lift ? lift + 1100 : 2000)
@@ -319,6 +320,7 @@ function Game({ board: b, level, park = false, kicker, onNext, onHelp, picker, r
       headline={park ? 'Parked!' : "You're out!"}
       sub={result.moves <= b.par ? (helped ? 'Right on par, with a hint' : 'Right on par') : `Par is ${b.par}. Can you match it?`}
       onAgain={onNext} againLabel="Next lot"
+      {...parResult({ moves: result.moves, par: b.par, stars: result.stars, xp: xpForBoard(level, result.stars), unit: 'move' }, retry, 'Retry this lot')}
       tiles={<>
         <PopTile label="MOVES" tone="sky">{result.moves}</PopTile>
         <PopTile label="PAR" tone="lilac">{b.par}</PopTile>

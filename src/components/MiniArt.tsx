@@ -466,10 +466,22 @@ const PastMe = () => (
   </svg>
 )
 
+/** Achoo: a pig mid-sneeze in a comic panel, and a cake in the way. */
+const Achoo = () => (
+  <svg viewBox="0 0 58 50" width={58} height={50} className="shrink-0">
+    <rect x={2} y={4} width={54} height={42} rx={7} fill="#fff" stroke="#2a1f5c" strokeWidth={3} />
+    <g stroke="#2a1f5c" strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round">
+      <path d="M9 19l-1-7 6 3M21 19l1-7-6 3" fill="#ff8fb8" /><circle cx={15} cy={25} r={9} fill="#ff8fb8" /><rect x={20} y={22} width={6} height={7} rx={2.5} fill="#ffc0d8" />
+      <path d="M12 21l4 2-4 2M29 25h3" fill="none" /><circle cx={35} cy={25} r={2.5} fill="#e6fbd2" />
+      <path d="M40 27h12v9H40z" fill="#ffe3ae" /><path d="M39 27q0-6 7-6t7 6q-2 4-4 0-3 4-6 0-2 4-4 0z" fill="#ff8fb8" /><circle cx={46} cy={18} r={2.6} fill="#ff6b6b" />
+    </g>
+  </svg>
+)
+
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/cut': Cut, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code, '/rule': Rule,
-  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/pastme': PastMe, '/gears': Gears, '/target': Target,
+  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/pastme': PastMe, '/achoo': Achoo, '/gears': Gears, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/cryptic': Cryptic, '/picheats': PiCheats, '/onelie': OneLie, '/groups': Groups,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/shop': MiniShop, '/boss': MiniBoss, '/deckrun': MiniDeckRun, '/memory': MiniMemory, '/tricks': MiniTricks,
 }

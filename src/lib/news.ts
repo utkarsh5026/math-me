@@ -34,6 +34,10 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'achoo', date: '2026-12-23', kind: 'game', to: '/achoo', title: 'Achoo',
+    text: 'Everyone is about to sneeze, one after another, and each sneeze blows somebody back. Nudge them first so every cake stays dry.' },
+  { id: 'retry-stars', date: '2026-12-23', kind: 'update', to: '/traffic', title: 'One move off par? Go again',
+    text: 'Finish over par and you can retry the very same board for the third star. Start with a lot in Traffic, or try it in a dozen other games.' },
   { id: 'pastme', date: '2026-12-23', kind: 'game', to: '/pastme', title: 'Past Me',
     text: 'Stand on a pad, rewind, and walk through the door your earlier self is holding. Can three of you get out together?' },
   { id: 'cryptic', date: '2026-12-23', kind: 'game', to: '/cryptic', title: 'Cryptic clues',
