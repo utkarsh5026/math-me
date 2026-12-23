@@ -1,10 +1,10 @@
-import { B } from './play'
-
 /**
- * The balls' faces. A face is a handful of numbers (how open the eyes are, how
+ * The balls' faces in Untangle's free play. A face is a handful of numbers (how open the eyes are, how
  * wide the smile is…), so it melts from one feeling into the next instead of
  * switching. `MOODS` lists the feelings, `toward` moves a face toward one, and
  * `draw` turns the numbers into SVG attributes, one record per part.
+ * Drawn around 0,0 on a ball of radius B (untangleFree.ts) by
+ * src/components/UntangleFree.tsx.
  */
 
 export interface Look {
@@ -51,7 +51,7 @@ export const MOODS = {
   laugh: mood({ open: 0.05, shut: 'squeeze', smile: 1, mouth: 1, wide: 1.35, blush: 1, tears: 1 }),
   /** Snuggled up against another ball. */
   love: mood({ eyes: 'love', smile: 1, mouth: 0.25, wide: 0.9, blush: 1 }),
-  /** Humming along with the music. */
+  /** Nodding along with the music. */
   hum: mood({ smile: 0.85, wide: 0.9, blush: 0.55, lift: 0.5, brow: 0.4 }),
   /** Held over the edge, about to pop. */
   scared: mood({ big: 1.35, pupil: 0.45, brow: 1, lift: 1, tilt: 1, smile: -1, mouth: 0.7, wide: 1, sweat: 1, blush: 0 }),
@@ -143,9 +143,6 @@ export function draw(l: Look, gx: number, gy: number, t: number): Record<Part, A
     tears: l.tears > 0.2 ? { display: 'inline', opacity: f(l.tears), transform: `translate(0 ${f(((t * 2) % 1) * 7)})` } : HIDE,
   }
 }
-
-/** Where a ball's rim is for its shadow: kept here so art and faces agree on size. */
-export const RADIUS = B
 
 /** What is going on around a ball, to decide how it feels. Times are seconds since something happened. */
 export interface Around {
