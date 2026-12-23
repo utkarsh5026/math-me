@@ -96,7 +96,11 @@ Shared systems that matter most here: G1, G3.
 - **Rush hour, over par:** the car waits with its lights on instead, because driving out there ends the run and Undo is how you save it. A tap on your car drives it out.
 - Reduced motion: no revving or stretching; the car is simply out (or in its bay).
 
-**Looks, in the lab at /lab/traffic-alive.** All three have the self-launch and the same vehicles. *Faces*: eyes on the windscreens that watch the car you hold, wince at a bump, frown when boxed in, and hop as you leave. *Road*: a tarmac lot with tyre marks, lamps, a barrier and a traffic light. *Street*: a road outside with cars going by, pigeons on the empty spots, and Pi minding the gate; the lot is about a fifth smaller to make room.
+**Look.** Faces was picked from three in the lab (*Faces*; *Road*, tarmac with a barrier and a traffic light; *Street*, a road outside with pigeons and Pi at the gate), with an ask for richer emotions and different faces to choose from.
+
+**Feelings.** Thirteen, each set off by something that happened: calm, curious (watching the car you hold), whee (you hold it), uh-oh (a car is about to touch it), ouch (bumped), cross (boxed in and you tried to move it), worried (your car, when driving out would be over par), wink (it just got out of your road), wow (your car sees the way out), cool (it drops its shades and goes), cheer (the others see it off), and yawn and asleep when nothing is touched for a while. None of them says which car to move.
+
+**Face styles, in the lab at /lab/traffic-alive.** *Cast*: every vehicle is its own character. *Movie*: huge eyes with lids and coloured irises. *Cute*: small shiny eyes and pink cheeks. *Googly*: stick-on eyes that swing about.
 
 **Found on the way.** Park it's bump and show lift are keyed `motion.div`s with `initial={false}`, which tells motion to skip the animation on mount, so in production they jump straight to the end. They need a real `initial`.
 
@@ -110,3 +114,4 @@ Shared systems that matter most here: G1, G3.
 - 2026-12-23 · claude/traffic-park · traffic-2 claimed (🧪), spec written, `won`, `par` and `blockers` take a goal, `parkBoard` makes the lots; prototype at /lab/traffic-park with three looks.
 - 2026-12-23 · claude/traffic-park · traffic-2 built with the Show lift look (#130): Park it beside One lot and Rush hour, its own How to play, hardest level in Stats. Prototype deleted.
 - 2026-12-24 · claude/traffic-alive · traffic-4 claimed (🧪), spec written, prototype at /lab/traffic-alive with three looks (traffic-3 is on #140).
+- 2026-12-24 · claude/traffic-alive · Faces picked; the lab page now has thirteen feelings in four face styles.
