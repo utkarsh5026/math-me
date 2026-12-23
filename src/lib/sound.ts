@@ -578,6 +578,20 @@ export const sfx = {
   chaseCaught() { if (!on()) return; tone(440, 0, 0.22, 'sawtooth', 0.05, 330); tone(330, 0.22, 0.32, 'sawtooth', 0.05, 200) },
   /** Chaser: out of the door, a sine swinging up (400 to 900 Hz) then four triangle notes up C major. */
   chaseEscape() { if (!on()) return; tone(400, 0, 0.16, 'sine', 0.1, 900); [523, 659, 784, 1046].forEach((f, k) => tone(f, 0.18 + k * 0.08, 0.2, 'triangle', 0.13)) },
+  /** Past Me: one turn. Each self on the set has its own note of a G chord (G4 B4 D5), yours the loudest, so more of you makes a fuller step. */
+  pastStep(selves = 1) { if (!on()) return; [392, 494, 587].slice(0, selves).forEach((f, i) => tone(f, i * 0.012, 0.07, 'triangle', i === selves - 1 ? 0.09 : 0.035)) },
+  /** Past Me: a pad goes down and its door sinks open, a low click then two notes up (E5 B5). */
+  pastOpen() { if (!on()) return; tone(190, 0, 0.05, 'sine', 0.14, 120); tone(659, 0.05, 0.09, 'triangle', 0.09); tone(988, 0.12, 0.14, 'triangle', 0.09) },
+  /** Past Me: the pad is let go, a falling note and a soft thud as the door shuts. */
+  pastShut() { if (!on()) return; tone(659, 0, 0.08, 'triangle', 0.07, 440); tone(150, 0.08, 0.09, 'sine', 0.15, 80) },
+  /** Past Me: a shut door rattles, three quick low square knocks. */
+  pastLocked() { if (!on()) return; [0, 0.06, 0.12].forEach(t => tone(210, t, 0.04, 'square', 0.04, 160)) },
+  /** Past Me: rewind, a tape whirr sliding down as everyone walks backwards, then a click as the new self appears. */
+  pastRewind() { if (!on()) return; tone(1200, 0, 0.34, 'sawtooth', 0.025, 220); tone(900, 0, 0.34, 'triangle', 0.07, 180); tone(1320, 0.36, 0.05, 'triangle', 0.09) },
+  /** Past Me: out. Every self's note in turn and a high G, then all of them held together. */
+  pastOut(selves = 2) { if (!on()) return; const ns = [...[392, 494, 587].slice(0, selves), 784]; ns.forEach((f, i) => { tone(f, i * 0.09, 0.14, 'triangle', 0.12); tone(f, ns.length * 0.09 + 0.05, 0.5, 'triangle', 0.08) }) },
+  /** Past Me: "Can't be done", one round of colour spreading, a sine swelling up a fourth, higher each round. */
+  pastSpread(round = 0) { if (!on()) return; const f = 330 * Math.pow(2, (round * 4) / 12); tone(f, 0, 0.16, 'sine', 0.12, f * 1.335) },
   /** Deck Run: a number card flicked onto the line, a quick downward swish. */
   cardFlick() { if (!on()) return; tone(1400, 0, 0.05, 'sawtooth', 0.03, 500) },
   /** Deck Run: an operator card clicks into place, a short wood-block knock. */

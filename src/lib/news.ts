@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'pastme', date: '2026-12-23', kind: 'game', to: '/pastme', title: 'Past Me',
+    text: 'Stand on a pad, rewind, and walk through the door your earlier self is holding. Can three of you get out together?' },
   { id: 'cryptic', date: '2026-12-23', kind: 'game', to: '/cryptic', title: 'Cryptic clues',
     text: 'One cryptic clue a day. Tap the meaning, the signal and the letters, then run the wordplay. Practice plays clues from other days.' },
   { id: 'untangle-expert', date: '2026-12-23', kind: 'update', to: '/untangle', title: 'Untangle: Expert and Master',

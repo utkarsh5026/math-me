@@ -453,10 +453,23 @@ const Chaser = () => (
   </svg>
 )
 
+/** Past Me: a strip of film with two takes of Pi, the earlier one faded, and the red playhead. */
+const PastMe = () => (
+  <svg viewBox="0 0 58 50" width={58} height={50} className="shrink-0">
+    <rect x={1} y={4} width={56} height={42} rx={6} fill="#2a1f5c" />
+    {[8, 39].map(y => <line key={y} x1={6} y1={y + 1.5} x2={54} y2={y + 1.5} stroke="#fff" strokeWidth={3} strokeDasharray="4 4" opacity={0.7} />)}
+    <rect x={5} y={14} width={23} height={22} rx={3} fill="#fff3d6" /><rect x={31} y={14} width={22} height={22} rx={3} fill="#fff3d6" />
+    <g opacity={0.45}><circle cx={16.5} cy={24} r={7.5} fill="#ff8fb8" stroke="#d65a8a" strokeWidth={1.5} /></g>
+    <circle cx={42} cy={24} r={7.5} fill="#ff8fb8" stroke="#d65a8a" strokeWidth={1.5} />
+    {[14, 19, 39.5, 44.5].map(x => <circle key={x} cx={x} cy={23.5} r={1.3} fill="#2a1f5c" />)}
+    <line x1={29.5} y1={2} x2={29.5} y2={48} stroke="#ff6b6b" strokeWidth={3} strokeLinecap="round" />
+  </svg>
+)
+
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/cut': Cut, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code, '/rule': Rule,
-  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/gears': Gears, '/target': Target,
+  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/pastme': PastMe, '/gears': Gears, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/cryptic': Cryptic, '/picheats': PiCheats, '/onelie': OneLie, '/groups': Groups,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/shop': MiniShop, '/boss': MiniBoss, '/deckrun': MiniDeckRun, '/memory': MiniMemory, '/tricks': MiniTricks,
 }
