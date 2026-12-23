@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
 import { comboMult, xpForAnswer } from './game'
 import {
-  best, bestKey, changeOf, changes, COINS, coinsFor, deal, fits, greedy, isTrap, judge, keepsCombo, levelTag, LEVELS, MOON_SETS,
-  par, patienceMs, points, SHIFT, SHOP, SPECS, TRAP_RATE, WRONG_COST, wayText, xpFor,
+  BEA, best, bestKey, changeOf, changes, COINS, coinsFor, deal, exactly, fits, FUSS, greedy, isTrap, judge, keepsCombo, levelTag, LEVELS, lineUp, meets,
+  MOON_SETS, par, patienceMs, PIP_COINS, points, SHIFT, SHOP, SPECS, TRAP_RATE, WISH_MAX, WISH_SPOTS, WRONG_COST, wayText, wishesFor, wishWay, xpFor,
+  type Kind, type Wish,
 } from './shopkeeper'
 
 /**
@@ -129,6 +130,122 @@ describe('Shopkeeper: shops and customers', () => {
   })
 })
 
+/** Every way to make `amount` with exactly n coins, by brute force: pick coins one at a time, never bigger than the last. */
+function allWays(coins: readonly number[], amount: number, n: number, most = Infinity): number[][] {
+  if (n === 0) return amount === 0 ? [[]] : []
+  return coins.filter(c => c <= most && c <= amount).flatMap(c => allWays(coins, amount - c, n - 1, c).map(w => [c, ...w]))
+}
+
+describe('Shopkeeper: wishes', () => {
+  it('knows whether the coins are how they want them', () => {
+    const five: Wish = { k: 'count', n: 5 }
+    expect(meets(null, [10, 2])).toBe(true)
+    expect(meets(five, [10, 2])).toBe(false)
+    expect(meets(five, [5, 2, 2, 2, 1])).toBe(true)
+    expect(meets(BEA, [10, 2, 2])).toBe(false)
+    expect(meets(BEA, [10, 2, 2, 2, 2])).toBe(true)
+    expect(meets(FUSS, [10, 5, 1])).toBe(false)
+    expect(meets(FUSS, [10, 2, 2, 2])).toBe(true)
+  })
+
+  it('finds a way with exactly n coins whenever there is one, checked by brute force', () => {
+    for (const coins of [COINS, ...MOON_SETS, [5, 7]]) for (let a = 1; a <= 30; a++) for (let n = 1; n <= 6; n++) {
+      const way = exactly(coins, a, n)
+      expect(way !== null, `${coins}: ${a} in ${n}`).toBe(allWays(coins, a, n).length > 0)
+      if (way) { expect(way).toHaveLength(n); expect(sum(way)).toBe(a); expect(way.every(c => coins.includes(c))).toBe(true) }
+    }
+  })
+
+  it('finds the fewest coins that meet each wish, checked by brute force', () => {
+    for (const wish of [BEA, FUSS]) for (let a = 1; a <= 45; a++) {
+      const way = wishWay(COINS, a, wish)
+      let fewest = 0
+      for (let n = 1; n <= 9 && !fewest; n++) if (allWays(COINS, a, n).some(w => meets(wish, w))) fewest = n
+      expect(way?.length ?? 0, `${JSON.stringify(wish)} ${a}`).toBe(fewest)
+      if (way) { expect(sum(way)).toBe(a); expect(meets(wish, way)).toBe(true); expect([...way].sort((x, y) => y - x)).toEqual(way) }
+    }
+    expect(wishWay(COINS, 13, null)).toEqual([10, 2, 1])
+    expect(wishWay(COINS, 12, { k: 'count', n: 5 })).toEqual([5, 2, 2, 2, 1])
+    expect(wishWay(COINS, 18, BEA)).toEqual([10, 2, 2, 2, 2])
+    expect(wishWay(COINS, 16, FUSS)).toEqual([10, 2, 2, 2])
+    // Three 2s don't fit in 5, a shop may have no 2s, and without 1s the rest may not be payable.
+    expect(wishWay(COINS, 5, BEA)).toBeNull()
+    expect(wishWay([1, 3, 4], 9, BEA)).toBeNull()
+    expect(wishWay([1, 3], 5, { k: 'no', coin: 1 })).toBeNull()
+  })
+
+  it('only offers a wish that can be met, that biggest-first gets wrong, and that fits the slots', () => {
+    for (const level of ['Easy', 'Medium'] as const) for (const kind of ['kid', 'rider', 'fuss'] as const) {
+      const list = changes(level, COINS).filter(a => wishesFor(kind, COINS, a).length)
+      expect(list.length, `${level} ${kind}`).toBeGreaterThan(12)
+      for (const a of list) for (const w of wishesFor(kind, COINS, a)) {
+        expect(meets(w, greedy(COINS, a))).toBe(false)
+        const way = wishWay(COINS, a, w)!
+        expect(judge(COINS, a, way, w)).toBe('par')
+        expect(way.length).toBeLessThanOrEqual(WISH_MAX)
+        if (w.k === 'count') { expect(w.n).toBeGreaterThanOrEqual(PIP_COINS[0]); expect(w.n).toBeLessThanOrEqual(PIP_COINS[1]) }
+      }
+    }
+    expect(wishesFor('plain', COINS, 13)).toEqual([])
+  })
+
+  it('deals each regular a wish of their own, with the change in the shop’s range', () => {
+    const rng = seeded(11), shape: Record<Kind, Wish['k'] | undefined> = { plain: undefined, kid: 'count', rider: 'have', fuss: 'no' }
+    for (const level of ['Easy', 'Medium'] as const) for (const kind of ['plain', 'kid', 'rider', 'fuss'] as const) {
+      let prev = 0
+      for (let k = 0; k < 200; k++) {
+        const c = deal(level, COINS, prev, rng, kind), a = changeOf(c)
+        expect(c.kind).toBe(kind)
+        expect(c.wish?.k).toBe(shape[kind])
+        expect(changes(level, COINS)).toContain(a)
+        expect(a).not.toBe(prev)
+        if (c.wish) expect(wishesFor(kind, COINS, a)).toContainEqual(c.wish)
+        prev = a
+      }
+    }
+    // A shop with nothing to suit them: they come as a plain customer.
+    expect(deal('Hard', [1, 3, 4], 0, rng, 'rider')).toMatchObject({ kind: 'plain', wish: null })
+  })
+
+  it('lines up the same number of wishes in the same places every shift, Pip first, and none in the Moon market', () => {
+    for (const level of ['Easy', 'Medium'] as const) for (let seed = 1; seed <= 40; seed++) {
+      const line = lineUp(level, seeded(seed))
+      expect(line).toHaveLength(SHIFT)
+      expect(line.flatMap((k, i) => (k === 'plain' ? [] : [i]))).toEqual([...WISH_SPOTS])
+      expect(line[0]).toBe('plain')
+      expect(line[WISH_SPOTS[0]]).toBe('kid')
+      expect(['kid', 'rider', 'fuss'].map(k => line.filter(x => x === k).length)).toEqual([3, 2, 2])
+    }
+    expect(lineUp('Hard').every(k => k === 'plain')).toBe(true)
+  })
+
+  it('scores a perfect shift the same whoever comes', () => {
+    const perfect = (seed: number) => {
+      const rng = seeded(seed)
+      let combo = 0, prev = 0, tips = 0
+      for (const kind of lineUp('Easy', rng)) {
+        const c = deal('Easy', COINS, prev, rng, kind); prev = changeOf(c)
+        expect(judge(COINS, prev, wishWay(COINS, prev, c.wish)!, c.wish)).toBe('par')
+        tips += points('par', ++combo, !!c.wish)
+      }
+      return tips
+    }
+    for (let seed = 1; seed <= 30; seed++) expect(perfect(seed)).toBe(330)
+  })
+
+  it('judges a wish: the right total isn’t enough, any way of meeting an exact count is par', () => {
+    const five: Wish = { k: 'count', n: 5 }
+    expect(judge(COINS, 13, [10, 2, 1], five)).toBeNull()
+    expect(judge(COINS, 13, [5, 5, 1, 1, 1], five)).toBe('par')
+    expect(judge(COINS, 13, [5, 2, 2, 2, 2], five)).toBe('par')
+    expect(judge(COINS, 18, [10, 5, 2, 1], BEA)).toBeNull()
+    expect(judge(COINS, 18, [10, 2, 2, 2, 2], BEA)).toBe('par')
+    expect(judge(COINS, 18, [10, 2, 2, 2, 1, 1], BEA)).toBe('over')
+    expect(judge(COINS, 16, [10, 5, 1], FUSS)).toBeNull()
+    expect(judge(COINS, 16, [10, 2, 2, 1, 1], FUSS)).toBe('over')
+  })
+})
+
 describe('Shopkeeper: serving and scoring', () => {
   it('bounces a coin that would give too much, only then', () => {
     expect(fits(8, [5], 2)).toBe(true)
@@ -167,6 +284,7 @@ describe('Shopkeeper: serving and scoring', () => {
     expect(patienceMs('Easy', 3)).toBeGreaterThan(patienceMs('Easy', 2))
     expect(patienceMs('Medium', 3)).toBeGreaterThan(patienceMs('Easy', 3))
     expect(patienceMs('Hard', 2)).toBe(13000)
+    expect(patienceMs('Easy', 4, true)).toBe(patienceMs('Easy', 4) + 8000)
     for (const level of LEVELS) expect(patienceMs(level, SPECS[level].par[0])).toBeGreaterThanOrEqual(12000)
     expect(SHIFT).toBe(10)
     expect(WRONG_COST).toBeGreaterThan(0)

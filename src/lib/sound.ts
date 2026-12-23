@@ -310,6 +310,16 @@ export const sfx = {
   kaching() { if (!on()) return; tone(2600, 0, 0.03, 'square', 0.03); tone(2200, 0.05, 0.03, 'square', 0.03); tone(1046, 0.1, 0.4, 'triangle', 0.13); tone(1568, 0.1, 0.5, 'sine', 0.07) },
   /** Shopkeeper: a customer runs out of patience and walks off, a falling sigh (A4 to D4). */
   huff() { if (!on()) return; tone(440, 0, 0.12, 'sine', 0.1); tone(294, 0.1, 0.25, 'sine', 0.1) },
+  /** Shopkeeper: a coin drops into the customer's slots, a clink and a pluck that climbs a whole tone with each coin (from G4). */
+  shopSlot(k = 0) { if (!on()) return; tone(1900, 0, 0.06, 'triangle', 0.05); tone(392 * 2 ** ((Math.min(k, 9) * 2) / 12), 0.02, 0.13, 'triangle', 0.12) },
+  /** Shopkeeper: a coin isn't what the customer asked for, a soft low "nuh-uh". */
+  shopNo() { if (!on()) return; tone(300, 0, 0.11, 'triangle', 0.12, 260); tone(240, 0.14, 0.16, 'triangle', 0.12, 200) },
+  /** Shopkeeper: Mr Fuss's monocle pops out at a 5, two falling glassy tinks. */
+  shopMonocle() { if (!on()) return; tone(2300, 0, 0.09, 'sine', 0.08, 1500); tone(1700, 0.13, 0.12, 'sine', 0.05, 1200) },
+  /** Shopkeeper: Pip's propeller lifts off, seven quick rising flutters after the ka-ching. */
+  shopFly() { if (!on()) return; for (let k = 0; k < 7; k++) tone(240 + k * 60, 0.5 + k * 0.09, 0.09, 'triangle', 0.07, 320 + k * 70) },
+  /** Shopkeeper: Bea's bus, a small two-note horn, beep beep. */
+  shopBus() { if (!on()) return; [0.45, 0.63].forEach(t => { tone(466, t, 0.12, 'square', 0.03); tone(587, t, 0.12, 'square', 0.025) }) },
   /** Boss Battle: a hit lands, a low thump and a short swipe, with a bright ping on a very fast one. */
   bossHit(speed: 'plain' | 'fast' | 'fast2' = 'plain') { if (!on()) return; thump(speed) },
   /** Boss Battle: a hit on the weak spot, the thump, then three quick notes up (G-C-E). */

@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'shop-wishes', date: '2026-12-24', kind: 'update', to: '/shop', title: 'Customers with wishes',
+    text: 'Pip wants exactly 5 coins, Bea needs three 2s, and Mr Fuss can’t stand a 5. Can you make the change just how they like it?' },
   { id: 'bridges', date: '2026-12-23', kind: 'game', to: '/bridges', title: 'Bridges',
     text: 'Drag plank bridges between islands until every number fits and Pi can walk to them all. Some boards can’t be done. Can you see why?' },
   { id: 'achoo', date: '2026-12-23', kind: 'game', to: '/achoo', title: 'Achoo',

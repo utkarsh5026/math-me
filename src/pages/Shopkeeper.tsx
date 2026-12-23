@@ -4,13 +4,13 @@ import { Btn, Card, Chip, PageTitle, Pill, type Tone } from '../components/ui'
 import Celebrate, { PopTile, blast } from '../components/Celebrate'
 import { Icon } from '../components/icons'
 import Mascot, { usePi } from '../components/Mascot'
-import type { BuddyMood } from '../components/CompassPieces'
+import type { ShopMood } from '../components/ShopPeople'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import ShopHowTo from '../components/ShopHowTo'
-import { CoinFace, Counter, Drawer, Outcome, ShiftDots, Tray, type Arrival, type TrayCoin } from '../components/ShopPieces'
+import { askText, CoinFace, Drawer, Outcome, ShiftDots, Stage, type Arrival, type Flick, type TrayCoin } from '../components/ShopPieces'
 import {
-  bestKey, changeOf, coinsFor, deal, fits, isTrap, judge, keepsCombo, LEVELS, levelTag, MOON_SETS, par, patienceMs, points, SHIFT, SHOP,
-  SPECS, WRONG_COST, xpFor, type Level, type Verdict,
+  bestKey, changeOf, coinsFor, deal, fits, isTrap, judge, keepsCombo, LEVELS, levelTag, lineUp, meets, MOON_SETS, NAME, patienceMs, points, SHIFT, SHOP,
+  SPECS, WISH_SPOTS, wishWay, WRONG_COST, xpFor, type Level, type Verdict,
 } from '../lib/shopkeeper'
 import { comboMult, type Reward } from '../lib/game'
 import { completeOther } from '../lib/play'
@@ -22,58 +22,70 @@ import { useImmersive } from '../lib/immersive'
 /**
  * Shopkeeper (Training): customers bring a bill and pay with a note; give the
  * change in as few coins as you can before their patience runs out. Par is
- * the fewest coins, from an exact solver. The Moon market's made-up coins
- * make biggest-coin-first lose, and the reveal shows both ways. Rules, par
- * and dealing live in src/lib/shopkeeper.ts; the counter, tray and drawer in
- * src/components/ShopPieces.tsx.
+ * the fewest coins, from an exact solver. Most customers in the Corner shop
+ * and the Market have a wish (exactly 5 coins, three 2s, no 5s), and the Moon
+ * market's made-up coins make biggest-coin-first lose; the reveal shows both
+ * ways. Rules, par and dealing live in src/lib/shopkeeper.ts; the counter and
+ * drawer in src/components/ShopPieces.tsx, the customers in ShopPeople.tsx.
  */
 
 const LEVEL_KEY = 'mathme:shop:level'
 const BLURB: Record<Level, string> = {
-  Easy: 'Everyday coins, and the change is shown. Fewest coins wins.',
-  Medium: 'Bigger notes, and no change shown: work out paid − bill, then hand it over.',
+  Easy: 'Everyday coins, the change is shown, and most customers have a wish.',
+  Medium: 'Bigger notes, wishes, and no change shown: work out paid − bill, then hand it over.',
   Hard: 'Made-up moon coins, where grabbing the biggest coin first can lose.',
 }
 const TIP: Record<Level, string> = {
-  Easy: 'With everyday coins the biggest coin that fits is always right: 13 is 10 + 2 + 1.',
+  Easy: 'Need more coins? Break one you have: a 10 is 5 + 5, and a 5 is 2 + 2 + 1.',
   Medium: 'Count up from the bill: 37 to 40 is 3, and 40 to 50 is 10, so the change is 13.',
   Hard: 'With odd coins, biggest-first can lose: 6 is 3 + 3, not 4 + 1 + 1. Try the coin below the biggest too.',
 }
 
-interface Final { points: number; atPar: number; over: number; gone: number; traps: number; best: number; xp: number; wrong: number }
+interface Final { points: number; atPar: number; over: number; gone: number; traps: number; wishes: number; best: number; xp: number; wrong: number }
 
 function Play({ level, onEnd, onQuit }: { level: Level; onEnd: (f: Final) => void; onQuit: () => void }) {
   const show = SPECS[level].show
   const [coins] = useState(() => coinsFor(level))
   const moon = MOON_SETS.includes(coins)
-  const [cust, setCust] = useState(() => deal(level, coins))
+  const [line] = useState(() => lineUp(level))
+  const [cust, setCust] = useState(() => deal(level, coins, 0, Math.random, line[0]))
   const [idx, setIdx] = useState(0)
   const [tray, setTray] = useState<TrayCoin[]>([])
   const [arrival, setArrival] = useState<Arrival>('serve')
   const [patience, setPatience] = useState(1)
   const [done, setDone] = useState<Verdict[]>([])
-  const [outcome, setOutcome] = useState<{ v: Verdict; gain: number; given: number } | null>(null)
-  const [bounce, setBounce] = useState<{ v: number; n: number } | null>(null)
+  const [outcome, setOutcome] = useState<{ v: Verdict; gain: number; given: number[] } | null>(null)
+  const [bounce, setBounce] = useState<{ v: number; n: number; why?: string } | null>(null)
+  const [flick, setFlick] = useState<Flick | null>(null)
+  /** The customer's face and words; `beat` replays the same reaction. */
+  const [act, setAct] = useState<{ mood: ShopMood; say: string | null; beat: number }>({ mood: 'hello', say: null, beat: 0 })
   const [shake, setShake] = useState(0)
   const [flash, setFlash] = useState<{ id: number; text: string; tone: Tone } | null>(null)
   const [bump, setBump] = useState(0)
   // The shift's tally lives in a ref so timers and key handlers always see the latest.
-  const s = useRef({ combo: 0, best: 0, points: 0, atPar: 0, over: 0, gone: 0, traps: 0, xp: 0, wrong: 0, t: performance.now(), ids: 0, over_: false })
+  const s = useRef({ combo: 0, best: 0, points: 0, atPar: 0, over: 0, gone: 0, traps: 0, wishes: 0, xp: 0, wrong: 0, t: performance.now(), ids: 0, over_: false })
   const [pi, react] = usePi(arrival === 'serve' && patience < 0.25 ? 'nervous' : 'focus')
   const timers = useRef<number[]>([])
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   const say = (text: string, tone: Tone, ms = 1500) => { const id = Date.now(); setFlash({ id, text, tone }); later(() => setFlash(f => (f?.id === id ? null : f)), ms) }
 
-  const change = changeOf(cust)
-  const parCoins = par(coins, change)
+  const change = changeOf(cust), wish = cust.wish
+  const parCoins = wishWay(coins, change, wish)!.length
   const given = tray.map(c => c.v)
   const serving = arrival === 'serve'
+  const feel = (mood: ShopMood, words: string | null = null) => setAct(a => ({ mood, say: words, beat: a.beat + 1 }))
+  // A reaction fades back to watching the coins.
+  useEffect(() => {
+    if (!serving || act.mood === 'idle') return
+    const t = window.setTimeout(() => setAct(a => ({ ...a, mood: 'idle', say: null })), act.say ? 1700 : 650)
+    return () => clearTimeout(t)
+  }, [act, serving])
 
   // Patience drains while you serve; at zero the customer walks off.
   useEffect(() => {
     if (!serving) return
-    const step = 100 / patienceMs(level, parCoins)
+    const step = 100 / patienceMs(level, parCoins, !!wish)
     const t = window.setInterval(() => setPatience(p => Math.max(0, p - step)), 100)
     return () => clearInterval(t)
   }, [serving, idx]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -84,12 +96,12 @@ function Play({ level, onEnd, onQuit }: { level: Level; onEnd: (f: Final) => voi
     if (idx + 1 >= SHIFT) {
       r.over_ = true
       sfx.win(); react('party'); blast(0.8)
-      later(() => onEnd({ points: r.points, atPar: r.atPar, over: r.over, gone: r.gone, traps: r.traps, best: r.best, xp: r.xp, wrong: r.wrong }), 900)
+      later(() => onEnd({ points: r.points, atPar: r.atPar, over: r.over, gone: r.gone, traps: r.traps, wishes: r.wishes, best: r.best, xp: r.xp, wrong: r.wrong }), 900)
       return
     }
-    setTray([]); setOutcome(null); setBounce(null); setPatience(1); setArrival('serve')
+    setTray([]); setOutcome(null); setBounce(null); setFlick(null); setPatience(1); setArrival('serve'); feel('hello')
     setIdx(i => i + 1)
-    setCust(c => deal(level, coins, changeOf(c)))
+    setCust(c => deal(level, coins, changeOf(c), Math.random, line[idx + 1]))
     r.t = performance.now()
   }
 
@@ -100,42 +112,64 @@ function Play({ level, onEnd, onQuit }: { level: Level; onEnd: (f: Final) => voi
     const before = comboMult(r.combo)
     r.combo = keepsCombo(v) ? r.combo + 1 : 0
     r.best = Math.max(r.best, r.combo)
-    const gain = points(v, r.combo, trap)
+    const gain = points(v, r.combo, trap || !!wish)
     r.points += gain; r.xp += xpFor(v, r.combo, performance.now() - r.t)
-    setOutcome({ v, gain, given: coinsGiven.length }); setDone(d => [...d, v]); setArrival(v === 'gone' ? 'gone' : 'paid')
+    setOutcome({ v, gain, given: coinsGiven }); setDone(d => [...d, v]); setArrival(v === 'gone' ? 'gone' : 'paid')
     if (gain) setBump(b => b + 1)
     if (v === 'gone') {
       r.gone++
+      feel('gone', 'I can’t wait any longer!')
       sfx.huff(); react('oops'); buzz(80)
     } else {
       sfx.kaching(); buzz(25)
       if (v === 'par') {
         r.atPar++
         if (trap) r.traps++
-        later(() => { sfx.par(); react(trap ? 'aha' : 'cheer') }, 220)
-        if (comboMult(r.combo) > before) later(() => { sfx.combo(); say(`Combo ×${comboMult(r.combo)}`, 'sun') }, 500)
-      } else { r.over++; react('encourage') }
+        if (wish) r.wishes++
+        feel('cheer')
+        if (cust.kind === 'kid') sfx.shopFly()
+        if (cust.kind === 'rider') sfx.shopBus()
+        later(() => { sfx.par(); react(trap || wish ? 'aha' : 'cheer') }, 220)
+        // The card that shows both ways stays up for a wish or a trap, so there the combo only sounds (its pill and the lights grow too).
+        if (comboMult(r.combo) > before) later(() => { sfx.combo(); if (!trap && !wish) say(`Combo ×${comboMult(r.combo)}`, 'sun') }, 500)
+      } else { r.over++; feel('hello', 'Thanks! That’s a lot of coins.'); react('encourage') }
     }
-    later(next, v === 'par' ? (trap ? 2600 : 1700) : 2500)
+    later(next, v === 'par' ? (trap || wish ? 2700 : 1700) : 2500)
   }
 
+  /** The right total, but not how they want it: they say what's missing, and the coins stay so you can swap some. */
+  function notLikeThat(n: number) {
+    if (!wish) return
+    sfx.shopNo(); buzz(30)
+    feel('no', wish.k === 'count' ? `Only ${n}? I want ${wish.n}!` : wish.k === 'have' ? `Where are my ${wish.coin}s?` : `Not with a ${wish.coin}!`)
+  }
+  function refuse(v: number, why?: string) { setBounce(b => ({ v, n: (b?.n ?? 0) + 1, why })); buzz(15) }
   function give(v: number) {
     if (!serving || s.current.over_) return
-    if (show && !fits(change, given, v)) { setBounce(b => ({ v, n: (b?.n ?? 0) + 1 })); sfx.bump(); buzz(15); return }
-    const coinsNow = [...given, v]
-    setTray(t => [...t, { v, id: ++s.current.ids }]); sfx.clink()
-    if (show) { const verdict = judge(coins, change, coinsNow); if (verdict) settle(verdict, coinsNow) }
+    const bat = () => setFlick(f => ({ v, n: (f?.n ?? 0) + 1 }))
+    if (wish?.k === 'no' && v === wish.coin) { refuse(v, 'no thanks!'); bat(); sfx.shopMonocle(); feel('shudder', `Ugh, a ${v}!`); return }
+    if (wish?.k === 'count' && given.length >= wish.n) { refuse(v, 'no room!'); bat(); sfx.shopNo(); feel('no', 'No room! Take one back.'); return }
+    if (show && !fits(change, given, v)) { refuse(v); sfx.bump(); return }
+    const coinsNow = [...given, v], total = coinsNow.reduce((a, b) => a + b, 0)
+    setTray(t => [...t, { v, id: ++s.current.ids }]); sfx.shopSlot(coinsNow.length - 1)
+    feel('yum')
+    if (!show) return
+    const verdict = judge(coins, change, coinsNow, wish)
+    if (verdict) settle(verdict, coinsNow)
+    else if (total === change) notLikeThat(coinsNow.length)
+    else if (wish?.k === 'count' && coinsNow.length === wish.n) { sfx.shopNo(); feel('no', `Full, but that’s only ${total}!`) }
   }
   function take(id: number) { if (serving) { setTray(t => t.filter(c => c.id !== id)); sfx.tap() } }
   /** The Market only: you say when the change is ready. */
   function handOver() {
     if (!serving || show || tray.length === 0) return
-    const verdict = judge(coins, change, given)
+    const verdict = judge(coins, change, given, wish)
     if (verdict) { settle(verdict, given); return }
+    if (!meets(wish, given) && given.reduce((a, b) => a + b, 0) === change) { notLikeThat(given.length); return }
     const r = s.current
     r.wrong++; r.combo = 0
     setShake(x => x + 1); setTray([]); setPatience(p => Math.max(0.02, p - WRONG_COST))
-    sfx.wrong(); react('shrug'); buzz(80)
+    sfx.wrong(); react('shrug'); feel('no'); buzz(80)
     say(`${given.reduce((a, b) => a + b, 0)} isn’t the change. Check paid − bill!`, 'coral', 1900)
   }
 
@@ -154,8 +188,7 @@ function Play({ level, onEnd, onQuit }: { level: Level; onEnd: (f: Final) => voi
 
   const r = s.current
   const mult = comboMult(r.combo)
-  const mood: BuddyMood = arrival === 'paid' ? (outcome?.v === 'par' ? 'cheer' : 'hello') : arrival === 'gone' ? 'worried'
-    : patience < 0.3 ? 'worried' : patience > 0.9 ? 'hello' : 'idle'
+  const mood: ShopMood = serving && act.mood === 'idle' && patience < 0.25 ? 'worried' : act.mood
   return (
     <div className="mx-auto max-w-md select-none">
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -174,11 +207,11 @@ function Play({ level, onEnd, onQuit }: { level: Level; onEnd: (f: Final) => voi
       </div>
       <div className="mb-2"><ShiftDots done={done} total={SHIFT} /></div>
 
-      <Counter idx={idx} mood={mood} patience={patience} bill={cust.bill} paid={cust.paid} show={show} arrival={arrival}
-        waiting={SHIFT - idx - 1} tip={arrival === 'paid' ? outcome?.gain : undefined} hearts={outcome?.v === 'par'}
-        side={<Mascot {...pi} size={48} combo={mult} />} />
+      <Stage idx={idx} kind={cust.kind} wish={wish} bill={cust.bill} paid={cust.paid} show={show} coins={coins} moon={moon} given={tray}
+        patience={patience} arrival={arrival} mood={mood} say={act.say} beat={act.beat} combo={r.combo} tip={arrival === 'paid' ? outcome?.gain : undefined}
+        flick={flick} shake={shake} onTake={take} side={<Mascot {...pi} size={44} combo={mult} />} />
 
-      <div className="relative mt-2 min-h-[64px]">
+      <div className="relative mt-2 grid min-h-[56px] content-center">
         <AnimatePresence mode="popLayout">
           {flash ? (
             <motion.div key={`f${flash.id}`} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }}
@@ -186,15 +219,18 @@ function Play({ level, onEnd, onQuit }: { level: Level; onEnd: (f: Final) => voi
               <Card tone={flash.tone} className="!py-2 text-center font-display text-lg font-bold">{flash.text}</Card>
             </motion.div>
           ) : outcome ? (
-            <motion.div key={`o${idx}`} exit={{ opacity: 0, y: -8, transition: { duration: 0.12 } }}>
-              <Outcome verdict={outcome.v} coins={coins} change={change} given={outcome.given} moon={moon} gain={outcome.gain} />
+            // over the drawer, so nothing moves under your thumb
+            <motion.div key={`o${idx}`} className="absolute inset-x-0 top-0 z-20" exit={{ opacity: 0, y: -8, transition: { duration: 0.12 } }}>
+              <Outcome verdict={outcome.v} coins={coins} change={change} given={outcome.given} wish={wish} name={NAME[cust.kind]} moon={moon} gain={outcome.gain} />
             </motion.div>
-          ) : null}
+          ) : (
+            <motion.p key={`a${idx}`} className="text-center font-display text-xl font-bold leading-tight text-ink" initial={{ opacity: 0, y: 10, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }}
+              transition={{ type: 'spring', stiffness: 420, damping: 22, delay: 0.25 }}>{askText(wish, show ? change : null)}</motion.p>
+          )}
         </AnimatePresence>
       </div>
 
-      <div className="mt-2"><Tray given={tray} moon={moon} change={change} show={show} handing={arrival === 'paid'} onTake={take} shake={shake} /></div>
-      <div className="mt-3"><Drawer coins={coins} moon={moon} onTap={give} disabled={!serving} bounce={bounce} keys /></div>
+      <div className="mt-2"><Drawer key={idx} coins={coins} moon={moon} onTap={give} disabled={!serving} bounce={bounce} keys no={wish?.k === 'no' ? wish.coin : undefined} /></div>
       {!show && (
         <Btn tone="mint" className="mt-3 w-full" onClick={handOver} disabled={!serving || tray.length === 0}>Hand over</Btn>
       )}
@@ -233,7 +269,7 @@ export default function Shopkeeper() {
         tiles={<>
           <PopTile label="FEWEST COINS" tone="mint">{f.atPar}/{SHIFT}</PopTile>
           <PopTile label="BEST COMBO" tone="pink">{f.best}</PopTile>
-          {out.level === 'Hard' ? <PopTile label="TRAPS BEATEN" tone="sky">{f.traps}</PopTile> : <PopTile label="WALKED OFF" tone="orange">{f.gone}</PopTile>}
+          {out.level === 'Hard' ? <PopTile label="TRAPS BEATEN" tone="sky">{f.traps}</PopTile> : <PopTile label="WISHES MET" tone="sky">{f.wishes}/{WISH_SPOTS.length}</PopTile>}
         </>}>
         <p className="text-center text-sm font-bold text-muted">{TIP[out.level]}</p>
       </Celebrate>
@@ -244,7 +280,7 @@ export default function Shopkeeper() {
   const preview = level === 'Hard' ? MOON_SETS[0] : [1, 2, 5, 10, 20, 50]
   return (
     <div className="mx-auto max-w-md">
-      <PageTitle title="Shopkeeper" sub="Give the change in the fewest coins. Practises money sums, and spotting when biggest-first fails." action={<HowToBtn onClick={help.show} />} />
+      <PageTitle title="Shopkeeper" sub="Give the change in the fewest coins. Practises money sums, and finding another way when biggest-first fails." action={<HowToBtn onClick={help.show} />} />
       <div className="flex flex-wrap gap-2">
         {LEVELS.map(l => <Chip key={l} tone="sun" on={l === level} onClick={() => setLevel(l)}>{SHOP[l]}</Chip>)}
       </div>
@@ -265,8 +301,9 @@ export default function Shopkeeper() {
           ))}
         </div>
         <ul className="mt-3 grid gap-1.5 font-bold text-body">
-          <li className="flex items-center gap-2"><span className="text-mint-d"><Icon name="check" size={18} /></span>Tap coins until the change is exact.</li>
+          <li className="flex items-center gap-2"><span className="text-mint-d"><Icon name="check" size={18} /></span>Tap coins until the change is exact. Tap one again to take it back.</li>
           <li className="flex items-center gap-2"><span className="text-sun-d"><Icon name="star" size={18} fill="currentColor" weight={0} /></span>Fewest coins is par: full tips and a combo.</li>
+          {level !== 'Hard' && <li className="flex items-center gap-2"><span className="text-pink"><Icon name="spark" size={18} /></span>Some customers have a wish. Meet it for a bigger tip.</li>}
           <li className="flex items-center gap-2"><span className="text-coral"><Icon name="heart" size={18} /></span>Out of patience, they walk off with no tip.</li>
           <li className="flex items-center gap-2"><span className="text-orange"><Icon name="coins" size={18} /></span>{SHIFT} customers a shift.</li>
         </ul>

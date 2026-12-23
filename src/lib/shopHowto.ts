@@ -1,10 +1,11 @@
 import type { Frame, HowToStep } from './howto'
-import { COINS, fits, judge, type Verdict } from './shopkeeper'
+import { COINS, fits, judge, meets, type Kind, type Verdict, type Wish } from './shopkeeper'
 
 /**
  * Shopkeeper's How to play: four self-playing steps at the real counter (tap
- * coins, a coin that's too much bouncing back, par, a Moon market trap, and
- * the Market where you work the change out). Plain data, so
+ * coins, one that's too much bouncing back, ending at par; Pip's wish for an
+ * exact number of coins; a Moon market trap; and the Market where you work the
+ * change out). Plain data, so
  * shopHowto.test.ts can replay every coin against the game's own rules. The
  * sheet that draws it is src/components/ShopHowTo.tsx.
  */
@@ -18,7 +19,10 @@ export type ShopDemo = {
   paid: number
   /** Whether the change is shown (every shop but the Market). */
   show: boolean
-  /** Coins in the tray, in the order given. */
+  /** Who's at the counter, and their wish if they have one. */
+  kind: Kind
+  wish: Wish | null
+  /** Coins given so far, in order. */
   given: number[]
   /** The last coin that bounced back, and how many have, so each bounce plays again. */
   bounced: number | null
@@ -32,8 +36,8 @@ export type ShopStep = HowToStep<ShopDemo, ShopTarget>
 
 const GLIDE = 420, TAP = 520
 
-export const demo = (coins: readonly number[], bill: number, paid: number, show = true): ShopDemo =>
-  ({ coins, bill, paid, show, given: [], bounced: null, bounces: 0, verdict: null, patience: 1 })
+export const demo = (coins: readonly number[], bill: number, paid: number, show = true, kind: Kind = 'plain', wish: Wish | null = null): ShopDemo =>
+  ({ coins, bill, paid, show, kind, wish, given: [], bounced: null, bounces: 0, verdict: null, patience: 1 })
 
 /**
  * Writes a demo the way a player plays: point at a coin, tap it. Every coin
@@ -55,14 +59,15 @@ export function script(start: ShopDemo) {
         frames.push({ tap: true, set: set({ bounced: v, bounces: d.bounces + 1 }), ms: TAP })
         return b
       }
+      if (d.wish?.k === 'count' ? d.given.length >= d.wish.n : d.wish?.k === 'no' && v === d.wish.coin) throw new Error(`demo gives a coin the customer won't take: ${v}`)
       const given = [...d.given, v]
-      frames.push({ tap: true, set: set({ given, bounced: null, verdict: d.show ? judge(d.coins, change(), given) : null }), ms: TAP })
+      frames.push({ tap: true, set: set({ given, bounced: null, verdict: d.show ? judge(d.coins, change(), given, d.wish) : null }), ms: TAP })
       return b
     },
     handOver() {
       if (d.show) throw new Error('demo presses Hand over where the change hands itself over')
-      const verdict = judge(d.coins, change(), d.given)
-      if (!verdict) throw new Error('demo hands over the wrong change')
+      const verdict = judge(d.coins, change(), d.given, d.wish)
+      if (!verdict) throw new Error(meets(d.wish, d.given) ? 'demo hands over the wrong change' : 'demo hands over without meeting the wish')
       frames.push({ hand: 'hand', ms: GLIDE }, { tap: true, set: set({ verdict }), ms: TAP })
       return b
     },
@@ -75,22 +80,22 @@ export function script(start: ShopDemo) {
 }
 
 const MOON = [1, 3, 4] as const
-const S1 = demo(COINS, 12, 20), S2 = demo(COINS, 4, 20), S3 = demo(MOON, 4, 10), S4 = demo(COINS, 37, 50, false)
+const S1 = demo(COINS, 12, 20), S2 = demo(COINS, 4, 10, true, 'kid', { k: 'count', n: 4 }), S3 = demo(MOON, 4, 10), S4 = demo(COINS, 37, 50, false)
 
 export const SHOP_HOWTO: ShopStep[] = [
   {
-    caption: 'Tap coins to give the change',
-    sub: 'A coin that’s **too much** bounces back. The exact change hands itself over.',
+    caption: 'Give the change in the fewest coins',
+    sub: 'That’s **par**. A coin that’s too much bounces back, and the bar is their _patience_.',
     start: S1,
-    frames: script(S1).tap(5).tap(5).tap(1).tap(1).tap(1).rest(1700).frames,
-    still: { given: [5], bounced: 5, bounces: 1, hand: 'c:5' },
+    frames: script(S1).wait(0.9, 300).tap(5).tap(5).wait(0.75, 200).tap(2).wait(0.65, 200).tap(1).rest(1800).frames,
+    still: { given: [5], bounced: 5, bounces: 1, patience: 0.9, hand: 'c:5' },
   },
   {
-    caption: 'Use the fewest coins: that’s par',
-    sub: '**Par** is the fewest coins possible. The ring is their _patience_.',
+    caption: 'Some customers have a wish',
+    sub: 'Pip wants **exactly 4 coins**, so 5 + 1 won’t do. Fill every slot.',
     start: S2,
-    frames: script(S2).wait(0.85, 300).tap(10).wait(0.7, 200).tap(5).wait(0.6, 200).tap(1).rest(1800).frames,
-    still: { given: [10, 5, 1], verdict: 'par', patience: 0.6, hand: 'c:1' },
+    frames: script(S2).tap(2).tap(2).tap(1).tap(1).rest(2600).frames,
+    still: { given: [2, 2, 1, 1], verdict: 'par', hand: 'c:1' },
   },
   {
     caption: 'Odd coins? Biggest first can lose',

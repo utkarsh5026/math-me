@@ -42,7 +42,7 @@ Test for any hook: **does the player want the next board because they want to ge
 
 **Words:** [Ladder](ladder.md) · [Hive](hive.md) · [Trace](trace.md) · [Fill-in](fillin.md) · [Groups](groups.md)
 
-**Training:** [Sprint](sprint.md) · [Survival](survival.md) · [Adaptive](zen.md) · [Daily Mix](daily.md) · [Pop](pop.md) · [Gate Runner](gates.md) · [Checkout](checkout.md) · [Boss Battle](boss.md) · [Bigger?](compare.md) · [Digit span](memory.md) · [Tricks](tricks.md) · [Review](review.md)
+**Training:** [Sprint](sprint.md) · [Survival](survival.md) · [Adaptive](zen.md) · [Daily Mix](daily.md) · [Pop](pop.md) · [Gate Runner](gates.md) · [Checkout](checkout.md) · [Shopkeeper](shopkeeper.md) · [Boss Battle](boss.md) · [Bigger?](compare.md) · [Digit span](memory.md) · [Tricks](tricks.md) · [Review](review.md)
 
 A new game gets a new file (copy [`_template.md`](_template.md)) and a link here.
 
@@ -134,6 +134,7 @@ Add the idea to the file of the game it belongs to. An idea that helps every gam
 
 Newest first. One line per change to this folder: date, who/branch, what.
 
+- 2026-12-24 · #144 · Shopkeeper file created: shop-1 (customers with wishes) built, shop-2 to shop-7 added as ideas. Suggested order unchanged.
 - 2026-12-23 · #138 · G1 (Retry for ★★★) built. Suggested order unchanged.
 - 2026-12-22 · #125 · onelie-1, onelie-2 and onelie-4 built; onelie-3 dropped (one simple rule wins it).
 - 2026-12-22 · `claude/youthful-rubin-3vkpe9` · One Lie file created with four 💡 ideas. Suggested order unchanged.

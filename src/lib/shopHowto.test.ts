@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { replay, stepProblems, stillShot, STEP_RANGE } from './howto'
-import { best, COINS, fits, isTrap, judge, MOON_SETS, par, SPECS } from './shopkeeper'
+import { best, COINS, fits, greedy, isTrap, judge, meets, MOON_SETS, SPECS, wishesFor } from './shopkeeper'
 import { demo, script, SHOP_HOWTO } from './shopHowto'
 
 // The demos must never show a coin the real game wouldn't take: every tap is
@@ -40,7 +40,7 @@ describe("Shopkeeper's How to play", () => {
           coins++
           expect(!a.demo.show || fits(change(a.demo), a.demo.given, v)).toBe(true)
           expect(b.demo.given).toEqual([...a.demo.given, v])
-          expect(b.demo.verdict).toBe(a.demo.show ? judge(a.demo.coins, change(a.demo), b.demo.given) : null)
+          expect(b.demo.verdict).toBe(a.demo.show ? judge(a.demo.coins, change(a.demo), b.demo.given, a.demo.wish) : null)
         }
       }
     }
@@ -48,13 +48,17 @@ describe("Shopkeeper's How to play", () => {
     expect(bounces).toBe(1)
   })
 
-  it('shows over par, then par, then a Moon trap beaten, then a right Hand over in the Market', () => {
+  it('shows par, then a wish met, then a Moon trap beaten, then a right Hand over in the Market', () => {
     const ends = SHOP_HOWTO.map(st => replay(st).at(-1)!.demo)
-    expect(ends[0].verdict).toBe('over')
-    expect(ends[0].given.length).toBeGreaterThan(par(ends[0].coins, change(ends[0])))
+    expect(ends[0].verdict).toBe('par')
+    expect(ends[0].given).toEqual(best(COINS, change(ends[0])))
+    expect(ends[0].patience).toBeLessThan(1)
+    // The wish is one the game could deal, and the coins the sub line rules out are biggest-first's.
     expect(ends[1].verdict).toBe('par')
-    expect(ends[1].given).toEqual(best(COINS, change(ends[1])))
-    expect(ends[1].patience).toBeLessThan(1)
+    expect(wishesFor(ends[1].kind, COINS, change(ends[1]))).toContainEqual(ends[1].wish)
+    expect(greedy(COINS, change(ends[1]))).toEqual([5, 1])
+    expect(meets(ends[1].wish, [5, 1])).toBe(false)
+    expect(ends[1].given).toHaveLength(4)
     expect(MOON_SETS.some(s => s.join() === ends[2].coins.join())).toBe(true)
     expect(isTrap(ends[2].coins, change(ends[2]))).toBe(true)
     expect(ends[2].verdict).toBe('par')
@@ -83,6 +87,10 @@ describe("Shopkeeper's How to play", () => {
     expect(() => script(demo(COINS, 18, 20)).tap(2).tap(1)).toThrow(/after the change/)
     expect(() => script(demo(COINS, 12, 20)).handOver()).toThrow(/hands itself over/)
     expect(() => script(demo(COINS, 37, 50, false)).tap(10).handOver()).toThrow(/wrong change/)
+    const pip = demo(COINS, 4, 10, true, 'kid', { k: 'count', n: 2 }), fuss = demo(COINS, 4, 10, true, 'fuss', { k: 'no', coin: 5 })
+    expect(() => script(pip).tap(1).tap(1).tap(1)).toThrow(/won't take/)
+    expect(() => script(fuss).tap(5)).toThrow(/won't take/)
+    expect(() => script({ ...pip, show: false }).tap(5).handOver()).toThrow(/meeting the wish/)
     // In the Market nothing bounces: a coin that is too much still goes in the tray.
     const f = script(demo(COINS, 47, 50, false)).tap(5).frames
     expect(f.at(-1)!.set!.given).toEqual([5])
