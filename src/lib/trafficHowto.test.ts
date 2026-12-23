@@ -32,6 +32,7 @@ describe("Traffic's How to play", () => {
     for (const st of SHEETS) {
       const shots = replay(st)
       const bay = st.start.bay?.at
+      expect(st.start.moves, 'every demo starts on an untouched lot').toBe(0)
       expect(st.start.par).toBe(bay === undefined ? (st.start.cars === TWO ? 3 : 2) : par(st.start.cars, st.start.pos, undefined, bay))
       let last = -1
       for (let k = 1; k < shots.length; k++) {

@@ -53,7 +53,7 @@ const SEE = 800, DRIVE = 750
  */
 export function trafficScript(start: TrafficDemo) {
   let d = start, scored = false
-  let hist: Move[] = Array.from({ length: start.moves }, () => ({ car: -1, from: 0, to: 0 }))
+  let hist: Move[] = []
   const frames: Frame<TrafficDemo, TrafficTarget>[] = []
   const push = (f: Frame<TrafficDemo, TrafficTarget>) => { frames.push(f); if (f.set) d = { ...d, ...f.set } }
   const s = {
