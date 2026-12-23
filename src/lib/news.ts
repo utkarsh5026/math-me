@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'untangle-band', date: '2026-12-24', kind: 'update', to: '/untangle', title: 'Build a band in Untangle',
+    text: 'In Free play every ball is now a musician. Tap to add one, throw it, strum the bands, and hear the groove grow to 14 instruments.' },
   { id: 'memory-chunks', date: '2026-12-23', kind: 'update', to: '/memory', title: 'Digit span: Chunks',
     text: 'Stuck on the same number of digits? Keep playing forwards, and Pi will show you a trick for holding more.' },
   { id: 'bridges', date: '2026-12-23', kind: 'game', to: '/bridges', title: 'Bridges',

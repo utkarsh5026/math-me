@@ -31,7 +31,7 @@ import { buzz, sfx } from '../lib/sound'
  * The big levels have smaller dots and a lens over the one being dragged.
  * The rules live in src/lib/untangle.ts; the board in
  * src/components/UntanglePieces.tsx. Free play, the last choice in the level
- * picker, is a board with nothing to solve (src/components/UntangleFree.tsx).
+ * picker, is a toy with nothing to solve (src/components/UntangleFree.tsx).
  */
 
 /** A first visit opens on Learn; after that, the last level picked. */
@@ -61,7 +61,7 @@ export default function Untangle() {
   const choose = (l: Level | typeof FREE) => (l === FREE ? setFree(f => f ?? 0) : deal(l, true))
 
   if (free !== null) return (
-    <UntangleFree key={free} net={FREE_NETS[free % FREE_NETS.length]}
+    <UntangleFree deal={free} net={FREE_NETS[free % FREE_NETS.length]}
       picker={<LevelBar levels={PICKS} level={FREE} onLevel={choose} newLabel="New bands" onNew={() => setFree(free + 1)}
         info={<span className="whitespace-nowrap">No goal, no clock</span>} />} />
   )
