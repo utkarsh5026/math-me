@@ -77,6 +77,7 @@ export const PAGES: Record<string, Page> = {
   '/trace': page(() => import('./pages/Trace')),
   '/wordsquare': page(() => import('./pages/WordSquare')),
   '/cipher': page(() => import('./pages/Cipher')),
+  '/cryptic': page(() => import('./pages/Cryptic')),
   '/gears': page(() => import('./pages/Gears')),
   '/chaser': page(() => import('./pages/Chaser')),
   '/stats': page(() => import('./pages/Stats')),
