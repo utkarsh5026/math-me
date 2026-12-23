@@ -1,6 +1,6 @@
 # Digit span
 
-> Mode `memory` · Page `src/pages/Memory.tsx`
+> Mode `memory` · Page `src/pages/Memory.tsx` · Logic `src/lib/memory.ts` · Pieces `src/components/MemoryPieces.tsx`
 
 ## The fun
 
@@ -14,7 +14,7 @@ A plateau with no way to get past it.
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| memory-1 | Chunking unlocks | aha | 🧪 | `claude/keen-lamport-sc1t91` |
+| memory-1 | Chunking unlocks | aha | ✅ | `claude/keen-lamport-sc1t91` |
 
 Shared systems that matter most here: G3 (see [`shared.md`](shared.md)).
 
@@ -22,7 +22,7 @@ Shared systems that matter most here: G3 (see [`shared.md`](shared.md)).
 
 ## memory-1 · Chunking unlocks
 
-**Status:** 🧪 (`/lab/memory-chunks`, waiting for a look to be picked) · **Pull:** aha
+**Status:** ✅ `claude/keen-lamport-sc1t91` (Snap look) · **Pull:** aha
 
 **What the player sees.** After a few runs that don't beat their best, the results screen offers a short card, "Stuck at 6? Try chunks". Six loose digits, 4 7 2 9 1 6, spring together into two tiles, 472 and 916: six things to hold become two. One tap starts a **Chunks** run, where digits land in tiles of three and the player types them back into the same tiles. The end screen puts the two bests side by side ("One by one 6 · In chunks 8") and sends them back to a normal run to do the grouping in their own head.
 
@@ -48,25 +48,21 @@ Shared systems that matter most here: G3 (see [`shared.md`](shared.md)).
 **Tests.** `isPlateau` on hand-built histories (too few runs, a record in the last 3, an equalled best, zero spans, backwards and Chunks runs mixed in) and against a simple independent check on random histories; `chunks` joins back to the same digits, with every tile but the last holding three; `makeDigits` keeps its length and never repeats a digit twice running; a Chunks best never earns *Elephant*.
 
 **Done when.**
-- [ ] A look for the card and the tiles is approved in the lab.
-- [ ] The card appears once, after a plateau, and never during a run.
-- [ ] Chunks keeps its own best; Forwards, Backwards and *Elephant* work as before.
-- [ ] Touch, keyboard, light, dark, reduced motion and sound off all work.
-- [ ] README and What's new updated; `npm test` and `npm run build` pass.
+- [x] A look for the card and the tiles is approved in the lab.
+- [x] The card appears once, after a plateau, and never during a run.
+- [x] Chunks keeps its own best; Forwards, Backwards and *Elephant* work as before.
+- [x] Touch, keyboard, light, dark, reduced motion and sound off all work.
+- [x] README and What's new updated; `npm test` and `npm run build` pass.
 
 **Decided (user, 2026-12-23).** The plateau is 3 forwards runs without a new best. Digits arrive one by one into a tile that stays until it's full. Forwards only.
 
-**Looks in the lab.** All three share the card, the start and end screens, and an answer check that marks which tile slipped.
-- **A Snap:** digits drop into a candy tile, which clicks shut and flies up to a row of held tiles. *Suggested.*
-- **B Train:** each tile is a wagon behind Pi's engine, which rolls off when full. Needs one new sound, two soft chuffs.
-- **C Fuse:** no tile. Three big digits slide together into one number. Closest to today's screen.
-
-**Open question.** Which look to build.
+**Look (user, 2026-12-23): A Snap.** Digits drop into a candy tile, which clicks shut and flies up to a row of held tiles; a miss shows the right digits and marks each tile that slipped, for 2 seconds, on the last miss too. Sounds are all reused: `plink` for each digit, `snap` when a tile fills, `trio` on the card. Not picked: Train (tiles as wagons behind Pi's engine) and Fuse (three big digits sliding into one number, no tile).
 
 ---
 
 ## Log
 
+- 2026-12-23 · `claude/keen-lamport-sc1t91` · memory-1 built in the Snap look; prototype deleted.
 - 2026-12-23 · `claude/keen-lamport-sc1t91` · memory-1 answers recorded; three looks in the lab.
 - 2026-12-23 · `claude/keen-lamport-sc1t91` · memory-1 claimed and specced; three open questions for the user.
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
