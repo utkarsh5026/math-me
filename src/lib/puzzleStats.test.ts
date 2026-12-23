@@ -486,6 +486,22 @@ describe('Past Me stats', () => {
   })
 })
 
+describe('Achoo stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts solved boards, par over them, and the hardest level cleared', () => {
+    expect(stat('achoo')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('achoo', { tag: 'achoo:Learn', par: true }),
+        s('achoo', { tag: 'achoo:Medium', par: false }),
+        s('achoo', { tag: 'achoo:Hard', correct: 0 }),
+      ]
+    })
+    expect(stat('achoo')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Medium' }] })
+  })
+})
+
 describe('Chaser stats', () => {
   beforeEach(() => resetAll())
 

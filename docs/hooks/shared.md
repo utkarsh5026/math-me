@@ -71,7 +71,7 @@ Built once, used by every game. Each game's file says which of these matter most
 - XP: a retry pays only what it adds to what the board has already paid, with no finishing bonus.
 - A retry doesn't count toward the daily goal, the par rate, the par badges, Gate Runner's streak and fastest par, a Ladder relay (it keeps each leg's first try) or the Dollar Game's climb.
 
-**Applies to:** Pour, Glow, Roll, Pancakes, Robots, Dollar, Wrap, Gears, Traffic (One lot and Park it), Chaser, Past Me, Curtain, Ladder (each leg) and Gate Runner. Slide joins once it has par (`slide-2`).
+**Applies to:** Pour, Glow, Roll, Pancakes, Robots, Dollar, Wrap, Gears, Traffic (One lot and Park it), Chaser, Past Me, Achoo, Curtain, Ladder (each leg) and Gate Runner. Slide joins once it has par (`slide-2`).
 
 **Left out.** **Code** gets the near-miss headline but no Retry: its results screen names the secret code, so a retry would be 3 free stars. Rush hour, the Café and Golf are runs with their own rules.
 
