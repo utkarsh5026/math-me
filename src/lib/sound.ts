@@ -46,6 +46,8 @@ function hushBand() {
   g.gain.setTargetAtTime(0.0001, t, 0.03)
   o.stop(t + 0.2)
 }
+/** Achoo: the pig, elephant, frog, bear and mouse, in Hz. */
+const SNIFFLE = [330, 196, 392, 262, 587]
 /** The notes of C major from C4 up: three in a row make the chord for a crossing undone. */
 const UNDONE = [262, 330, 392, 523, 659, 784, 1046, 1318, 1568]
 
@@ -592,6 +594,12 @@ export const sfx = {
   pastOut(selves = 2) { if (!on()) return; const ns = [...[392, 494, 587].slice(0, selves), 784]; ns.forEach((f, i) => { tone(f, i * 0.09, 0.14, 'triangle', 0.12); tone(f, ns.length * 0.09 + 0.05, 0.5, 'triangle', 0.08) }) },
   /** Past Me: "Can't be done", one round of colour spreading, a sine swelling up a fourth, higher each round. */
   pastSpread(round = 0) { if (!on()) return; const f = 330 * Math.pow(2, (round * 4) / 12); tone(f, 0, 0.16, 'sine', 0.12, f * 1.335) },
+  /** Achoo: a creature nudged a square, a soft two-step shuffle. */
+  achooNudge() { if (!on()) return; tone(300, 0, 0.05, 'triangle', 0.09, 380); tone(380, 0.055, 0.05, 'triangle', 0.07, 470) },
+  /** Achoo: "ah… ah…", two rising breaths in the creature's own voice (the elephant is low, the mouse is high). */
+  achooGasp(who = 0) { if (!on()) return; const f = SNIFFLE[who % SNIFFLE.length]; tone(f, 0, 0.11, 'triangle', 0.08, f * 1.25); tone(f * 1.2, 0.14, 0.14, 'triangle', 0.1, f * 1.7) },
+  /** Achoo: "CHOO!", a fast fall in the same voice over a low thump. */
+  achoo(who = 0) { if (!on()) return; const f = SNIFFLE[who % SNIFFLE.length]; tone(f * 3, 0, 0.16, 'sawtooth', 0.045, f * 0.8); tone(f * 1.6, 0, 0.12, 'triangle', 0.12, f * 0.7); tone(130, 0, 0.1, 'sine', 0.18, 60) },
   /** Deck Run: a number card flicked onto the line, a quick downward swish. */
   cardFlick() { if (!on()) return; tone(1400, 0, 0.05, 'sawtooth', 0.03, 500) },
   /** Deck Run: an operator card clicks into place, a short wood-block knock. */
