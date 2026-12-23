@@ -8,7 +8,7 @@ Built once, used by every game. Each game's file says which of these matter most
 |---|---|---|---|---|
 | F1 | Honest level-up line | (fix) | ✅ | #121 |
 | M1 | Event counts | (measurement) | 📝 | |
-| G1 | Retry for ★★★ | near miss | ✅ | `claude/bold-keller-g1ek5w` |
+| G1 | Retry for ★★★ | near miss | ✅ | #138 |
 | G2 | Daily board | habit | 📝 | |
 | G3 | Mastery medals | collection, goals | 📝 | |
 | G4 | Auto ladder | flow | 📝 | |
@@ -293,7 +293,7 @@ As ROADMAP Phase 4 suggests: a week is kept at **5 of 7 days**, and the daily-pu
 
 ## Log
 
-- 2026-12-23 · `claude/bold-keller-g1ek5w` · G1 built in 14 games. The user settled XP (only the improvement), the daily goal (doesn't count) and hints (a fresh start). Code left out of Retry because its results reveal the secret; solutions in Curtain, Ladder and Gate Runner moved behind a tap.
+- 2026-12-23 · #138 · G1 built in 14 games. The user settled XP (only the improvement), the daily goal (doesn't count) and hints (a fresh start). Code left out of Retry because its results reveal the secret; solutions in Curtain, Ladder and Gate Runner moved behind a tap.
 - 2026-12-21 · #121 · F1 built: the level-up card shows a line for the new title ("You think several moves ahead."), tested so every title has one and none claims a brain upgrade.
 - 2026-12-21 · #113 · G12 built: `WordShelf` and the card in all eight word games' end screens, `sfx.cardOpen`/`cardClose`, `loadMeaning` and `wordsIn` in `defs.ts`, 112 more plain meanings. Lab prototype removed.
 - 2026-12-21 · `claude/nice-pascal-42gwzc` · The user picked A Flip for every word game; approved design written above. Building.
