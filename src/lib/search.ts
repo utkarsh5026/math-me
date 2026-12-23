@@ -1,13 +1,13 @@
 import { ALL_PUZZLES, TRAINING, type Game } from '../components/games'
-import { EASY, GROUPS, WHY } from '../lib/home'
-import { NEWS } from '../lib/news'
+import { EASY, GROUPS, WHY } from './home'
+import { NEWS } from './news'
 
 /**
- * Game search, the part with no UI (it moves to src/lib when the real thing is
- * built). A game is searchable as soon as it is in `games.ts`: its name, its
- * line on Home, Pi's reason to try it, its group and its What's new cards are
- * all read from where they already live. EXTRA only adds words those don't
- * say, and is optional.
+ * Game search, the part with no UI (src/components/GameSearch.tsx is the toy box).
+ * A game is searchable as soon as it is in `games.ts`: its name, its line on
+ * Home, Pi's reason to try it, its group and its What's new cards are all read
+ * from where they already live. EXTRA only adds words those don't say, and is
+ * optional.
  *
  * Matching is forgiving, because this is typed with a thumb: half-typed words,
  * plurals, missing spaces and small slips all count. A slip is only guessed at
