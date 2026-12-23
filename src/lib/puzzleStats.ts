@@ -68,8 +68,9 @@ export interface PuzzleStat {
   notes: { label: string; text: string }[]
 }
 
+/** Retries are left out: the rate is about boards met fresh. */
 const parOf = (ss: Session[]) => {
-  const known = ss.filter(s => s.par !== undefined)
+  const known = ss.filter(s => s.par !== undefined && !s.retry)
   return { hit: known.filter(s => s.par).length, of: known.length }
 }
 

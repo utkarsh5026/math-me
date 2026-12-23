@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
-import { HintBtn, LevelBar } from '../components/PuzzleKit'
+import { HintBtn, LevelBar, parResult, type Retry, useRetry } from '../components/PuzzleKit'
 import { gaveMove, HINT_STEPS, parRange } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
@@ -65,11 +65,12 @@ export default function Robots() {
     setNews(d.kind)
   }
   const help = useHowTo('robots')
+  const retry = useRetry(board, () => setRound(x => x + 1))
   const kicker = d ? `${PIECE_INFO[d.kind].name.toUpperCase()} · BOARD ${d.stage + 1} OF ${DEBUT.length}` : `${level.toUpperCase()} · BOARD ${n}`
 
   return <>
     <Game key={round} board={board} kicker={kicker} onNext={onNext} onWin={onWin} onHelp={help.show}
-      onRestart={() => { markTried('robots'); setRound(x => x + 1) }}
+      onRestart={() => { markTried('robots'); setRound(x => x + 1) }} retry={retry}
       picker={<>
         <LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} onNew={() => { markTried('robots'); if (d) openPiece(d.kind); else deal(level, false) }}
           info={<span className="whitespace-nowrap">{d ? `${PIECE_INFO[d.kind].name} · board ${d.stage + 1} of ${DEBUT.length}` : `${r.n}×${r.n} · ${r.robots} robots · par ${parRange(r.par)}`}</span>} />
@@ -151,7 +152,7 @@ function DebutCard({ kind, onGo }: { kind: PieceKind; onGo: () => void }) {
   )
 }
 
-function Game({ board: b, kicker, onNext, onWin, onRestart, onHelp, picker }: { board: Board; kicker: string; onNext: () => void; onWin: () => void; onRestart: () => void; onHelp: () => void; picker: ReactNode }) {
+function Game({ board: b, kicker, onNext, onWin, onRestart, retry, onHelp, picker }: { board: Board; kicker: string; onNext: () => void; onWin: () => void; onRestart: () => void; retry: Retry; onHelp: () => void; picker: ReactNode }) {
   const reduce = !!useReducedMotion()
   const n = b.n
   const [pos, setPos] = useState<number[]>(() => [...b.robots])
@@ -316,7 +317,7 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, onHelp, picker }: { 
         for (let j = 1; j < np.length; j++) { mood(j, 'happy'); hop(j, 2, 150 * j); bubble(j, CAST[j].win, 300 + 250 * j) }
         if (!reduce) body?.animate?.([{ translate: '0 0', rotate: '0deg' }, { translate: '0 -30%', rotate: '180deg' }, { translate: '0 0', rotate: '360deg' }, { translate: '0 -15%', rotate: '360deg' }, { translate: '0 0', rotate: '360deg' }], { duration: 760, easing: 'ease-out' })
         const ms = started.current === null ? 0 : performance.now() - started.current
-        const reward = completeOther('robots', { correct: 1, attempted: 1, durationMs: ms, score: nextMoves, xp: xpForBoard(b.level, stars), tag: levelKey(b.level), stars, helped: gaveMove(hint), par: nextMoves <= b.par && !gaveMove(hint) })
+        const reward = completeOther('robots', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score: nextMoves, xp: xpForBoard(b.level, stars), tag: levelKey(b.level), stars, helped: gaveMove(hint), par: nextMoves <= b.par && !gaveMove(hint) })
         onWin()
         setWon({ reward, stars })
       }, t + 120)
@@ -385,6 +386,7 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, onHelp, picker }: { 
         headline="Zip is home!"
         sub={moves <= b.par ? 'Right on par' : `Par is ${b.par}. Can you match it?`}
         onAgain={onNext} againLabel="Next board"
+        {...parResult({ moves, par: b.par, stars: won.stars, xp: xpForBoard(b.level, won.stars), unit: 'move' }, retry)}
         tiles={<>
           <PopTile label="MOVES" tone="sky">{moves}</PopTile>
           <PopTile label="PAR" tone="lilac">{b.par}</PopTile>

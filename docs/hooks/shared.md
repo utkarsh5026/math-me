@@ -8,7 +8,7 @@ Built once, used by every game. Each game's file says which of these matter most
 |---|---|---|---|---|
 | F1 | Honest level-up line | (fix) | ✅ | #121 |
 | M1 | Event counts | (measurement) | 📝 | |
-| G1 | Retry for ★★★ | near miss | 📝 | |
+| G1 | Retry for ★★★ | near miss | ✅ | #138 |
 | G2 | Daily board | habit | 📝 | |
 | G3 | Mastery medals | collection, goals | 📝 | |
 | G4 | Auto ladder | flow | 📝 | |
@@ -60,29 +60,27 @@ Built once, used by every game. Each game's file says which of these matter most
 
 ## G1 · Retry for ★★★
 
-**Status:** 📝 · **Pull:** near miss
+**Status:** ✅ · **Pull:** near miss
 
 **What the player sees.** After a solve over par, the results headline is the near miss: **"1 move off par!"** with "You took 8. Par is 7." beneath, and two buttons: **Retry this board** and **Next board**. At par, nothing changes. Beating par on a retry gets a bigger party than a first solve ("Nailed it!", `party` mood, a stronger confetti `blast`).
 
-**Applies to:** every puzzle with par: Pour, Glow, Roll, Pancakes, Robots, Dollar, Code, Wrap, Ladder, Gate Runner (par = best crowd), Curtain (already has "Try again": align it), and Slide once it has par (`slide-2`).
+**Rules** (agreed with the user, 2026-12-23):
+- A retry restarts the same board from its start state. Hints count for that attempt only, so a clean retry can still earn 3 stars.
+- Once the player has seen the whole solution, a retry gives 2 stars at most (Curtain's rule, now shared). Curtain, Ladder and Gate Runner used to show the solution on the results screen, so there it now waits behind a tap that says what it costs.
+- Retry is offered only while it could earn more stars.
+- XP: a retry pays only what it adds to what the board has already paid, with no finishing bonus.
+- A retry doesn't count toward the daily goal, the par rate, the par badges, Gate Runner's streak and fastest par, a Ladder relay (it keeps each leg's first try) or the Dollar Game's climb.
 
-**Rules (proposed):**
-- A retry restarts the same board from its start state. Hints used before stay counted for that attempt only.
-- Stars: a retry can raise the board's **best** stars (Pour already keeps best stars per board). A retry's own solve still uses `starsFor` normally.
-- XP: a retry pays only the difference it makes (for example the 3-star bonus if it newly reaches 3 stars), so retrying can't farm XP. *Proposed; confirm with the user.*
-- Records: add `retry?: boolean` to `Session` in `src/lib/storage.ts`. Retries are left out of the par rate in `puzzleStats.ts` and out of "first try" badges like *Measured*. *Proposed.*
-- Curtain's existing rule (a retry caps at 2 stars because you've seen Pi's moves) stays: it applies only when the player has watched the solution. Same for any game with "Watch Pi's way".
+**Applies to:** Pour, Glow, Roll, Pancakes, Robots, Dollar, Wrap, Gears, Traffic (One lot and Park it), Chaser, Past Me, Curtain, Ladder (each leg) and Gate Runner. Slide joins once it has par (`slide-2`).
 
-**Where it goes.**
-- `src/lib/puzzle.ts`: `nearMiss(moves, par)` → `{ off: number, line: string }` ("1 move off par!", "2 moves off par", wording per unit: moves, presses, flips, rolls, taps, questions, steps). `retryXp(before, after)`.
-- `src/components/Celebrate.tsx`: an optional `onRetry` prop that adds the second button; `Enter` stays "Next" (or make `R` retry).
-- Each page keeps its board's start state (most already do for restart or undo) and passes `onRetry`.
+**Left out.** **Code** gets the near-miss headline but no Retry: its results screen names the secret code, so a retry would be 3 free stars. Rush hour, the Café and Golf are runs with their own rules.
 
-**Tests.** `nearMiss` for 0, 1, 2 and many over par and each unit; `retryXp` never pays more than a first solve and never pays twice for the same improvement; puzzle stats ignore retries in the par rate.
+**Where it lives.** `nearMiss`, `retryXp` and `parVerdict` in `src/lib/puzzle.ts`; `paid` in `completeOther` (`src/lib/play.ts`) marks a retry, saved as `retry` on the `Session`; `playedOn` in `src/lib/storage.ts` counts games toward the goal; `useRetry`, `parResult` and `PiWay` (the solution behind a tap) in `src/components/PuzzleKit.tsx`; `onRetry` and `nailed` on `Celebrate`. A new puzzle with par needs `useRetry(board, restart)`, `paid: retry.paid` and `{...parResult(...)}`.
 
-**Done when.** Every listed game shows the near-miss headline and Retry; retries never inflate XP or par rate; README's "Par, stars" row mentions retry.
-
-**Open questions.** XP for retries? Should a retry count toward the daily goal?
+**Done when.**
+- [x] Every listed game shows the near-miss headline and Retry (Code: the headline only).
+- [x] Retries never inflate XP or the par rate.
+- [x] README has a "Retry for ★★★" row.
 
 ---
 
@@ -295,6 +293,7 @@ As ROADMAP Phase 4 suggests: a week is kept at **5 of 7 days**, and the daily-pu
 
 ## Log
 
+- 2026-12-23 · #138 · G1 built in 14 games. The user settled XP (only the improvement), the daily goal (doesn't count) and hints (a fresh start). Code left out of Retry because its results reveal the secret; solutions in Curtain, Ladder and Gate Runner moved behind a tap.
 - 2026-12-21 · #121 · F1 built: the level-up card shows a line for the new title ("You think several moves ahead."), tested so every title has one and none claims a brain upgrade.
 - 2026-12-21 · #113 · G12 built: `WordShelf` and the card in all eight word games' end screens, `sfx.cardOpen`/`cardClose`, `loadMeaning` and `wordsIn` in `defs.ts`, 112 more plain meanings. Lab prototype removed.
 - 2026-12-21 · `claude/nice-pascal-42gwzc` · The user picked A Flip for every word game; approved design written above. Building.

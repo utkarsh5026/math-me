@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, t
 import { AnimatePresence, animate, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
 import { BoardView, FAMILY, Goal, LOOP_COLOURS, mod, type Drag, type Mood } from '../components/WrapPieces'
-import { CantBtn, HintBtn, LevelBar } from '../components/PuzzleKit'
+import { CantBtn, HintBtn, LevelBar, parResult, type Retry, useRetry } from '../components/PuzzleKit'
 import { gaveMove, HINT_STEPS, parRange, wrongClaimMsg } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
@@ -64,17 +64,18 @@ export default function Wrap() {
   }
   const { level, board, n } = run, r = RULES[level]
   const help = useHowTo('wrap')
+  const retry = useRetry(board, () => setRound(x => x + 1))
 
   return <>
     <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => deal(level, false)} onHelp={help.show}
-      onRestart={() => { markTried('wrap'); setRound(x => x + 1) }}
+      onRestart={() => { markTried('wrap'); setRound(x => x + 1) }} retry={retry}
       picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} onNew={() => { markTried('wrap'); deal(level, false) }} tone="lime"
         info={<span className="whitespace-nowrap">{r.n}×{r.n} · par {parRange(r.par)}{r.impossible > 0 ? " · some can't be done" : ''}</span>} />} />
     <AnimatePresence>{help.open && <WrapHowTo onClose={help.close} />}</AnimatePresence>
   </>
 }
 
-function Game({ board: b, level, kicker, onNext, onRestart, onHelp, picker }: { board: Board; level: Level; kicker: string; onNext: () => void; onRestart: () => void; onHelp: () => void; picker: ReactNode }) {
+function Game({ board: b, level, kicker, onNext, onRestart, retry, onHelp, picker }: { board: Board; level: Level; kicker: string; onNext: () => void; onRestart: () => void; retry: Retry; onHelp: () => void; picker: ReactNode }) {
   const reduce = !!useReducedMotion()
   const n = b.n
   const [tiles, setTiles] = useState<number[]>(() => [...b.tiles])
@@ -160,7 +161,7 @@ function Game({ board: b, level, kicker, onNext, onRestart, onHelp, picker }: { 
 
   function finish(stars: number, how: { par?: boolean; proved?: boolean }, count = moves) {
     const ms = started.current === null ? 0 : performance.now() - started.current
-    const reward = completeOther('wrap', { correct: 1, attempted: 1, durationMs: ms, score: count, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: capped, ...how })
+    const reward = completeOther('wrap', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score: count, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: capped, ...how })
     setWon({ reward, stars })
   }
 
@@ -332,6 +333,7 @@ function Game({ board: b, level, kicker, onNext, onRestart, onHelp, picker }: { 
       headline={end === 'cant' ? "Can't be done!" : 'Everyone’s home!'}
       sub={end === 'cant' ? 'This board needs an odd number of swaps, and slides only ever add an even number.' : b.par !== null && moves > b.par ? `Par is ${b.par}. Can you match it?` : 'Right on par'}
       onAgain={onNext} againLabel="Next board"
+      {...parResult({ moves, par: b.par, stars: won.stars, xp: xpForBoard(level, won.stars), unit: 'move' }, retry)}
       tiles={<>
         <PopTile label="MOVES" tone="sun">{end === 'cant' ? '–' : moves}</PopTile>
         <PopTile label="PAR" tone="sky">{b.par ?? '–'}</PopTile>
