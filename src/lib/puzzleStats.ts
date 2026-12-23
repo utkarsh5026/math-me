@@ -36,6 +36,7 @@ import { levelKey as gearsKey, LEVELS as GEARS_LEVELS } from './gears'
 import { levelKey as compassKey, LEVELS as COMPASS_LEVELS } from './compass'
 import { levelKey as chaserKey, LEVELS as CHASER_LEVELS } from './chaser'
 import { levelKey as achooKey, LEVELS as ACHOO_LEVELS } from './achoo'
+import { levelKey as bridgesKey, LEVELS as BRIDGES_LEVELS } from './bridges'
 import { levelKey as pastmeKey, LEVELS as PASTME_LEVELS } from './pastme'
 import { levelKey as ruleKey, LEVELS as RULE_LEVELS } from './rule'
 import { formatMs } from './dates'
@@ -54,7 +55,7 @@ const SUMTRAIL_STARS = 3 * SUMTRAIL_TARGETS
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'cut', 'onelie', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats', 'groups', 'cipher', 'gears', 'compass', 'chaser', 'rule', 'cryptic', 'pastme', 'achoo'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'cut', 'onelie', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats', 'groups', 'cipher', 'gears', 'compass', 'chaser', 'rule', 'cryptic', 'pastme', 'achoo', 'bridges'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -231,6 +232,12 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         // Escapes, par over them, and the hardest level escaped.
         const top = [...CHASER_LEVELS].reverse().find(l => ss.some(s => s.tag === chaserKey(l)))
         return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+      }
+      case 'bridges': {
+        // Boards linked up or proved impossible, the hardest level cleared, and boards with all three stars.
+        const top = [...BRIDGES_LEVELS].reverse().find(l => ss.some(s => s.tag === bridgesKey(l)))
+        const flawless = ss.filter(s => s.stars === 3).length
+        return { mode, solves: ss.length, proved: ss.filter(s => s.proved).length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(flawless ? [{ label: 'Flawless boards', text: `${flawless}` }] : [])] }
       }
       case 'achoo': {
         // Boards kept dry, par over them, and the hardest level cleared.

@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'bridges', date: '2026-12-23', kind: 'game', to: '/bridges', title: 'Bridges',
+    text: 'Drag plank bridges between islands until every number fits and Pi can walk to them all. Some boards can’t be done. Can you see why?' },
   { id: 'achoo', date: '2026-12-23', kind: 'game', to: '/achoo', title: 'Achoo',
     text: 'Everyone is about to sneeze, one after another, and each sneeze blows somebody back. Nudge them first so every cake stays dry.' },
   { id: 'retry-stars', date: '2026-12-23', kind: 'update', to: '/traffic', title: 'One move off par? Go again',
