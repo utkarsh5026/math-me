@@ -14,7 +14,7 @@ A plateau with no way to get past it.
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| memory-1 | Chunking unlocks | aha | ✅ | `claude/keen-lamport-sc1t91` |
+| memory-1 | Chunking unlocks | aha | ✅ | #141 |
 
 Shared systems that matter most here: G3 (see [`shared.md`](shared.md)).
 
@@ -22,7 +22,7 @@ Shared systems that matter most here: G3 (see [`shared.md`](shared.md)).
 
 ## memory-1 · Chunking unlocks
 
-**Status:** ✅ `claude/keen-lamport-sc1t91` (Snap look) · **Pull:** aha
+**Status:** ✅ #141 (Snap look) · **Pull:** aha
 
 **What the player sees.** After a few runs that don't beat their best, the results screen offers a short card, "Stuck at 6? Try chunks". Six loose digits, 4 7 2 9 1 6, spring together into two tiles, 472 and 916: six things to hold become two. One tap starts a **Chunks** run, where digits land in tiles of three and the player types them back into the same tiles. The end screen puts the two bests side by side ("One by one 6 · In chunks 8") and sends them back to a normal run to do the grouping in their own head.
 
@@ -62,7 +62,7 @@ Shared systems that matter most here: G3 (see [`shared.md`](shared.md)).
 
 ## Log
 
-- 2026-12-23 · `claude/keen-lamport-sc1t91` · memory-1 built in the Snap look; prototype deleted.
+- 2026-12-23 · #141 · memory-1 built in the Snap look; prototype deleted.
 - 2026-12-23 · `claude/keen-lamport-sc1t91` · memory-1 answers recorded; three looks in the lab.
 - 2026-12-23 · `claude/keen-lamport-sc1t91` · memory-1 claimed and specced; three open questions for the user.
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
