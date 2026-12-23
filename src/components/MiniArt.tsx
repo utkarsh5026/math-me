@@ -466,6 +466,19 @@ const PastMe = () => (
   </svg>
 )
 
+/** Bridges: two green islands and a sandy one on the sea, joined by planks. */
+const Bridges = () => (
+  <svg viewBox="0 0 58 50" width={58} height={50} className="shrink-0">
+    <rect x={1} y={1} width={56} height={46} rx={9} fill="#bdeaff" />
+    <g stroke="#8a3f12" strokeWidth={5}><path d="M14 11.5h30M14 18.5h30M14 15v20" /></g>
+    <g stroke="#ffa76b" strokeWidth={5} strokeDasharray="3 1"><path d="M14 11.5h30M14 18.5h30M14 15v20" /></g>
+    {([[14, 15, 'mint', 3], [44, 15, 'mint', 2], [14, 36, 'sun', 2]] as const).map(([x, y, t, n]) => <g key={`${x},${y}`}>
+      <circle cx={x} cy={y + 2} r={9} fill={PALETTE[t][1]} /><circle cx={x} cy={y} r={9} fill={PALETTE[t][0]} />
+      <text x={x} y={y + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill="#2a1f5c" className="num">{n}</text>
+    </g>)}
+  </svg>
+)
+
 /** Achoo: a pig mid-sneeze in a comic panel, and a cake in the way. */
 const Achoo = () => (
   <svg viewBox="0 0 58 50" width={58} height={50} className="shrink-0">
@@ -481,7 +494,7 @@ const Achoo = () => (
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/cut': Cut, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code, '/rule': Rule,
-  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/pastme': PastMe, '/achoo': Achoo, '/gears': Gears, '/target': Target,
+  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/bridges': Bridges, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/pastme': PastMe, '/achoo': Achoo, '/gears': Gears, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/cryptic': Cryptic, '/picheats': PiCheats, '/onelie': OneLie, '/groups': Groups,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/shop': MiniShop, '/boss': MiniBoss, '/deckrun': MiniDeckRun, '/memory': MiniMemory, '/tricks': MiniTricks,
 }

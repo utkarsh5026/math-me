@@ -428,6 +428,12 @@ export const sfx = {
   loopOver() { if (!on()) return; tone(330, 0, 0.22, 'sine', 0.14, 130) },
   /** Loop: the loop closes but some sweets disagree, a sour square-wave wah-wah. */
   loopSour() { if (!on()) return; tone(330, 0, 0.2, 'square', 0.06, 290); tone(260, 0.2, 0.34, 'square', 0.06, 190) },
+  /** Bridges: a bridge lands, three quick wooden knocks running across, higher for the second one alongside. */
+  bridgeLay(k = 1) { if (!on()) return; for (let i = 0; i < 3; i++) tone((k === 2 ? 440 : 330) + i * 55, i * 0.04, 0.05, 'triangle', 0.12, 220) },
+  /** Bridges: an island has all its bridges, a two-note chime that climbs a scale as more are done (`k` from 0). */
+  bridgeFull(k = 0) { if (!on()) return; const f = 523 * 2 ** ([0, 2, 4, 7, 9][k % 5] / 12 + Math.floor(k / 5) / 2); tone(f, 0.08, 0.12, 'triangle', 0.11); tone(f * 1.5, 0.15, 0.16, 'sine', 0.08) },
+  /** Bridges: a group is cut off from the rest, a foghorn in two low sagging notes. */
+  bridgeCut() { if (!on()) return; tone(196, 0, 0.22, 'triangle', 0.16, 185); tone(147, 0.24, 0.36, 'triangle', 0.16, 131) },
   /** Loop: solved, a gumball rolls once round the loop (`lap` seconds), then a C-E-G-C chord. */
   loopZip(lap = 1) { if (!on()) return; tone(330, 0, lap, 'triangle', 0.08, 1320); [523, 659, 784, 1046].forEach((f, i) => tone(f, lap + i * 0.06, 0.4, 'triangle', 0.12)) },
   /** Loop: one ring of candies fills the jar, a bright pop a major third higher each ring. */
