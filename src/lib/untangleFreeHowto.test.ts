@@ -42,7 +42,7 @@ describe('untangle free play how to play', () => {
 
   it('pops the ball carried to the edge of the board, with its bands', () => {
     const w = build(pop.start), shots = replay(pop), end = shots[shots.length - 1].demo
-    const held = shots.findLast(s => s.demo.held !== null)!.demo
+    const held = shots.filter(s => s.demo.held !== null).pop()!.demo
     expect(held.balls[held.held!].at.y + B).toBeGreaterThan(980)
     expect(isOut({ x: pop.spot.x, y: pop.spot.y })).toBe(true)
     dropBall(w, held.held!)
