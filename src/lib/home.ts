@@ -31,9 +31,9 @@ export interface Group {
 
 export const GROUPS: readonly Group[] = [
   { k: 'plan', title: 'Plan ahead', pitch: 'Find the shortest way. Every board has a best answer.', ask: 'Plan clever moves',
-    modes: ['pour', 'slide', 'robots', 'glow', 'roll', 'pancakes', 'traffic', 'wrap', 'dollar', 'gears'] },
+    modes: ['pour', 'slide', 'robots', 'glow', 'roll', 'pancakes', 'traffic', 'wrap', 'dollar', 'gears', 'chaser', 'pastme', 'achoo'] },
   { k: 'detective', title: 'Detective', pitch: 'Every clue counts. Work it out, never guess.', ask: 'Solve a mystery',
-    modes: ['mines', 'liars', 'code', 'onelie', 'balance', 'loop', 'dominoes', 'dots'] },
+    modes: ['mines', 'liars', 'code', 'rule', 'onelie', 'balance', 'loop', 'dominoes', 'dots'] },
   { k: 'pi', title: 'Beat Pi', pitch: 'Two-player games. Pi plays well, so find its weak spot.', ask: 'Out-think Pi',
     modes: ['nim', 'hex'] },
   { k: 'memory', title: 'Memory and rhythm', pitch: 'Watch, listen, then play it back.', ask: 'Test my memory',
@@ -41,7 +41,7 @@ export const GROUPS: readonly Group[] = [
   { k: 'shapes', title: 'Shapes and numbers', pitch: 'Drag, fold and add your way to the answer.', ask: 'Play with shapes',
     modes: ['untangle', 'fold', 'target', 'sumtrail'] },
   { k: 'words', title: 'Words', pitch: 'The same fair puzzles, played with letters.', ask: 'Play with words',
-    modes: ['ladder', 'hive', 'picheats', 'trace', 'groups', 'fillin', 'wordsquare', 'cipher'] },
+    modes: ['ladder', 'hive', 'picheats', 'trace', 'groups', 'fillin', 'wordsquare', 'cipher', 'cryptic'] },
 ]
 
 /** Why each game is worth a try, in one line, shown with Pi's picks. A game without one shows its usual subtitle. */
@@ -49,7 +49,11 @@ export const WHY: Partial<Record<PuzzleMode, string>> = {
   pour: 'Measure 4 litres with a 3 and a 5. The first boards teach you.',
   slide: 'The classic sliding tiles, with a best score to chase.',
   compass: 'Remember where the buddies sit, then find them after the sky turns.',
+  rule: 'Only some trios get in. Find out why, then run the door.',
   robots: 'Zip only stops at walls. Bounce it onto the star.',
+  chaser: 'Pi hops twice for each of your steps. Trap it behind licorice.',
+  pastme: 'Hold a door, rewind, and walk through it with your earlier self.',
+  achoo: 'Everyone sneezes in turn. Nudge them so the cakes stay dry.',
   glow: 'Every tap flips its neighbours too. Switch them all off.',
   roll: 'Tip the die across the board so it lands the right way up.',
   pancakes: 'Flip the stack with a spatula until it sits in order.',
@@ -79,10 +83,11 @@ export const WHY: Partial<Record<PuzzleMode, string>> = {
   hive: 'Seven letters. How many words can you find?',
   picheats: 'Pi keeps changing its secret word. Corner it.',
   trace: 'Drag across the letters to spell hidden words.',
-  groups: 'Sort sixteen words into four groups by their letters.',
+  groups: 'Sort sixteen words into four groups by spelling or meaning.',
   fillin: 'Every word fits in exactly one place.',
   wordsquare: 'Every row and every column spells a word.',
   cipher: 'Every letter of a saying was swapped. Crack it back.',
+  cryptic: 'Every clue says its answer twice. Take one apart each day.',
 }
 
 /** Games whose first boards teach the moves in about a minute: what "Surprise me" deals a newcomer. */

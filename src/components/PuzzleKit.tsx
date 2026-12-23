@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
-import { Btn, Chip, Segmented, type Tone } from './ui'
+import { Btn, Card, Chip, Segmented, type Tone } from './ui'
 import { Icon } from './icons'
-import { HINT_STEPS, hintLabel } from '../lib/puzzle'
+import type { CelebrateProps } from './Celebrate'
+import { CAPPED_STARS, HINT_STEPS, hintLabel, parVerdict } from '../lib/puzzle'
 
 /**
  * The shared puzzle kit's UI: the pieces every par-scored puzzle had its own
@@ -13,12 +14,12 @@ import { HINT_STEPS, hintLabel } from '../lib/puzzle'
  * The strip above a puzzle: the level picker, a line about the level (size,
  * par range, "some can't be done") and a button for a fresh board.
  */
-export function LevelBar<L extends string>({ levels, level, onLevel, info, newLabel = 'New board', onNew, tone = 'sky', className = 'mb-3' }: {
+export function LevelBar<L extends string>({ levels, level, onLevel, info, newLabel = 'New board', onNew, tone = 'sky', className = 'mb-3', tight }: {
   levels: readonly L[]; level: L; onLevel: (l: L) => void
-  info: ReactNode; newLabel?: string; onNew: () => void; tone?: Tone; className?: string
+  info: ReactNode; newLabel?: string; onNew: () => void; tone?: Tone; className?: string; tight?: boolean
 }) {
   return <>
-    <div className="mb-2 flex justify-center"><Segmented value={level} onChange={onLevel} options={levels.map(l => ({ v: l, label: l }))} /></div>
+    <div className="mb-2 flex justify-center"><Segmented tight={tight} value={level} onChange={onLevel} options={levels.map(l => ({ v: l, label: l }))} /></div>
     <div className={`${className} flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-sm font-bold text-muted`}>
       {info}
       <Chip on={false} tone={tone} onClick={onNew}><span className="whitespace-nowrap">{newLabel}</span></Chip>
@@ -70,5 +71,52 @@ export function HintBtn({ step, ready, unit, onHint, disabled, again, className 
     <Btn tone="white" depth={5} className={`px-3 text-base leading-tight ${className}`} disabled={off || step >= HINT_STEPS} onClick={onHint}>
       <Icon name="lightbulb" size={18} className="mr-1 inline" />{hintLabel(step, ready, unit)}
     </Btn>
+  )
+}
+
+/** A finished try at a board: its stars, the XP that result is worth, and whether the player has seen the whole solution. */
+interface Try { stars: number; xp: number; seen?: boolean }
+export interface Retry {
+  /** The most stars from earlier tries at this board, or null on the first try. */
+  stars: number | null
+  /** The XP this board has paid so far (`paid` in completeOther), undefined on the first try. */
+  paid?: number
+  /** The player has seen the whole solution of this board, so stars are capped. */
+  seen: boolean
+  again: (last: Try) => void
+}
+
+/** Retry for the third star: remembers how earlier tries at `board` went (forgotten when another board is dealt); `restart` puts the board back to its start. */
+export function useRetry(board: object, restart: () => void): Retry {
+  const [kept, setKept] = useState<null | { board: object; stars: number; xp: number; seen: boolean }>(null)
+  const mine = kept?.board === board ? kept : null
+  return {
+    stars: mine?.stars ?? null, paid: mine?.xp, seen: mine?.seen ?? false,
+    again: t => {
+      setKept({ board, stars: Math.max(t.stars, mine?.stars ?? 0), xp: Math.max(t.xp, mine?.xp ?? 0), seen: !!t.seen || !!mine?.seen })
+      restart()
+    },
+  }
+}
+
+/** What a board scored against par adds to its results screen: spread over Celebrate's props, after the puzzle's own words. Without `retry` (a board whose secret is out) there is only the near miss. */
+export function parResult(t: Try & { moves: number; par: number | null; unit: string }, retry?: Retry, retryLabel?: string): Partial<Pick<CelebrateProps, 'headline' | 'sub' | 'mood' | 'party' | 'nailed' | 'onRetry' | 'retryLabel'>> {
+  const v = parVerdict({ ...t, seen: !!t.seen || !!retry?.seen, before: retry?.stars ?? null })
+  return {
+    ...(v.headline ? { headline: v.headline } : {}),
+    ...(v.sub && (retry || v.headline) ? { sub: v.sub } : {}),
+    ...(v.nailed ? { mood: 'party', party: true, nailed: true } : {}),
+    ...(v.canRetry && retry ? { onRetry: () => retry.again(t), ...(retryLabel ? { retryLabel } : {}) } : {}),
+  }
+}
+
+/** Keeps a solution off the results screen until it's asked for, because seeing it caps a retry at 2 stars. */
+export function PiWay({ hidden, onShow, label = "See Pi's way", children }: { hidden: boolean; onShow: () => void; label?: string; children: ReactNode }) {
+  if (!hidden) return <>{children}</>
+  return (
+    <Card className="text-center">
+      <Btn tone="white" depth={4} className="w-full text-base" onClick={onShow}><Icon name="lightbulb" size={18} className="mr-1.5 inline" />{label}</Btn>
+      <p className="mt-2 text-sm font-bold text-muted">After that, a retry of this board counts for {CAPPED_STARS} stars at most.</p>
+    </Card>
   )
 }

@@ -9,7 +9,7 @@ import { MiniDaily } from '../components/MiniTraining'
 import { ALL_PUZZLES, TRAINING, type Game } from '../components/games'
 import { PALETTE } from '../components/ui'
 import WhatsNew from '../components/WhatsNew'
-import { freezesUsedOnOpen, markNewsSeen, streak, update, useData } from '../lib/storage'
+import { freezesUsedOnOpen, markNewsSeen, playedOn, streak, update, useData } from '../lib/storage'
 import { NEWS, newsOnOpen, recentNews, unseenNews, type NewsItem } from '../lib/news'
 import { dayKey, dayNumber } from '../lib/dates'
 import { chestAvailable, levelInfo } from '../lib/game'
@@ -144,7 +144,7 @@ export default function Home() {
   const d = useData()
   const theme = useTheme()
   const today = dayKey()
-  const played = d.sessions.filter(s => s.day === today).length
+  const played = playedOn(d.sessions, today)
   const goal = d.dailyGoal
   const st = streak(d.sessions, today, d.frozenDays)
   const due = Object.values(d.cards).filter(c => c.due <= dayNumber()).length

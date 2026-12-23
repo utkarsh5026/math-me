@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
-import { CantBtn, HintBtn, LevelBar } from '../components/PuzzleKit'
+import { CantBtn, HintBtn, LevelBar, parResult, type Retry, useRetry } from '../components/PuzzleKit'
 import { gaveMove, HINT_STEPS, parRange, wrongClaimMsg } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
@@ -45,18 +45,19 @@ export default function Gears() {
   }
   const { level, board, n } = deal, r = RULES[level]
   const help = useHowTo('gears')
+  const retry = useRetry(board, () => setRound(x => x + 1))
 
   return (<>
     <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => next(level, false)}
-      onRestart={() => { markTried('gears'); setRound(x => x + 1) }} onHelp={help.show}
+      onRestart={() => { markTried('gears'); setRound(x => x + 1) }} retry={retry} onHelp={help.show}
       picker={<LevelBar levels={LEVELS} level={level} onLevel={l => next(l, true)} onNew={() => { markTried('gears'); next(level, false) }}
         info={<span className="whitespace-nowrap">Par {parRange(r.par)}{r.impossible > 0 ? " · some can't be done" : ''}</span>} />} />
     <AnimatePresence>{help.open && <GearsHowTo onClose={help.close} />}</AnimatePresence>
   </>)
 }
 
-function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: {
-  board: Board; level: Level; kicker: string; onNext: () => void; onRestart: () => void; onHelp: () => void; picker: ReactNode
+function Game({ board, level, kicker, onNext, onRestart, retry, onHelp, picker }: {
+  board: Board; level: Level; kicker: string; onNext: () => void; onRestart: () => void; retry: Retry; onHelp: () => void; picker: ReactNode
 }) {
   const reduce = !!useReducedMotion()
   const [placed, setPlaced] = useState<Gear[]>([])
@@ -86,7 +87,7 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: {
 
   function finish(stars: number, how: { par?: boolean; proved?: boolean }) {
     const ms = started.current === null ? 0 : performance.now() - started.current
-    const reward = completeOther('gears', { correct: 1, attempted: 1, durationMs: ms, score: count, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: capped, ...how })
+    const reward = completeOther('gears', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score: count, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: capped, ...how })
     setWon({ reward, stars })
   }
 
@@ -159,6 +160,7 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: {
       headline={end === 'cant' ? "Can't be done!" : 'It runs!'}
       sub={end === 'cant' ? 'The gear the goal needs has the wrong paint for the motor.' : board.par !== null && count > board.par ? `Par is ${board.par}. Can you match it?` : 'Right on par'}
       onAgain={onNext} againLabel="Next board"
+      {...parResult({ moves: count, par: board.par, stars: won.stars, xp: xpForBoard(level, won.stars), unit: 'gear' }, retry)}
       tiles={<>
         <PopTile label="GEARS" tone="sun">{end === 'cant' ? '–' : count}</PopTile>
         <PopTile label="PAR" tone="sky">{board.par ?? '–'}</PopTile>

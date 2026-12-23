@@ -97,7 +97,7 @@ export function Gallery({ found, fresh }: { found: ReadonlySet<string>; fresh: s
         <span className="text-sm font-bold text-muted"><span className="num font-display text-ink">{count} / {PICTURES.length}</span> found</span>
       </div>
       <p className="mt-1 text-sm font-semibold text-muted">Some networks are secretly a picture. Untangle one to find it.</p>
-      {LEVELS.map(level => (
+      {LEVELS.filter(l => picturesFor(l).length > 0).map(level => (
         <div key={level} className="mt-3">
           <div className="mb-1 text-xs font-extrabold tracking-wider text-muted">{level.toUpperCase()}</div>
           <div className="grid grid-cols-7 gap-1.5">

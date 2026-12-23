@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { replay, stepProblems, stillShot, STEP_RANGE } from './howto'
-import { aliveIn, lieAt, livesOf, need, roomFor, tally, wasted } from './onelie'
-import { GAME, ONELIE_HOWTO } from './onelieHowto'
+import { aliveIn, lieAt, livesOf, need, roomFor, tally, toGo, upTo, wasted, type Twist } from './onelie'
+import { GAME, GAME_RUNS, GAME_TWO, ONELIE_HOWTO, RUNS_HOWTO, TWO_HOWTO } from './onelieHowto'
 
 // Every demo is replayed against the real rules: numbers are picked one tap at
 // a time, a question lands only from a tap on Ask Pi, and Pi's answer is one the
@@ -76,5 +76,59 @@ describe("One Lie's How to play", () => {
 
   it('each still frame shows a moment from its own demo', () => {
     for (const st of ONELIE_HOWTO) expect(replay(st).map(x => x.demo), st.caption).toContainEqual(stillShot(st).demo)
+  })
+})
+
+describe('the sheets for two lies and runs only', () => {
+  const sheets = [
+    { name: 'two lies', steps: TWO_HOWTO, game: GAME_TWO, t: { lies: 2, runs: false } as Twist },
+    { name: 'runs only', steps: RUNS_HOWTO, game: GAME_RUNS, t: { lies: 1, runs: true } as Twist },
+  ]
+  it('follow the house rules, and fit in one sheet together', () => {
+    for (const { steps, name } of sheets) {
+      expect(steps.length).toBeGreaterThanOrEqual(STEP_RANGE[0])
+      for (const st of steps) expect(stepProblems(st), `${name}: ${st.caption}`).toEqual([])
+    }
+    expect(TWO_HOWTO.length + RUNS_HOWTO.length).toBeLessThanOrEqual(STEP_RANGE[1])
+  })
+
+  it('change the board only by legal taps, with answers the real Pi could give', () => {
+    for (const { steps, t, game } of sheets) for (const st of steps) {
+      expect(st.lies ?? 1).toBe(t.lies)
+      expect(st.runs ?? false).toBe(t.runs)
+      const shots = replay(st)
+      expect(shots[0].demo.log).toEqual(game.slice(0, shots[0].demo.log.length))
+      let asked = false
+      for (let k = 1; k < shots.length; k++) {
+        const p = shots[k - 1].demo, s = shots[k].demo, hand = shots[k].hand, tapped = shots[k].taps > shots[k - 1].taps
+        if (tapped) asked = hand === 'ask'
+        if (s.log.length !== p.log.length) {
+          expect(asked).toBe(true)
+          expect(s.log).toEqual([...p.log, { set: p.sel, yes: s.say === 'Yes!' }])
+          expect(wasted(st.N, p.log, p.sel, t.lies)).toBe(false)
+          expect(toGo(st.N, s.log, t)).toBeGreaterThanOrEqual(toGo(st.N, [...p.log, { set: p.sel, yes: s.say !== 'Yes!' }], t))
+        } else if (s.sel !== p.sel) {
+          expect(tapped).toBe(true)
+          const n = Number(hand!.slice(1))
+          // One end, then every number up to the other end; or one more number.
+          expect(s.sel).toEqual(t.runs && p.sel.length ? upTo(n).slice(p.sel[0] - 1) : [...p.sel, n])
+        }
+      }
+      expect(replay(st).map(x => x.demo), st.caption).toContainEqual(stillShot(st).demo)
+    }
+  })
+
+  it('show what the captions say', () => {
+    const at = (st: typeof TWO_HOWTO[number], k: number, lies: number) => upTo(st.N).map(n => livesOf(n, replay(st).at(k)!.demo.log, lies))
+    expect(at(TWO_HOWTO[0], 0, 2)).toEqual([1, 2, 2, 3])
+    expect(at(TWO_HOWTO[0], -1, 2)).toEqual([0, 1, 2, 3])
+    expect(TWO_HOWTO[0].q).toBe(need(0, 0, 4))
+    const { N, q } = TWO_HOWTO[1], { used, room } = roomFor(0, 0, q, N)
+    expect(used).toBeGreaterThan(room)
+    expect(used / N).toBe(46)
+    expect(roomFor(1, 0, q).used).toBe(10)
+    // The second run covers 3 and 4, which are out.
+    expect(at(RUNS_HOWTO[1], 0, 1).slice(2, 4)).toEqual([0, 0])
+    expect(GAME_RUNS[2].set).toEqual(expect.arrayContaining([3, 4]))
   })
 })
