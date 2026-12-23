@@ -16,7 +16,7 @@ Read from the design: one lot at a time with nothing carried from one lot to the
 |---|---|---|---|---|
 | traffic-1 | Rush hour | streak, escalation | ✅ | `claude/traffic-rush` · #88 |
 | traffic-2 | Park it | new rule | ✅ | `claude/traffic-park` · #130 |
-| traffic-3 | Who waits on whom | reveal | ✅ | `claude/magical-archimedes-rebr2b` |
+| traffic-3 | Who waits on whom | reveal | ✅ | `claude/magical-archimedes-rebr2b` · #140 |
 
 Shared systems that matter most here: G1, G3.
 
@@ -82,7 +82,7 @@ Shared systems that matter most here: G1, G3.
 
 ## traffic-3 · Who waits on whom
 
-**Status:** ✅ · **Pull:** reveal
+**Status:** ✅ (#140) · **Pull:** reveal
 
 **What the player sees.** On the win screen, a card headed "Why 8 moves?" replaces "Where does par come from?". While a retry (G1) could still earn the third star, it waits behind a tap ("See why par is 8"), because seeing the route caps a retry at 2 stars. It shows the chain behind a par route: your car waits on A, A waits on B, B waits on C. Then the route plays from the start of the lot. Under it, the player's own moves, one mark each: closer, no closer, or further away, with the move where they left the best way outlined and the best move there one tap away.
 
@@ -115,4 +115,4 @@ Shared systems that matter most here: G1, G3.
 - 2026-12-23 · claude/traffic-park · traffic-2 claimed (🧪), spec written, `won`, `par` and `blockers` take a goal, `parkBoard` makes the lots; prototype at /lab/traffic-park with three looks.
 - 2026-12-23 · claude/traffic-park · traffic-2 built with the Show lift look (#130): Park it beside One lot and Rush hour, its own How to play, hardest level in Stats. Prototype deleted.
 - 2026-12-23 · claude/magical-archimedes-rebr2b · traffic-3 claimed (🧪), spec written, `src/lib/trafficChain.ts` with tests; prototype at /lab/traffic-chain with three looks.
-- 2026-12-23 · claude/magical-archimedes-rebr2b · traffic-3 built with the Queue look, behind a tap while a retry can still pay (G1). Prototype deleted.
+- 2026-12-23 · claude/magical-archimedes-rebr2b · traffic-3 built with the Queue look (#140), behind a tap while a retry can still pay (G1). Prototype deleted.
