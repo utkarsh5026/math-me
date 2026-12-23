@@ -16,7 +16,7 @@ Read from the design: one lot at a time with nothing carried from one lot to the
 |---|---|---|---|---|
 | traffic-1 | Rush hour | streak, escalation | ✅ | `claude/traffic-rush` · #88 |
 | traffic-2 | Park it | new rule | ✅ | `claude/traffic-park` · #130 |
-| traffic-4 | Alive, and it drives itself | juice | 🧪 | `claude/traffic-alive` |
+| traffic-4 | Alive, and it drives itself | juice | ✅ | `claude/traffic-alive` · #142 |
 
 Shared systems that matter most here: G1, G3.
 
@@ -53,6 +53,8 @@ Shared systems that matter most here: G1, G3.
 
 **Status:** ✅ (#130) · **Pull:** new rule
 
+> Since traffic-4 your car parks itself once it can see the bay, so it no longer drives on past it.
+
 **What the player sees.** The reverse goal: a marked bay somewhere in the lot, and a given car has to end up parked in it.
 
 **Why it hooks.** Same pieces and hands, but the player has to plan towards a spot instead of an exit, which breaks the habit of only clearing one row.
@@ -82,7 +84,7 @@ Shared systems that matter most here: G1, G3.
 
 ## traffic-4 · Alive, and it drives itself
 
-**Status:** 🧪 · **Pull:** juice
+**Status:** ✅ (#142) · **Pull:** juice
 
 **What the player sees.** The lot feels alive: every vehicle is its own (a taxi, a pickup, a bus, an ice cream van, a lorry of melons) and reacts to what you do. The moment your car can see all the way to the exit, its lights come on, it crouches, revs and drives itself out. In Park it, it drives (or backs, beeping) into its bay.
 
@@ -100,9 +102,11 @@ Shared systems that matter most here: G1, G3.
 
 **Feelings.** Thirteen, each set off by something that happened: calm, curious (watching the car you hold), whee (you hold it), uh-oh (a car is about to touch it), ouch (bumped), cross (boxed in and you tried to move it), worried (your car, when driving out would be over par), wink (it just got out of your road), wow (your car sees the way out), cool (it drops its shades and goes), cheer (the others see it off), and yawn and asleep when nothing is touched for a while. None of them says which car to move.
 
-**Face styles, in the lab at /lab/traffic-alive.** *Cast*: every vehicle is its own character. *Movie*: huge eyes with lids and coloured irises. *Cute*: small shiny eyes and pink cheeks. *Googly*: stick-on eyes that swing about.
+**Faces.** Googly was picked from four in the lab: *Cast* (every vehicle its own character), *Movie* (huge eyes with lids and coloured irises), *Cute* (small shiny eyes and pink cheeks) and *Googly* (stick-on eyes whose pupils swing about, over a big mouth).
 
-**Found on the way.** Park it's bump and show lift are keyed `motion.div`s with `initial={false}`, which tells motion to skip the animation on mount, so in production they jump straight to the end. They need a real `initial`.
+**Where it is.** `clearRoad` (your car can see its way) and `touches` (the car a slide would run into) in `src/lib/traffic.ts`; the faces, the feelings and the loop that makes an idle lot glance about in `src/components/TrafficFaces.tsx` and `traffic.css`; the vehicles and how they move in `src/components/TrafficPieces.tsx`; the sounds are `sfx.carRev`, `carReverse`, `carVoice` and `carCheer`. All three How to play sheets show the self-launch, and Rush hour's shows the car waiting for a tap.
+
+**Found on the way.** Park it's bump and show lift are keyed `motion.div`s with `initial={false}`, which tells motion to skip the animation on mount, so in production they jumped straight to the end. Every one-off move is now played on the element itself (`CarMotion`), so the lift and the bump show.
 
 ---
 
@@ -115,3 +119,4 @@ Shared systems that matter most here: G1, G3.
 - 2026-12-23 · claude/traffic-park · traffic-2 built with the Show lift look (#130): Park it beside One lot and Rush hour, its own How to play, hardest level in Stats. Prototype deleted.
 - 2026-12-24 · claude/traffic-alive · traffic-4 claimed (🧪), spec written, prototype at /lab/traffic-alive with three looks (traffic-3 is on #140).
 - 2026-12-24 · claude/traffic-alive · Faces picked; the lab page now has thirteen feelings in four face styles.
+- 2026-12-24 · claude/traffic-alive · traffic-4 built with the Googly faces (#142): your car drives itself out or into its bay, every vehicle has a face, and Park it's show lift plays again. Prototype deleted.

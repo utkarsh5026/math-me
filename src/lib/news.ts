@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'traffic-alive', date: '2026-12-24', kind: 'update', to: '/traffic', title: 'Traffic comes alive',
+    text: 'Every car has googly eyes and feelings now. Clear the road, and yours puts on its sunglasses and drives itself out.' },
   { id: 'bridges', date: '2026-12-23', kind: 'game', to: '/bridges', title: 'Bridges',
     text: 'Drag plank bridges between islands until every number fits and Pi can walk to them all. Some boards can’t be done. Can you see why?' },
   { id: 'achoo', date: '2026-12-23', kind: 'game', to: '/achoo', title: 'Achoo',
@@ -53,7 +55,7 @@ export const NEWS: readonly NewsItem[] = [
   { id: 'groups-meaning', date: '2026-12-23', kind: 'update', to: '/groups', title: 'Bins that go by meaning',
     text: 'Groups now sorts animals, clothes, vehicles and weather too. BAT is an animal, but BATH only hides one.' },
   { id: 'traffic-park', date: '2026-12-23', kind: 'update', to: '/traffic', title: 'Park it',
-    text: 'Traffic has a new goal: park in the bay marked P. Clear the way, stop right on it, and the show lift takes your car for a spin.' },
+    text: 'Traffic has a new goal: park in the bay marked P. Clear the way, and the show lift takes your car for a spin.' },
   { id: 'chaser', date: '2026-12-22', kind: 'game', to: '/chaser', title: 'Chaser',
     text: 'Pi hops twice for every step you take, so you can\'t outrun it. Lure it behind a licorice stick, where it gets stuck, and slip out of the door.' },
   { id: 'deckrun', date: '2026-12-22', kind: 'game', to: '/deckrun', title: 'Deck Run',

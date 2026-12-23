@@ -57,6 +57,24 @@ export function room(cars: readonly Car[], pos: readonly number[], i: number, g 
   return [lo, hi]
 }
 
+/**
+ * Your car can see all the way to `goal` (the exit unless told otherwise):
+ * nothing stands between it and the place that finishes the lot, ahead of it
+ * or behind. Then it drives itself there (hook traffic-4). That drive is one
+ * slide like any other, and always a best move, because it ends the lot.
+ */
+export function clearRoad(cars: readonly Car[], pos: readonly number[], goal = GOAL): boolean {
+  const [lo, hi] = room(cars, pos, 0), d = goal - pos[0]
+  return d >= lo && d <= hi
+}
+
+/** The car that car i would touch if it slid as far as it can forward (s = 1) or back (s = -1); -1 for the wall. */
+export function touches(cars: readonly Car[], pos: readonly number[], i: number, s: 1 | -1): number {
+  const g = grid(cars, pos), c = cars[i], [lo, hi] = room(cars, pos, i, g)
+  const p = s > 0 ? pos[i] + c.len + hi : pos[i] + lo - 1
+  return p < 0 || p >= N ? -1 : g[c.dir === 'h' ? c.lane * N + p : p * N + c.lane]
+}
+
 /** Every position one slide away: each car, each distance it can go. */
 export function slides(cars: readonly Car[], pos: readonly number[]): number[][] {
   const g = grid(cars, pos), out: number[][] = []

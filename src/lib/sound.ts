@@ -26,6 +26,9 @@ function tone(freq: number, start: number, dur: number, type: OscillatorType = '
 
 const on = () => { try { return getData().sound && typeof window !== 'undefined' } catch { return false } }
 
+/** Traffic: the cars' notes, C5 D5 E5 F5 G5. */
+const CAR_NOTES = [523, 587, 659, 698, 784]
+
 /** Mines: seconds from a wrong dig to the bomb's pop. The page times its animation to this. */
 export const BOMB_FUSE = 0.45
 
@@ -460,6 +463,27 @@ export const sfx = {
   vroom() { if (!on()) return; tone(110, 0, 0.4, 'sawtooth', 0.04, 330); tone(880, 0.3, 0.07, 'triangle', 0.08); tone(1046, 0.4, 0.1, 'triangle', 0.08) },
   /** Traffic, Park it: the show lift. A motor rising 140 to 420 Hz over 0.6 s, then the lot's cars hoot one after another (C5 E5 D5 G5 F5, 120 ms apart). */
   showLift() { if (!on()) return; tone(140, 0, 0.6, 'sawtooth', 0.03, 420); [523, 659, 587, 784, 698].forEach((f, i) => tone(f, 0.5 + i * 0.12, 0.11, 'triangle', 0.08)) },
+  /** Traffic: your car can see the way: two quick blips on the throttle. */
+  carRev() { if (!on()) return; tone(90, 0, 0.16, 'sawtooth', 0.045, 190); tone(100, 0.2, 0.26, 'sawtooth', 0.05, 260) },
+  /** Traffic, Park it: your car backs into its bay, three soft beeps. */
+  carReverse() { if (!on()) return; [0, 0.24, 0.48].forEach(t => tone(980, t, 0.11, 'square', 0.022)) },
+  /**
+   * Traffic: a car's voice. Each has its own note (C5 to G5, trucks an octave
+   * down), bent by what it feels: up when it's picked up, a toot and a yelp
+   * when it's bumped, two growls when it's boxed in, a gasp when it sees the
+   * way, two quick notes for a wink.
+   */
+  carVoice(feeling: 'held' | 'ouch' | 'stuck' | 'wow' | 'wink', car: number, truck = false) {
+    if (!on()) return
+    const f = CAR_NOTES[car % CAR_NOTES.length] / (truck ? 2 : 1)
+    if (feeling === 'held') tone(f, 0, 0.09, 'triangle', 0.06, f * 1.5)
+    else if (feeling === 'ouch') { tone(f, 0, 0.1, 'square', 0.03); tone(f * 1.26, 0, 0.1, 'square', 0.02); tone(f * 1.4, 0.12, 0.12, 'triangle', 0.05, f * 0.8) }
+    else if (feeling === 'stuck') [0, 0.1].forEach(t => tone(f * 0.5, t, 0.08, 'sawtooth', 0.03, f * 0.4))
+    else if (feeling === 'wow') tone(f, 0, 0.18, 'triangle', 0.07, f * 2)
+    else { tone(f * 1.5, 0, 0.06, 'triangle', 0.05); tone(f * 2, 0.07, 0.1, 'triangle', 0.05) }
+  },
+  /** Traffic: the lot sees you off, up to six cars tooting their own notes 70 ms apart. */
+  carCheer(cars: number) { if (!on()) return; for (let k = 0; k < Math.min(cars, 6); k++) { const f = CAR_NOTES[(k + 1) % CAR_NOTES.length]; tone(f, 0.1 + k * 0.07, 0.1, 'triangle', 0.05, f * 1.2) } },
   /** Pi cheats: Pi says its number, that many soft ticks rising a major third each, 70 ms apart; zero is one low bonk. */
   piCount(n: number) { if (!on()) return; if (n === 0) tone(220, 0, 0.16, 'triangle', 0.12, 150); else for (let i = 0; i < Math.min(n, 5); i++) tone(660 * Math.pow(2, (i * 4) / 12), i * 0.07, 0.07, 'triangle', 0.09) },
   /** One Lie: shells crack, up to six quick glassy ticks, falling, one per number hit. */

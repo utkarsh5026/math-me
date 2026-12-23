@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
 import {
-  addMove, bestMove, blockers, cells, enc, EXIT_ROW, GOAL, grid, LEVELS, levelForPar, levelKey, makeBoard, N, par, parkBoard, parkKey, room, RULES, RUSH_KEY, RUSH_START, RUSH_TOP, rushBoard, rushPar, rushXp, slides, slideWord, starsFor,
+  addMove, bestMove, blockers, cells, clearRoad, enc, EXIT_ROW, GOAL, grid, LEVELS, levelForPar, levelKey, makeBoard, N, par, parkBoard, parkKey, room, RULES, RUSH_KEY, RUSH_START, RUSH_TOP, rushBoard, rushPar, rushXp, slides, slideWord, starsFor, touches,
   won, xpForBoard, YOU, type Board, type Car, type Move,
 } from './traffic'
 
@@ -225,6 +225,56 @@ describe('Traffic: hints and scoring', () => {
     expect(starsFor(5, 5, true)).toBe(2)
     expect([xpForBoard('Easy', 1), xpForBoard('Normal', 2), xpForBoard('Hard', 3)]).toEqual([30, 60, 120])
     expect(levelKey('Hard')).toBe('traffic:Hard')
+  })
+})
+
+describe('Traffic: your car drives itself out', () => {
+  // Random walks over real lots, exit and Park it, every level.
+  const walk = (seed: number, check: (b: Board, pos: number[]) => void) => {
+    const r = seeded(seed)
+    for (const make of [makeBoard, parkBoard]) for (const level of LEVELS) for (let k = 0; k < 2; k++) {
+      const b = make(level, r)
+      let pos = [...b.pos]
+      for (let s = 0; s < 80; s++) { check(b, pos); const to = slides(b.cars, pos); pos = to[Math.floor(r() * to.length)] }
+    }
+  }
+
+  it('sees the road is clear exactly when one move is left, so launching never costs a move', () => {
+    let clear = 0
+    walk(4, (b, pos) => {
+      const left = b.left(pos)
+      expect(clearRoad(b.cars, pos, b.goal)).toBe(left <= 1)
+      if (left !== 1) return
+      clear++
+      // The launch is one real slide of your car, and it ends the lot.
+      const out = [b.goal, ...pos.slice(1)]
+      expect(slides(b.cars, pos).map(enc)).toContain(enc(out))
+      expect(won(out, b.goal)).toBe(true)
+    })
+    expect(clear).toBeGreaterThan(50)
+  })
+
+  it('never finds the road clear on a lot as it is dealt', () => {
+    const r = seeded(5)
+    for (const make of [makeBoard, parkBoard]) for (const level of LEVELS) for (let k = 0; k < 6; k++) {
+      const b = make(level, r)
+      expect(clearRoad(b.cars, b.pos, b.goal)).toBe(false)
+    }
+  })
+
+  it('knows which car a slide would run into', () => {
+    walk(6, (b, pos) => {
+      const g = grid(b.cars, pos)
+      b.cars.forEach((c, i) => {
+        for (const s of [1, -1] as const) {
+          // Step one cell at a time from the car's end until something is there.
+          let p = s > 0 ? pos[i] + c.len : pos[i] - 1
+          const at = () => (c.dir === 'h' ? c.lane * N + p : p * N + c.lane)
+          while (p >= 0 && p < N && g[at()] < 0) p += s
+          expect(touches(b.cars, pos, i, s)).toBe(p < 0 || p >= N ? -1 : g[at()])
+        }
+      })
+    })
   })
 })
 
