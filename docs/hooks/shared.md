@@ -20,6 +20,7 @@ Built once, used by every game. Each game's file says which of these matter most
 | G10 | Gentle streaks | habit without anxiety | 💡 | |
 | G11 | Word meanings (groundwork) | reveal | ✅ | #112 |
 | G12 | Word card | reveal, collection | ✅ | #113 |
+| G13 | Find a game (the toy box) | discovery | ✅ | #143 |
 
 ---
 
@@ -291,8 +292,24 @@ As ROADMAP Phase 4 suggests: a week is kept at **5 of 7 days**, and the daily-pu
 
 ---
 
+## G13 · Find a game (the toy box)
+
+**Status:** ✅ #143 · **Pull:** discovery
+
+**What the player sees.** A **Find a game** pill on Home opens a box with every game in it as a little character. Type a name, a way to play or a topic; the rest drop out and the matches cheer and line up, best first.
+
+**Approved design** (2026-12-24; the user picked Toy box over Bar and Thumb from `/lab/game-search`, and asked for the faces not to be all the same):
+- **Characters:** a body (8), something on the head (16), eyes (12) and a mouth (9) picked by hand per game in `src/lib/pals.ts`, drawn in `src/components/Pal.tsx`, with the game's icon on a badge. A test keeps every face different. A new game gets a dealt face until someone picks one.
+- **Motion:** idle characters blink, glance or dance one at a time; found ones do their own cheer; the others look startled and fall. With reduced motion they fade and swap places.
+- **Sounds:** `fall` when the others drop, `plink` when the best match changes, `retract` when there is none.
+
+**Adding a game:** nothing is required. Optionally add words people would type to `EXTRA` in `src/lib/search.ts` and a character to `CAST` in `src/lib/pals.ts`.
+
+---
+
 ## Log
 
+- 2026-12-24 · #143 · G13 built: the toy box, its 59 characters and the matching. Lab prototype removed.
 - 2026-12-23 · #138 · G1 built in 14 games. The user settled XP (only the improvement), the daily goal (doesn't count) and hints (a fresh start). Code left out of Retry because its results reveal the secret; solutions in Curtain, Ladder and Gate Runner moved behind a tap.
 - 2026-12-21 · #121 · F1 built: the level-up card shows a line for the new title ("You think several moves ahead."), tested so every title has one and none claims a brain upgrade.
 - 2026-12-21 · #113 · G12 built: `WordShelf` and the card in all eight word games' end screens, `sfx.cardOpen`/`cardClose`, `loadMeaning` and `wordsIn` in `defs.ts`, 112 more plain meanings. Lab prototype removed.
