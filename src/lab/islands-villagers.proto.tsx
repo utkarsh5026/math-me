@@ -600,7 +600,7 @@ function Meet({ look }: { look: Look }) {
   )
 }
 
-const LOOKS: { v: Look; label: string }[] = [{ v: 'villagers', label: 'A Villagers' }, { v: 'animals', label: 'B Animals' }, { v: 'turtles', label: 'C Turtles' }]
+const LOOKS: { v: Look; label: string }[] = [{ v: 'animals', label: 'Animals' }, { v: 'villagers', label: 'Villagers' }, { v: 'turtles', label: 'Turtles' }]
 
 export default function IslandsVillagers() {
   const [look, setLook] = useState<Look>('animals')
