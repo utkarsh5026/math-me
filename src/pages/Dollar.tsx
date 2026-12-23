@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
-import { CantBtn, HintBtn, LevelBar } from '../components/PuzzleKit'
+import { CantBtn, HintBtn, LevelBar, parResult, type Retry, useRetry } from '../components/PuzzleKit'
 import { gaveMove, HINT_STEPS, parRange, wrongClaimMsg } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
@@ -59,10 +59,17 @@ export default function Dollar() {
   const { level, board, n } = run, r = LADDER[board.rung], band = bandOf(level)
   const step = band.indexOf(board.rung) + 1
   const help = useHowTo('dollar')
+  const retry = useRetry(board, () => setRound(x => x + 1))
+  /** Where the first finish of a board sends the climb; a retry of that board doesn't change it. */
+  const climb = useRef<{ board: Board; to: number } | null>(null)
+  const climbTo = (to: number) => {
+    if (climb.current?.board !== board) climb.current = { board, to }
+    return climb.current.to
+  }
 
   return <>
     <Game key={round} board={board} kicker={`${level.toUpperCase()} · RUNG ${step}/${band.length} · BOARD ${n}`} onNext={rung => deal(level, false, rung)} onHelp={help.show}
-      onRestart={() => { markTried('dollar'); setRound(x => x + 1) }}
+      onRestart={() => { markTried('dollar'); setRound(x => x + 1) }} retry={retry} climbTo={climbTo}
       picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} tone="sun" onNew={() => { markTried('dollar'); deal(level, false) }}
         info={<><RungMeter band={band} rung={board.rung} /><span className="whitespace-nowrap">{r.n} villagers · par {parRange(r.par)}{r.impossible ? ' · some can’t be done' : ''}</span></>} />} />
     <AnimatePresence>{help.open && <DollarHowTo onClose={help.close} />}</AnimatePresence>
@@ -84,7 +91,7 @@ function RungMeter({ band, rung, size = 10 }: { band: readonly number[]; rung: n
 }
 
 /** After a board: which way the climb goes, so the player knows what the next board will be. */
-function Climb({ from, to }: { from: number; to: number }) {
+function Climb({ from, to, retried }: { from: number; to: number; retried: boolean }) {
   const level = levelOf(from), band = bandOf(level), top = to === band[band.length - 1], R = LADDER[to]
   const nextLevel = LEVELS[LEVELS.indexOf(level) + 1]
   const [head, why] = to > from ? ['Climbing! The next village is tougher', 'You matched par with no help.']
@@ -97,7 +104,7 @@ function Climb({ from, to }: { from: number; to: number }) {
         <h2 className="font-display text-xl font-bold">{head}</h2>
         <RungMeter band={band} rung={to} size={12} />
       </div>
-      <p className="mt-1 font-semibold leading-relaxed text-body">{why} Next: {R.n} villagers, par {parRange(R.par)}{R.spare[1] < 0 ? ', and less money than loops' : ''}.</p>
+      <p className="mt-1 font-semibold leading-relaxed text-body">{retried ? 'Your first try at a board sets the climb.' : why} Next: {R.n} villagers, par {parRange(R.par)}{R.spare[1] < 0 ? ', and less money than loops' : ''}.</p>
     </Card>
   )
 }
@@ -106,7 +113,7 @@ type Flight = { id: number; from: number; to: number; i: number }
 type Float = { id: number; v: number; text: string; bad: boolean }
 type Bubble = { id: number; v: number; text: string }
 
-function Game({ board: b, kicker, onNext, onRestart, onHelp, picker }: { board: Board; kicker: string; onNext: (rung: number) => void; onRestart: () => void; onHelp: () => void; picker: ReactNode }) {
+function Game({ board: b, kicker, onNext, onRestart, retry, climbTo, onHelp, picker }: { board: Board; kicker: string; onNext: (rung: number) => void; onRestart: () => void; retry: Retry; climbTo: (to: number) => number; onHelp: () => void; picker: ReactNode }) {
   const level = b.level
   const reduce = !!useReducedMotion()
   const pts = layout(b.n)
@@ -199,7 +206,7 @@ function Game({ board: b, kicker, onNext, onRestart, onHelp, picker }: { board: 
         sfx.win(); react(stars === 3 ? 'party' : 'proud'); buzz(30)
         b.money.forEach((_, j) => later(() => { mood(j, 'win'); hop(j); if (j % 2 === 0) bubble(j, CAST[j].win) }, j * 110))
         const ms = started.current === null ? 0 : performance.now() - started.current
-        const reward = completeOther('dollar', { correct: 1, attempted: 1, durationMs: ms, score: log.length + 1, xp: xpForBoard(b.rung, stars), tag: levelKey(level), stars, helped: capped, par: b.par !== null && log.length + 1 <= b.par && !capped })
+        const reward = completeOther('dollar', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score: log.length + 1, xp: xpForBoard(b.rung, stars), tag: levelKey(level), stars, helped: capped, par: b.par !== null && log.length + 1 <= b.par && !capped })
         setWon({ reward, stars })
       }, landAt + 300)
       later(() => setCelebrate(true), landAt + (reduce ? 900 : 2600))
@@ -257,7 +264,7 @@ function Game({ board: b, kicker, onNext, onRestart, onHelp, picker }: { board: 
   const collectProof = () => {
     const stars = starsFor(0, null, capped)
     const ms = started.current === null ? 0 : performance.now() - started.current
-    const reward = completeOther('dollar', { correct: 1, attempted: 1, durationMs: ms, score: taps, xp: xpForBoard(b.rung, stars), tag: levelKey(level), stars, helped: capped, proved: true })
+    const reward = completeOther('dollar', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score: taps, xp: xpForBoard(b.rung, stars), tag: levelKey(level), stars, helped: capped, proved: true })
     setWon({ reward, stars }); sfx.win()
     later(() => setCelebrate(true), 50)
   }
@@ -277,19 +284,20 @@ function Game({ board: b, kicker, onNext, onRestart, onHelp, picker }: { board: 
   })
 
   if (won && celebrate) {
-    const after = nextRung(b.rung, won.stars, capped)
+    const after = climbTo(nextRung(b.rung, won.stars, capped))
     const per = b.money.map((_, v) => log.filter(x => x === v).length)
     return (
       <Celebrate reward={won.reward} kicker={kicker}
         headline={end === 'cant' ? "Can't be done!" : 'Nobody is in debt!'}
         sub={end === 'cant' ? `The money adds up to ${fmt(total(b.money))}, and taps never change that.` : b.par !== null && taps > b.par ? `Par is ${b.par}. Can you match it?` : 'Right on par'}
         onAgain={() => onNext(after)} againLabel={after > b.rung ? 'Next board ▲' : 'Next board'}
+        {...parResult({ moves: taps, par: b.par, stars: won.stars, xp: xpForBoard(b.rung, won.stars), unit: 'tap' }, retry)}
         tiles={<>
           <PopTile label="TAPS" tone="sun">{end === 'cant' ? '–' : taps}</PopTile>
           <PopTile label="PAR" tone="lilac">{b.par ?? '–'}</PopTile>
           <PopTile label="STARS" tone="mint">{won.stars}/3</PopTile>
         </>}>
-        <Climb from={b.rung} to={after} />
+        <Climb from={b.rung} to={after} retried={retry.stars !== null} />
         {end === 'won' && <Card className="text-left">
           <h2 className="font-display text-xl font-bold">Does the order of taps matter?</h2>
           <p className="mt-1 font-semibold leading-relaxed text-body">No. Your taps were:</p>

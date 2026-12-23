@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
 import {
   apply, begin, bestFrom, runRow, boardProblem, canMove, choiceLabel, choices, FALLBACK, finished, generate, greedy, label, LEVELS, levelTag,
-  nextLevel, niceWall, orderMatters, par, run, sameChoice, solve, SPECS, split, starsFor, SUGGEST_AFTER, tap, taps, wallFor, worst, xpFor,
+  nextLevel, niceWall, orderMatters, par, run, runMiss, sameChoice, solve, SPECS, split, starsFor, SUGGEST_AFTER, tap, taps, wallFor, worst, xpFor,
   type Board, type Choice, type Gate, type Level, type State,
 } from './gateRunner'
 
@@ -362,6 +362,10 @@ describe('stars, XP and levels', () => {
     expect([449, 450, 504, 505, 559, 560].map(x => starsFor(b, x))).toEqual([0, 1, 1, 2, 2, 3])
     expect(starsFor({ ...b, wall: 560 }, 560)).toBe(3)
     expect(starsFor(b, 505, 560)).toBe(2)
+  })
+
+  it('say how far a run fell short: of the wall if it held, of par if it broke', () => {
+    expect([-20, 0, 449, 450, 559, 560, 600].map(x => runMiss(b, x))).toEqual(['450 short of the wall', '450 short of the wall', '1 short of the wall', '110 short of par', '1 short of par', null, null])
   })
 
   it('give XP like the puzzles, nothing when the wall held', () => {

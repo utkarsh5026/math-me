@@ -54,6 +54,7 @@ function XpBar({ reward, onFilled }: { reward: Reward; onFilled: () => void }) {
       </div>
       <div className="mt-1.5 text-sm font-bold text-muted">
         {leveledUp ? `Level up! You reached level ${after.level}` : `${after.need - after.into} XP to level ${after.level + 1}`}
+        {reward.retry && !reward.xpGained && ' · no new XP for this retry'}
       </div>
     </div>
   )
@@ -109,27 +110,43 @@ export function Chest() {
   )
 }
 
-/**
- * The end-of-game screen shared by every mode: mascot, headline, stat tiles,
- * animated XP bar, level-up overlay, new badges and the daily chest.
- */
-export default function Celebrate({ reward, mood = 'party', party = mood === 'party' || mood === 'starstruck' || mood === 'cheer', kicker, headline, sub, tiles, children, onAgain, againLabel = 'Play again', home = '/' }: {
+export interface CelebrateProps {
   reward: Reward; mood?: Mood
   /** Confetti and the win sound. On by default when Pi parties or is starstruck; beating Pi in a duel shows a dizzy Pi with the party still on. */
   party?: boolean
   kicker: string; headline: ReactNode; sub?: ReactNode; tiles: ReactNode; children?: ReactNode
   onAgain: () => void; againLabel?: string; home?: string
-}) {
+  /** Another go at the board just finished, offered right under the score while it could earn more stars. R does it from the keyboard. */
+  onRetry?: () => void; retryLabel?: string
+  /** Par matched on a retry: a bigger party than a first solve. */
+  nailed?: boolean
+}
+
+/**
+ * The end-of-game screen shared by every mode: mascot, headline, stat tiles,
+ * animated XP bar, level-up overlay, new badges and the daily chest.
+ */
+export default function Celebrate({ reward, mood = 'party', party = mood === 'party' || mood === 'starstruck' || mood === 'cheer', kicker, headline, sub, tiles, children, onAgain, againLabel = 'Play again', onRetry, retryLabel = 'Retry this board', nailed = false, home = '/' }: CelebrateProps) {
   const [levelUp, setLevelUp] = useState(false)
   const shownLevel = useRef(false)
   useEffect(() => {
-    if (party) { sfx.win(); blast(0.8) }
-  }, [party])
+    if (party) { sfx.win(); blast(nailed ? 1.6 : 0.8) }
+  }, [party, nailed])
+  // The keys as they are now, in a ref: a page that re-renders behind this screen must not restart the wait below.
+  const keys = useRef({ onAgain, onRetry, levelUp })
+  keys.current = { onAgain, onRetry, levelUp }
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Enter' && !levelUp) onAgain() }
+    const onKey = (e: KeyboardEvent) => {
+      const k = keys.current
+      if (k.levelUp || e.metaKey || e.ctrlKey || e.altKey) return
+      // Enter on a focused button is that button's own click.
+      if (e.key === 'Enter' && !(e.target as Element).closest?.('button, a')) k.onAgain()
+      else if (k.onRetry && e.key.toLowerCase() === 'r') k.onRetry()
+    }
+    // A short wait, so a key still held from the last move can't skip the screen.
     const id = setTimeout(() => window.addEventListener('keydown', onKey), 600)
     return () => { clearTimeout(id); window.removeEventListener('keydown', onKey) }
-  }, [onAgain, levelUp])
+  }, [])
 
   return (
     <div className="mx-auto max-w-md">
@@ -145,6 +162,8 @@ export default function Celebrate({ reward, mood = 'party', party = mood === 'pa
       <motion.div initial="h" animate="s" variants={{ s: { transition: { staggerChildren: 0.08, delayChildren: 0.25 } } }} className="mt-5 grid grid-cols-3 gap-2.5">
         {tiles}
       </motion.div>
+      {/* Right under the score, on screen without scrolling: the near miss is when a retry pulls. */}
+      {onRetry && <Btn tone="sun" onClick={onRetry} className="mt-5 w-full text-xl"><Icon name="refresh" size={20} className="mr-1.5 inline" />{retryLabel}</Btn>}
       <div className="mt-4 space-y-3">
         <XpBar reward={reward} onFilled={() => { if (reward.leveledUp && !shownLevel.current) { shownLevel.current = true; setLevelUp(true) } }} />
         {reward.badges.map((b, i) => (
