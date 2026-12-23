@@ -14,7 +14,7 @@ A plateau with no way to get past it.
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| memory-1 | Chunking unlocks | aha | 📝 | `claude/keen-lamport-sc1t91` |
+| memory-1 | Chunking unlocks | aha | 🧪 | `claude/keen-lamport-sc1t91` |
 
 Shared systems that matter most here: G3 (see [`shared.md`](shared.md)).
 
@@ -22,13 +22,13 @@ Shared systems that matter most here: G3 (see [`shared.md`](shared.md)).
 
 ## memory-1 · Chunking unlocks
 
-**Status:** 📝 (waiting for the open questions) · **Pull:** aha
+**Status:** 🧪 (`/lab/memory-chunks`, waiting for a look to be picked) · **Pull:** aha
 
 **What the player sees.** After a few runs that don't beat their best, the results screen offers a short card, "Stuck at 6? Try chunks". Six loose digits, 4 7 2 9 1 6, spring together into two tiles, 472 and 916: six things to hold become two. One tap starts a **Chunks** run, where digits land in tiles of three and the player types them back into the same tiles. The end screen puts the two bests side by side ("One by one 6 · In chunks 8") and sends them back to a normal run to do the grouping in their own head.
 
 **Why it hooks.** Digit span has a plateau and no way past it. This gives the player a method at the moment they need one, and lets them feel it work instead of reading about it.
 
-**Rules.** Numbers are *proposed*.
+**Rules.** The user agreed the plateau, how digits arrive and forwards only (2026-12-23); the other numbers are *proposed*.
 
 - **Plateau:** the last **3** finished forwards runs all failed to beat the best span from the runs before them. So it takes at least 4 runs. Equalling the best counts as stuck. Runs that ended with a span of 0 are ignored, and so are abandoned runs (they aren't saved today).
 - **Unlock:** a plateau unlocks Chunks for good. The card shows on the results screen, never during a run, and only the first time. After that, Chunks is a third choice next to Forwards and Backwards on the start screen, with a small button to replay the card.
@@ -54,14 +54,19 @@ Shared systems that matter most here: G3 (see [`shared.md`](shared.md)).
 - [ ] Touch, keyboard, light, dark, reduced motion and sound off all work.
 - [ ] README and What's new updated; `npm test` and `npm run build` pass.
 
-**Open questions.**
-1. **When it unlocks.** Are 3 runs without a new best the right plateau? 2 shows it sooner, 5 makes it rarer. *Suggested: 3.*
-2. **How digits arrive.** One by one into a tile that stays until it's full, or all three at once? One by one stays closest to the normal run, so the difference the player feels is mostly the grouping. *Suggested: one by one.*
-3. **Backwards.** Forwards only, or a backwards Chunks too? Backwards means reversing the tiles and the digits inside them, which is a second lesson. *Suggested: forwards only.*
+**Decided (user, 2026-12-23).** The plateau is 3 forwards runs without a new best. Digits arrive one by one into a tile that stays until it's full. Forwards only.
+
+**Looks in the lab.** All three share the card, the start and end screens, and an answer check that marks which tile slipped.
+- **A Snap:** digits drop into a candy tile, which clicks shut and flies up to a row of held tiles. *Suggested.*
+- **B Train:** each tile is a wagon behind Pi's engine, which rolls off when full. Needs one new sound, two soft chuffs.
+- **C Fuse:** no tile. Three big digits slide together into one number. Closest to today's screen.
+
+**Open question.** Which look to build.
 
 ---
 
 ## Log
 
+- 2026-12-23 · `claude/keen-lamport-sc1t91` · memory-1 answers recorded; three looks in the lab.
 - 2026-12-23 · `claude/keen-lamport-sc1t91` · memory-1 claimed and specced; three open questions for the user.
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
