@@ -18,6 +18,7 @@ No par, only a time. Every network is random dots and lines, so one solve looks 
 | untangle-2 | Bands that sing | juice | ✅ | #129 |
 | untangle-3 | Bigger networks | ceiling | ✅ | #131 |
 | untangle-4 | Free play | toy | ✅ | #129 |
+| untangle-5 | Free play, freer: real music, more faces | toy, characters | 🧪 | `claude/untangle-free-play` |
 
 Shared systems that matter most here: G5, G2.
 
@@ -100,9 +101,23 @@ Shared systems that matter most here: G5, G2.
 
 **Where it goes.** `src/lib/untangleFree.ts` (networks and springs, tested), `src/components/UntangleFree.tsx` (the board). Reduced motion: a dot stays where it is dragged.
 
+## untangle-5 · Free play, freer: real music, more faces
+
+**Status:** 🧪 `claude/untangle-free-play` · **Pull:** toy, characters
+
+**Why.** The user, after playing untangle-4: the music and the balls' faces can be much better, and it isn't free, because you wait for the balls to come into position. Measured: after every pull and every "New bands" the network sprang home for about 3.5 seconds, and for the first 1.1 to 1.45 of them the balls moved too fast for a finger. A touch had to land right on a ball, only one ball could be held, and everything always went back.
+
+**What changes in every version.** The balls start in place. Any ball can be caught at any moment, a touch near one is enough, and every finger can hold its own. A swipe across the bands plays them like a harp. Faces are drawn from numbers that melt from one feeling to the next: five characters at rest, and singing, straining, flying, bumped, dizzy, tickled, in love, tugged, scared, yawning and asleep.
+
+**To pick in the lab (`/lab/untangle-free`).**
+- What free means: **Make your own** (tap to add a ball, drag one off the board to pop it, balls stay where they are put), **Stay put** (five shapes, balls stay) or **Boing** (they snap back, in about a second).
+- The music: **Ball choir** (doo-wop, the balls sing), **Music box** (a waltz and a kalimba) or **Groove** (a lazy beat and marimba). All made in code; whatever the player does lands on C D E G A.
+
 ---
 
 ## Log
+
+- 2026-12-24 · `claude/untangle-free-play` · untangle-5 added and prototyped at /lab/untangle-free.
 
 - 2026-12-23 · #131 · untangle-3 built with the Magnifier, the user's pick. Lab prototype removed.
 - 2026-12-23 · `claude/untangle-expert` · untangle-3 specced, boards and hidden knots built, three phone fits in the lab.
