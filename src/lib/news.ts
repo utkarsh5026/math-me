@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'cryptic', date: '2026-12-23', kind: 'game', to: '/cryptic', title: 'Cryptic clues',
+    text: 'One cryptic clue a day. Tap the meaning, the signal and the letters, then run the wordplay. Practice plays clues from other days.' },
   { id: 'untangle-expert', date: '2026-12-23', kind: 'update', to: '/untangle', title: 'Untangle: Expert and Master',
     text: 'Networks of 14 and 18 dots, with a magnifier over your finger. Some hide a knot in just a few dots: can you spot it?' },
   { id: 'untangle-free', date: '2026-12-23', kind: 'update', to: '/untangle', title: 'Untangle sings, and Free play',

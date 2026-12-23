@@ -51,6 +51,7 @@ export const WORDS: (Game & { mode: PuzzleMode })[] = [
   { mode: 'picheats', to: '/picheats', title: 'Pi cheats', sub: "Corner Pi's dodging word", icon: 'jar', tone: 'mint' },
   { mode: 'groups', to: '/groups', title: 'Groups', sub: 'Sort words by spelling or meaning', icon: 'groups', tone: 'orange' },
   { mode: 'cipher', to: '/cipher', title: 'Cipher', sub: 'Crack the swapped-letter saying', icon: 'cipher', tone: 'lilac' },
+  { mode: 'cryptic', to: '/cryptic', title: 'Cryptic', sub: 'One clue a day: take it apart', icon: 'cryptic', tone: 'pink' },
 ]
 
 /** Every puzzle, maths and words, for Stats. */

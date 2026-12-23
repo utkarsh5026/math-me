@@ -52,7 +52,7 @@ const SUMTRAIL_STARS = 3 * SUMTRAIL_TARGETS
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'cut', 'onelie', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats', 'groups', 'cipher', 'gears', 'compass', 'chaser', 'rule'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'cut', 'onelie', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats', 'groups', 'cipher', 'gears', 'compass', 'chaser', 'rule', 'cryptic'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -324,6 +324,11 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         // Sayings cracked, par as no hints used, and the hardest level cracked.
         const top = [...CIPHER_LEVELS].reverse().find(l => ss.some(s => s.tag === cipherKey(l)))
         return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+      }
+      case 'cryptic': {
+        // Clues solved, par as no slips and no hints, and how many were the day's clue.
+        const days = ss.filter(s => s.tag === 'cryptic:daily').length
+        return { mode, solves: ss.length, par: parOf(ss), notes: days ? [{ label: 'Daily clues', text: `${days}` }] : [] }
       }
       case 'target': {
         const traps = ss.filter(s => s.tag && needsFraction(s.tag.split(',').map(Number))).length
