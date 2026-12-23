@@ -95,6 +95,8 @@ const P: Record<string, string> = {
   /** Cipher: two letter tiles, one turned over, with a swap arrow between them. */
   /** Chaser: a corner of a maze with you inside and Pi's two hop marks outside. */
   chaser: 'M3 3h18v18H3zM10 3v8h6M8 16a2 2 0 1 0 0 .01M16 15.5h.01M19 15.5h.01',
+  /** Past Me: a strip of film with its holes. */
+  film: 'M4 4h16v16H4zM8 4v16M16 4v16M8 12h8M4 8h4M4 12h4M4 16h4M16 8h4M16 12h4M16 16h4',
   /** Cryptic: a word tile with a magnifier over its corner. */
   cryptic: 'M3 4h13v8H3zM6 8h7M17 13a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM19.2 18.2L22 21',
   cipher: 'M3 4h7v7H3zM14 13h7v7h-7zM5.5 9l1-3 1 3M6 8h1M17.5 15v3M16.5 18h2M14 6.5h4.5l-2-2M10 17.5H5.5l2 2',
