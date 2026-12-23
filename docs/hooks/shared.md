@@ -8,7 +8,7 @@ Built once, used by every game. Each game's file says which of these matter most
 |---|---|---|---|---|
 | F1 | Honest level-up line | (fix) | ✅ | #121 |
 | M1 | Event counts | (measurement) | 📝 | |
-| G1 | Retry for ★★★ | near miss | 📝 | |
+| G1 | Retry for ★★★ | near miss | 🔨 | `claude/bold-keller-g1ek5w` |
 | G2 | Daily board | habit | 📝 | |
 | G3 | Mastery medals | collection, goals | 📝 | |
 | G4 | Auto ladder | flow | 📝 | |
