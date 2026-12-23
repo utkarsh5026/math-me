@@ -22,6 +22,7 @@ export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'robots', to: '/robots', title: 'Robots', sub: 'Slide Zip onto the star', icon: 'robot', tone: 'sky' },
   { mode: 'dollar', to: '/dollar', title: 'Dollar Game', sub: 'Get every villager out of debt', icon: 'coins', tone: 'mint' },
   { mode: 'code', to: '/code', title: 'Code', sub: 'Ask the owls, find the code', icon: 'owl', tone: 'lilac' },
+  { mode: 'rule', to: '/rule', title: 'Rule', sub: 'Who gets in? Find the hidden rule', icon: 'door', tone: 'violet' },
   { mode: 'wrap', to: '/wrap', title: 'Wrap', sub: 'Slide the gumdrops round home', icon: 'wrap', tone: 'lime' },
   { mode: 'mines', to: '/mines', title: 'Mines', sub: 'Find every candy bomb by logic', icon: 'mine', tone: 'coral' },
   { mode: 'liars', to: '/liars', title: 'Liars', sub: "Who's honest, and who lies?", icon: 'liars', tone: 'lilac' },
@@ -34,6 +35,7 @@ export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'dominoes', to: '/dominoes', title: 'Dominoes', sub: 'Cover the board, or prove you can\'t', icon: 'domino', tone: 'pink' },
   { mode: 'keys', to: '/keys', title: 'Keys', sub: 'Remember the keys, open the locks', icon: 'keys', tone: 'sun' },
   { mode: 'fold', to: '/fold', title: 'Fold', sub: 'Pick the net that folds into the cube', icon: 'fold', tone: 'sky' },
+  { mode: 'chaser', to: '/chaser', title: 'Chaser', sub: 'Trap Pi behind the licorice', icon: 'chaser', tone: 'orange' },
   { mode: 'traffic', to: '/traffic', title: 'Traffic', sub: 'Slide the cars until yours drives out', icon: 'car', tone: 'orange' },
   { mode: 'gears', to: '/gears', title: 'Gears', sub: 'Link gears to turn the output just right', icon: 'gear', tone: 'orange' },
   { mode: 'target', to: '/target', title: 'Make 24', sub: 'Four numbers, one target', icon: 'plus', tone: 'pink' },
@@ -47,7 +49,7 @@ export const WORDS: (Game & { mode: PuzzleMode })[] = [
   { mode: 'trace', to: '/trace', title: 'Trace', sub: 'Drag letters into words', icon: 'trace', tone: 'violet' },
   { mode: 'wordsquare', to: '/wordsquare', title: 'Word square', sub: 'Every row and column a word', icon: 'wordsquare', tone: 'lime' },
   { mode: 'picheats', to: '/picheats', title: 'Pi cheats', sub: "Corner Pi's dodging word", icon: 'jar', tone: 'mint' },
-  { mode: 'groups', to: '/groups', title: 'Groups', sub: 'Sort the words by their letters', icon: 'groups', tone: 'orange' },
+  { mode: 'groups', to: '/groups', title: 'Groups', sub: 'Sort words by spelling or meaning', icon: 'groups', tone: 'orange' },
   { mode: 'cipher', to: '/cipher', title: 'Cipher', sub: 'Crack the swapped-letter saying', icon: 'cipher', tone: 'lilac' },
 ]
 
@@ -65,6 +67,7 @@ export const TRAINING: Game[] = [
   { to: '/checkout', title: 'Checkout', sub: 'Darts down to exactly 0', icon: 'target', tone: 'coral' },
   { to: '/shop', title: 'Shopkeeper', sub: 'Fewest coins for the change', icon: 'coins', tone: 'sun' },
   { to: '/boss', title: 'Boss Battle', sub: 'Answer fast, beat the boss', icon: 'crown', tone: 'violet' },
+  { to: '/deckrun', title: 'Deck Run', sub: 'Play cards onto the target', icon: 'cards', tone: 'sun' },
   { to: '/compare', title: 'Bigger?', sub: 'Spot the bigger side, fast', icon: 'swap', tone: 'sky' },
   { to: '/memory', title: 'Memory', sub: 'Remember the digits', icon: 'grid', tone: 'orange' },
   { to: '/tricks', title: 'Tricks', sub: '12 shortcuts, explained', icon: 'book', tone: 'lime' },

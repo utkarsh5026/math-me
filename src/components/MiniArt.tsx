@@ -2,7 +2,7 @@ import { PALETTE, type Tone } from './ui'
 import MiniFlower from './MiniFlower'
 import MiniGrid from './MiniGrid'
 import MiniTrace from './MiniTrace'
-import { MiniAdaptive, MiniBoss, MiniCheckout, MiniShop, MiniCompare, MiniGates, MiniPop, MiniBeat, MiniMemory, MiniSprint, MiniSurvival, MiniTricks } from './MiniTraining'
+import { MiniAdaptive, MiniBoss, MiniCheckout, MiniDeckRun, MiniShop, MiniCompare, MiniGates, MiniPop, MiniBeat, MiniMemory, MiniSprint, MiniSurvival, MiniTricks } from './MiniTraining'
 
 /**
  * The little picture on each Home banner: a tiny, still board of the game in
@@ -383,6 +383,20 @@ const Compass = () => (
   </span>
 )
 
+/** Rule: 2, 4 and 6 in a row, each as tall as its number, and the club door. */
+const Rule = () => (
+  <svg viewBox="0 0 66 48" width={64} height={47} className="shrink-0">
+    <path d="M44 45V19a10 10 0 0 1 20 0v26z" fill="#ffc83d" /><path d="M46.5 45V19a7.5 7.5 0 0 1 15 0v26z" fill="#138a66" /><path d="M48.5 45V19a5.5 5.5 0 0 1 11 0v26z" fill="#22c493" /><circle cx={51} cy={32} r={1.4} fill="#ffc83d" />
+    {([[2, 'sky', 22], [4, 'mint', 28], [6, 'lilac', 34]] as [number, Tone, number][]).map(([v, t, h], i) => (
+      <g key={v} transform={`translate(${1 + i * 14} ${45 - h})`}>
+        <rect y={1.5} width={12.5} height={h} rx={5} fill={PALETTE[t][1]} /><rect width={12.5} height={h} rx={5} fill={PALETTE[t][0]} />
+        <circle cx={4} cy={6.5} r={1.9} fill="#fff" /><circle cx={8.5} cy={6.5} r={1.9} fill="#fff" /><circle cx={4.3} cy={6.5} r={1} fill="#2a1f5c" /><circle cx={8.8} cy={6.5} r={1} fill="#2a1f5c" />
+        <text x={6.25} y={h - 3} textAnchor="middle" fontFamily="Fredoka,sans-serif" fontWeight="700" fontSize={10} fill="#2a1f5c">{v}</text>
+      </g>
+    ))}
+  </svg>
+)
+
 /** Groups: four rule bins, each with a letter clue on it. */
 const Groups = () => (
   <span className="grid shrink-0 grid-cols-2 gap-[3px]">
@@ -417,12 +431,26 @@ const Gears = () => (
   </svg>
 )
 
+/** Chaser: a little pink tray, a licorice stick, the mint gumdrop by the door and Pi stuck behind the stick. */
+const Chaser = () => (
+  <svg viewBox="0 0 54 54" width={52} height={52} className="shrink-0">
+    <rect x={2} y={2} width={50} height={50} rx={8} fill="#ffe3ee" />
+    {[[10, 12, '#7b61ff'], [40, 40, '#22c493'], [14, 42, '#ffc83d']].map(([x, y, c]) => <rect key={String(c)} x={Number(x)} y={Number(y)} width={6} height={2.5} rx={1.2} fill={String(c)} transform={`rotate(30 ${x} ${y})`} />)}
+    <rect x={38} y={30} width={12} height={20} rx={3} fill="#6fd3ff" stroke="#2a9fd6" strokeWidth={1.5} />
+    <line x1={8} y1={27} x2={30} y2={27} stroke="#1c0d14" strokeWidth={5} strokeLinecap="round" />
+    <line x1={8} y1={26} x2={30} y2={26} stroke="#3b1f2b" strokeWidth={5} strokeLinecap="round" />
+    <line x1={8} y1={26} x2={30} y2={26} stroke="#ff6b6b" strokeWidth={1.2} strokeDasharray="3 3" />
+    <circle cx={19} cy={15} r={7} fill="#ff8fb8" stroke="#d65a8a" strokeWidth={1.5} />
+    <path d="M15 44c0-10 3-14 7-14s7 4 7 14z" fill="#22c493" stroke="#138a66" strokeWidth={1.5} />
+  </svg>
+)
+
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/cut': Cut, '/balance': Balance,
-  '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
-  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/gears': Gears, '/target': Target,
+  '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code, '/rule': Rule,
+  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/gears': Gears, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/picheats': PiCheats, '/onelie': OneLie, '/groups': Groups,
-  '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/shop': MiniShop, '/boss': MiniBoss, '/memory': MiniMemory, '/tricks': MiniTricks,
+  '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/shop': MiniShop, '/boss': MiniBoss, '/deckrun': MiniDeckRun, '/memory': MiniMemory, '/tricks': MiniTricks,
 }
 
 /** The picture for a game's banner, by its route; nothing for a game without one. */

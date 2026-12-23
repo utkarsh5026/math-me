@@ -215,6 +215,12 @@ describe('puzzle stats', () => {
     update(d => { d.sessions = []; delete d.best['traffic:rush'] })
   })
 
+  it('Traffic: Park it lots count as lots and towards par, with a hardest level of their own', () => {
+    update(d => { d.sessions = [s('traffic', { tag: 'traffic:Easy', par: true }), s('traffic', { tag: 'traffic:park:Easy', par: true }), s('traffic', { tag: 'traffic:park:Normal', par: false }), s('traffic', { tag: 'traffic:park:Hard', correct: 0 })] })
+    expect(stat('traffic')).toMatchObject({ solves: 3, par: { hit: 2, of: 3 }, notes: [{ label: 'Hardest level', text: 'Easy' }, { label: 'Hardest Park it', text: 'Normal' }] })
+    update(d => { d.sessions = [] })
+  })
+
   it('Wrap: boards solved, par over solvable ones only, proofs, and the hardest level cleared', () => {
     update(d => { d.sessions = [s('wrap', { tag: 'wrap:Learn', par: true }), s('wrap', { tag: 'wrap:Easy', par: false }), s('wrap', { tag: 'wrap:Easy', proved: true }), s('wrap', { tag: 'wrap:Hard', correct: 0 })] })
     expect(stat('wrap')).toMatchObject({ solves: 3, par: { hit: 1, of: 2 }, proved: 1, notes: [{ label: 'Hardest level', text: 'Easy' }] })
@@ -373,6 +379,19 @@ describe('Groups stats', () => {
   })
 })
 
+describe('Rule stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts rules proved, the hardest level proved and 3-star rules', () => {
+    expect(stat('rule')).toMatchObject({ solves: 0, notes: [] })
+    update(d => { d.sessions = [s('rule', { tag: 'rule:Easy', stars: 3 }), s('rule', { tag: 'rule:Medium', stars: 2 }), s('rule', { tag: 'rule:Hard', correct: 0 })] })
+    // Hard was tried but not proved, so the hardest level is Medium.
+    expect(stat('rule')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'Medium' }, { label: '3-star rules', text: '1' }] })
+    update(d => { d.sessions = [s('rule', { tag: 'rule:Hard', stars: 1 })] })
+    expect(stat('rule').notes).toEqual([{ label: 'Hardest level', text: 'Hard' }])
+  })
+})
+
 describe('Keys stats', () => {
   beforeEach(() => resetAll())
 
@@ -447,5 +466,21 @@ describe('Gears stats', () => {
       ]
     })
     expect(stat('gears')).toMatchObject({ solves: 3, par: { hit: 1, of: 2 }, proved: 1, notes: [{ label: 'Hardest level', text: 'Easy' }] })
+  })
+})
+
+describe('Chaser stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts escapes, par over them, and the hardest level escaped', () => {
+    expect(stat('chaser')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('chaser', { tag: 'chaser:Learn', par: true }),
+        s('chaser', { tag: 'chaser:Easy', par: false }),
+        s('chaser', { tag: 'chaser:Hard', correct: 0 }),
+      ]
+    })
+    expect(stat('chaser')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Easy' }] })
   })
 })

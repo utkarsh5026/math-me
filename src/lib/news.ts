@@ -34,6 +34,20 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'untangle-expert', date: '2026-12-23', kind: 'update', to: '/untangle', title: 'Untangle: Expert and Master',
+    text: 'Networks of 14 and 18 dots, with a magnifier over your finger. Some hide a knot in just a few dots: can you spot it?' },
+  { id: 'untangle-free', date: '2026-12-23', kind: 'update', to: '/untangle', title: 'Untangle sings, and Free play',
+    text: 'Stretch a rubber band and hear it climb. Then try Free play: no goal, no clock, just bands that boing when you let go.' },
+  { id: 'rule', date: '2026-12-23', kind: 'game', to: '/rule', title: 'Rule',
+    text: 'Only some trios of numbers get into the club. Send any three, work out the hidden rule, then take over the door to prove it.' },
+  { id: 'groups-meaning', date: '2026-12-23', kind: 'update', to: '/groups', title: 'Bins that go by meaning',
+    text: 'Groups now sorts animals, clothes, vehicles and weather too. BAT is an animal, but BATH only hides one.' },
+  { id: 'traffic-park', date: '2026-12-23', kind: 'update', to: '/traffic', title: 'Park it',
+    text: 'Traffic has a new goal: park in the bay marked P. Clear the way, stop right on it, and the show lift takes your car for a spin.' },
+  { id: 'chaser', date: '2026-12-22', kind: 'game', to: '/chaser', title: 'Chaser',
+    text: 'Pi hops twice for every step you take, so you can\'t outrun it. Lure it behind a licorice stick, where it gets stuck, and slip out of the door.' },
+  { id: 'deckrun', date: '2026-12-22', kind: 'game', to: '/deckrun', title: 'Deck Run',
+    text: 'Lay number and operator cards to land exactly on the target, and pick perks between rounds. Today\'s run is the same for everyone: how close to par can you get?' },
   { id: 'cut', date: '2026-12-22', kind: 'game', to: '/cut', title: 'Cut',
     text: 'Snip your candy canes off a cake, one at a time, against Pi. Whatever loses the cake falls off, and whoever runs out of cuts loses.' },
   { id: 'onelie-two-lies', date: '2026-12-22', kind: 'update', to: '/onelie', title: 'Two lies, and Runs only',
