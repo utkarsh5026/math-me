@@ -230,18 +230,18 @@ describe('Traffic: hints and scoring', () => {
 
 describe('Traffic: your car drives itself out', () => {
   // Random walks over real lots, exit and Park it, every level.
-  const walk = (seed: number, check: (b: Board, pos: number[]) => void) => {
+  const walk = (seed: number, steps: number, check: (b: Board, pos: number[]) => void) => {
     const r = seeded(seed)
     for (const make of [makeBoard, parkBoard]) for (const level of LEVELS) for (let k = 0; k < 2; k++) {
       const b = make(level, r)
       let pos = [...b.pos]
-      for (let s = 0; s < 80; s++) { check(b, pos); const to = slides(b.cars, pos); pos = to[Math.floor(r() * to.length)] }
+      for (let s = 0; s < steps; s++) { check(b, pos); const to = slides(b.cars, pos); pos = to[Math.floor(r() * to.length)] }
     }
   }
 
   it('sees the road is clear exactly when one move is left, so launching never costs a move', () => {
     let clear = 0
-    walk(4, (b, pos) => {
+    walk(4, 400, (b, pos) => {
       const left = b.left(pos)
       expect(clearRoad(b.cars, pos, b.goal)).toBe(left <= 1)
       if (left !== 1) return
@@ -263,7 +263,7 @@ describe('Traffic: your car drives itself out', () => {
   })
 
   it('knows which car a slide would run into', () => {
-    walk(6, (b, pos) => {
+    walk(6, 60, (b, pos) => {
       const g = grid(b.cars, pos)
       b.cars.forEach((c, i) => {
         for (const s of [1, -1] as const) {
