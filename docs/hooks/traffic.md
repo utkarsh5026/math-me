@@ -16,6 +16,7 @@ Read from the design: one lot at a time with nothing carried from one lot to the
 |---|---|---|---|---|
 | traffic-1 | Rush hour | streak, escalation | ✅ | `claude/traffic-rush` · #88 |
 | traffic-2 | Park it | new rule | ✅ | `claude/traffic-park` · #130 |
+| traffic-4 | Alive, and it drives itself | juice | 🧪 | `claude/traffic-alive` |
 
 Shared systems that matter most here: G1, G3.
 
@@ -79,6 +80,28 @@ Shared systems that matter most here: G1, G3.
 
 ---
 
+## traffic-4 · Alive, and it drives itself
+
+**Status:** 🧪 · **Pull:** juice
+
+**What the player sees.** The lot feels alive: every vehicle is its own (a taxi, a pickup, a bus, an ice cream van, a lorry of melons) and reacts to what you do. The moment your car can see all the way to the exit, its lights come on, it crouches, revs and drives itself out. In Park it, it drives (or backs, beeping) into its bay.
+
+**Why it hooks.** Clearing the last car is the moment the puzzle is solved, and dragging your own car out after it was a chore. Now the last clearing slide is the payoff.
+
+**Rules.** Timings are *proposed*.
+
+- The road is clear when your car can reach the goal in one slide (`room` holds `goal`). It launches after a slide that clears the road, about half a second later.
+- The drive is the same one move as dragging it was: par counts it, so no par, star or saved best changes. With the road clear, driving out is always a best move, so launching never costs one.
+- While it revs, Undo still works and calls it back.
+- **Rush hour, over par:** the car waits with its lights on instead, because driving out there ends the run and Undo is how you save it. A tap on your car drives it out.
+- Reduced motion: no revving or stretching; the car is simply out (or in its bay).
+
+**Looks, in the lab at /lab/traffic-alive.** All three have the self-launch and the same vehicles. *Faces*: eyes on the windscreens that watch the car you hold, wince at a bump, frown when boxed in, and hop as you leave. *Road*: a tarmac lot with tyre marks, lamps, a barrier and a traffic light. *Street*: a road outside with cars going by, pigeons on the empty spots, and Pi minding the gate; the lot is about a fifth smaller to make room.
+
+**Found on the way.** Park it's bump and show lift are keyed `motion.div`s with `initial={false}`, which tells motion to skip the animation on mount, so in production they jump straight to the end. They need a real `initial`.
+
+---
+
 ## Log
 
 - 2026-12-17 · claude/traffic · Traffic built (Drag): this file started with two ideas.
@@ -86,3 +109,4 @@ Shared systems that matter most here: G1, G3.
 - 2026-12-19 · claude/traffic-rush · traffic-1 built with the Road look (#88): Rush hour beside the levels, its own How to play, best run in Stats. Prototype deleted.
 - 2026-12-23 · claude/traffic-park · traffic-2 claimed (🧪), spec written, `won`, `par` and `blockers` take a goal, `parkBoard` makes the lots; prototype at /lab/traffic-park with three looks.
 - 2026-12-23 · claude/traffic-park · traffic-2 built with the Show lift look (#130): Park it beside One lot and Rush hour, its own How to play, hardest level in Stats. Prototype deleted.
+- 2026-12-24 · claude/traffic-alive · traffic-4 claimed (🧪), spec written, prototype at /lab/traffic-alive with three looks (traffic-3 is on #140).
