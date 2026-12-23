@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
-import { CantBtn, HintBtn, LevelBar } from '../components/PuzzleKit'
+import { CantBtn, HintBtn, LevelBar, parResult, type Retry, useRetry } from '../components/PuzzleKit'
 import { HINT_STEPS, parRange, wrongClaimMsg } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
@@ -63,19 +63,20 @@ export default function Pour() {
   }
   const { level, board, n } = run, r = RULES[level]
   const help = useHowTo('pour')
+  const retry = useRetry(board, () => setRound(x => x + 1))
 
   if (extra === 'Café') return <PourCafe picks={PICKS} onPick={pick} />
   if (extra === 'Golf') return <PourGolf picks={PICKS} onPick={pick} />
   return <>
     <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => deal(level, false)} onHelp={help.show}
-      onRestart={() => { markTried('pour'); setRound(x => x + 1) }}
+      onRestart={() => { markTried('pour'); setRound(x => x + 1) }} retry={retry}
       picker={<LevelBar levels={PICKS} level={level as Pick} onLevel={pick} className="mb-4" onNew={() => { deal(level, false) }}
         info={<span className="whitespace-nowrap">{level === 'Trio' ? 'Three jugs · ' : ''}Par {parRange(r.par)}{r.impossible > 0 ? " · some can't be done" : ''}</span>} />} />
     <AnimatePresence>{help.open && <PourHowTo onClose={help.close} />}</AnimatePresence>
   </>
 }
 
-function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: { board: Board; level: Level; kicker: string; onNext: () => void; onRestart: () => void; onHelp: () => void; picker: ReactNode }) {
+function Game({ board, level, kicker, onNext, onRestart, retry, onHelp, picker }: { board: Board; level: Level; kicker: string; onNext: () => void; onRestart: () => void; retry: Retry; onHelp: () => void; picker: ReactNode }) {
   const caps = useMemo(() => capsOf(board), [board]), target = targetOf(board), empty = caps.map(() => 0)
   const parMoves = useMemo(() => solve(caps, caps.map(() => 0), target)?.length ?? null, [caps, target])
   const unit = JUG_HEIGHT / Math.max(...caps)
@@ -119,7 +120,7 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: { boa
     const key = bestKey(board)
     const newBest = setBest(key, stars)
     const ms = started.current === null ? 0 : performance.now() - started.current
-    const reward = completeOther('pour', { correct: 1, attempted: 1, durationMs: ms, score, xp: xpForBoard(level, stars), tag: key, stars, helped: cappedRef.current, ...how })
+    const reward = completeOther('pour', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score, xp: xpForBoard(level, stars), tag: key, stars, helped: cappedRef.current, ...how })
     setWon({ reward, stars, newBest })
   }
 
@@ -206,6 +207,7 @@ function Game({ board, level, kicker, onNext, onRestart, onHelp, picker }: { boa
       headline={end === 'cant' ? "Can't be done!" : `${target} ${target === 1 ? 'litre' : 'litres'}!`}
       sub={end === 'cant' ? `Every amount is a multiple of ${g}, so ${target} never comes up.` : won.newBest ? 'New best for this board' : parMoves !== null && moves > parMoves ? `Par is ${parMoves}. Can you match it?` : 'Right on par'}
       onAgain={onNext} againLabel="Next board"
+      {...parResult({ moves, par: parMoves, stars: won.stars, xp: xpForBoard(level, won.stars), unit: 'move' }, retry)}
       tiles={<>
         <PopTile label="MOVES" tone="sun">{end === 'cant' ? '–' : moves}</PopTile>
         <PopTile label="PAR" tone="sky">{parMoves ?? '–'}</PopTile>

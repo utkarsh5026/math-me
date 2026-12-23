@@ -314,6 +314,13 @@ export function starsFor(b: Board, crowd: number, parValue = par(b)): Stars {
   return 2 * crowd >= b.wall + parValue ? 2 : 1
 }
 
+/** How a run under par reads: short of the wall when it held, short of par when it broke, null at par. */
+export function runMiss(b: Board, crowd: number, parValue = par(b)): string | null {
+  if (crowd >= parValue) return null
+  const held = crowd < b.wall, off = (held ? b.wall : parValue) - Math.max(0, crowd)
+  return `${off.toLocaleString()} short of ${held ? 'the wall' : 'par'}`
+}
+
 const LEVEL_XP: Record<Level, number> = { Easy: 0, Medium: 20, Hard: 40, Expert: 70 }
 /** Same shape as the puzzles' XP (`boardXp`, level bonuses as in Dots); nothing for a wall that held. */
 export const xpFor = (level: Level, stars: Stars) => (stars === 0 ? 0 : boardXp(LEVEL_XP[level], stars))

@@ -35,6 +35,7 @@ import { levelKey as cipherKey, LEVELS as CIPHER_LEVELS } from './cipher'
 import { levelKey as gearsKey, LEVELS as GEARS_LEVELS } from './gears'
 import { levelKey as compassKey, LEVELS as COMPASS_LEVELS } from './compass'
 import { levelKey as chaserKey, LEVELS as CHASER_LEVELS } from './chaser'
+import { levelKey as achooKey, LEVELS as ACHOO_LEVELS } from './achoo'
 import { levelKey as pastmeKey, LEVELS as PASTME_LEVELS } from './pastme'
 import { levelKey as ruleKey, LEVELS as RULE_LEVELS } from './rule'
 import { formatMs } from './dates'
@@ -53,7 +54,7 @@ const SUMTRAIL_STARS = 3 * SUMTRAIL_TARGETS
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'cut', 'onelie', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats', 'groups', 'cipher', 'gears', 'compass', 'chaser', 'rule', 'cryptic', 'pastme'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'cut', 'onelie', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats', 'groups', 'cipher', 'gears', 'compass', 'chaser', 'rule', 'cryptic', 'pastme', 'achoo'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -68,8 +69,9 @@ export interface PuzzleStat {
   notes: { label: string; text: string }[]
 }
 
+/** Retries are left out: the rate is about boards met fresh. */
 const parOf = (ss: Session[]) => {
-  const known = ss.filter(s => s.par !== undefined)
+  const known = ss.filter(s => s.par !== undefined && !s.retry)
   return { hit: known.filter(s => s.par).length, of: known.length }
 }
 
@@ -228,6 +230,11 @@ export function puzzleStats(d: Data): PuzzleStat[] {
       case 'chaser': {
         // Escapes, par over them, and the hardest level escaped.
         const top = [...CHASER_LEVELS].reverse().find(l => ss.some(s => s.tag === chaserKey(l)))
+        return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+      }
+      case 'achoo': {
+        // Boards kept dry, par over them, and the hardest level cleared.
+        const top = [...ACHOO_LEVELS].reverse().find(l => ss.some(s => s.tag === achooKey(l)))
         return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
       }
       case 'pastme': {

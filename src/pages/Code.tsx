@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
-import { HintBtn, LevelBar } from '../components/PuzzleKit'
+import { HintBtn, LevelBar, parResult } from '../components/PuzzleKit'
 import { gaveMove, HINT_STEPS, parRange } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
@@ -241,6 +241,7 @@ function Game({ board: b, level, kicker, onNext, onRestart, onHelp, paused, pick
       <Celebrate reward={won.reward} kicker={kicker} headline="Code cracked!"
         sub={asked.length > b.par ? `Par is ${b.par}. Can you match it?` : 'Right on par'}
         onAgain={onNext} againLabel="Next code"
+        {...parResult({ moves: asked.length, par: b.par, stars: won.stars, xp: 0, unit: 'question' })}
         tiles={<>
           <PopTile label="ASKED" tone="sun">{asked.length}</PopTile>
           <PopTile label="PAR" tone="lilac">{b.par}</PopTile>

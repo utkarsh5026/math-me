@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
-import { CantBtn, HintBtn, LevelBar } from '../components/PuzzleKit'
+import { CantBtn, HintBtn, LevelBar, parResult, type Retry, useRetry } from '../components/PuzzleKit'
 import Strategy from '../components/Strategy'
 import Celebrate, { blast, PopTile } from '../components/Celebrate'
 import Mascot from '../components/Mascot'
@@ -44,9 +44,10 @@ export default function PastMe() {
   }
   const { level, board, n } = run, R = RULES[level]
   const help = useHowTo('pastme')
+  const retry = useRetry(board, () => setRound(r => r + 1))
 
   return <>
-    <Game key={round} board={board} kicker={`${level.toUpperCase()} · ROOM ${n}`} paused={help.open} onHelp={help.show} onNext={() => deal(level, false)}
+    <Game key={round} board={board} kicker={`${level.toUpperCase()} · ROOM ${n}`} paused={help.open} onHelp={help.show} onNext={() => deal(level, false)} retry={retry}
       picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} onNew={() => { markTried('pastme'); deal(level, false) }} newLabel="New room" tone="orange"
         info={<span className="whitespace-nowrap">{R.selves} of you · par {parRange(R.par)}{R.impossible > 0 ? " · some can't be done" : ''}</span>} />} />
     <AnimatePresence>{help.open && <PastMeHowTo onClose={help.close} />}</AnimatePresence>
@@ -60,7 +61,7 @@ const EMPTY: Plan = { walks: [[]], cur: 0, t: 0 }
 /** Milliseconds per turn when the film plays by itself. */
 const FRAME = 170
 
-function Game({ board: b, kicker, paused, onHelp, onNext, picker }: { board: Board; kicker: string; paused: boolean; onHelp: () => void; onNext: () => void; picker: ReactNode }) {
+function Game({ board: b, kicker, paused, onHelp, onNext, retry, picker }: { board: Board; kicker: string; paused: boolean; onHelp: () => void; onNext: () => void; retry: Retry; picker: ReactNode }) {
   const reduce = !!useReducedMotion()
   const [plan, setPlan] = useState<Plan>(EMPTY)
   const [hist, setHist] = useState<Plan[]>([])
@@ -104,9 +105,9 @@ function Game({ board: b, kicker, paused, onHelp, onNext, picker }: { board: Boa
 
   const finish = useCallback((score: number, stars: number, how: { par?: boolean; proved?: boolean }) => {
     const ms = started.current === null ? 0 : performance.now() - started.current
-    const reward = completeOther('pastme', { correct: 1, attempted: 1, durationMs: ms, score, xp: xpForBoard(b.level, stars), tag: levelKey(b.level), stars, helped: capped, ...how })
+    const reward = completeOther('pastme', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score, xp: xpForBoard(b.level, stars), tag: levelKey(b.level), stars, helped: capped, ...how })
     setWon({ reward, stars })
-  }, [b.level, capped])
+  }, [b.level, capped, retry.paid])
 
   // Out!
   useEffect(() => {
@@ -219,6 +220,7 @@ function Game({ board: b, kicker, paused, onHelp, onNext, picker }: { board: Boa
       <Celebrate reward={won.reward} kicker={kicker} mood={won.stars === 3 ? 'party' : 'proud'} headline={proved ? "Can't be done!" : 'You got you out!'}
         sub={proved ? 'Not even with a hundred of you.' : b.par !== null && turns > b.par ? `Par is ${b.par}. Who was waiting too long?` : 'Right on par'}
         onAgain={onNext} againLabel="Next room"
+        {...parResult({ moves: turns, par: b.par, stars: won.stars, xp: xpForBoard(b.level, won.stars), unit: 'turn' }, retry, 'Retry this room')}
         tiles={<>
           <PopTile label="TURNS" tone="orange">{proved ? '–' : turns}</PopTile>
           <PopTile label="PAR" tone="lilac">{b.par ?? '–'}</PopTile>
