@@ -38,7 +38,7 @@ Test for any hook: **does the player want the next board because they want to ge
 
 **Shared:** [`shared.md`](shared.md)
 
-**Puzzles:** [Pour](pour.md) · [Glow](glow.md) · [Slide](slide.md) · [Sum Trail](sumtrail.md) · [Make 24](target.md) · [Nim](nim.md) · [Balance](balance.md) · [Dots](dots.md) · [Roll](roll.md) · [Pancakes](pancakes.md) · [Robots](robots.md) · [Dollar Game](dollar.md) · [Code](code.md) · [Wrap](wrap.md) · [Mines](mines.md) · [Liars](liars.md) · [Loop](loop.md) · [Curtain](curtain.md) · [Pattern](pattern.md) · [Untangle](untangle.md) · [Fold](fold.md) · [Traffic](traffic.md) · [One Lie](onelie.md)
+**Puzzles:** [Pour](pour.md) · [Glow](glow.md) · [Slide](slide.md) · [Sum Trail](sumtrail.md) · [Make 24](target.md) · [Nim](nim.md) · [Balance](balance.md) · [Dots](dots.md) · [Roll](roll.md) · [Pancakes](pancakes.md) · [Robots](robots.md) · [Dollar Game](dollar.md) · [Code](code.md) · [Wrap](wrap.md) · [Mines](mines.md) · [Liars](liars.md) · [Loop](loop.md) · [Bridges](bridges.md) · [Curtain](curtain.md) · [Pattern](pattern.md) · [Untangle](untangle.md) · [Fold](fold.md) · [Traffic](traffic.md) · [One Lie](onelie.md)
 
 **Words:** [Ladder](ladder.md) · [Hive](hive.md) · [Trace](trace.md) · [Fill-in](fillin.md) · [Groups](groups.md)
 
@@ -134,6 +134,7 @@ Add the idea to the file of the game it belongs to. An idea that helps every gam
 
 Newest first. One line per change to this folder: date, who/branch, what.
 
+- 2026-12-24 · `claude/islands-villagers` · Bridges (Islands) file created with six ideas; bridges-1 and bridges-2 in the lab. Suggested order unchanged.
 - 2026-12-23 · #138 · G1 (Retry for ★★★) built. Suggested order unchanged.
 - 2026-12-22 · #125 · onelie-1, onelie-2 and onelie-4 built; onelie-3 dropped (one simple rule wins it).
 - 2026-12-22 · `claude/youthful-rubin-3vkpe9` · One Lie file created with four 💡 ideas. Suggested order unchanged.
