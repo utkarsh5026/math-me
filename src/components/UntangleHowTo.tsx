@@ -12,8 +12,8 @@ export default function UntangleHowTo({ onClose }: { onClose: () => void }) {
   return <HowTo<UntangleDemo, UntangleTarget, UntangleStep> title="Untangle" steps={UNTANGLE_HOWTO} board={Board} onClose={onClose} />
 }
 
-/** Glides the dots from where they were to where the script puts them, as the hand carries one. */
-function useGlide(pos: Pt[], still: boolean): Pt[] {
+/** Glides the dots from where they were to where the script puts them, as the hand carries one. `key` changes with each new layout (the list itself, if it is kept). */
+export function useGlide(pos: Pt[], still: boolean, key: unknown = pos): Pt[] {
   const [shown, setShown] = useState(pos)
   const from = useRef(pos)
   useEffect(() => {
@@ -28,12 +28,12 @@ function useGlide(pos: Pt[], still: boolean): Pt[] {
     }
     id = requestAnimationFrame(step)
     return () => cancelAnimationFrame(id)
-  }, [pos, still])
+  }, [key, still])
   return shown
 }
 
 /** A spot on the board the ghost hand can point at, placed over the drawing by percent. */
-const Anchor = ({ at, aim }: { at: Pt; aim: (el: HTMLElement | null) => void }) => (
+export const Anchor = ({ at, aim }: { at: Pt; aim: (el: HTMLElement | null) => void }) => (
   <span ref={aim} className="pointer-events-none absolute size-6 -translate-x-1/2 -translate-y-1/2" style={{ left: `${(at.x / SIZE) * 100}%`, top: `${(at.y / SIZE) * 100 - 2}%` }} />
 )
 
