@@ -486,6 +486,23 @@ describe('Past Me stats', () => {
   })
 })
 
+describe('Bridges stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts boards linked up and proved, the hardest level, and flawless boards, with no par', () => {
+    expect(stat('bridges')).toMatchObject({ solves: 0, proved: 0, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('bridges', { tag: 'bridges:Easy', stars: 3 }),
+        s('bridges', { tag: 'bridges:Medium', stars: 2, proved: true }),
+        s('bridges', { tag: 'bridges:Hard', correct: 0 }),
+      ]
+    })
+    expect(stat('bridges')).toMatchObject({ solves: 2, proved: 1, notes: [{ label: 'Hardest level', text: 'Medium' }, { label: 'Flawless boards', text: '1' }] })
+    expect(stat('bridges').par).toBeUndefined()
+  })
+})
+
 describe('Achoo stats', () => {
   beforeEach(() => resetAll())
 
