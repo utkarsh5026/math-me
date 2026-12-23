@@ -567,6 +567,10 @@ export const sfx = {
   cipherFlip(k = 0) { if (!on()) return; const f = 500 * Math.pow(2, Math.min(k, 8) / 12); tone(f, 0, 0.07, 'sine', 0.07, f * 1.8) },
   /** Cipher: the saying is cracked, two low clicks like a lock opening, then four bright notes up C major. */
   cipherUnlock() { if (!on()) return; tone(220, 0, 0.06, 'square', 0.06); tone(330, 0.07, 0.06, 'square', 0.06); [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16 + i * 0.07, 0.22, 'triangle', 0.13)) },
+  /** Cryptic: a part of the clue clanks into its slot, a low square knock and a bright tick, a step higher for each part (0 meaning, 1 signal, 2 letters). */
+  crypticClank(k = 0) { if (!on()) return; tone(180 + k * 40, 0, 0.08, 'square', 0.05, 120); tone(1200 + k * 200, 0.02, 0.06, 'triangle', 0.06) },
+  /** Cryptic: the machine runs the wordplay, a sawtooth whirr rising for half a second, then a ding. */
+  crypticRun() { if (!on()) return; tone(140, 0, 0.45, 'sawtooth', 0.025, 520); tone(1568, 0.48, 0.5, 'sine', 0.09); tone(2349, 0.48, 0.3, 'sine', 0.04) },
   /** Chaser: your step, a light triangle pip (E6, 50 ms). */
   chaseStep() { if (!on()) return; tone(1318, 0, 0.05, 'triangle', 0.07) },
   /** Chaser: Pi's hops, a low sine thump gliding down (220 to 150 Hz) per hop, 140 ms apart to match the animation. */

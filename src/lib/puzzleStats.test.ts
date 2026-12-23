@@ -485,6 +485,22 @@ describe('Chaser stats', () => {
   })
 })
 
+describe('Cryptic stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts clues solved, no-slip no-hint ones as par, and how many were the day’s clue', () => {
+    expect(stat('cryptic')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('cryptic', { tag: 'cryptic:daily', par: true }),
+        s('cryptic', { tag: 'cryptic:practice', par: false }),
+        s('cryptic', { tag: 'cryptic:daily', correct: 0 }),
+      ]
+    })
+    expect(stat('cryptic')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Daily clues', text: '1' }] })
+  })
+})
+
 describe('Kaleidoscope stats', () => {
   beforeEach(() => resetAll())
 

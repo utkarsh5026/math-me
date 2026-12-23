@@ -416,6 +416,14 @@ const Cipher = () => (
   </span>
 )
 
+/** Cryptic: the signal chip over the letters it works on. */
+const Cryptic = () => (
+  <span className="flex flex-col items-center gap-[3px]">
+    <span className="rounded-[4px] px-[5px] font-display text-[8px] font-bold leading-[13px] text-deep" style={tile('sun')}>MIX</span>
+    <span className="flex gap-[2px]">{[...'NOTES'].map((c, i) => <span key={i} className={`${sq} font-display`} style={tile('mint')}>{c}</span>)}</span>
+  </span>
+)
+
 /** Gears: a big orange gear driving a small sun one, the small one with its pointer. */
 const cog = (cx: number, cy: number, r: number, n: number, t: Tone, rot = 0) => {
   const pts = Array.from({ length: n * 4 }, (_, i) => {
@@ -462,7 +470,7 @@ const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/cut': Cut, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code, '/rule': Rule,
   '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/gears': Gears, '/kaleidoscope': Kaleidoscope, '/target': Target,
-  '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/picheats': PiCheats, '/onelie': OneLie, '/groups': Groups,
+  '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/cryptic': Cryptic, '/picheats': PiCheats, '/onelie': OneLie, '/groups': Groups,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/shop': MiniShop, '/boss': MiniBoss, '/deckrun': MiniDeckRun, '/memory': MiniMemory, '/tricks': MiniTricks,
 }
 
