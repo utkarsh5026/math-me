@@ -32,8 +32,8 @@ import { buzz, sfx } from '../lib/sound'
  * Practice plays other clues from the bank. Rules and clues: src/lib/cryptic.ts.
  */
 
-type Kind = 'today' | 'practice'
-const KINDS: readonly Kind[] = ['today', 'practice']
+type Kind = 'Today' | 'Practice'
+const KINDS: readonly Kind[] = ['Today', 'Practice']
 const KIND_KEY = 'mathme:cryptic:kind'
 
 export default function Cryptic() {
@@ -73,25 +73,25 @@ const niceDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(
 function Deal({ isWord, onHelp }: { isWord: (w: string) => boolean; onHelp: () => void }) {
   const today = dayKey()
   const todayIdx = dailyIndex(today)
-  const [kind, setKind] = useState<Kind>(() => loadPref<Kind>(KIND_KEY, 'today', KINDS))
-  const [idx, setIdx] = useState(() => (kind === 'today' ? todayIdx : practiceIndex(todayIdx)))
+  const [kind, setKind] = useState<Kind>(() => loadPref<Kind>(KIND_KEY, 'Today', KINDS))
+  const [idx, setIdx] = useState(() => (kind === 'Today' ? todayIdx : practiceIndex(todayIdx)))
   const [round, setRound] = useState(0)
   const go = (k: Kind, next?: number) => {
     savePref(KIND_KEY, k); setKind(k)
-    setIdx(i => next ?? (k === 'today' ? todayIdx : practiceIndex(todayIdx, Math.random, i)))
+    setIdx(i => next ?? (k === 'Today' ? todayIdx : practiceIndex(todayIdx, Math.random, i)))
     setRound(r => r + 1)
   }
   const solved = solvedDays()
   const doneToday = solved.has(today)
   const run = streak(solved, today)
-  const info = kind === 'today'
+  const info = kind === 'Today'
     ? <span className="whitespace-nowrap">{niceDay(today)}{doneToday ? ` · solved ${'★'.repeat(getData().best[dayKeyOf(today)] ?? 0)}` : ''}{run ? ` · ${run}-day streak` : ''}</span>
     : <span className="whitespace-nowrap">Clues from other days</span>
   return (
-    <Game key={round} clue={CLUES[idx]} isWord={isWord} daily={kind === 'today'} first={kind === 'today' && !doneToday} today={today} onHelp={onHelp}
-      kicker={kind === 'today' ? `TODAY'S CLUE · ${niceDay(today).toUpperCase()}` : 'PRACTICE CLUE'}
-      onNext={() => go('practice')}
-      picker={<LevelBar levels={KINDS} level={kind} onLevel={k => go(k)} tone="pink" newLabel="Practice clue" onNew={() => { markTried('cryptic'); go('practice') }} info={info} />} />
+    <Game key={round} clue={CLUES[idx]} isWord={isWord} daily={kind === 'Today'} first={kind === 'Today' && !doneToday} today={today} onHelp={onHelp}
+      kicker={kind === 'Today' ? `TODAY'S CLUE · ${niceDay(today).toUpperCase()}` : 'PRACTICE CLUE'}
+      onNext={() => go('Practice')}
+      picker={<LevelBar levels={KINDS} level={kind} onLevel={k => go(k)} tone="pink" newLabel="Practice clue" onNew={() => { markTried('cryptic'); go('Practice') }} info={info} />} />
   )
 }
 
