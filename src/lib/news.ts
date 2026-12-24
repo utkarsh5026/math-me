@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'bridges-animals', date: '2026-12-24', kind: 'update', to: '/bridges', title: 'Someone lives on the islands',
+    text: 'Every island in Bridges has an animal now. Link them all in long drags and Pi comes to visit by lantern light. Boards take more thought too.' },
   { id: 'traffic-alive', date: '2026-12-24', kind: 'update', to: '/traffic', title: 'Traffic comes alive',
     text: 'Every car has googly eyes and feelings now. Clear the road, and yours puts on its sunglasses and drives itself out.' },
   { id: 'untangle-band', date: '2026-12-24', kind: 'update', to: '/untangle', title: 'Build a band in Untangle',

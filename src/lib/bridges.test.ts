@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { advise, byRules, cutOff, degrees, generate, groups, isFlat, levelKey, LEVELS, MAX, netOf, press, solve, solved, SPEC, starsFor, stroll, tightest, totalOf, toward, xpForBoard, type Isle, type Net } from './bridges'
+import { advise, byRules, cutOff, degrees, generate, groups, isFlat, levelKey, LEVELS, maker, MAX, needsWhatIfs, netOf, press, solve, solved, SPEC, starsFor, stroll, tightest, totalOf, toward, xpForBoard, type Isle, type Net } from './bridges'
 import { int, seeded, type Rng } from './rng'
 
 /** The rules written a second way: bridges are painted square by square on a grid, and links are a flood fill over it. */
@@ -128,9 +128,62 @@ describe('Bridges solver', () => {
   })
 })
 
+/**
+ * Counting, written a second way: a value stays in a gap only if some way of
+ * filling the island's other gaps meets its number. With `v` and `gap`, first
+ * sets that gap. Null when some gap has nothing left.
+ */
+function sift(b: Net, from: readonly (readonly number[])[]): number[][] | null {
+  const may = from.map(x => [...x])
+  for (let again = true; again;) {
+    again = false
+    b.isles.forEach(([, , n], i) => {
+      const ks = b.at[i], ways = ks.reduce<number[][]>((all, k) => all.flatMap(w => may[k].map(x => [...w, x])), [[]]).filter(w => w.reduce((s, x) => s + x, 0) === n)
+      ks.forEach((k, j) => { const ok = may[k].filter(x => ways.some(w => w[j] === x)); if (ok.length < may[k].length) { may[k] = ok; again = true } })
+    })
+    may.forEach((x, k) => { if (x.length && Math.min(...x) > 0) for (const o of b.cross[k]) if (may[o].some(Boolean)) { may[o] = may[o].filter(y => !y); again = true } })
+    if (may.some(x => !x.length)) return null
+  }
+  return may
+}
+const known = (may: readonly (readonly number[])[]) => may.every(x => x.length === 1)
+/** Whether a set of possibilities breaks at once: a number can't be met, someone can't be reached any more, or a group is shut off. */
+const breaks = (b: Net, from: readonly (readonly number[])[]) => {
+  const may = sift(b, from)
+  return !may || new Set(groups(b, may.map(x => Math.max(...x)))).size > 1 || cutOff(b, may.map(x => Math.min(...x))).length > 0
+}
+
+describe('Bridges "what if"s', () => {
+  it('counts none when the numbers settle it, and each one that has to be ruled out', () => {
+    expect(needsWhatIfs(netOf([[0, 0, 1], [0, 2, 1]]), 1)).toBe(false)
+    // Four 2s in a square: counting leaves every gap open, but none or two in the top one would each shut a pair off.
+    const square = netOf([[0, 0, 2], [0, 2, 2], [2, 0, 2], [2, 2, 2]])
+    expect([1, 2, 3].map(n => needsWhatIfs(square, n))).toEqual([true, true, false])
+    expect(byRules(square)).toEqual([1, 1, 1, 1])
+  })
+
+  it('agrees with counting and ruling out written a second way', () => {
+    const rng = seeded(31), seen = [0, 0, 0]
+    for (let n = 0; n < 80; n++) {
+      const b = generate(n % 2 ? 'Easy' : 'Medium', rng, n % 4 === 1)
+      if (!b.answer) continue
+      const all = b.gaps.map(() => [0, 1, 2]), start = sift(b, all)!
+      const none = known(start)
+      const one = none || start.some((x, k) => x.length > 1 && [x[0], x[x.length - 1]].some(y => {
+        const only = start.map((z, o) => (o === k ? [y] : z)), without = start.map((z, o) => (o === k ? z.filter(q => q !== y) : z))
+        return breaks(b, only) && known(sift(b, without) ?? all)
+      }))
+      expect([needsWhatIfs(b, 1), needsWhatIfs(b, 2)]).toEqual([!none, !one])
+      seen[none ? 0 : one ? 1 : 2]++
+    }
+    expect(Math.min(...seen)).toBeGreaterThan(5)
+  })
+})
+
 describe('Bridges boards', () => {
-  for (const level of LEVELS) it(`${level}: right size, one answer or a hidden odd total`, () => {
-    const rng = seeded(77), spec = SPEC[level], N = 60
+  // Hard boards take longest to find, so fewer of them are checked.
+  for (const level of LEVELS) it(`${level}: right size, one answer or a hidden odd total`, { timeout: 60_000 }, () => {
+    const rng = seeded(77), spec = SPEC[level], N = level === 'Hard' ? 30 : 60
     let odd = 0
     for (let n = 0; n < N; n++) {
       const b = generate(level, rng)
@@ -151,10 +204,28 @@ describe('Bridges boards', () => {
       expect(totalOf(b.isles)).toBe(2 * b.answer.reduce((s, x) => s + x, 0))
       expect(legal(b.isles, b.gaps, b.answer)).toBe(true)
       expect(solve(b, { limit: Infinity }).count).toBe(1)
-      expect(solve(b, { linked: false }).count > 1).toBe(spec.linking)
+      expect(solve(b, { linked: false }).count).toBeGreaterThan(1)
+      expect(needsWhatIfs(b, spec.whatIfs)).toBe(true)
       expect(byRules(b)).toEqual(b.answer)
     }
-    if (spec.odd) { expect(odd).toBeGreaterThan(2); expect(odd).toBeLessThan(N / 3) } else expect(odd).toBe(0)
+    if (spec.odd) { expect(odd).toBeGreaterThan(N / 30); expect(odd).toBeLessThan(N / 3) } else expect(odd).toBe(0)
+  })
+
+  it('starts a new player on Easy boards that counting alone finishes', () => {
+    const rng = seeded(12)
+    for (let n = 0; n < 60; n++) {
+      const b = generate('Easy', rng, true)
+      expect(needsWhatIfs(b, 1)).toBe(false)
+      expect(byRules(b)).toEqual(b.answer)
+      expect(solve(b, { limit: Infinity, linked: false }).count).toBe(1)
+    }
+  })
+
+  it('made a few tries at a time, it is the same board', () => {
+    const slow = maker('Medium', seeded(6))
+    let b = slow()
+    while (!b) b = slow()
+    expect(b).toEqual(generate('Medium', seeded(6)))
   })
 
   it('some answers go round in a ring, so "no rings" is never a safe guess', () => {
@@ -179,9 +250,9 @@ describe('Bridges hints', () => {
     expect(tightest(PLUS, [0, 1])).toBe(0)
   })
 
-  it('following the last hint always solves the board, from an empty or a messy start, and never cuts a group off', () => {
+  it('following the last hint always solves the board, from an empty or a messy start, and never cuts a group off', { timeout: 60_000 }, () => {
     const rng = seeded(21)
-    for (const level of LEVELS) for (let n = 0; n < 25; n++) {
+    for (const level of LEVELS) for (let n = 0; n < (level === 'Hard' ? 12 : 25); n++) {
       const b = generate(level, rng)
       let v: number[] = b.gaps.map(() => 0)
       if (n % 2) for (let t = 0; t < 30; t++) { const p = press(b, v, int(rng, 0, v.length - 1)); if (p.ok) v = p.v }

@@ -3,7 +3,7 @@ import { netOf, press, solved, type Isle } from './bridges'
 
 /**
  * Bridges' How to play: four self-playing steps (one bridge, two side by side,
- * no crossing, link them all). Plain data, so bridgesHowto.test.ts can replay
+ * no crossing with one drag going on round a corner, link them all). Plain data, so bridgesHowto.test.ts can replay
  * every drag against the real rules. The board that draws it is
  * src/components/BridgesHowTo.tsx.
  */
@@ -24,7 +24,7 @@ export type BridgesDemo = {
 }
 export type BridgesStep = HowToStep<BridgesDemo, BridgesTarget> & { board: { w: number; h: number; isles: readonly Isle[] } }
 
-const GLIDE = 650, PRESS = 350, PULL = 550, LAND = 700
+const GLIDE = 650, PRESS = 350, PULL = 550, LAND = 700, TURN = 250
 
 export const isleT = (i: number): BridgesTarget => `i${i}`
 
@@ -46,6 +46,17 @@ function script(isles: readonly Isle[], begin: readonly number[] = []) {
       } else if (p.why === 'cross') frames.push({ set: { ...drop, blocked: p.gap, pi: 'oops' }, ms: LAND })
       return s
     },
+    /** One drag that goes on through several islands, laying a bridge on reaching each. */
+    run(...path: number[]) {
+      frames.push({ hand: isleT(path[0]), ms: GLIDE }, { tap: true, set: { held: path[0], blocked: null, pi: 'idle' }, ms: PRESS })
+      path.slice(1).forEach((z, n) => {
+        const a = path[n], k = net.gaps.findIndex(g => g.includes(a) && g.includes(z)), p = press(net, v, k)
+        if (p.ok) { v = p.v; from = from.map((x, o) => (o === k ? a : x)) }
+        const last = n === path.length - 2, won = solved(net, v)
+        frames.push({ hand: isleT(z), set: { over: z }, ms: PULL }, { set: { v, from, over: null, held: last ? null : z, won, pi: won ? 'party' : 'idle' }, ms: last ? LAND : TURN })
+      })
+      return s
+    },
     rest(ms: number) { frames.push({ hand: null, ms }); return s },
     start, frames,
     /** The board as it stands now, for the still picture. */
@@ -65,7 +76,7 @@ const one = script(ONE).drag(0, 1).rest(1800)
 const two = script(TWO).drag(0, 1).drag(0, 1).rest(1800)
 const round = script(ROUND).drag(2, 3).drag(0, 4)
 const blocked = round.now({ blocked: netOf(ROUND).gaps.findIndex(([a, z]) => a === 2 && z === 3), pi: 'oops' })
-round.drag(0, 1).drag(1, 3).rest(1500)
+round.run(0, 1, 3).rest(1500)
 const link = script(ROW, [1, 0, 1]).drag(1, 2).rest(3000)
 
 export const BRIDGES_HOWTO: BridgesStep[] = [
@@ -84,7 +95,7 @@ export const BRIDGES_HOWTO: BridgesStep[] = [
   {
     board: { w: 5, h: 5, isles: ROUND },
     caption: "Bridges can't cross",
-    sub: 'Find another way round.',
+    sub: 'Go another way round. One drag can keep going.',
     start: round.start, frames: round.frames, still: { ...blocked, hand: isleT(4) },
   },
   {
