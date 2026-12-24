@@ -458,6 +458,8 @@ export const sfx = {
   park() { if (!on()) return; tone(1500, 0, 0.05, 'sine', 0.035, 1100) },
   /** Traffic: your car drives out, a low engine revving 110 to 330 Hz over 0.4 s, then a two-note toot. */
   vroom() { if (!on()) return; tone(110, 0, 0.4, 'sawtooth', 0.04, 330); tone(880, 0.3, 0.07, 'triangle', 0.08); tone(1046, 0.4, 0.1, 'triangle', 0.08) },
+  /** Traffic's queue: a car joins the line, a small triangle knock from E5, a whole tone lower for each car further back. */
+  queue(n: number) { if (!on()) return; tone(660 * Math.pow(2, (-2 * Math.min(n, 9)) / 12), 0, 0.09, 'triangle', 0.09) },
   /** Traffic, Park it: the show lift. A motor rising 140 to 420 Hz over 0.6 s, then the lot's cars hoot one after another (C5 E5 D5 G5 F5, 120 ms apart). */
   showLift() { if (!on()) return; tone(140, 0, 0.6, 'sawtooth', 0.03, 420); [523, 659, 587, 784, 698].forEach((f, i) => tone(f, 0.5 + i * 0.12, 0.11, 'triangle', 0.08)) },
   /** Pi cheats: Pi says its number, that many soft ticks rising a major third each, 70 ms apart; zero is one low bonk. */
