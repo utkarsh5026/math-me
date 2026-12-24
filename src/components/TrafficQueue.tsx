@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, useInView, useReducedMotion } from 'motion/react'
 import { Btn, Card, PALETTE, type Tone } from './ui'
-import { CarBody, Lot, toneOf, useLotSize } from './TrafficPieces'
+import { DRIVE_S, Lot, toneOf, useLotSize, Vehicle } from './TrafficPieces'
+import { lotFeelings, type Gaze, type Phase } from './TrafficFaces'
 import { Icon } from './icons'
-import { slideWord, type Board, type Car, type Move } from '../lib/traffic'
+import { clearRoad, slideWord, type Board, type Car, type Move } from '../lib/traffic'
 import { chain, gains, longest, parRoute, type Link } from '../lib/trafficChain'
 import { sfx } from '../lib/sound'
 
@@ -25,9 +26,11 @@ const nameOf = (cars: readonly Car[], i: number) => {
 }
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 
-/** A car as a small chip, always lying down so a row of them reads as a queue. */
-function Chip({ i, c, h = 26 }: { i: number; c: Car; h?: number }) {
-  return <span className="block" style={{ width: h * (c.len === 3 ? 2.1 : 1.6), height: h }}><CarBody c={{ ...c, dir: 'h' }} tone={toneOf(i, c)} you={false} /></span>
+const AHEAD: Gaze = [0.6, 0.1]
+/** A car as a small chip, face and all, always lying down so a row of them reads as a queue. */
+function Chip({ i, c, h = 24 }: { i: number; c: Car; h?: number }) {
+  const flat = useMemo<Car>(() => ({ ...c, dir: 'h' }), [c])
+  return <span className="block" style={{ width: h * (c.len === 3 ? 3.2 : 2.1), height: h }}><Vehicle c={flat} i={i} mood="calm" look={AHEAD} /></span>
 }
 
 /**
@@ -48,7 +51,7 @@ function Queue({ cars, links, line, shown, t, still }: { cars: readonly Car[]; l
           <motion.li key={k} className="flex items-start" initial={false} animate={{ opacity: !on ? 0 : k < t && !now(k) ? 0.35 : 1, x: on ? 0 : 24 }}
             transition={still ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 28 }}>
             <span className="sr-only">{`${n ? 'waits on ' : ''}${nameOf(cars, car)}, move ${k + 1}${extra.length ? `, which also needs ${extra.map(j => `move ${j + 1}, ${nameOf(cars, links[j].car)}`).join(', ')}` : ''}`}</span>
-            {n > 0 && <span aria-hidden className="grid h-[26px] w-5 place-items-center font-display text-lg font-bold text-muted">‹</span>}
+            {n > 0 && <span aria-hidden className="grid h-6 w-5 place-items-center font-display text-lg font-bold text-muted">‹</span>}
             <span aria-hidden className="flex flex-col items-center gap-1">
               <span className="relative rounded-xl" style={{ boxShadow: ring(k) }}>
                 <Chip i={car} c={cars[car]} />
@@ -131,6 +134,16 @@ export default function TrafficQueue({ board: b, hist, park }: { board: Board; h
 
   const [box, size] = useLotSize(290)
   const out = !fork && t === par
+  // The route ends the way a lot does in play: your car sees the way, drives off, and in Park it the plate lifts it once it's in.
+  const [inBay, setInBay] = useState(false)
+  useEffect(() => {
+    setInBay(false)
+    if (!out || !park) return
+    const id = window.setTimeout(() => setInBay(true), still ? 0 : DRIVE_S * 1000)
+    return () => clearTimeout(id)
+  }, [out, park, still])
+  const now = fork ? at[kept] : at[t]
+  const phase: Phase = out ? (inBay ? 'done' : 'go') : !fork && clearRoad(cars, now, b.goal) ? 'see' : 'play'
   const lit = fork ? moves[kept].car : t > 0 && t < par ? moves[t - 1].car : -1
   const name = (i: number) => nameOf(cars, i)
   const slide = (m: Move) => slideWord(cars[m.car], m.to - m.from)
@@ -148,7 +161,7 @@ export default function TrafficQueue({ board: b, hist, park }: { board: Board; h
       <p className="mt-1 min-h-11 text-[15px] font-bold leading-snug text-body" aria-live={run ? 'off' : 'polite'}>{words}</p>
       <div ref={lot} className="mt-2"><div ref={box}>
         {/* The page's own lot, for looking at only: nothing in it can be dragged or focused. */}
-        <div inert><Lot cars={cars} pos={fork ? at[kept] : at[t]} exited={out && !park} bay={park ? { at: b.goal, parked: out } : undefined} size={size} still={still}
+        <div inert><Lot cars={cars} pos={now} phase={phase} bay={park ? b.goal : undefined} {...lotFeelings(cars, now, phase, b.goal)} size={size} still={still}
           glow={i => (i === lit ? 'hint' : null)} ghost={fork ? { car: moves[kept].car, at: moves[kept].to } : null} /></div>
       </div></div>
       <Queue cars={cars} links={links} line={line} shown={fork ? joined : Math.min(f, joined)} t={fork ? kept : t} still={still} />
