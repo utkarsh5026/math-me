@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'shop-late', date: '2026-12-25', kind: 'update', to: '/shop', title: 'Shopkeeper: Open late',
+    text: 'The coins run out, the whole queue is watching, and you have three hearts. How many days can you keep the shop open?' },
   { id: 'shop-wishes', date: '2026-12-24', kind: 'update', to: '/shop', title: 'Customers with wishes',
     text: 'Pip wants exactly 5 coins, the twins want equal piles, and the Queen won’t touch a 2. Big orders go past 100. Can you please them all?' },
   { id: 'bridges-animals', date: '2026-12-24', kind: 'update', to: '/bridges', title: 'Someone lives on the islands',

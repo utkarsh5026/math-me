@@ -1,15 +1,26 @@
-import { COINS, deal, meets, refuses, wishWay, type Customer, type Kind, type Wish } from '../lib/shopkeeper'
-import { pick, shuffle, type Rng } from '../lib/rng'
+import { changeOf, COINS, deal, LEVELS, refuses, wishWay, type Customer, type Kind, type Level, type Wish } from './shopkeeper'
+import { pick, shuffle, type Rng } from './rng'
 
 /**
- * Prototype rules for Shopkeeper's Open late (move to src/lib/ if it's built).
+ * Open late: Shopkeeper's run (docs/hooks/shopkeeper.md, shop-2).
  *
  * You see the whole queue and a till that isn't refilled until tomorrow, so
  * every coin you hand over is one the people behind can't have. A customer
  * you can't serve costs one of three hearts, days get harder, and a helper
- * joins you each night. Every day can be served in full: the till is stocked
- * from one way of serving everybody.
+ * joins you each night. The score is the day you reach.
+ *
+ * Every day can be served in full: the till is stocked from one way of
+ * serving everybody, and an exact search says how hard that is to find.
+ *
+ * The page is src/components/OpenLate.tsx, its pieces are in
+ * OpenLatePieces.tsx, and its How to play is openLateHowto.ts.
  */
+
+/** What Shopkeeper's level bar offers: the three shops, then this. */
+export type ShopPick = Level | 'Late'
+export const PICKS: readonly ShopPick[] = [...LEVELS, 'Late']
+/** Both the best day's key and the tag its sessions are saved under. */
+export const LATE_KEY = 'shop:late'
 
 /** Every coin a till can hold: the everyday ones, and the 3 and 4 a helper can bring. A till is how many you have of each. */
 export const TILL_COINS: readonly number[] = [1, 2, 3, 4, 5, 10, 20, 50]
@@ -22,6 +33,8 @@ export const countOf = (t: Till, coin: number) => t[TILL_COINS.indexOf(coin)] ??
 export const toTill = (xs: readonly number[]): Till => xs.reduce((t, c) => add(t, c), emptyTill())
 /** Written out as coins, biggest first. */
 export const toCoins = (t: Till): number[] => TILL_COINS.flatMap((c, k) => Array<number>(t[k]).fill(c)).reverse()
+/** The coins to draw for a day's till: the everyday ones, and a 50, 3 or 4 on the days there is one. */
+export const drawer = (t: Till): number[] => TILL_COINS.filter((c, k) => t[k] > 0 || (COINS.includes(c) && c < 50))
 export const size = (t: Till) => t.reduce((a, b) => a + b, 0)
 
 export interface Order { change: number; wish: Wish | null }
@@ -109,6 +122,8 @@ export function slip(queue: readonly Order[], turns: readonly Turn[]): { at: num
 /** A day's size, who can come, how many coins to spare, how hard it is (see `luck`), and whether one order is over 100. */
 export interface DaySpec { people: number; spare: number; luck: readonly [number, number]; big: boolean }
 const JOINS: readonly (readonly Kind[])[] = [['plain', 'kid'], ['rider'], ['fuss', 'nana'], ['twins'], ['magpie'], ['queen']]
+/** Who comes for the first time on day `day`. */
+export const newcomers = (day: number): readonly Kind[] => JOINS[day - 1] ?? []
 /** Everyone who can come by day `day` (1 is the first). */
 export const crowd = (day: number): Kind[] => JOINS.slice(0, day).flat()
 const SPECS: readonly DaySpec[] = [
@@ -133,17 +148,16 @@ const LOOSE = 2
 function draft(day: number, rng: Rng): Day {
   const s = specFor(day), who = crowd(day)
   // Whoever joined today always comes; the rest are drawn from everyone so far, each at most twice.
-  const fresh = JOINS[day - 1] ?? []
+  const fresh = newcomers(day)
   const pool = shuffle(rng, [...who, ...who.filter(k => !fresh.includes(k))])
-  const kinds = shuffle(rng, [...shuffle(rng, [...fresh]), ...pool].slice(0, s.people))
+  const kinds = shuffle(rng, [...fresh, ...pool].slice(0, s.people))
   const bigAt = s.big ? Math.floor(rng() * s.people) : -1
   let prev = 0
-  const queue = kinds.map((k, i) => { const c = deal('Easy', COINS, prev, rng, k, i === bigAt); prev = c.paid - c.bill; return c })
+  const queue = kinds.map((k, i) => { const c = deal('Easy', COINS, prev, rng, k, i === bigAt); prev = changeOf(c); return c })
   let till = emptyTill()
   const plenty = TILL_COINS.map(c => (COINS.includes(c) ? 12 : 0))
   for (const c of queue) {
-    const change = c.paid - c.bill
-    const near = ways({ change, wish: c.wish }, plenty, wishWay(COINS, change, c.wish)!.length + LOOSE)
+    const change = changeOf(c), near = ways({ change, wish: c.wish }, plenty, wishWay(COINS, change, c.wish)!.length + LOOSE)
     const w = pick(rng, near)
     till = till.map((x, k) => x + w[k])
   }
@@ -151,7 +165,7 @@ function draft(day: number, rng: Rng): Day {
   return { day, queue, till }
 }
 
-export const orders = (queue: readonly Customer[]): Order[] => queue.map(c => ({ change: c.paid - c.bill, wish: c.wish }))
+export const orders = (queue: readonly Customer[]): Order[] => queue.map(c => ({ change: changeOf(c), wish: c.wish }))
 
 /**
  * A day everybody can be served, as hard as it should be. After the first
@@ -161,18 +175,19 @@ export const orders = (queue: readonly Customer[]): Order[] => queue.map(c => ({
  */
 export function makeDay(day: number, rng: Rng = Math.random, helpers: readonly Helper[] = []): Day {
   const [lo, hi] = specFor(day).luck
-  let near: Day | null = null, gap = Infinity
-  const t0 = performance.now()
-  // A prototype's shortcut: on a slow phone, settle for the closest day found in a quarter of a second.
-  for (let k = 0; k < 400 && !(near && performance.now() - t0 > 250); k++) {
+  let near = draft(day, rng), gap = Infinity
+  // Grading a day is the slow part, so settle for the closest of the first few that will do.
+  for (let graded = 0, tries = 0; graded < GRADES && tries < 2000; tries++) {
     const d = draft(day, rng), q = orders(d.queue)
-    if (day > 1 && (habit(q, d.till) === q.length || habit(q, stock(d.till, helpers)) === q.length)) continue
-    const p = luck(q, d.till), off = p < lo ? lo / p : p > hi ? p / hi : 1
-    if (off === 1) return d
+    if (day > 1 && [d.till, stock(d.till, helpers)].some(t => habit(q, t) === q.length)) continue
+    graded++
+    const p = luck(q, d.till), off = p < lo ? lo / p : p / hi
+    if (p >= lo && p <= hi) return d
     if (off < gap) { gap = off; near = d }
   }
-  return near ?? draft(day, rng)
+  return near
 }
+const GRADES = 24
 
 const plain = (change: number, paid: number): Customer => ({ bill: paid - change, paid, kind: 'plain', wish: null, big: false })
 /** The first day of a player's first run, always the same: spend the only 1 on the 6, and the 3 can't be made. */
@@ -199,5 +214,7 @@ export function offers(hearts: number, perfect: boolean, rng: Rng = Math.random)
 }
 export const stock = (till: Till, helpers: readonly Helper[]): Till => helpers.flatMap(h => GIVES[h] ?? []).reduce((t, c) => add(t, c), till)
 
-/** The same check as the shop's own `meets`, for tests. */
-export const meetsShop = (w: Wish | null, t: Till) => meets(w, toCoins(t))
+// ---------- scoring ----------
+
+/** XP for a run: 10 for each customer served, and 10 more for each day with everyone served. */
+export const xpForRun = (served: number, perfect: number) => 10 * (served + perfect)

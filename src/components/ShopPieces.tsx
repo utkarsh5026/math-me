@@ -1,11 +1,12 @@
 import { AnimatePresence, motion, type TargetAndTransition } from 'motion/react'
 import { useRef, type ReactNode, type Ref } from 'react'
-import { PALETTE, type Tone } from './ui'
+import { Chip, PALETTE, type Tone } from './ui'
 import { BUDDY } from './CompassPieces'
 import { Bus, Person, type ShopMood } from './ShopPeople'
 import { Burst } from './Celebrate'
 import { Icon } from './icons'
-import { best, greedy, isTrap, wayText, wishWay, type Kind, type Verdict, type Wish } from '../lib/shopkeeper'
+import { PICKS, type ShopPick } from '../lib/openLate'
+import { best, greedy, isTrap, SHOP, wayText, wishWay, type Kind, type Verdict, type Wish } from '../lib/shopkeeper'
 
 /**
  * Shopkeeper's pieces, shared by the page and its How to play: candy coins,
@@ -143,6 +144,9 @@ function Slot({ coin, want, onTake, size, hot, moon, dx, locked, still }: {
   )
 }
 
+/** Where the stars are at night, in % of the counter. */
+const NIGHT_STARS = [[8, 34], [17, 52], [27, 30], [38, 44], [71, 48], [82, 60], [91, 44], [12, 70], [88, 74]] as const
+
 /** Little lights under the awning: one comes on for each customer in a row. */
 function Lights({ on, still }: { on: number; still: boolean }) {
   return (
@@ -165,11 +169,13 @@ function Lights({ on, still }: { on: number; still: boolean }) {
  * holes for 2s, Mr Fuss a silver tray, Maggie's nest a hole for each new
  * coin, and the twins two bowls where every coin waits for its match. They hop in from the right, watch
  * every coin land, and leave in their own way. `side` is Pi, the shopkeeper.
+ * Open late has no `patience`, a `night` sky, and its own `label` for customers
+ * who will take any coins.
  */
-export function Stage({ idx, kind, wish, big = false, bill, paid, show, coins, moon, given, patience, arrival, mood, say = null, beat = 0, combo = 0, tip, flick = null, shake = 0, onTake, still = false, side }: {
+export function Stage({ idx, kind, wish, big = false, bill, paid, show, coins, moon, given, patience, arrival, mood, say = null, beat = 0, combo = 0, tip, flick = null, shake = 0, onTake, still = false, side, night = false, label }: {
   idx: number; kind: Kind; wish: Wish | null; big?: boolean; bill: number; paid: number; show: boolean; coins: readonly number[]; moon: boolean
-  given: readonly TrayCoin[]; patience: number; arrival: Arrival; mood: ShopMood; say?: string | null; beat?: number; combo?: number; tip?: number
-  flick?: Flick | null; shake?: number; onTake?: (id: number) => void; still?: boolean; side?: ReactNode
+  given: readonly TrayCoin[]; patience?: number; arrival: Arrival; mood: ShopMood; say?: string | null; beat?: number; combo?: number; tip?: number
+  flick?: Flick | null; shake?: number; onTake?: (id: number) => void; still?: boolean; side?: ReactNode; night?: boolean; label?: string
 }) {
   const h = HELD[kind], change = paid - bill, serving = arrival === 'serve'
   const total = given.reduce((a, c) => a + c.v, 0)
@@ -196,7 +202,7 @@ export function Stage({ idx, kind, wish, big = false, bill, paid, show, coins, m
     pairs.current = list
   } else pairs.current = []
   const fill = arrival === 'paid' ? 1 : wanted ? holesFull / wanted : show ? total / change : 0
-  const low = serving && patience < 0.25
+  const low = serving && patience !== undefined && patience < 0.25
   const holes = wanted + rest.length
   const size = wish?.k === 'pairs' ? (pairs.current.length > 3 ? 22 : 30) : holes > 6 ? 26 : holes > 5 ? 32 : 38
   // Coins fly from roughly where they sit in the drawer, and the customer's eyes follow the last one.
@@ -208,7 +214,8 @@ export function Stage({ idx, kind, wish, big = false, bill, paid, show, coins, m
   return (
     <div className="relative" style={{ clipPath: 'inset(-90px 0 -320px 0)' }}>
       {/* the shop: wall, sunrays for a happy customer, a warm glow as patience runs out, awning, counter top */}
-      <div className="absolute inset-0 overflow-hidden rounded-3xl" style={{ background: 'light-dark(#fff3e0, #3a2a1c)' }}>
+      <div className="absolute inset-0 overflow-hidden rounded-3xl" style={{ background: night ? 'linear-gradient(#1d1650, #57439f)' : 'light-dark(#fff3e0, #3a2a1c)' }}>
+        {night && NIGHT_STARS.map(([x, y], k) => <motion.span key={k} className="absolute size-1 rounded-full bg-white" style={{ left: `${x}%`, top: `${y}%` }} animate={still ? undefined : { opacity: [0.25, 1, 0.25] }} transition={{ duration: 1.8 + (k % 3) * 0.6, repeat: Infinity, delay: k * 0.17 }} />)}
         <AnimatePresence>
           {party && !still && (
             <motion.div key="rays" className="absolute left-1/2 top-[45%] size-[560px]" style={{ marginLeft: -280, marginTop: -280, background: `repeating-conic-gradient(${PALETTE.sun[0]}66 0 12deg, transparent 12deg 24deg)`, maskImage: 'radial-gradient(circle, #000 20%, transparent 66%)', WebkitMaskImage: 'radial-gradient(circle, #000 20%, transparent 66%)' }}
@@ -224,9 +231,9 @@ export function Stage({ idx, kind, wish, big = false, bill, paid, show, coins, m
 
       {/* Pi and the patience bar */}
       {side && <div className="absolute left-1.5 top-9 z-10">{side}</div>}
-      <motion.div className="absolute left-14 top-10 z-10 h-3 w-[132px] overflow-hidden rounded-full bg-black/15" role="img" aria-label="Patience" animate={low && !still ? { x: [0, -2, 2, -2, 0] } : { x: 0 }} transition={low ? { duration: 0.3, repeat: Infinity } : undefined}>
+      {patience !== undefined && <motion.div className="absolute left-14 top-10 z-10 h-3 w-[132px] overflow-hidden rounded-full bg-black/15" role="img" aria-label="Patience" animate={low && !still ? { x: [0, -2, 2, -2, 0] } : { x: 0 }} transition={low ? { duration: 0.3, repeat: Infinity } : undefined}>
         <div className="h-full rounded-full transition-[width,background-color] duration-100" style={{ width: `${(arrival === 'gone' ? 0 : arrival === 'paid' ? 1 : patience) * 100}%`, background: patienceColor(arrival === 'paid' ? 1 : patience) }} />
-      </motion.div>
+      </motion.div>}
 
       <motion.div key={`b${idx}`} className="absolute right-2 top-9 z-20 rounded-2xl bg-card px-3 py-1.5 text-center shadow-[0_4px_0_var(--color-side)]"
         initial={still ? false : { scale: 0.3, opacity: 0, rotate: 14, y: -30 }} animate={{ scale: 1, opacity: serving ? 1 : 0.55, rotate: 0, y: 0 }} transition={{ type: 'spring', stiffness: 480, damping: 17, delay: still ? 0 : 0.35 }}>
@@ -267,7 +274,7 @@ export function Stage({ idx, kind, wish, big = false, bill, paid, show, coins, m
               animate={still || given.length === 0 ? undefined : { scaleY: [1, 1, 0.93, 1.03, 1], scaleX: [1, 1, 1.02, 0.995, 1] }} transition={{ duration: 0.55, times: [0, 0.55, 0.7, 0.85, 1] }}>
               {kind === 'fuss' && !still && <motion.span className="pointer-events-none absolute inset-y-2 w-6 -skew-x-12 rounded bg-white/60" initial={{ left: '6%', opacity: 0 }} animate={{ left: ['6%', '88%'], opacity: [0, 0.8, 0] }} transition={{ duration: 0.9, delay: 0.7 }} />}
               <div className="mb-1 flex items-center justify-between gap-2 px-1 font-extrabold">
-                <span className="font-display text-sm font-bold">{labelOf(wish)}</span>
+                <span className="font-display text-sm font-bold">{label ?? labelOf(wish)}</span>
                 <span className="num whitespace-nowrap text-xs opacity-80"><motion.span key={total} className="inline-block" initial={still ? false : { scale: 1.7 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 14, delay: 0.25 }}>{total}</motion.span>{show ? ` of ${change}` : ''} · {given.length} coin{given.length === 1 ? '' : 's'}</span>
               </div>
               <div className="flex min-h-[44px] flex-wrap items-center justify-center gap-1.5">
@@ -348,6 +355,11 @@ export function Outcome({ verdict, coins, change, given, wish = null, name = '',
       ) : null}
     </motion.div>
   )
+}
+
+/** Shopkeeper's level bar: the three shops, then Open late. */
+export function ShopBar({ on, onPick }: { on: ShopPick; onPick: (p: ShopPick) => void }) {
+  return <div className="flex flex-wrap gap-2">{PICKS.map(p => <Chip key={p} tone={p === 'Late' ? 'violet' : 'sun'} on={p === on} onClick={() => onPick(p)}>{p === 'Late' ? 'Open late' : SHOP[p]}</Chip>)}</div>
 }
 
 /** The shift so far: a dot per customer, coloured by how they went. */

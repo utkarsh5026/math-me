@@ -15,7 +15,7 @@ Read from the design, not from players. Before shop-1, one habit (take the bigge
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
 | shop-1 | Customers with wishes | variety, characters | ✅ | #144 |
-| shop-2 | Open late | goal, personal best, depth | 🧪 | `claude/shopkeeper-open-late` |
+| shop-2 | Open late | goal, personal best, depth | ✅ | #147 |
 | shop-3 | "Got a 2?" | reveal | 💡 | |
 | shop-4 | Short of change | depth | 💡 | |
 | shop-5 | The odd shop | reveal | 💡 | |
@@ -49,7 +49,7 @@ Items marked 💡 are an idea and an approach. Write the full spec (see [`_templ
 
 ## shop-2 · Open late
 
-**Status:** 🧪 lab prototype (`/lab/open-late`, branch `claude/shopkeeper-open-late`) · **Pull:** goal, personal best, depth
+**Status:** ✅ #147 (Faces look, picked over order tickets on a string) · **Pull:** goal, personal best, depth
 
 Changed from the first idea (an endless line with shrinking patience) after the player's note that the shop still wasn't challenging enough to get hooked on. In the other shops you can't lose and no customer affects the next. Here both change, and the clock goes. It takes the till from shop-4 and a small part of shop-6.
 
@@ -57,7 +57,7 @@ Changed from the first idea (an endless line with shrinking patience) after the 
 
 **Why it hooks.** Every coin you give is one somebody behind can't have, so there is always a better plan to find, a loss you can explain, and a next day to reach.
 
-**Rules** (all *proposed*).
+**Rules** (the numbers are first guesses, easy to change in `src/lib/openLate.ts`).
 - Any coins that make the change, the way the customer wants it, will do. Fewest coins no longer matters.
 - Customers come in order. Days grow from 3 people to 6; the same customers as the Corner shop join one day at a time. From day 5 one order is over 100.
 - No clock. *Send away* costs a heart and is always allowed.
@@ -69,7 +69,7 @@ Changed from the first idea (an endless line with shrinking patience) after the 
 
 *Checked* with simulated players, 80 runs each: always giving the fewest coins ends around day 4, checking the next customer around day 10, checking the next two around day 21.
 
-**Open questions.** Which queue look (Faces or Tickets)? Is the start too easy or too hard? A daily run where everyone gets the same days (G2)?
+**Not built.** A daily run where everyone gets the same days (G2).
 
 ---
 
@@ -157,4 +157,4 @@ Changed from the first idea (an endless line with shrinking patience) after the 
 
 - 2026-12-24 · `claude/shopkeeper-wishes` · File created from a study of the mode. shop-1 built (Pockets look, livelier animations); prototype removed.
 - 2026-12-24 · `claude/shopkeeper-wishes` · shop-8 added and built on the same branch.
-- 2026-12-25 · `claude/shopkeeper-open-late` · shop-2 respecified around a till that runs out, prototype at /lab/open-late.
+- 2026-12-25 · `claude/shopkeeper-open-late` · shop-2 respecified around a till that runs out and built with the Faces look; prototype removed.
