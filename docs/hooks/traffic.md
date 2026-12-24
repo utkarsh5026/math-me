@@ -16,6 +16,7 @@ Read from the design: one lot at a time with nothing carried from one lot to the
 |---|---|---|---|---|
 | traffic-1 | Rush hour | streak, escalation | ✅ | `claude/traffic-rush` · #88 |
 | traffic-2 | Park it | new rule | ✅ | `claude/traffic-park` · #130 |
+| traffic-3 | Who waits on whom | reveal | ✅ | `claude/magical-archimedes-rebr2b` · #140 |
 
 Shared systems that matter most here: G1, G3.
 
@@ -79,6 +80,33 @@ Shared systems that matter most here: G1, G3.
 
 ---
 
+## traffic-3 · Who waits on whom
+
+**Status:** ✅ (#140) · **Pull:** reveal
+
+**What the player sees.** On the win screen, a card headed "Why 8 moves?" replaces "Where does par come from?". While a retry (G1) could still earn the third star, it waits behind a tap ("See why par is 8"), because seeing the route caps a retry at 2 stars. It shows the chain behind a par route: your car waits on A, A waits on B, B waits on C. Then the route plays from the start of the lot. Under it, the player's own moves, one mark each: closer, no closer, or further away, with the move where they left the best way outlined and the best move there one tap away.
+
+**Why it hooks.** It is the moment where the structure shows (principle 4). A par player sees their own route explained; a player over par sees the exact move that cost them, which is a reason to play the next lot.
+
+**Rules.** Nothing about play, stars or XP changes, except that a retry after seeing the route gives 2 stars at most (G1's rule). Numbers and timings are *proposed*.
+
+- The route follows the player for as long as they stayed with par, then plays best moves. Finish at par and the route is your own.
+- A move waits on an earlier one when that one took a car off a cell this one drives over.
+- The chain shown is the longest line of waiting back from the last move. Moves off that line still show (hanging below the move that needs them).
+- It plays once when it scrolls into view, with step and pause buttons. "Next lot" is never held back. With reduced motion nothing plays by itself; the step buttons work.
+
+**Fairness.** The chain is exact for the route shown, and it proves one thing: no move on that route can be skipped. (Keep only the moves the last one needs, straight or through others, and the route is still legal; if that dropped any, it would beat par.) It does **not** prove that no other route is shorter: that comes from the search. The card says both, separately. `blockers()` isn't used: it reads two rings off a standing lot, and the chain needs the moves in order.
+
+**Where it goes.** `src/lib/trafficChain.ts` (built): `parRoute`, `gains`, `chain`, `longest`. The card is `src/components/TrafficQueue.tsx`, shown by `src/pages/Traffic.tsx`; the sound is `sfx.queue`.
+
+**Tests** (built). On 96 lots, exit and Park it, all levels: the route is legal and exactly par; it is the player's own when they finish at par and shares their moves up to the first one that got them no closer; `gains` matches a search from scratch and adds up to the moves over par; the waits match ones read off pictures of the lot; every move but the last is needed by a later one; the longest line matches trying every path.
+
+**Look.** Queue was picked from three in the lab (*Queue*; *Tow ropes*, numbered ropes on the lot that snap; *Rewind*, one "because" at a time, backwards).
+
+**Still open.** Rush hour moves straight on after a lot, so it doesn't show the card. It could at the end, for the lot that ended the run.
+
+---
+
 ## Log
 
 - 2026-12-17 · claude/traffic · Traffic built (Drag): this file started with two ideas.
@@ -86,3 +114,5 @@ Shared systems that matter most here: G1, G3.
 - 2026-12-19 · claude/traffic-rush · traffic-1 built with the Road look (#88): Rush hour beside the levels, its own How to play, best run in Stats. Prototype deleted.
 - 2026-12-23 · claude/traffic-park · traffic-2 claimed (🧪), spec written, `won`, `par` and `blockers` take a goal, `parkBoard` makes the lots; prototype at /lab/traffic-park with three looks.
 - 2026-12-23 · claude/traffic-park · traffic-2 built with the Show lift look (#130): Park it beside One lot and Rush hour, its own How to play, hardest level in Stats. Prototype deleted.
+- 2026-12-23 · claude/magical-archimedes-rebr2b · traffic-3 claimed (🧪), spec written, `src/lib/trafficChain.ts` with tests; prototype at /lab/traffic-chain with three looks.
+- 2026-12-23 · claude/magical-archimedes-rebr2b · traffic-3 built with the Queue look (#140), behind a tap while a retry can still pay (G1). Prototype deleted.

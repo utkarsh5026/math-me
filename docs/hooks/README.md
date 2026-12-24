@@ -134,6 +134,7 @@ Add the idea to the file of the game it belongs to. An idea that helps every gam
 
 Newest first. One line per change to this folder: date, who/branch, what.
 
+- 2026-12-23 · #141 · memory-1 (Digit span: Chunks) built.
 - 2026-12-24 · `claude/islands-villagers` · Bridges (Islands) file created with six ideas; bridges-1 and bridges-2 in the lab. Suggested order unchanged.
 - 2026-12-23 · #138 · G1 (Retry for ★★★) built. Suggested order unchanged.
 - 2026-12-22 · #125 · onelie-1, onelie-2 and onelie-4 built; onelie-3 dropped (one simple rule wins it).
