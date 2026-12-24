@@ -21,6 +21,7 @@ Read from the design, not from players. Before shop-1, one habit (take the bigge
 | shop-5 | The odd shop | reveal | 💡 | |
 | shop-6 | Pick a coin | run | 💡 | |
 | shop-7 | Fresh and fair moon coins | variety | 💡 | |
+| shop-8 | More customers and big orders | variety, characters, depth | ✅ | #144 |
 
 Shared systems that matter most here: G2, G3 (see [`shared.md`](shared.md)).
 
@@ -37,12 +38,12 @@ Items marked 💡 are an idea and an approach. Write the full spec (see [`_templ
 **Why it hooks.** You have to read the person before you reach for a coin, and they become characters you recognise.
 
 **Rules.**
-- A shift is still 10 customers. Places 2, 4, 5, 6, 8, 9 and 10 have a wish: Pip three times (always the first one), Bea and Mr Fuss twice each, in any order after that. The Moon market has no wishes.
+- A shift is still 10 customers. Places 2, 4, 5, 6, 8, 9 and 10 have a wish: Pip is always the first one; shop-8 fills the rest. The Moon market has no wishes.
 - Pip asks for 1 to 3 coins more than the fewest, between 4 and 6. Any way of making it is par. For Bea and Mr Fuss par is the fewest coins that meet the wish.
 - A met wish tips 15 times the combo, and a wish gets 8 more seconds of patience.
 - The right total without the wish doesn't hand over: they say what's missing and the coins stay, at no cost.
 
-**Fairness.** A wish is only dealt when an exact search meets it in at most 7 coins and biggest-first doesn't. Wishes sit in the same places every shift, so a perfect shift always scores 330.
+**Fairness.** A wish is only dealt when an exact search meets it in at most 7 coins (8 for the twins) and biggest-first doesn't. Wishes sit in the same places every shift, so a perfect shift always scores the same.
 
 ---
 
@@ -120,6 +121,27 @@ Items marked 💡 are an idea and an approach. Write the full spec (see [`_templ
 
 ---
 
+## shop-8 · More customers and big orders
+
+**Status:** ✅ #144 · **Pull:** variety, characters, depth
+
+**What the player sees.** Four new customers in the Corner shop and the Market, and three harder orders in every shift.
+
+- **Nana Jo** wants two 5s, two 10s or two 20s, one for each grandchild.
+- **Dot and Dash**, the twins, want two equal piles. Each coin you give waits for its match in the other bowl.
+- **Maggie** the magpie wants at least 4 or 5 different coins.
+- **The Queen** closes every shift: an exact number of coins (5 to 7), and one coin she won't touch.
+- **Big orders** are the 4th, 7th and last customers. The change is 101 to 199, paid with a 200 (or a 500 in the Market). In the Moon market it is 20 to 40, since the coins there only go up to 10.
+
+**Why it hooks.** Asked for by the player: more conditions, more characters, and harder orders in between. Each wish needs a different trick: halve it, break a coin for variety, or do without your favourite.
+
+**Rules.** Everyone with a wish comes once a shift: Pip first, the Queen last, the others in any order. A big order tips 5 more before the combo and gets 6 more seconds. A perfect shift is 375 in the Corner shop and the Market.
+
+**Fairness.** As in shop-1: an exact search meets every wish dealt, and biggest-first never does. The coin the Queen bans is always one biggest-first would reach for.
+
+---
+
 ## Log
 
 - 2026-12-24 · `claude/shopkeeper-wishes` · File created from a study of the mode. shop-1 built (Pockets look, livelier animations); prototype removed.
+- 2026-12-24 · `claude/shopkeeper-wishes` · shop-8 added and built on the same branch.

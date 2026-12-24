@@ -321,6 +321,10 @@ export const sfx = {
   shopMonocle() { if (!on()) return; tone(2300, 0, 0.09, 'sine', 0.08, 1500); tone(1700, 0.13, 0.12, 'sine', 0.05, 1200) },
   /** Shopkeeper: Pip's propeller lifts off, seven quick rising flutters after the ka-ching. */
   shopFly() { if (!on()) return; for (let k = 0; k < 7; k++) tone(240 + k * 60, 0.5 + k * 0.09, 0.09, 'triangle', 0.07, 320 + k * 70) },
+  /** Shopkeeper: the twins high-five, two little voices giggling in turn. */
+  shopTwins() { if (!on()) return; for (let k = 0; k < 6; k++) tone(k % 2 ? 1046 : 784, 0.45 + k * 0.08, 0.07, 'triangle', 0.08, k % 2 ? 1175 : 880) },
+  /** Shopkeeper: the Queen approves, a tiny trumpet call (G G G C). */
+  shopRoyal() { if (!on()) return; [[392, 0.45, 0.09], [392, 0.57, 0.09], [392, 0.69, 0.09], [523, 0.81, 0.4]].forEach(([f, t, d]) => { tone(f, t, d, 'square', 0.035); tone(f * 1.5, t, d, 'triangle', 0.06) }) },
   /** Shopkeeper: Bea's bus, a small two-note horn, beep beep. */
   shopBus() { if (!on()) return; [0.45, 0.63].forEach(t => { tone(466, t, 0.12, 'square', 0.03); tone(587, t, 0.12, 'square', 0.025) }) },
   /** Boss Battle: a hit lands, a low thump and a short swipe, with a bright ping on a very fast one. */

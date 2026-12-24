@@ -1,5 +1,5 @@
 import type { Frame, HowToStep } from './howto'
-import { COINS, fits, judge, meets, type Kind, type Verdict, type Wish } from './shopkeeper'
+import { COINS, fits, judge, meets, refuses, type Kind, type Verdict, type Wish } from './shopkeeper'
 
 /**
  * Shopkeeper's How to play: four self-playing steps at the real counter (tap
@@ -59,7 +59,7 @@ export function script(start: ShopDemo) {
         frames.push({ tap: true, set: set({ bounced: v, bounces: d.bounces + 1 }), ms: TAP })
         return b
       }
-      if (d.wish?.k === 'count' ? d.given.length >= d.wish.n : d.wish?.k === 'no' && v === d.wish.coin) throw new Error(`demo gives a coin the customer won't take: ${v}`)
+      if ((d.wish?.k === 'count' && d.given.length >= d.wish.n) || v === refuses(d.wish)) throw new Error(`demo gives a coin the customer won't take: ${v}`)
       const given = [...d.given, v]
       frames.push({ tap: true, set: set({ given, bounced: null, verdict: d.show ? judge(d.coins, change(), given, d.wish) : null }), ms: TAP })
       return b
@@ -92,7 +92,7 @@ export const SHOP_HOWTO: ShopStep[] = [
   },
   {
     caption: 'Some customers have a wish',
-    sub: 'Pip wants **exactly 4 coins**, so 5 + 1 won’t do. Fill every slot.',
+    sub: 'Read what they hold. Pip wants **exactly 4 coins**, so 5 + 1 won’t do.',
     start: S2,
     frames: script(S2).tap(2).tap(2).tap(1).tap(1).rest(2600).frames,
     still: { given: [2, 2, 1, 1], verdict: 'par', hand: 'c:1' },

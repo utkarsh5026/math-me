@@ -77,23 +77,41 @@ const HELD: Record<Kind, { bg: string; edge: string; ink: string; skin: string }
   kid: { bg: '#5b8def', edge: '#3b66bd', ink: '#ffffff', skin: PALETTE.orange[0] },
   rider: { bg: PALETTE.lime[0], edge: PALETTE.lime[1], ink: PALETTE.lime[2], skin: PALETTE.sky[0] },
   fuss: { bg: '#dfe3ee', edge: '#a9b1c6', ink: '#33305a', skin: '#ffffff' },
+  nana: { bg: '#a35bc4', edge: '#76389a', ink: '#ffffff', skin: PALETTE.mint[0] },
+  twins: { bg: '#ffd9a8', edge: '#e0a25e', ink: '#5c2f00', skin: PALETTE.lime[0] },
+  magpie: { bg: '#9c6b43', edge: '#6f4828', ink: '#ffffff', skin: PALETTE.violet[0] },
+  queen: { bg: '#b3264f', edge: '#7d1335', ink: '#ffffff', skin: PALETTE.pink[0] },
   plain: { bg: PALETTE.sun[0], edge: PALETTE.sun[1], ink: PALETTE.sun[2], skin: '' },
 }
 const COUNT_WORD: Record<number, string> = { 2: 'two', 3: 'three', 4: 'four' }
-const labelOf = (w: Wish | null) => !w ? 'Fewest coins, please' : w.k === 'count' ? `Exactly ${w.n} coins!` : w.k === 'have' ? `${w.n} × ${w.coin}, please` : `No ${w.coin}s, thank you`
+function labelOf(w: Wish | null): string {
+  if (!w) return 'Fewest coins, please'
+  if (w.k === 'count') return w.no ? `${w.n} coins, no ${w.no}s!` : `Exactly ${w.n} coins!`
+  if (w.k === 'have') return `${w.n} × ${w.coin}, please`
+  if (w.k === 'kinds') return `${w.n} different coins!`
+  return w.k === 'pairs' ? 'Same for both!' : `No ${w.coin}s, thank you`
+}
 
 /** What to do for this customer, in one plain line. The Market keeps the change to itself. */
 export function askText(wish: Wish | null, change: number | null): string {
   const make = change === null ? 'Give the change' : `Make ${change}`
-  return !wish ? `${make} in the fewest coins` : wish.k === 'count' ? `${make} with exactly ${wish.n} coins`
-    : wish.k === 'have' ? `${make} with at least ${COUNT_WORD[wish.n] ?? wish.n} ${wish.coin}s` : `${make} without any ${wish.coin}s`
+  if (!wish) return `${make} in the fewest coins`
+  if (wish.k === 'count') return `${make} with exactly ${wish.n} coins${wish.no ? `, no ${wish.no}s` : ''}`
+  if (wish.k === 'have') return `${make} with at least ${COUNT_WORD[wish.n] ?? wish.n} ${wish.coin}s`
+  if (wish.k === 'kinds') return `${make} with at least ${wish.n} different coins`
+  return wish.k === 'pairs' ? `${make} in two equal piles` : `${make} without any ${wish.coin}s`
 }
 
-/** How each customer leaves when they're happy: Pip flies off, Bea hops on her bus, Mr Fuss struts, the rest bounce away. */
+/** How each customer leaves when they're happy: Pip flies off, Bea hops on her bus, Mr Fuss struts, Nana Jo
+ * potters off, the twins cartwheel, Maggie flaps away, the Queen bows and glides, and the rest bounce. */
 const LEAVE: Record<Kind, TargetAndTransition> = {
   kid: { y: [0, 0, 12, -70, -430], x: [0, 0, 0, 22, -34], rotate: [0, 0, 0, 9, -14], opacity: [1, 1, 1, 1, 0], transition: { duration: 2.1, times: [0, 0.38, 0.46, 0.66, 1] } },
   rider: { y: [0, 0, -46, -20], scale: [1, 1, 0.75, 0.3], opacity: [1, 1, 1, 0], transition: { duration: 1.65, times: [0, 0.66, 0.84, 1] } },
   fuss: { x: [0, 0, -50, -100, -160, -300], y: [0, 0, -14, 0, -14, 0], rotate: [0, 0, -5, 4, -5, 4], opacity: [1, 1, 1, 1, 1, 0], transition: { duration: 2.1, times: [0, 0.5, 0.62, 0.74, 0.86, 1] } },
+  nana: { x: [0, 0, -40, -80, -130, -290], rotate: [0, 0, -3, 3, -3, 2], opacity: [1, 1, 1, 1, 1, 0], transition: { duration: 2.2, times: [0, 0.42, 0.55, 0.68, 0.8, 1] } },
+  twins: { x: [0, 0, -60, -300], y: [0, 0, -70, 0], rotate: [0, 0, -120, -360], opacity: [1, 1, 1, 0], transition: { duration: 1.9, times: [0, 0.5, 0.7, 1] } },
+  magpie: { x: [0, 0, 10, -60, -280], y: [0, 0, 14, -110, -330], rotate: [0, 0, 4, -10, -18], opacity: [1, 1, 1, 1, 0], transition: { duration: 2, times: [0, 0.4, 0.48, 0.7, 1] } },
+  queen: { scaleY: [1, 1, 0.86, 1, 1, 1], y: [0, 0, 14, 0, 0, 0], x: [0, 0, 0, 0, -20, -300], opacity: [1, 1, 1, 1, 1, 0], transition: { duration: 2.3, times: [0, 0.36, 0.5, 0.6, 0.66, 1] } },
   plain: { x: [0, 0, -70, -150, -290], y: [0, 0, -24, 0, -16], opacity: [1, 1, 1, 1, 0], transition: { duration: 1.35, times: [0, 0.45, 0.65, 0.82, 1] } },
 }
 /** Out of patience: a stamp of the foot, then a trudge away. */
@@ -144,11 +162,12 @@ function Lights({ on, still }: { on: number; still: boolean }) {
 /**
  * The shop counter. The customer fills it and holds what the coins drop into:
  * Pip's pocket has a hole for every coin he wants, Bea's ticket machine three
- * holes for 2s, Mr Fuss a silver tray. They hop in from the right, watch
+ * holes for 2s, Mr Fuss a silver tray, Maggie's nest a hole for each new
+ * coin, and the twins two bowls where every coin waits for its match. They hop in from the right, watch
  * every coin land, and leave in their own way. `side` is Pi, the shopkeeper.
  */
-export function Stage({ idx, kind, wish, bill, paid, show, coins, moon, given, patience, arrival, mood, say = null, beat = 0, combo = 0, tip, flick = null, shake = 0, onTake, still = false, side }: {
-  idx: number; kind: Kind; wish: Wish | null; bill: number; paid: number; show: boolean; coins: readonly number[]; moon: boolean
+export function Stage({ idx, kind, wish, big = false, bill, paid, show, coins, moon, given, patience, arrival, mood, say = null, beat = 0, combo = 0, tip, flick = null, shake = 0, onTake, still = false, side }: {
+  idx: number; kind: Kind; wish: Wish | null; big?: boolean; bill: number; paid: number; show: boolean; coins: readonly number[]; moon: boolean
   given: readonly TrayCoin[]; patience: number; arrival: Arrival; mood: ShopMood; say?: string | null; beat?: number; combo?: number; tip?: number
   flick?: Flick | null; shake?: number; onTake?: (id: number) => void; still?: boolean; side?: ReactNode
 }) {
@@ -156,18 +175,30 @@ export function Stage({ idx, kind, wish, bill, paid, show, coins, moon, given, p
   const total = given.reduce((a, c) => a + c.v, 0)
   // The holes the wish asks for. A coin keeps its hole until it's taken back, so the others stay put.
   const inHole = useRef(new Map<number, TrayCoin>()).current
-  const wanted = wish?.k === 'count' || wish?.k === 'have' ? wish.n : 0
+  const wanted = wish?.k === 'count' || wish?.k === 'have' || wish?.k === 'kinds' ? wish.n : 0
   for (const [k, c] of inHole) if (k >= wanted || !given.includes(c)) { const same = given.find(g => g.id === c.id && g.v === c.v); if (same && k < wanted) inHole.set(k, same); else inHole.delete(k) }
-  for (const c of given) if ((wish?.k === 'count' || (wish?.k === 'have' && c.v === wish.coin)) && ![...inHole.values()].includes(c)) {
+  const suits = (c: TrayCoin) => wish?.k === 'count' || (wish?.k === 'have' && c.v === wish.coin) || (wish?.k === 'kinds' && ![...inHole.values()].some(o => o.v === c.v))
+  for (const c of given) if (![...inHole.values()].includes(c) && suits(c)) {
     const free = Array.from({ length: wanted }, (_, k) => k).find(k => !inHole.has(k))
     if (free !== undefined) inHole.set(free, c)
   }
   const holesFull = inHole.size, nextHole = Array.from({ length: wanted }, (_, k) => k).find(k => !inHole.has(k))
   const rest = given.filter(c => ![...inHole.values()].includes(c))
+  // The twins' coins, matched up: a coin takes the empty place next to its double, or starts a new pair.
+  const pairs = useRef<{ v: number; at: [TrayCoin | undefined, TrayCoin | undefined] }[]>([])
+  if (wish?.k === 'pairs') {
+    const list = pairs.current.map(p => ({ v: p.v, at: p.at.map(c => given.find(g => g.id === c?.id && g.v === p.v)) as [TrayCoin | undefined, TrayCoin | undefined] })).filter(p => p.at[0] || p.at[1])
+    for (const c of given) if (!list.some(p => p.at.includes(c))) {
+      const open = list.find(p => p.v === c.v && (!p.at[0] || !p.at[1]))
+      if (open) open.at[open.at[0] ? 1 : 0] = c
+      else list.push({ v: c.v, at: [c, undefined] })
+    }
+    pairs.current = list
+  } else pairs.current = []
   const fill = arrival === 'paid' ? 1 : wanted ? holesFull / wanted : show ? total / change : 0
   const low = serving && patience < 0.25
-  const holes = wish?.k === 'count' ? wish.n : given.length
-  const size = holes > 6 ? 26 : holes > 5 ? 32 : 38
+  const holes = wanted + rest.length
+  const size = wish?.k === 'pairs' ? (pairs.current.length > 3 ? 22 : 30) : holes > 6 ? 26 : holes > 5 ? 32 : 38
   // Coins fly from roughly where they sit in the drawer, and the customer's eyes follow the last one.
   const dx = (v: number) => (coins.indexOf(v) - (coins.length - 1) / 2) * 44
   const last = given[given.length - 1], lastHole = [...inHole].find(([, c]) => c === last)?.[0]
@@ -199,6 +230,7 @@ export function Stage({ idx, kind, wish, bill, paid, show, coins, moon, given, p
 
       <motion.div key={`b${idx}`} className="absolute right-2 top-9 z-20 rounded-2xl bg-card px-3 py-1.5 text-center shadow-[0_4px_0_var(--color-side)]"
         initial={still ? false : { scale: 0.3, opacity: 0, rotate: 14, y: -30 }} animate={{ scale: 1, opacity: serving ? 1 : 0.55, rotate: 0, y: 0 }} transition={{ type: 'spring', stiffness: 480, damping: 17, delay: still ? 0 : 0.35 }}>
+        {big && <motion.span className="absolute -left-3 -top-3 whitespace-nowrap rounded-full bg-coral px-2 py-0.5 font-display text-xs font-bold text-white shadow-[0_2px_0_#d64545]" style={{ rotate: -7 }} initial={still ? false : { scale: 0 }} animate={still ? { scale: 1 } : { scale: [0, 1.35, 1, 1.1, 1] }} transition={{ duration: 0.7, delay: 0.6 }}>Big order!</motion.span>}
         <div className="text-[11px] font-extrabold text-muted">Bill <span className="num text-ink">{bill}</span>, pays <span className="num rounded px-1 text-deep" style={{ background: '#bfe9a8' }}>{paid}</span></div>
         <div className="num font-display text-xl font-bold leading-tight text-ink">{show ? `Change ${change}` : 'Change ?'}</div>
       </motion.div>
@@ -231,7 +263,7 @@ export function Stage({ idx, kind, wish, bill, paid, show, coins, moon, given, p
 
           {/* what they hold; it dips as each coin lands */}
           <motion.div key={`k${shake}`} className="relative z-10 w-full" animate={shake && !still ? { x: [0, -12, 12, -7, 7, 0] } : { x: 0 }} transition={{ duration: 0.35 }}>
-            <motion.div key={given.length} className="relative rounded-[26px] px-3 pb-3 pt-2" style={{ background: h.bg, color: h.ink, boxShadow: `0 5px 0 ${h.edge}`, outline: kind === 'kid' ? '2px dashed #ffffff90' : undefined, outlineOffset: -7, transformOrigin: '50% 100%' }}
+            <motion.div key={given.length} className="relative rounded-[26px] px-3 pb-3 pt-2" style={{ background: h.bg, color: h.ink, boxShadow: `0 5px 0 ${h.edge}`, outline: kind === 'kid' ? '2px dashed #ffffff90' : kind === 'queen' ? `2px solid ${PALETTE.sun[0]}` : undefined, outlineOffset: -7, transformOrigin: '50% 100%' }}
               animate={still || given.length === 0 ? undefined : { scaleY: [1, 1, 0.93, 1.03, 1], scaleX: [1, 1, 1.02, 0.995, 1] }} transition={{ duration: 0.55, times: [0, 0.55, 0.7, 0.85, 1] }}>
               {kind === 'fuss' && !still && <motion.span className="pointer-events-none absolute inset-y-2 w-6 -skew-x-12 rounded bg-white/60" initial={{ left: '6%', opacity: 0 }} animate={{ left: ['6%', '88%'], opacity: [0, 0.8, 0] }} transition={{ duration: 0.9, delay: 0.7 }} />}
               <div className="mb-1 flex items-center justify-between gap-2 px-1 font-extrabold">
@@ -241,8 +273,13 @@ export function Stage({ idx, kind, wish, bill, paid, show, coins, moon, given, p
               <div className="flex min-h-[44px] flex-wrap items-center justify-center gap-1.5">
                 {Array.from({ length: wanted }, (_, k) => <Slot key={`w${k}`} coin={inHole.get(k)} want={wish?.k === 'have' ? wish.coin : undefined} hot={serving && k === nextHole} {...slot} />)}
                 {wanted > 0 && rest.length > 0 && <span className="h-8 w-0.5 rounded-full bg-black/20" />}
-                {rest.map(c => <Slot key={c.id} coin={c} {...slot} />)}
-                {wanted === 0 && rest.length === 0 && <span className="text-sm font-extrabold opacity-70">Tap coins below</span>}
+                {wish?.k === 'pairs' ? [0, 1].map(side => (
+                  <span key={side} className="flex min-h-[44px] flex-1 flex-wrap items-center justify-center gap-1 rounded-2xl bg-black/10 px-1 py-1">
+                    {pairs.current.map((p, k) => <Slot key={k} coin={p.at[side]} want={p.v} hot={serving && !p.at[side]} {...slot} />)}
+                    {pairs.current.length === 0 && <span className="text-xs font-extrabold opacity-60">{side ? 'Dash' : 'Dot'}</span>}
+                  </span>
+                )) : rest.map(c => <Slot key={c.id} coin={c} {...slot} />)}
+                {wanted === 0 && rest.length === 0 && wish?.k !== 'pairs' && <span className="text-sm font-extrabold opacity-70">Tap coins below</span>}
               </div>
               {kind === 'rider' && party && !still && [0, 1, 2].map(k => <motion.span key={`t${k}`} className="pointer-events-none absolute left-1/2 top-0 h-5 w-9 rounded bg-white shadow-[0_2px_0_#00000022]" initial={{ x: -18, y: 0, opacity: 0 }} animate={{ x: -18 + (k - 1) * 70, y: -66 - k * 8, rotate: (k - 1) * 40, opacity: [0, 1, 1, 0] }} transition={{ duration: 0.8, delay: 0.1 + k * 0.06 }} />)}
             </motion.div>
@@ -287,8 +324,8 @@ export function Outcome({ verdict, coins, change, given, wish = null, name = '',
   const way = wishWay(coins, change, wish) ?? best(coins, change), loses = !!wish || isTrap(coins, change)
   const tone: Tone = verdict === 'par' ? 'mint' : verdict === 'over' ? 'sun' : 'coral'
   const [face, side] = PALETTE[tone]
-  const head = verdict === 'gone' ? 'Walked off!' : verdict === 'over' ? `${given.length} coins, par ${way.length}` : wish ? `Just how ${name} likes it!` : loses ? 'Smarter than biggest-first!' : 'Fewest coins!'
-  // Pip can have more than one right answer: show the player theirs.
+  const head = verdict === 'gone' ? 'Walked off!' : verdict === 'over' ? `${given.length} coins, par ${way.length}` : wish ? `Just how ${name} ${wish.k === 'pairs' ? 'like' : 'likes'} it!` : loses ? 'Smarter than biggest-first!' : 'Fewest coins!'
+  // A wish can have more than one right answer: show the player theirs.
   const shown = verdict === 'par' ? [...given].sort((a, b) => b - a) : way
   return (
     <motion.div className="relative rounded-3xl px-3 py-2.5 text-center text-deep" style={{ background: face, boxShadow: `0 5px 0 ${side}` }}

@@ -35,7 +35,7 @@ export interface NewsItem {
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
   { id: 'shop-wishes', date: '2026-12-24', kind: 'update', to: '/shop', title: 'Customers with wishes',
-    text: 'Pip wants exactly 5 coins, Bea needs three 2s, and Mr Fuss can’t stand a 5. Can you make the change just how they like it?' },
+    text: 'Pip wants exactly 5 coins, the twins want equal piles, and the Queen won’t touch a 2. Big orders go past 100. Can you please them all?' },
   { id: 'traffic-alive', date: '2026-12-24', kind: 'update', to: '/traffic', title: 'Traffic comes alive',
     text: 'Every car has googly eyes and feelings now. Clear the road, and yours puts on its sunglasses and drives itself out.' },
   { id: 'untangle-band', date: '2026-12-24', kind: 'update', to: '/untangle', title: 'Build a band in Untangle',
