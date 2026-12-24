@@ -67,7 +67,7 @@ Built once, used by every game. Each game's file says which of these matter most
 
 **Rules** (agreed with the user, 2026-12-23):
 - A retry restarts the same board from its start state. Hints count for that attempt only, so a clean retry can still earn 3 stars.
-- Once the player has seen the whole solution, a retry gives 2 stars at most (Curtain's rule, now shared). Curtain, Ladder and Gate Runner used to show the solution on the results screen, so there it now waits behind a tap that says what it costs.
+- Once the player has seen the whole solution, a retry gives 2 stars at most (Curtain's rule, now shared). Curtain, Ladder and Gate Runner used to show the solution on the results screen, so there it now waits behind a tap that says what it costs. So does Traffic's par route (`traffic-3`).
 - Retry is offered only while it could earn more stars.
 - XP: a retry pays only what it adds to what the board has already paid, with no finishing bonus.
 - A retry doesn't count toward the daily goal, the par rate, the par badges, Gate Runner's streak and fastest par, a Ladder relay (it keeps each leg's first try) or the Dollar Game's climb.

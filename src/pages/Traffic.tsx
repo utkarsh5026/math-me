@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
-import { LevelBar, parResult, type Retry, useRetry } from '../components/PuzzleKit'
+import { LevelBar, parResult, PiWay, type Retry, useRetry } from '../components/PuzzleKit'
 import { DRIVE_S, LIFT_S, Lot, RushRoad, SEE_S, useLotSize, type Glow, type Knock, type Slid } from '../components/TrafficPieces'
 import { useLotFeelings, type Phase } from '../components/TrafficFaces'
+import TrafficQueue from '../components/TrafficQueue'
 import TrafficHowTo from '../components/TrafficHowTo'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import Strategy from '../components/Strategy'
@@ -42,6 +43,10 @@ import { buzz, sfx } from '../lib/sound'
  *
  * Park it (hook traffic-2) turns the goal round: no exit, and your car, in any
  * row or column, has to park in a marked bay on its lane.
+ *
+ * After a lot, the results show why par is what it is (hook traffic-3): the
+ * cars queue up in the order they wait on each other, then a par route plays.
+ * While a retry could still earn the third star, that waits behind a tap.
  */
 
 /** A first visit opens on Easy; after that, the last level picked. */
@@ -192,6 +197,8 @@ function Game({ board: b, level, park = false, kicker, onNext, onHelp, picker, r
   const [said, setSaid] = useState('')
   const [result, setWon] = useState<null | { reward: Reward; stars: number; moves: number }>(null)
   const [celebrate, setCelebrate] = useState(false)
+  /** The par route has been opened on the results screen. */
+  const [looked, setLooked] = useState(false)
   /** Rush hour: the lot is scored (at par or over), shown on the lot before the run moves on. */
   const [banner, setBanner] = useState<null | 'par' | 'over'>(null)
   const [pi, react] = usePi('think')
@@ -261,16 +268,18 @@ function Game({ board: b, level, park = false, kicker, onNext, onHelp, picker, r
       later(() => (atPar ? rush.onCleared() : rush.onMissed(m)), reduce ? 900 : atPar ? 1400 : 1800)
       return
     }
-    const stars = starsFor(m, b.par, helped)
+    // Having seen the par route caps a retry at 2 stars, as a hint does.
+    const capped = helped || !!retry?.seen
+    const stars = starsFor(m, b.par, capped)
     const done = park ? 'Parked' : 'Out'
     // Your car drives in and the show lift plays before the score sounds.
     const lift = park && !reduce ? drive + LIFT_S * 1000 : 0
     if (park) { react('impressed'); setSaid('Right in the bay. Up you go!') }
     later(() => {
-      if (m <= b.par) { sfx.par(); react('party'); setSaid(helped ? `${done} in ${m}, right on par.` : `${done} in ${m}, that's par!`) }
+      if (m <= b.par) { sfx.par(); react('party'); setSaid(capped ? `${done} in ${m}, right on par.` : `${done} in ${m}, that's par!`) }
       else { sfx.correct(0); react('cheer'); setSaid(`${done} in ${m}. Par is ${b.par}.`) }
       const ms = started.current === null ? 0 : performance.now() - started.current
-      const reward = completeOther('traffic', { paid: retry?.paid, correct: 1, attempted: 1, durationMs: ms, score: m, xp: xpForBoard(level, stars), tag: (park ? parkKey : levelKey)(level), stars, helped, par: m <= b.par && !helped })
+      const reward = completeOther('traffic', { paid: retry?.paid, correct: 1, attempted: 1, durationMs: ms, score: m, xp: xpForBoard(level, stars), tag: (park ? parkKey : levelKey)(level), stars, helped: capped, par: m <= b.par && !capped })
       setWon({ reward, stars, moves: m })
     }, reduce ? 0 : lift || 620)
     later(() => setCelebrate(true), reduce ? 900 : lift ? lift + 1100 : 2000)
@@ -366,25 +375,25 @@ function Game({ board: b, level, park = false, kicker, onNext, onHelp, picker, r
     else setSaid(k === 2 ? `Try moving the green car.${helped ? '' : ' (Max 2 stars now.)'}` : `Slide it ${slideWord(b.cars[m[0]], m[1] - pos[m[0]])}.`)
   }
 
-  if (result && celebrate) return (
+  if (result && celebrate) {
+    const res = parResult({ moves: result.moves, par: b.par, stars: result.stars, xp: xpForBoard(level, result.stars), unit: 'move', seen: looked }, retry, 'Retry this lot')
+    return (
     <Celebrate reward={result.reward} kicker={kicker} mood={result.stars === 3 ? 'party' : 'proud'}
       headline={park ? 'Parked!' : "You're out!"}
-      sub={result.moves <= b.par ? (helped ? 'Right on par, with a hint' : 'Right on par') : `Par is ${b.par}. Can you match it?`}
+      sub={result.moves <= b.par ? (helped ? 'Right on par, with a hint' : retry?.seen ? 'Right on par, with the route seen' : 'Right on par') : `Par is ${b.par}. Can you match it?`}
       onAgain={onNext} againLabel="Next lot"
-      {...parResult({ moves: result.moves, par: b.par, stars: result.stars, xp: xpForBoard(level, result.stars), unit: 'move' }, retry, 'Retry this lot')}
+      {...res}
       tiles={<>
         <PopTile label="MOVES" tone="sky">{result.moves}</PopTile>
         <PopTile label="PAR" tone="lilac">{b.par}</PopTile>
         <PopTile label="STARS" tone="sun">{result.stars}/3</PopTile>
       </>}>
-      <Card className="text-left">
-        <h2 className="font-display text-xl font-bold">Where does par come from?</h2>
-        <p className="mt-1 font-semibold leading-relaxed text-body">
-          The computer tried every way these cars can stand and found the fewest moves {park ? 'into the bay' : 'to the exit'}: {b.par}. A move is one car slid any distance, so sliding a car all the way in one go saves moves.
-        </p>
-      </Card>
+      <PiWay hidden={!!res.onRetry && !looked && !retry?.seen} onShow={() => { sfx.tap(); setLooked(true) }} label={`See why par is ${b.par}`}>
+        <TrafficQueue board={b} hist={hist} park={park} />
+      </PiWay>
     </Celebrate>
-  )
+    )
+  }
 
   const live = moves <= b.par
   return (
