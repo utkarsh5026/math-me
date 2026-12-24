@@ -18,16 +18,18 @@ export const MAX = 2
 export interface Spec {
   w: number; h: number
   isles: readonly [number, number]
-  /** Whether the numbers alone fit several ways, so only "link every island" leaves one answer. */
-  linking: boolean
+  /** Fewest "what if"s that finish a board. Counting alone never does, and the numbers alone always fit several ways, so linking everyone matters too. */
+  whatIfs: number
   /** Share of boards that can't be done. */
   odd: number
 }
 export const SPEC: Record<Level, Spec> = {
-  Easy: { w: 6, h: 6, isles: [7, 8], linking: false, odd: 0 },
-  Medium: { w: 7, h: 7, isles: [11, 13], linking: true, odd: 1 / 6 },
-  Hard: { w: 7, h: 9, isles: [16, 19], linking: true, odd: 1 / 6 },
+  Easy: { w: 6, h: 6, isles: [7, 8], whatIfs: 1, odd: 0 },
+  Medium: { w: 7, h: 7, isles: [11, 13], whatIfs: 2, odd: 1 / 6 },
+  Hard: { w: 7, h: 9, isles: [16, 19], whatIfs: 3, odd: 1 / 6 },
 }
+/** Boards a new player solves on Easy before they need a "what if": until then counting is enough. */
+export const GENTLE = 3
 
 /** An island: row, column, and how many bridges it wants. */
 export type Isle = readonly [r: number, c: number, n: number]
@@ -215,17 +217,45 @@ export function byRules(b: Net): number[] | null {
   return x.lo.every((l, k) => l === x.hi[k]) && solved(b, x.lo) ? x.lo : null
 }
 
+/**
+ * Whether a board takes at least `n` "what if"s, counting as you go: no choice
+ * of fewer finishes it. Ruling something out never hurts, so it is enough to
+ * try every first one. For a board that `byRules` finishes.
+ */
+export function needsWhatIfs(b: Net, n: number): boolean {
+  const stuck = (x: Range, left: number): boolean => {
+    if (x.lo.every((l, k) => l === x.hi[k])) return false
+    if (left === 0) return true
+    for (let k = 0; k < x.lo.length; k++) for (const end of ['lo', 'hi'] as const) {
+      if (x.lo[k] === x.hi[k]) continue
+      const y = copy(x)
+      y.lo[k] = y.hi[k] = x[end][k]
+      if (fits(b, y, true)) continue
+      const z = copy(x)
+      z[end][k] += end === 'lo' ? 1 : -1
+      count(b, z)
+      if (!stuck(z, left - 1)) return false
+    }
+    return true
+  }
+  const x = fresh(b)
+  count(b, x)
+  return n <= 0 || stuck(x, n - 1)
+}
+
 // ---------- making boards ----------
 
 const WAYS = [[0, 1], [1, 0], [0, -1], [-1, 0]] as const
 
-/** Grows islands out of each other, so everything is linked, then adds a few extra bridges so answers can have rings. */
-function grow(w: number, h: number, size: number, rng: Rng): Isle[] | null {
+/** Islands with no numbers yet, and which gaps hold them all together. */
+interface Land { net: Net; tree: readonly boolean[] }
+
+/** Grows islands out of each other, so everything is linked. */
+function grow(w: number, h: number, size: number, rng: Rng): Land | null {
   const land = new Set<number>(), used = new Set<number>()
   const spots: [number, number][] = [[int(rng, 0, h - 1), int(rng, 0, w - 1)]]
   land.add(spots[0][0] * w + spots[0][1])
-  const laid = new Map<string, number>()
-  const bridges = () => (rng() < 0.45 ? 2 : 1)
+  const laid = new Set<string>()
   for (let t = 0; spots.length < size && t < 40 * size; t++) {
     const [r, c] = pick(rng, spots), [dr, dc] = pick(rng, WAYS), far = int(rng, 2, 5)
     const y = r + dr * far, x = c + dc * far
@@ -236,17 +266,24 @@ function grow(w: number, h: number, size: number, rng: Rng): Isle[] | null {
     if (WAYS.some(([a, b]) => x + b >= 0 && x + b < w && land.has((y + a) * w + x + b))) continue
     way.slice(0, -1).forEach(p => used.add(p))
     land.add(y * w + x); spots.push([y, x])
-    laid.set([r * w + c, y * w + x].sort((a, b) => a - b).join(), bridges())
+    laid.add([r * w + c, y * w + x].sort((a, b) => a - b).join())
   }
   const span = (k: 0 | 1, most: number) => spots.some(s => s[k] === 0) && spots.some(s => s[k] === most)
   if (spots.length < size || !span(0, h - 1) || !span(1, w - 1)) return null
   spots.sort((a, b) => a[0] - b[0] || a[1] - b[1])
   const net = netOf(spots.map(([r, c]) => [r, c, 0] as const))
-  const v = net.gaps.map(g => laid.get(g.map(i => spots[i][0] * w + spots[i][1]).join()) ?? 0)
-  net.gaps.forEach((_, k) => { if (!v[k] && !net.cross[k].some(o => v[o]) && rng() < 0.3) v[k] = bridges() })
-  const deg = degrees(net, v)
-  return spots.map(([r, c], i) => [r, c, deg[i]] as const)
+  return { net, tree: net.gaps.map(g => laid.has(g.map(i => spots[i][0] * w + spots[i][1]).join())) }
 }
+
+/** Lays one or two bridges in every gap that holds the islands together, and a few extra so answers can have rings. The numbers are what that adds up to. */
+function number({ net, tree }: Land, rng: Rng): Net {
+  const bridges = () => (rng() < 0.45 ? 2 : 1), v = tree.map(t => (t ? bridges() : 0))
+  v.forEach((x, k) => { if (!x && !net.cross[k].some(o => v[o]) && rng() < 0.3) v[k] = bridges() })
+  const deg = degrees(net, v)
+  return { ...net, isles: net.isles.map(([r, c], i) => [r, c, deg[i]] as const) }
+}
+/** Times the same islands get new numbers before growing others: finding a place for the islands is the slow part. */
+const ROLLS = 12
 
 /** A solvable board changed by one on one island, so the total is odd but no single number gives it away. */
 function spoil(net: Net, rng: Rng): Net | null {
@@ -256,18 +293,34 @@ function spoil(net: Net, rng: Rng): Net | null {
   return looksFine(bad) ? bad : null
 }
 
-export function generate(level: Level, rng: Rng = Math.random): Board {
-  const { w, h, isles: [lo, hi], linking, odd } = SPEC[level]
+/**
+ * Looks for a board a few tries at a time, so a slow one can be made while the
+ * last is being played. Each call gives a board, or null to be called again.
+ * A `gentle` board (Easy, for a new player) falls to the numbers alone.
+ */
+export function maker(level: Level, rng: Rng = Math.random, gentle = false): (tries?: number) => Board | null {
+  const { w, h, isles: [lo, hi], whatIfs, odd } = SPEC[level]
   const cant = rng() < odd
-  for (;;) {
-    const isles = grow(w, h, int(rng, lo, hi), rng)
-    if (!isles) continue
-    const net = netOf(isles), answer = byRules(net)
-    if (!answer || (solve(net, { linked: false }).count > 1) !== linking) continue
-    if (!cant) return { ...net, level, w, h, answer }
-    const bad = spoil(net, rng)
-    if (bad) return { ...bad, level, w, h, answer: null }
+  let land: Land | null = null, rolls = 0
+  return (tries = 1) => {
+    for (let t = 0; t < tries; t++) {
+      if (!land || rolls++ === ROLLS) { land = grow(w, h, int(rng, lo, hi), rng); rolls = 1; if (!land) continue }
+      const net = number(land, rng)
+      // Quickest checks first.
+      if (needsWhatIfs(net, 1) === gentle) continue
+      const answer = byRules(net)
+      if (!answer || (!gentle && (solve(net, { linked: false }).count < 2 || !needsWhatIfs(net, whatIfs)))) continue
+      if (!cant) return { ...net, level, w, h, answer }
+      const bad = spoil(net, rng)
+      if (bad) return { ...bad, level, w, h, answer: null }
+    }
+    return null
   }
+}
+
+export function generate(level: Level, rng: Rng = Math.random, gentle = false): Board {
+  const make = maker(level, rng, gentle)
+  for (;;) { const b = make(50); if (b) return b }
 }
 
 // ---------- hints and scoring ----------

@@ -6,6 +6,7 @@ import { BRIDGES_HOWTO, isleT, type BridgesStep } from './bridgesHowto'
 /** Replays a step, checking that every change is one drag the game would take, and lists what each drag did. */
 function walk(st: BridgesStep) {
   const net = netOf(st.board.isles), shots = replay(st), moves: ('one' | 'two' | 'blocked')[] = []
+  let runs = 0
   for (let n = 1; n < shots.length; n++) {
     const a = shots[n - 1].demo, z = shots[n].demo, tapped = shots[n].taps - shots[n - 1].taps
     if (a.held === null && z.held !== null) { expect(tapped).toBe(1); expect(shots[n].hand).toBe(isleT(z.held)) } else expect(tapped).toBe(0)
@@ -16,9 +17,10 @@ function walk(st: BridgesStep) {
     // Nothing ever breaks a rule: at most two side by side, no crossing, no number passed.
     expect(z.v.every((x, k) => x <= MAX && (!x || net.cross[k].every(o => !z.v[o])))).toBe(true)
     expect(degrees(net, z.v).every((d, i) => d <= st.board.isles[i][2])).toBe(true)
-    if (a.held === null || z.held !== null) { expect(changed).toEqual([]); continue }
-    // The finger lifts: one gap between the two islands gets one more bridge, or something is in the way.
+    if (a.held === null || z.held === a.held) { expect(changed).toEqual([]); continue }
+    // The finger lifts, or goes on from the island it has reached: one gap between the two gets one more bridge, or something is in the way.
     const k = net.gaps.findIndex(g => g.includes(a.held!) && g.includes(a.over!))
+    if (z.held !== null) { expect(z.held).toBe(a.over); runs++ }
     expect(k, 'only neighbours can be joined').toBeGreaterThanOrEqual(0)
     if (changed.length) {
       expect(changed).toEqual([k])
@@ -32,7 +34,7 @@ function walk(st: BridgesStep) {
       moves.push('blocked')
     }
   }
-  return { net, shots, moves }
+  return { net, shots, moves, runs }
 }
 
 describe("Bridges' How to play", () => {
@@ -49,6 +51,10 @@ describe("Bridges' How to play", () => {
 
   it('every drag is one legal move, and shows what its caption says', () => {
     expect(BRIDGES_HOWTO.map(st => walk(st).moves)).toEqual([['one'], ['one', 'two'], ['one', 'blocked', 'one', 'one'], ['one']])
+  })
+
+  it('one drag goes on through several islands', () => {
+    expect(BRIDGES_HOWTO.map(st => walk(st).runs)).toEqual([0, 0, 1, 0])
   })
 
   it('the last bridge joins two groups into one', () => {
