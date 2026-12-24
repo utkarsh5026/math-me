@@ -492,10 +492,23 @@ const Achoo = () => (
   </svg>
 )
 
+/** Kaleidoscope: a stained-glass square cut into eight panes, in pink, sky and sun, held in dark lead. */
+const KALEIDO_PTS: [number, number][] = [[28, 6], [48, 6], [48, 26], [48, 46], [28, 46], [8, 46], [8, 26], [8, 6]]
+const KALEIDO_TONES: Tone[] = ['pink', 'sky', 'sun', 'sky', 'pink', 'sky', 'sun', 'sky']
+const Kaleidoscope = () => (
+  <svg viewBox="0 0 56 52" width={56} height={52}>
+    <rect x={8} y={8} width={40} height={40} rx={4} fill="#14102b" />
+    {KALEIDO_PTS.map(([x, y], i) => {
+      const [x2, y2] = KALEIDO_PTS[(i + 1) % 8]
+      return <polygon key={i} points={`28,26 ${x},${y} ${x2},${y2}`} fill={PALETTE[KALEIDO_TONES[i]][0]} stroke="#14102b" strokeWidth={1.6} strokeLinejoin="round" />
+    })}
+  </svg>
+)
+
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/cut': Cut, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code, '/rule': Rule,
-  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/bridges': Bridges, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/pastme': PastMe, '/achoo': Achoo, '/gears': Gears, '/target': Target,
+  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/bridges': Bridges, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/pastme': PastMe, '/achoo': Achoo, '/gears': Gears, '/kaleidoscope': Kaleidoscope, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/cryptic': Cryptic, '/picheats': PiCheats, '/onelie': OneLie, '/groups': Groups,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/shop': MiniShop, '/boss': MiniBoss, '/deckrun': MiniDeckRun, '/memory': MiniMemory, '/tricks': MiniTricks,
 }

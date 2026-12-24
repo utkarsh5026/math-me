@@ -54,6 +54,9 @@ const SNIFFLE = [330, 196, 392, 262, 587]
 /** The notes of C major from C4 up: three in a row make the chord for a crossing undone. */
 const UNDONE = [262, 330, 392, 523, 659, 784, 1046, 1318, 1568]
 
+/** Kaleidoscope's glass bell: a sine with two quieter higher partials (2.76× and 5.4×) that fade sooner, like struck glass. */
+function glassBell(f: number, start: number, vol: number) { tone(f, start, 0.7, 'sine', vol); tone(f * 2.76, start, 0.25, 'sine', vol * 0.3); tone(f * 5.4, start, 0.1, 'sine', vol * 0.1) }
+
 export const sfx = {
   /** Rising pitch with the combo, so a streak literally sounds like it is building. */
   correct(run = 0) { if (!on()) return; const base = 520 * Math.pow(2, Math.min(run, 12) / 12); tone(base, 0, 0.12, 'triangle'); tone(base * 1.5, 0.06, 0.14, 'triangle', 0.12) },
@@ -674,6 +677,16 @@ export const sfx = {
   gearWrongWay() { if (!on()) return; tone(520, 0, 0.12, 'triangle', 0.09, 390); tone(390, 0.12, 0.14, 'triangle', 0.08, 300) },
   /** Gears: the machine runs as the goal asks, a quick ratchet of four rising clicks, then C6 E6 G6. */
   gearSolve() { if (!on()) return; [0, 0.05, 0.1, 0.15].forEach((t, i) => tone(1200 + i * 150, t, 0.015, 'square', 0.03)); [1046, 1318, 1568].forEach((f, i) => tone(f, 0.22 + i * 0.08, 0.3, 'triangle', 0.12)) },
+  /** Kaleidoscope: a mirror laid is one bell (G6); a turn pin is two (D6 then G6). */
+  kaleidoLay(mirror = true) { if (!on()) return; if (!mirror) glassBell(1175, 0, 0.06); glassBell(1568, mirror ? 0 : 0.09, 0.07) },
+  /** Kaleidoscope: a piece lifted off the window, a soft sine falling from 900 to 500 Hz. */
+  kaleidoLift() { if (!on()) return; tone(900, 0, 0.15, 'sine', 0.06, 500) },
+  /** Kaleidoscope: the i-th new pane landing, small bells climbing a pentatonic scale from C6, so a big pattern sounds big. */
+  kaleidoPane(i = 0) { if (!on()) return; const s = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2, 9 / 4, 5 / 2]; glassBell(1047 * s[i % s.length] * (i >= s.length ? 2 : 1), 0, 0.05) },
+  /** Kaleidoscope: the window matches the target, a chord of four bells, C6 E6 G6 C7. */
+  kaleidoMatch() { if (!on()) return; [1047, 1319, 1568, 2093].forEach((f, i) => glassBell(f, i * 0.06, 0.06)) },
+  /** Kaleidoscope: panes the target doesn't have, two triangle notes a semitone apart rubbing together. */
+  kaleidoExtra() { if (!on()) return; tone(330, 0, 0.25, 'triangle', 0.08); tone(349, 0, 0.25, 'triangle', 0.08) },
 }
 
 /**

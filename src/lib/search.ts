@@ -51,6 +51,7 @@ export const EXTRA: Readonly<Record<string, Extra>> = {
   '/achoo': { about: 'sneeze, animals, cake, birthday, picnic' },
   '/traffic': { ways: ['Rush hour', 'Park it'], about: 'cars, trucks, vehicles, driving, parking, road, jam' },
   '/gears': { about: 'cogs, machine, wheels, engine' },
+  '/kaleidoscope': { about: 'mirrors, symmetry, stained glass, reflection, patterns' },
   '/target': { about: '24, numbers, arithmetic, sums, fractions' },
   '/ladder': { ways: ['Relays', 'Opposites'], about: 'spelling, letters, words' },
   '/hive': { about: 'spelling, bee, flower, letters' },

@@ -91,6 +91,8 @@ const P: Record<string, string> = {
   trail: 'M5 5a2 2 0 1 0 0 .1M12 12a2 2 0 1 0 0 .1M19 5a2 2 0 1 0 0 .1M19 19a2 2 0 1 0 0 .1M6.5 6.5l4 4M13.5 10.5l4-4M13.5 13.5l4 4',
   /** Gate Runner: an arch with an inner arch, on a ground line. */
   gate: 'M5 21V10a7 7 0 0 1 14 0v11M9 21v-9a3 3 0 0 1 6 0v9M3 21h18',
+  /** Kaleidoscope: a square window cut into eight wedges by its two diagonals and two middle lines. */
+  kaleidoscope: 'M4 4h16v16H4zM4 4l16 16M20 4L4 20M12 4v16M4 12h16',
   /** Gears: a cog, a ring with a hole and eight teeth. */
   gear: 'M12 6a6 6 0 1 0 0 12 6 6 0 1 0 0-12zM12 10a2 2 0 1 0 0 4 2 2 0 1 0 0-4zM12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M19.1 4.9l-2.8 2.8M7.7 16.3l-2.8 2.8',
   wordsquare: 'M4 4h16v16H4zM9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16',

@@ -80,6 +80,7 @@ export const PAGES: Record<string, Page> = {
   '/cipher': page(() => import('./pages/Cipher')),
   '/cryptic': page(() => import('./pages/Cryptic')),
   '/gears': page(() => import('./pages/Gears')),
+  '/kaleidoscope': page(() => import('./pages/Kaleidoscope')),
   '/chaser': page(() => import('./pages/Chaser')),
   '/achoo': page(() => import('./pages/Achoo')),
   '/pastme': page(() => import('./pages/PastMe')),
