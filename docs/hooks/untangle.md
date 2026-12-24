@@ -18,6 +18,7 @@ No par, only a time. Every network is random dots and lines, so one solve looks 
 | untangle-2 | Bands that sing | juice | ✅ | #129 |
 | untangle-3 | Bigger networks | ceiling | ✅ | #131 |
 | untangle-4 | Free play | toy | ✅ | #129 |
+| untangle-5 | Free play, freer: real music, more faces | toy, characters | ✅ | #145 |
 
 Shared systems that matter most here: G5, G2.
 
@@ -100,9 +101,28 @@ Shared systems that matter most here: G5, G2.
 
 **Where it goes.** `src/lib/untangleFree.ts` (networks and springs, tested), `src/components/UntangleFree.tsx` (the board). Reduced motion: a dot stays where it is dragged.
 
+## untangle-5 · Free play, freer: real music, more faces
+
+**Status:** ✅ #145 · **Pull:** toy, characters
+
+**Why.** The user, after playing untangle-4: the music and the balls' faces can be much better, and it isn't free, because you wait for the balls to come into position. Measured: after every pull and every "New bands" the network sprang home for about 3.5 seconds, and for the first 1.1 to 1.45 of them the balls moved too fast for a finger. A touch had to land right on a ball, only one ball could be held, and everything always went back.
+
+**What the player does.** Starts with three balls, already in place. Taps an empty spot to add one (up to 14), puts balls anywhere and they stay, throws them, drags one off the board to pop it. Any ball can be caught at any moment, a touch near one is enough, and every finger can hold its own. A swipe across the bands strums them.
+
+**What the player hears.** A band. Each ball is one instrument, in the order they join: drums, bass, keys, hi-hat, marimba, guitar, claps, flute, congas, strings, bells, singers, shaker, brass. Popping a ball takes its instrument away, and the next ball brings it back. The song is 16 bars, verse and bridge, with a fill at the end of each. A ball's place from left to right is where its instrument is heard, and holding a ball turns it up.
+
+**What the player sees.** Twenty faces drawn from numbers that melt from one feeling to the next: five characters at rest, and singing, straining, flying, bumped, dizzy, tickled, in love, tugged, scared, yawning and asleep. Balls mouth along to their own notes and bob on the beat.
+
+**Where it goes.** `src/lib/untangleFree.ts` (motion), `untangleFaces.ts`, `untangleGroove.ts` (the notes), `untangleMusic.ts` (the instruments), `untangleFreeHowto.ts`; `src/components/UntangleFree.tsx`, `UntangleBalls.tsx`, `UntangleFreeHowTo.tsx`. How to play opens only from the "?", never by itself.
+
+**Built (#145).** The user picked **Make your own** (over Stay put and Boing) with the **Groove** tune (over Ball choir and Music box) in the lab, loved the design, and asked for a richer musical experience: that is where the one-instrument-a-ball band comes from.
+
 ---
 
 ## Log
+
+- 2026-12-24 · #145 · untangle-5 built: Make your own with a 14-piece Groove. Lab prototype removed.
+- 2026-12-24 · `claude/untangle-free-play` · untangle-5 added and prototyped at /lab/untangle-free.
 
 - 2026-12-23 · #131 · untangle-3 built with the Magnifier, the user's pick. Lab prototype removed.
 - 2026-12-23 · `claude/untangle-expert` · untangle-3 specced, boards and hidden knots built, three phone fits in the lab.

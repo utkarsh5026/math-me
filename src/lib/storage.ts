@@ -4,7 +4,7 @@ import { dayKey, dayNumberFromKey } from './dates'
 
 /** Everything the app remembers lives in one localStorage record. No account, no server. */
 
-export type Mode = 'sprint' | 'zen' | 'survival' | 'daily' | 'trick' | 'review' | 'compare' | 'target' | 'memory' | 'slide' | 'glow' | 'sumtrail' | 'pour' | 'nim' | 'hex' | 'cut' | 'balance' | 'dots' | 'roll' | 'pancakes' | 'robots' | 'dollar' | 'code' | 'wrap' | 'mines' | 'ladder' | 'hive' | 'fillin' | 'trace' | 'curtain' | 'pattern' | 'chime' | 'untangle' | 'pop' | 'gates' | 'checkout' | 'shop' | 'boss' | 'liars' | 'loop' | 'keys' | 'fold' | 'traffic' | 'wordsquare' | 'picheats' | 'onelie' | 'dominoes' | 'groups' | 'beat' | 'cipher' | 'gears' | 'compass' | 'deckrun' | 'chaser' | 'rule' | 'cryptic' | 'kaleidoscope'
+export type Mode = 'sprint' | 'zen' | 'survival' | 'daily' | 'trick' | 'review' | 'compare' | 'target' | 'memory' | 'slide' | 'glow' | 'sumtrail' | 'pour' | 'nim' | 'hex' | 'cut' | 'balance' | 'dots' | 'roll' | 'pancakes' | 'robots' | 'dollar' | 'code' | 'wrap' | 'mines' | 'ladder' | 'hive' | 'fillin' | 'trace' | 'curtain' | 'pattern' | 'chime' | 'untangle' | 'pop' | 'gates' | 'checkout' | 'shop' | 'boss' | 'liars' | 'loop' | 'keys' | 'fold' | 'traffic' | 'wordsquare' | 'picheats' | 'onelie' | 'dominoes' | 'groups' | 'beat' | 'cipher' | 'gears' | 'compass' | 'deckrun' | 'chaser' | 'rule' | 'cryptic' | 'pastme' | 'achoo' | 'bridges' | 'kaleidoscope'
 
 export interface OpStat { n: number; correct: number; totalMs: number }
 
@@ -29,6 +29,8 @@ export interface Session {
   proved?: boolean
   /** The player had help (Nim's or Balance's coach). Unknown on sessions saved before it was recorded. */
   helped?: boolean
+  /** Another go at a board already finished. Left out of the daily goal, the par rate and the par badges. */
+  retry?: boolean
 }
 
 export interface Card {
@@ -71,6 +73,8 @@ export interface Data {
   bossLooks: string[]
   /** Untangle's gallery: the pictures found so far (ids from src/lib/untanglePictures.ts). */
   untanglePics: string[]
+  /** Digit span: whether Chunks is unlocked (see offersChunks in src/lib/memory.ts). Saved, because `sessions` forgets old runs. */
+  chunks: boolean
 }
 
 const KEY = 'mathme:v1'
@@ -78,7 +82,7 @@ const MAX_SESSIONS = 1000
 
 const empty = (): Data => ({
   version: 1, sessions: [], levels: {}, cards: {}, best: {}, daily: {}, dailyGoal: 3,
-  xp: 0, gems: 0, badges: {}, freezes: 0, frozenDays: [], chests: [], sound: true, tried: [], howto: [], news: [], bossLooks: [], untanglePics: [],
+  xp: 0, gems: 0, badges: {}, freezes: 0, frozenDays: [], chests: [], sound: true, tried: [], howto: [], news: [], bossLooks: [], untanglePics: [], chunks: false,
 })
 
 function load(): Data {
@@ -154,6 +158,11 @@ export function markHowTo(mode: Mode) {
   if (!data.howto.includes(mode)) update(d => { d.howto.push(mode) })
 }
 
+/** Digit span: Chunks is a way to play from now on. */
+export function unlockChunks() {
+  if (!data.chunks) update(d => { d.chunks = true })
+}
+
 /** Remember that the player has had a go at a puzzle (see src/lib/onboarding.ts). */
 export function markTried(mode: Mode) {
   if (!data.tried.includes(mode)) update(d => { d.tried.push(mode) })
@@ -174,6 +183,9 @@ export function importData(json: string) {
   if (parsed?.version !== 1) throw new Error('Not a MathMe backup')
   update(() => ({ ...empty(), ...parsed }))
 }
+
+/** Games that count toward a day's goal: everything finished that day except retries. */
+export const playedOn = (sessions: readonly Session[], day: string) => sessions.filter(s => s.day === day && !s.retry).length
 
 /** Consecutive days (ending today or yesterday) with at least one session. */
 export function streak(sessions: Session[], today = dayKey(), frozenDays: string[] = data.frozenDays): number {

@@ -5,6 +5,8 @@ const P: Record<string, string> = {
   gem: 'M6 3h12l4 6-10 12L2 9zM2 9h20M12 21L8 9l4-6 4 6z',
   /** Hex: one hexagon with a line running through it, top to bottom. */
   hex: 'M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9zM12 7.5v9',
+  /** Bridges: three islands, two bridges across and one down. */
+  bridges: 'M5 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM19 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM5 16a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM8 4.8h8M8 7.2h8M5 9v7',
   /** Cut: a pair of scissors. */
   scissors: 'M6 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM6 15a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM8.2 7.8L20 19M8.2 16.2L20 5M13.5 12l1.5 1.5',
   heart: 'M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z',
@@ -28,6 +30,8 @@ const P: Record<string, string> = {
   chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   x: 'M6 6l12 12M18 6L6 18',
   back: 'M15 5l-7 7 7 7',
+  /** Find a game: a magnifier. */
+  search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13zM15.5 15.5L20 20',
   volume: 'M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11',
   sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
   moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
@@ -97,6 +101,10 @@ const P: Record<string, string> = {
   /** Cipher: two letter tiles, one turned over, with a swap arrow between them. */
   /** Chaser: a corner of a maze with you inside and Pi's two hop marks outside. */
   chaser: 'M3 3h18v18H3zM10 3v8h6M8 16a2 2 0 1 0 0 .01M16 15.5h.01M19 15.5h.01',
+  /** Achoo: a head mid-sneeze, with three lines of puff. */
+  sneeze: 'M12.5 5.5a7 7 0 1 0 0 13M6 10l3 1.5L6 13M12.5 9.5l2.5 2.5-2.5 2.5M17 8l4-2M18 12h4M17 16l4 2',
+  /** Past Me: a strip of film with its holes. */
+  film: 'M4 4h16v16H4zM8 4v16M16 4v16M8 12h8M4 8h4M4 12h4M4 16h4M16 8h4M16 12h4M16 16h4',
   /** Cryptic: a word tile with a magnifier over its corner. */
   cryptic: 'M3 4h13v8H3zM6 8h7M17 13a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM19.2 18.2L22 21',
   cipher: 'M3 4h7v7H3zM14 13h7v7h-7zM5.5 9l1-3 1 3M6 8h1M17.5 15v3M16.5 18h2M14 6.5h4.5l-2-2M10 17.5H5.5l2 2',

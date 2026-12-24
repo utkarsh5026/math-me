@@ -1,4 +1,4 @@
-import { getData, streak, update, type Data, type Mode } from './storage'
+import { getData, playedOn, streak, update, type Data, type Mode } from './storage'
 import { dayKey } from './dates'
 import { int } from './rng'
 import { FULL_MARKS, pairsTrap, threeStars } from './pour'
@@ -85,11 +85,11 @@ export interface Badge {
 const total = (d: Data, f: (m: Mode) => boolean = () => true) => d.sessions.filter(s => f(s.mode)).reduce((a, s) => a + s.correct, 0)
 /** Correct "Impossible" calls, in any puzzle. */
 export const proofs = (d: Data) => d.sessions.filter(s => s.proved).length
-const atPar = (d: Data, mode: Mode, tag?: string) => d.sessions.some(s => s.mode === mode && s.par && (tag === undefined || s.tag === tag))
+const atPar = (d: Data, mode: Mode, tag?: string) => d.sessions.some(s => s.mode === mode && s.par && !s.retry && (tag === undefined || s.tag === tag))
 /** 3 stars on FULL_MARKS different Hard Pour boards, impossible ones (proved correctly) included. */
 export const pourFullMarks = (d: Data) => threeStars(d.best, 'Hard') >= FULL_MARKS
 /** A Pour trap board (every pair of jugs shares a factor, all three don't) made with no help. Its tag is the board, `pour:6-10-15-1`. */
-const pourTrap = (d: Data) => d.sessions.some(s => s.mode === 'pour' && s.correct > 0 && !s.proved && s.helped === false && !!s.tag?.startsWith('pour:') && pairsTrap(s.tag.slice(5).split('-').map(Number).slice(0, -1)))
+const pourTrap = (d: Data) => d.sessions.some(s => s.mode === 'pour' && s.correct > 0 && !s.proved && !s.retry && s.helped === false && !!s.tag?.startsWith('pour:') && pairsTrap(s.tag.slice(5).split('-').map(Number).slice(0, -1)))
 const fractionTrap = (s?: SessionResult) => s?.mode === 'target' && s.correct > 0 && !!s.tag && needsFraction(s.tag.split(',').map(Number))
 
 export const BADGES: Badge[] = [
@@ -130,30 +130,33 @@ export interface Reward {
   leveledUp: boolean
   badges: Badge[]
   goalJustMet: boolean
+  /** This was another go at a board already finished. */
+  retry?: boolean
 }
 
 /**
  * Apply a finished game: add XP (answers + a completion bonus), then check
- * every badge. Call once per game, after recordSession().
+ * every badge. Call once per game, after recordSession(). A retry gets no
+ * completion bonus and can't meet the daily goal.
  */
-export function award(answerXp: number, s: SessionResult): Reward {
+export function award(answerXp: number, s: SessionResult, retry = false): Reward {
   const d0 = getData()
-  const bonus = s.attempted > 0 ? 20 : 0
+  const bonus = s.attempted > 0 && !retry ? 20 : 0
   const xpGained = Math.round(answerXp + bonus)
   const before = levelInfo(d0.xp)
   const today = dayKey()
-  const playedToday = d0.sessions.filter(x => x.day === today).length // includes this game (recorded already)
+  const playedToday = playedOn(d0.sessions, today) // includes this game (recorded already)
   update(d => { d.xp += xpGained })
   const d1 = getData()
   const fresh = BADGES.filter(b => !d1.badges[b.id] && b.check(d1, s))
   if (fresh.length) update(d => { fresh.forEach(b => { d.badges[b.id] = today }) })
   const after = levelInfo(getData().xp)
-  return { xpGained, before, after, leveledUp: after.level > before.level, badges: fresh, goalJustMet: playedToday === d1.dailyGoal }
+  return { xpGained, before, after, leveledUp: after.level > before.level, badges: fresh, goalJustMet: !retry && playedToday === d1.dailyGoal, retry }
 }
 
 // ---------- Daily chest & shop ----------
 export const chestAvailable = (d: Data, today = dayKey()) =>
-  d.sessions.filter(s => s.day === today).length >= d.dailyGoal && !d.chests.includes(today)
+  playedOn(d.sessions, today) >= d.dailyGoal && !d.chests.includes(today)
 
 /** Opens today's chest: 20–60 gems, with a 1-in-5 chance of a streak freeze instead. */
 export function openChest(): { gems: number; freeze: boolean } {

@@ -453,6 +453,45 @@ const Chaser = () => (
   </svg>
 )
 
+/** Past Me: a strip of film with two takes of Pi, the earlier one faded, and the red playhead. */
+const PastMe = () => (
+  <svg viewBox="0 0 58 50" width={58} height={50} className="shrink-0">
+    <rect x={1} y={4} width={56} height={42} rx={6} fill="#2a1f5c" />
+    {[8, 39].map(y => <line key={y} x1={6} y1={y + 1.5} x2={54} y2={y + 1.5} stroke="#fff" strokeWidth={3} strokeDasharray="4 4" opacity={0.7} />)}
+    <rect x={5} y={14} width={23} height={22} rx={3} fill="#fff3d6" /><rect x={31} y={14} width={22} height={22} rx={3} fill="#fff3d6" />
+    <g opacity={0.45}><circle cx={16.5} cy={24} r={7.5} fill="#ff8fb8" stroke="#d65a8a" strokeWidth={1.5} /></g>
+    <circle cx={42} cy={24} r={7.5} fill="#ff8fb8" stroke="#d65a8a" strokeWidth={1.5} />
+    {[14, 19, 39.5, 44.5].map(x => <circle key={x} cx={x} cy={23.5} r={1.3} fill="#2a1f5c" />)}
+    <line x1={29.5} y1={2} x2={29.5} y2={48} stroke="#ff6b6b" strokeWidth={3} strokeLinecap="round" />
+  </svg>
+)
+
+/** Bridges: a cat, a bear and a pig on their islands, joined by planks. */
+const Bridges = () => (
+  <svg viewBox="0 0 58 50" width={58} height={50} className="shrink-0">
+    <rect x={1} y={1} width={56} height={46} rx={9} fill="#bdeaff" />
+    <g stroke="#8a3f12" strokeWidth={5}><path d="M14 11.5h30M14 18.5h30M14 15v20" /></g>
+    <g stroke="#ffa76b" strokeWidth={5} strokeDasharray="3 1"><path d="M14 11.5h30M14 18.5h30M14 15v20" /></g>
+    {([[14, 14, 'orange', 'M-8 -3l1 -8l6 3zM8 -3l-1 -8l-6 3z'], [44, 14, 'sun', 'M-9.5 -6a3.5 3.5 0 1 1 7 0a3.5 3.5 0 1 1 -7 0zM2.5 -6a3.5 3.5 0 1 1 7 0a3.5 3.5 0 1 1 -7 0z'], [14, 37, 'pink', 'M-8 -2l-1 -7l7 2zM8 -2l1 -7l-7 2z']] as const).map(([x, y, t, ears]) => <g key={`${x},${y}`} transform={`translate(${x} ${y})`}>
+      <circle cy={2} r={10} fill={PALETTE.mint[1]} /><path d={ears} fill={PALETTE[t][0]} stroke={PALETTE[t][1]} strokeWidth={1} strokeLinejoin="round" />
+      <circle cy={1.5} r={8.5} fill={PALETTE[t][1]} /><circle r={8.5} fill={PALETTE[t][0]} />
+      <g fill="#2a1f5c"><circle cx={-3} cy={-1} r={1.4} /><circle cx={3} cy={-1} r={1.4} /></g><path d="M-3 2.5q3 3 6 0" fill="none" stroke="#2a1f5c" strokeWidth={1.4} strokeLinecap="round" />
+    </g>)}
+  </svg>
+)
+
+/** Achoo: a pig mid-sneeze in a comic panel, and a cake in the way. */
+const Achoo = () => (
+  <svg viewBox="0 0 58 50" width={58} height={50} className="shrink-0">
+    <rect x={2} y={4} width={54} height={42} rx={7} fill="#fff" stroke="#2a1f5c" strokeWidth={3} />
+    <g stroke="#2a1f5c" strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round">
+      <path d="M9 19l-1-7 6 3M21 19l1-7-6 3" fill="#ff8fb8" /><circle cx={15} cy={25} r={9} fill="#ff8fb8" /><rect x={20} y={22} width={6} height={7} rx={2.5} fill="#ffc0d8" />
+      <path d="M12 21l4 2-4 2M29 25h3" fill="none" /><circle cx={35} cy={25} r={2.5} fill="#e6fbd2" />
+      <path d="M40 27h12v9H40z" fill="#ffe3ae" /><path d="M39 27q0-6 7-6t7 6q-2 4-4 0-3 4-6 0-2 4-4 0z" fill="#ff8fb8" /><circle cx={46} cy={18} r={2.6} fill="#ff6b6b" />
+    </g>
+  </svg>
+)
+
 /** Kaleidoscope: a stained-glass square cut into eight panes, in pink, sky and sun, held in dark lead. */
 const KALEIDO_PTS: [number, number][] = [[28, 6], [48, 6], [48, 26], [48, 46], [28, 46], [8, 46], [8, 26], [8, 6]]
 const KALEIDO_TONES: Tone[] = ['pink', 'sky', 'sun', 'sky', 'pink', 'sky', 'sun', 'sky']
@@ -469,7 +508,7 @@ const Kaleidoscope = () => (
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/cut': Cut, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code, '/rule': Rule,
-  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/gears': Gears, '/kaleidoscope': Kaleidoscope, '/target': Target,
+  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/bridges': Bridges, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/pastme': PastMe, '/achoo': Achoo, '/gears': Gears, '/kaleidoscope': Kaleidoscope, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/cryptic': Cryptic, '/picheats': PiCheats, '/onelie': OneLie, '/groups': Groups,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/shop': MiniShop, '/boss': MiniBoss, '/deckrun': MiniDeckRun, '/memory': MiniMemory, '/tricks': MiniTricks,
 }

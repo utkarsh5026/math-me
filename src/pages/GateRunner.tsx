@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import confetti from 'canvas-confetti'
 import { Btn, Card, Chip, PageTitle } from '../components/ui'
+import { PiWay, useRetry } from '../components/PuzzleKit'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import { Icon } from '../components/icons'
 import Mascot, { usePi } from '../components/Mascot'
@@ -9,9 +10,10 @@ import { HowToBtn, useHowTo } from '../components/HowTo'
 import GateRunnerHowTo from '../components/GateRunnerHowTo'
 import { GATE_TONE, kindOf, Track, type Floater, type Kind, type WallState } from '../components/GateRunnerPieces'
 import {
-  begin, bestFrom, choiceLabel, finished, generate, greedy, label, LEVELS, levelTag, nextLevel, par as parOf, split, starsFor,
+  begin, bestFrom, choiceLabel, finished, generate, greedy, label, LEVELS, levelTag, nextLevel, par as parOf, runMiss, split, starsFor,
   SUGGEST_AFTER, tap, taps, xpFor, solve, type Board, type Choice, type Level, type Stars, type State,
 } from '../lib/gateRunner'
+import { CAPPED_STARS } from '../lib/puzzle'
 import type { Reward } from '../lib/game'
 import { completeOther } from '../lib/play'
 import { getData, setBest } from '../lib/storage'
@@ -190,24 +192,32 @@ export default function GateRunner() {
   const [streak, setStreak] = useState(0)
   const [out, setOut] = useState<{ end: End; stars: Stars; par: number; reward: Reward; record: boolean } | null>(null)
   useImmersive(phase !== 'setup')
+  const [looked, setLooked] = useState(false)
+  /** The same track again. Once Pi's choices have been seen, stars cap at 2. */
+  const retry = useRetry(board, () => { setRunKey(k => k + 1); setLooked(false); setPhase('play') })
+  const { paid, seen, stars: before } = retry
 
   const setLevel = (l: Level) => { setLevelState(l); savePref(LEVEL_KEY, l); setStreak(0) }
-  const start = (l = level) => { setBoard(generate(l)); setRunKey(k => k + 1); setPhase('play') }
+  const start = (l = level) => { setBoard(generate(l)); setLooked(false); setRunKey(k => k + 1); setPhase('play') }
   const end = useCallback((e: End) => {
     const par = parOf(board)
-    const stars = starsFor(board, e.final, par)
+    const got = starsFor(board, e.final, par)
+    const stars = seen ? Math.min(got, CAPPED_STARS) as Stars : got
     const atPar = stars === 3
-    const nextStreak = atPar ? streak + 1 : 0
+    // A streak and the fastest par are for tracks met fresh.
+    const fresh = paid === undefined
+    const nextStreak = atPar && fresh ? streak + 1 : 0
     setStreak(nextStreak)
-    const record = atPar && setBest(timeKey(board.level), Math.round(e.ms), true)
+    const record = atPar && fresh && setBest(timeKey(board.level), Math.round(e.ms), true)
     if (nextStreak > 0) setBest(streakKey(board.level), nextStreak)
     const reward = completeOther('gates', {
+      paid,
       correct: stars > 0 ? 1 : 0, attempted: 1, durationMs: Math.round(e.ms), score: e.final, xp: xpFor(board.level, stars),
       tag: levelTag(board.level), par: atPar, ...(stars > 0 ? { stars } : {}), bestCombo: nextStreak,
     })
     setOut({ end: e, stars, par, reward, record })
     setPhase('done')
-  }, [board, streak])
+  }, [board, streak, paid, seen])
   const watched = useCallback(() => setPhase('done'), [])
 
   if (phase === 'play') return <Play key={runKey} board={board} onEnd={end} onQuit={() => setPhase('setup')} />
@@ -217,11 +227,15 @@ export default function GateRunner() {
     const { end: e, stars, par } = out
     const sp = stars === 3 ? null : split(board, e.path)
     const g = greedy(board).x
+    const miss = runMiss(board, e.final, par), open = looked || seen
+    const canRetry = Math.max(stars, before ?? 0) < (open ? CAPPED_STARS : 3), nailed = stars === 3 && before !== null
     const up = nextLevel(board.level)
     return (
       <Celebrate reward={out.reward} mood={stars === 3 ? 'party' : stars > 0 ? 'cheer' : 'encourage'} party={stars === 3}
         kicker={out.record ? 'NEW FASTEST PAR!' : stars === 3 ? 'PAR!' : stars > 0 ? 'WALL SMASHED' : e.final <= 0 ? 'EVERYONE’S GONE' : 'THE WALL HELD'}
-        headline={<StarRow n={stars} />} sub={streak > 1 ? `${streak} par runs in a row` : `${board.level} · wall ${board.wall.toLocaleString()}`}
+        headline={<><StarRow n={stars} />{(miss || nailed) && <div className="mt-1 text-4xl">{miss ?? 'Nailed it!'}</div>}</>} nailed={nailed}
+        onRetry={canRetry ? () => retry.again({ stars, xp: xpFor(board.level, stars), seen: looked }) : undefined} retryLabel="Retry this track"
+        sub={streak > 1 ? `${streak} par runs in a row` : `${board.level} · wall ${board.wall.toLocaleString()}`}
         onAgain={() => start()} againLabel="Next run"
         tiles={<>
           <PopTile label="CROWD" tone="pink">{e.final.toLocaleString()}</PopTile>
@@ -239,6 +253,7 @@ export default function GateRunner() {
           </Card>
         )}
         {sp && (
+          <PiWay hidden={canRetry && !open} onShow={() => { sfx.tap(); setLooked(true) }} label="Where did par slip away?">
           <Card>
             <div className="text-[11px] font-extrabold tracking-widest text-mint-d">WHERE PAR SLIPPED AWAY</div>
             <p className="mt-1 font-semibold text-body">
@@ -251,12 +266,13 @@ export default function GateRunner() {
               {' '}After that, the best you could reach was {sp.kept.toLocaleString()}.
             </p>
           </Card>
+          </PiWay>
         )}
         <p className="text-center text-sm font-bold text-muted">
           {board.level === 'Easy' ? 'On Easy the bigger gate is always right. From Medium up, it isn’t.'
             : `Picking the bigger gate every time reaches ${g.toLocaleString()}: not enough for the wall.`}
         </p>
-        {stars < 3 && <Btn tone="white" className="w-full" onClick={() => setPhase('watch')}>Watch Pi’s way</Btn>}
+        {stars < 3 && !(canRetry && !open) && <Btn tone="white" className="w-full" onClick={() => { setLooked(true); setPhase('watch') }}>Watch Pi’s way</Btn>}
       </Celebrate>
     )
   }

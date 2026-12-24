@@ -26,6 +26,9 @@ function tone(freq: number, start: number, dur: number, type: OscillatorType = '
 
 const on = () => { try { return getData().sound && typeof window !== 'undefined' } catch { return false } }
 
+/** Traffic: the cars' notes, C5 D5 E5 F5 G5. */
+const CAR_NOTES = [523, 587, 659, 698, 784]
+
 /** Mines: seconds from a wrong dig to the bomb's pop. The page times its animation to this. */
 export const BOMB_FUSE = 0.45
 
@@ -46,6 +49,8 @@ function hushBand() {
   g.gain.setTargetAtTime(0.0001, t, 0.03)
   o.stop(t + 0.2)
 }
+/** Achoo: the pig, elephant, frog, bear and mouse, in Hz. */
+const SNIFFLE = [330, 196, 392, 262, 587]
 /** The notes of C major from C4 up: three in a row make the chord for a crossing undone. */
 const UNDONE = [262, 330, 392, 523, 659, 784, 1046, 1318, 1568]
 
@@ -311,6 +316,20 @@ export const sfx = {
   kaching() { if (!on()) return; tone(2600, 0, 0.03, 'square', 0.03); tone(2200, 0.05, 0.03, 'square', 0.03); tone(1046, 0.1, 0.4, 'triangle', 0.13); tone(1568, 0.1, 0.5, 'sine', 0.07) },
   /** Shopkeeper: a customer runs out of patience and walks off, a falling sigh (A4 to D4). */
   huff() { if (!on()) return; tone(440, 0, 0.12, 'sine', 0.1); tone(294, 0.1, 0.25, 'sine', 0.1) },
+  /** Shopkeeper: a coin drops into the customer's slots, a clink and a pluck that climbs a whole tone with each coin (from G4). */
+  shopSlot(k = 0) { if (!on()) return; tone(1900, 0, 0.06, 'triangle', 0.05); tone(392 * 2 ** ((Math.min(k, 9) * 2) / 12), 0.02, 0.13, 'triangle', 0.12) },
+  /** Shopkeeper: a coin isn't what the customer asked for, a soft low "nuh-uh". */
+  shopNo() { if (!on()) return; tone(300, 0, 0.11, 'triangle', 0.12, 260); tone(240, 0.14, 0.16, 'triangle', 0.12, 200) },
+  /** Shopkeeper: Mr Fuss's monocle pops out at a 5, two falling glassy tinks. */
+  shopMonocle() { if (!on()) return; tone(2300, 0, 0.09, 'sine', 0.08, 1500); tone(1700, 0.13, 0.12, 'sine', 0.05, 1200) },
+  /** Shopkeeper: Pip's propeller lifts off, seven quick rising flutters after the ka-ching. */
+  shopFly() { if (!on()) return; for (let k = 0; k < 7; k++) tone(240 + k * 60, 0.5 + k * 0.09, 0.09, 'triangle', 0.07, 320 + k * 70) },
+  /** Shopkeeper: the twins high-five, two little voices giggling in turn. */
+  shopTwins() { if (!on()) return; for (let k = 0; k < 6; k++) tone(k % 2 ? 1046 : 784, 0.45 + k * 0.08, 0.07, 'triangle', 0.08, k % 2 ? 1175 : 880) },
+  /** Shopkeeper: the Queen approves, a tiny trumpet call (G G G C). */
+  shopRoyal() { if (!on()) return; [[392, 0.45, 0.09], [392, 0.57, 0.09], [392, 0.69, 0.09], [523, 0.81, 0.4]].forEach(([f, t, d]) => { tone(f, t, d, 'square', 0.035); tone(f * 1.5, t, d, 'triangle', 0.06) }) },
+  /** Shopkeeper: Bea's bus, a small two-note horn, beep beep. */
+  shopBus() { if (!on()) return; [0.45, 0.63].forEach(t => { tone(466, t, 0.12, 'square', 0.03); tone(587, t, 0.12, 'square', 0.025) }) },
   /** Boss Battle: a hit lands, a low thump and a short swipe, with a bright ping on a very fast one. */
   bossHit(speed: 'plain' | 'fast' | 'fast2' = 'plain') { if (!on()) return; thump(speed) },
   /** Boss Battle: a hit on the weak spot, the thump, then three quick notes up (G-C-E). */
@@ -429,6 +448,18 @@ export const sfx = {
   loopOver() { if (!on()) return; tone(330, 0, 0.22, 'sine', 0.14, 130) },
   /** Loop: the loop closes but some sweets disagree, a sour square-wave wah-wah. */
   loopSour() { if (!on()) return; tone(330, 0, 0.2, 'square', 0.06, 290); tone(260, 0.2, 0.34, 'square', 0.06, 190) },
+  /** Bridges: a bridge lands, three quick wooden knocks running across, higher for the second one alongside. */
+  bridgeLay(k = 1) { if (!on()) return; for (let i = 0; i < 3; i++) tone((k === 2 ? 440 : 330) + i * 55, i * 0.04, 0.05, 'triangle', 0.12, 220) },
+  /** Bridges: an island has all its bridges, a two-note chime that climbs a scale as more are done (`k` from 0). */
+  bridgeFull(k = 0) { if (!on()) return; const f = 523 * 2 ** ([0, 2, 4, 7, 9][k % 5] / 12 + Math.floor(k / 5) / 2); tone(f, 0.08, 0.12, 'triangle', 0.11); tone(f * 1.5, 0.15, 0.16, 'sine', 0.08) },
+  /** Bridges: an islander's own voice, two or three squeaky blips at a pitch that is theirs (`i`): picked up, glad of a bridge, no room, or cut off. */
+  islander(i: number, say: 'hi' | 'yay' | 'no' | 'ow') {
+    if (!on()) return
+    const f = 380 * 2 ** (((i * 5) % 12) / 12), up = say === 'hi' || say === 'yay', gap = say === 'ow' ? 0.16 : 0.075
+    ;({ hi: [1, 1.26], yay: [1, 1.26, 1.5], no: [0.84, 0.7], ow: [1, 0.8, 0.63] })[say].forEach((m, k) => tone(f * m, k * gap, say === 'ow' ? 0.18 : 0.07, 'triangle', 0.09, f * m * (up ? 1.18 : 0.86)))
+  },
+  /** Bridges: a group is cut off from the rest, a foghorn in two low sagging notes. */
+  bridgeCut() { if (!on()) return; tone(196, 0, 0.22, 'triangle', 0.16, 185); tone(147, 0.24, 0.36, 'triangle', 0.16, 131) },
   /** Loop: solved, a gumball rolls once round the loop (`lap` seconds), then a C-E-G-C chord. */
   loopZip(lap = 1) { if (!on()) return; tone(330, 0, lap, 'triangle', 0.08, 1320); [523, 659, 784, 1046].forEach((f, i) => tone(f, lap + i * 0.06, 0.4, 'triangle', 0.12)) },
   /** Loop: one ring of candies fills the jar, a bright pop a major third higher each ring. */
@@ -453,8 +484,31 @@ export const sfx = {
   park() { if (!on()) return; tone(1500, 0, 0.05, 'sine', 0.035, 1100) },
   /** Traffic: your car drives out, a low engine revving 110 to 330 Hz over 0.4 s, then a two-note toot. */
   vroom() { if (!on()) return; tone(110, 0, 0.4, 'sawtooth', 0.04, 330); tone(880, 0.3, 0.07, 'triangle', 0.08); tone(1046, 0.4, 0.1, 'triangle', 0.08) },
+  /** Traffic's queue: a car joins the line, a small triangle knock from E5, a whole tone lower for each car further back. */
+  queue(n: number) { if (!on()) return; tone(660 * Math.pow(2, (-2 * Math.min(n, 9)) / 12), 0, 0.09, 'triangle', 0.09) },
   /** Traffic, Park it: the show lift. A motor rising 140 to 420 Hz over 0.6 s, then the lot's cars hoot one after another (C5 E5 D5 G5 F5, 120 ms apart). */
   showLift() { if (!on()) return; tone(140, 0, 0.6, 'sawtooth', 0.03, 420); [523, 659, 587, 784, 698].forEach((f, i) => tone(f, 0.5 + i * 0.12, 0.11, 'triangle', 0.08)) },
+  /** Traffic: your car can see the way: two quick blips on the throttle. */
+  carRev() { if (!on()) return; tone(90, 0, 0.16, 'sawtooth', 0.045, 190); tone(100, 0.2, 0.26, 'sawtooth', 0.05, 260) },
+  /** Traffic, Park it: your car backs into its bay, three soft beeps. */
+  carReverse() { if (!on()) return; [0, 0.24, 0.48].forEach(t => tone(980, t, 0.11, 'square', 0.022)) },
+  /**
+   * Traffic: a car's voice. Each has its own note (C5 to G5, trucks an octave
+   * down), bent by what it feels: up when it's picked up, a toot and a yelp
+   * when it's bumped, two growls when it's boxed in, a gasp when it sees the
+   * way, two quick notes for a wink.
+   */
+  carVoice(feeling: 'held' | 'ouch' | 'stuck' | 'wow' | 'wink', car: number, truck = false) {
+    if (!on()) return
+    const f = CAR_NOTES[car % CAR_NOTES.length] / (truck ? 2 : 1)
+    if (feeling === 'held') tone(f, 0, 0.09, 'triangle', 0.06, f * 1.5)
+    else if (feeling === 'ouch') { tone(f, 0, 0.1, 'square', 0.03); tone(f * 1.26, 0, 0.1, 'square', 0.02); tone(f * 1.4, 0.12, 0.12, 'triangle', 0.05, f * 0.8) }
+    else if (feeling === 'stuck') [0, 0.1].forEach(t => tone(f * 0.5, t, 0.08, 'sawtooth', 0.03, f * 0.4))
+    else if (feeling === 'wow') tone(f, 0, 0.18, 'triangle', 0.07, f * 2)
+    else { tone(f * 1.5, 0, 0.06, 'triangle', 0.05); tone(f * 2, 0.07, 0.1, 'triangle', 0.05) }
+  },
+  /** Traffic: the lot sees you off, up to six cars tooting their own notes 70 ms apart. */
+  carCheer(cars: number) { if (!on()) return; for (let k = 0; k < Math.min(cars, 6); k++) { const f = CAR_NOTES[(k + 1) % CAR_NOTES.length]; tone(f, 0.1 + k * 0.07, 0.1, 'triangle', 0.05, f * 1.2) } },
   /** Pi cheats: Pi says its number, that many soft ticks rising a major third each, 70 ms apart; zero is one low bonk. */
   piCount(n: number) { if (!on()) return; if (n === 0) tone(220, 0, 0.16, 'triangle', 0.12, 150); else for (let i = 0; i < Math.min(n, 5); i++) tone(660 * Math.pow(2, (i * 4) / 12), i * 0.07, 0.07, 'triangle', 0.09) },
   /** One Lie: shells crack, up to six quick glassy ticks, falling, one per number hit. */
@@ -581,6 +635,26 @@ export const sfx = {
   chaseCaught() { if (!on()) return; tone(440, 0, 0.22, 'sawtooth', 0.05, 330); tone(330, 0.22, 0.32, 'sawtooth', 0.05, 200) },
   /** Chaser: out of the door, a sine swinging up (400 to 900 Hz) then four triangle notes up C major. */
   chaseEscape() { if (!on()) return; tone(400, 0, 0.16, 'sine', 0.1, 900); [523, 659, 784, 1046].forEach((f, k) => tone(f, 0.18 + k * 0.08, 0.2, 'triangle', 0.13)) },
+  /** Past Me: one turn. Each self on the set has its own note of a G chord (G4 B4 D5), yours the loudest, so more of you makes a fuller step. */
+  pastStep(selves = 1) { if (!on()) return; [392, 494, 587].slice(0, selves).forEach((f, i) => tone(f, i * 0.012, 0.07, 'triangle', i === selves - 1 ? 0.09 : 0.035)) },
+  /** Past Me: a pad goes down and its door sinks open, a low click then two notes up (E5 B5). */
+  pastOpen() { if (!on()) return; tone(190, 0, 0.05, 'sine', 0.14, 120); tone(659, 0.05, 0.09, 'triangle', 0.09); tone(988, 0.12, 0.14, 'triangle', 0.09) },
+  /** Past Me: the pad is let go, a falling note and a soft thud as the door shuts. */
+  pastShut() { if (!on()) return; tone(659, 0, 0.08, 'triangle', 0.07, 440); tone(150, 0.08, 0.09, 'sine', 0.15, 80) },
+  /** Past Me: a shut door rattles, three quick low square knocks. */
+  pastLocked() { if (!on()) return; [0, 0.06, 0.12].forEach(t => tone(210, t, 0.04, 'square', 0.04, 160)) },
+  /** Past Me: rewind, a tape whirr sliding down as everyone walks backwards, then a click as the new self appears. */
+  pastRewind() { if (!on()) return; tone(1200, 0, 0.34, 'sawtooth', 0.025, 220); tone(900, 0, 0.34, 'triangle', 0.07, 180); tone(1320, 0.36, 0.05, 'triangle', 0.09) },
+  /** Past Me: out. Every self's note in turn and a high G, then all of them held together. */
+  pastOut(selves = 2) { if (!on()) return; const ns = [...[392, 494, 587].slice(0, selves), 784]; ns.forEach((f, i) => { tone(f, i * 0.09, 0.14, 'triangle', 0.12); tone(f, ns.length * 0.09 + 0.05, 0.5, 'triangle', 0.08) }) },
+  /** Past Me: "Can't be done", one round of colour spreading, a sine swelling up a fourth, higher each round. */
+  pastSpread(round = 0) { if (!on()) return; const f = 330 * Math.pow(2, (round * 4) / 12); tone(f, 0, 0.16, 'sine', 0.12, f * 1.335) },
+  /** Achoo: a creature nudged a square, a soft two-step shuffle. */
+  achooNudge() { if (!on()) return; tone(300, 0, 0.05, 'triangle', 0.09, 380); tone(380, 0.055, 0.05, 'triangle', 0.07, 470) },
+  /** Achoo: "ah… ah…", two rising breaths in the creature's own voice (the elephant is low, the mouse is high). */
+  achooGasp(who = 0) { if (!on()) return; const f = SNIFFLE[who % SNIFFLE.length]; tone(f, 0, 0.11, 'triangle', 0.08, f * 1.25); tone(f * 1.2, 0.14, 0.14, 'triangle', 0.1, f * 1.7) },
+  /** Achoo: "CHOO!", a fast fall in the same voice over a low thump. */
+  achoo(who = 0) { if (!on()) return; const f = SNIFFLE[who % SNIFFLE.length]; tone(f * 3, 0, 0.16, 'sawtooth', 0.045, f * 0.8); tone(f * 1.6, 0, 0.12, 'triangle', 0.12, f * 0.7); tone(130, 0, 0.1, 'sine', 0.18, 60) },
   /** Deck Run: a number card flicked onto the line, a quick downward swish. */
   cardFlick() { if (!on()) return; tone(1400, 0, 0.05, 'sawtooth', 0.03, 500) },
   /** Deck Run: an operator card clicks into place, a short wood-block knock. */

@@ -469,6 +469,56 @@ describe('Gears stats', () => {
   })
 })
 
+describe('Past Me stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts escapes and proofs, par over the escapes only, and the hardest level cleared', () => {
+    expect(stat('pastme')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, proved: 0, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('pastme', { tag: 'pastme:Easy', par: true }),
+        s('pastme', { tag: 'pastme:Medium', par: false }),
+        s('pastme', { tag: 'pastme:Medium', proved: true }),
+        s('pastme', { tag: 'pastme:Hard', correct: 0 }),
+      ]
+    })
+    expect(stat('pastme')).toMatchObject({ solves: 3, par: { hit: 1, of: 2 }, proved: 1, notes: [{ label: 'Hardest level', text: 'Medium' }] })
+  })
+})
+
+describe('Bridges stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts boards linked up and proved, the hardest level, and flawless boards, with no par', () => {
+    expect(stat('bridges')).toMatchObject({ solves: 0, proved: 0, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('bridges', { tag: 'bridges:Easy', stars: 3 }),
+        s('bridges', { tag: 'bridges:Medium', stars: 2, proved: true }),
+        s('bridges', { tag: 'bridges:Hard', correct: 0 }),
+      ]
+    })
+    expect(stat('bridges')).toMatchObject({ solves: 2, proved: 1, notes: [{ label: 'Hardest level', text: 'Medium' }, { label: 'Flawless boards', text: '1' }] })
+    expect(stat('bridges').par).toBeUndefined()
+  })
+})
+
+describe('Achoo stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts solved boards, par over them, and the hardest level cleared', () => {
+    expect(stat('achoo')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('achoo', { tag: 'achoo:Learn', par: true }),
+        s('achoo', { tag: 'achoo:Medium', par: false }),
+        s('achoo', { tag: 'achoo:Hard', correct: 0 }),
+      ]
+    })
+    expect(stat('achoo')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Medium' }] })
+  })
+})
+
 describe('Chaser stats', () => {
   beforeEach(() => resetAll())
 

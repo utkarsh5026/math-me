@@ -36,6 +36,9 @@ import { levelKey as gearsKey, LEVELS as GEARS_LEVELS } from './gears'
 import { levelKey as kaleidoscopeKey, LEVELS as KALEIDOSCOPE_LEVELS } from './kaleidoscope'
 import { levelKey as compassKey, LEVELS as COMPASS_LEVELS } from './compass'
 import { levelKey as chaserKey, LEVELS as CHASER_LEVELS } from './chaser'
+import { levelKey as achooKey, LEVELS as ACHOO_LEVELS } from './achoo'
+import { levelKey as bridgesKey, LEVELS as BRIDGES_LEVELS } from './bridges'
+import { levelKey as pastmeKey, LEVELS as PASTME_LEVELS } from './pastme'
 import { levelKey as ruleKey, LEVELS as RULE_LEVELS } from './rule'
 import { formatMs } from './dates'
 import { BEST_KEY as SUMTRAIL_RUN, LADDER_CLOCK_KEY as SUMTRAIL_LADDER_CLOCK, LADDER_KEY as SUMTRAIL_LADDER, RUN as SUMTRAIL_TARGETS } from './sumtrail'
@@ -53,7 +56,7 @@ const SUMTRAIL_STARS = 3 * SUMTRAIL_TARGETS
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'cut', 'onelie', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats', 'groups', 'cipher', 'gears', 'compass', 'chaser', 'rule', 'cryptic', 'kaleidoscope'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'cut', 'onelie', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats', 'groups', 'cipher', 'gears', 'compass', 'chaser', 'rule', 'cryptic', 'pastme', 'achoo', 'bridges', 'kaleidoscope'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -68,8 +71,9 @@ export interface PuzzleStat {
   notes: { label: string; text: string }[]
 }
 
+/** Retries are left out: the rate is about boards met fresh. */
 const parOf = (ss: Session[]) => {
-  const known = ss.filter(s => s.par !== undefined)
+  const known = ss.filter(s => s.par !== undefined && !s.retry)
   return { hit: known.filter(s => s.par).length, of: known.length }
 }
 
@@ -234,6 +238,22 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         // Escapes, par over them, and the hardest level escaped.
         const top = [...CHASER_LEVELS].reverse().find(l => ss.some(s => s.tag === chaserKey(l)))
         return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+      }
+      case 'bridges': {
+        // Boards linked up or proved impossible, the hardest level cleared, and boards with all three stars.
+        const top = [...BRIDGES_LEVELS].reverse().find(l => ss.some(s => s.tag === bridgesKey(l)))
+        const flawless = ss.filter(s => s.stars === 3).length
+        return { mode, solves: ss.length, proved: ss.filter(s => s.proved).length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(flawless ? [{ label: 'Flawless boards', text: `${flawless}` }] : [])] }
+      }
+      case 'achoo': {
+        // Boards kept dry, par over them, and the hardest level cleared.
+        const top = [...ACHOO_LEVELS].reverse().find(l => ss.some(s => s.tag === achooKey(l)))
+        return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+      }
+      case 'pastme': {
+        // Rooms escaped or proved impossible; par over the escaped ones, and the hardest level cleared.
+        const top = [...PASTME_LEVELS].reverse().find(l => ss.some(s => s.tag === pastmeKey(l)))
+        return { mode, solves: ss.length, par: parOf(ss.filter(s => !s.proved)), proved: ss.filter(s => s.proved).length, notes: top ? [{ label: 'Hardest level', text: top }] : [] }
       }
       case 'dollar': {
         // Villages cleared or proved impossible; par over the cleared ones, and the hardest level cleared.

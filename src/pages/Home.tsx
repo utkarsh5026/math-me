@@ -9,7 +9,8 @@ import { MiniDaily } from '../components/MiniTraining'
 import { ALL_PUZZLES, TRAINING, type Game } from '../components/games'
 import { PALETTE } from '../components/ui'
 import WhatsNew from '../components/WhatsNew'
-import { freezesUsedOnOpen, markNewsSeen, streak, update, useData } from '../lib/storage'
+import GameSearch, { SearchDoor, useGameSearch } from '../components/GameSearch'
+import { freezesUsedOnOpen, markNewsSeen, playedOn, streak, update, useData } from '../lib/storage'
 import { NEWS, newsOnOpen, recentNews, unseenNews, type NewsItem } from '../lib/news'
 import { dayKey, dayNumber } from '../lib/dates'
 import { chestAvailable, levelInfo } from '../lib/game'
@@ -144,7 +145,7 @@ export default function Home() {
   const d = useData()
   const theme = useTheme()
   const today = dayKey()
-  const played = d.sessions.filter(s => s.day === today).length
+  const played = playedOn(d.sessions, today)
   const goal = d.dailyGoal
   const st = streak(d.sessions, today, d.frozenDays)
   const due = Object.values(d.cards).filter(c => c.due <= dayNumber()).length
@@ -164,6 +165,7 @@ export default function Home() {
   const pick = (a: Answer) => { sfx.pick(); setAnswer(a); setSeed(x => x + 1); setCheer(c => c + 1) }
   const extra = ungrouped()
 
+  const finder = useGameSearch()
   // What's new: opens by itself for a returning player with unseen news; the sparkle button opens recent news any time.
   const recent = recentNews(today)
   const unseen = unseenNews(d.news, today)
@@ -184,8 +186,11 @@ export default function Home() {
     : chest ? 'Goal complete! Your chest is waiting at the end of your next game.'
     : 'Daily goal smashed. Anything more is bonus XP!'
 
+  const door = <SearchDoor show={finder.show} quiet={finder.open || !!news?.length} className="mt-6" />
+
   return (
-    <div>
+    <>
+    <div inert={finder.open}>
       <div className="flex items-center justify-between gap-2">
         <div className="flex gap-2">
           {/* Counters start to mean something once they move, so a zero stays hidden. */}
@@ -229,6 +234,9 @@ export default function Home() {
         </motion.div>
       </div>
 
+      {/* A newcomer has Pi's question first, so for them the search waits by the full list. */}
+      {!newcomer && door}
+
       {lastGame && answer === null && (
         <div className="mt-6">
           <div className="mb-2 ml-2 text-xs font-extrabold tracking-widest text-muted">PICK UP WHERE YOU LEFT OFF</div>
@@ -238,6 +246,7 @@ export default function Home() {
 
       <Picker newcomer={newcomer} answer={answer} seed={seed} played={playedModes} fresh={fresh} onPick={pick} onReset={() => setAnswer(null)} />
 
+      {newcomer && door}
       <button type="button" onClick={() => { sfx.tap(); setAll(x => !x) }} aria-expanded={all}
         className="mt-9 flex w-full items-center justify-between gap-3 rounded-3xl bg-card px-4 py-3 shadow-[0_4px_0_var(--color-side)]">
         <span className="font-display text-2xl font-bold">{all ? 'All games' : `See all ${ALL_PUZZLES.length + TRAINING.length + 1} games`}</span>
@@ -295,7 +304,9 @@ export default function Home() {
       )}
       </AnimatePresence>
 
-      <AnimatePresence>{news && news.length > 0 && <WhatsNew items={news} onClose={closeNews} />}</AnimatePresence>
+      <AnimatePresence>{news && news.length > 0 && !finder.open && <WhatsNew items={news} onClose={closeNews} />}</AnimatePresence>
     </div>
+    <AnimatePresence>{finder.open && <GameSearch key="find" close={finder.close} />}</AnimatePresence>
+    </>
   )
 }
