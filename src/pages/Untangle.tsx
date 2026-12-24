@@ -182,7 +182,7 @@ function Game({ board, level, kicker, onNext, onHelp, picker }: {
       later(() => { sfx.untanglePicture(); react('impressed'); buzz(25); blast(fresh ? 1 : 0.7) }, reduce ? 0 : glideMs(n) + 150)
     } else later(() => blast(0.8), reduce ? 0 : 350)
     const stars = starsForSolve(wrongClaim)
-    const record = setBest(bestKey(level), ms, true)
+    const record = setBest(bestKey(level), ms)
     const reward = completeOther('untangle', { correct: 1, attempted: 1, durationMs: ms, score: dragCount.current, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: wrongClaim })
     setWon({ reward, stars, ms, best, record })
     later(() => setCelebrate(true), pic ? (reduce ? 1600 : glideMs(n) + 2800) : reduce ? 900 : 2300)

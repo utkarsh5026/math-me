@@ -2,7 +2,7 @@
 
 A bright, toy-like web app of math puzzles: slide tiles into order, switch off a board of bulbs, draw trails that add up, make 24 from four numbers. Each puzzle is easy to start and built on a real idea (parity, invariants, number sense, logic), so the deeper you go the more structure you find. Boards are always fair: solvable by construction or checked by an exact solver, which also works out **par**, the best possible score to chase. A **Training** section keeps the original mental-math gym (timed sprints, survival runs, adaptive practice, technique lessons, spaced review) for sharpening the arithmetic the puzzles use. Pi, a little pink brain, cheers you on.
 
-It's a pure frontend (Vite + React + TypeScript + Tailwind, with Motion for animation and canvas-confetti for celebrations). Progress lives in `localStorage`, so there's no backend or account, and it deploys to Vercel as a static site.
+It's a pure frontend (Vite + React + TypeScript + Tailwind, with Motion for animation and canvas-confetti for celebrations). Progress lives in `localStorage`, so nobody needs an account, and it deploys to Vercel as a static site. Players who want their progress on every device can sign in with their email; that part talks to a separate, private API ([Accounts and sync](#accounts-and-sync)).
 
 <p>
 <img src="docs/screenshots/01-home.png" width="200" alt="Home: the puzzles, with Training below">
@@ -255,6 +255,15 @@ Import the repo in Vercel. It detects Vite automatically (build `npm run build`,
 npx vercel --prod
 ```
 
+## Accounts and sync
+
+Optional, and off unless all three settings in `.env.example` are set (in `.env.local`, or in Vercel's environment variables). None of them is a secret. With them off, the app makes no network calls and shows no sign-in.
+
+- **Signing in:** the player types their email and then the code it receives (or taps its link). There is no password. Supabase runs this part, and its library is only downloaded by players who sign in.
+- **Syncing:** a few seconds after something changes, when the app opens, and when the player comes back to it. Never during a game.
+- **Counting once:** if "add 100 XP" were sent twice after a lost reply, the player would get 200. So a device says "I have earned 100 in total" instead, which is just as true the second time, and the server adds up the devices.
+- **Not synced:** sound, theme, level pickers, saved Ladder relays, Sprint ghosts and Pour Golf's course progress, which live in their own `localStorage` keys.
+
 ## Code map
 
 - `src/lib/problems.ts`: level-based problem generators (answers always whole and non-negative)
@@ -320,7 +329,8 @@ npx vercel --prod
 - `src/lib/bridges.ts`: Bridges' islands, gaps and crossings, laying a bridge, groups and cut-offs, the exact solver, the board maker for each level (and the odd totals), hints and scoring; `src/lib/bridgesHowto.ts` is its How to play. The page is `src/pages/Bridges.tsx`, its sea, planks and proof `src/components/BridgesPieces.tsx`, the animals `src/components/BridgesAnimals.tsx` and their moves `src/components/bridges.css`
 - `src/lib/wrap.ts`: Wrap's slides, loops and swap parity, the exact solver (breadth-first from both ends) for par and hints, the board generator for each level (impossible boards are a solvable one with two tiles swapped) and scoring
 - `src/lib/puzzle.ts`: the shared puzzle kit's rules: stars against par, board XP, the par-range label, the hint ladder's three steps, the wrong "Can't be done" message, and the near miss, retry and retry XP rules
-- `src/lib/storage.ts`: localStorage store, streaks, backups
+- `src/lib/storage.ts`: localStorage store, streaks, backups, and which records are better when lower (`lowerIsBetter`: a new game that records a time or a move count goes in that list)
+- `src/lib/sync.ts`: what a signed-in device sends and how it takes on the merged progress, with no network code; `src/lib/account.ts` signs in, decides when to sync and talks to the API; the page is `src/pages/Account.tsx`
 - `src/lib/game.ts`: combos, XP, levels, badges, chest, freeze shop
 - `src/lib/puzzleStats.ts`: per-puzzle progress for Stats (solves, par rate, stars, proofs)
 - `src/lib/play.ts`: finishing a game (record session, queue misses for review, award XP and badges)
@@ -376,4 +386,4 @@ npx vercel --prod
 See [`ROADMAP.md`](ROADMAP.md) for the plan: a shared puzzle kit, the next puzzles and a daily puzzle. Ideas for making each existing game more fun and harder to put down are in [`docs/hooks/`](docs/hooks/README.md).
 
 
-Leaderboards and sync (e.g. Supabase auth + a table), PWA/offline install, multiplayer races, fraction/decimal problems, Vedic-style cross-multiplication walkthroughs with step-by-step animations.
+Leaderboards (the server must replay moves first, since synced scores are taken on trust), PWA/offline install, multiplayer races, fraction/decimal problems, Vedic-style cross-multiplication walkthroughs with step-by-step animations.

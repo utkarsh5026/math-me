@@ -165,7 +165,7 @@ function Play({ initial, onQuit, onDone }: { initial: Run; onQuit: () => void; o
       if (isOver(t.run)) {
         const ms = performance.now() - t0 + t.run.hints * HINT_MS
         setTimeout(() => {
-          const newBest = setBest(bestKey(t.run.level), Math.round(ms), true)
+          const newBest = setBest(bestKey(t.run.level), Math.round(ms))
           const reward = completeOther('dots', {
             correct: 1, attempted: 1, durationMs: ms, score: t.run.groups, xp: xpForClear(t.run.level, t.run.hints),
             bestCombo: t.run.best, tag: bestKey(t.run.level), helped: t.run.hints > 0,

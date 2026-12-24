@@ -136,7 +136,7 @@ export default function Glow() {
       const ms = t - (next.startedAt ?? t)
       const stars = starsFor(next.presses, g.par, capped)
       const atPar = next.presses <= g.par && !capped
-      const newBest = !capped && setBest(bestKey(g.n), next.presses, true)
+      const newBest = !capped && setBest(bestKey(g.n), next.presses)
       const reward = completeOther('glow', { correct: 1, attempted: 1, durationMs: ms, score: next.presses, xp: xpForBoard(g.n, stars), paid: retry.paid, tag: `${g.n}`, stars, par: atPar, helped: hintLevel > 0 || capped })
       // Everyone nods off, then the faces wink "good job" in a wave, and the bulbs that counted sing their notes again as it reaches them (the encore), then the results.
       setWon({ ms, reward, newBest, stars }); window.setTimeout(() => sfx.win(), LAND_MS + 150)

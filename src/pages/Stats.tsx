@@ -1,13 +1,16 @@
 import { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Activity, Bars, LineChart } from '../components/Charts'
 import { Btn, Card, PageTitle, Segmented, Tile } from '../components/ui'
 import { OPS } from '../lib/problems'
 import { exportData, importData, resetAll, streak, useData, type OpStat } from '../lib/storage'
 import { formatMs } from '../lib/dates'
+import { accountsOn, eraseEverywhere, useAccount } from '../lib/account'
 import { setThemePref, useThemePref, type ThemePref } from '../lib/theme'
 import { puzzleStats, puzzleTotals, type PuzzleStat } from '../lib/puzzleStats'
 import { ALL_PUZZLES } from '../components/games'
 import { Icon } from '../components/icons'
+import { sfx } from '../lib/sound'
 import { PALETTE } from '../components/ui'
 
 const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', survival: 'Survival', zen: 'Adaptive', daily: 'Daily', trick: 'Trick', review: 'Review', compare: 'Compare', target: 'Make 24', memory: 'Digit span', slide: 'Slide', glow: 'Glow', sumtrail: 'Sum Trail', pour: 'Pour', nim: 'Nim', hex: 'Hex', cut: 'Cut', onelie: 'One Lie', balance: 'Balance', dots: 'Dots', roll: 'Roll', pancakes: 'Pancakes', robots: 'Robots', dollar: 'Dollar Game', code: 'Code', wrap: 'Wrap', mines: 'Mines', liars: 'Liars', loop: 'Loop', bridges: 'Bridges', ladder: 'Ladder', hive: 'Hive', fillin: 'Fill-in', trace: 'Trace', wordsquare: 'Word square', curtain: 'Curtain', pattern: 'Pattern', chime: 'Chime', untangle: 'Untangle', keys: 'Keys', fold: 'Fold', traffic: 'Traffic', pop: 'Pop', gates: 'Gate Runner', checkout: 'Checkout', shop: 'Shopkeeper', boss: 'Boss Battle', picheats: 'Pi cheats', dominoes: 'Dominoes', groups: 'Groups', compass: 'Compass', beat: 'Beat Tables', cipher: 'Cipher', gears: 'Gears', deckrun: 'Deck Run', chaser: 'Chaser', rule: 'Rule', cryptic: 'Cryptic', pastme: 'Past Me', achoo: 'Achoo' }
@@ -15,6 +18,7 @@ const MODE_LABEL: Record<string, string> = { sprint: 'Sprint', survival: 'Surviv
 export default function Stats() {
   const d = useData()
   const themePref = useThemePref()
+  const signedIn = useAccount().status === 'in'
   const [view, setView] = useState<'chart' | 'table'>('chart')
   const fileRef = useRef<HTMLInputElement>(null)
   const ss = d.sessions
@@ -59,9 +63,15 @@ export default function Stats() {
     try { importData(await f.text()); alert('Backup restored.') } catch (e) { alert(`Could not import: ${(e as Error).message}`) }
   }
 
+  const reset = async () => {
+    if (!signedIn) { if (confirm('Erase all progress? This cannot be undone.')) resetAll(); return }
+    if (confirm('Erase all progress on every device you use? This cannot be undone.') && !(await eraseEverywhere())) alert('Nothing was erased: the server can’t be reached. Try again when you’re online.')
+  }
+
   return (
     <div>
-      <PageTitle title="Your progress" back={false} sub="Everything is saved in this browser. No account needed." />
+      <PageTitle title="Your progress" back={false} sub={signedIn ? 'Saved to your account, and on every device you sign in on.' : 'Everything is saved in this browser. No account needed.'} />
+      {accountsOn && <AccountCard signedIn={signedIn} />}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Tile label="STREAK" tone="orange">{streak(ss)}d</Tile>
         <Tile label="SOLVED" tone="sky">{totals.solves}</Tile>
@@ -135,15 +145,30 @@ export default function Stats() {
       </Card>
 
       <Card className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="font-semibold text-muted">Back up your progress or move it to another device.</div>
+        <div className="font-semibold text-muted">{signedIn ? 'Keep a copy of your progress, or start over.' : 'Back up your progress or move it to another device.'}</div>
         <div className="flex gap-2">
           <Btn tone="white" depth={4} className="text-base" onClick={download}>Export</Btn>
-          <Btn tone="white" depth={4} className="text-base" onClick={() => fileRef.current?.click()}>Import</Btn>
+          {/* Signed in, the account is the backup: loading an old file over it would take XP away on every device. */}
+          {!signedIn && <Btn tone="white" depth={4} className="text-base" onClick={() => fileRef.current?.click()}>Import</Btn>}
           <input ref={fileRef} type="file" accept="application/json" hidden onChange={e => e.target.files?.[0] && upload(e.target.files[0])} />
-          <Btn tone="coral" depth={4} className="text-base" onClick={() => { if (confirm('Erase all progress? This cannot be undone.')) resetAll() }}>Reset</Btn>
+          <Btn tone="coral" depth={4} className="text-base" onClick={reset}>Reset</Btn>
         </div>
       </Card>
     </div>
+  )
+}
+
+/** The way in to an account: an offer for a guest, a quiet status for a player who has one. */
+function AccountCard({ signedIn }: { signedIn: boolean }) {
+  return (
+    <Link to="/account" onClick={() => sfx.tap()} className="mb-4 flex items-center gap-3 rounded-3xl bg-card p-4 shadow-[0_5px_0_var(--color-side)]">
+      <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-mint text-deep"><Icon name={signedIn ? 'check' : 'swap'} size={24} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-lg font-bold leading-tight">{signedIn ? 'Your account' : 'Play on all your devices'}</span>
+        <span className="block text-sm font-semibold text-muted">{signedIn ? 'See if everything is saved, or sign out.' : 'Sign in with your email and your progress follows you.'}</span>
+      </span>
+      <span className="rotate-180 text-muted"><Icon name="back" size={20} /></span>
+    </Link>
   )
 }
 

@@ -122,7 +122,7 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
     // Everyone is marked: the board is solved.
     const stars = starsFor(mistakes), ms = Date.now() - startedAt.current
     const reward = completeOther('liars', { correct: 1, attempted: 1, durationMs: ms, score: stars, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: false })
-    const newBest = stars === 3 && setBest(bestKey(level), Math.round(ms / 1000), true)
+    const newBest = stars === 3 && setBest(bestKey(level), Math.round(ms / 1000))
     setWon({ reward, stars, newBest })
     setMsg('Everyone found!')
     later(() => { sfx.tada(); react('party'); blast(0.6) }, 600)

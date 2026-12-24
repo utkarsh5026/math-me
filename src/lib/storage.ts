@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import type { Op } from './problems'
 import { dayKey, dayNumberFromKey } from './dates'
+import type { SyncMeta } from './sync'
 
-/** Everything the app remembers lives in one localStorage record. No account, no server. */
+/** Everything the app remembers lives in one localStorage record. Players who sign in also sync it (see src/lib/sync.ts). */
 
 export type Mode = 'sprint' | 'zen' | 'survival' | 'daily' | 'trick' | 'review' | 'compare' | 'target' | 'memory' | 'slide' | 'glow' | 'sumtrail' | 'pour' | 'nim' | 'hex' | 'cut' | 'balance' | 'dots' | 'roll' | 'pancakes' | 'robots' | 'dollar' | 'code' | 'wrap' | 'mines' | 'ladder' | 'hive' | 'fillin' | 'trace' | 'curtain' | 'pattern' | 'chime' | 'untangle' | 'pop' | 'gates' | 'checkout' | 'shop' | 'boss' | 'liars' | 'loop' | 'keys' | 'fold' | 'traffic' | 'wordsquare' | 'picheats' | 'onelie' | 'dominoes' | 'groups' | 'beat' | 'cipher' | 'gears' | 'compass' | 'deckrun' | 'chaser' | 'rule' | 'cryptic' | 'pastme' | 'achoo' | 'bridges'
 
@@ -75,15 +76,19 @@ export interface Data {
   untanglePics: string[]
   /** Digit span: whether Chunks is unlocked (see offersChunks in src/lib/memory.ts). Saved, because `sessions` forgets old runs. */
   chunks: boolean
+  /** Bookkeeping for a signed-in player, kept in this record so it can never disagree with the numbers it describes. */
+  sync?: SyncMeta
 }
 
 const KEY = 'mathme:v1'
 const MAX_SESSIONS = 1000
 
-const empty = (): Data => ({
+export const empty = (): Data => ({
   version: 1, sessions: [], levels: {}, cards: {}, best: {}, daily: {}, dailyGoal: 3,
   xp: 0, gems: 0, badges: {}, freezes: 0, frozenDays: [], chests: [], sound: true, tried: [], howto: [], news: [], bossLooks: [], untanglePics: [], chunks: false,
 })
+
+function readRaw(): string | null { try { return localStorage.getItem(KEY) } catch { return null } }
 
 function load(): Data {
   try {
@@ -96,15 +101,32 @@ function load(): Data {
 }
 
 let data: Data = typeof localStorage === 'undefined' ? empty() : load()
+/** What this tab last read or wrote. */
+let saved = readRaw()
 const listeners = new Set<() => void>()
+
+/** Another tab saved: take its copy, or this tab's next save would wipe out what was played there. */
+export function reload() {
+  const raw = readRaw()
+  if (!raw || raw === saved) return
+  saved = raw
+  data = load()
+  listeners.forEach(l => l())
+}
+if (typeof window !== 'undefined') window.addEventListener('storage', e => { if (e.key === KEY) reload() })
+
+/** Hears every change made in this tab (not ones that arrive from another tab). */
+let onUpdate: () => void = () => {}
+export function setUpdateHook(fn: () => void) { onUpdate = fn }
 
 export function getData(): Data { return data }
 
 export function update(fn: (d: Data) => Data | void) {
   const copy: Data = structuredClone(data)
   data = fn(copy) ?? copy
-  try { localStorage.setItem(KEY, JSON.stringify(data)) } catch { /* storage full or disabled: keep in memory */ }
+  try { const raw = JSON.stringify(data); localStorage.setItem(KEY, raw); saved = raw } catch { /* storage full or disabled: keep in memory */ }
   listeners.forEach(l => l())
+  onUpdate()
 }
 
 export function useData(): Data {
@@ -145,10 +167,19 @@ export function applyFreezes(today = dayKey()): number {
   return missing.length
 }
 
+/**
+ * The records where less is better: moves, presses and times. Everything else
+ * is a score, a streak or stars. It goes by key because syncing has to compare
+ * two devices' records long after the game that set them. A new game that
+ * records a time or a move count must be added here.
+ */
+const LOWER = /^(slide:|glow:\d+$|untangle:time:|liars:flawless:|dots:|dominoes:time:|trick:|gates:.*:time$)/
+export const lowerIsBetter = (key: string) => LOWER.test(key)
+
 /** Records a best score; returns true if it is a new record. */
-export function setBest(key: string, value: number, lowerIsBetter = false): boolean {
+export function setBest(key: string, value: number): boolean {
   const prev = data.best[key]
-  const better = prev === undefined || (lowerIsBetter ? value < prev : value > prev)
+  const better = prev === undefined || (lowerIsBetter(key) ? value < prev : value > prev)
   if (better) update(d => { d.best[key] = value })
   return better
 }
@@ -176,12 +207,13 @@ export function markNewsSeen(ids: readonly string[]) {
 
 export function resetAll() { update(() => empty()) }
 
-export function exportData(): string { return JSON.stringify(data, null, 2) }
+/** A backup holds progress only: a copy of the sync bookkeeping would confuse another device. */
+export function exportData(): string { return JSON.stringify({ ...data, sync: undefined }, null, 2) }
 
 export function importData(json: string) {
   const parsed = JSON.parse(json)
   if (parsed?.version !== 1) throw new Error('Not a MathMe backup')
-  update(() => ({ ...empty(), ...parsed }))
+  update(() => ({ ...empty(), ...parsed, sync: undefined }))
 }
 
 /** Games that count toward a day's goal: everything finished that day except retries. */
