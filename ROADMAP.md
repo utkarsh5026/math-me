@@ -424,7 +424,7 @@ The numbers are the order I'd build them: most fun for the least risk first. Nam
 | Laser optics and quantum interference | Physics rather than math, and a large build. |
 | RoboZZle-style programming puzzles | Fun for programmers, but steep for "anyone". Maybe later as a level pack idea. |
 | Jelly-style sliding blobs | Depends entirely on hand-made levels; we'd have to design every one ourselves. |
-| Leaderboards, accounts, sync | Needs a backend; the app is deliberately local-only. Revisit after Phase 4. |
+| Leaderboards | Optional accounts and sync are built (see README, Accounts and sync), but synced scores are taken on trust. A fair leaderboard needs the server to replay each solve. |
 
 ---
 

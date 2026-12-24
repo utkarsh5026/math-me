@@ -32,7 +32,7 @@ When a design choice comes up, ask: *does this make it more fun **and** keep it 
 
 ## Tech and layout
 
-Pure frontend: Vite + React 19 + TypeScript + Tailwind v4, `motion` for animation, `canvas-confetti`, React Router. State lives in `localStorage` (`src/lib/storage.ts`); there's no backend.
+Pure frontend: Vite + React 19 + TypeScript + Tailwind v4, `motion` for animation, `canvas-confetti`, React Router. State lives in `localStorage` (`src/lib/storage.ts`), and the app must keep working fully without an account or a network. Optional accounts sync that state through a separate private API (`src/lib/sync.ts`, `src/lib/account.ts`); a new field in `Data` that should follow the player must be added to `sync.ts` and to the API's schema.
 
 - `src/lib/`: game logic with no UI (puzzle boards, generators and exact solvers, problem generators, adaptive staircase, SRS, XP/badges, tricks, sound, theme). Unit-tested in `*.test.ts`.
 - `src/components/`: shared UI. `Drill.tsx` is the common answer loop for the Training modes; `Celebrate.tsx` the results/rewards screen; `ui.tsx` the chunky 3D buttons, cards and palette.

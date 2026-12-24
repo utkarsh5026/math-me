@@ -26,7 +26,7 @@ export default function TrickDetail() {
   const done = useCallback((r: DrillResult) => {
     const s = summarise(r)
     const perfect = s.correct === COUNT
-    if (perfect) setBest(`trick:${id}`, s.avgMs, true) // a record only counts on a perfect set
+    if (perfect) setBest(`trick:${id}`, s.avgMs) // a record only counts on a perfect set
     const reward = completeDrill('trick', r, { tag: id })
     setOut({ r, reward, perfect }); setPhase('done')
   }, [id])

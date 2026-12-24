@@ -9,6 +9,7 @@ const Lab = import.meta.env.DEV || import.meta.env.VITE_LAB ? lazy(() => import(
 import { Icon, type IconName } from './components/icons'
 import { useIsImmersive } from './lib/immersive'
 import { applyFreezes } from './lib/storage'
+import { startAccount } from './lib/account'
 import { sfx } from './lib/sound'
 
 /**
@@ -31,7 +32,7 @@ export default function App() {
   const { pathname } = useLocation()
   const immersive = useIsImmersive()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
-  useEffect(() => { applyFreezes() }, [])
+  useEffect(() => { void startAccount().then(() => applyFreezes()) }, [])
 
   return (
     <MotionConfig reducedMotion="user">

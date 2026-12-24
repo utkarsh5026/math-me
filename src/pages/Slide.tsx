@@ -110,7 +110,7 @@ export default function Slide() {
 
     if (win) {
       const ms = t - (next.startedAt ?? t)
-      const newBest = setBest(bestKey(g.n, g.set), next.moves, true)
+      const newBest = setBest(bestKey(g.n, g.set), next.moves)
       const reward = completeOther('slide', { correct: 1, attempted: 1, durationMs: ms, score: next.moves, xp: xpForSolve(g.n, g.set, newBest), tag: `${g.n}:${g.set}` })
       setWon({ ms, reward, newBest }); setPeek(false); sfx.win(); react('party')
       window.setTimeout(() => setCelebrate(true), 1400) // let the victory wave and the last tile play first

@@ -169,7 +169,7 @@ function Game({ d, level, kicker, onNext, onHelp, picker }: { d: Deal; level: Le
     later(() => { setPainted(true); sfx.dominoPaint() }, chainMs)
     later(() => blast(0.8), chainMs + 450)
     const stars = starsForBoard(misses)
-    const record = setBest(bestKey(level), ms, true)
+    const record = setBest(bestKey(level), ms)
     const reward = completeOther('dominoes', { correct: 1, attempted: 1, durationMs: ms, score: total / 2, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: misses > 0 })
     setWon({ reward, stars, ms, best, record })
     later(() => setCelebrate(true), reduce ? 900 : chainMs + 2200)

@@ -208,7 +208,7 @@ export default function GateRunner() {
     const fresh = paid === undefined
     const nextStreak = atPar && fresh ? streak + 1 : 0
     setStreak(nextStreak)
-    const record = atPar && fresh && setBest(timeKey(board.level), Math.round(e.ms), true)
+    const record = atPar && fresh && setBest(timeKey(board.level), Math.round(e.ms))
     if (nextStreak > 0) setBest(streakKey(board.level), nextStreak)
     const reward = completeOther('gates', {
       paid,
