@@ -8,7 +8,12 @@ Watching a crowd of Pis grow through gates and smash the wall.
 
 ## Why people stop
 
-The crowd is a number more than a spectacle; no badge.
+- **One habit solves it** (400 boards a level, simulated, Dec 2026). On Easy, the default, "take the bigger gate" is par every time. On Medium and Hard, checking one row further ahead breaks the wall on 86% of boards; on Expert 96%.
+- **It's over in 4 to 8 taps** and nothing carries on: a big win and a narrow one leave you in the same place.
+- **Nothing runs.** The crowd is a number with at most 12 dots round it, and it hops from row to row.
+- No badge.
+
+Players of the best-known crowd runner say the same in its poor reviews: levels never get harder, bosses are one boss repainted, and the ending is the same however big the crowd is.
 
 ## Items
 
@@ -16,6 +21,7 @@ The crowd is a number more than a spectacle; no badge.
 |---|---|---|---|---|
 | gates-1 | A crowd you can see | spectacle | 💡 |  |
 | gates-2 | Plan & run | mastery | 💡 | (ROADMAP) |
+| gates-3 | Stampede | run, mastery, spectacle | 📝 | `claude/gates-stampede` (lab) |
 
 Shared systems that matter most here: G3 (see [`shared.md`](shared.md)).
 
@@ -47,6 +53,35 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ---
 
+## gates-3 · Stampede
+
+**Status:** lab prototype at `/lab/stampede` · **Pull:** run, mastery, spectacle
+
+**What the player sees.** A crowd that really runs, every Pi a different character, down one long road. Rows of three gates, picky monsters between them, and a boss at the end of every stretch. How many bosses can you get past?
+
+**Why it hooks.** The bigger crowd is often the wrong crowd, so a gate asks "which number do I need?" and not "which is more?". What you save rides the bus and gets you out of trouble later, so every stretch matters to the next.
+
+**Rules** (all numbers *proposed*).
+- Ten Pis set off on every stretch. Three lanes, one lane sideways between rows, as in Gate Runner.
+- **Monsters** wait behind some rows and like only some crowds: Twosie an even one, Star fives, Trio threes, Dozy one small enough not to wake it. A crowd it likes, and it joins you (worth 10 at the boss). Any other, and it eats half.
+- **Boss:** takes as many Pis as its number. The extras ride the bus (40 seats, 10 riders at the start), and the bus makes up a shortfall. Still short, or nobody left on the road: run over. The score is bosses beaten.
+- **Difficulty:** 3 to 5 rows, one new thing at a time up to boss 7, bosses from 55% of the best possible crowd up to 96%. From boss 2, "bigger every time" must miss the boss's number; from boss 8, so must looking one row ahead.
+- **Paces:** *Run* never stops (3.6 s a row, down to 2.3 s); *Walk* waits at each row. Tapping your own lane dashes.
+
+**Fairness.** Every stretch starts from ten and its boss is at or under the best crowd, found by trying every route, so any boss can be beaten whatever came before. Nothing is random after a stretch is dealt. After a loss, the card shows the first choice that let the best crowd slip.
+
+**Measured** (40 simulated runs each, median bosses beaten): bigger every time 3, one row ahead 8, two rows ahead 12, best play with 1 choice in 10 random 9.
+
+**Looks to choose from.** *Behind* (a camera behind the crowd, the boss looming at the end of the road) and *From above* (flatter, bigger gates, easier to plan). Four worlds, a new one every three bosses.
+
+**Where it goes if built.** Rules from `src/lab/stampede.ts` to `src/lib/` with tests, best runs per pace in storage, How to play, README, ROADMAP, a What's new card.
+
+**Open questions.** Which camera? Which pace first? Does it replace Gate Runner's levels or sit beside them?
+
+---
+
 ## Log
+
+- 2026-12-25 · `claude/gates-stampede` · Why it was too easy, measured; gates-3 prototype in the lab.
 
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
