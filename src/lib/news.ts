@@ -38,6 +38,8 @@ export const NEWS: readonly NewsItem[] = [
     text: 'In Free play every ball is now a musician. Tap to add one, throw it, strum the bands, and hear the groove grow to 14 instruments.' },
   { id: 'traffic-queue', date: '2026-12-23', kind: 'update', to: '/traffic', title: 'Who waits on whom?',
     text: 'Finish a Traffic lot and see why par is par: the cars queue up behind yours, then drive off one by one. Which of your moves was the detour?' },
+  { id: 'memory-chunks', date: '2026-12-23', kind: 'update', to: '/memory', title: 'Digit span: Chunks',
+    text: 'Stuck on the same number of digits? Keep playing forwards, and Pi will show you a trick for holding more.' },
   { id: 'bridges', date: '2026-12-23', kind: 'game', to: '/bridges', title: 'Bridges',
     text: 'Drag plank bridges between islands until every number fits and Pi can walk to them all. Some boards can’t be done. Can you see why?' },
   { id: 'achoo', date: '2026-12-23', kind: 'game', to: '/achoo', title: 'Achoo',
