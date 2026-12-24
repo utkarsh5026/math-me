@@ -17,6 +17,7 @@ Read from the design: one lot at a time with nothing carried from one lot to the
 | traffic-1 | Rush hour | streak, escalation | ✅ | `claude/traffic-rush` · #88 |
 | traffic-2 | Park it | new rule | ✅ | `claude/traffic-park` · #130 |
 | traffic-3 | Who waits on whom | reveal | ✅ | `claude/magical-archimedes-rebr2b` · #140 |
+| traffic-4 | Alive, and it drives itself | juice | ✅ | `claude/traffic-alive` · #142 |
 
 Shared systems that matter most here: G1, G3.
 
@@ -52,6 +53,8 @@ Shared systems that matter most here: G1, G3.
 ## traffic-2 · Park it
 
 **Status:** ✅ (#130) · **Pull:** new rule
+
+> Since traffic-4 your car parks itself once it can see the bay, so it no longer drives on past it.
 
 **What the player sees.** The reverse goal: a marked bay somewhere in the lot, and a given car has to end up parked in it.
 
@@ -107,6 +110,34 @@ Shared systems that matter most here: G1, G3.
 
 ---
 
+## traffic-4 · Alive, and it drives itself
+
+**Status:** ✅ (#142) · **Pull:** juice
+
+**What the player sees.** The lot feels alive: every vehicle is its own (a taxi, a pickup, a bus, an ice cream van, a lorry of melons) and reacts to what you do. The moment your car can see all the way to the exit, its lights come on, it crouches, revs and drives itself out. In Park it, it drives (or backs, beeping) into its bay.
+
+**Why it hooks.** Clearing the last car is the moment the puzzle is solved, and dragging your own car out after it was a chore. Now the last clearing slide is the payoff.
+
+**Rules.** Timings are *proposed*.
+
+- The road is clear when your car can reach the goal in one slide (`room` holds `goal`). It launches after a slide that clears the road, about half a second later.
+- The drive is the same one move as dragging it was: par counts it, so no par, star or saved best changes. With the road clear, driving out is always a best move, so launching never costs one.
+- While it revs, Undo still works and calls it back.
+- **Rush hour, over par:** the car waits with its lights on instead, because driving out there ends the run and Undo is how you save it. A tap on your car drives it out.
+- Reduced motion: no revving or stretching; the car is simply out (or in its bay).
+
+**Look.** Faces was picked from three in the lab (*Faces*; *Road*, tarmac with a barrier and a traffic light; *Street*, a road outside with pigeons and Pi at the gate), with an ask for richer emotions and different faces to choose from.
+
+**Feelings.** Thirteen, each set off by something that happened: calm, curious (watching the car you hold), whee (you hold it), uh-oh (a car is about to touch it), ouch (bumped), cross (boxed in and you tried to move it), worried (your car, when driving out would be over par), wink (it just got out of your road), wow (your car sees the way out), cool (it drops its shades and goes), cheer (the others see it off), and yawn and asleep when nothing is touched for a while. None of them says which car to move.
+
+**Faces.** Googly was picked from four in the lab: *Cast* (every vehicle its own character), *Movie* (huge eyes with lids and coloured irises), *Cute* (small shiny eyes and pink cheeks) and *Googly* (stick-on eyes whose pupils swing about, over a big mouth).
+
+**Where it is.** `clearRoad` (your car can see its way) and `touches` (the car a slide would run into) in `src/lib/traffic.ts`; the faces, the feelings and the loop that makes an idle lot glance about in `src/components/TrafficFaces.tsx` and `traffic.css`; the vehicles and how they move in `src/components/TrafficPieces.tsx`; the sounds are `sfx.carRev`, `carReverse`, `carVoice` and `carCheer`. All three How to play sheets show the self-launch, and Rush hour's shows the car waiting for a tap. The reveal after a lot (traffic-3) plays its route with the same cars, and ends with yours driving itself out.
+
+**Found on the way.** Park it's bump and show lift are keyed `motion.div`s with `initial={false}`, which tells motion to skip the animation on mount, so in production they jumped straight to the end. Every one-off move is now played on the element itself (`CarMotion`), so the lift and the bump show.
+
+---
+
 ## Log
 
 - 2026-12-17 · claude/traffic · Traffic built (Drag): this file started with two ideas.
@@ -116,3 +147,6 @@ Shared systems that matter most here: G1, G3.
 - 2026-12-23 · claude/traffic-park · traffic-2 built with the Show lift look (#130): Park it beside One lot and Rush hour, its own How to play, hardest level in Stats. Prototype deleted.
 - 2026-12-23 · claude/magical-archimedes-rebr2b · traffic-3 claimed (🧪), spec written, `src/lib/trafficChain.ts` with tests; prototype at /lab/traffic-chain with three looks.
 - 2026-12-23 · claude/magical-archimedes-rebr2b · traffic-3 built with the Queue look (#140), behind a tap while a retry can still pay (G1). Prototype deleted.
+- 2026-12-24 · claude/traffic-alive · traffic-4 claimed (🧪), spec written, prototype at /lab/traffic-alive with three looks (traffic-3 is on #140).
+- 2026-12-24 · claude/traffic-alive · Faces picked; the lab page now has thirteen feelings in four face styles.
+- 2026-12-24 · claude/traffic-alive · traffic-4 built with the Googly faces (#142): your car drives itself out or into its bay, every vehicle has a face, and Park it's show lift plays again. Prototype deleted.
