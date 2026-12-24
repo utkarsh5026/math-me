@@ -21,7 +21,7 @@ Players of the best-known crowd runner say the same in its poor reviews: levels 
 |---|---|---|---|---|
 | gates-1 | A crowd you can see | spectacle | 💡 |  |
 | gates-2 | Plan & run | mastery | 💡 | (ROADMAP) |
-| gates-3 | Stampede | run, mastery, spectacle | 📝 | `claude/gates-stampede` (lab) |
+| gates-3 | Stampede | run, mastery, spectacle | 🧪 | `claude/gates-stampede` (lab) |
 
 Shared systems that matter most here: G3 (see [`shared.md`](shared.md)).
 
@@ -60,6 +60,11 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 **What the player sees.** A crowd that really runs, every Pi a different character, down one long road. Rows of three gates, picky monsters between them, and a boss at the end of every stretch. How many bosses can you get past?
 
 **Why it hooks.** The bigger crowd is often the wrong crowd, so a gate asks "which number do I need?" and not "which is more?". What you save rides the bus and gets you out of trouble later, so every stretch matters to the next.
+
+**What the reading said** (Dec 2026).
+- Poor reviews of [Count Masters](https://appsupports.co/1568245971/count-masters-crowd-runner-3d/negative-reviews): too easy, the same boss in new skins, the same ending whatever the crowd. So: harder stretches, a different boss each time, and leftovers that count.
+- [A study of 1,699 players](https://spiral.imperial.ac.uk/entities/publication/253c32f5-d124-4a23-88b5-9aaaf114608d): effects pull people in when they depend on doing well, and louder effects on everything lowered motivation. So: the rising chime and sparks come only with a choice that keeps the best crowd in reach.
+- [How runners build difficulty](https://gamedeveloper.com/design/studying-gameplay-progression-on-runners): a rest between hard parts, and a new twist after it. So: the boss scene is the breather, and each new monster turns up on its own first.
 
 **Rules** (all numbers *proposed*).
 - Ten Pis set off on every stretch. Three lanes, one lane sideways between rows, as in Gate Runner.
