@@ -161,6 +161,15 @@ export function wishesFor(kind: Kind, coins: readonly number[], change: number):
   })
 }
 
+/** Whether a regular could have a wish for this change. Remembered, since every deal asks it of the shop's whole list. */
+const known = new Map<string, boolean>()
+function hasWish(kind: Kind, coins: readonly number[], change: number): boolean {
+  const key = `${kind}:${coins}:${change}`
+  let has = known.get(key)
+  if (has === undefined) known.set(key, (has = wishesFor(kind, coins, change).length > 0))
+  return has
+}
+
 // ---------- shops ----------
 
 export type Level = 'Easy' | 'Medium' | 'Hard'
@@ -208,7 +217,7 @@ export function changes(level: Level, coins: readonly number[], big = false): nu
  */
 export function deal(level: Level, coins: readonly number[], prev = 0, rng: Rng = Math.random, kind: Kind = 'plain', big = false): Customer {
   const all = changes(level, coins, big).filter(a => a !== prev)
-  const suits = kind === 'plain' ? [] : all.filter(a => wishesFor(kind, coins, a).length > 0)
+  const suits = kind === 'plain' ? [] : all.filter(a => hasWish(kind, coins, a))
   const regular = suits.length > 0
   let pool = regular ? suits : all
   if (level === 'Hard') {
