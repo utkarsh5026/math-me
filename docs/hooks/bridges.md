@@ -8,16 +8,16 @@ Laying a plank bridge with one pull, and spotting the island that has no choice 
 
 ## Why people stop
 
-The sea is still and nobody lives on it, so nothing happens until the win. The user found it bland to look at and boring to play (2026-12-24).
+The user found it bland to look at and boring to play (2026-12-24): the sea was still, nobody lived on it, and nothing happened until the win. bridges-1 and bridges-2 are the answer to that.
 
-Measured on 400 boards a level: on Easy, counting alone solves 99% or more, "don't cross" changes the answer on about 1%, and linking never matters. 71% of Medium and 65% of Hard boards need exactly one "what if" step, so Hard is mostly more dragging (23 bridges against 10 on Easy).
+Measured on 400 boards a level before them: on Easy, counting alone solves 99% or more, "don't cross" changes the answer on about 1%, and linking never matters. 71% of Medium and 65% of Hard boards need exactly one "what if" step, so Hard is mostly more dragging (23 bridges against 10 on Easy).
 
 ## Items
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| bridges-1 | Someone lives here | juice, characters | 🧪 | `claude/islands-villagers` |
-| bridges-2 | Boards that need a thought | flow | 🧪 | `claude/islands-villagers` |
+| bridges-1 | Someone lives here | juice, characters | ✅ | #146 |
+| bridges-2 | Boards that need a thought | flow | ✅ | #146 |
 | bridges-3 | Into the fog | curiosity, reveal | 💡 | |
 | bridges-4 | Pi's parade | reveal | 💡 | |
 | bridges-5 | Your sea chart | collection, unlock | 💡 | |
@@ -29,7 +29,7 @@ Shared systems that matter most here: G2, G4.
 
 ## bridges-1 · Someone lives here
 
-**Status:** 🧪 (`src/lab/islands-villagers.proto.tsx`) · **Pull:** juice, characters
+**Status:** ✅ #146 (`src/components/BridgesAnimals.tsx`, `BridgesPieces.tsx`, `bridges.css`) · **Pull:** juice, characters
 
 **What the player sees.** An islander on every island, no two alike on a board. They wave, watch your finger, perk up when you pick them or reach for them, cheer when a bridge lands and run across it to visit. A finished island grows a garden, bunting and lanterns go up between finished neighbours, and a group that is cut off looks worried. The water drifts, a boat sails by and fish jump. After the last bridge it gets dark, the lanterns light and Pi walks the whole way while each islander jumps up as Pi arrives.
 
@@ -37,19 +37,21 @@ Shared systems that matter most here: G2, G4.
 
 **Rules.** A face shows only what is already on the board or where the finger is. It must never look towards the right move.
 
-**Looks.** Villagers (candy creatures, the number on a sign), Animals (the island is a big face, the number on a bib) and Turtles (the number on the shell). Waiting for the user's pick.
+**Look.** Animals: the island is a big face with the number on a bib. Picked by the user over Villagers (candy creatures, the number on a sign) and Turtles (the number on the shell).
 
-**Also in the prototype.** One finger can lay a run of bridges through several islands: reaching an island lays the bridge, and the drag goes on from there. A full gap is passed over, not cleared.
+**Drawing a run.** One finger can lay a run of bridges through several islands: reaching an island lays the bridge, and the drag goes on from there. A full gap is passed over, not cleared. The page stays put until the finger is up, or the islands would slide away under it.
 
 **Staying smooth.** The waves and the boat are layers that only slide. At most three islanders fidget at once, and an island is redrawn only when something about it changes. Reduced motion stops all of it.
 
-**Open questions.** Which look; whether Pi's run-in at the end is too long on Hard.
+**The ending.** Pi's walk takes at most 4 seconds, and the stars can be collected after 1.2 seconds while Pi is still on the way.
 
 ## bridges-2 · Boards that need a thought
 
-**Status:** 🧪 (16 fixed boards in the same prototype) · **Pull:** flow
+**Status:** ✅ #146 (`needsWhatIfs` and `maker` in `src/lib/bridges.ts`) · **Pull:** flow
 
-Easy keeps its first few gentle boards, then every board needs linking at least once. Medium needs two "what if" steps and Hard three (*proposed*). Same solver, same single answer; the maker only throws dull boards away. Measured cost a board: about 3 ms on Easy, 13 on Medium and 105 on Hard on a cloud computer, so Hard should make the next one while you play.
+Counting alone never finishes a board now, and the numbers alone always fit several ways. The fewest "what if"s that finish a board (try a value in one gap, rule it out if it breaks at once) is at least one on Easy, two on Medium and three on Hard. Same solver, same single answer, still no guessing; the maker only throws dull boards away. A new player's first three Easy boards stay gentle.
+
+Finding room for the islands is the slow part, so the same islands get up to twelve numberings before others are grown. Mean cost a board on a cloud computer: 1 ms on Easy, 5 on Medium and 62 on Hard (300 at worst), so the next Medium and Hard ones are made while you play, 4 ms at a time.
 
 ## bridges-3 · Into the fog
 
@@ -80,3 +82,4 @@ A moored boat that must not be ringed in by bridges. **Fairness:** use boards wh
 ## Log
 
 - 2026-12-24 · `claude/islands-villagers` · Created from the user's note that Islands feels bland and boring, with the measurements above. bridges-1 and bridges-2 in the lab.
+- 2026-12-24 · #146 · The user picked Animals. bridges-1 and bridges-2 built into the game.

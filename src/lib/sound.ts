@@ -432,6 +432,12 @@ export const sfx = {
   bridgeLay(k = 1) { if (!on()) return; for (let i = 0; i < 3; i++) tone((k === 2 ? 440 : 330) + i * 55, i * 0.04, 0.05, 'triangle', 0.12, 220) },
   /** Bridges: an island has all its bridges, a two-note chime that climbs a scale as more are done (`k` from 0). */
   bridgeFull(k = 0) { if (!on()) return; const f = 523 * 2 ** ([0, 2, 4, 7, 9][k % 5] / 12 + Math.floor(k / 5) / 2); tone(f, 0.08, 0.12, 'triangle', 0.11); tone(f * 1.5, 0.15, 0.16, 'sine', 0.08) },
+  /** Bridges: an islander's own voice, two or three squeaky blips at a pitch that is theirs (`i`): picked up, glad of a bridge, no room, or cut off. */
+  islander(i: number, say: 'hi' | 'yay' | 'no' | 'ow') {
+    if (!on()) return
+    const f = 380 * 2 ** (((i * 5) % 12) / 12), up = say === 'hi' || say === 'yay', gap = say === 'ow' ? 0.16 : 0.075
+    ;({ hi: [1, 1.26], yay: [1, 1.26, 1.5], no: [0.84, 0.7], ow: [1, 0.8, 0.63] })[say].forEach((m, k) => tone(f * m, k * gap, say === 'ow' ? 0.18 : 0.07, 'triangle', 0.09, f * m * (up ? 1.18 : 0.86)))
+  },
   /** Bridges: a group is cut off from the rest, a foghorn in two low sagging notes. */
   bridgeCut() { if (!on()) return; tone(196, 0, 0.22, 'triangle', 0.16, 185); tone(147, 0.24, 0.36, 'triangle', 0.16, 131) },
   /** Loop: solved, a gumball rolls once round the loop (`lap` seconds), then a C-E-G-C chord. */

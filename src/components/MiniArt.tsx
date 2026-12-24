@@ -466,15 +466,16 @@ const PastMe = () => (
   </svg>
 )
 
-/** Bridges: two green islands and a sandy one on the sea, joined by planks. */
+/** Bridges: a cat, a bear and a pig on their islands, joined by planks. */
 const Bridges = () => (
   <svg viewBox="0 0 58 50" width={58} height={50} className="shrink-0">
     <rect x={1} y={1} width={56} height={46} rx={9} fill="#bdeaff" />
     <g stroke="#8a3f12" strokeWidth={5}><path d="M14 11.5h30M14 18.5h30M14 15v20" /></g>
     <g stroke="#ffa76b" strokeWidth={5} strokeDasharray="3 1"><path d="M14 11.5h30M14 18.5h30M14 15v20" /></g>
-    {([[14, 15, 'mint', 3], [44, 15, 'mint', 2], [14, 36, 'sun', 2]] as const).map(([x, y, t, n]) => <g key={`${x},${y}`}>
-      <circle cx={x} cy={y + 2} r={9} fill={PALETTE[t][1]} /><circle cx={x} cy={y} r={9} fill={PALETTE[t][0]} />
-      <text x={x} y={y + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill="#2a1f5c" className="num">{n}</text>
+    {([[14, 14, 'orange', 'M-8 -3l1 -8l6 3zM8 -3l-1 -8l-6 3z'], [44, 14, 'sun', 'M-9.5 -6a3.5 3.5 0 1 1 7 0a3.5 3.5 0 1 1 -7 0zM2.5 -6a3.5 3.5 0 1 1 7 0a3.5 3.5 0 1 1 -7 0z'], [14, 37, 'pink', 'M-8 -2l-1 -7l7 2zM8 -2l1 -7l-7 2z']] as const).map(([x, y, t, ears]) => <g key={`${x},${y}`} transform={`translate(${x} ${y})`}>
+      <circle cy={2} r={10} fill={PALETTE.mint[1]} /><path d={ears} fill={PALETTE[t][0]} stroke={PALETTE[t][1]} strokeWidth={1} strokeLinejoin="round" />
+      <circle cy={1.5} r={8.5} fill={PALETTE[t][1]} /><circle r={8.5} fill={PALETTE[t][0]} />
+      <g fill="#2a1f5c"><circle cx={-3} cy={-1} r={1.4} /><circle cx={3} cy={-1} r={1.4} /></g><path d="M-3 2.5q3 3 6 0" fill="none" stroke="#2a1f5c" strokeWidth={1.4} strokeLinecap="round" />
     </g>)}
   </svg>
 )
