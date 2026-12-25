@@ -40,7 +40,7 @@ export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'pastme', to: '/pastme', title: 'Past Me', sub: 'Hold the door for yourself', icon: 'film', tone: 'orange' },
   { mode: 'achoo', to: '/achoo', title: 'Achoo', sub: 'Keep the cakes dry', icon: 'sneeze', tone: 'coral' },
   { mode: 'traffic', to: '/traffic', title: 'Traffic', sub: 'Slide the cars until yours drives out', icon: 'car', tone: 'orange' },
-  { mode: 'gears', to: '/gears', title: 'Gears', sub: 'Link gears to turn the output just right', icon: 'gear', tone: 'orange' },
+  { mode: 'gears', to: '/gears', title: 'Gears', sub: 'Unjam the machine so everyone spins', icon: 'gear', tone: 'orange' },
   { mode: 'target', to: '/target', title: 'Make 24', sub: 'Four numbers, one target', icon: 'plus', tone: 'pink' },
 ]
 

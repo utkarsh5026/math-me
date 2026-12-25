@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'gears-unjam', date: '2026-12-26', kind: 'update', to: '/gears', title: 'Gears is all new',
+    text: 'The machine is stuck and everyone wants a ride. Pull gears out until they all spin, and see how few it takes.' },
   { id: 'gates-stampede', date: '2026-12-25', kind: 'update', to: '/gates', title: 'Stampede!',
     text: 'Gate Runner’s crowd really runs now. Bring picky monsters the crowd they like, fill the bus, and see how many bosses you can get past.' },
   { id: 'daily-puzzle', date: '2026-12-25', kind: 'update', to: '/pour', open: '/today', title: 'A new puzzle every day',
@@ -92,8 +94,6 @@ export const NEWS: readonly NewsItem[] = [
     text: 'Study the buddies on a night sky and plant your pin. The lights go out and the sky turns or flips: can you tap where they all went?' },
   { id: 'balance-pi-lines', date: '2026-12-21', kind: 'update', to: '/balance', title: 'Pi talks back in Balance',
     text: 'After every weighing Pi gloats about the result it picked. Pin the fake down and hear it grumble.' },
-  { id: 'gears', date: '2026-12-21', kind: 'game', to: '/gears', title: 'Gears',
-    text: 'Link gears on a pegboard so the output turns the right way at the right speed. Touching gears turn opposite ways, so watch out for loops that jam.' },
   { id: 'word-cards', date: '2026-12-21', kind: 'update', to: '/hive', title: 'What does that word mean?',
     text: 'After any word game, tap a word and it flips over to show what it means, even the ones you missed.' },
   { id: 'cipher', date: '2026-12-20', kind: 'game', to: '/cipher', title: 'Cipher',

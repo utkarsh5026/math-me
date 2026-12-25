@@ -50,7 +50,7 @@ export const EXTRA: Readonly<Record<string, Extra>> = {
   '/pastme': { about: 'time travel, rewind, clone, ghost' },
   '/achoo': { about: 'sneeze, animals, cake, birthday, picnic' },
   '/traffic': { ways: ['Rush hour', 'Park it'], about: 'cars, trucks, vehicles, driving, parking, road, jam' },
-  '/gears': { about: 'cogs, machine, wheels, engine' },
+  '/gears': { about: 'cogs, machine, wheels, engine, unjam, stuck' },
   '/target': { about: '24, numbers, arithmetic, sums, fractions' },
   '/ladder': { ways: ['Relays', 'Opposites'], about: 'spelling, letters, words' },
   '/hive': { about: 'spelling, bee, flower, letters' },
