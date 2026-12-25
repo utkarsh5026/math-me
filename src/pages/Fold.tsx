@@ -2,14 +2,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, PageTitle } from '../components/ui'
 import { LevelBar } from '../components/PuzzleKit'
-import { FOLD_MS, Options, Pips, sayFor, Stage, TURN_MS } from '../components/FoldPieces'
+import { FOLD_MS, LAST_ONE, Options, Pips, sayFor, Stage, TURN_MS } from '../components/FoldPieces'
 import { PiSays } from '../components/KeysPieces'
 import FoldHowTo from '../components/FoldHowTo'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import Strategy from '../components/Strategy'
 import Celebrate, { blast, PopTile } from '../components/Celebrate'
 import { usePi } from '../components/Mascot'
-import { levelKey, LEVELS, makeRound, reveal, RUN, starsFor, xpForRun, type Level, type Round } from '../lib/fold'
+import { lastNet, levelKey, LEVELS, makeRound, reveal, RUN, starsFor, tally, xpForRun, type Level, type Round } from '../lib/fold'
 import { loadPref, savePref } from '../lib/onboarding'
 import { markTried } from '../lib/storage'
 import { completeOther } from '../lib/play'
@@ -23,7 +23,8 @@ import { buzz, sfx } from '../lib/sound'
  * up in 3D and turns to match. A wrong net folds too, and the fold shows why:
  * two of the colours land on opposite faces, or it comes out the mirror way
  * round, or (on Hard) a symbol sits by the wrong edge. It's crossed out and
- * you pick again. Stars count the wrong nets over the run.
+ * you pick again. Once only one net is left it has to be the one, so the game
+ * ticks it and folds it by itself. Stars count the wrong nets over the run.
  *
  * Every round has exactly one net that works and wrong nets that fail for the
  * reasons the level promises. The rules and the round maker live in
@@ -56,6 +57,8 @@ export default function Fold() {
 }
 
 const PRE_MS = 140
+/** How long the last wrong net stays up, so you can see why it failed, before the one that's left folds by itself. */
+const WHY_MS = 2400
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
 function Game({ level, onAgain, onHelp, picker }: { level: Level; onAgain: () => void; onHelp: () => void; picker: ReactNode }) {
@@ -67,6 +70,9 @@ function Game({ level, onAgain, onHelp, picker }: { level: Level; onAgain: () =>
   const [foldKey, setFoldKey] = useState(0)
   const [crossed, setCrossed] = useState<number[]>([])
   const [solved, setSolved] = useState(false)
+  // Set once every other net is crossed out: the game shows this cube's net itself.
+  const [shown, setShown] = useState(false)
+  const [shownTotal, setShownTotal] = useState(0)
   const [busy, setBusy] = useState(false)
   const [misses, setMisses] = useState<number[]>([])
   const [said, setSaid] = useState<ReactNode>(null)
@@ -84,29 +90,40 @@ function Game({ level, onAgain, onHelp, picker }: { level: Level; onAgain: () =>
 
   const missTotal = misses.reduce((t, x) => t + (x ?? 0), 0)
 
-  const pick = (i: number) => {
-    if (busy || solved || crossed.includes(i)) return
-    const p = round.options[i], r = reveal(p, round.view)
+  /** Fold net i on the stage, then turn it to match the cube. */
+  const foldUp = (i: number, line: string, then: () => void) => {
     const fold = reduced ? 0 : FOLD_MS, turn = reduced ? 0 : TURN_MS
-    setBusy(true); setPicked(i); setPhase(0); setFoldKey(f => f + 1); setSaid('Folding…'); sfx.flip(); buzz(8)
+    setPicked(i); setPhase(0); setFoldKey(f => f + 1); setSaid(line); sfx.flip()
     later(() => { setPhase(1); sfx.foldCrease(5) }, PRE_MS)
     later(() => sfx.snap(), PRE_MS + Math.max(0, fold - 60))
     later(() => { setPhase(2); sfx.swish(true) }, PRE_MS + fold + 120)
-    later(() => {
+    later(then, PRE_MS + fold + 120 + turn + 60)
+  }
+
+  const pick = (i: number) => {
+    if (busy || solved || crossed.includes(i)) return
+    const r = reveal(round.options[i], round.view)
+    setBusy(true); buzz(8)
+    foldUp(i, 'Folding…', () => {
       setSaid(sayFor(r)); setBusy(false)
       if (r.why === 'ok') {
         setSolved(true); react('party'); sfx.correct(k)
-      } else {
-        setCrossed(c => [...c, i]); react('oops'); sfx.wrong(); buzz(40); markTried('fold')
-        setMisses(m => { const n = m.slice(); n[k] = (n[k] ?? 0) + 1; return n })
+        return
       }
-    }, PRE_MS + fold + 120 + turn + 60)
+      const out = [...crossed, i], last = lastNet(round.options.length, out)
+      setCrossed(out); react('oops'); sfx.wrong(); buzz(40); markTried('fold')
+      setMisses(m => { const n = m.slice(); n[k] = (n[k] ?? 0) + 1; return n })
+      if (last === null) return
+      // Nothing left to choose: tick the last net now, and fold it once there's been time to read why this one failed.
+      setSolved(true); setShown(true); setShownTotal(n => n + 1); setSaid(<>{sayFor(r)} <b className="text-ink">{LAST_ONE.left}</b></>)
+      later(() => { react('aha'); foldUp(last, LAST_ONE.folding, () => { setSaid(LAST_ONE.done); sfx.clunk(true) }) }, WHY_MS)
+    })
   }
 
   const finish = () => {
     const stars = starsFor(missTotal)
     const reward = completeOther('fold', {
-      correct: RUN, attempted: RUN + missTotal, durationMs: Date.now() - startedAt.current, score: stars, xp: xpForRun(level, stars), tag: levelKey(level), stars, helped: false,
+      ...tally(missTotal, shownTotal), durationMs: Date.now() - startedAt.current, score: stars, xp: xpForRun(level, stars), tag: levelKey(level), stars, helped: false,
     })
     setWon({ reward, stars }); react('party')
     later(() => { sfx.tada(); blast(missTotal === 0 ? 0.9 : 0.5) }, 200)
@@ -114,14 +131,16 @@ function Game({ level, onAgain, onHelp, picker }: { level: Level; onAgain: () =>
   }
 
   const next = () => {
+    // Moving on before the last net has folded skips the rest of it.
+    timers.current.forEach(clearTimeout); timers.current = []
     if (k + 1 >= RUN) { finish(); return }
-    setK(k + 1); setRound(makeRound(level)); setPicked(null); setPhase(0); setCrossed([]); setSolved(false); setSaid(null)
+    setK(k + 1); setRound(makeRound(level)); setPicked(null); setPhase(0); setCrossed([]); setSolved(false); setShown(false); setSaid(null)
   }
 
   if (won && celebrate) return (
     <Celebrate reward={won.reward} kicker={`${level.toUpperCase()} · FOLD`} mood={won.stars === 3 ? 'starstruck' : 'party'}
-      headline={`${RUN} cubes folded!`}
-      sub={missTotal === 0 ? 'Every one on the first try' : `${missTotal} wrong ${missTotal === 1 ? 'net' : 'nets'} on the way. A clean run gets 3 stars.`}
+      headline={shownTotal === 0 ? `${RUN} cubes folded!` : `You folded ${RUN - shownTotal} of ${RUN}`}
+      sub={missTotal === 0 ? 'Every one on the first try' : `${missTotal} wrong ${missTotal === 1 ? 'net' : 'nets'} on the way${shownTotal ? `, and Pi showed you ${shownTotal === 1 ? 'one cube' : `${shownTotal} cubes`}` : ''}. A clean run gets 3 stars.`}
       onAgain={onAgain} againLabel="New run"
       tiles={<>
         <PopTile label="STARS" tone="orange">{won.stars}/3</PopTile>
@@ -148,10 +167,10 @@ function Game({ level, onAgain, onHelp, picker }: { level: Level; onAgain: () =>
       <div className="mt-3"><PiSays pi={pi}>{said ?? prompt}</PiSays></div>
 
       <div className="mt-3">
-        <Stage view={round.view} answer={round.options[round.answer]} turn={round.turn.q} pick={picked === null ? null : round.options[picked]} phase={phase} foldKey={foldKey} />
+        <Stage view={round.view} answer={round.options[round.answer]} turn={round.turn.q} pick={picked === null ? null : round.options[picked]} phase={phase} foldKey={foldKey} shown={shown && picked === round.answer} />
       </div>
       <div className="mt-3">
-        <Options nets={round.options} picked={picked} crossed={crossed} solved={solved} answer={round.answer} onPick={pick} />
+        <Options nets={round.options} picked={picked} crossed={crossed} solved={solved} shown={shown} answer={round.answer} onPick={pick} />
       </div>
 
       <div className="mt-4 min-h-14">

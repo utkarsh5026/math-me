@@ -138,12 +138,15 @@ export function sayFor(r: Reveal): string {
   return 'The colours fit, but a symbol sits by the wrong edge.'
 }
 
+/** Pi's lines when only one net is left, so the game shows it: added to why the last wrong one failed, while the right one folds, and after. */
+export const LAST_ONE = { left: 'That leaves just one!', folding: 'So it has to be this one. Watch it fold…', done: 'This was the one: it shows the same three sides.' }
+
 /** Words for the cube, for screen readers. */
 export const describeView = (v: View) => `A cube with ${name(v[0].c)} in front, ${name(v[1].c)} on top and ${name(v[2].c)} on the right`
 
-/** The cube to make, next to the picked net folding up. `phase`: 0 flat, 1 folded, 2 turned and judged. */
-export function Stage({ view, answer, turn, pick, phase, foldKey, small }: {
-  view: View; answer: Piece; turn: Q; pick: Piece | null; phase: 0 | 1 | 2; foldKey: number; small?: boolean
+/** The cube to make, next to the picked net folding up. `phase`: 0 flat, 1 folded, 2 turned and judged. `shown`: the game is folding the last net left, not one you picked. */
+export function Stage({ view, answer, turn, pick, phase, foldKey, shown, small }: {
+  view: View; answer: Piece; turn: Q; pick: Piece | null; phase: 0 | 1 | 2; foldKey: number; shown?: boolean; small?: boolean
 }) {
   const S = small ? 22 : 28, w = small ? 124 : 148, h = small ? 104 : 124
   const r = pick ? reveal(pick, view) : null
@@ -154,7 +157,7 @@ export function Stage({ view, answer, turn, pick, phase, foldKey, small }: {
         <Fold3D p={answer} S={S} w={w} h={h} folded turn={turn} instant />
       </div>
       <div className="rounded-2xl bg-soft pt-1.5 text-center">
-        <div className="text-[11px] font-extrabold tracking-widest text-muted">YOUR NET</div>
+        <div className="text-[11px] font-extrabold tracking-widest text-muted">{shown ? 'THE RIGHT NET' : 'YOUR NET'}</div>
         {pick && r ? (
           <Fold3D key={foldKey} p={pick} S={S} w={w} h={h} folded={phase > 0} turn={phase === 2 ? r.turn.q : null}
             ring={i => (phase === 2 && r.rings.includes(i) ? (r.why === 'ok' ? 'good' : 'bad') : null)} />
@@ -168,9 +171,9 @@ export function Stage({ view, answer, turn, pick, phase, foldKey, small }: {
   )
 }
 
-/** The nets to pick from. A net shown to be wrong is crossed out. */
-export function Options({ nets, picked, crossed, solved, answer, onPick, aim, small }: {
-  nets: readonly Piece[]; picked: number | null; crossed: readonly number[]; solved: boolean; answer: number
+/** The nets to pick from. A net shown to be wrong is crossed out. When that leaves one, it's `shown`: it hops and gets a tick, with no tap. */
+export function Options({ nets, picked, crossed, solved, shown = false, answer, onPick, aim, small }: {
+  nets: readonly Piece[]; picked: number | null; crossed: readonly number[]; solved: boolean; shown?: boolean; answer: number
   onPick: (i: number) => void; aim?: Aim<`n${number}`>; small?: boolean
 }) {
   const four = nets.length === 4
@@ -178,17 +181,18 @@ export function Options({ nets, picked, crossed, solved, answer, onPick, aim, sm
   return (
     <div className={`grid gap-2 ${four || nets.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
       {nets.map((p, i) => {
-        const out = crossed.includes(i), won = solved && i === answer
+        const out = crossed.includes(i), won = solved && i === answer, tick = won && shown
         return (
           <motion.button key={i} type="button" ref={aim?.(`n${i}`)} disabled={out || solved}
             onClick={() => onPick(i)}
-            aria-label={`Net ${i + 1}${out ? ', ruled out' : ''}`}
-            whileTap={!out && !solved ? { y: 3 } : undefined} transition={{ type: 'spring', stiffness: 700, damping: 30 }}
-            animate={{ opacity: out || (solved && !won) ? 0.4 : 1, scale: won ? 1.04 : 1 }}
+            aria-label={`Net ${i + 1}${out ? ', ruled out' : tick ? ', the right one' : ''}`}
+            whileTap={!out && !solved ? { y: 3 } : undefined} transition={{ type: 'spring', stiffness: 700, damping: 30, ...(tick ? { y: { duration: 0.7, ease: 'easeOut' as const } } : {}) }}
+            animate={{ opacity: out || (solved && !won) ? 0.4 : 1, scale: won ? 1.04 : 1, y: tick ? [0, -14, 0, -6, 0] : 0 }}
             className={`relative grid place-items-center rounded-2xl bg-card p-2 shadow-[0_4px_0_var(--color-side)] ${small ? 'min-h-20' : 'min-h-24'}`}
-            style={{ outline: picked === i && !out ? `3px solid ${won ? '#22c493' : '#7b61ff'}` : undefined, outlineOffset: -3 }}>
+            style={{ outline: (picked === i || tick) && !out ? `3px solid ${won ? '#22c493' : '#7b61ff'}` : undefined, outlineOffset: -3 }}>
             <NetFlat p={p} S={S} />
             {out && <span className="absolute right-1.5 top-1 font-display text-xl font-bold text-coral">✕</span>}
+            {tick && <span className="absolute right-1.5 top-1 font-display text-xl font-bold" style={{ color: RING_C.good }}>✓</span>}
           </motion.button>
         )
       })}

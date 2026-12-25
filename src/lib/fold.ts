@@ -328,6 +328,18 @@ export function makeRound(level: Level, rng: Rng = Math.random): Round {
   }
 }
 
+/** The one net left once every other net is crossed out: it has to be the answer, so the game shows it. Null while there's still a choice. */
+export function lastNet(nets: number, crossed: readonly number[]): number | null {
+  const left = Array.from({ length: nets }, (_, i) => i).filter(i => !crossed.includes(i))
+  return left.length === 1 ? left[0] : null
+}
+
+/**
+ * What a run counts as answered. A cube the game had to show isn't one the
+ * player got right: its wrong nets count as tries, and nothing else does.
+ */
+export const tally = (misses: number, shown: number) => ({ correct: RUN - shown, attempted: RUN - shown + misses })
+
 /** Stars for a run of six cubes: 3 with no wrong nets, 2 with one or two, else 1. */
 export const starsFor = (misses: number): Stars => (misses === 0 ? 3 : misses <= 2 ? 2 : 1)
 
