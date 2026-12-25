@@ -17,7 +17,7 @@ export const CSS = `
 .pt-roam{animation:pt-roam 9s ease-in-out infinite}
 .pt-blink{transform-box:fill-box;transform-origin:50% 50%;animation:pt-blink 4.2s infinite}
 .pt-flow{animation:pt-flow 7s linear infinite}
-.pt-beam{transform-origin:50% 0;animation:pt-beam 5.2s ease-in-out infinite alternate}
+.pt-beam{transform-origin:0 0;animation:pt-beam 5.2s ease-in-out infinite alternate}
 @keyframes pt-bob{50%{transform:translateY(-3px)}}
 @keyframes pt-fx{to{transform:scaleX(.42)}}
 @keyframes pt-fy{to{transform:scaleY(.72)}}
