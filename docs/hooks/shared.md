@@ -9,7 +9,7 @@ Built once, used by every game. Each game's file says which of these matter most
 | F1 | Honest level-up line | (fix) | ✅ | #121 |
 | M1 | Event counts | (measurement) | 📝 | |
 | G1 | Retry for ★★★ | near miss | ✅ | #138 |
-| G2 | Daily board | habit | 📝 | |
+| G2 | Daily board | habit | ✅ | |
 | G3 | Mastery medals | collection, goals | 📝 | |
 | G4 | Auto ladder | flow | 📝 | |
 | G5 | Two results, with ghosts | personal best | 💡 | |
@@ -87,7 +87,7 @@ Built once, used by every game. Each game's file says which of these matter most
 
 ## G2 · Daily board
 
-**Status:** 📝 · **Pull:** habit
+**Status:** ✅ (`src/lib/dailyPuzzle.ts`, `src/lib/sharedBoard.ts`) · **Pull:** habit
 
 **What the player sees.** A **Daily Puzzle** card at the very top of Home: today's game (rotating), its little picture, and a row of the last 7 days as dots (filled for a solve, gold for 3 stars). One tap plays it. After the solve, a **Share** button copies a line that gives nothing away:
 
@@ -95,12 +95,12 @@ Built once, used by every game. Each game's file says which of these matter most
 
 Inside each game, a **Daily** entry in the level bar plays that game's own daily board (for games that want one, like Hive, see `hive-1`).
 
-**Rules (proposed):**
+**Rules (built this way, except where the Log says):**
 - Seed: `hashSeed(`${mode}:${dayKey()}`)` with `seeded()` from `src/lib/rng.ts`, so every player gets the same board with no server.
 - Rotation for the Home card by weekday: Mon Pour, Tue Loop, Wed Code, Thu Wrap, Fri Liars, Sat Mines, Sun a harder board (the "Weekly Hard", Phase 6 in ROADMAP). Rotate only games with exact par or exact scoring.
 - Level: Medium (Hard on Sunday). The daily board ignores the auto ladder.
 - Number: days since a fixed launch date (`#142`).
-- One scored attempt: the first solve sets the day's result; replays allowed but don't change it (the share line says what you did first). *Proposed.*
+- One scored attempt: the first solve sets the day's result; replays allowed but don't change it (the share line says what you did first).
 - A daily solve counts as a game toward the daily goal and keeps its own **daily streak**.
 
 **Where it goes.**
@@ -112,7 +112,12 @@ Inside each game, a **Daily** entry in the level bar plays that game's own daily
 
 **Caution.** Changing a generator or word list changes past and future daily boards. That's acceptable but should be deliberate: the locked-in test makes it visible.
 
-**Open questions.** Which games rotate? One scored attempt, or best of the day?
+**Log**
+- 2026-12-25: Built as a tear-off calendar page (the approved direction A), with challenge links added: any finished daily or challenge gives a link, `/c/<game>-<text>`, that holds the board itself and the sender's stars, so it survives a change to a generator. Boards from links are checked before play.
+  - Results are saved inside the main record (`dailyPuzzle` in `Data`), not in their own key, so a backup keeps them.
+  - Liars has no Medium, so Friday is its Easy 4×4. Sundays go through the six games in turn.
+  - Not built: a **Daily** entry in each game's own level bar, and a separate daily streak (the card shows the last 7 days instead).
+  - Pour showed its par number on boards that can be done and "?" on ones that can't, which answered "Can it be done?" for free. Par now waits for the end, a wrong claim or a retry on levels with impossible boards.
 
 ---
 

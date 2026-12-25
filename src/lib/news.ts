@@ -27,6 +27,8 @@ export interface NewsItem {
   kind: 'game' | 'update'
   /** The route the card's button opens; its game gives the card its colour and picture. */
   to: string
+  /** Where the button goes instead, for something that isn't inside one game (the Daily Puzzle). */
+  open?: string
   title: string
   /** One sentence: what it is and what to try. */
   text: string
@@ -36,6 +38,8 @@ export interface NewsItem {
 export const NEWS: readonly NewsItem[] = [
   { id: 'shop-late', date: '2026-12-25', kind: 'update', to: '/shop', title: 'Shopkeeper: Open late',
     text: 'The coins run out, the whole queue is watching, and you have three hearts. How many days can you keep the shop open?' },
+  { id: 'daily-puzzle', date: '2026-12-25', kind: 'update', to: '/pour', open: '/today', title: 'A new puzzle every day',
+    text: 'Tear off today’s page and play the same board as everyone else. Then send it to a friend: can they beat your stars?' },
   { id: 'shop-wishes', date: '2026-12-24', kind: 'update', to: '/shop', title: 'Customers with wishes',
     text: 'Pip wants exactly 5 coins, the twins want equal piles, and the Queen won’t touch a 2. Big orders go past 100. Can you please them all?' },
   { id: 'bridges-animals', date: '2026-12-24', kind: 'update', to: '/bridges', title: 'Someone lives on the islands',

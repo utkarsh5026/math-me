@@ -2,6 +2,8 @@ import { useSyncExternalStore } from 'react'
 import type { Op } from './problems'
 import { dayKey, dayNumberFromKey } from './dates'
 
+import type { DayResult } from './dailyPuzzle'
+
 /** Everything the app remembers lives in one localStorage record. No account, no server. */
 
 export type Mode = 'sprint' | 'zen' | 'survival' | 'daily' | 'trick' | 'review' | 'compare' | 'target' | 'memory' | 'slide' | 'glow' | 'sumtrail' | 'pour' | 'nim' | 'hex' | 'cut' | 'balance' | 'dots' | 'roll' | 'pancakes' | 'robots' | 'dollar' | 'code' | 'wrap' | 'mines' | 'ladder' | 'hive' | 'fillin' | 'trace' | 'curtain' | 'pattern' | 'chime' | 'untangle' | 'pop' | 'gates' | 'checkout' | 'shop' | 'boss' | 'liars' | 'loop' | 'keys' | 'fold' | 'traffic' | 'wordsquare' | 'picheats' | 'onelie' | 'dominoes' | 'groups' | 'beat' | 'cipher' | 'gears' | 'compass' | 'deckrun' | 'chaser' | 'rule' | 'cryptic' | 'pastme' | 'achoo' | 'bridges'
@@ -75,6 +77,10 @@ export interface Data {
   untanglePics: string[]
   /** Digit span: whether Chunks is unlocked (see offersChunks in src/lib/memory.ts). Saved, because `sessions` forgets old runs. */
   chunks: boolean
+  /** The Daily Puzzle: day → that day's first solve (see src/lib/dailyPuzzle.ts). */
+  dailyPuzzle: Record<string, DayResult>
+  /** Daily and challenge boards finished: board code → the most XP it has paid, so a replay only pays for doing better. */
+  sharedPaid: Record<string, number>
 }
 
 const KEY = 'mathme:v1'
@@ -82,7 +88,7 @@ const MAX_SESSIONS = 1000
 
 const empty = (): Data => ({
   version: 1, sessions: [], levels: {}, cards: {}, best: {}, daily: {}, dailyGoal: 3,
-  xp: 0, gems: 0, badges: {}, freezes: 0, frozenDays: [], chests: [], sound: true, tried: [], howto: [], news: [], bossLooks: [], untanglePics: [], chunks: false,
+  xp: 0, gems: 0, badges: {}, freezes: 0, frozenDays: [], chests: [], sound: true, tried: [], howto: [], news: [], bossLooks: [], untanglePics: [], chunks: false, dailyPuzzle: {}, sharedPaid: {},
 })
 
 function load(): Data {

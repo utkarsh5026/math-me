@@ -67,6 +67,10 @@ export const sfx = {
   squish(step = 0) { if (!on()) return; const f = 392 * Math.pow(2, (Math.min(step, 8) * 2) / 12); tone(f, 0, 0.13, 'triangle', 0.12, f * 1.68); tone(f * 2, 0.02, 0.05, 'sine', 0.04) },
   /** Home: an answer to Pi's "What sounds fun?" picked, a soft pop then a little three-note ta-da as Pi's picks fly in. */
   pick() { if (!on()) return; tone(520, 0, 0.06, 'sine', 0.12, 1040); [659, 784, 988].forEach((f, i) => tone(f, 0.1 + i * 0.07, 0.16, 'triangle', 0.1)) },
+  /** Daily Puzzle: the calendar page tears off. Nine tiny sawtooth ticks running up, like perforations giving way. */
+  tear() { if (!on()) return; for (let i = 0; i < 9; i++) tone(700 + i * 170, i * 0.026, 0.03, 'sawtooth', 0.025) },
+  /** Daily Puzzle: the stamp lands on a solved page. A low falling thump, then a small wooden click. */
+  stamp() { if (!on()) return; tone(150, 0, 0.13, 'sine', 0.22, 60); tone(900, 0.02, 0.03, 'square', 0.03) },
   combo() { if (!on()) return; [660, 880, 1100].forEach((f, i) => tone(f, i * 0.05, 0.12, 'triangle', 0.12)) },
   win() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.09, 0.22, 'triangle', 0.16)) },
   levelUp() { if (!on()) return; [392, 523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, i * 0.07, 0.25, 'triangle', 0.15)) },
