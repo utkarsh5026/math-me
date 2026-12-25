@@ -1,9 +1,10 @@
-import { apply, type Gate, type OpKind } from '../lib/gateRunner'
-import { pick, shuffle, type Rng } from '../lib/rng'
+import { apply, type Gate, type OpKind } from './gateRunner'
+import { pick, shuffle, type Rng } from './rng'
 
 /**
- * Prototype rules for Stampede, a rework of Gate Runner: one long road instead
- * of a single short track.
+ * Stampede, Gate Runner's main game: one long road instead of a single short
+ * track. The rules and the dealing; how it runs and looks is in
+ * src/components/stampedeShow.ts.
  *
  * A road is a chain of stretches. Ten Pis set off on each one, through rows of
  * three gates (stay in your lane or step one sideways, as in Gate Runner), and
@@ -94,9 +95,12 @@ export function habit(st: Stretch, depth: number): number {
 
 // ---------- the road ----------
 
+/** n² is left out: it makes crowds too big to see. */
+type Op = Exclude<OpKind, '^'>
+
 interface Spec {
   rows: number
-  ops: readonly OpKind[]
+  ops: readonly Op[]
   /** Monsters on the stretch, and which kinds can turn up. */
   monsters: number
   tastes: readonly Taste[]
@@ -121,16 +125,16 @@ export function specOf(no: number): Spec {
   return { rows: 5, ops: ['+', 'x', '-', '/'], monsters: no < 11 ? 2 : 3, tastes: ['even', 'fives', 'threes', 'small'], share, beats: 2, best: [80, 240] }
 }
 
-const VALUES: Record<OpKind, readonly number[]> = { '+': [3, 5, 8, 10, 12, 15, 20, 25], x: [2, 3], '-': [2, 5, 7, 10], '/': [2], '^': [2] }
+const VALUES: Record<Op, readonly number[]> = { '+': [3, 5, 8, 10, 12, 15, 20, 25], x: [2, 3], '-': [2, 5, 7, 10], '/': [2] }
+const shrinks = (o: OpKind) => o === '-' || o === '/'
 
-function randomRow(ops: readonly OpKind[], rng: Rng): Row['gates'] {
-  const gates: Gate[] = []
+/** Three different gates, plus twice as likely as the rest, and never more than one that shrinks: a row should tempt, not only threaten. */
+function randomRow(ops: readonly Op[], rng: Rng): Row['gates'] {
+  const gates: [Op, number][] = []
   while (gates.length < 3) {
-    // Never more than one shrinking gate in a row: a row should tempt, not only threaten.
-    const shrinks = gates.some(g => g[0] === '-' || g[0] === '/')
-    const k = pick(rng, ops.filter(o => !(shrinks && (o === '-' || o === '/'))).flatMap(o => (o === '+' ? ['+', '+'] as OpKind[] : [o])))
-    const g: Gate = [k, pick(rng, VALUES[k])]
-    if (!gates.some(h => h[0] === g[0] && h[1] === g[1])) gates.push(g)
+    const left = (o: Op) => VALUES[o].filter(v => !gates.some(g => g[0] === o && g[1] === v))
+    const k = pick(rng, ops.filter(o => left(o).length > 0 && !(shrinks(o) && gates.some(g => shrinks(g[0])))).flatMap((o): Op[] => (o === '+' ? ['+', '+'] : [o])))
+    gates.push([k, pick(rng, left(k))])
   }
   return shuffle(rng, gates) as unknown as Row['gates']
 }
@@ -166,12 +170,15 @@ function tryStretch(no: number, rng: Rng, spec: Spec): Stretch | null {
   return { ...st, boss, best }
 }
 
-/** Stretch `no` of a road (from 1). Random stretches until one is worth running; each check loosens only after thousands of tries. */
+/** A hand-checked stretch, used only if dealing runs out of tries (very unlikely). */
+export const FALLBACK: readonly Row[] = [{ gates: [['x', 2], ['+', 3], ['+', 15]], monster: { taste: 'even' } }, { gates: [['+', 5], ['x', 2], ['+', 8]] }, { gates: [['+', 20], ['+', 10], ['x', 2]] }]
+
+/** Stretch `no` of a road (from 1): random stretches until one is worth running. */
 export function stretch(no: number, rng: Rng): Stretch {
   const spec = specOf(no)
-  for (const beats of [spec.beats, 1, 0].filter((b, i, xs) => b <= spec.beats && xs.indexOf(b) === i) as Spec['beats'][])
-    for (let t = 0; t < 6000; t++) { const st = tryStretch(no, rng, { ...spec, beats }); if (st) return st }
-  throw new Error(`no stretch ${no}`)
+  for (let t = 0; t < 6000; t++) { const st = tryStretch(no, rng, spec); if (st) return st }
+  const st = { no, rows: FALLBACK, boss: 0, best: 0 }, { best } = bestFrom(st, begin())
+  return { ...st, best, boss: round(Math.ceil(best * spec.share)) }
 }
 
 // ---------- the boss and the bus ----------
@@ -188,7 +195,6 @@ export function fight(boss: number, worth: number, bus: number): Fight {
 export function slip(st: Stretch, path: readonly number[]) {
   let s = begin()
   for (const j of path) {
-    if (s.n <= 0) return null
     const here = bestFrom(st, s), took = step(st, s, j), after = bestFrom(st, took.spot).best
     if (after < here.best) return { row: s.r, n: s.n, took: j, better: here.path[0], tookStep: took, betterStep: step(st, s, here.path[0]), could: here.best, kept: after }
     s = took.spot
@@ -203,3 +209,17 @@ export const secondsPerRow = (no: number) => Math.max(2.3, 3.6 - 0.1 * (no - 1))
 export const WORLDS = ['meadow', 'beach', 'candy', 'night'] as const
 export type World = (typeof WORLDS)[number]
 export const worldOf = (no: number): World => WORLDS[Math.floor((no - 1) / 3) % WORLDS.length]
+
+// ---------- what a run is worth ----------
+
+/** `run` never stops; `walk` waits at every row. Each keeps its own best. */
+export const PACES = ['run', 'walk'] as const
+export type Pace = (typeof PACES)[number]
+/** Where the most bosses beaten is kept, and the tag its sessions carry. */
+export const bestKey = (pace: Pace) => `gates:stampede:${pace}`
+/** 10 a boss, and 5 more for each stretch run at its best. Nothing for a run that beat nobody. */
+export const xpFor = (beaten: number, perfect: number) => beaten * 10 + perfect * 5
+/** How the end of a run reads: the near miss when it was close, otherwise how far it got. */
+export function headline(beaten: number, short: number): string {
+  return short > 0 && short <= 10 ? `${short} short!` : `${beaten} ${beaten === 1 ? 'boss' : 'bosses'}`
+}

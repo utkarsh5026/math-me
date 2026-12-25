@@ -34,6 +34,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'gates-stampede', date: '2026-12-25', kind: 'update', to: '/gates', title: 'Stampede!',
+    text: 'Gate Runner’s crowd really runs now. Bring picky monsters the crowd they like, fill the bus, and see how many bosses you can get past.' },
   { id: 'shop-wishes', date: '2026-12-24', kind: 'update', to: '/shop', title: 'Customers with wishes',
     text: 'Pip wants exactly 5 coins, the twins want equal piles, and the Queen won’t touch a 2. Big orders go past 100. Can you please them all?' },
   { id: 'bridges-animals', date: '2026-12-24', kind: 'update', to: '/bridges', title: 'Someone lives on the islands',

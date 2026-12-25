@@ -2,8 +2,8 @@ import { type Gate } from '../lib/gateRunner'
 import { seeded, type Rng } from '../lib/rng'
 import {
   begin, bestFrom, canStep, FIRST_RIDERS, FRIEND, fight, power, SEATS, secondsPerRow, signOf, START, step, stretch, worldOf,
-  type Fight, type Monster, type Spot, type Step, type Stretch,
-} from './stampede'
+  type Fight, type Monster, type Pace, type Spot, type Step, type Stretch,
+} from '../lib/stampede'
 import {
   ball, bossLook, CANDY, drawBoss, drawBus, drawGate, drawMonster, drawPi, drawProp, INK, LOOKS, pill, SCENES, text,
   type Ctx, type GateLook, type Mood,
@@ -15,29 +15,27 @@ import {
  * when, and what it looks like. `update` moves time on, `draw` paints a frame,
  * and `tell` reports each moment so the page can play a sound or show a card.
  *
- * Two cameras on the same run: `chase` sits behind the crowd, `map` looks down
- * from above with three rows in view. Two paces: `run` never stops, `walk`
- * waits at each row until you choose.
+ * The camera sits behind the crowd, with the boss at the end of the road.
+ * Nothing here touches the page, so stampedeShow.test.ts can run whole roads
+ * and hold every crowd, boss and bus against the rules.
  */
-export type View = 'chase' | 'map'
-export type Pace = 'run' | 'walk'
 export type Tell =
   | { k: 'stretch'; no: number } | { k: 'steer' } | { k: 'bump' } | { k: 'dash' }
   | { k: 'gate'; gate: Gate; from: number; to: number; best: boolean; streak: number }
   | { k: 'monster'; happy: boolean; m: Monster; from: number; to: number }
   | { k: 'boss'; boss: number; worth: number } | { k: 'hit'; left: number; of: number; big?: boolean } | { k: 'honk' }
-  | { k: 'won'; no: number; perfect: boolean; spare: number } | { k: 'seat'; bus: number }
+  | { k: 'won'; no: number; perfect: boolean; spare: number; record: boolean } | { k: 'seat'; bus: number }
   | { k: 'over'; no: number; short: number; worth: number; st: Stretch; path: number[] }
 
 export interface Options {
-  seed: number; view: View; pace: Pace
+  seed: number; pace: Pace
   /** Reduced motion: no shake, no bounce, no flying about. */
   calm?: boolean
   tell?: (e: Tell) => void
   /** A canvas to draw sprites on (the page passes the DOM's). */
   make: (w: number, h: number) => HTMLCanvasElement
-  /** Plays itself: the lanes to take on each stretch. */
-  auto?: (st: Stretch) => number[]
+  /** The most bosses beaten so far, so passing it can be cheered on the spot. */
+  best?: number
   /** Fixed stretches in place of a random road, for the How to play. */
   road?: readonly Stretch[]
 }
@@ -47,8 +45,10 @@ const GAP = 8
 /** The most Pis drawn. A bigger crowd still counts in full. */
 export const DRAWN = 220
 const HALF_ROAD = 1.62
-/** Where a monster waits: beside the road, or on its edge when seen from above (there's no room beside it on a phone). */
-const BESIDE: Record<View, number> = { chase: 2.15, map: 1.2 }
+/** How far beside the road a monster waits. */
+const BESIDE = 2.15
+/** How far short of a row a walking crowd stops. */
+export const STOP = 2.1
 
 type Doing = 'run' | 'bubble' | 'left' | 'leap' | 'bonk' | 'ride' | 'cheer'
 interface Pi { look: number; ph: number; x: number; z: number; y: number; vx: number; vz: number; vy: number; s: number; doing: Doing; t: number; ev: number; wait: number; from: [number, number, number]; to: [number, number, number]; /** Came off the bus, so it flies from there. */ off?: boolean }
@@ -128,13 +128,14 @@ export class Show {
     this.beasts = this.st.rows.flatMap((r, i) => {
       if (!r.monster) return []
       const side = (i + this.no) % 2 ? 1 : -1
-      return [{ m: r.monster, row: i, z: this.beastZ(i), x: side * BESIDE[this.o.view], side, y: 0, mood: 'run' as Mood, full: 0, doing: 'wait' as const, t: 0 }]
+      return [{ m: r.monster, row: i, z: this.beastZ(i), x: side * BESIDE, side, y: 0, mood: 'run' as Mood, full: 0, doing: 'wait' as const, t: 0 }]
     })
     this.pis = this.pis.filter(p => p.doing !== 'run' && p.doing !== 'cheer')
     this.cz = this.z0; this.cx = 0
     for (let i = 0; i < START; i++) { const p = this.newPi(0, 0); p.x = (i % 2 ? 1 : -1) * (1.7 + this.dice()); p.z = -this.dice() * 1.5; p.vy = 3; p.wait = i * 0.04; p.s = 0.2 }
     this.phase = 'go'; this.pt = 0
-    this.say({ k: 'stretch', no: this.no })
+    // The first stretch is there as soon as the show is, so nobody needs telling.
+    if (this.no > 1) this.say({ k: 'stretch', no: this.no })
   }
 
   private newPi(x: number, z: number): Pi {
@@ -142,6 +143,8 @@ export class Show {
     this.pis.push(p); return p
   }
   private running() { return this.pis.filter(p => p.doing === 'run') }
+  /** How many Pis are on the road right now. */
+  get crowd() { return this.running().length }
 
   // ---------- what the player does ----------
 
@@ -159,6 +162,9 @@ export class Show {
     if (j < 0 || j > 2) { this.say({ k: 'bump' }); return }
     this.steer(j)
   }
+
+  /** Whether a walking crowd has stopped in front of a row, waiting to be told. */
+  get waiting() { return this.o.pace === 'walk' && this.phase === 'run' && this.spot.r < this.st.rows.length && !this.goNow && this.gateZ(this.spot.r) - this.cz < STOP + 0.12 }
 
   // ---------- time ----------
 
@@ -187,14 +193,13 @@ export class Show {
 
   private run(dt: number) {
     const s = this.spot, rows = this.st.rows.length, next = s.r < rows ? this.gateZ(s.r) : Infinity
-    if (this.o.auto && s.r < rows) { const j = this.o.auto(this.st)[s.r]; if (this.cz > next - GAP * 0.62 && this.aim !== j) this.steer(j); this.goNow ||= this.cz > next - 2.6 && this.aim === j }
     const base = GAP / secondsPerRow(this.no)
     let want = this.phase === 'go' ? base * 0.35 : base * (this.o.pace === 'walk' ? 1.5 : 1)
     if (this.dash) want = base * 2.6
     if (s.r >= rows) want = base * 1.5
     if (this.slow > 0) want *= 0.25
     // Walking: slow to a stop in front of the gates until a lane is picked.
-    if (this.o.pace === 'walk' && s.r < rows && !this.goNow) want = Math.min(want, Math.max(0, (next - 2.1 - this.cz) * 3))
+    if (this.o.pace === 'walk' && s.r < rows && !this.goNow) want = Math.min(want, Math.max(0, (next - STOP - this.cz) * 3))
     this.speed += (want - this.speed) * Math.min(1, dt * 8)
     this.cz += this.speed * dt
     this.cx += (laneX(this.aim) - this.cx) * (1 - Math.exp(-dt * 8.5))
@@ -266,7 +271,7 @@ export class Show {
         if (this.spot.r === b.row + 1 && near < 3.4 && this.phase === 'run') { b.doing = 'come'; b.t = 0 }
       } else if (b.doing === 'come') {
         const k = clamp(b.t / 0.4, 0, 1)
-        b.x = lerp(b.side * BESIDE[this.o.view], laneX(this.aim) * 0.6, k); b.y = Math.sin(k * Math.PI) * 0.7
+        b.x = lerp(b.side * BESIDE, laneX(this.aim) * 0.6, k); b.y = Math.sin(k * Math.PI) * 0.7
         if (b.z - this.cz < 1.15) { if (this.crossing) this.settle(); if (this.phase === 'run') this.judge(b) }
       } else if (b.doing === 'join') {
         const n = this.beasts.filter(o => o.doing === 'join' && o.row < b.row).length, side = n % 2 ? 1 : -1
@@ -276,7 +281,7 @@ export class Show {
       } else if (b.doing === 'eat') {
         b.full = Math.min(1, b.full + dt * 2)
         if (b.t > 0.85) { b.doing = 'sulk'; b.t = 0; b.mood = 'sleep' }
-      } else if (b.doing === 'sulk') { b.x += (b.side * (BESIDE[this.o.view] + 0.2) - b.x) * (1 - Math.exp(-dt * 5)); b.y = 0 }
+      } else if (b.doing === 'sulk') { b.x += (b.side * (BESIDE + 0.2) - b.x) * (1 - Math.exp(-dt * 5)); b.y = 0 }
       else if (b.doing === 'charge') {
         const k = clamp(b.t / 0.34, 0, 1)
         b.z = lerp(b.z, this.bossZ() - 0.5, k * 0.3); b.x = lerp(b.x, 0, k * 0.25); b.y = Math.sin(k * Math.PI) * 1.3
@@ -355,9 +360,11 @@ export class Show {
   private win() {
     const f = this.fightPlan!, perfect = power(this.spot) >= this.st.best
     this.phase = 'after'; this.pt = 0; this.bossGone = 0.001; this.beaten++; this.shake = 1.2
+    const record = !!this.o.best && this.beaten === this.o.best + 1
     if (perfect) this.perfect++
     for (let i = 0; i < (this.o.calm ? 12 : 70); i++) this.bits.push({ x: (this.dice() - 0.5) * 1.6, y: 0.6 + this.dice(), z: this.bossZ(), vx: (this.dice() - 0.5) * 6, vy: 3 + this.dice() * 5, vz: -this.dice() * 4, t: 0, life: 1.3 + this.dice() * 0.7, r: 0.05 + this.dice() * 0.05, col: CONFETTI[i % 6] })
     this.words.push({ s: perfect ? 'Perfect!' : f.out.spare ? `${f.out.spare} to spare` : 'Just made it!', x: 0, y: 2.3, z: this.cz + 1, t: -0.5, col: perfect ? '#ffe27a' : '#fff', px: perfect ? 40 : 30 })
+    if (record) this.words.push({ s: 'New best!', x: 0, y: 1.2, z: this.cz + 1, t: -0.75, col: '#d6ffe9', px: 30 })
     const room = f.out.bus - this.bus, live = this.running()
     // The ones who fit get on the bus; everyone else stays behind and cheers.
     live.forEach((p, i) => {
@@ -365,7 +372,7 @@ export class Show {
       else { p.doing = 'cheer'; p.t = 0; p.vy = 2 + this.dice() * 2 }
     })
     this.bus = f.out.bus
-    this.say({ k: 'won', no: this.no, perfect, spare: f.out.spare })
+    this.say({ k: 'won', no: this.no, perfect, spare: f.out.spare, record })
   }
 
   private lose(short: number, worth: number) {
@@ -383,7 +390,7 @@ export class Show {
     return [Math.cos(a) * r * sx, (Math.sin(a) * r - R) / sx * 0.8]
   }
   /** The bus follows along on the hills, out of the way: where it is on the screen, and its unit. */
-  private busAt(): [number, number, number] { return this.o.view === 'map' ? [36, this.H * 0.93, 50] : [52, Math.max(66, this.H * 0.13 + 12), 62] }
+  private busAt(): [number, number, number] { return [52, Math.max(66, this.H * 0.13 + 12), 62] }
 
   private movePis(dt: number) {
     const live = this.running(), n = live.length
@@ -436,10 +443,6 @@ export class Show {
   private at(x: number, z: number, y = 0): [number, number, number] {
     const { W, H } = this, d = z - this.cz, sh = this.o.calm ? 0 : this.shake * this.shake * 5
     const jx = Math.sin(this.t * 71) * sh, jy = Math.cos(this.t * 63) * sh
-    if (this.o.view === 'map') {
-      const u = W / 4.4
-      return [W / 2 + x * u + jx, H * 0.76 - d * ((H * 0.76 - 34) / (GAP * 2.75)) - y * u * 0.8 + jy, u]
-    }
     const far = 9 + (this.phase === 'fight' ? 0.6 : 0), near = W / 3.75, u = (near * far) / Math.max(1.5, d + far), sky = H * 0.13, lift = (H * 0.8 - sky) / near
     return [W / 2 + (x - this.cx * 0.3) * u + jx, sky + lift * u - y * u + jy, u]
   }
@@ -477,20 +480,18 @@ export class Show {
 
   draw(c: Ctx, W: number, H: number) {
     this.W = W; this.H = H
-    const map = this.o.view === 'map', w = worldOf(this.no), sc = SCENES[w], cam = this.cz
+    const w = worldOf(this.no), sc = SCENES[w], cam = this.cz
     c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip()
     // Sky, hills, land.
-    const horizon = map ? 0 : H * 0.13 + 6
-    if (!map) {
-      const g = c.createLinearGradient(0, 0, 0, horizon + 20); g.addColorStop(0, sc.sky[0]); g.addColorStop(1, sc.sky[1]); c.fillStyle = g; c.fillRect(0, 0, W, horizon + 20)
-      if (w === 'night') for (let i = 0; i < 26; i++) ball(c, (i * 97) % W, (i * 53) % horizon, 1.2 + (i % 3) * 0.5, 1.2 + (i % 3) * 0.5, `rgba(255,255,255,${0.5 + Math.sin(this.t * 2 + i) * 0.4})`)
-      else for (let i = 0; i < 4; i++) { const x = ((i * 137 + this.t * 5) % (W + 120)) - 60, y = 14 + (i * 23) % 34; ball(c, x, y, 24, 9, '#ffffffcc'); ball(c, x - 10, y - 6, 12, 9, '#ffffffcc'); ball(c, x + 8, y - 8, 14, 11, '#ffffffcc') }
-      ball(c, W * 0.82, horizon * 0.42, 15, 15, w === 'night' ? '#fff3c4' : '#fff6cf')
-      for (let i = 0; i < 6; i++) ball(c, ((i * 0.24 - 0.1) * W) - this.cx * 9, horizon + 8, W * 0.17, 20 + (i % 3) * 9, sc.hills[i % 2])
-    }
+    const horizon = H * 0.13 + 6
+    const g = c.createLinearGradient(0, 0, 0, horizon + 20); g.addColorStop(0, sc.sky[0]); g.addColorStop(1, sc.sky[1]); c.fillStyle = g; c.fillRect(0, 0, W, horizon + 20)
+    if (w === 'night') for (let i = 0; i < 26; i++) ball(c, (i * 97) % W, (i * 53) % horizon, 1.2 + (i % 3) * 0.5, 1.2 + (i % 3) * 0.5, `rgba(255,255,255,${0.5 + Math.sin(this.t * 2 + i) * 0.4})`)
+    else for (let i = 0; i < 4; i++) { const x = ((i * 137 + this.t * 5) % (W + 120)) - 60, y = 14 + (i * 23) % 34; ball(c, x, y, 24, 9, '#ffffffcc'); ball(c, x - 10, y - 6, 12, 9, '#ffffffcc'); ball(c, x + 8, y - 8, 14, 11, '#ffffffcc') }
+    ball(c, W * 0.82, horizon * 0.42, 15, 15, w === 'night' ? '#fff3c4' : '#fff6cf')
+    for (let i = 0; i < 6; i++) ball(c, ((i * 0.24 - 0.1) * W) - this.cx * 9, horizon + 8, W * 0.17, 20 + (i % 3) * 9, sc.hills[i % 2])
     c.fillStyle = sc.land[0]; c.fillRect(0, horizon, W, H - horizon)
     // Bands of land and road going by: this is what makes it feel fast.
-    const from = Math.floor((cam - (map ? 9 : 5)) / 2) * 2, till = cam + (map ? 26 : 74)
+    const from = Math.floor((cam - 5) / 2) * 2, till = cam + 74
     const quad = (x0: number, x1: number, a: number, b: number, col: string) => { const p = this.at(x0, a), q = this.at(x1, a), r = this.at(x1, b), s = this.at(x0, b); c.fillStyle = col; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.lineTo(r[0], r[1]); c.lineTo(s[0], s[1]); c.closePath(); c.fill() }
     for (let z = from; z < till; z += 2) {
       const odd = (Math.round(z / 2) % 2 + 2) % 2
@@ -527,13 +528,13 @@ export class Show {
       things.push({ z: b.z, f: () => {
         const [sx, py, u] = this.at(b.x, b.z), px = b.doing === 'join' ? clamp(sx, u * 0.3, W - u * 0.3) : sx, y = this.at(b.x, b.z, b.y)[1], waiting = b.doing === 'wait' || b.doing === 'come'
         ball(c, px, py, u * 0.42, u * 0.1, '#2a1f5c2e')
-        const size = map ? 0.62 : 0.74, small = Math.max(u * size, waiting ? 42 : 30)
+        const small = Math.max(u * 0.74, waiting ? 42 : 30)
         c.save(); c.translate(px - (waiting && b.x > 0 ? small * 0.25 : 0), y); if (b.doing === 'charge' || b.doing === 'join') c.rotate(Math.sin(b.t * 9) * 0.13)
         drawMonster(c, b.m, small, b.doing === 'charge' || b.doing === 'done' ? 'yay' : b.mood, this.t + b.row, waiting, b.full); c.restore()
       } })
     }
     const bz = this.bossZ()
-    if (seen(bz) && (!map || this.at(0, bz)[1] > 0)) things.push({ z: bz, f: () => this.paintBoss(c, bz) })
+    if (seen(bz)) things.push({ z: bz, f: () => this.paintBoss(c, bz) })
     const mood: Mood = this.phase === 'after' ? 'yay' : this.beasts.some(b => b.doing === 'eat') || (this.phase === 'fight' && this.bossLeft > this.shown + this.bus) ? 'scared' : 'run'
     for (const p of this.pis) {
       if (p.wait > 0 && p.doing === 'run') continue
@@ -559,16 +560,17 @@ export class Show {
     } })
     things.sort((a, b) => b.z - a.z)
     const paintBus = () => { const [x, y, u] = this.busAt(); ball(c, x, y, u * 0.6, u * 0.1, '#2a1f5c2e'); c.save(); c.translate(x, y); drawBus(c, u * 0.94, this.busShown, SEATS, this.t, this.busKick); c.restore(); pill(c, `${Math.round(this.busShown)}/${SEATS}`, x, y + 11, 13) }
-    paintBus(); this.tag = null
+    this.tag = null
     for (const t of things) t.f()
+    paintBus()
     ;(this.tag as (() => void) | null)?.()
 
     // Speed lines while dashing.
-    if (this.dash && !this.o.calm && !map) for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.3, r = W * 0.42 + ((this.t * 900 + i * 83) % (W * 0.4)); c.strokeStyle = '#ffffff70'; c.lineWidth = 3; c.beginPath(); c.moveTo(W / 2 + Math.cos(a) * r, H * 0.45 + Math.sin(a) * r); c.lineTo(W / 2 + Math.cos(a) * (r + 40), H * 0.45 + Math.sin(a) * (r + 40)); c.stroke() }
+    if (this.dash && !this.o.calm) for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.3, r = W * 0.42 + ((this.t * 900 + i * 83) % (W * 0.4)); c.strokeStyle = '#ffffff70'; c.lineWidth = 3; c.beginPath(); c.moveTo(W / 2 + Math.cos(a) * r, H * 0.45 + Math.sin(a) * r); c.lineTo(W / 2 + Math.cos(a) * (r + 40), H * 0.45 + Math.sin(a) * (r + 40)); c.stroke() }
 
     // The number over the crowd.
     if (this.phase !== 'after' && this.shown > 0) {
-      const [px, py, u] = this.at(this.cx, cam - (map ? 1.6 : 0.95)), big = 1 + (this.o.calm ? 0 : Math.sin(this.pop * Math.PI) * 0.3)
+      const [px, py, u] = this.at(this.cx, cam - 0.95), big = 1 + (this.o.calm ? 0 : Math.sin(this.pop * Math.PI) * 0.3)
       pill(c, this.shown.toLocaleString(), clamp(px, 34, W - 34), Math.min(py, H - 24), Math.min(30, u * 0.29) * big)
       const pals = this.beasts.filter(b => b.doing === 'join' || (b.doing === 'charge' && b.t < 0)).length
       if (pals) pill(c, `+${pals * FRIEND}`, clamp(px, 34, W - 34) + u * 0.62, Math.min(py, H - 24), Math.min(18, u * 0.18), CANDY.mint[0])
@@ -587,10 +589,10 @@ export class Show {
   private tag: (() => void) | null = null
 
   private paintBoss(c: Ctx, z: number) {
-    const map = this.o.view === 'map', g = this.bossGone
+    const g = this.bossGone
     let [px, py, u] = this.at(0, z)
     const frac = this.bossLeft / this.st.boss, look = bossLook(this.no)
-    let size = u * (map ? 0.62 : 0.78) * (0.62 + 0.38 * frac)
+    let size = u * 0.78 * (0.62 + 0.38 * frac)
     if (g > 0) {
       // Out of puff: it whizzes off round the sky like a balloon let go.
       const k = clamp(g / 1.3, 0, 1)
@@ -605,4 +607,19 @@ export class Show {
     c.save(); c.translate(px, py - jump); drawBoss(c, look, size, this.bossLoss ? 'win' : frac < 0.35 ? 'worried' : 'grin', this.t, this.bossWob); c.restore()
     this.tag = () => pill(c, this.bossLeft.toLocaleString(), px, Math.max(18, py - jump - size * 2.62), clamp(size * 0.42, 17, 34), INK, '#fff')
   }
+}
+
+/** Plays a walking show up to a moment: each pick as soon as the crowd is waiting for it, then `after` seconds more. */
+export function playTo(s: Show, picks: readonly number[], after: number) {
+  for (const j of picks) {
+    for (let t = 0; !s.waiting && t < 30; t += 1 / 30) s.update(1 / 30)
+    s.steer(j); s.update(1 / 30)
+  }
+  for (let t = 0; t < after; t += 1 / 30) s.update(1 / 30)
+}
+
+/** Where gate `j` of the row ahead stands while a crowd in `lane` waits for it, in percent of the canvas: the How to play's hand points there. */
+export function gateSpot(lane: number, j: number): { left: string; top: string } {
+  const near = 9 / (STOP + 9)
+  return { left: `${50 + ((laneX(j) - laneX(lane) * 0.3) * near * 100) / 3.75}%`, top: `${13 + 67 * near - 6}%` }
 }

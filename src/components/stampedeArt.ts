@@ -1,6 +1,6 @@
 import type { Gate } from '../lib/gateRunner'
 import { label } from '../lib/gateRunner'
-import { signOf, type Monster, type World } from './stampede'
+import { signOf, type Monster, type World } from '../lib/stampede'
 
 /**
  * How everything in Stampede is drawn, on a plain 2D canvas: the Pis, the picky
