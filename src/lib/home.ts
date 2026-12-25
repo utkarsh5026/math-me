@@ -60,7 +60,7 @@ export const WHY: Partial<Record<PuzzleMode, string>> = {
   traffic: 'Shuffle the cars until yours can drive out.',
   wrap: 'Slide whole rows round until every gumdrop is home.',
   dollar: 'Lend and borrow coins until nobody is in debt.',
-  gears: 'Link gears so the last one turns the right way, at the right speed.',
+  gears: 'Take gears out of a stuck machine until everyone spins.',
   mines: 'Every candy bomb can be found by logic alone.',
   liars: 'Some tell the truth, some always lie. Who is who?',
   code: 'Ask the owls yes or no and crack the code.',

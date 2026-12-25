@@ -424,7 +424,7 @@ const Cryptic = () => (
   </span>
 )
 
-/** Gears: a big orange gear driving a small sun one, the small one with its pointer. */
+/** Gears: a sky gear with a happy rider, turning a small sun one. */
 const cog = (cx: number, cy: number, r: number, n: number, t: Tone, rot = 0) => {
   const pts = Array.from({ length: n * 4 }, (_, i) => {
     const a = (i / (n * 4)) * 2 * Math.PI + rot, d = i % 4 < 2 ? r + 2 : r - 1.5
@@ -434,8 +434,10 @@ const cog = (cx: number, cy: number, r: number, n: number, t: Tone, rot = 0) => 
 }
 const Gears = () => (
   <svg viewBox="0 0 56 52" width={56} height={52}>
-    {cog(20, 30, 14, 10, 'orange')}
-    {cog(37, 18, 7, 5, 'sun', 0.3)}
+    {cog(20, 30, 14, 10, 'sky')}
+    {cog(38, 17, 8, 6, 'sun', 0.3)}
+    <circle cx={20} cy={30} r={9.5} fill="#ffd3e3" stroke={PALETTE.pink[1]} strokeWidth={1.5} />
+    <path d="M14.5 29q2-3.5 4 0M21.5 29q2-3.5 4 0M16.5 32.5q3.5 4 7 0" fill="none" stroke="#2a1f5c" strokeWidth={1.8} strokeLinecap="round" />
   </svg>
 )
 
