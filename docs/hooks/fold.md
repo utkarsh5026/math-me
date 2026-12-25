@@ -51,4 +51,5 @@ Shared systems that matter most here: G1, G3.
 
 ## Log
 
+- 2026-12-26 · claude/fold-last-net · Once every other net is crossed out, the last one is ticked and folds by itself. It counts as a cube shown, not one solved.
 - 2026-12-17 · claude/fold · Fold built (Pick the net): this file started with two ideas.

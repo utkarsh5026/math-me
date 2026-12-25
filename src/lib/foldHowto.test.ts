@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { replay, stepProblems, stillShot, STEP_RANGE } from './howto'
-import { COLOURS, isNet, reveal, why } from './fold'
+import { COLOURS, isNet, lastNet, reveal, why } from './fold'
 import { DEMO_NETS, FOLD_HOWTO, foldScript, MARK_OFF, MARKED, MARKED_VIEW, MIRROR, OPP, PLAIN_VIEW, RIGHT } from './foldHowto'
 
 // The demos must never show something the real game wouldn't: every tap is
@@ -35,7 +35,16 @@ describe("Fold's How to play", () => {
         const a = shots[k - 1].demo, z = shots[k].demo, tapped = shots[k].taps === shots[k - 1].taps + 1
         expect(shots[k].taps - shots[k - 1].taps).toBeLessThanOrEqual(1)
         expect([z.view, z.nets]).toEqual([a.view, a.nets])
-        if (a.pick === null && z.pick !== null) {
+        if (z.shown && !a.shown) {
+          // The last wrong net is crossed out and the one that's left folds by itself, and it makes the cube.
+          expect(tapped).toBe(false)
+          expect(a.phase).toBe(2)
+          expect(z.crossed).toEqual([...a.crossed, a.pick])
+          expect(why(DEMO_NETS[a.nets[a.pick!]], a.view)).not.toBe('ok')
+          expect(z.pick).toBe(lastNet(z.nets.length, z.crossed))
+          expect(why(DEMO_NETS[z.nets[z.pick!]], z.view)).toBe('ok')
+          expect([z.phase, z.pi]).toEqual([0, 'aha'])
+        } else if (a.pick === null && z.pick !== null) {
           // A net folds when it's tapped, and only one that isn't crossed out.
           expect(tapped, st.caption).toBe(true)
           expect(shots[k].hand).toBe(`n${z.pick}`)
@@ -50,7 +59,7 @@ describe("Fold's How to play", () => {
           expect(tapped).toBe(false)
           expect(a.phase).toBe(1)
           const ok = why(DEMO_NETS[z.nets[z.pick!]], z.view) === 'ok'
-          expect(z.pi).toBe(ok ? 'party' : 'oops')
+          expect(z.pi).toBe(z.shown ? 'aha' : ok ? 'party' : 'oops')
         } else if (z.crossed.length > a.crossed.length) {
           // Only a wrong net gets crossed out, after it has shown why.
           expect(tapped).toBe(false)
@@ -58,6 +67,8 @@ describe("Fold's How to play", () => {
           expect(z.crossed).toEqual([...a.crossed, a.pick])
           expect(why(DEMO_NETS[a.nets[a.pick!]], a.view)).not.toBe('ok')
           expect([z.pick, z.phase]).toEqual([null, 0])
+          // Crossed out and nothing folds, so there must still be a choice.
+          expect(lastNet(z.nets.length, z.crossed)).toBeNull()
         } else {
           // Nothing else changes the board.
           expect(tapped, st.caption).toBe(false)
@@ -68,10 +79,11 @@ describe("Fold's How to play", () => {
     }
   })
 
-  it('the first step finds the cube, and the others each cross out a wrong net', () => {
+  it('the first step finds the cube, the second crosses out a wrong net, and the rest get down to one net that folds by itself', () => {
     const ends = FOLD_HOWTO.map(st => replay(st).at(-1)!.demo)
     expect(ends[0].pi).toBe('party')
-    for (const e of ends.slice(1)) expect([e.crossed.length, e.pick]).toEqual([1, null])
+    expect([ends[1].crossed, ends[1].pick, ends[1].shown]).toEqual([[0], null, false])
+    for (const e of ends.slice(2)) expect([e.shown, e.phase, e.pick]).toEqual([true, 2, lastNet(e.nets.length, e.crossed)])
   })
 
   it('each still frame shows a moment from its own demo', () => {
@@ -88,5 +100,6 @@ describe("Fold's How to play", () => {
     expect(() => foldScript(start).pick(-1)).toThrow()
     expect(() => foldScript({ ...start, crossed: [0] }).pick(0)).toThrow()   // already crossed out
     expect(() => foldScript({ ...start, pick: 1 }).pick(0)).toThrow()        // one is still folding
+    expect(() => foldScript({ ...start, shown: true }).pick(1)).toThrow()    // the game is showing it
   })
 })

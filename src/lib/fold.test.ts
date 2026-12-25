@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
 import {
-  apply, canon, COLOURS, faceOf, HEXOMINOES, isNet, LEVELS, levelKey, look, makeRound, makes, NETS, norm, NORMAL, normals, oppositePair, painted,
-  plan, reveal, revealTurn, rot, RUN, SHOWN, squareOn, starsFor, TURNS, turnsShowing, variants, why, WRONG, xpForRun,
+  apply, canon, COLOURS, faceOf, HEXOMINOES, isNet, lastNet, LEVELS, levelKey, look, makeRound, makes, NETS, norm, NORMAL, normals, oppositePair, painted,
+  plan, reveal, revealTurn, rot, RUN, SHOWN, squareOn, starsFor, tally, TURNS, turnsShowing, variants, why, WRONG, xpForRun,
   type Level, type M3, type Piece, type Sq, type View,
 } from './fold'
 
@@ -193,7 +193,37 @@ describe('rounds', () => {
   })
 })
 
+describe('when only one net is left', () => {
+  it('names it, and stays quiet while there is still a choice', () => {
+    expect(lastNet(3, [])).toBeNull()
+    expect(lastNet(3, [1])).toBeNull()
+    expect(lastNet(3, [0, 1])).toBe(2)
+    expect(lastNet(3, [2, 0])).toBe(1)
+    // Hard has four nets, so it takes three wrong ones.
+    expect(lastNet(4, [3, 0])).toBeNull()
+    expect(lastNet(4, [3, 0, 1])).toBe(2)
+  })
+
+  for (const level of LEVELS) it(`is always the net that makes the cube on ${level}`, () => {
+    const rng = seeded(level.length * 31)
+    for (let n = 0; n < 60; n++) {
+      const r = makeRound(level, rng)
+      const wrong = r.options.map((_, i) => i).filter(i => !makes(r.options[i], r.view))
+      expect(lastNet(r.options.length, wrong)).toBe(r.answer)
+      expect(lastNet(r.options.length, wrong.slice(1))).toBeNull()
+    }
+  })
+})
+
 describe('scoring', () => {
+  it("doesn't count a cube the game had to show as one you got right", () => {
+    expect(tally(0, 0)).toEqual({ correct: 6, attempted: 6 })
+    expect(tally(2, 0)).toEqual({ correct: 6, attempted: 8 })
+    // The same two wrong nets on one cube of three: five right out of seven tries.
+    expect(tally(2, 1)).toEqual({ correct: 5, attempted: 7 })
+    expect(tally(12, 6)).toEqual({ correct: 0, attempted: 12 })
+  })
+
   it('gives stars for a run', () => {
     expect(RUN).toBe(6)
     expect([0, 1, 2, 3, 9].map(starsFor)).toEqual([3, 2, 2, 1, 1])
