@@ -1,11 +1,10 @@
-import { Band, SLOT } from '../lib/untangleMusic'
-import { BAR, PARTS, type Note } from '../lib/untangleGroove'
+import { Band, SLOT } from './untangleMusic'
+import { PARTS, type Note } from './untangleGroove'
 
 /**
- * Keeps time for Pattern's Band: a loop that plays whatever `sheet` says is on
- * the board, on the instruments from Untangle's free play. With the sound off,
- * or before the phone allows any, the clock still runs, so the game plays the
- * same.
+ * Keeps time for Pattern's Band: a loop that plays whatever `sheet` says, on
+ * the instruments from Untangle's free play. With the sound off, or before the
+ * phone allows any, the clock still runs, so the game plays the same.
  */
 export class Loop {
   private c: AudioContext | null = null
@@ -14,6 +13,8 @@ export class Loop {
   /** When slot 0 was, on whichever clock is in use. */
   private from = 0
   private live = false
+  /** Someone wants it playing, though the phone may not have allowed it yet. */
+  private wanted = false
   private on: () => boolean
   private sheet: (slot: number) => readonly Note[]
   constructor(on: () => boolean, sheet: (slot: number) => readonly Note[]) { this.on = on; this.sheet = sheet }
@@ -22,12 +23,13 @@ export class Loop {
   start() {
     this.stop()
     this.from = performance.now() / 1000 + 0.12
+    this.wanted = true
     if (!this.on()) return
     try {
       const c = (this.c ??= new AudioContext({ latencyHint: 'interactive' }))
       this.band ??= new Band(c, c.destination, Math.random, s => this.sheet(s))
       const go = () => {
-        if (this.live || this.c !== c || !this.band) return
+        if (this.live || !this.wanted || this.c !== c || !this.band) return
         const band = this.band
         this.live = true
         band.line(PARTS.map((_, part) => ({ part, x: part < 2 ? 0 : ((part * 5) % 7) / 3 - 1, loud: 0.9 })))
@@ -46,7 +48,9 @@ export class Loop {
     const now = this.live && this.c ? this.c.currentTime - (this.c.outputLatency || 0) : performance.now() / 1000
     return (now - this.from) / SLOT
   }
-  bar() { return Math.floor(this.slot() / BAR) }
+  /** Whether anything can be heard, so the game can ask for listening. */
+  get heard() { return this.live && this.c?.state === 'running' }
+  /** One note right now: a pad just tapped. */
   play(n: Note) { if (this.live && this.c?.state === 'running') this.band?.now(n) }
   /** The page came back, or was touched after a pause. */
   wake() { if (this.live && this.c && this.c.state !== 'running') void this.c.resume().catch(() => {}) }
@@ -54,7 +58,7 @@ export class Loop {
   stop(secs = 0.3) {
     clearInterval(this.timer)
     if (this.live && this.c) this.band?.fade(this.c.currentTime, secs)
-    this.live = false
+    this.live = this.wanted = false
   }
   close() { this.stop(0.05); void this.c?.close().catch(() => {}); this.c = null; this.band = null }
 }

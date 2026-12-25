@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'pattern-band', date: '2026-12-26', kind: 'update', to: '/pattern', title: 'Build a song in Pattern',
+    text: 'Every pattern you remember is now a part in a band, and it keeps playing while the next one joins in. How many can you get on stage?' },
   { id: 'gears-unjam', date: '2026-12-26', kind: 'update', to: '/gears', title: 'Gears is all new',
     text: 'The machine is stuck and everyone wants a ride. Pull gears out until they all spin, and see how few it takes.' },
   { id: 'gates-stampede', date: '2026-12-25', kind: 'update', to: '/gates', title: 'Stampede!',

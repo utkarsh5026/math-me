@@ -1,14 +1,16 @@
 # Pattern
 
-> Mode `pattern` · Page `src/pages/Pattern.tsx` · Logic `src/lib/pattern.ts` · How to play `src/lib/patternHowto.ts`
+> Mode `pattern` · Page `src/pages/Pattern.tsx` · Logic `src/lib/patternBand.ts`, `src/lib/patternLoop.ts` · How to play `src/lib/patternBandHowto.ts`
+>
+> The light-up pads Pattern began as: `src/pages/PatternClassic.tsx`, `src/lib/pattern.ts`, `src/lib/patternHowto.ts`
 
 ## The fun
 
-Every pattern is a little tune; finding pads sings them again; the hidden shape is drawn afterwards.
+Every pattern you remember becomes a part of a song, and keeps playing while the next one joins in. The trick each part hid is named once you have it.
 
 ## Why people stop
 
-Read from the code in December 2026, after Utkarsh called it "very boring to use":
+About the light-up pads, read from the code in December 2026 after Utkarsh called Pattern "very boring to use". The Band (pattern-5) is the answer to these:
 
 - **Every run starts with rounds you can't fail.** It always opens on 3 pads. On a run that reaches 10, the rounds of 3 to 6 pads take about two fifths of the time, and they come back on the next run.
 - **One wrong pad ends it**, so the only rounds at your level are the last one or two.
@@ -24,13 +26,13 @@ Read from the code in December 2026, after Utkarsh called it "very boring to use
 | pattern-2 | "2 to beat your best" | near miss | 💡 |  |
 | pattern-3 | Checkpoints | forgiveness | 💡 |  |
 | pattern-4 | Nudge to Mirror | discovery | 💡 |  |
-| pattern-5 | The Band | building, reveal | 🧪 | `claude/pattern-alive` |
-| pattern-6 | The River | run, choice | 🧪 | `claude/pattern-alive` |
-| pattern-7 | Wings | reveal, collection | 🧪 | `claude/pattern-alive` |
+| pattern-5 | The Band | building, reveal | ✅ | #154 |
+| pattern-6 | The River | run, choice | 💡 |  |
+| pattern-7 | Wings | reveal, collection | 💡 |  |
 
 Shared systems that matter most here: G5, G2 (see [`shared.md`](shared.md)).
 
-pattern-5 to pattern-7 are three answers to the same question (what would make Pattern much more fun?), playable at `/lab/pattern-new`. One gets picked and becomes the game. The first four are 💡: an idea and an approach. Write the full spec (see [`_template.md`](_template.md)) before building.
+pattern-5 to pattern-7 were three answers to the same question (what would make Pattern much more fun?), played side by side in the lab. Utkarsh picked the Band. The River and Wings are kept as ideas, and their playable code is at commit `d5f9e8d` (`src/lab/pattern-*`). pattern-1 to pattern-4 were written for the light-up pads: the Band already does much of what pattern-1 and pattern-3 wanted. Each is an idea and an approach; write the full spec (see [`_template.md`](_template.md)) before building.
 
 ---
 
@@ -88,25 +90,25 @@ pattern-5 to pattern-7 are three answers to the same question (what would make P
 
 ## pattern-5 · The Band
 
-**Status:** 🧪 · **Pull:** building, reveal
+**Status:** ✅ #154 · **Pull:** building, reveal
 
 **What the player sees.** The board is a bar of music: left to right is time, up and down is pitch. A part plays and its pads light, awake and singing, as the beat sweeps past. Tap it back and it stays in the song, its player drops onto the stage, and the next part plays on top. Drums, bass, then two or three more make a song.
 
 **Why it hooks.** Every pattern you remember is still there, playing, for the rest of the song. You hear it as well as see it, and you want to hear what the next part adds.
 
-**Rules.** *Proposed numbers.* Any order, no clock. Three hearts; a wrong pad costs one; a perfect song wins one back. 4 pads a part in song 1, up to 8 (10 for drums). Start at Warm-up (song 1), Normal (song 3) or Tough (song 6). One free replay a song. From song 2 parts come with a twist, one new one a song: **Grump** (a grumpy pad lights too, leave it out), **One look**, **Backwards** (tap it in reverse), **Ears only** (the pads stay dark; each line's note can be heard for free).
+**Rules.** Any order, no clock. Three hearts; a wrong pad costs one; a perfect song wins one back. 4 pads a part in song 1, up to 8 (10 for drums). Start at Warm-up (song 1), Normal (song 3) or Tough (song 6). One free replay a song. From song 2 parts come with a twist, one new one a song: **Grump** (a grumpy pad lights too, leave it out), **One look**, **Backwards** (tap it in reverse), **Ears only** (the pads stay dark; each line's note can be heard for free).
 
 **Fairness.** Every part hides a trick you can use (a loop, a loop plus one, the same both ways, the first half upside down, a walk up and down), named after you clear it. A Backwards part never reads the same both ways. Notes are pentatonic with chords that fit, so any dealt parts sound right together.
 
-**Where it goes.** Rules in `src/lab/pattern-rules.ts` (to `src/lib/pattern.ts` when built), instruments from `src/lib/untangleMusic.ts`, whose `Band` can now play a sheet other than its own groove.
+**Decided while building.** The light-up pads stay, with their levels and bests, behind a link under Start. The best is the most parts in one run, kept for each start. Ears only is never dealt with the sound off.
 
-**Open questions.** Does Learn / Mirror / Turn / Mix go, or stay behind a link as Gate Runner's old tracks did?
+**Not yet.** Not tuned on real players: how fast parts grow, one replay a song, and when parts start playing only once (song 9). Ideas: keep a finished song to listen to again, a badge.
 
 ---
 
 ## pattern-6 · The River
 
-**Status:** 🧪 · **Pull:** run, choice
+**Status:** 💡 (played in the lab, not picked) · **Pull:** run, choice
 
 **What the player sees.** A path of stones lights up from bank to bank, then goes dark, and Pi hops it from your memory. After each crossing you choose the next river: steady, or wild for double gems. The place changes every two rivers.
 
@@ -120,7 +122,7 @@ pattern-5 to pattern-7 are three answers to the same question (what would make P
 
 ## pattern-7 · Wings
 
-**Status:** 🧪 · **Pull:** reveal, collection
+**Status:** 💡 (played in the lab, not picked) · **Pull:** reveal, collection
 
 **What the player sees.** Half a sleeping creature lights up with spots. Paint the other half from memory: a butterfly mirrors left to right, a puffer top to bottom, a flower turns its one petal three times. When it matches it wakes in full colour, flies off the board and joins your garden.
 
@@ -134,5 +136,6 @@ pattern-5 to pattern-7 are three answers to the same question (what would make P
 
 ## Log
 
+- 2026-12-26 · #154 · Utkarsh picked the Band. pattern-5 built as the game; pattern-6 and pattern-7 back to ideas, code at `d5f9e8d`.
 - 2026-12-26 · `claude/pattern-alive` · Why people stop rewritten from the code. pattern-5, pattern-6 and pattern-7 specced and playable at `/lab/pattern-new`.
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.

@@ -240,7 +240,9 @@ const Pattern = () => (
   <span className="grid shrink-0 grid-cols-3 gap-[3px] rounded-md p-[3px]" style={{ background: '#2a1f5c' }}>
     {Array.from({ length: 9 }, (_, i) => {
       const [face, side] = PALETTE[(['pink', 'sun', 'mint'] as Tone[])[Math.floor(i / 3)]]
-      return <span key={i} className="size-[13px] rounded-[3px]" style={{ background: face, boxShadow: PAD_LIT.has(i) ? `0 1.5px 0 ${side}, 0 0 5px ${face}` : `0 1.5px 0 ${side}`, opacity: PAD_LIT.has(i) ? 1 : 0.35 }} />
+      return <span key={i} className="size-[13px] rounded-[3px]" style={{ background: face, boxShadow: PAD_LIT.has(i) ? `0 1.5px 0 ${side}, 0 0 5px ${face}` : `0 1.5px 0 ${side}`, opacity: PAD_LIT.has(i) ? 1 : 0.35 }}>
+        {PAD_LIT.has(i) && <svg viewBox="0 0 13 13" className="block"><path d="M4.200 5v.1M8.800 5v.1M4.200 8.200q2.300 2 4.600 0" fill="none" stroke="#2a1f5c" strokeWidth={1.5} strokeLinecap="round" /></svg>}
+      </span>
     })}
   </span>
 )
