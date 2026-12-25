@@ -14,7 +14,7 @@ MathMe is strong *inside* a board (springs, sounds, Pi, characters, fair boards)
 |---|---|---|
 | The move (seconds) | "Did that feel good?" | Strong |
 | The board and session (minutes) | "One more?" | Partly there: "Next board" everywhere, but no near-miss pull and no journey inside a game |
-| The day and week | "Why come back tomorrow?" | Weak: a streak, a chest of random gems, one Daily Mix |
+| The day and week | "Why come back tomorrow?" | Better since the Daily Puzzle (`G2`): a shared board each day and challenge links, on top of a streak, a chest of random gems and one Daily Mix |
 
 Two layers fix that:
 
@@ -57,7 +57,7 @@ Picked for fun added per unit of work. Each row links to the item's spec.
 | 3 | [`G1` Retry for ★★★](shared.md#g1--retry-for-) | The strongest pull, nearly free |
 | 4 | [`mines-1` Sweep Run](mines.md#mines-1--sweep-run) | Run structure, all skill, parts exist |
 | 5 | [`hive-1` Daily hive](hive.md#hive-1--daily-hive) | The proven habit in this genre |
-| 6 | [`G2` Daily board](shared.md#g2--daily-board) | The return-visit hook the app lacks |
+| 6 | [`G2` Daily board](shared.md#g2--daily-board) | ✅ Built: the return-visit hook the app lacked |
 | 7 | [`untangle-1` Untangle into a picture](untangle.md#untangle-1--untangle-into-a-picture) | The board maker already starts from a drawing |
 | 8 | [`balance-1` How far can you push it?](balance.md#balance-1--how-far-can-you-push-it) | The solver already knows the limits |
 | 9 | [`target-1` Hand album](target.md#target-1--hand-album) | Small; fixes Make 24's weakest-in-app loop |
