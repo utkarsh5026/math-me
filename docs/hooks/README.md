@@ -134,6 +134,7 @@ Add the idea to the file of the game it belongs to. An idea that helps every gam
 
 Newest first. One line per change to this folder: date, who/branch, what.
 
+- 2026-12-26 · `claude/pattern-alive` · Pattern: pattern-5 (The Band), pattern-6 (The River) and pattern-7 (Wings) specced and in the lab. Suggested order unchanged.
 - 2026-12-25 · #150 · gates-3 (Stampede) specced and built, with gates-1. Suggested order unchanged.
 - 2026-12-24 · #144 · Shopkeeper file created: shop-1 (customers with wishes) and shop-8 (more customers and big orders) built, shop-2 to shop-7 added as ideas. Suggested order unchanged.
 - 2026-12-24 · #146 · Bridges (Islands) file created with six ideas; bridges-1 (Someone lives here) and bridges-2 (Boards that need a thought) built. Suggested order unchanged.

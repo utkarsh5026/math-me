@@ -15,7 +15,7 @@ import { TOP } from './untangleFree'
 
 const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12)
 /** Seconds in a slot of the groove. */
-const SLOT = 60 / BPM / 4
+export const SLOT = 60 / BPM / 4
 
 /** How each part sits in the mix: its volume, its share of the room and of the echo, and whether the kick pushes it down. */
 const MIX: Record<Part, { vol: number; room: number; echo: number; pump?: true }> = {
@@ -51,9 +51,11 @@ export class Band {
   private from = 0
   private hands = new Map<number, { step: number; loud: number; at: number }>()
   cues: Cue[] = []
+  /** What to play in each slot: the groove, unless a game brings its own (Pattern's band in the lab). */
+  private sheet: (slot: number) => readonly Note[]
 
-  constructor(c: BaseAudioContext, out: AudioNode, rnd: () => number = Math.random) {
-    this.c = c; this.rnd = rnd
+  constructor(c: BaseAudioContext, out: AudioNode, rnd: () => number = Math.random, sheet: (slot: number) => readonly Note[] = notesAt) {
+    this.c = c; this.rnd = rnd; this.sheet = sheet
     const glue = c.createDynamicsCompressor(), hall = c.createConvolver(), damp = c.createBiquadFilter(), sr = c.sampleRate
     glue.threshold.value = -18; glue.knee.value = 12; glue.ratio.value = 4; glue.attack.value = 0.006; glue.release.value = 0.16
     const gain = (v: number, to: AudioNode) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g }
@@ -252,6 +254,9 @@ export class Band {
     })
   }
 
+  /** Plays one note of a part right now, outside the groove. */
+  now(n: Note) { this.note(n, this.c.currentTime + 0.005, n.len * SLOT) }
+
   // ------------------------------------------------------------ the groove
 
   private timeOf(slot: number) { return this.from + (slot + (slot % 2 ? SWING : 0)) * SLOT }
@@ -272,7 +277,7 @@ export class Band {
     for (; this.timeOf(this.slot) < until; this.slot++) {
       const t = this.timeOf(this.slot)
       if (t < now) continue
-      for (const n of notesAt(this.slot)) {
+      for (const n of this.sheet(this.slot)) {
         if (!this.playing.has(n.part)) continue
         const dur = n.len * SLOT
         this.note(n, t + this.rnd() * 0.004, dur)

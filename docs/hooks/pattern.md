@@ -8,7 +8,13 @@ Every pattern is a little tune; finding pads sings them again; the hidden shape 
 
 ## Why people stop
 
-Your best only shows at the end, so a long run has no milestones.
+Read from the code in December 2026, after Utkarsh called it "very boring to use":
+
+- **Every run starts with rounds you can't fail.** It always opens on 3 pads. On a run that reaches 10, the rounds of 3 to 6 pads take about two fifths of the time, and they come back on the next run.
+- **One wrong pad ends it**, so the only rounds at your level are the last one or two.
+- **Nothing changes but the count.** Same grid, same light, same tap, one more pad. The best idea in the game, the hidden shape, is drawn only after you have finished with it.
+- **Nothing is alive.** Unlit pads are dim squares, and between the flash and your taps the board is still.
+- **Nothing is left behind.** A cleared pattern vanishes, and your best only shows at the end, so a long run has no milestones.
 
 ## Items
 
@@ -18,10 +24,13 @@ Your best only shows at the end, so a long run has no milestones.
 | pattern-2 | "2 to beat your best" | near miss | 💡 |  |
 | pattern-3 | Checkpoints | forgiveness | 💡 |  |
 | pattern-4 | Nudge to Mirror | discovery | 💡 |  |
+| pattern-5 | The Band | building, reveal | 🧪 | `claude/pattern-alive` |
+| pattern-6 | The River | run, choice | 🧪 | `claude/pattern-alive` |
+| pattern-7 | Wings | reveal, collection | 🧪 | `claude/pattern-alive` |
 
 Shared systems that matter most here: G5, G2 (see [`shared.md`](shared.md)).
 
-Items here are 💡: an idea and an approach. Write the full spec (see [`_template.md`](_template.md)) before building.
+pattern-5 to pattern-7 are three answers to the same question (what would make Pattern much more fun?), playable at `/lab/pattern-new`. One gets picked and becomes the game. The first four are 💡: an idea and an approach. Write the full spec (see [`_template.md`](_template.md)) before building.
 
 ---
 
@@ -77,6 +86,53 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ---
 
+## pattern-5 · The Band
+
+**Status:** 🧪 · **Pull:** building, reveal
+
+**What the player sees.** The board is a bar of music: left to right is time, up and down is pitch. A part plays and its pads light, awake and singing, as the beat sweeps past. Tap it back and it stays in the song, its player drops onto the stage, and the next part plays on top. Drums, bass, then two or three more make a song.
+
+**Why it hooks.** Every pattern you remember is still there, playing, for the rest of the song. You hear it as well as see it, and you want to hear what the next part adds.
+
+**Rules.** *Proposed numbers.* Any order, no clock. Three hearts; a wrong pad costs one; a perfect song wins one back. 4 pads a part in song 1, up to 8 (10 for drums). Start at Warm-up (song 1), Normal (song 3) or Tough (song 6). One free replay a song. From song 2 parts come with a twist, one new one a song: **Grump** (a grumpy pad lights too, leave it out), **One look**, **Backwards** (tap it in reverse), **Ears only** (the pads stay dark; each line's note can be heard for free).
+
+**Fairness.** Every part hides a trick you can use (a loop, a loop plus one, the same both ways, the first half upside down, a walk up and down), named after you clear it. A Backwards part never reads the same both ways. Notes are pentatonic with chords that fit, so any dealt parts sound right together.
+
+**Where it goes.** Rules in `src/lab/pattern-rules.ts` (to `src/lib/pattern.ts` when built), instruments from `src/lib/untangleMusic.ts`, whose `Band` can now play a sheet other than its own groove.
+
+**Open questions.** Does Learn / Mirror / Turn / Mix go, or stay behind a link as Gate Runner's old tracks did?
+
+---
+
+## pattern-6 · The River
+
+**Status:** 🧪 · **Pull:** run, choice
+
+**What the player sees.** A path of stones lights up from bank to bank, then goes dark, and Pi hops it from your memory. After each crossing you choose the next river: steady, or wild for double gems. The place changes every two rivers.
+
+**Why it hooks.** You move someone, and you decide how much to risk.
+
+**Rules.** *Proposed numbers.* Three hearts. A wrong stone sinks and stays sunk; Pi goes back to the last safe one. 4 rows, up to 9; a wild river is one longer and has something odd about it: **Mist** (stones light one at a time), **Current** (rows with an arrow drift one stone after the lights go out), **There and back** (fetch the gem, then the same stones home). A river crossed with no splash pays its stones again; a wild one also wins a heart back.
+
+**Fairness.** A path never moves more than two stones between rows, never goes straight up twice running, and never drifts off the board. Five stones a row, so a guess is right one time in five at best.
+
+---
+
+## pattern-7 · Wings
+
+**Status:** 🧪 · **Pull:** reveal, collection
+
+**What the player sees.** Half a sleeping creature lights up with spots. Paint the other half from memory: a butterfly mirrors left to right, a puffer top to bottom, a flower turns its one petal three times. When it matches it wakes in full colour, flies off the board and joins your garden.
+
+**Why it hooks.** The hidden shape is the thing you play, not something shown afterwards, and every pattern ends as someone.
+
+**Rules.** *Proposed numbers.* Three hearts; three clean in a row win one back. 3 spots, up to 10 (2 to 6 on a petal). From round 6 the spots light in two groups, one after the other. Taps on the half that lit are never charged.
+
+**Fairness.** The answer follows from what was shown by one rule, stated each time.
+
+---
+
 ## Log
 
+- 2026-12-26 · `claude/pattern-alive` · Why people stop rewritten from the code. pattern-5, pattern-6 and pattern-7 specced and playable at `/lab/pattern-new`.
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
