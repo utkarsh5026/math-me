@@ -160,7 +160,7 @@ Build Gate Runner, Checkout and Boss Battle first: Gate Runner is the easiest to
 
 | | Item | Why |
 |---|---|---|
-| 💭 | **Daily Puzzle.** One board a day, the same for everyone (seeded by the date, no backend), rotating across puzzles, with shared par. Sits at the top of Home; Daily Mix stays in Training. | A shared daily board is the simplest habit loop that needs no server. |
+| ✅ | **Daily Puzzle and challenge links.** One board a day, the same for everyone (seeded by the date, no backend): Pour, Loop, Code, Wrap, Liars and Mines take turns, with a Hard board on Sunday. It sits at the top of Home as a tear-off calendar page, the first solve counts, and a shared link opens the exact board. Daily Mix stays in Training. | A shared daily board is the simplest habit loop that needs no server. |
 | 💭 | **Streaks count puzzles, gently.** Keep freezes; consider "5 of 7 days" so a hard puzzle near midnight isn't a threat. | Streak anxiety pushes players to easy games, which works against real challenge. |
 | 💭 | **Lessons for one-time insights.** Conway's Soldiers, the mutilated chessboard and similar "aha" puzzles become interactive lessons (play, fail, see the proof) next to Tricks. | They're brilliant once, but don't replay as games. |
 

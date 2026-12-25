@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import confetti from 'canvas-confetti'
 import Mascot, { type Mood } from './Mascot'
 import { Btn, BtnLink, CountUp } from './ui'
 import { Icon, type IconName } from './icons'
+import { SharedContext } from './shared'
 import { chestAvailable, levelInfo, openChest, titleLine, type Badge, type Reward } from '../lib/game'
 import { sfx } from '../lib/sound'
 import { useData } from '../lib/storage'
@@ -124,9 +125,12 @@ export interface CelebrateProps {
 
 /**
  * The end-of-game screen shared by every mode: mascot, headline, stat tiles,
- * animated XP bar, level-up overlay, new badges and the daily chest.
+ * animated XP bar, level-up overlay, new badges and the daily chest. After a
+ * shared board (the Daily Puzzle or a challenge) the score sits on its stamped
+ * calendar page, with the challenge card under it.
  */
 export default function Celebrate({ reward, mood = 'party', party = mood === 'party' || mood === 'starstruck' || mood === 'cheer', kicker, headline, sub, tiles, children, onAgain, againLabel = 'Play again', onRetry, retryLabel = 'Retry this board', nailed = false, home = '/' }: CelebrateProps) {
+  const shared = useContext(SharedContext)
   const [levelUp, setLevelUp] = useState(false)
   const shownLevel = useRef(false)
   useEffect(() => {
@@ -148,8 +152,8 @@ export default function Celebrate({ reward, mood = 'party', party = mood === 'pa
     return () => { clearTimeout(id); window.removeEventListener('keydown', onKey) }
   }, [])
 
-  return (
-    <div className="mx-auto max-w-md">
+  const score = (
+    <>
       <div className="text-center">
         <motion.div initial={{ scale: 0.3, y: 40 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 14 }} className="inline-block">
           <Mascot mood={mood} loop size={120} />
@@ -162,9 +166,15 @@ export default function Celebrate({ reward, mood = 'party', party = mood === 'pa
       <motion.div initial="h" animate="s" variants={{ s: { transition: { staggerChildren: 0.08, delayChildren: 0.25 } } }} className="mt-5 grid grid-cols-3 gap-2.5">
         {tiles}
       </motion.div>
+    </>
+  )
+  return (
+    <div className="mx-auto max-w-md">
+      {shared ? shared.page(score) : score}
       {/* Right under the score, on screen without scrolling: the near miss is when a retry pulls. */}
       {onRetry && <Btn tone="sun" onClick={onRetry} className="mt-5 w-full text-xl"><Icon name="refresh" size={20} className="mr-1.5 inline" />{retryLabel}</Btn>}
       <div className="mt-4 space-y-3">
+        {shared?.after}
         <XpBar reward={reward} onFilled={() => { if (reward.leveledUp && !shownLevel.current) { shownLevel.current = true; setLevelUp(true) } }} />
         {reward.badges.map((b, i) => (
           <motion.div key={b.id} initial={{ rotateY: 90, opacity: 0 }} animate={{ rotateY: 0, opacity: 1 }} transition={{ delay: 1 + i * 0.25, duration: 0.5 }}
@@ -177,7 +187,7 @@ export default function Celebrate({ reward, mood = 'party', party = mood === 'pa
         {children}
       </div>
       <div className="mt-6 flex flex-col gap-3">
-        <Btn tone="mint" onClick={onAgain} className="w-full text-xl">{againLabel}</Btn>
+        <Btn tone="mint" onClick={onAgain} className="w-full text-xl">{shared?.moreLabel ?? againLabel}</Btn>
         <BtnLink to={home} tone="white">Back home</BtnLink>
       </div>
       <AnimatePresence>{levelUp && <LevelUp level={reward.after.level} onClose={() => setLevelUp(false)} />}</AnimatePresence>
