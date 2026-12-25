@@ -1,17 +1,19 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { Btn, Card, Chip, PageTitle, Pill, type Tone } from '../components/ui'
+import { Btn, Card, PageTitle, Pill, type Tone } from '../components/ui'
 import Celebrate, { PopTile, blast } from '../components/Celebrate'
 import { Icon } from '../components/icons'
 import Mascot, { usePi } from '../components/Mascot'
 import type { ShopMood } from '../components/ShopPeople'
 import { HowToBtn, useHowTo } from '../components/HowTo'
+import OpenLate from '../components/OpenLate'
 import ShopHowTo from '../components/ShopHowTo'
-import { askText, CoinFace, Drawer, Outcome, ShiftDots, Stage, type Arrival, type Flick, type TrayCoin } from '../components/ShopPieces'
+import { askText, CoinFace, Drawer, Outcome, ShiftDots, ShopBar, Stage, type Arrival, type Flick, type TrayCoin } from '../components/ShopPieces'
 import {
-  bestKey, BIG_SPOTS, changeOf, coinsFor, deal, fits, isTrap, judge, keepsCombo, LEVELS, levelTag, lineUp, meets, MOON_SETS, NAME, patienceMs, points, refuses, SHIFT, SHOP,
+  bestKey, BIG_SPOTS, changeOf, coinsFor, deal, fits, isTrap, judge, keepsCombo, levelTag, lineUp, meets, MOON_SETS, NAME, patienceMs, points, refuses, SHIFT, SHOP,
   SPECS, WISH_SPOTS, wishWay, WRONG_COST, xpFor, type Level, type Verdict,
 } from '../lib/shopkeeper'
+import { PICKS, type ShopPick } from '../lib/openLate'
 import { comboMult, type Reward } from '../lib/game'
 import { completeOther } from '../lib/play'
 import { getData, setBest } from '../lib/storage'
@@ -28,6 +30,7 @@ import { useImmersive } from '../lib/immersive'
  * market's made-up coins make biggest-coin-first lose; the reveal shows both
  * ways. Rules, par and dealing live in src/lib/shopkeeper.ts; the counter and
  * drawer in src/components/ShopPieces.tsx, the customers in ShopPeople.tsx.
+ * Open late, a run where the coins run out, is src/components/OpenLate.tsx.
  */
 
 const LEVEL_KEY = 'mathme:shop:level'
@@ -243,16 +246,21 @@ function Play({ level, onEnd, onQuit }: { level: Level; onEnd: (f: Final) => voi
   )
 }
 
+/** Shopkeeper's three shops, and Open late beside them. */
 export default function Shopkeeper() {
+  const [pick, setPick] = useState<ShopPick>(() => loadPref<ShopPick>(LEVEL_KEY, 'Easy', PICKS))
+  const choose = (p: ShopPick) => { setPick(p); savePref(LEVEL_KEY, p) }
+  return pick === 'Late' ? <OpenLate onPick={choose} /> : <Shops level={pick} onPick={choose} />
+}
+
+function Shops({ level, onPick }: { level: Level; onPick: (p: ShopPick) => void }) {
   const help = useHowTo('shop')
-  const [level, setLevelState] = useState<Level>(() => loadPref<Level>(LEVEL_KEY, 'Easy', LEVELS))
   const [phase, setPhase] = useState<'intro' | 'play' | 'done'>('intro')
   const [runKey, setRunKey] = useState(0)
   const [out, setOut] = useState<{ f: Final; reward: Reward; record: boolean; level: Level } | null>(null)
   const t0 = useRef(0)
   useImmersive(phase !== 'intro')
 
-  const setLevel = (l: Level) => { setLevelState(l); savePref(LEVEL_KEY, l) }
   const start = () => { t0.current = performance.now(); setRunKey(k => k + 1); setPhase('play') }
   const end = (f: Final) => {
     const record = f.points > 0 && setBest(bestKey(level), f.points)
@@ -286,9 +294,7 @@ export default function Shopkeeper() {
   return (
     <div className="mx-auto max-w-md">
       <PageTitle title="Shopkeeper" sub="Give the change in the fewest coins. Practises money sums, and finding another way when biggest-first fails." action={<HowToBtn onClick={help.show} />} />
-      <div className="flex flex-wrap gap-2">
-        {LEVELS.map(l => <Chip key={l} tone="sun" on={l === level} onClick={() => setLevel(l)}>{SHOP[l]}</Chip>)}
-      </div>
+      <ShopBar on={level} onPick={onPick} />
       <Card className="mt-4 flex items-center gap-3">
         <Mascot mood="greet" size={64} />
         <div>

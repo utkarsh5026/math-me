@@ -329,6 +329,10 @@ export const sfx = {
   shopTwins() { if (!on()) return; for (let k = 0; k < 6; k++) tone(k % 2 ? 1046 : 784, 0.45 + k * 0.08, 0.07, 'triangle', 0.08, k % 2 ? 1175 : 880) },
   /** Shopkeeper: the Queen approves, a tiny trumpet call (G G G C). */
   shopRoyal() { if (!on()) return; [[392, 0.45, 0.09], [392, 0.57, 0.09], [392, 0.69, 0.09], [523, 0.81, 0.4]].forEach(([f, t, d]) => { tone(f, t, d, 'square', 0.035); tone(f * 1.5, t, d, 'triangle', 0.06) }) },
+  /** Open late: a new day, the shop bell (E6, C6) and the coins pouring into the till, eight quick ticks. */
+  lateOpen() { if (!on()) return; tone(1319, 0, 0.3, 'sine', 0.09); tone(1046, 0.16, 0.45, 'sine', 0.09); for (let k = 0; k < 8; k++) tone(1700 + (k % 3) * 260, 0.42 + k * 0.045, 0.035, 'triangle', 0.045) },
+  /** Open late: somebody can't be served any more, three small sinking notes. */
+  lateWorry() { if (!on()) return; [440, 392, 311].forEach((f, k) => tone(f, k * 0.13, 0.16, 'triangle', 0.1)) },
   /** Shopkeeper: Bea's bus, a small two-note horn, beep beep. */
   shopBus() { if (!on()) return; [0.45, 0.63].forEach(t => { tone(466, t, 0.12, 'square', 0.03); tone(587, t, 0.12, 'square', 0.025) }) },
   /** Boss Battle: a hit lands, a low thump and a short swipe, with a bright ping on a very fast one. */

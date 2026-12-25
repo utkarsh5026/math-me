@@ -15,7 +15,7 @@ Read from the design, not from players. Before shop-1, one habit (take the bigge
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
 | shop-1 | Customers with wishes | variety, characters | ✅ | #144 |
-| shop-2 | Open late | goal, personal best | 💡 | |
+| shop-2 | Open late | goal, personal best, depth | ✅ | #147 |
 | shop-3 | "Got a 2?" | reveal | 💡 | |
 | shop-4 | Short of change | depth | 💡 | |
 | shop-5 | The odd shop | reveal | 💡 | |
@@ -49,15 +49,27 @@ Items marked 💡 are an idea and an approach. Write the full spec (see [`_templ
 
 ## shop-2 · Open late
 
-**Status:** 💡 · **Pull:** goal, personal best
+**Status:** ✅ #147 (Faces look, picked over order tickets on a string) · **Pull:** goal, personal best, depth
 
-**What the player sees.** An endless day next to the normal shift. Customers keep coming, a little less patient each time, until 3 have walked off. Something new arrives every 10: Pip, then Bea, then hidden change.
+Changed from the first idea (an endless line with shrinking patience) after the player's note that the shop still wasn't challenging enough to get hooked on. In the other shops you can't lose and no customer affects the next. Here both change, and the clock goes. It takes the till from shop-4 and a small part of shop-6.
 
-**Why it hooks.** There is always a next number to beat, as in Boss Battle's tower.
+**What the player sees.** The shop at night. You see the whole queue and how many of each coin the till has, and it isn't refilled until tomorrow. A customer you can't serve costs one of three hearts. Each night one of three helpers joins you. Your score is the day you reach.
 
-**Fairness.** Every customer can be served, and the order of arrivals is the same every day.
+**Why it hooks.** Every coin you give is one somebody behind can't have, so there is always a better plan to find, a loss you can explain, and a next day to reach.
 
-**Approach.** Patience × 0.97 per customer down to a quarter (*proposed*). Keep it a choice, since short clocks put people off.
+**Rules** (the numbers are first guesses, easy to change in `src/lib/openLate.ts`).
+- Any coins that make the change, the way the customer wants it, will do. Fewest coins no longer matters.
+- Customers come in order. Days grow from 3 people to 6; the same customers as the Corner shop join one day at a time. From day 5 one order is over 100.
+- No clock. *Send away* costs a heart and is always allowed.
+- The shelf holds 3 helpers. Coins (a spare 1, 2, 5 or 10, or an odd 3 or 4 in every till) or tools, once a day each: **Pot of tea** (a customer forgets their wish), **Coin cutter** (a coin becomes smaller ones), **Come back!** (undo the last customer).
+- A lost heart is only offered back after a day with everyone served.
+- After a day with someone lost, a card shows where it slipped: what you gave, and what would have kept everyone happy.
+
+**Fairness.** The till is stocked from one way of serving everybody, plus a few spare coins, and an exact search checks it. From day 2, always giving the fewest coins leaves somebody out, even with your helpers' coins. A day's difficulty is the chance that any right change, without looking down the queue, serves everyone: about 50% on day 1, 6% on day 5, under 1% from day 9.
+
+*Checked* with simulated players, 80 runs each: always giving the fewest coins ends around day 4, checking the next customer around day 10, checking the next two around day 21.
+
+**Not built.** A daily run where everyone gets the same days (G2).
 
 ---
 
@@ -145,3 +157,4 @@ Items marked 💡 are an idea and an approach. Write the full spec (see [`_templ
 
 - 2026-12-24 · `claude/shopkeeper-wishes` · File created from a study of the mode. shop-1 built (Pockets look, livelier animations); prototype removed.
 - 2026-12-24 · `claude/shopkeeper-wishes` · shop-8 added and built on the same branch.
+- 2026-12-25 · `claude/shopkeeper-open-late` · shop-2 respecified around a till that runs out and built with the Faces look; prototype removed.
