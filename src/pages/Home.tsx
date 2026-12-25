@@ -8,6 +8,7 @@ import MiniArt from '../components/MiniArt'
 import { MiniDaily } from '../components/MiniTraining'
 import { ALL_PUZZLES, TRAINING, type Game } from '../components/games'
 import { PALETTE } from '../components/ui'
+import { DailyCard } from '../components/DailyPieces'
 import WhatsNew from '../components/WhatsNew'
 import GameSearch, { SearchDoor, useGameSearch } from '../components/GameSearch'
 import { freezesUsedOnOpen, markNewsSeen, playedOn, streak, update, useData } from '../lib/storage'
@@ -234,6 +235,9 @@ export default function Home() {
         </motion.div>
       </div>
 
+      {/* The Daily Puzzle leads for anyone who has played. A first-time player meets it after Pi's question, which starts them on something easier. */}
+      {!newcomer && <div className="mt-6"><DailyCard today={today} /></div>}
+
       {/* A newcomer has Pi's question first, so for them the search waits by the full list. */}
       {!newcomer && door}
 
@@ -245,6 +249,8 @@ export default function Home() {
       )}
 
       <Picker newcomer={newcomer} answer={answer} seed={seed} played={playedModes} fresh={fresh} onPick={pick} onReset={() => setAnswer(null)} />
+
+      {newcomer && <div className="mt-9"><DailyCard today={today} /></div>}
 
       {newcomer && door}
       <button type="button" onClick={() => { sfx.tap(); setAll(x => !x) }} aria-expanded={all}

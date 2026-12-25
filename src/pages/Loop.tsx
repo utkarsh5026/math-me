@@ -20,6 +20,7 @@ import { loadPref, savePref } from '../lib/onboarding'
 import { markTried, setBest } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
+import { useShared } from '../components/shared'
 import { useImmersive } from '../lib/immersive'
 import { useTheme } from '../lib/theme'
 import { buzz, sfx } from '../lib/sound'
@@ -39,7 +40,9 @@ import { buzz, sfx } from '../lib/sound'
 const LEVEL_KEY = 'mathme:loop:level'
 
 export default function Loop() {
+  const shared = useShared('loop')
   const [run, setRun] = useState(() => {
+    if (shared) return { level: shared.level, board: shared.board, n: 1 }
     const level = loadPref<Level>(LEVEL_KEY, 'Easy', LEVELS)
     return { level, board: generate(level), n: 1 }
   })
@@ -54,8 +57,8 @@ export default function Loop() {
   const shown = board.clues.filter(v => v !== null).length
 
   return <>
-    <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onHelp={help.show} onNext={() => deal(level, false)}
-      picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} tone="pink" onNew={() => deal(level, false)}
+    <Game key={round} board={board} level={level} kicker={shared?.kicker ?? `${level.toUpperCase()} · BOARD ${n}`} onHelp={help.show} onNext={shared?.leave ?? (() => deal(level, false))}
+      picker={shared?.strip ?? <LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} tone="pink" onNew={() => deal(level, false)}
         info={<span>{board.w}×{board.h} · {shown} sweets · one answer{level === 'Hard' ? '' : ', no guessing needed'}</span>} />} />
     <AnimatePresence>{help.open && <LoopHowTo onClose={help.close} />}</AnimatePresence>
   </>
@@ -69,6 +72,7 @@ type Puff = { x: number; y: number; id: number }
 function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
   board: Board; level: Level; kicker: string; onNext: () => void; onHelp: () => void; picker: ReactNode
 }) {
+  const shared = useShared('loop')
   const { w, h, clues } = b
   const E = edgeCount(w, h)
   const dark = useTheme() === 'dark'
@@ -190,10 +194,12 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
     const stars = starsFor(sours, hintCap)
     const tag = levelKey(level)
     const newBest = setBest(tag, stars)
+    const ms = Date.now() - started.current
     const reward = completeOther('loop', {
-      correct: 1, attempted: 1, durationMs: Date.now() - started.current, score: stars, xp: xpForBoard(level, stars),
+      paid: shared?.paid, correct: 1, attempted: 1, durationMs: ms, score: stars, xp: xpForBoard(level, stars),
       bestCombo: best, tag, stars, helped: hintCap,
     })
+    shared?.finish({ stars, ms }, xpForBoard(level, stars))
     setWon({ reward, stars, newBest })
   }
 

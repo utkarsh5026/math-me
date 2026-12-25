@@ -23,6 +23,8 @@ function page(load: () => Promise<Mod>): Page {
 }
 
 export const PAGES: Record<string, Page> = {
+  '/today': page(() => import('./pages/Today')),
+  '/c/:link': page(() => import('./pages/Challenge')),
   '/sprint': page(() => import('./pages/Sprint')),
   '/zen': page(() => import('./pages/Zen')),
   '/survival': page(() => import('./pages/Survival')),
