@@ -65,7 +65,7 @@ export const EXTRA: Readonly<Record<string, Extra>> = {
   '/survival': { about: 'lives, endless, sums' },
   '/zen': { about: 'calm, relax, endless, practice, sums' },
   '/pop': { about: 'bubbles, balloons, primes, factors, multiples' },
-  '/gates': { about: 'running, crowd, army, order of operations' },
+  '/gates': { about: 'running, stampede, crowd, army, monsters, boss, order of operations' },
   '/beat': { about: 'music, rhythm, times tables, multiplication, multiply, xylophone' },
   '/checkout': { about: 'darts, dartboard, subtraction, minus' },
   '/shop': { ways: ['Moon market', 'Open late'], about: 'money, coins, shopping, store, customers, cash' },

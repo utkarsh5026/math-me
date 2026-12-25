@@ -38,6 +38,8 @@ export interface NewsItem {
 export const NEWS: readonly NewsItem[] = [
   { id: 'shop-late', date: '2026-12-25', kind: 'update', to: '/shop', title: 'Shopkeeper: Open late',
     text: 'The coins run out, the whole queue is watching, and you have three hearts. How many days can you keep the shop open?' },
+  { id: 'gates-stampede', date: '2026-12-25', kind: 'update', to: '/gates', title: 'Stampede!',
+    text: 'Gate Runner’s crowd really runs now. Bring picky monsters the crowd they like, fill the bus, and see how many bosses you can get past.' },
   { id: 'daily-puzzle', date: '2026-12-25', kind: 'update', to: '/pour', open: '/today', title: 'A new puzzle every day',
     text: 'Tear off today’s page and play the same board as everyone else. Then send it to a friend: can they beat your stars?' },
   { id: 'shop-wishes', date: '2026-12-24', kind: 'update', to: '/shop', title: 'Customers with wishes',
