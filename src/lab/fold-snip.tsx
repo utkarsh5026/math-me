@@ -126,7 +126,8 @@ export function SnipStage({ pal, cut, verdict, onCut, onRefuse, onOpen, onSnip }
     return { p: p(-.98), q: p(.98), face: Math.max(view.get(from)!.n[2], view.get(to)!.n[2]) }
   }
   const sq = Math.max(-.2, Math.min(.2, S.squash.v)), jig = S.shake * Math.sin(S.clock * 60) * 5
-  const palAt = view.get(root)!.c
+  // Out of the side it was sitting on, to the middle of the paper.
+  const palAt = view.get(root)!.c, hop = 1 - Math.max(0, Math.min(1, S.pal.v))
   const gx = VW / 2 + jig, gy = VH / 2 - 2
 
   return (
@@ -163,7 +164,7 @@ export function SnipStage({ pal, cut, verdict, onCut, onRefuse, onOpen, onSnip }
           )
         })()}
         {S.pal.v > .02 && (
-          <g transform={`translate(${f2(palAt[0] * sc)} ${f2(palAt[1] * sc - Math.sin(Math.min(1, S.pal.v) * Math.PI) * 60 - (verdict && !still ? Math.abs(Math.sin(S.clock * 6)) * 13 : 0))})`}>
+          <g transform={`translate(${f2(palAt[0] * sc * hop)} ${f2(palAt[1] * sc * hop + 26 * (1 - hop) - Math.sin(Math.min(1, S.pal.v) * Math.PI) * 60 - (verdict && !still ? Math.abs(Math.sin(S.clock * 6)) * 13 : 0))})`}>
             <MiniPal pal={pal} size={sc * 1.05 * Math.min(1.15, S.pal.v)} mood={verdict === false ? 'dizzy' : 'happy'} />
           </g>
         )}

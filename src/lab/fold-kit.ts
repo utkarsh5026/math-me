@@ -1,4 +1,4 @@
-import { apply, faceOf, frames, NETS, NORMAL, plan, same, TURNS, variants, type Dir, type Face, type Plan, type Sq, type Turn, type V3 } from '../lib/fold'
+import { apply, faceOf, frames, NETS, NORMAL, same, TURNS, variants, type Dir, type Face, type Plan, type Sq, type Turn, type V3 } from '../lib/fold'
 import { pick, shuffle, type Rng } from '../lib/rng'
 
 /**
