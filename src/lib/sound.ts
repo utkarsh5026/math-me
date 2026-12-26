@@ -481,6 +481,33 @@ export const sfx = {
   keysJam() { if (!on()) return; [0, 0.07, 0.14].forEach(t => tone(150, t, 0.05, 'square', 0.05)) },
   /** Fold: the flaps crease up, a papery tick per flap falling 1400 to 800 Hz, 35 ms apart and a little lower each time. */
   foldCrease(flaps = 5) { if (!on()) return; for (let i = 0; i < Math.min(flaps, 6); i++) tone(1400 - i * 90, i * 0.035, 0.05, 'triangle', 0.05, 800 - i * 40) },
+  /** Fold: a flap clacks shut against the box, a woody tick, higher for each flap of the five. */
+  foldShut(n = 1) { if (!on()) return; const f = 230 * Math.pow(2, (Math.min(n, 5) * 3) / 12); tone(f, 0, 0.06, 'triangle', 0.13, f * 0.7); tone(1500 + n * 120, 0, 0.018, 'square', 0.03) },
+  /** Fold: the box springs off the table, a round boing swooping up two octaves. */
+  foldHop() { if (!on()) return; tone(210, 0, 0.3, 'sine', 0.12, 840); tone(420, 0.03, 0.2, 'triangle', 0.03, 1260) },
+  /** Fold: it lands, a soft thump with a papery slap on top. */
+  foldLand() { if (!on()) return; tone(150, 0, 0.14, 'sine', 0.22, 60); tone(700, 0, 0.035, 'triangle', 0.07, 240) },
+  /** Fold: a part springs out, a pop on the next note of a pentatonic run (C5 D5 E5 G5 A5). */
+  foldSprout(n = 0) { if (!on()) return; const f = [523, 587, 659, 784, 880][Math.min(n, 4)]; tone(f * 0.55, 0, 0.08, 'sine', 0.15, f); tone(f * 2, 0.05, 0.07, 'triangle', 0.05) },
+  /** Fold: a sticker is pressed on, a dull pat and a tiny peel; one is peeled off, the other way up. */
+  foldStick() { if (!on()) return; tone(260, 0, 0.06, 'sine', 0.16, 130); tone(1200, 0.02, 0.04, 'triangle', 0.05, 1700) },
+  foldPeel() { if (!on()) return; tone(500, 0, 0.12, 'sawtooth', 0.025, 1500); tone(900, 0.09, 0.05, 'sine', 0.08, 1300) },
+  /** Fold: a silly box flops open again, a slack slide down and a pat on the table. */
+  foldFlop() { if (!on()) return; tone(620, 0, 0.26, 'sine', 0.08, 170); tone(180, 0.24, 0.1, 'sine', 0.16, 90) },
+  /** Fold: what a pal has to say: a miaow, two croaks, a squeak, a robot's bips, a low grumble or a cheep. */
+  foldVoice(who = 0, at = 0) {
+    if (!on()) return
+    if (who === 0) { tone(620, at, 0.12, 'triangle', 0.1, 980); tone(980, at + 0.11, 0.22, 'triangle', 0.1, 520) }
+    else if (who === 1) [0, 0.15].forEach(t => tone(170, at + t, 0.11, 'sawtooth', 0.05, 250))
+    else if (who === 2) [0, 0.1].forEach(t => tone(1050, at + t, 0.07, 'sine', 0.1, 1500))
+    else if (who === 3) [880, 1320, 660, 1760].forEach((f, i) => tone(f, at + i * 0.07, 0.05, 'square', 0.035))
+    else if (who === 4) { tone(110, at, 0.3, 'sawtooth', 0.06, 165); tone(220, at + 0.05, 0.22, 'triangle', 0.08, 300) }
+    else [0, 0.09, 0.18].forEach(t => tone(1900, at + t, 0.05, 'triangle', 0.08, 2600))
+  },
+  /** Fold: everything is in place and the pal wakes up, a bright C major chord and then its voice. */
+  foldWake(who = 0) { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.05, 0.26, 'triangle', 0.1)); sfx.foldVoice(who, 0.3) },
+  /** Fold: a silly box, two wobbly notes sliding down and a puzzled voice. */
+  foldSilly(who = 0) { if (!on()) return; tone(392, 0, 0.2, 'triangle', 0.11, 340); tone(311, 0.19, 0.34, 'triangle', 0.11, 215); sfx.foldVoice(who, 0.55) },
   /** Traffic: a car comes to rest, a soft tyre squeak falling 1500 to 1100 Hz in 50 ms (plays with slide). */
   park() { if (!on()) return; tone(1500, 0, 0.05, 'sine', 0.035, 1100) },
   /** Traffic: your car drives out, a low engine revving 110 to 330 Hz over 0.4 s, then a two-note toot. */

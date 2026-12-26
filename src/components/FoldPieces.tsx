@@ -1,213 +1,339 @@
-import { useMemo, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
-import { PALETTE, type Tone } from './ui'
 import type { Aim } from './HowTo'
-import { COLOURS, HINGE, plan, reveal, type Paint, type Piece, type Reveal, type Sq, type View } from '../lib/fold'
+import { ink, PalFace, PalFront, popBits, StickerArt, type PalLook, type PalMood } from './FoldPals'
+import { plan, QUARTER, type Blunder, type Face, type Part, type PalNet, type Side } from '../lib/fold'
+import { about, axisAngle, ease, lerp, mm, rotX, rotY, rotZ, seen, sheets, spring, step, turnMat, type Sheet, type Spring, type Vec } from '../lib/foldPaper'
+import { sfx, buzz } from '../lib/sound'
 
 /**
- * Fold's pieces, shared by the page and its How to play: the coloured squares
- * with their symbols, a net lying flat, a net that folds up in 3D, the stage
- * (the cube to make next to your net folding) and the row of nets to pick from.
+ * Fold's stage: a net lying on the table that folds up, hops, turns, lands and
+ * comes alive. Every hinge is its own spring (src/lib/foldPaper.ts), so flaps
+ * swing, lag and clack shut; light falls from the top left; the box squashes
+ * when it lands, and its parts spring out of whichever side they were stuck
+ * to. Once it's up you can turn it round with a drag, or poke a pal that's awake.
  */
 
-/** The six face colours, in the order of COLOURS, each with its own symbol so colour isn't the only clue. */
-export const TONES = ['violet', 'mint', 'sun', 'pink', 'sky', 'coral'] as const satisfies readonly Tone[]
-const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
+const VW = 380, VH = 330
+const GROUND = 268, BOX = 100, EDGE = 50.6
+const GOOD = '#22c493', BAD = '#ff6b6b'
+/** The moments of a fold, for whoever wants to make a noise. `n` counts flaps and parts. */
+export type StageEvent = 'lift' | 'clack' | 'hop' | 'land' | 'sprout' | 'wake' | 'silly' | 'flop' | 'poke'
+const LIGHT: Vec = [-.36, -.76, .54]
+const f2 = (n: number) => Math.round(n * 1000) / 1000
 
-export function Glyph({ k, size }: { k: number; size: number }) {
-  const ink = 'rgb(42 31 92 / .55)'
+/** The sounds of a box folding. */
+export function hear(e: StageEvent, n: number, pal: PalLook) {
+  switch (e) {
+    case 'lift': sfx.swish(true); sfx.foldCrease(3); break
+    case 'clack': sfx.foldShut(n); break
+    case 'hop': sfx.foldHop(); break
+    case 'land': sfx.foldLand(); buzz(25); break
+    case 'sprout': sfx.foldSprout(n); break
+    case 'wake': sfx.foldWake(pal.voice); break
+    case 'silly': sfx.foldSilly(pal.voice); buzz(50); break
+    case 'poke': sfx.foldVoice(pal.voice); break
+    case 'flop': sfx.foldFlop()
+  }
+}
+
+/** Runs `f` every frame with the seconds since the last one, and redraws. */
+function useFrames(f: (dt: number) => void) {
+  const [, tick] = useState(0)
+  const cb = useRef(f)
+  cb.current = f
+  useEffect(() => {
+    let id = 0, last = 0
+    const loop = (now: number) => { const dt = last ? Math.min(.04, (now - last) / 1000) : .016; last = now; cb.current(dt); tick(n => (n + 1) % 1e6); id = requestAnimationFrame(loop) }
+    id = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(id)
+  }, [])
+}
+
+/** The SVG matrix that lays 100 × 100 art on a sheet. */
+const onSheet = (s: Sheet, sc: number) => `matrix(${[s.x[0], s.x[1], s.y[0], s.y[1]].map(v => f2((v * sc) / 100)).join(' ')} ${f2(s.c[0] * sc)} ${f2(s.c[1] * sc)})`
+
+/** One square of card: its outside in the pal's colour, lit or shaded by the way it faces, and plain card inside. */
+function Card({ s, pal, ring, children }: { s: Sheet; pal: PalLook; ring: string | null; children?: ReactNode }) {
+  const out = s.n[2] > 0, k = out ? 1 : -1
+  const lit = k * (s.n[0] * LIGHT[0] + s.n[1] * LIGHT[1] + s.n[2] * LIGHT[2])
+  return <>
+    <rect x={-EDGE} y={-EDGE} width={EDGE * 2} height={EDGE * 2} rx={5} fill={out ? pal.edge : '#cdb98f'} />
+    <rect x={-47} y={-47} width={94} height={94} rx={13} fill={out ? pal.skin : '#efe2c6'} />
+    {out && <path d="M-38-30q0-9 9-9h20" fill="none" stroke="#fff" strokeOpacity={.55} strokeWidth={5} strokeLinecap="round" />}
+    {out ? children : <path d="M-34 0h68M0-34v68" stroke="#cdb98f" strokeWidth={2.5} strokeDasharray="5 6" />}
+    {ring && <rect x={-45} y={-45} width={90} height={90} rx={12} fill="none" stroke={ring} strokeWidth={7} />}
+    <rect x={-EDGE} y={-EDGE} width={EDGE * 2} height={EDGE * 2} rx={5} fill={lit > .62 ? '#fff' : out ? pal.edge : '#a48a55'}
+      opacity={f2(lit > .62 ? (lit - .62) * .42 : Math.min(.62, (.62 - lit) * .62))} pointerEvents="none" />
+  </>
+}
+
+type Puff = { x: number; y: number; vx: number; vy: number; r: number; life: number; c: string }
+type Sim = {
+  /** Seconds since the last fold or flop, since the last change of stage, and in all. */
+  t: number; since: number; clock: number
+  stage: 'flat' | 'closing' | 'hop' | 'down'
+  hinges: Spring[]; clacked: Set<number>; squash: Spring; pops: Spring[]
+  /** 0 flat, 1 stood up with the face to the front; and how far the camera has moved round. */
+  turn: number; view: number
+  lift: number; vy: number; wobble: number; yaw: number; spin: number
+  sprouted: number; bounced: boolean; woke: boolean; settled: boolean; puffs: Puff[]
+}
+
+export type StageTarget = `s${number}`
+export function BoxStage({ pal, net, on, folded, wrong, hot = null, ghost = null, bumped = null, onSquare, onGrab, onEvent, onSettled, aim }: {
+  pal: PalLook; net: PalNet; on: readonly (Part | null)[]
+  /** Fold it up. When this goes back to false the box flops open again. */
+  folded: boolean
+  /** Squares whose sticker is in the wrong place. A box with none wakes up. */
+  wrong: readonly number[]
+  /** The square under the sticker being carried, and the one it was lifted from. */
+  hot?: number | null; ghost?: number | null
+  /** The square a sticker just landed on, with a count so the same square can bump twice. */
+  bumped?: readonly [number, number] | null
+  onSquare?: (i: number) => void; onGrab?: (i: number, e: PointerEvent) => void
+  onEvent?: (e: StageEvent, n: number) => void; onSettled?: () => void; aim?: Aim<StageTarget>
+}) {
+  const still = !!useReducedMotion()
+  const { sqs } = net
+  const pl = useMemo(() => plan(sqs), [sqs])
+  const aa = useMemo(() => axisAngle(turnMat(net.turn)), [net])
+  const W = Math.max(...sqs.map(s => s[0])) + 1, H = Math.max(...sqs.map(s => s[1])) + 1
+  const flatSc = Math.min(340 / W, 262 / (H * .93), 78)
+  const sim = useRef<Sim | null>(null)
+  // A new net arrives half folded and swings open.
+  const S = (sim.current ??= {
+    t: 0, since: 0, clock: 0, stage: 'flat', hinges: sqs.map(() => spring(still ? 0 : 62, 150, 11)), clacked: new Set(), squash: spring(0, 420, 17), pops: sqs.map(() => spring(0, 260, 12)),
+    turn: 0, view: 0, lift: still ? 0 : -26, vy: 0, wobble: 0, yaw: 0, spin: 0, sprouted: 0, bounced: false, woke: false, settled: false, puffs: [],
+  })
+  const say = (e: StageEvent, n = 0) => onEvent?.(e, n)
+  const good = wrong.length === 0
+
+  const was = useRef(folded)
+  useEffect(() => {
+    if (was.current === folded) return
+    was.current = folded
+    Object.assign(S, { t: 0, since: 0, settled: false, woke: false, bounced: false, sprouted: 0, vy: 0, spin: 0 })
+    S.clacked.clear()
+    if (folded) { S.stage = 'closing'; S.squash.vel = 2.2; say('lift') }
+    else { S.stage = 'flat'; S.hinges.forEach((h, i) => { h.vel = -90 - 30 * pl.depth[i] }); say('flop') }
+  })
+  // A sticker lands: its square dips, and everything hanging from it swings.
+  const bump = bumped?.[1]
+  useEffect(() => {
+    if (!bumped || still) return
+    S.hinges[bumped[0]].vel += 260; S.squash.vel += .5
+    S.hinges.forEach((h, i) => { if (pl.parent[i] === bumped[0]) h.vel += 150 })
+  }, [bump])
+
+  const burst = (n: number, cs: readonly string[], x: number, y: number, up: number) => {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + .4
+      S.puffs.push({ x: x + Math.cos(a) * 34, y: y + Math.sin(a) * 6, vx: Math.cos(a) * (90 + (i % 3) * 40), vy: Math.sin(a) * 30 - up * (1 + (i % 4) * .3), r: 5 + (i % 3) * 3, life: 1, c: cs[i % cs.length] })
+    }
+  }
+
+  // Once it's up, a drag turns the box round to look at its back, and a tap pokes the pal.
+  const held = useRef<{ x: number; far: boolean } | null>(null)
+  const down = (e: PointerEvent) => { if (S.woke) { held.current = { x: e.clientX, far: false }; e.currentTarget.setPointerCapture?.(e.pointerId) } }
+  const move = (e: PointerEvent) => {
+    const h = held.current
+    if (!h) return
+    const dx = e.clientX - h.x
+    if (!h.far && Math.abs(dx) < 6) return
+    h.far = true; h.x = e.clientX; S.yaw += dx * .9
+  }
+  const up = () => {
+    const h = held.current
+    held.current = null
+    if (h && !h.far && good && !still && S.lift === 0) { S.vy = -470; S.spin = 360; S.squash.vel += 4; burst(6, ['#ffc83d', '#ff8fb8', '#6fd3ff'], VW / 2, GROUND - 165, 90); say('poke') }
+  }
+
+  /** The hinges, one short step at a time, whatever they're doing. */
+  const swing = (dt: number) => S.hinges.forEach((h, i) => {
+    if (i === pl.base) return
+    step(h, dt)
+    // Two flaps meet: a little bounce back.
+    if (h.v > 90) { h.v = 90 - (h.v - 90) * .3; h.vel *= -.36; if (S.stage === 'closing' && !S.clacked.has(i)) { S.clacked.add(i); say('clack', S.clacked.size) } }
+  })
+  const flat = (dt: number) => {
+    S.hinges.forEach((h, i) => { h.k = 130; h.c = 9; h.to = 5 + 4 * Math.sin(S.clock * 1.7 + i * 1.3 + pl.depth[i]) })
+    S.turn -= S.turn * Math.min(1, dt * 13); S.view -= S.view * Math.min(1, dt * 9); S.lift -= S.lift * Math.min(1, dt * 10); S.wobble *= 1 - dt * 6; S.yaw *= 1 - Math.min(1, dt * 9)
+    S.pops.forEach(p => { p.to = 0; p.k = 500; p.c = 40 })
+  }
+  const closing = (dt: number) => {
+    S.lift += (-34 - S.lift) * Math.min(1, dt * 9); S.view += (1 - S.view) * Math.min(1, dt * 6)
+    // A crouch first, then the inner flaps, then the ones hanging from them.
+    S.hinges.forEach((h, i) => { h.k = 46; h.c = 4.2; h.to = S.t > .16 + pl.depth[i] * .13 ? 100 : -14 })
+    if (S.t > .4 && S.hinges.every((h, i) => i === pl.base || (S.clacked.has(i) && h.v > 84))) { S.stage = 'hop'; S.since = 0; S.vy = -560; say('hop') }
+  }
+  const hopping = (dt: number) => {
+    S.vy += 2350 * dt; S.lift += S.vy * dt; S.turn = ease(S.since / .46)
+    if (S.lift < 0 || S.vy < 0) return
+    S.lift = 0; S.squash.vel += S.bounced ? 3 : 9
+    if (S.bounced) { S.stage = 'down'; S.since = 0; S.turn = 1; S.vy = 0; return }
+    S.bounced = true; S.vy = -150; burst(10, ['#fff', '#e2d9ff', '#d8ccff'], VW / 2, GROUND + 4, 14); say('land')
+  }
+  const standing = (dt: number) => {
+    const ids = on.flatMap((p, i) => (p ? [i] : []))
+    ids.forEach((i, n) => { const p = S.pops[i]; if (p.to === 0 && S.since > .1 + n * .075) { p.to = 1; p.k = 240; p.c = 10; say('sprout', S.sprouted++) } })
+    const all = .26 + ids.length * .075
+    if (!S.woke && S.since > all) {
+      S.woke = true
+      if (good) { S.vy = -330; burst(14, ['#ffc83d', '#ff8fb8', '#6fd3ff', GOOD], VW / 2, GROUND - 165, 120); say('wake') } else { S.wobble = 13; say('silly') }
+    }
+    if (S.woke && good) {
+      S.vy += 1900 * dt; S.lift += S.vy * dt
+      if (S.lift >= 0) { S.lift = 0; if (S.vy > 60) S.squash.vel += 3.4; S.vy = S.since < 2.4 ? -290 : S.since % 2.6 < .1 ? -240 : 0 }
+    }
+    if (S.woke && !good) S.wobble = Math.max(2.5, S.wobble * (1 - dt * 1.3))
+    S.spin -= S.spin * Math.min(1, dt * 7)
+    if (!held.current) S.yaw -= S.yaw * Math.min(1, dt * 4)
+    if (!S.settled && S.since > all + .75) { S.settled = true; onSettled?.() }
+  }
+
+  useFrames(real => {
+    S.clock += real
+    if (still) {
+      const f = folded ? 1 : 0
+      S.t += real; S.lift = 0; S.turn = S.view = f; S.stage = folded ? 'down' : 'flat'
+      S.hinges.forEach(h => { h.v = f * 90 }); S.pops.forEach(p => { p.v = f })
+      if (!held.current) S.yaw = 0
+      if (folded && !S.settled && S.t > .5) { S.settled = S.woke = true; say(good ? 'wake' : 'silly'); onSettled?.() }
+      return
+    }
+    for (let q = 0; q < 4; q++) {
+      const dt = real / 4
+      S.t += dt; S.since += dt
+      if (S.stage === 'flat') flat(dt)
+      else if (S.stage === 'closing') closing(dt)
+      else {
+        S.view = 1; S.hinges.forEach(h => { h.k = 400; h.c = 30; h.to = 90 })
+        if (S.stage === 'hop') hopping(dt); else { S.turn = 1; standing(dt) }
+      }
+      swing(dt); step(S.squash, dt); S.pops.forEach(p => step(p, dt))
+    }
+    for (const p of S.puffs) { p.x += p.vx * real; p.y += p.vy * real; p.vy += 420 * real; p.vx *= .97; p.life -= real * 1.5 }
+    S.puffs = S.puffs.filter(p => p.life > 0)
+  })
+
+  // Where everything is this frame.
+  const shut = S.hinges.reduce((t, h, i) => t + (i === pl.base ? 0 : h.v / 90), 0) / 5, p = Math.min(1, Math.max(0, shut))
+  const u = S.turn, box = ease(p * .35 + u * .65), sc = lerp(flatSc, BOX, box)
+  const sway = u > .98 && !still ? Math.sin(S.clock * 2.1) * (good ? 5 : 2) : 0
+  const yaw = lerp(0, -30, S.view) + sway + S.yaw + S.spin - (S.stage === 'hop' ? 360 * (1 - u) : 0)
+  const cam = mm(rotZ(S.wobble * Math.sin(S.clock * 13)), mm(mm(rotX(lerp(20, -23, S.view)), rotY(yaw)), about(aa.axis, aa.deg * u)))
+  const b = sqs[pl.base], pivot: Vec = [lerp((W - 1) / 2, b[0], p), lerp((H - 1) / 2, b[1], p), -.5 * p]
+  const at = sheets(sqs, pl, S.hinges.map(h => h.v)).map(s => seen(cam, s, pivot))
+  const feet = at.reduce((t, s, i) => (on[i] === 'feet' && s.n[1] > .6 ? Math.max(t, S.pops[i].v) : t), 0)
+  const cy = lerp(VH / 2 - 6, GROUND - 74, box) + S.lift - feet * 13 * u
+  const mood: PalMood = !S.woke || !folded ? 'sleep' : good ? (S.since % 3 < 1.6 ? 'happy' : 'awake') : 'dizzy'
+  const blink = mood === 'awake' && S.clock % 2.3 < .12 ? 1 : 0
+  const look = [Math.sin(S.clock * .9) * .8, Math.cos(S.clock * .7) * .4] as const
+  const order = at.map((_, i) => i).sort((i, j) => at[i].c[2] - at[j].c[2])
+
+  // Parts sprout from the middle of the side they're stuck to, straight out of it.
+  const pops = at.flatMap((s, i) => {
+    const part = on[i], v = S.pops[i].v
+    if (!part || v < .03) return []
+    const behind = s.n[2] < .04, under = s.n[1] > .6, len = Math.hypot(s.n[0], s.n[1])
+    const along = (q: readonly number[]): Vec => [0, 1, 2].map(k => s.x[k] * q[0] + s.y[k] * q[1]) as Vec
+    const X = along(QUARTER[(net.up[i] + 1) % 4]), F = along(QUARTER[net.up[i]])
+    const out = behind && !under ? .27 : 0, fwd = under ? (F[1] >= 0 ? .46 : -.46) : 0
+    const size = (sc / 100) * v * (behind && part === 'back' ? 1.3 : 1)
+    const wag = under ? 0 : S.woke ? Math.sin(S.clock * (good ? 9 : 6) + i) * (good ? 7 : 10) * (still ? 0 : 1) : (1 - Math.min(1, v)) * 30
+    const base = (Math.atan2(s.n[1], s.n[0]) * 180) / Math.PI + 90
+    return [{ behind, el: (
+      <g key={i} pointerEvents="none">
+        {popBits(pal, part).map((bit, j) => {
+          const [x, y] = [0, 1].map(k => (s.c[k] + X[k] * (bit.dx / 100) + s.n[k] * out + F[k] * fwd) * sc), ang = base + wag * (j ? -1 : 1)
+          return (
+            <g key={j} transform={`translate(${f2(x)} ${f2(y)}) rotate(${f2(ang)}) scale(${f2(size)} ${f2(size * (.5 + .5 * len))})`}>
+              {bit.draw}{bit.tip && <g transform={`translate(0 -34) rotate(${under ? 0 : f2(-ang)})`}>{bit.tip}</g>}
+            </g>
+          )
+        })}
+      </g>) }]
+  })
+  const sq = Math.max(-.3, Math.min(.34, S.squash.v)), high = Math.min(1, Math.max(0, -S.lift / 90))
+
   return (
-    <svg viewBox="0 0 20 20" width={size} height={size} aria-hidden className="block">
-      {k === 0 ? <circle cx={10} cy={10} r={5.5} fill={ink} />
-        : k === 1 ? <circle cx={10} cy={10} r={5} fill="none" stroke={ink} strokeWidth={3} />
-          : k === 2 ? <rect x={4.5} y={4.5} width={11} height={11} rx={1.5} fill={ink} />
-            : k === 3 ? <path d="M10 3v14M3 10h14" stroke={ink} strokeWidth={4} strokeLinecap="round" />
-              : k === 4 ? <path d="M10 2.5 17.5 10 10 17.5 2.5 10z" fill={ink} />
-                : <path d="M4.5 4.5l11 11M15.5 4.5l-11 11" stroke={ink} strokeWidth={3.6} strokeLinecap="round" />}
+    <svg viewBox={`0 0 ${VW} ${VH}`} className={`block w-full select-none ${folded ? 'touch-pan-y' : ''}`} style={{ overflow: 'visible', cursor: S.woke && folded ? 'grab' : undefined }}
+      role="group" aria-label={folded ? `${pal.name}, folded up` : `Flat paper with ${pal.name}'s face on one square`}
+      onPointerDown={folded ? down : undefined} onPointerMove={folded ? move : undefined} onPointerUp={up} onPointerCancel={() => { held.current = null }}>
+      <ellipse cx={VW / 2} cy={GROUND + 6} rx={lerp(150, 84, box) * (1 - high * .35) * (1 + sq * .4)} ry={lerp(20, 17, box) * (1 - high * .35)} fill={ink} opacity={f2(.15 * box * (1 - high * .5))} />
+      {shut < .9 && <g transform={`translate(${VW / 2} ${f2(VH / 2 + 5 - S.lift * .25)})`} opacity={f2(.13 * (1 - p * .99))}>
+        {at.map((s, i) => <rect key={i} x={-50} y={-50} width={100} height={100} rx={8} fill={ink} transform={onSheet(s, sc)} />)}
+      </g>}
+      <g transform={`translate(${VW / 2} ${GROUND}) scale(${f2(1 + sq * .55)} ${f2(1 - sq)}) translate(0 ${f2(cy - GROUND)})`}>
+        {pops.filter(x => x.behind).map(x => x.el)}
+        {order.map(i => {
+          const part = on[i], isFace = i === net.face, can = !!onSquare && !isFace && !folded
+          const ring = hot === i && !isFace ? '#fff' : S.woke && folded && wrong.includes(i) ? BAD : null
+          return (
+            <g key={i} ref={aim && (el => aim(`s${i}`)(el as unknown as HTMLElement | null))} transform={onSheet(at[i], sc)} data-sq={i} className="outline-none focus-visible:[&>rect:first-child]:stroke-[#7b61ff] focus-visible:[&>rect:first-child]:stroke-[8px]"
+              {...(can ? {
+                role: 'button', tabIndex: 0, 'aria-label': `Square ${i + 1}: ${part ? pal.words[part] : 'empty'}`, style: { cursor: 'pointer' },
+                onClick: () => onSquare(i), onPointerDown: (e: PointerEvent) => onGrab?.(i, e),
+                onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSquare(i) } },
+              } : {})}>
+              <Card s={at[i]} pal={pal} ring={ring}>
+                {isFace ? <g transform={`rotate(${net.faceR * 90})`}><PalFace pal={pal} mood={mood} blink={blink} look={look} /></g>
+                  : part ? <g opacity={ghost === i ? .2 : f2(1 - Math.max(0, Math.min(1, S.pops[i].v)))}><StickerArt pal={pal} part={part} turn={net.up[i]} /></g>
+                    : <rect x={-33} y={-33} width={66} height={66} rx={18} fill={pal.light} fillOpacity={.5} stroke={pal.edge} strokeWidth={4} strokeDasharray="9 8" />}
+              </Card>
+            </g>
+          )
+        })}
+        {pops.filter(x => !x.behind).map(x => x.el)}
+      </g>
+      {S.puffs.map((q, i) => <circle key={i} cx={f2(q.x)} cy={f2(q.y)} r={f2(q.r * Math.sqrt(q.life))} fill={q.c} opacity={f2(Math.min(1, q.life * 1.6))} pointerEvents="none" />)}
     </svg>
   )
 }
 
-export type Ring = 'good' | 'bad' | null
-const RING_C = { good: '#22c493', bad: '#ff6b6b' }
+const WHERE: Record<Face, string> = { front: 'face', back: 'back', left: 'side', right: 'side', top: 'head', bottom: 'bottom' }
+const many = (w: string) => /(s|feet)$/.test(w)
+/** Pi's line about a silly fold. */
+export function sayBlunder(pal: PalLook, b: Blunder): string {
+  const w = pal.words[b.part]
+  if (b.mirror) return `So close! ${pal.name} wants the ${pal.words.hold} in the other ${pal.words.side}. Look at the picture.`
+  return `Oh no, ${pal.name} has ${many(w) ? '' : /^[aeiou]/.test(w) ? 'an ' : 'a '}${w} on its ${WHERE[b.at]}!`
+}
 
-/** One square: its colour and symbol (by an edge on Hard), and a ring. */
-function FaceSkin({ q, S, ring }: { q: Paint; S: number; ring: Ring }) {
-  const [face, side] = PALETTE[TONES[q.c]]
-  const r = Math.round(S * 0.16)
-  const marked = q.mark !== null
+/** Who you're making: the finished pal from the front. */
+export function Wanted({ pal, hold, size = 84 }: { pal: PalLook; hold: Side | null; size?: number }) {
   return (
-    <div className="absolute inset-0 grid place-items-center" style={{ borderRadius: r, background: face, boxShadow: `inset 0 0 0 ${Math.max(1.5, S * 0.06)}px ${side}` }}>
-      <div className="absolute inset-0 grid place-items-center" style={{ transform: marked ? `rotate(${q.mark! * 90}deg)` : undefined }}>
-        <div style={{ transform: marked ? `translateY(${-S * 0.26}px)` : undefined }}><Glyph k={q.c} size={S * (marked ? 0.32 : 0.44)} /></div>
-      </div>
-      {ring && <div className="absolute -inset-px" style={{ borderRadius: r, boxShadow: `inset 0 0 0 ${Math.max(2.5, S * 0.1)}px ${RING_C[ring]}` }} />}
+    <div className="grid shrink-0 place-items-center rounded-2xl bg-card px-1 pt-1 pb-1.5 shadow-[0_3px_0_var(--color-side)]" role="img"
+      aria-label={`The picture: ${pal.name}${hold ? `, with a ${pal.words.hold} on the ${hold}` : ''}`}>
+      <div className="text-[10px] font-extrabold tracking-widest text-muted">MAKE</div>
+      <svg viewBox="-116 -170 232 182" width={size} height={size * .78} aria-hidden><PalFront pal={pal} mood="awake" hold={hold} /></svg>
     </div>
   )
 }
 
-/** The squares moved so the net starts at 0, 0, in the same order (so each still matches its paint). */
-const flat = (sqs: readonly Sq[]) => {
-  const mx = Math.min(...sqs.map(s => s[0])), my = Math.min(...sqs.map(s => s[1]))
-  return sqs.map(s => [s[0] - mx, s[1] - my] as Sq)
-}
-
-/** A net lying flat. */
-export function NetFlat({ p, S }: { p: Piece; S: number }) {
-  const n = flat(p.sqs)
-  const W = Math.max(...n.map(s => s[0])) + 1, H = Math.max(...n.map(s => s[1])) + 1
+/** The pals made so far, hopping in line. */
+export function Parade({ pals, slots, dance }: { pals: readonly PalLook[]; slots: number; dance?: boolean }) {
+  const still = !!useReducedMotion()
   return (
-    <div className="relative" style={{ width: W * S, height: H * S }}>
-      {n.map(([x, y], i) => <div key={i} className="absolute" style={{ left: x * S, top: y * S, width: S, height: S }}><FaceSkin q={p.paint[i]} S={S} ring={null} /></div>)}
-    </div>
-  )
-}
-
-type Q = readonly [number, number, number]
-/** The camera: looking down at the top and round to the right, so the front, top and right show. */
-const VIEW_X = -24, VIEW_Y = -36
-/** How long the flaps take to fold, and the cube to turn. */
-export const FOLD_MS = 700, TURN_MS = 650
-const EASE = 'cubic-bezier(.45,0,.25,1)'
-
-/**
- * A net that folds up in 3D. Each square is a box nested inside the square it
- * hinges on, turned 90° away from you about their shared edge, so the whole
- * net folds with one prop, the same way src/lib/fold.ts folds it. Once folded
- * the cube moves to the middle, grows, tilts so you see its front, top and
- * right, and then turns by `turn` (quarter turns: rotateY, rotateX, rotateZ).
- */
-export function Fold3D({ p, S: size, w, h, folded, turn = null, grow = 1.7, instant, ring }: {
-  p: Piece; S: number; w: number; h: number; folded: boolean; turn?: Q | null; grow?: number; instant?: boolean; ring?: (i: number) => Ring
-}) {
-  const still = !!useReducedMotion() || !!instant
-  const n = useMemo(() => flat(p.sqs), [p.sqs])
-  const t = useMemo(() => plan(n), [n])
-  const kids = n.map((_, i) => n.map((_, j) => j).filter(j => t.parent[j] === i))
-  const W = Math.max(...n.map(s => s[0])) + 1, H = Math.max(...n.map(s => s[1])) + 1
-  // A long net lies smaller so it fits flat; it grows back once folded, so every cube ends up the same size.
-  const S = Math.min(size, Math.floor((w - 8) / W), Math.floor((h - 8) / H))
-  const ox = (w - W * S) / 2, oy = (h - H * S) / 2
-  const [bx, by] = n[t.base]
-  const dx = folded ? w / 2 - (ox + bx * S + S / 2) : 0, dy = folded ? h / 2 - (oy + by * S + S / 2) : 0
-  const [a, b, c] = folded && turn ? turn : [0, 0, 0]
-  const k = folded ? (grow * size) / S : 1
-  const go = (ms: number) => (still ? 'none' : `transform ${ms}ms ${EASE}`)
-  const hidden: CSSProperties = { backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }
-
-  const flap = (i: number): ReactNode => {
-    const d = t.dir[i]
-    const place: CSSProperties = d === null ? { left: bx * S, top: by * S }
-      : d === 'r' ? { left: S, top: 0, transformOrigin: '0 50%' }
-        : d === 'l' ? { left: -S, top: 0, transformOrigin: '100% 50%' }
-          : d === 'u' ? { left: 0, top: -S, transformOrigin: '50% 100%' }
-            : { left: 0, top: S, transformOrigin: '50% 0' }
-    return (
-      <div key={i} style={{
-        position: 'absolute', width: S, height: S, transformStyle: 'preserve-3d', ...place,
-        transform: d ? `${HINGE[d].css}(${folded ? HINGE[d].sign * 90 : 0}deg)` : undefined, transition: go(FOLD_MS),
-      }}>
-        <div className="absolute inset-0" style={hidden}><FaceSkin q={p.paint[i]} S={S} ring={ring?.(i) ?? null} /></div>
-        {/* The back of the paper, seen while it folds. */}
-        <div className="absolute inset-0" style={{ ...hidden, transform: 'rotateY(180deg)', borderRadius: S * 0.16, background: 'var(--color-soft)', boxShadow: 'inset 0 0 0 1.5px var(--color-line)' }} />
-        {kids[i].map(flap)}
-      </div>
-    )
-  }
-
-  return (
-    <div className="relative mx-auto select-none" style={{ width: w, height: h, perspective: size * 14 }} aria-hidden>
-      <div style={{
-        position: 'absolute', left: ox, top: oy, width: W * S, height: H * S, transformStyle: 'preserve-3d',
-        transformOrigin: `${bx * S + S / 2}px ${by * S + S / 2}px ${-S / 2}px`,
-        transform: `translate3d(${dx}px, ${dy}px, ${folded ? S / 2 : 0}px) scale3d(${k}, ${k}, ${k}) rotateX(${folded ? VIEW_X : 0}deg) rotateY(${folded ? VIEW_Y : 0}deg) rotateY(${a * 90}deg) rotateX(${b * 90}deg) rotateZ(${c * 90}deg)`,
-        transition: go(folded && turn ? TURN_MS : FOLD_MS),
-      }}>
-        {flap(t.base)}
-      </div>
-    </div>
-  )
-}
-
-const name = (c: number) => COLOURS[c]
-/** Pi's line once a net has folded and turned. */
-export function sayFor(r: Reveal): string {
-  if (r.why === 'ok') return 'It folds into your cube!'
-  if (r.why === 'opposite') return `${cap(name(r.pair[0]))} and ${name(r.pair[1])} land on opposite sides, so you can’t see both at once.`
-  if (r.why === 'mirror') return `It comes out the mirror way round: with ${name(r.front)} in front and ${name(r.top)} on top, ${name(r.got)} lands on the right, not ${name(r.want)}.`
-  return 'The colours fit, but a symbol sits by the wrong edge.'
-}
-
-/** Pi's lines when only one net is left, so the game shows it: added to why the last wrong one failed, while the right one folds, and after. */
-export const LAST_ONE = { left: 'That leaves just one!', folding: 'So it has to be this one. Watch it fold…', done: 'This was the one: it shows the same three sides.' }
-
-/** Words for the cube, for screen readers. */
-export const describeView = (v: View) => `A cube with ${name(v[0].c)} in front, ${name(v[1].c)} on top and ${name(v[2].c)} on the right`
-
-/** The cube to make, next to the picked net folding up. `phase`: 0 flat, 1 folded, 2 turned and judged. `shown`: the game is folding the last net left, not one you picked. */
-export function Stage({ view, answer, turn, pick, phase, foldKey, shown, small }: {
-  view: View; answer: Piece; turn: Q; pick: Piece | null; phase: 0 | 1 | 2; foldKey: number; shown?: boolean; small?: boolean
-}) {
-  const S = small ? 22 : 28, w = small ? 124 : 148, h = small ? 104 : 124
-  const r = pick ? reveal(pick, view) : null
-  return (
-    <div className="grid grid-cols-2 gap-2">
-      <div className="rounded-2xl bg-soft pt-1.5 text-center" role="img" aria-label={describeView(view)}>
-        <div className="text-[11px] font-extrabold tracking-widest text-muted">MAKE THIS CUBE</div>
-        <Fold3D p={answer} S={S} w={w} h={h} folded turn={turn} instant />
-      </div>
-      <div className="rounded-2xl bg-soft pt-1.5 text-center">
-        <div className="text-[11px] font-extrabold tracking-widest text-muted">{shown ? 'THE RIGHT NET' : 'YOUR NET'}</div>
-        {pick && r ? (
-          <Fold3D key={foldKey} p={pick} S={S} w={w} h={h} folded={phase > 0} turn={phase === 2 ? r.turn.q : null}
-            ring={i => (phase === 2 && r.rings.includes(i) ? (r.why === 'ok' ? 'good' : 'bad') : null)} />
-        ) : (
-          <div className="mx-auto grid place-items-center" style={{ width: w, height: h }}>
-            <div className="rounded-xl border-2 border-dashed border-line px-2 py-3 text-xs font-bold text-muted">Tap a net below</div>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-/** The nets to pick from. A net shown to be wrong is crossed out. When that leaves one, it's `shown`: it hops and gets a tick, with no tap. */
-export function Options({ nets, picked, crossed, solved, shown = false, answer, onPick, aim, small }: {
-  nets: readonly Piece[]; picked: number | null; crossed: readonly number[]; solved: boolean; shown?: boolean; answer: number
-  onPick: (i: number) => void; aim?: Aim<`n${number}`>; small?: boolean
-}) {
-  const four = nets.length === 4
-  const S = small ? 14 : four ? 20 : 18
-  return (
-    <div className={`grid gap-2 ${four || nets.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
-      {nets.map((p, i) => {
-        const out = crossed.includes(i), won = solved && i === answer, tick = won && shown
+    <div className="flex items-end justify-center gap-1.5 rounded-3xl bg-card px-2 pt-3 pb-1.5 shadow-[0_5px_0_var(--color-side)]" role="img" aria-label={`${pals.length} of ${slots} pals in the parade`}>
+      {Array.from({ length: slots }, (_, i) => {
+        const p = pals[i]
         return (
-          <motion.button key={i} type="button" ref={aim?.(`n${i}`)} disabled={out || solved}
-            onClick={() => onPick(i)}
-            aria-label={`Net ${i + 1}${out ? ', ruled out' : tick ? ', the right one' : ''}`}
-            whileTap={!out && !solved ? { y: 3 } : undefined} transition={{ type: 'spring', stiffness: 700, damping: 30, ...(tick ? { y: { duration: 0.7, ease: 'easeOut' as const } } : {}) }}
-            animate={{ opacity: out || (solved && !won) ? 0.4 : 1, scale: won ? 1.04 : 1, y: tick ? [0, -14, 0, -6, 0] : 0 }}
-            className={`relative grid place-items-center rounded-2xl bg-card p-2 shadow-[0_4px_0_var(--color-side)] ${small ? 'min-h-20' : 'min-h-24'}`}
-            style={{ outline: (picked === i || tick) && !out ? `3px solid ${won ? '#22c493' : '#7b61ff'}` : undefined, outlineOffset: -3 }}>
-            <NetFlat p={p} S={S} />
-            {out && <span className="absolute right-1.5 top-1 font-display text-xl font-bold text-coral">✕</span>}
-            {tick && <span className="absolute right-1.5 top-1 font-display text-xl font-bold" style={{ color: RING_C.good }}>✓</span>}
-          </motion.button>
+          <div key={i} className="grid h-12 w-12 place-items-end justify-center">
+            {p ? (
+              <motion.svg viewBox="-80 -125 160 130" width={54} height={44} style={{ overflow: 'visible' }} initial={{ y: 46, scale: .4 }} animate={{ y: dance && !still ? [0, -10, 0] : 0, scale: 1 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 17, ...(dance && !still ? { y: { duration: .5, repeat: Infinity, delay: i * .08 } } : {}) }}>
+                <PalFront pal={p} mood="happy" />
+              </motion.svg>
+            ) : <span className="mb-1 block size-8 rounded-xl border-2 border-dashed border-line" />}
+          </div>
         )
       })}
     </div>
   )
 }
 
-/** Progress through a run: green for a first-try cube, orange for one with a wrong net, violet for the one you're on. */
-export function Pips({ k, total, misses }: { k: number; total: number; misses: readonly number[] }) {
-  return (
-    <div className="flex items-center justify-center gap-1.5" role="img" aria-label={`Cube ${Math.min(k + 1, total)} of ${total}`}>
-      {Array.from({ length: total }, (_, j) => (
-        <motion.span key={j} className="block h-2.5 rounded-full" animate={{ width: j === k ? 22 : 10 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-          style={{ background: j < k ? (misses[j] ? '#ffa76b' : '#22c493') : j === k ? '#7b61ff' : 'var(--color-line)' }} />
-      ))}
-    </div>
-  )
-}
+/** A sticker on its own, waiting in the tray or in your hand. */
+export const StickerSvg = ({ pal, part, turn, className = '' }: { pal: PalLook; part: Part; turn?: number; className?: string }) =>
+  <svg viewBox="-46 -46 92 92" className={`block w-full ${className}`} aria-hidden><StickerArt pal={pal} part={part} turn={turn} /></svg>
