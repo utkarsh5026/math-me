@@ -37,6 +37,7 @@ export interface NewsItem {
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
   { id: 'kaleidoscope', date: '2026-12-26', kind: 'game', to: '/kaleidoscope', title: 'Kaleidoscope',
+    text: 'Lay mirrors and turns on a stained-glass window until one tile becomes the target pattern. Every piece copies every copy, so plan ahead.' },
   { id: 'pattern-band', date: '2026-12-26', kind: 'update', to: '/pattern', title: 'Build a song in Pattern',
     text: 'Every pattern you remember is now a part in a band, and it keeps playing while the next one joins in. How many can you get on stage?' },
   { id: 'fold-pals', date: '2026-12-26', kind: 'update', to: '/fold', title: 'Fold has pals now',
