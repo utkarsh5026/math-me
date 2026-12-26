@@ -210,14 +210,18 @@ const Keys = () => (
   </svg>
 )
 
-const NET_SQS: [number, number, Tone][] = [[1, 0, 'sun'], [0, 1, 'mint'], [1, 1, 'pink'], [2, 1, 'sky'], [1, 2, 'violet'], [1, 3, 'coral']]
-/** Fold: a flat cross of six coloured squares next to the cube it folds into, showing pink in front, yellow on top and blue on the right. */
+const NET_SQS: [number, number][] = [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2], [1, 3]]
+/** Fold: a flat cross of paper with a sleeping face in the middle, next to the box pal it folds into, wide awake with its ears up. */
 const Fold = () => (
   <svg width={44} height={32} viewBox="0 0 44 32" className="shrink-0" aria-hidden>
-    {NET_SQS.map(([x, y, t]) => <rect key={t} x={2 + x * 6.5} y={3 + y * 6.5} width={6} height={6} rx={1.2} fill={PALETTE[t][0]} stroke={PALETTE[t][1]} strokeWidth={0.8} />)}
-    <path d="M32 6.5l8.5 4.5-8.5 4.5-8.5-4.5z" fill={PALETTE.sun[0]} stroke={PALETTE.sun[1]} strokeWidth={0.8} strokeLinejoin="round" />
-    <path d="M23.5 11l8.5 4.5v10L23.5 21z" fill={PALETTE.pink[0]} stroke={PALETTE.pink[1]} strokeWidth={0.8} strokeLinejoin="round" />
-    <path d="M40.5 11L32 15.5v10l8.5-4.5z" fill={PALETTE.sky[0]} stroke={PALETTE.sky[1]} strokeWidth={0.8} strokeLinejoin="round" />
+    {NET_SQS.map(([x, y]) => <rect key={`${x}${y}`} x={1 + x * 6.5} y={3 + y * 6.5} width={6} height={6} rx={1.2} fill={PALETTE.coral[0]} stroke={PALETTE.coral[1]} strokeWidth={0.8} />)}
+    <path d="M8.6 12.2q0.7 0.8 1.4 0M11.1 12.2q0.7 0.8 1.4 0" fill="none" stroke="#2a1f5c" strokeWidth={0.7} strokeLinecap="round" />
+    <path d="M25 13l1.5-6.5 4 4.5zM40 13l-1.5-6.5-4 4.5z" fill={PALETTE.coral[0]} stroke={PALETTE.coral[1]} strokeWidth={0.8} strokeLinejoin="round" />
+    <rect x={24} y={10} width={17} height={17} rx={3.6} fill={PALETTE.coral[0]} stroke={PALETTE.coral[1]} strokeWidth={0.9} />
+    <circle cx={29} cy={17} r={2.1} fill="#fff" /><circle cx={36} cy={17} r={2.1} fill="#fff" />
+    <circle cx={29.4} cy={17} r={1.1} fill="#2a1f5c" /><circle cx={35.6} cy={17} r={1.1} fill="#2a1f5c" />
+    <path d="M30.2 21.4q2.3 2.6 4.6 0z" fill="#8a2b57" />
+    <path d="M27 27.4v1.8M38 27.4v1.8" stroke={PALETTE.coral[1]} strokeWidth={2.4} strokeLinecap="round" />
   </svg>
 )
 
@@ -240,7 +244,9 @@ const Pattern = () => (
   <span className="grid shrink-0 grid-cols-3 gap-[3px] rounded-md p-[3px]" style={{ background: '#2a1f5c' }}>
     {Array.from({ length: 9 }, (_, i) => {
       const [face, side] = PALETTE[(['pink', 'sun', 'mint'] as Tone[])[Math.floor(i / 3)]]
-      return <span key={i} className="size-[13px] rounded-[3px]" style={{ background: face, boxShadow: PAD_LIT.has(i) ? `0 1.5px 0 ${side}, 0 0 5px ${face}` : `0 1.5px 0 ${side}`, opacity: PAD_LIT.has(i) ? 1 : 0.35 }} />
+      return <span key={i} className="size-[13px] rounded-[3px]" style={{ background: face, boxShadow: PAD_LIT.has(i) ? `0 1.5px 0 ${side}, 0 0 5px ${face}` : `0 1.5px 0 ${side}`, opacity: PAD_LIT.has(i) ? 1 : 0.35 }}>
+        {PAD_LIT.has(i) && <svg viewBox="0 0 13 13" className="block"><path d="M4.200 5v.1M8.800 5v.1M4.200 8.200q2.300 2 4.600 0" fill="none" stroke="#2a1f5c" strokeWidth={1.5} strokeLinecap="round" /></svg>}
+      </span>
     })}
   </span>
 )
@@ -424,7 +430,7 @@ const Cryptic = () => (
   </span>
 )
 
-/** Gears: a big orange gear driving a small sun one, the small one with its pointer. */
+/** Gears: a sky gear with a happy rider, turning a small sun one. */
 const cog = (cx: number, cy: number, r: number, n: number, t: Tone, rot = 0) => {
   const pts = Array.from({ length: n * 4 }, (_, i) => {
     const a = (i / (n * 4)) * 2 * Math.PI + rot, d = i % 4 < 2 ? r + 2 : r - 1.5
@@ -434,8 +440,10 @@ const cog = (cx: number, cy: number, r: number, n: number, t: Tone, rot = 0) => 
 }
 const Gears = () => (
   <svg viewBox="0 0 56 52" width={56} height={52}>
-    {cog(20, 30, 14, 10, 'orange')}
-    {cog(37, 18, 7, 5, 'sun', 0.3)}
+    {cog(20, 30, 14, 10, 'sky')}
+    {cog(38, 17, 8, 6, 'sun', 0.3)}
+    <circle cx={20} cy={30} r={9.5} fill="#ffd3e3" stroke={PALETTE.pink[1]} strokeWidth={1.5} />
+    <path d="M14.5 29q2-3.5 4 0M21.5 29q2-3.5 4 0M16.5 32.5q3.5 4 7 0" fill="none" stroke="#2a1f5c" strokeWidth={1.8} strokeLinecap="round" />
   </svg>
 )
 

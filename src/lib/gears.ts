@@ -1,286 +1,298 @@
 import type { Rng } from './rng'
-import { int, pick } from './rng'
+import { pick, shuffle } from './rng'
 import { boardXp, starsFor } from './puzzle'
 
 /** Stars use the shared rule in src/lib/puzzle.ts. */
 export { starsFor }
 
 /**
- * Gears: a motor turns one gear. Place gears from a small tray on a pegboard
- * so the output axle turns the way the goal asks, at the speed it asks.
+ * Gears: every hole has a gear in it and the whole machine is stuck. Take
+ * gears out until the motor turns every friend, the way they like to spin.
  *
- * Geometry. Gears sit on the whole-number points of an n×n board. A gear's
- * size is its radius r (Small 1, Medium 2, Large 3), and it has 8·r teeth, so
- * all three share one tooth size. Two gears mesh when their rims just touch:
- * their centres are exactly r1 + r2 apart. Closer than that they would
- * overlap, so the gear can't go there. Everything is compared on squared
- * whole-number distances, so there is no floating point anywhere.
+ * Touching. All gears are the same size and sit in the holes of a honeycomb,
+ * so two gears in neighbouring holes always touch and nothing else does.
  *
- * Turning. Meshed gears turn opposite ways, and a gear with fewer teeth turns
- * faster: a gear of radius r driven (through any chain of plain gears) by the
- * motor of radius m turns at m/r of the motor's speed. Gears in between only
- * flip the way, never the speed.
+ * Turning. Touching gears turn opposite ways. So a machine can only run when
+ * its gears split into two kinds, clockwise and anticlockwise, with no two of
+ * a kind touching. Three gears that all touch can't be split like that: they
+ * jam. Neither can any other ring with an odd number of gears. A machine with
+ * no odd ring always runs (it is a 2-colouring of the touching graph).
  *
- * Jams. Going round a closed loop of meshed gears, the way flips at every
- * mesh, so a loop with an odd number of gears comes back to a gear that must
- * turn both ways at once: the whole machine locks. That is a 2-colouring of
- * the mesh graph failing, and the loop found is the proof shown to the player.
+ * Coming loose. A gear the motor can't reach any more drops off by itself, so
+ * one gear out can take a whole bunch with it for free.
  *
- * The paint rule (why some boards can't be done). Paint every peg like a
- * chessboard, x + y even or odd, and flip the paint for an odd radius (Small
- * and Large). Every mesh joins two gears of the same paint: for centres
- * (dx, dy) apart with dx² + dy² = (r1 + r2)², dx + dy has the parity of
- * r1 + r2. So everything the motor can ever drive has the motor's paint. The
- * goal's speed fixes the output's size (m/r), and when that size on the output
- * axle has the other paint, no machine can work, whatever the tray.
+ * Par is the fewest gears to take out, from an exact search (solve).
  */
 
-export type Size = 1 | 2 | 3
-export const SIZES: readonly Size[] = [1, 2, 3]
-export const teeth = (r: Size) => 8 * r
-export const SIZE_NAME: Record<Size, string> = { 1: 'Small', 2: 'Medium', 3: 'Large' }
-
-export interface Peg { x: number; y: number }
-export interface Gear extends Peg { r: Size }
 export type Way = 1 | -1
-/** A speed as a fraction of the motor's speed, in lowest terms. */
-export interface Speed { num: number; den: number }
-export type Tray = Record<Size, number>
+export const WAY_WORD: Record<Way, string> = { 1: 'clockwise', [-1]: 'anticlockwise' }
+
+/** A hole on the honeycomb: q steps right, then r steps down and to the right. */
+export type Hole = readonly [q: number, r: number]
+/** Whether two holes are neighbours, so the gears in them touch. */
+export const touches = ([a, b]: Hole, [c, d]: Hole) => Math.max(Math.abs(a - c), Math.abs(b - d), Math.abs(a - c + b - d)) === 1
+/** The six steps to a neighbour. */
+export const STEPS: readonly Hole[] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]]
+/** Where a hole's middle is, with neighbours 1 apart. */
+export const spot = ([q, r]: Hole) => ({ x: q + r / 2, y: (r * Math.sqrt(3)) / 2 })
+
+/** A friend riding a gear: the hole they are in, and the way they like to spin (0: they don't mind). */
+export interface Friend { at: number; way: Way | 0 }
 
 export interface Board {
   level: Level
-  /** The board spans 0…n on both axes. */
-  n: number
-  motor: Gear
-  /** Gears already on the board, locked in place. */
-  fixed: readonly Gear[]
-  /** The output axle: the player puts a gear on it. */
-  out: Peg
-  goal: { way: Way; speed: Speed }
-  tray: Tray
-  /** Fewest gears to place, from the exact solver; null when it can't be done. */
-  par: number | null
+  /** Every hole, each with a gear in it at the start. Everything else points into this list. */
+  holes: readonly Hole[]
+  /** For each hole, the holes next to it. */
+  nb: readonly (readonly number[])[]
+  motor: number
+  friends: readonly Friend[]
+  /** Fewest gears to take out, from the exact solver. */
+  par: number
 }
 
-const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a)
-export const speedOf = (motor: Size, r: Size): Speed => { const g = gcd(motor, r); return { num: motor / g, den: r / g } }
-export const sameSpeed = (a: Speed, b: Speed) => a.num * b.den === b.num * a.den
-/** The output size a goal speed needs: speed = m / r, so r = m / speed. Null when no size gives it. */
-export function sizeFor(motor: Size, s: Speed): Size | null {
-  return SIZES.find(r => sameSpeed(speedOf(motor, r), s)) ?? null
-}
+export const neighbours = (holes: readonly Hole[]): number[][] => holes.map(a => holes.flatMap((b, j) => (touches(a, b) ? [j] : [])))
 
-const FRACTIONS: Record<string, string> = { '1/2': '½', '1/3': '⅓', '2/3': '⅔', '3/2': '1½' }
-export const speedText = (s: Speed) => `×${s.den === 1 ? s.num : FRACTIONS[`${s.num}/${s.den}`] ?? `${s.num}/${s.den}`}`
-export const wayText = (w: Way) => (w > 0 ? '↻' : '↺')
-export const WAY_WORD: Record<Way, string> = { 1: 'clockwise', [-1]: 'anticlockwise' }
-
-const sq = (a: Peg, b: Peg) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2
-export const meshes = (a: Gear, b: Gear) => sq(a, b) === (a.r + b.r) ** 2
-export const samePeg = (a: Peg, b: Peg) => a.x === b.x && a.y === b.y
-/** The paint of a gear: chessboard colour of its peg, flipped for an odd radius. */
-export const paint = (x: number, y: number, r: Size) => (x + y + r) & 1
-
-/** Every whole-number offset (dx, dy) at exactly distance d, for d = 2…6. */
-export const OFFSETS: Record<number, readonly (readonly [number, number])[]> = (() => {
-  const out: Record<number, [number, number][]> = {}
-  for (let d = 2; d <= 6; d++) {
-    out[d] = []
-    for (let dx = -d; dx <= d; dx++) for (let dy = -d; dy <= d; dy++) if (dx * dx + dy * dy === d * d) out[d].push([dx, dy])
-  }
-  return out
-})()
-
-/** All gears on the board in a fixed order: the motor, the fixed gears, then the player's. */
-export const allGears = (b: Pick<Board, 'motor' | 'fixed'>, placed: readonly Gear[]): Gear[] => [b.motor, ...b.fixed, ...placed]
+/** The gears the player may take out: all but the motor and the friends'. */
+export const free = (b: Pick<Board, 'holes' | 'motor' | 'friends'>): number[] => b.holes.flatMap((_, i) => (i === b.motor || b.friends.some(f => f.at === i) ? [] : [i]))
 
 export interface Machine {
-  /** For each gear (in allGears order): +1 clockwise, −1 anticlockwise, 0 not driven. Before a jam stops it. */
-  way: number[]
-  /** An odd loop, if there is one: the gears round it (indices, in order) and the two neighbours that clash. */
-  jam: null | { loop: number[]; clash: [number, number] }
-  /** Index of the gear on the output axle, if any. */
-  outIdx: number
-  /** What the output does: null if nothing turns it (no gear, not linked, or jammed). */
-  output: null | { way: Way; speed: Speed }
-  /** Every meshing pair, as indices. */
-  pairs: [number, number][]
+  /** Whether each hole still has a gear in it: not taken out, and not dropped off. */
+  on: boolean[]
+  /** For each hole: 1 clockwise, −1 anticlockwise, 0 not linked to the motor. While jammed it is the way each gear is pushed first. */
+  way: (Way | 0)[]
+  jam: boolean
+  /** The gears that jam: every three that all touch, or one odd ring when there is no three. */
+  bad: number[][]
 }
 
-/** Runs the machine: who meshes with whom, which way each gear turns, and whether it jams. */
-export function run(b: Pick<Board, 'motor' | 'fixed' | 'out'>, placed: readonly Gear[]): Machine {
-  const gs = allGears(b, placed)
-  const nb: number[][] = gs.map(() => [])
-  const pairs: [number, number][] = []
-  for (let i = 0; i < gs.length; i++) for (let j = i + 1; j < gs.length; j++) if (meshes(gs[i], gs[j])) {
-    pairs.push([i, j]); nb[i].push(j); nb[j].push(i)
-  }
-  const way = gs.map(() => 0), parent = gs.map(() => -1)
-  way[0] = 1
+/** Runs the machine with the gears in `out` taken out. */
+export function run(b: Pick<Board, 'holes' | 'nb' | 'motor' | 'friends'>, out: readonly number[]): Machine {
+  const here = b.holes.map((_, i) => !out.includes(i))
+  const way: (Way | 0)[] = b.holes.map(() => 0), up = b.holes.map(() => -1)
+  way[b.motor] = 1
+  const q = [b.motor]
   let clash: [number, number] | null = null
-  const q = [0]
-  for (let h = 0; h < q.length; h++) {
-    const u = q[h]
-    for (const v of nb[u]) {
-      if (!way[v]) { way[v] = -way[u]; parent[v] = u; q.push(v) }
-      else if (!clash && way[v] === way[u]) clash = [u, v]
-    }
+  for (let h = 0; h < q.length; h++) for (const v of b.nb[q[h]]) {
+    if (!here[v]) continue
+    if (!way[v]) { way[v] = -way[q[h]] as Way; up[v] = q[h]; q.push(v) }
+    else if (!clash && way[v] === way[q[h]]) clash = [q[h], v]
   }
-  const outIdx = gs.findIndex(g => samePeg(g, b.out))
-  let jam: Machine['jam'] = null
-  if (clash) {
-    const up = (i: number) => { const p = [i]; while (parent[p[p.length - 1]] >= 0) p.push(parent[p[p.length - 1]]); return p }
-    const pu = up(clash[0]), pv = up(clash[1])
-    const meet = pu.find(i => pv.includes(i))!
-    jam = { loop: [...pu.slice(0, pu.indexOf(meet) + 1), ...pv.slice(0, pv.indexOf(meet)).reverse()], clash }
+  const on = here.map((o, i) => o && (way[i] !== 0 || b.friends.some(f => f.at === i)))
+  if (!clash) return { on, way, jam: false, bad: [] }
+  const bad: number[][] = []
+  for (const x of [...q].sort((a, c) => a - c)) for (const y of b.nb[x]) if (y > x && way[y]) for (const z of b.nb[y]) if (z > y && way[z] && b.nb[x].includes(z)) bad.push([x, y, z])
+  if (!bad.length) {
+    const climb = (i: number) => { const p = [i]; while (up[p[p.length - 1]] >= 0) p.push(up[p[p.length - 1]]); return p }
+    const p = climb(clash[0]), r = climb(clash[1]), meet = p.find(i => r.includes(i))!
+    bad.push([...p.slice(0, p.indexOf(meet) + 1), ...r.slice(0, r.indexOf(meet)).reverse()])
   }
-  const output = !jam && outIdx >= 0 && way[outIdx] ? { way: way[outIdx] as Way, speed: speedOf(b.motor.r, gs[outIdx].r) } : null
-  return { way, jam, outIdx, output, pairs }
+  return { on, way, jam: true, bad }
 }
 
-export const solved = (b: Board, placed: readonly Gear[]) => {
-  const o = run(b, placed).output
-  return !!o && o.way === b.goal.way && sameSpeed(o.speed, b.goal.speed)
-}
+/** Whether a friend is getting the ride they want. */
+export const riding = (m: Machine, f: Friend) => !m.jam && m.way[f.at] !== 0 && (f.way === 0 || m.way[f.at] === f.way)
+export const solved = (b: Board, out: readonly number[]) => { const m = run(b, out); return b.friends.every(f => riding(m, f)) }
 
-export const left = (b: Pick<Board, 'tray'>, placed: readonly Gear[], r: Size) => b.tray[r] - placed.filter(g => g.r === r).length
+// ---------------------------------------------------------------- the solver
 
-/** Whether a gear can go here: on the board, not overlapping any gear (touching rims is fine), and one left in the tray. */
-export function canPlace(b: Board, placed: readonly Gear[], g: Gear): boolean {
-  if (g.x - g.r < 0 || g.y - g.r < 0 || g.x + g.r > b.n || g.y + g.r > b.n) return false
-  if (left(b, placed, g.r) <= 0) return false
-  return allGears(b, placed).every(h => sq(h, g) >= (h.r + g.r) ** 2)
-}
-
-/** The output can only ever work if the size the goal needs has the motor's paint on the output axle. */
-export function paintAllows(b: Pick<Board, 'motor' | 'out' | 'goal'>): boolean {
-  const r = sizeFor(b.motor.r, b.goal.speed)
-  return r !== null && paint(b.out.x, b.out.y, r) === paint(b.motor.x, b.motor.y, b.motor.r)
-}
-
-/** Deepest search: no level's par goes past this. */
-export const MAX_PAR = 7
+/** Most holes a board may have: a set of holes is the bits of one number. */
+export const MAX_HOLES = 30
+const bit = (i: number) => 1 << i
+const list = (m: number) => { const o: number[] = []; for (let i = 0; m; i++, m >>>= 1) if (m & 1) o.push(i); return o }
 
 /**
- * The fewest gears to add to `placed` so the output matches the goal, by
- * iterative deepening over sets of placements. Only gears that mesh a gear
- * the motor already drives are tried: in a shortest machine every placed gear
- * lies on the chain to the output, and that chain can be laid from the motor
- * outwards. A jam never clears by adding gears, so jammed states are dropped.
- * Returns the gears to add, in an order that can be placed one by one, or
- * null if no machine of up to `max` more gears works.
+ * What stops the machine whose gears are the bits of `on`: 0 when nothing does,
+ * −1 when a friend is cut off (taking more out can't fix that), or else gears
+ * of which at least one has to go. Those are an odd ring together with the
+ * gears linking it to the motor, or the chain that turns a friend the wrong way:
+ * leave them all in and the same thing goes wrong again.
  */
-export function solve(b: Board, placed: readonly Gear[] = [], max = MAX_PAR): Gear[] | null {
-  const need = sizeFor(b.motor.r, b.goal.speed)
-  if (need === null || !paintAllows(b)) return null
-  const target: Gear = { ...b.out, r: need }
-  const key = (gs: readonly Gear[]) => gs.map(g => `${g.x},${g.y},${g.r}`).sort().join(';')
-
-  // A lower bound on gears still to place. Every link spans r1 + r2, and a gear
-  // in the middle of a chain adds at most its diameter (6, for a Large).
-  const bound = (gs: Gear[], m: Machine) => {
-    const there = m.outIdx >= 0
-    if (there && gs[m.outIdx].r !== need) return Infinity
-    let best = Infinity
-    gs.forEach((g, i) => {
-      if (!m.way[i]) return
-      const d = Math.max(0, Math.sqrt(sq(g, target)) - g.r - need - 1e-9)
-      best = Math.min(best, there ? Math.max(1, Math.ceil(d / 6)) : 1 + Math.ceil(d / 6))
-    })
-    return best
-  }
-
-  for (let depth = 0; depth <= max; depth++) {
-    const seen = new Set<string>()
-    const path: Gear[] = []
-    const dfs = (cur: Gear[], rest: number): boolean => {
-      const m = run(b, cur)
-      if (m.jam) return false
-      if (m.output) return m.output.way === b.goal.way && sameSpeed(m.output.speed, b.goal.speed)
-      if (rest === 0 || bound(allGears(b, cur), m) > rest) return false
-      const k = key(cur)
-      if (seen.has(k)) return false
-      seen.add(k)
-      const gs = allGears(b, cur)
-      for (let i = 0; i < gs.length; i++) {
-        if (!m.way[i]) continue
-        for (const r of SIZES) {
-          if (left(b, cur, r) <= 0) continue
-          for (const [dx, dy] of OFFSETS[gs[i].r + r]) {
-            const g: Gear = { x: gs[i].x + dx, y: gs[i].y + dy, r }
-            if (!canPlace(b, cur, g)) continue
-            path.push(g)
-            if (dfs([...cur, g], rest - 1)) return true
-            path.pop()
-          }
-        }
-      }
-      return false
+function trouble(nb: readonly number[], on: number, motor: number, friends: readonly Friend[]): number {
+  // The gears on the way from the motor to each gear, itself included.
+  const path = new Array<number>(nb.length).fill(0)
+  path[motor] = bit(motor)
+  let near = bit(motor), seen = near, odd = 0, step = 0
+  while (near) {
+    let next = 0
+    for (let x = near; x; x &= x - 1) {
+      const i = 31 - Math.clz32(x & -x), n = nb[i] & on
+      // Two gears the same number of steps from the motor would turn the same way, so they mustn't touch.
+      if (n & near) { const j = 31 - Math.clz32(n & near); return path[i] | path[j] }
+      for (let y = n & ~seen; y; y &= y - 1) { const j = 31 - Math.clz32(y & -y); if (!path[j]) path[j] = path[i] | bit(j); next |= bit(j) }
     }
-    if (dfs([...placed], depth)) return path
+    near = next; seen |= next; step ^= 1
+    if (step) odd |= next
+  }
+  for (const f of friends) if (!(seen & bit(f.at))) return -1
+  for (const f of friends) if (f.way && (odd & bit(f.at) ? -1 : 1) !== f.way) return path[f.at]
+  return 0
+}
+
+/**
+ * Every way to finish in the fewest gears, starting with `out` already taken
+ * out, or null if it can't be done within `max` more. Each answer lists only
+ * the gears still to take out. Tries 0 gears, then 1, then 2…, and at each
+ * stage only gears that `trouble` says one of must go, so nothing is missed.
+ */
+export function solve(b: Pick<Board, 'holes' | 'nb' | 'motor' | 'friends'>, out: readonly number[] = [], max = b.holes.length): number[][] | null {
+  const nb = b.nb.map(ns => ns.reduce((m, j) => m | bit(j), 0))
+  const all = b.holes.reduce((m, _, i) => m | bit(i), 0)
+  const can = free(b).reduce((m, i) => m | bit(i), 0)
+  const start = out.reduce((m, i) => m & ~bit(i), all)
+  for (let most = 0; most <= max; most++) {
+    const seen = new Set<number>(), found: number[] = []
+    let more = false
+    const go = (on: number, left: number) => {
+      if (seen.has(on)) return
+      seen.add(on)
+      const t = trouble(nb, on, b.motor, b.friends)
+      if (t === 0) { found.push(start & ~on); return }
+      if (t < 0) return
+      if (!left) { more ||= (t & can) !== 0; return }
+      for (let x = t & can; x; x &= x - 1) go(on & ~(x & -x), left - 1)
+    }
+    go(start, most)
+    if (found.length) return found.map(list).sort((x, y) => x.join().localeCompare(y.join()))
+    if (!more) return null
   }
   return null
 }
 
-// ---------------------------------------------------------------- levels
-
-export const LEVELS = ['Learn', 'Easy', 'Hard'] as const
-export type Level = (typeof LEVELS)[number]
-
 /**
- * Learn: a small board, a Medium motor and an empty board, par 2–3, never
- * impossible. Easy: one locked gear in the way, par 3–4, one board in five
- * can't be done. Hard: any motor size, two locked gears, a tight tray,
- * par 4–6, one in four can't be done.
+ * The habit: always take out the gear that is in the most jams. Whether it can
+ * reach par on this board, whichever way it breaks ties. The harder levels only
+ * deal boards where it can't.
  */
-export const RULES: Record<Level, { n: number; motor: readonly Size[]; fixed: number; tray: readonly [number, number]; par: readonly [number, number]; impossible: number }> = {
-  Learn: { n: 8, motor: [2], fixed: 0, tray: [2, 2], par: [2, 3], impossible: 0 },
-  Easy: { n: 10, motor: [2], fixed: 1, tray: [1, 3], par: [3, 4], impossible: 0.2 },
-  Hard: { n: 12, motor: [1, 2, 3], fixed: 2, tray: [1, 2], par: [4, 6], impossible: 0.25 },
+export function habitWorks(b: Board): boolean {
+  const can = free(b), seen = new Set<string>()
+  const go = (out: number[]): boolean => {
+    const key = [...out].sort((x, y) => x - y).join()
+    if (seen.has(key)) return false
+    seen.add(key)
+    const m = run(b, out)
+    if (!m.jam) return b.friends.every(f => riding(m, f))
+    if (out.length >= b.par) return false
+    const jams = can.map(i => m.bad.filter(t => t.includes(i)).length), top = Math.max(...jams)
+    return top > 0 && can.some((i, k) => jams[k] === top && go([...out, i]))
+  }
+  return go([])
 }
 
-const LEVEL_XP: Record<Level, number> = { Learn: 0, Easy: 30, Hard: 70 }
+// ---------------------------------------------------------------- hints
+
+/**
+ * One step towards finishing in the fewest gears from the start: take a gear
+ * out, or put one back that didn't have to go. It follows whichever best
+ * answer has the most in common with what the player has done. Null when the
+ * machine already runs.
+ */
+export function nextStep(b: Board, out: readonly number[]): { at: number; put: 'out' | 'back' } | null {
+  if (solved(b, out)) return null
+  const plans = solve(b)!
+  const same = (p: readonly number[]) => p.filter(i => out.includes(i)).length
+  const plan = plans.reduce((best, p) => (same(p) > same(best) ? p : best))
+  const extra = out.find(i => !plan.includes(i))
+  return extra !== undefined ? { at: extra, put: 'back' } : { at: plan.find(i => !out.includes(i))!, put: 'out' }
+}
+
+/**
+ * Where to look: a jam to break, chosen so that pointing at it doesn't give the
+ * gear away (at least two of its gears could be taken out). Null when there
+ * is none like that.
+ */
+export function lookAt(b: Board, m: Machine): number[] | null {
+  const can = free(b)
+  return m.bad.map(t => ({ t, n: t.filter(i => can.includes(i)).length })).filter(x => x.n >= 2).sort((x, y) => x.n - y.n)[0]?.t ?? null
+}
+
+// ---------------------------------------------------------------- levels
+
+export const LEVELS = ['Learn', 'Easy', 'Hard', 'Expert'] as const
+export type Level = (typeof LEVELS)[number]
+
+/** The nth board of a level: how many gears, how many friends, how many of them mind which way, and the par wanted. `tricky`: the habit mustn't work. */
+export interface Rung { gears: number; friends: number; arrows: number; par: readonly [number, number]; tricky?: boolean }
+
+/**
+ * Each level is a short climb: boards grow until the last rung, then stay
+ * there. Learn starts with three gears and one to take out; arrows come in
+ * at its fourth board.
+ */
+export const RUNGS: Record<Level, readonly Rung[]> = {
+  Learn: [
+    { gears: 3, friends: 1, arrows: 0, par: [1, 1] },
+    { gears: 5, friends: 1, arrows: 0, par: [1, 1] },
+    { gears: 7, friends: 1, arrows: 0, par: [2, 2] },
+    { gears: 6, friends: 1, arrows: 1, par: [1, 2] },
+    { gears: 7, friends: 2, arrows: 1, par: [2, 2] },
+  ],
+  Easy: [
+    { gears: 8, friends: 2, arrows: 1, par: [2, 3] },
+    { gears: 9, friends: 2, arrows: 2, par: [2, 3] },
+    { gears: 10, friends: 2, arrows: 2, par: [3, 3] },
+    { gears: 11, friends: 2, arrows: 2, par: [3, 4] },
+  ],
+  Hard: [
+    { gears: 12, friends: 2, arrows: 2, par: [3, 4], tricky: true },
+    { gears: 13, friends: 3, arrows: 3, par: [3, 5], tricky: true },
+    { gears: 14, friends: 3, arrows: 3, par: [4, 5], tricky: true },
+    { gears: 15, friends: 3, arrows: 3, par: [4, 6], tricky: true },
+  ],
+  Expert: [
+    { gears: 16, friends: 3, arrows: 3, par: [5, 6], tricky: true },
+    { gears: 18, friends: 3, arrows: 3, par: [5, 7], tricky: true },
+    { gears: 20, friends: 4, arrows: 4, par: [6, 8], tricky: true },
+  ],
+}
+/** The rung for a level's nth board, counting from 1. */
+export const rungOf = (level: Level, n: number): Rung => RUNGS[level][Math.min(Math.max(n, 1), RUNGS[level].length) - 1]
+/** The lowest and highest par a level deals. */
+export const parSpan = (level: Level): [number, number] => [Math.min(...RUNGS[level].map(r => r.par[0])), Math.max(...RUNGS[level].map(r => r.par[1]))]
+
+const LEVEL_XP: Record<Level, number> = { Learn: 0, Easy: 30, Hard: 70, Expert: 120 }
 export const xpForBoard = (level: Level, stars: number) => boardXp(LEVEL_XP[level], stars)
 export const levelKey = (level: Level) => `gears:${level}`
 
-const sameBoard = (a: Board, b: Board) => samePeg(a.motor, b.motor) && samePeg(a.out, b.out) && a.fixed.length === b.fixed.length && a.fixed.every((g, i) => samePeg(g, b.fixed[i]))
+/** The honeycomb boards grow in: six rows of five, so the biggest still fits a phone. */
+const FIELD: readonly Hole[] = Array.from({ length: 30 }, (_, i) => [(i % 5) - Math.floor(Math.floor(i / 5) / 2), Math.floor(i / 5)] as const)
+
+/** A random clump of `n` holes that all hang together. Holes with more neighbours already in are likelier, so clumps stay thick enough to jam. */
+function clump(n: number, rng: Rng): Hole[] {
+  const got: Hole[] = [pick(rng, FIELD)]
+  while (got.length < n) {
+    const edge = FIELD.filter(h => !got.includes(h)).flatMap(h => { const k = got.filter(g => touches(g, h)).length; return Array.from({ length: k * k }, () => h) })
+    got.push(pick(rng, edge))
+  }
+  return got
+}
+
+/** Whether looking past the arrows can go wrong: some shortest way to free everyone spins somebody the wrong way. */
+export function arrowsMatter(b: Board): boolean {
+  if (b.friends.every(f => f.way === 0)) return false
+  return !!solve({ ...b, friends: b.friends.map(f => ({ ...f, way: 0 as const })) })?.some(p => !solved(b, p))
+}
+
+const sameShape = (a: Board, b: Board) => JSON.stringify([a.holes, a.motor, a.friends]) === JSON.stringify([b.holes, b.motor, b.friends])
 
 /**
- * A fresh board for a level. Solvable boards are kept only when the exact
- * solver's par lands in the level's range; impossible ones only when the
- * paint rule rules them out, so a right "Can't be done" always has a reason
- * the player can see. `avoid` skips repeating the board just played.
+ * A fresh board: the nth of its level. Clumps are thrown back until the exact
+ * solver's par is in the rung's range (so every board can be done), any arrows
+ * matter, and, on a tricky rung, the habit fails. `avoid` skips repeating the
+ * board just played.
  */
-export function generate(level: Level, rng: Rng = Math.random, avoid?: Board): Board {
-  const R = RULES[level], n = R.n
-  const wantCant = rng() < R.impossible
+export function generate(level: Level, rng: Rng = Math.random, n = 1, avoid?: Board): Board {
+  const R = rungOf(level, n)
   for (;;) {
-    const mr = pick(rng, R.motor)
-    const motor: Gear = { x: int(rng, mr, n - mr), y: int(rng, mr, n - mr), r: mr }
-    // The goal: any way, and a speed that some size gives.
-    const need = pick(rng, SIZES)
-    const way: Way = rng() < 0.5 ? 1 : -1
-    const out: Peg = { x: int(rng, need, n - need), y: int(rng, need, n - need) }
-    const fixed: Gear[] = []
-    for (let tries = 0; fixed.length < R.fixed && tries < 50; tries++) {
-      const r = pick(rng, SIZES)
-      const g: Gear = { x: int(rng, r, n - r), y: int(rng, r, n - r), r }
-      if ([motor, ...fixed].every(h => sq(h, g) >= (h.r + g.r) ** 2) && sq(g, out) >= (g.r + 3) ** 2) fixed.push(g)
-    }
-    const tray: Tray = { 1: int(rng, R.tray[0], R.tray[1]), 2: int(rng, R.tray[0], R.tray[1]), 3: int(rng, R.tray[0], R.tray[1]) }
-    const base: Board = { level, n, motor, fixed, out, goal: { way, speed: speedOf(mr, need) }, tray, par: null }
-    // Throw the board back if the output sits too close to the motor, its paint isn't the kind wanted, a locked
-    // gear didn't fit, the locked gears already jam, it repeats the last board, or (when it can't be done) a gear
-    // of the size the goal needs couldn't even sit on the axle.
-    const reject = sq(motor, out) <= (mr + need + 1) ** 2
-      || (paint(out.x, out.y, need) === paint(motor.x, motor.y, mr)) === wantCant
-      || fixed.length < R.fixed
-      || !!run(base, []).jam
-      || (!!avoid && sameBoard(base, avoid))
-      || (wantCant && !canPlace(base, [], { ...out, r: need }))
-    if (reject) continue
-    if (wantCant) return base
-    const path = solve(base, [], R.par[1])
-    if (path && path.length >= R.par[0]) return { ...base, par: path.length }
+    const holes = clump(R.gears, rng), nb = neighbours(holes)
+    const [motor, ...rest] = shuffle(rng, holes.map((_, i) => i))
+    const seats = rest.slice(0, R.friends)
+    const base: Board = { level, holes, nb, motor, par: 0, friends: seats.map((at, i) => ({ at, way: i < R.arrows ? (rng() < 0.5 ? 1 : -1) : 0 })) }
+    if (!run(base, []).jam) continue
+    const plans = solve(base, [], R.par[1])
+    if (!plans || plans[0].length < R.par[0]) continue
+    const board = { ...base, par: plans[0].length }
+    if ((avoid && sameShape(board, avoid)) || (R.arrows && !arrowsMatter(board)) || (R.tricky && habitWorks(board))) continue
+    return board
   }
 }

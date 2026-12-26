@@ -17,6 +17,7 @@ import { loadPref, savePref } from '../lib/onboarding'
 import { markTried, setBest } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
+import { useShared } from '../components/shared'
 import { useImmersive } from '../lib/immersive'
 import { buzz, sfx } from '../lib/sound'
 
@@ -36,7 +37,9 @@ const TWIST_KEY = 'mathme:mines:twist'
 const CANDY_GAP = 0.09
 
 export default function Mines() {
+  const shared = useShared('mines')
   const [run, setRun] = useState(() => {
+    if (shared) return { level: shared.level, twist: shared.board.twist, board: shared.board, n: 1 }
     const level = loadPref<Level>(LEVEL_KEY, 'Easy', LEVELS), twist = loadPref<Twist>(TWIST_KEY, 'touch', TWISTS)
     return { level, twist, board: generate(level, twist), n: 1 }
   })
@@ -50,9 +53,9 @@ export default function Mines() {
   const help = useHowTo('mines')
 
   return <>
-    <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onHelp={help.show}
-      onNext={() => deal(level, twist, false)} onRetry={() => { markTried('mines'); setRound(r => r + 1) }}
-      picker={<>
+    <Game key={round} board={board} level={level} kicker={shared?.kicker ?? `${level.toUpperCase()} · BOARD ${n}`} onHelp={help.show} again={!!shared && round > 0}
+      onNext={shared?.leave ?? (() => deal(level, twist, false))} onRetry={() => { markTried('mines'); setRound(r => r + 1) }}
+      picker={shared?.strip ?? <>
         <LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, twist, true)} tone="pink" onNew={() => deal(level, twist, false)}
           info={<span>{board.w}×{board.h} · {board.total} candy bombs · no guessing needed</span>} />
         {level !== 'Easy' && <div className="mb-3 flex flex-wrap justify-center gap-1.5">
@@ -76,9 +79,11 @@ function fresh(b: Board): G {
   return { k, flags: Array(b.w * b.h).fill(false), hearts: HEARTS, booms: [], guesses: 0, hint: null, hintCap: false, phase: 'play', wave, streak: 0, best: 0, dug: null, lucky: null }
 }
 
-function Game({ board: b, level, kicker, onNext, onRetry, onHelp, picker }: {
-  board: Board; level: Level; kicker: string; onNext: () => void; onRetry: () => void; onHelp: () => void; picker: ReactNode
+/** `again`: a second go at a shared board. The bombs seen the first time are known, so it is worth 2 stars at most. */
+function Game({ board: b, level, kicker, again, onNext, onRetry, onHelp, picker }: {
+  board: Board; level: Level; kicker: string; again: boolean; onNext: () => void; onRetry: () => void; onHelp: () => void; picker: ReactNode
 }) {
+  const shared = useShared('mines')
   const [nums] = useState(() => numbers(b))
   const ctx: Ctx = { w: b.w, h: b.h, nums, twist: b.twist, total: b.total }
   const N = nbrs(b.w, b.h)
@@ -113,13 +118,15 @@ function Game({ board: b, level, kicker, onNext, onRetry, onHelp, picker }: {
     setG(next); sfx.win(); sfx.minesCandy(order.length, CANDY_GAP)
     later(() => blast(1), totalCandy * 1000)
     fire('won')
-    const stars = starsFor(next.booms.length, next.guesses > 0 || next.hintCap)
+    const stars = starsFor(next.booms.length, next.guesses > 0 || next.hintCap || again)
     const tag = levelKey(level, b.twist)
     const newBest = setBest(tag, stars)
+    const ms = Date.now() - started.current
     const reward = completeOther('mines', {
-      correct: 1, attempted: 1, durationMs: Date.now() - started.current, score: stars, xp: xpForBoard(level, stars),
+      paid: shared?.paid, correct: 1, attempted: 1, durationMs: ms, score: stars, xp: xpForBoard(level, stars),
       bestCombo: next.best, tag, stars, helped: next.guesses > 0 || next.hintCap,
     })
+    shared?.finish({ stars, ms }, xpForBoard(level, stars))
     setWon({ reward, stars, newBest })
   }
   function openMany(cells: number[], kind: 'dig' | 'chord') {
@@ -230,7 +237,7 @@ function Game({ board: b, level, kicker, onNext, onRetry, onHelp, picker }: {
   const near = new Set(hover != null && g.k[hover] === 0 ? N[hover] : [])
   const lastBoom = g.booms.length ? g.booms[g.booms.length - 1] : null
   const tapCell = (i: number, primary: boolean) => { if ((mode === 'flag') === primary) flag(i); else dig(i) }
-  const stars = starsFor(g.booms.length, g.guesses > 0 || g.hintCap)
+  const stars = starsFor(g.booms.length, g.guesses > 0 || g.hintCap || again)
 
   return (
     <div className="mx-auto max-w-xl">
@@ -243,7 +250,7 @@ function Game({ board: b, level, kicker, onNext, onRetry, onHelp, picker }: {
         <span className="flex items-center gap-1" aria-live="polite">
           <motion.span key={bombsLeft} className="num inline-block text-ink" initial={reduce ? false : { scale: 1.6, color: '#ff6b6b' }} animate={{ scale: 1, color: 'var(--color-ink)' }}>{bombsLeft}</motion.span> bombs left
         </span>
-        <button type="button" aria-label="Restart this board" onClick={() => { sfx.tap(); onRetry() }} className="grid h-11 w-11 place-items-center rounded-xl text-muted hover:text-ink"><Icon name="refresh" size={20} /></button>
+        {!shared && <button type="button" aria-label="Restart this board" onClick={() => { sfx.tap(); onRetry() }} className="grid h-11 w-11 place-items-center rounded-xl text-muted hover:text-ink"><Icon name="refresh" size={20} /></button>}
       </div>
 
       <div className="relative mx-auto w-full max-w-[400px]">
@@ -319,8 +326,8 @@ function Game({ board: b, level, kicker, onNext, onRetry, onHelp, picker }: {
             <div className="flex flex-wrap justify-center gap-2">
               <Btn tone="sun" onClick={startProof}>Replay the proof</Btn>
               {g.phase === 'won' ? <Btn tone="pink" onClick={() => setCelebrate(true)}>Collect stars</Btn> : <>
-                <Btn tone="white" onClick={onRetry}>Try again</Btn>
-                <Btn tone="pink" onClick={onNext}>New board</Btn>
+                <Btn tone="white" onClick={onRetry}>{shared ? 'Try again (max 2 stars)' : 'Try again'}</Btn>
+                {!shared && <Btn tone="pink" onClick={onNext}>New board</Btn>}
               </>}
             </div>
           </Card>

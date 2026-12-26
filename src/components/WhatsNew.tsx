@@ -46,7 +46,7 @@ function BigArt({ to }: { to: string }) {
 function Hero({ n, still }: { n: NewsItem; still: boolean }) {
   const g = gameOf(n.to)
   const [face, side, text] = PALETTE[g.tone]
-  const tag = n.kind === 'game' ? 'NEW GAME' : `NEW IN ${g.title.toUpperCase()}`
+  const tag = n.open ? 'NEW EVERY DAY' : n.kind === 'game' ? 'NEW GAME' : `NEW IN ${g.title.toUpperCase()}`
   return (
     <div className="relative h-44 overflow-hidden rounded-3xl" style={{ background: face, color: text, boxShadow: `inset 0 -6px 0 ${side}` }}>
       {/* soft rays so the picture looks like it's being unwrapped */}
@@ -90,7 +90,7 @@ export default function WhatsNew({ items, onClose }: { items: readonly NewsItem[
     sfx.swish(d > 0)
     setI([k, d])
   }
-  const play = () => { onClose(); navigate(n.to) }
+  const play = () => { onClose(); navigate(n.open ?? n.to) }
 
   useEffect(() => { sfx.chest() }, [])
   useEffect(() => {

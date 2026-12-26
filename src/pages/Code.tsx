@@ -12,6 +12,7 @@ import { loadPref, savePref } from '../lib/onboarding'
 import { markTried } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
+import { useShared } from '../components/shared'
 import { useImmersive } from '../lib/immersive'
 import { buzz, sfx } from '../lib/sound'
 import CodeHowTo from '../components/CodeHowTo'
@@ -38,7 +39,9 @@ const LEVEL_KEY = 'mathme:code:level'
 const line = (a: readonly string[]) => a[Math.floor(Math.random() * a.length)]
 
 export default function Code() {
+  const shared = useShared('code')
   const [run, setRun] = useState(() => {
+    if (shared) return { level: shared.level, board: shared.board, n: 1 }
     const l = loadPref<Level>(LEVEL_KEY, 'Easy', LEVELS)
     return { level: l, board: generate(l), n: 1 }
   })
@@ -52,15 +55,16 @@ export default function Code() {
   const help = useHowTo('code')
 
   return (<>
-    <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · CODE ${n}`} onNext={() => deal(level, false)} onHelp={help.show} paused={help.open}
+    <Game key={round} board={board} level={level} kicker={shared?.kicker ?? `${level.toUpperCase()} · CODE ${n}`} onNext={shared?.leave ?? (() => deal(level, false))} onHelp={help.show} paused={help.open}
       onRestart={() => { markTried('code'); setRound(x => x + 1) }}
-      picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} newLabel="New code" tone="sun" onNew={() => { markTried('code'); deal(level, false) }}
+      picker={shared?.strip ?? <LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} newLabel="New code" tone="sun" onNew={() => { markTried('code'); deal(level, false) }}
         info={<span className="whitespace-nowrap">{r.owls} owls · par {parRange(r.par)}{level === 'Hard' ? ' · tricky rules' : level === 'Medium' ? ' · sums' : ''}</span>} />} />
     <AnimatePresence>{help.open && <CodeHowTo onClose={help.close} />}</AnimatePresence>
   </>)
 }
 
 function Game({ board: b, level, kicker, onNext, onRestart, onHelp, paused, picker }: { board: Board; level: Level; kicker: string; onNext: () => void; onRestart: () => void; onHelp: () => void; paused: boolean; picker: ReactNode }) {
+  const shared = useShared('code')
   const reduce = !!useReducedMotion()
   const owls = b.fams.length
   const [dial, setDial] = useState([1, 2, 3])
@@ -185,7 +189,8 @@ function Game({ board: b, level, kicker, onNext, onRestart, onHelp, paused, pick
       later(() => sfx.hootChorus(), 250)
       b.fams.forEach((_, j) => later(() => { mood(j, 'win'); hop(j); if (j % 2 === 0) say(j, OWLS[j].win) }, 150 + j * 110))
       const ms = started.current === null ? 0 : performance.now() - started.current
-      const reward = completeOther('code', { correct: 1, attempted: 1, durationMs: ms, score: asked.length, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: capped, par: asked.length <= b.par && !capped })
+      const reward = completeOther('code', { paid: shared?.paid, correct: 1, attempted: 1, durationMs: ms, score: asked.length, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: capped, par: asked.length <= b.par && !capped })
+      shared?.finish({ stars, ms, moves: asked.length }, xpForBoard(level, stars))
       setWon({ reward, stars })
       later(() => setCelebrate(true), reduce ? 900 : 2700)
       return
@@ -272,7 +277,8 @@ function Game({ board: b, level, kicker, onNext, onRestart, onHelp, paused, pick
         <span className="text-sm font-extrabold text-muted">Asked <b className={`num font-display text-lg ${asked.length > b.par ? 'text-coral' : 'text-ink'}`}>{asked.length}</b></span>
         <span className="text-sm font-extrabold text-muted">Par <b className="num font-display text-lg text-ink">{b.par}</b></span>
         <span className="text-sm font-extrabold text-muted">Codes left <b className="num font-display text-lg text-ink">{hint >= 1 || end ? left : '?'}</b></span>
-        <button type="button" aria-label="Restart this code" onClick={() => { sfx.tap(); onRestart() }} className="grid size-10 place-items-center rounded-xl text-muted hover:text-ink"><Icon name="refresh" size={20} /></button>
+        {/* A shared code has no restart: starting over with the answers in hand would make par free. */}
+        {!shared && <button type="button" aria-label="Restart this code" onClick={() => { sfx.tap(); onRestart() }} className="grid size-10 place-items-center rounded-xl text-muted hover:text-ink"><Icon name="refresh" size={20} /></button>}
       </div>
 
       <motion.div key={shake} animate={shake && !reduce ? { x: [0, -7, 7, -5, 5, 0] } : undefined} transition={{ duration: 0.4 }}

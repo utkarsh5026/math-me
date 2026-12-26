@@ -16,6 +16,7 @@ import { loadPref, savePref } from '../lib/onboarding'
 import { markTried, setBest } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
+import { useShared } from '../components/shared'
 import { useImmersive } from '../lib/immersive'
 import { buzz, sfx } from '../lib/sound'
 
@@ -40,7 +41,9 @@ const take = (l: Level) => { const b = ahead.get(l) ?? generate(l); ahead.delete
 const prepare = (l: Level) => { if (!ahead.has(l)) window.setTimeout(() => { if (!ahead.has(l)) ahead.set(l, generate(l)) }, 1200) }
 
 export default function Liars() {
+  const shared = useShared('liars')
   const [run, setRun] = useState(() => {
+    if (shared) return { level: shared.level, board: shared.board, n: 1 }
     const l = loadPref<Level>(LEVEL_KEY, 'Learn', LEVELS)
     return { level: l, board: take(l), n: 1 }
   })
@@ -52,11 +55,11 @@ export default function Liars() {
     setRound(r => r + 1)
   }
   const { level, board, n } = run, r = RULES[level]
-  useEffect(() => prepare(level), [level, round])
+  useEffect(() => { if (!shared) prepare(level) }, [level, round, !shared])
 
   return <>
-    <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onHelp={help.show} onNext={() => deal(level, false)}
-      picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} onNew={() => { markTried('liars'); deal(level, false) }}
+    <Game key={round} board={board} level={level} kicker={shared?.kicker ?? `${level.toUpperCase()} · BOARD ${n}`} onHelp={help.show} onNext={shared?.leave ?? (() => deal(level, false))}
+      picker={shared?.strip ?? <LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} onNew={() => { markTried('liars'); deal(level, false) }}
         info={<span className="whitespace-nowrap">{r.rows * r.cols} people · {r.rows}×{r.cols}{level === 'Hard' ? ' · odd counts' : ''}</span>} />} />
     <AnimatePresence>{help.open && <LiarsHowTo onClose={help.close} />}</AnimatePresence>
   </>
@@ -67,6 +70,7 @@ const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, 
 function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
   board: Board; level: Level; kicker: string; onNext: () => void; onHelp: () => void; picker: ReactNode
 }) {
+  const shared = useShared('liars')
   const N = b.rows * b.cols
   const [know, setKnow] = useState<Know>(() => begin(b))
   const [order, setOrder] = useState<number[]>([b.start])
@@ -121,8 +125,9 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
     if (unmarked(next) > 0) { react(run >= 3 ? 'cheer' : 'correct'); return }
     // Everyone is marked: the board is solved.
     const stars = starsFor(mistakes), ms = Date.now() - startedAt.current
-    const reward = completeOther('liars', { correct: 1, attempted: 1, durationMs: ms, score: stars, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: false })
+    const reward = completeOther('liars', { paid: shared?.paid, correct: 1, attempted: 1, durationMs: ms, score: stars, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: false })
     const newBest = stars === 3 && setBest(bestKey(level), Math.round(ms / 1000), true)
+    shared?.finish({ stars, ms }, xpForBoard(level, stars))
     setWon({ reward, stars, newBest })
     setMsg('Everyone found!')
     later(() => { sfx.tada(); react('party'); blast(0.6) }, 600)

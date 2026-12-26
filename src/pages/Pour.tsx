@@ -12,6 +12,7 @@ import { loadPref, savePref } from '../lib/onboarding'
 import { markTried, setBest } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
+import { useShared } from '../components/shared'
 import { useImmersive } from '../lib/immersive'
 import { buzz, sfx } from '../lib/sound'
 import { Jug, Station } from '../components/PourPieces'
@@ -44,10 +45,12 @@ const PICKS: readonly Pick[] = [...LEVELS, 'Café', 'Golf']
 const isLevel = (p: Pick): p is Level => p !== 'Café' && p !== 'Golf'
 
 export default function Pour() {
+  const shared = useShared('pour')
   /** The Café or Golf when one of them is open, else null for an ordinary level. */
-  const [extra, setExtra] = useState<Extra | null>(() => { const p = loadPref<Pick>(LEVEL_KEY, 'Learn', PICKS); return isLevel(p) ? null : p })
+  const [extra, setExtra] = useState<Extra | null>(() => { if (shared) return null; const p = loadPref<Pick>(LEVEL_KEY, 'Learn', PICKS); return isLevel(p) ? null : p })
   // The level, the board being played and how many boards this run has dealt.
   const [run, setRun] = useState(() => {
+    if (shared) return { level: shared.level, board: shared.board, n: 1 }
     const p = loadPref<Pick>(LEVEL_KEY, 'Learn', PICKS), l = isLevel(p) ? p : 'Learn'
     return { level: l, board: generate(l), n: 1 }
   })
@@ -68,9 +71,9 @@ export default function Pour() {
   if (extra === 'Café') return <PourCafe picks={PICKS} onPick={pick} />
   if (extra === 'Golf') return <PourGolf picks={PICKS} onPick={pick} />
   return <>
-    <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => deal(level, false)} onHelp={help.show}
+    <Game key={round} board={board} level={level} kicker={shared?.kicker ?? `${level.toUpperCase()} · BOARD ${n}`} onNext={shared?.leave ?? (() => deal(level, false))} onHelp={help.show}
       onRestart={() => { markTried('pour'); setRound(x => x + 1) }} retry={retry}
-      picker={<LevelBar levels={PICKS} level={level as Pick} onLevel={pick} className="mb-4" onNew={() => { deal(level, false) }}
+      picker={shared?.strip ?? <LevelBar levels={PICKS} level={level as Pick} onLevel={pick} className="mb-4" onNew={() => { deal(level, false) }}
         info={<span className="whitespace-nowrap">{level === 'Trio' ? 'Three jugs · ' : ''}Par {parRange(r.par)}{r.impossible > 0 ? " · some can't be done" : ''}</span>} />} />
     <AnimatePresence>{help.open && <PourHowTo onClose={help.close} />}</AnimatePresence>
   </>
@@ -78,6 +81,7 @@ export default function Pour() {
 
 function Game({ board, level, kicker, onNext, onRestart, retry, onHelp, picker }: { board: Board; level: Level; kicker: string; onNext: () => void; onRestart: () => void; retry: Retry; onHelp: () => void; picker: ReactNode }) {
   const caps = useMemo(() => capsOf(board), [board]), target = targetOf(board), empty = caps.map(() => 0)
+  const shared = useShared('pour')
   const parMoves = useMemo(() => solve(caps, caps.map(() => 0), target)?.length ?? null, [caps, target])
   const unit = JUG_HEIGHT / Math.max(...caps)
   /** Three jugs sit closer together and a little narrower, so they fit a phone. */
@@ -120,7 +124,8 @@ function Game({ board, level, kicker, onNext, onRestart, retry, onHelp, picker }
     const key = bestKey(board)
     const newBest = setBest(key, stars)
     const ms = started.current === null ? 0 : performance.now() - started.current
-    const reward = completeOther('pour', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score, xp: xpForBoard(level, stars), tag: key, stars, helped: cappedRef.current, ...how })
+    const reward = completeOther('pour', { paid: shared ? shared.paid : retry.paid, correct: 1, attempted: 1, durationMs: ms, score, xp: xpForBoard(level, stars), tag: key, stars, helped: cappedRef.current, ...how })
+    shared?.finish({ stars, ms, ...(how.proved ? { proved: true } : { moves: score }) }, xpForBoard(level, stars))
     setWon({ reward, stars, newBest })
   }
 
@@ -201,6 +206,8 @@ function Game({ board, level, kicker, onNext, onRestart, retry, onHelp, picker }
     else { setHint(HINT_STEPS); piMove() }
   }
   const g = gcdOf(caps)
+  // On a level with impossible boards a number here would say this one can be done, so par waits for the end (as in Glow), a wrong claim or a retry.
+  const hidePar = RULES[level].impossible > 0 && !end && !wrongClaim && retry.stars === null
 
   if (won && celebrate) return (
     <Celebrate reward={won.reward} kicker={kicker}
@@ -224,7 +231,7 @@ function Game({ board, level, kicker, onNext, onRestart, retry, onHelp, picker }
           <div className="rounded-2xl bg-sun px-3 py-1.5 font-display font-bold text-deep shadow-[0_4px_0_#d99a00]">Make {target} L</div>
           <div className="flex items-center gap-4 text-sm font-extrabold text-muted">
             <span>Moves <b className="num font-display text-lg text-ink">{moves}</b></span>
-            <span>Par <b className="num font-display text-lg text-ink">{parMoves ?? '?'}</b></span>
+            <span>Par <b className="num font-display text-lg text-ink">{hidePar ? '?' : parMoves ?? '–'}</b></span>
             <button type="button" aria-label="Restart this board" onClick={() => { sfx.tap(); onRestart() }} className="grid h-11 w-11 place-items-center rounded-xl text-muted hover:text-ink"><Icon name="refresh" size={20} /></button>
           </div>
         </div>

@@ -27,6 +27,8 @@ export interface NewsItem {
   kind: 'game' | 'update'
   /** The route the card's button opens; its game gives the card its colour and picture. */
   to: string
+  /** Where the button goes instead, for something that isn't inside one game (the Daily Puzzle). */
+  open?: string
   title: string
   /** One sentence: what it is and what to try. */
   text: string
@@ -34,8 +36,17 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
-  { id: 'kaleidoscope', date: '2026-12-24', kind: 'game', to: '/kaleidoscope', title: 'Kaleidoscope',
-    text: 'Lay mirrors and turns on a stained-glass window until one tile becomes the target pattern. Every piece copies every copy, so plan ahead.' },
+  { id: 'kaleidoscope', date: '2026-12-26', kind: 'game', to: '/kaleidoscope', title: 'Kaleidoscope',
+  { id: 'pattern-band', date: '2026-12-26', kind: 'update', to: '/pattern', title: 'Build a song in Pattern',
+    text: 'Every pattern you remember is now a part in a band, and it keeps playing while the next one joins in. How many can you get on stage?' },
+  { id: 'fold-pals', date: '2026-12-26', kind: 'update', to: '/fold', title: 'Fold has pals now',
+    text: 'Stick ears, paws and a tail on flat paper, then fold it up. Get it right and your pal wakes up. Get it wrong and its tail is on its head.' },
+  { id: 'gears-unjam', date: '2026-12-26', kind: 'update', to: '/gears', title: 'Gears is all new',
+    text: 'The machine is stuck and everyone wants a ride. Pull gears out until they all spin, and see how few it takes.' },
+  { id: 'gates-stampede', date: '2026-12-25', kind: 'update', to: '/gates', title: 'Stampede!',
+    text: 'Gate Runner’s crowd really runs now. Bring picky monsters the crowd they like, fill the bus, and see how many bosses you can get past.' },
+  { id: 'daily-puzzle', date: '2026-12-25', kind: 'update', to: '/pour', open: '/today', title: 'A new puzzle every day',
+    text: 'Tear off today’s page and play the same board as everyone else. Then send it to a friend: can they beat your stars?' },
   { id: 'shop-wishes', date: '2026-12-24', kind: 'update', to: '/shop', title: 'Customers with wishes',
     text: 'Pip wants exactly 5 coins, the twins want equal piles, and the Queen won’t touch a 2. Big orders go past 100. Can you please them all?' },
   { id: 'bridges-animals', date: '2026-12-24', kind: 'update', to: '/bridges', title: 'Someone lives on the islands',
@@ -88,8 +99,6 @@ export const NEWS: readonly NewsItem[] = [
     text: 'Study the buddies on a night sky and plant your pin. The lights go out and the sky turns or flips: can you tap where they all went?' },
   { id: 'balance-pi-lines', date: '2026-12-21', kind: 'update', to: '/balance', title: 'Pi talks back in Balance',
     text: 'After every weighing Pi gloats about the result it picked. Pin the fake down and hear it grumble.' },
-  { id: 'gears', date: '2026-12-21', kind: 'game', to: '/gears', title: 'Gears',
-    text: 'Link gears on a pegboard so the output turns the right way at the right speed. Touching gears turn opposite ways, so watch out for loops that jam.' },
   { id: 'word-cards', date: '2026-12-21', kind: 'update', to: '/hive', title: 'What does that word mean?',
     text: 'After any word game, tap a word and it flips over to show what it means, even the ones you missed.' },
   { id: 'cipher', date: '2026-12-20', kind: 'game', to: '/cipher', title: 'Cipher',

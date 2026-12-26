@@ -18,6 +18,7 @@ import { loadPref, savePref } from '../lib/onboarding'
 import { markTried } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
+import { useShared } from '../components/shared'
 import { useImmersive } from '../lib/immersive'
 import { buzz, sfx } from '../lib/sound'
 
@@ -52,7 +53,9 @@ const LINES = {
 } as const
 
 export default function Wrap() {
+  const shared = useShared('wrap')
   const [run, setRun] = useState(() => {
+    if (shared) return { level: shared.level, board: shared.board, n: 1 }
     const l = loadPref<Level>(LEVEL_KEY, 'Learn', LEVELS)
     return { level: l, board: generate(l), n: 1 }
   })
@@ -67,15 +70,16 @@ export default function Wrap() {
   const retry = useRetry(board, () => setRound(x => x + 1))
 
   return <>
-    <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => deal(level, false)} onHelp={help.show}
+    <Game key={round} board={board} level={level} kicker={shared?.kicker ?? `${level.toUpperCase()} · BOARD ${n}`} onNext={shared?.leave ?? (() => deal(level, false))} onHelp={help.show}
       onRestart={() => { markTried('wrap'); setRound(x => x + 1) }} retry={retry}
-      picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} onNew={() => { markTried('wrap'); deal(level, false) }} tone="lime"
+      picker={shared?.strip ?? <LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} onNew={() => { markTried('wrap'); deal(level, false) }} tone="lime"
         info={<span className="whitespace-nowrap">{r.n}×{r.n} · par {parRange(r.par)}{r.impossible > 0 ? " · some can't be done" : ''}</span>} />} />
     <AnimatePresence>{help.open && <WrapHowTo onClose={help.close} />}</AnimatePresence>
   </>
 }
 
 function Game({ board: b, level, kicker, onNext, onRestart, retry, onHelp, picker }: { board: Board; level: Level; kicker: string; onNext: () => void; onRestart: () => void; retry: Retry; onHelp: () => void; picker: ReactNode }) {
+  const shared = useShared('wrap')
   const reduce = !!useReducedMotion()
   const n = b.n
   const [tiles, setTiles] = useState<number[]>(() => [...b.tiles])
@@ -161,7 +165,8 @@ function Game({ board: b, level, kicker, onNext, onRestart, retry, onHelp, picke
 
   function finish(stars: number, how: { par?: boolean; proved?: boolean }, count = moves) {
     const ms = started.current === null ? 0 : performance.now() - started.current
-    const reward = completeOther('wrap', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score: count, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: capped, ...how })
+    const reward = completeOther('wrap', { paid: shared ? shared.paid : retry.paid, correct: 1, attempted: 1, durationMs: ms, score: count, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: capped, ...how })
+    shared?.finish({ stars, ms, ...(how.proved ? { proved: true } : { moves: count }) }, xpForBoard(level, stars))
     setWon({ reward, stars })
   }
 
