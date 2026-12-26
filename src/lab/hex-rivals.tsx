@@ -176,7 +176,7 @@ function MatchUp({ r, bag, onWon, onLost, over }: { r: Rival; bag: Trick[]; onWo
 
   const spend = (t: Trick) => { setLeft(l => l.filter((_, k) => k !== l.indexOf(t))); setAim(null); if (r.id === 'pi') { setCopied(c => [...c, t]); setSaid(`Pi is taking notes: ${TRICKS[t].name}.`) } }
   /** After a shove or a paint you still have your normal hex to play. */
-  const goOn = () => { if (winner(n, m.cells()) === YOU) end(true); else setTurn('you') }
+  const goOn = () => { if (winner(n, m.cells()) === YOU) end(true); else { setTurn('you'); if (r.id !== 'pi') setSaid('Lovely. Now play your hex.') } }
   const tap = (i: number) => {
     if (turn !== 'you') return
     if (aim === 'paint') { spend('paint'); setTurn('them'); m.turn(i, YOU, goOn); return }
