@@ -77,7 +77,7 @@ export const WHY: Partial<Record<PuzzleMode, string>> = {
   chime: 'Hear a little groove and play it back on the bells.',
   keys: 'Remember which key opens which lock.',
   untangle: 'Drag the dots until no lines cross. Very relaxing.',
-  fold: 'Which flat shape folds into the cube? Picture it.',
+  fold: 'Stick on ears, paws and a tail, fold it up, and wake a pal.',
   target: 'Four numbers, one target: make 24.',
   sumtrail: 'Draw the longest line of numbers that adds up.',
   ladder: 'Turn CAT into DOG, one letter at a time.',

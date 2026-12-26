@@ -45,7 +45,7 @@ export const EXTRA: Readonly<Record<string, Extra>> = {
   '/untangle': { ways: ['Free play', 'Pictures'], about: 'knots, string, strings, rubber bands, music, relax, calm' },
   '/dominoes': { about: 'domino, tiles, tiling' },
   '/keys': { about: 'locks, vault, adding' },
-  '/fold': { about: 'cube, paper, origami, box, 3d' },
+  '/fold': { about: 'cube, paper, origami, box, 3d, net, animals, stickers, cat, robot' },
   '/chaser': { about: 'chase, maze, escape, catch, run' },
   '/pastme': { about: 'time travel, rewind, clone, ghost' },
   '/achoo': { about: 'sneeze, animals, cake, birthday, picnic' },

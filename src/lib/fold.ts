@@ -2,26 +2,20 @@ import { pick, shuffle, type Rng } from './rng'
 import { boardXp, type Stars } from './puzzle'
 
 /**
- * Fold: cube nets. You see a cube with three faces showing (front, top and
- * right) and a few flat nets of six coloured squares. Tap the net that folds
- * into that cube; it folds up in 3D and turns to match. A wrong net folds too,
- * and the fold shows why it can't make the cube:
- *
- * - opposite: two of the colours you can see land on opposite faces, so you
- *   could never see both at once;
- * - mirror: it makes the mirror image, so the third colour lands on the
- *   wrong side;
- * - mark (Hard): the colours fit, but a symbol sits by the wrong edge.
+ * Fold: box pals. A pal's sleeping face is printed on one square of a flat cube
+ * net. Stick the rest of it on (ears, paws, a tail, feet) so that every part is
+ * in the right place once the net folds up. Then fold it: a pal with everything
+ * in place wakes up, and any other one folds anyway, with its tail on its head.
  *
  * Everything is exact: squares are whole-number cells, and folding is a chain
  * of quarter turns, so every vector here is made of 0, 1 and -1. Coordinates
- * follow CSS, the way the page draws the fold: x right, y down, z toward you.
- * The net's base square stays facing you (the front, +z) and every other
- * square turns 90° away from you about the edge it shares with its parent.
+ * follow CSS and SVG: x right, y down, z toward you. The net's base square
+ * stays facing you (the front, +z) and every other square turns 90° away from
+ * you about the edge it shares with its parent.
  *
- * Fair by construction: each round is built from one net that makes the cube
- * and wrong nets that each fail for the reason their level promises, checked
- * against all 24 ways to turn the cube.
+ * Fair by construction: where each square ends up is worked out by folding the
+ * net and standing the box up with its face to the front, so each part has one
+ * right home (either side, for a pair of paws).
  */
 
 export type Sq = readonly [number, number] // [column, row]
@@ -38,7 +32,6 @@ const mul = (a: M3, b: M3): M3 => {
 }
 export const apply = (m: M3, v: V3): V3 => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]]
 export const same = (a: V3, b: V3) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2]
-const neg = (v: V3): V3 => [-v[0], -v[1], -v[2]]
 const I: M3 = [1, 0, 0, 0, 1, 0, 0, 0, 1]
 
 /** A turn by q quarter turns about one axis, as CSS's rotateX/rotateY/rotateZ(q·90deg) does it. */
@@ -181,169 +174,114 @@ export const TURNS: Turn[] = (() => {
   return out
 })()
 
-/* ---- Painted nets ---- */
+/* ---- Box pals ---- */
 
-/** The six colours (by index) and their names. */
-export const COLOURS = ['purple', 'green', 'yellow', 'pink', 'blue', 'red'] as const
-/** A square's paint: a colour, and on Hard a symbol by one edge (quarter turns clockwise from the top edge). */
-export type Paint = { c: number; mark: number | null }
-export type Piece = { sqs: Sq[]; paint: Paint[] }
-/** The edge a mark sits by, in the square's own frame. */
-const MARK: V3[] = [[0, -1, 0], [1, 0, 0], [0, 1, 0], [-1, 0, 0]]
-
-/** A folded piece: where each colour ends up and which way its mark points. */
-export type Cube = { normal: V3; c: number; mark: V3 | null }[]
-export function painted(p: Piece): Cube {
-  const ms = frames(p.sqs)
-  return p.sqs.map((_, i) => ({ normal: apply(ms[i], NORMAL.front), c: p.paint[i].c, mark: p.paint[i].mark === null ? null : apply(ms[i], MARK[p.paint[i].mark!]) }))
-}
-
-/** The three faces you see on the cube. */
-export const SHOWN: readonly Face[] = ['front', 'top', 'right']
-export type View = { face: Face; c: number; mark: V3 | null }[]
-
-/** What you see of a folded piece after a turn: front, top and right. */
-export function look(cube: Cube, turn: M3): View {
-  return SHOWN.map(face => {
-    const s = cube.find(x => same(apply(turn, x.normal), NORMAL[face]))!
-    return { face, c: s.c, mark: s.mark && apply(turn, s.mark) }
-  })
-}
-
-const sameMark = (a: V3 | null, b: V3 | null) => (a === null || b === null ? a === b : same(a, b))
-const sameView = (a: View, b: View) => a.every((x, i) => x.c === b[i].c && sameMark(x.mark, b[i].mark))
-
-/** Every turn of the folded piece that shows exactly this view: none means the piece can't make the cube. */
-export const turnsShowing = (p: Piece, v: View) => { const cube = painted(p); return TURNS.filter(t => sameView(look(cube, t.m), v)) }
-export const makes = (p: Piece, v: View) => turnsShowing(p, v).length > 0
-
-/** Why a piece can or can't make the view. */
-export type Why = 'ok' | 'opposite' | 'mirror' | 'mark'
-
-/** The two colours you can see that land on opposite faces of this piece, if any. */
-export function oppositePair(p: Piece, v: View): [number, number] | null {
-  const cube = painted(p)
-  const at = (c: number) => cube.find(x => x.c === c)!.normal
-  for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) if (same(at(v[i].c), neg(at(v[j].c)))) return [v[i].c, v[j].c]
-  return null
-}
-
-const plain = (p: Piece): Piece => ({ sqs: p.sqs, paint: p.paint.map(q => ({ c: q.c, mark: null })) })
-const plainView = (v: View): View => v.map(x => ({ ...x, mark: null }))
-
-export function why(p: Piece, v: View): Why {
-  if (makes(p, v)) return 'ok'
-  if (oppositePair(p, v)) return 'opposite'
-  return makes(plain(p), plainView(v)) ? 'mark' : 'mirror'
-}
+/** What gets stuck on. `hold` is a paw with something in it, on Hard. */
+export type Part = 'top' | 'side' | 'hold' | 'back' | 'feet'
+/** Up in a square's own frame after r quarter turns clockwise. */
+export const QUARTER: readonly V3[] = [[0, -1, 0], [1, 0, 0], [0, 1, 0], [-1, 0, 0]]
+/** Which way is up for whatever is drawn on each side of a standing box: toward the lid, the back of the lid, and the toes to the front underneath. */
+const UP: Record<Face, V3> = { front: [0, -1, 0], back: [0, -1, 0], left: [0, -1, 0], right: [0, -1, 0], top: [0, 0, -1], bottom: [0, 0, 1] }
 
 /**
- * The turn to show once a piece is folded: the one that makes the view, or
- * else the one that matches the most of it (the front first, then the top),
- * so what's left over is the reason it fails.
+ * A net with a face printed on square `face`, turned `faceR` quarter turns:
+ * the turn that stands the folded box up with that face to the front, the side
+ * of the box each square ends up on, and which way is up there.
  */
-export function revealTurn(p: Piece, v: View): Turn {
-  const ok = turnsShowing(p, v)
-  if (ok.length) return ok[0]
-  const cube = painted(p)
-  const score = (t: Turn) => { const l = look(cube, t.m); return (l[0].c === v[0].c ? 4 : 0) + (l[1].c === v[1].c ? 2 : 0) + (l[2].c === v[2].c ? 1 : 0) }
-  return TURNS.reduce((best, t) => (score(t) > score(best) ? t : best))
+export type PalNet = { sqs: Sq[]; face: number; faceR: number; turn: Turn; place: Face[]; up: number[] }
+export function palNet(sqs: Sq[], face: number, faceR: number): PalNet {
+  const ms = frames(sqs)
+  const turn = TURNS.find(t => same(apply(t.m, apply(ms[face], NORMAL.front)), NORMAL.front) && same(apply(t.m, apply(ms[face], QUARTER[faceR])), UP.front))!
+  const place = ms.map(m => faceOf(apply(turn.m, apply(m, NORMAL.front))))
+  const up = ms.map((m, i) => QUARTER.findIndex(q => same(apply(turn.m, apply(m, q)), UP[place[i]])))
+  return { sqs, face, faceR, turn, place, up }
 }
 
-/** The square of a piece that faces `face` after a turn. */
-export const squareOn = (p: Piece, turn: M3, face: Face) => painted(p).findIndex(x => same(apply(turn, x.normal), NORMAL[face]))
-
-/**
- * What the fold shows after a pick: the turn, the squares to ring, and the
- * colours to name. For an opposite pair the rings are both squares of the
- * pair, wherever they land, so the net can show them unfolded.
- */
-export type Reveal =
-  | { why: 'ok'; turn: Turn; rings: number[] }
-  | { why: 'opposite'; turn: Turn; rings: number[]; pair: [number, number] }
-  | { why: 'mirror'; turn: Turn; rings: number[]; front: number; top: number; got: number; want: number }
-  | { why: 'mark'; turn: Turn; rings: number[] }
-
-export function reveal(p: Piece, v: View): Reveal {
-  const w = why(p, v), turn = revealTurn(p, v)
-  const on = SHOWN.map(f => squareOn(p, turn.m, f))
-  if (w === 'ok') return { why: w, turn, rings: on }
-  if (w === 'opposite') {
-    const pair = oppositePair(p, v)!
-    return { why: w, turn, pair, rings: p.paint.flatMap((q, i) => (pair.includes(q.c) ? [i] : [])) }
-  }
-  const l = look(painted(p), turn.m)
-  if (w === 'mirror') return { why: w, turn, rings: [on[2]], front: v[0].c, top: v[1].c, got: l[2].c, want: v[2].c }
-  return { why: w, turn, rings: on.filter((_, k) => !sameMark(l[k].mark, v[k].mark)) }
+export type Side = 'left' | 'right'
+/** The part that belongs on a side of the box. `hold` is the side holding something, if either does. */
+export function partFor(at: Face, hold: Side | null): Part | null {
+  if (at === 'front') return null
+  if (at === 'top' || at === 'back') return at
+  return at === 'bottom' ? 'feet' : at === hold ? 'hold' : 'side'
 }
 
-/* ---- Rounds ---- */
+/** One pal to make: its net, what belongs on each square (null for the face), which squares come printed, and the stickers handed out. */
+export type Round = { net: PalNet; parts: (Part | null)[]; printed: boolean[]; tray: Part[]; hold: Side | null }
 
-export const LEVELS = ['Easy', 'Normal', 'Hard'] as const
+export const LEVELS = ['Learn', 'Easy', 'Normal', 'Hard'] as const
 export type Level = (typeof LEVELS)[number]
-
-/**
- * What each level's wrong nets are (one set is picked per round). Easy: two
- * colours you can see land opposite, which you can spot at a glance. Normal:
- * mirror images too. Hard: symbols by an edge, and four nets to choose from.
- */
-export const WRONG: Record<Level, readonly (readonly Why[])[]> = {
-  Easy: [['opposite', 'opposite']],
-  Normal: [['mirror', 'opposite'], ['mirror', 'mirror']],
-  Hard: [['mark', 'mirror', 'opposite'], ['mark', 'mark', 'mirror']],
-}
-/** Cubes in a run. */
-export const RUN = 6
-
-export type Round = { view: View; turn: Turn; options: Piece[]; answer: number; why: Why[] }
-
-const randomShape = (rng: Rng, pool: readonly Sq[][]) => pick(rng, variants(pick(rng, pool)))
-const randomPaint = (rng: Rng, marks: boolean): Paint[] => shuffle(rng, [0, 1, 2, 3, 4, 5]).map(c => ({ c, mark: marks ? Math.floor(rng() * 4) : null }))
-
-/** One cube and its nets: one that makes it, the rest wrong for the level's reasons, every net a different shape. */
-export function makeRound(level: Level, rng: Rng = Math.random): Round {
-  const marks = level === 'Hard'
-  const answer: Piece = { sqs: randomShape(rng, NETS), paint: randomPaint(rng, marks) }
-  const turn = pick(rng, TURNS)
-  const view = look(painted(answer), turn.m)
-  const used = new Set([canon(answer.sqs)])
-  const wrongs: Piece[] = [], whys: Why[] = []
-  for (const want of pick(rng, WRONG[level])) {
-    for (;;) {
-      const sqs = randomShape(rng, NETS.filter(s => !used.has(canon(s))))
-      let p: Piece = { sqs, paint: randomPaint(rng, marks) }
-      // A wrong mark needs colours that do fit, so start from those and turn the marks.
-      if (want === 'mark') {
-        if (!makes(plain(p), plainView(view))) continue
-        p = { sqs, paint: p.paint.map(q => ({ c: q.c, mark: Math.floor(rng() * 4) })) }
-      }
-      if (why(p, view) === want) { wrongs.push(p); whys.push(want); used.add(canon(sqs)); break }
-    }
-  }
-  const at = Math.floor(rng() * (wrongs.length + 1))
-  return {
-    view, turn, answer: at,
-    options: [...wrongs.slice(0, at), answer, ...wrongs.slice(at)],
-    why: [...whys.slice(0, at), 'ok', ...whys.slice(at)],
-  }
+/** The parts left for the player to stick on; anything else is printed already. One set is picked per pal. */
+export const TO_STICK: Record<Level, readonly (readonly Part[])[]> = {
+  Learn: [['top', 'feet'], ['top', 'back'], ['back', 'feet']],
+  Easy: [['top', 'back', 'feet']],
+  Normal: [['top', 'back', 'feet', 'side', 'side']],
+  Hard: [['top', 'back', 'feet', 'side', 'hold']],
 }
 
-/** The one net left once every other net is crossed out: it has to be the answer, so the game shows it. Null while there's still a choice. */
-export function lastNet(nets: number, crossed: readonly number[]): number | null {
-  const left = Array.from({ length: nets }, (_, i) => i).filter(i => !crossed.includes(i))
-  return left.length === 1 ? left[0] : null
+const strip = (sqs: readonly Sq[]) => Math.max(...sqs.map(([x, y]) => Math.max(sqs.filter(s => s[0] === x).length, sqs.filter(s => s[1] === y).length)))
+/** The six nets with a straight strip of four, which wraps round the box like a belt: the gentle ones. The other five twist. */
+export const STRAIGHT = NETS.filter(s => strip(s) === 4)
+export const TWISTY = NETS.filter(s => strip(s) < 4)
+const POOL: Record<Level, readonly Sq[][]> = { Learn: STRAIGHT, Easy: STRAIGHT, Normal: NETS, Hard: TWISTY }
+
+/** A pal to make, on a different net from the last one. */
+export function makeRound(level: Level, rng: Rng = Math.random, last?: Round): Round {
+  const was = last && canon(last.net.sqs)
+  const sqs = pick(rng, variants(pick(rng, POOL[level].filter(s => canon(s) !== was))))
+  // From Normal up the face can be printed sideways or upside down.
+  const net = palNet(sqs, Math.floor(rng() * 6), level === 'Normal' || level === 'Hard' ? Math.floor(rng() * 4) : 0)
+  const hold = level === 'Hard' ? pick(rng, ['left', 'right'] as const) : null
+  const missing = pick(rng, TO_STICK[level])
+  const parts = net.place.map(at => partFor(at, hold))
+  return { net, parts, printed: parts.map(p => p === null || !missing.includes(p)), tray: shuffle(rng, [...missing]), hold }
 }
 
-/**
- * What a run counts as answered. A cube the game had to show isn't one the
- * player got right: its wrong nets count as tries, and nothing else does.
- */
-export const tally = (misses: number, shown: number) => ({ correct: RUN - shown, attempted: RUN - shown + misses })
+/** The table mid-game: the part on each square, and the stickers still in the tray (null where one has been taken). */
+export type Desk = { on: (Part | null)[]; tray: (Part | null)[] }
+export const deal = (r: Round): Desk => ({ on: r.parts.map((p, i) => (r.printed[i] ? p : null)), tray: [...r.tray] })
+export const allOn = (d: Desk) => d.tray.every(t => t === null)
 
-/** Stars for a run of six cubes: 3 with no wrong nets, 2 with one or two, else 1. */
-export const starsFor = (misses: number): Stars => (misses === 0 ? 3 : misses <= 2 ? 2 : 1)
+/** Where a sticker comes from: a place in the tray, or a square it's already on. */
+export type From = { tray: number } | { square: number }
+/** Sticks a sticker on square `to`. One that's there already swaps places with it. Null if it can't go there. */
+export function stick(r: Round, d: Desk, from: From, to: number): Desk | null {
+  const part = 'tray' in from ? d.tray[from.tray] : r.printed[from.square] ? null : d.on[from.square]
+  if (!part || r.printed[to] !== false) return null
+  const on = d.on.slice(), tray = d.tray.slice(), there = on[to]
+  if ('tray' in from) tray[from.tray] = there; else on[from.square] = there
+  on[to] = part
+  return { on, tray }
+}
+/** Takes a sticker off a square and puts it back in the tray. Null if there's nothing there to take. */
+export function peel(r: Round, d: Desk, i: number): Desk | null {
+  const part = d.on[i]
+  if (!part || r.printed[i]) return null
+  const at = d.tray.indexOf(null)
+  return { on: d.on.map((p, j) => (j === i ? null : p)), tray: d.tray.map((t, j) => (j === at ? part : t)) }
+}
+/** The squares with nothing on them, or a part that belongs somewhere else. */
+export const wrongSquares = (r: Round, d: Desk) => r.parts.flatMap((p, i) => (p !== null && d.on[i] !== p ? [i] : []))
+/** The table after a silly fold: what was right stays on, and the rest peels off. */
+export const reopen = (r: Round, d: Desk): Desk => wrongSquares(r, d).reduce((t, i) => peel(r, t, i) ?? t, d)
 
-const LEVEL_XP: Record<Level, number> = { Easy: 0, Normal: 30, Hard: 70 }
+/** The mistake worth pointing at: the part, the side of the box it came out on, and whether it's only on the mirror side. */
+export type Blunder = { part: Part; at: Face; mirror: boolean }
+export function blunder(r: Round, d: Desk): Blunder | null {
+  const bad = wrongSquares(r, d).flatMap(i => (d.on[i] ? [{ part: d.on[i]!, at: r.net.place[i], mirror: partFor(r.net.place[i], null) === 'side' && (d.on[i] === 'hold' || d.on[i] === 'side') }] : []))
+  // A tail on the head is a better story than a paw on the back.
+  const rank = (b: Blunder) => (b.at === 'top' ? 0 : b.at === 'bottom' ? 1 : 2) + (b.part === 'side' ? 3 : 0)
+  return bad.sort((a, b) => rank(a) - rank(b))[0] ?? null
+}
+
+/* ---- Runs ---- */
+
+/** Pals in a run. */
+export const RUN = 5
+/** Every pal gets there in the end; each silly fold on the way is one more try. */
+export const tally = (sillies: number) => ({ correct: RUN, attempted: RUN + sillies })
+/** Stars for a run: 3 with no silly folds, 2 with one or two, else 1. */
+export const starsFor = (sillies: number): Stars => (sillies === 0 ? 3 : sillies <= 2 ? 2 : 1)
+
+const LEVEL_XP: Record<Level, number> = { Learn: 0, Easy: 10, Normal: 40, Hard: 80 }
 export const xpForRun = (level: Level, stars: number) => boardXp(LEVEL_XP[level], stars)
-
 export const levelKey = (level: Level) => `fold:${level}`
