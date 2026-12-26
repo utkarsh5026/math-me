@@ -41,6 +41,7 @@ export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'achoo', to: '/achoo', title: 'Achoo', sub: 'Keep the cakes dry', icon: 'sneeze', tone: 'coral' },
   { mode: 'traffic', to: '/traffic', title: 'Traffic', sub: 'Slide the cars until yours drives out', icon: 'car', tone: 'orange' },
   { mode: 'gears', to: '/gears', title: 'Gears', sub: 'Unjam the machine so everyone spins', icon: 'gear', tone: 'orange' },
+  { mode: 'kaleidoscope', to: '/kaleidoscope', title: 'Kaleidoscope', sub: 'Mirror one tile into the pattern', icon: 'kaleidoscope', tone: 'lilac' },
   { mode: 'target', to: '/target', title: 'Make 24', sub: 'Four numbers, one target', icon: 'plus', tone: 'pink' },
 ]
 
