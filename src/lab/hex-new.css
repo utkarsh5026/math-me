@@ -1,0 +1,72 @@
+/* The Hex pond (lab only): its water, day and night, and every loop. */
+.hx { --hx-cell: #e8f8ff; --hx-edge: #8ccbec; --hx-foam: #ffffff; background: linear-gradient(#c4ecff, #93d6f8); box-shadow: 0 5px 0 #5fb4dd; }
+html.dark .hx { --hx-cell: #21407c; --hx-edge: #3c66ad; --hx-foam: #9fc4ff; background: linear-gradient(#1a3466, #101f48); box-shadow: 0 5px 0 #0b1230; }
+.hx-svg { max-height: min(62dvh, 560px); }
+.hx-cell { fill: var(--hx-cell); stroke: var(--hx-edge); stroke-width: 1.6; }
+.hx-key { fill: #ffe08a; stroke: #d99a00; stroke-width: 2.5; animation: hx-pulse 1s ease-in-out infinite alternate; }
+.hx-cross { fill: none; stroke: #d64545; stroke-width: 4; stroke-linecap: round; opacity: .6; }
+.hx-shine path { fill: none; stroke: var(--hx-foam); stroke-width: 3; stroke-linecap: round; opacity: .5; animation: hx-drift 5s ease-in-out infinite alternate; }
+.hx-shine path:nth-child(even) { animation-duration: 7s; animation-direction: alternate-reverse; }
+
+/* What a finger does before the hex lands. */
+.hx-hit { cursor: pointer; outline: none; }
+.hx-hit polygon { fill: #ffc83d; fill-opacity: 0; transition: fill-opacity .12s; }
+.hx-hit:active polygon { fill-opacity: .6; }
+.hx-hit:focus-visible polygon { stroke: #7b61ff; stroke-width: 3; }
+@media (hover: hover) { .hx-hit:hover polygon { fill-opacity: .3; } }
+.hx-only polygon { stroke: #fff; stroke-width: 3.5; animation: hx-choose .7s ease-in-out infinite alternate; }
+
+/* Folk: every group below is drawn around its own 0, 0. */
+.hx-look { transition: transform .22s ease-out; }
+.hx-blink { animation: hx-blink 5s infinite; }
+.hx-blink, .hx-land, .hx-waved, .hx-lone, .hx-dance, .hx-turned, .hx-glory, .hx-star, .hx-ring, .hx-spray, .hx-mark { transform-box: fill-box; transform-origin: 50% 50%; }
+.hx-land { transform-origin: 50% 90%; animation: hx-land .36s both; }
+.hx-waved { transform-origin: 50% 90%; }
+.hx-lone { animation: hx-lone 2.4s ease-in-out infinite; }
+.hx-dance { transform-origin: 50% 90%; animation: hx-dance .5s ease-in-out infinite alternate; }
+.hx-turned { animation: hx-turned .5s both; }
+.hx-hands { animation: hx-fade .16s both; }
+.hx-dots { animation: hx-dots .4s both; }
+.hx-star { animation: hx-star 1.6s ease-in-out infinite alternate; }
+.hx-glory { animation: hx-spin .9s linear infinite; }
+.hx-mark { fill: none; stroke-width: 4; stroke-dasharray: 9 7; stroke-linecap: round; animation: hx-spin 3s linear infinite; }
+.hx-ring { fill: none; stroke: var(--hx-foam); stroke-width: 3; animation: hx-ring .7s ease-out both; }
+.hx-ring2 { animation-delay: .12s; }
+.hx-spray { fill: var(--hx-foam); animation: hx-spray .5s ease-out both; }
+.hx-word { font: 700 19px Fredoka, sans-serif; text-anchor: middle; fill: #fff; stroke: #2a1f5c; stroke-width: 5px; paint-order: stroke; stroke-linejoin: round; pointer-events: none; transform-box: fill-box; transform-origin: 50% 100%; animation: hx-word 1s both; }
+.hx-bad { fill: #ffb0b0; }
+.hx-jolt0 { animation: hx-jolt0 .2s; }
+.hx-jolt1 { animation: hx-jolt1 .2s; }
+.hx-dotdot i { display: inline-block; animation: hx-dotdot .9s infinite; }
+.hx-dotdot i:nth-child(2) { animation-delay: .15s; }
+.hx-dotdot i:nth-child(3) { animation-delay: .3s; }
+.hx-bounce { animation: hx-bounce .55s ease-in-out infinite alternate; }
+
+@keyframes hx-pulse { to { fill: #ffc83d; } }
+@keyframes hx-choose { to { fill-opacity: .45; } }
+@keyframes hx-drift { to { transform: translateX(14px); } }
+@keyframes hx-blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+@keyframes hx-land { 0% { transform: none; } 30% { transform: scale(1.18, .72); } 60% { transform: scale(.92, 1.12); } 100% { transform: none; } }
+@keyframes hx-hop0 { 0%, 100% { transform: none; } 20% { transform: scale(1.1, .86); } 50% { transform: translateY(-9px) scale(.95, 1.08); } 80% { transform: scale(1.08, .9); } }
+@keyframes hx-hop1 { 0%, 100% { transform: none; } 20% { transform: scale(1.1, .86); } 50% { transform: translateY(-9px) scale(.95, 1.08); } 80% { transform: scale(1.08, .9); } }
+@keyframes hx-shake0 { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-3px) rotate(-5deg); } 40%, 80% { transform: translateX(3px) rotate(5deg); } }
+@keyframes hx-shake1 { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-3px) rotate(-5deg); } 40%, 80% { transform: translateX(3px) rotate(5deg); } }
+@keyframes hx-lone { 50% { transform: translateY(1.6px) rotate(4deg); } }
+@keyframes hx-dance { from { transform: rotate(-6deg); } to { transform: rotate(6deg) translateY(-3px); } }
+@keyframes hx-turned { 0% { transform: scale(0, 1.3); } 60% { transform: scale(1.2, .9); } 100% { transform: none; } }
+@keyframes hx-fade { from { opacity: 0; } }
+@keyframes hx-dots { from { opacity: 0; stroke-dashoffset: 18; } }
+@keyframes hx-star { from { transform: rotate(-9deg); } to { transform: rotate(9deg) scale(1.08); } }
+@keyframes hx-spin { to { transform: rotate(360deg); } }
+@keyframes hx-ring { from { transform: scale(.7); opacity: .95; } to { transform: scale(2.3); opacity: 0; } }
+@keyframes hx-spray { from { transform: translateX(8px) scale(1.2); opacity: 1; } to { transform: translateX(38px) scale(.3); opacity: 0; } }
+@keyframes hx-word { 0% { transform: scale(.3); opacity: 0; } 16% { transform: scale(1.25); opacity: 1; } 28% { transform: none; } 72% { transform: translateY(-5px); opacity: 1; } 100% { transform: translateY(-16px); opacity: 0; } }
+@keyframes hx-jolt0 { 25% { transform: translate(1px, 3px); } 60% { transform: translate(-1px, -1.5px); } }
+@keyframes hx-jolt1 { 25% { transform: translate(-1px, 3px); } 60% { transform: translate(1px, -1.5px); } }
+@keyframes hx-dotdot { 40% { transform: translateY(-4px); } }
+@keyframes hx-bounce { from { transform: translateY(2px) scale(1.04, .96); } to { transform: translateY(-7px) scale(.97, 1.04); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hx *, .hx-bounce, .hx-dotdot i { animation: none !important; transition: none !important; }
+  .hx-ring, .hx-spray { opacity: 0; }
+}
