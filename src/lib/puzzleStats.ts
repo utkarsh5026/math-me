@@ -10,6 +10,7 @@ import { levelKey as rollKey, LEVELS as ROLL_LEVELS } from './roll'
 import { levelKey as pancakesKey, LEVELS as PANCAKES_LEVELS, ORDERS_KEY as PANCAKES_ORDERS } from './pancakes'
 import { levelKey as curtainKey, LEVELS as CURTAIN_LEVELS } from './curtain'
 import { levelKey as patternKey, LEVELS as PATTERN_LEVELS } from './pattern'
+import { bandKey, STARTS as BAND_STARTS } from './patternBand'
 import { levelKey as chimeKey, LEVELS as CHIME_LEVELS } from './chime'
 import { bestKey as untangleBest, levelKey as untangleKey, LEVELS as UNTANGLE_LEVELS } from './untangle'
 import { bestKey as dominoesBest, levelKey as dominoesKey, LEVELS as DOMINOES_LEVELS } from './dominoes'
@@ -179,10 +180,13 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
       }
       case 'pattern': {
-        // Runs that cleared a pattern, the hardest level played that far, and the longest pattern there.
+        // Runs that got somewhere, the hardest start of the Band and the most parts from it, then the old
+        // light-up pads for anyone who played them: the hardest level that cleared a pattern, and the longest there.
+        const start = [...BAND_STARTS].reverse().find(l => ss.some(s => s.tag === bandKey(l))), parts = start ? (d.best[bandKey(start)] ?? 0) : 0
+        const band = start ? [{ label: `Best band, ${start}`, text: parts === 1 ? '1 part' : `${parts} parts` }] : []
         const top = [...PATTERN_LEVELS].reverse().find(l => ss.some(s => s.tag === patternKey(l)))
         const longest = top ? (d.best[patternKey(top)] ?? 0) : 0
-        return { mode, solves: ss.length, notes: top ? [{ label: 'Hardest level', text: top }, ...(longest ? [{ label: 'Longest pattern', text: `${longest} pads` }] : [])] : [] }
+        return { mode, solves: ss.length, notes: [...band, ...(top ? [{ label: 'Hardest level', text: top }, ...(longest ? [{ label: 'Longest pattern', text: `${longest} pads` }] : [])] : [])] }
       }
       case 'chime': {
         // Grooves locked, the hardest level locked, and grooves locked in the first loop with at most two slips.
@@ -209,7 +213,7 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         return { mode, solves: ss.length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(flawless ? [{ label: 'Flawless vaults', text: `${flawless}` }] : [])] }
       }
       case 'fold': {
-        // Runs of six cubes finished, the hardest level finished, and runs with no wrong net.
+        // Parades of five pals finished, the hardest level finished, and parades with no silly fold.
         const top = [...FOLD_LEVELS].reverse().find(l => ss.some(s => s.tag === foldKey(l)))
         const flawless = ss.filter(s => s.stars === 3).length
         return { mode, solves: ss.length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(flawless ? [{ label: 'Flawless runs', text: `${flawless}` }] : [])] }

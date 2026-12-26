@@ -38,7 +38,7 @@ Test for any hook: **does the player want the next board because they want to ge
 
 **Shared:** [`shared.md`](shared.md)
 
-**Puzzles:** [Pour](pour.md) · [Glow](glow.md) · [Slide](slide.md) · [Sum Trail](sumtrail.md) · [Make 24](target.md) · [Nim](nim.md) · [Balance](balance.md) · [Dots](dots.md) · [Roll](roll.md) · [Pancakes](pancakes.md) · [Robots](robots.md) · [Dollar Game](dollar.md) · [Code](code.md) · [Wrap](wrap.md) · [Mines](mines.md) · [Liars](liars.md) · [Loop](loop.md) · [Bridges](bridges.md) · [Curtain](curtain.md) · [Pattern](pattern.md) · [Untangle](untangle.md) · [Fold](fold.md) · [Traffic](traffic.md) · [One Lie](onelie.md)
+**Puzzles:** [Pour](pour.md) · [Glow](glow.md) · [Slide](slide.md) · [Sum Trail](sumtrail.md) · [Make 24](target.md) · [Nim](nim.md) · [Balance](balance.md) · [Dots](dots.md) · [Roll](roll.md) · [Pancakes](pancakes.md) · [Robots](robots.md) · [Dollar Game](dollar.md) · [Code](code.md) · [Wrap](wrap.md) · [Mines](mines.md) · [Liars](liars.md) · [Loop](loop.md) · [Bridges](bridges.md) · [Curtain](curtain.md) · [Pattern](pattern.md) · [Untangle](untangle.md) · [Fold](fold.md) · [Traffic](traffic.md) · [Gears](gears.md) · [One Lie](onelie.md)
 
 **Words:** [Ladder](ladder.md) · [Hive](hive.md) · [Trace](trace.md) · [Fill-in](fillin.md) · [Groups](groups.md)
 
@@ -134,6 +134,8 @@ Add the idea to the file of the game it belongs to. An idea that helps every gam
 
 Newest first. One line per change to this folder: date, who/branch, what.
 
+- 2026-12-26 · #154 · pattern-5 (The Band) picked and built; pattern-6 and pattern-7 kept as ideas. Suggested order unchanged.
+- 2026-12-26 · `claude/pattern-alive` · Pattern: pattern-5 (The Band), pattern-6 (The River) and pattern-7 (Wings) specced and in the lab. Suggested order unchanged.
 - 2026-12-25 · #147 · shop-2 (Open late) respecified and built. Suggested order unchanged.
 - 2026-12-25 · #150 · gates-3 (Stampede) specced and built, with gates-1. Suggested order unchanged.
 - 2026-12-24 · #144 · Shopkeeper file created: shop-1 (customers with wishes) and shop-8 (more customers and big orders) built, shop-2 to shop-7 added as ideas. Suggested order unchanged.
