@@ -39,7 +39,7 @@ export const EXTRA: Readonly<Record<string, Extra>> = {
   '/loop': { about: 'slitherlink, rope, fence, draw' },
   '/bridges': { about: 'hashi, islands, sea' },
   '/curtain': { ways: ['Expert'], about: 'cards, magic, magician, sort, sorting' },
-  '/pattern': { about: 'pads, repeat, copy, music, lights' },
+  '/pattern': { about: 'pads, repeat, copy, music, lights, band, song, drums, beat' },
   '/compass': { about: 'stars, space, night, map, turn, rotate' },
   '/chime': { about: 'music, song, tune, bells, beat, sound' },
   '/untangle': { ways: ['Free play', 'Pictures'], about: 'knots, string, strings, rubber bands, music, relax, calm' },

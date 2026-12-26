@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'pattern-band', date: '2026-12-26', kind: 'update', to: '/pattern', title: 'Build a song in Pattern',
+    text: 'Every pattern you remember is now a part in a band, and it keeps playing while the next one joins in. How many can you get on stage?' },
   { id: 'fold-pals', date: '2026-12-26', kind: 'update', to: '/fold', title: 'Fold has pals now',
     text: 'Stick ears, paws and a tail on flat paper, then fold it up. Get it right and your pal wakes up. Get it wrong and its tail is on its head.' },
   { id: 'gears-unjam', date: '2026-12-26', kind: 'update', to: '/gears', title: 'Gears is all new',

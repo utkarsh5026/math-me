@@ -163,6 +163,14 @@ describe('puzzle stats', () => {
     expect(stat('pattern').par).toBeUndefined()
     update(d => { d.sessions = [] })
     expect(stat('pattern')).toMatchObject({ solves: 0, notes: [] })
+    // The Band: the hardest start that got a part in, with the old pads' notes after it.
+    update(d => {
+      d.sessions = [s('pattern', { tag: 'pattern:band:Warm-up', correct: 9, score: 9 }), s('pattern', { tag: 'pattern:band:Normal', correct: 1, score: 1 }), s('pattern', { tag: 'pattern:band:Tough', correct: 0, score: 0 })]
+      d.best = { 'pattern:band:Warm-up': 9, 'pattern:band:Normal': 1 }
+    })
+    expect(stat('pattern')).toMatchObject({ solves: 2, notes: [{ label: 'Best band, Normal', text: '1 part' }] })
+    update(d => { d.sessions = [...d.sessions.slice(0, 1), s('pattern', { tag: 'pattern:Learn', correct: 4, score: 6 })]; d.best = { 'pattern:band:Warm-up': 9 } })
+    expect(stat('pattern').notes).toEqual([{ label: 'Best band, Warm-up', text: '9 parts' }, { label: 'Hardest level', text: 'Learn' }])
   })
 
   it('Chime: grooves locked, the hardest level locked, and grooves locked in the first loop', () => {

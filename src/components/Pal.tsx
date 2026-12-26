@@ -104,8 +104,8 @@ const MOUTH: Record<Looks['mouth'], ReactNode> = {
 }
 const YAY = <path d="M21 39h18q-1 11-9 11t-9-11z" fill={INK} />, EEK = <ellipse cx="30" cy="45" rx="4" ry="4.5" fill={INK} />
 
-/** The character on its own. The box leaves room above the body for ears and hats. */
-export const Pal = memo(function Pal({ to, tone, icon, mood = 'awake', size = 54 }: { to: string; tone: Tone; icon: IconName; mood?: PalMood; size?: number }) {
+/** The character on its own, with its icon on a badge if it has one. The box leaves room above the body for ears and hats. */
+export const Pal = memo(function Pal({ to, tone, icon, mood = 'awake', size = 54 }: { to: string; tone: Tone; icon?: IconName; mood?: PalMood; size?: number }) {
   const [face, side, text] = PALETTE[tone]
   const p = palOf(to), b = BODY[p.body], hat = top(p.top, face, side)
   const skin = (c: string) => <path d={b.d} fill={c} stroke={b.puff ? c : 'none'} strokeWidth={b.puff ?? 0} strokeLinejoin="round" />
@@ -118,8 +118,10 @@ export const Pal = memo(function Pal({ to, tone, icon, mood = 'awake', size = 54
       <Eyes eyes={p.eyes} mood={mood} face={face} side={side} />
       {mood === 'found' ? YAY : mood === 'fall' ? EEK : MOUTH[p.mouth]}
       {hat.front}
-      <circle cx="53" cy="47" r="11" fill="#fff" stroke={side} strokeWidth="2" />
-      <g transform="translate(45 39)" color={text === '#ffffff' ? side : text}><Icon name={icon} size={16} weight={2.6} /></g>
+      {icon && <>
+        <circle cx="53" cy="47" r="11" fill="#fff" stroke={side} strokeWidth="2" />
+        <g transform="translate(45 39)" color={text === '#ffffff' ? side : text}><Icon name={icon} size={16} weight={2.6} /></g>
+      </>}
     </svg>
   )
 })
