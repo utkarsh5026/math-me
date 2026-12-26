@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
-import type { Part } from './fold-kit'
+import type { Part, Side } from '../lib/fold'
 
 /**
- * The box pals: six little box animals drawn in code. Each has a face, and
- * four kinds of part: something on top, two sides, a back and feet. Every part
+ * Fold's box pals: six little box animals drawn in code. Each has a face, and
+ * something on top, two sides, a back and feet; on Hard one paw holds a treat. Every part
  * has a flat drawing (the sticker on the paper) and a pop-up that springs out
  * of the side it's stuck to once the box is folded. Squares are 100 across
  * with 0, 0 in the middle; a pop-up grows up from 0, 0.
@@ -12,16 +12,17 @@ import type { Part } from './fold-kit'
 export type PalId = 'cat' | 'frog' | 'bunny' | 'robot' | 'monster' | 'chick'
 export type PalLook = { id: PalId; name: string; skin: string; edge: string; light: string; words: Record<Part, string>; voice: number }
 export const PALS: readonly PalLook[] = [
-  { id: 'cat', name: 'Marmalade', skin: '#ffa76b', edge: '#d6702e', light: '#ffd9ba', voice: 0, words: { top: 'ears', side: 'paw', back: 'tail', feet: 'feet' } },
-  { id: 'frog', name: 'Lily', skin: '#a5e673', edge: '#6bb33a', light: '#ddf8c2', voice: 1, words: { top: 'crown', side: 'hand', back: 'backpack', feet: 'flippers' } },
-  { id: 'bunny', name: 'Biscuit', skin: '#ff9cc0', edge: '#d65a8a', light: '#ffd9e7', voice: 2, words: { top: 'ears', side: 'paw', back: 'fluffy tail', feet: 'feet' } },
-  { id: 'robot', name: 'Bolt', skin: '#7ad6ff', edge: '#2a9fd6', light: '#d3f2ff', voice: 3, words: { top: 'antenna', side: 'arm', back: 'wind-up key', feet: 'wheels' } },
-  { id: 'monster', name: 'Grumble', skin: '#b9a4ff', edge: '#7f66dd', light: '#e4dbff', voice: 4, words: { top: 'horns', side: 'claw', back: 'spiky tail', feet: 'big feet' } },
-  { id: 'chick', name: 'Pip-Pip', skin: '#ffd457', edge: '#d99a00', light: '#fff0b8', voice: 5, words: { top: 'feathers', side: 'wing', back: 'tail', feet: 'feet' } },
+  { id: 'cat', name: 'Marmalade', skin: '#ffa76b', edge: '#d6702e', light: '#ffd9ba', voice: 0, words: { top: 'ears', side: 'paw', back: 'tail', feet: 'feet', hold: 'balloon' } },
+  { id: 'frog', name: 'Lily', skin: '#a5e673', edge: '#6bb33a', light: '#ddf8c2', voice: 1, words: { top: 'crown', side: 'hand', back: 'backpack', feet: 'flippers', hold: 'flag' } },
+  { id: 'bunny', name: 'Biscuit', skin: '#ff9cc0', edge: '#d65a8a', light: '#ffd9e7', voice: 2, words: { top: 'ears', side: 'paw', back: 'fluffy tail', feet: 'feet', hold: 'carrot' } },
+  { id: 'robot', name: 'Bolt', skin: '#7ad6ff', edge: '#2a9fd6', light: '#d3f2ff', voice: 3, words: { top: 'antenna', side: 'arm', back: 'wind-up key', feet: 'wheels', hold: 'flag' } },
+  { id: 'monster', name: 'Grumble', skin: '#b9a4ff', edge: '#7f66dd', light: '#e4dbff', voice: 4, words: { top: 'horns', side: 'claw', back: 'spiky tail', feet: 'big feet', hold: 'lolly' } },
+  { id: 'chick', name: 'Pip-Pip', skin: '#ffd457', edge: '#d99a00', light: '#fff0b8', voice: 5, words: { top: 'feathers', side: 'wing', back: 'tail', feet: 'feet', hold: 'balloon' } },
 ]
 
 export type PalMood = 'sleep' | 'awake' | 'happy' | 'dizzy' | 'wow'
-const ink = '#2a1f5c', white = '#fff', gold = '#ffc83d', goldD = '#d99a00', red = '#ff6b6b'
+export const ink = '#2a1f5c'
+const white = '#fff', gold = '#ffc83d', red = '#ff6b6b'
 const line = (d: string, c = ink, w = 5) => <path d={d} fill="none" stroke={c} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />
 
 function Eye({ x, y, r, mood, look, blink, one, pen = ink }: { pen?: string; x: number; y: number; r: number; mood: PalMood; look: readonly [number, number]; blink: number; one?: boolean }) {
@@ -90,15 +91,25 @@ export function PalFace({ pal, mood, look = [0, 0], blink = 0 }: { pal: PalLook;
 
 /* ---- Pop-ups: they grow up from 0, 0 ---- */
 
-type Bit = { dx: number; draw: ReactNode }
+/** `tip` is drawn at the end of the bit and always hangs upright. */
+type Bit = { dx: number; draw: ReactNode; tip?: ReactNode }
 const O = { stroke: ink, strokeWidth: 3.5, strokeLinejoin: 'round', strokeLinecap: 'round' } as const
 const foot = (c: string, toes = true) => <g {...O}><path d="M-13 4v-10q0-12 13-12t13 12v10z" fill={c} />{toes && <path d="M-4-17v6M4-17v6" fill="none" strokeWidth={2.5} />}</g>
+
+/** The treat in a pal's paw on Hard, held at 0, 0. */
+function treat(what: string): ReactNode {
+  if (what === 'balloon') return <g {...O}><path d="M0 0q5-10 0-20" fill="none" strokeWidth={3} /><path d="M0-20q-20-10-20-28a20 21 0 0 1 40 0q0 18-20 28z" fill={red} /><path d="M-10-52q2-8 9-9" fill="none" stroke={white} strokeWidth={4} /></g>
+  if (what === 'flag') return <g {...O}><path d="M0 8v-62" fill="none" strokeWidth={5} /><path d="M2-54q12-7 20 0t18 0v26q-10 7-18 0t-20 0z" fill={gold} /></g>
+  if (what === 'carrot') return <g {...O}><path d="M0-40l-9-13M0-40v-17M0-40l9-13" fill="none" stroke="#3fa34d" strokeWidth={6} /><path d="M-11-38q11-7 22 0L2 6q-2 4-4 0z" fill="#ff8a3d" /><path d="M-6-26h6M0-14h5" fill="none" strokeWidth={2.5} /></g>
+  return <g {...O}><path d="M0 8v-36" fill="none" strokeWidth={5} /><circle cy={-42} r={17} fill="#ff8fb8" /><path d="M0-42c4-5 9 1 5 6s-14 3-14-6 10-13 17-8" fill="none" stroke={white} strokeWidth={4} /></g>
+}
 
 /** What springs out of a side: one or two bits, `dx` along the square from its middle. */
 export function popBits(pal: PalLook, part: Part): Bit[] {
   const two = (d: number, l: ReactNode, r = l): Bit[] => [{ dx: -d, draw: l }, { dx: d, draw: r }]
   const one = (draw: ReactNode): Bit[] => [{ dx: 0, draw }]
   const { skin, edge, light } = pal
+  if (part === 'hold') return [{ ...popBits(pal, 'side')[0], tip: treat(pal.words.hold) }]
   if (part === 'feet') {
     if (pal.id === 'robot') return two(26, <g {...O}><circle cy={-8} r={13} fill="#3d4678" /><circle cy={-8} r={5} fill={light} /></g>)
     if (pal.id === 'frog') return two(24, <g {...O}><path d="M-8 4v-8l-9-15 9 5 8-8 8 8 9-5-9 15v8z" fill={skin} /></g>)
@@ -133,17 +144,36 @@ export function popBits(pal: PalLook, part: Part): Bit[] {
   }
 }
 
-/** The same part as a flat sticker: the pop-up laid down inside a white die-cut circle of its own light colour. */
+/** The same part as a flat sticker: the pop-up laid down on a white-edged patch of the pal's light colour. */
 export function StickerArt({ pal, part, turn = 0 }: { pal: PalLook; part: Part; turn?: number }) {
-  const bits = popBits(pal, part), wide = bits.length > 1
+  const bits = popBits(pal, part), wide = bits.length > 1, held = part === 'hold'
   // Sized and centred so every part fills the square about as much.
-  const tall: Record<Part, number> = { top: pal.id === 'bunny' ? 66 : 44, side: 44, back: pal.id === 'cat' ? 70 : 46, feet: 26 }
-  const h = tall[part], k = Math.min(1.25, 62 / h, wide ? 1 : 9)
+  const h = held ? 62 : part === 'feet' ? 26 : part === 'top' ? (pal.id === 'bunny' ? 66 : 44) : part === 'back' ? (pal.id === 'cat' ? 70 : 46) : 44
+  const k = Math.min(1.25, 62 / h, wide ? 1 : 9)
   return (
     <g transform={`rotate(${turn * 90})`}>
       <rect x={-41} y={-41} width={82} height={82} rx={24} fill={pal.light} stroke={white} strokeWidth={5} />
-      <g transform={`translate(0 ${(h * k) / 2 - 3}) scale(${k})`}>{bits.map((b, i) => <g key={i} transform={`translate(${b.dx * .82} 0)`}>{b.draw}</g>)}</g>
+      <g transform={`translate(0 ${(h * k) / 2 - 3}) scale(${k})`}>
+        {held ? bits[0].tip : bits.map((b, i) => <g key={i} transform={`translate(${b.dx * .82} 0)`}>{b.draw}</g>)}
+      </g>
     </g>
   )
 }
-export { gold, goldD, ink }
+
+/** A pal from the front with its feet at 0, 0, for the parade and the picture of who you're making. */
+export function PalFront({ pal, mood, hold = null }: { pal: PalLook; mood: PalMood; hold?: Side | null }) {
+  const arm = popBits(pal, 'side')[0].draw
+  return (
+    <g transform="translate(0 -56)">
+      <g transform="translate(30 0) rotate(38) scale(.8)">{popBits(pal, 'back').map((b, i) => <g key={i} transform="translate(0 -34)">{b.draw}</g>)}</g>
+      {popBits(pal, 'feet').map((b, i) => <g key={i} transform={`translate(${b.dx} 42) rotate(180)`}>{b.draw}</g>)}
+      {([-1, 1] as const).map(k => {
+        const has = hold === (k < 0 ? 'left' : 'right')
+        return <g key={k} transform={`translate(${k * 46} 10)`}><g transform={`rotate(${k * (has ? 62 : 112)}) scale(.8)`}>{arm}</g>{has && <g transform={`translate(${k * 32} -16)`}>{treat(pal.words.hold)}</g>}</g>
+      })}
+      {popBits(pal, 'top').map((b, i) => <g key={i} transform={`translate(${b.dx} -44)`}>{b.draw}</g>)}
+      <rect x={-50} y={-50} width={100} height={100} rx={22} fill={pal.skin} stroke={ink} strokeWidth={4} />
+      <g transform="scale(.94)"><PalFace pal={pal} mood={mood} /></g>
+    </g>
+  )
+}

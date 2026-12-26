@@ -209,7 +209,7 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         return { mode, solves: ss.length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(flawless ? [{ label: 'Flawless vaults', text: `${flawless}` }] : [])] }
       }
       case 'fold': {
-        // Runs of six cubes finished, the hardest level finished, and runs with no wrong net.
+        // Parades of five pals finished, the hardest level finished, and parades with no silly fold.
         const top = [...FOLD_LEVELS].reverse().find(l => ss.some(s => s.tag === foldKey(l)))
         const flawless = ss.filter(s => s.stars === 3).length
         return { mode, solves: ss.length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(flawless ? [{ label: 'Flawless runs', text: `${flawless}` }] : [])] }

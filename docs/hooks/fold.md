@@ -4,27 +4,24 @@
 
 ## The fun
 
-Watching the net you picked fold up in 3D and turn to face you, and the moment it lines up with the cube. A wrong net is never just "wrong": the fold shows why.
+You make somebody. Paper swings up flap by flap, clacks shut, hops, lands, and the cat you stuck together opens its eyes. Get it wrong and it still folds, with its tail on its head, which is the funniest part.
 
 ## Why people stop
 
-The user, December 2026, on the game as it is: "the animation quality is really really poor in this game and it is very one dimensional". Read from the design, this is why:
+The game was first built as Pick the net (choose which of three flat nets makes the cube). The user, December 2026, on that version: "the animation quality is really really poor in this game and it is very one dimensional". Box pals (fold-3) replaced it. What is still open:
 
-- **You only ever pick.** Every cube is the same multiple-choice question. Nothing you do makes, breaks or changes anything.
-- **The fold is a playback.** Small flat squares turn at one even speed, all together, with no light, weight, overshoot or landing.
-- **Nobody lives there.** A right cube is a cube with a green ring; a wrong one is a cube with a red ring.
-
-Also, once a player can spot the opposite-colour trick, Easy runs out of surprises, and every run is six cubes that feel alike.
+- **Once you can fold in your head, a run is five more of the same.** Nothing carries over between runs but the best level.
+- **There is one thing to do.** Snip (fold-4) asks for the same skill the other way round.
 
 ## Items
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
 | fold-1 | All 11 nets | collection | 💡 | |
-| fold-2 | Paint the net | unlock, new rule | 💡 | |
-| fold-3 | Box pals | characters, reveal | 🧪 | lab |
-| fold-4 | Snip | new rule, collection | 🧪 | lab |
-| fold-5 | Parade | run, personal best | 🧪 | lab |
+| fold-2 | Paint the net | unlock, new rule | ❌ | Box pals is this idea with something to make |
+| fold-3 | Box pals | characters, reveal | ✅ | #153 |
+| fold-4 | Snip | new rule, collection | 💡 | playable version at `5420898` |
+| fold-5 | Parade | run, personal best | 💡 | playable version at `5420898` |
 
 Shared systems that matter most here: G1, G3.
 
@@ -34,51 +31,45 @@ Shared systems that matter most here: G1, G3.
 
 **Status:** 💡 · **Pull:** collection
 
-**What the player sees.** There are exactly 11 ways to cut a cube into a flat net. Each time the right net of a round is a shape the player hasn't found yet, it goes into an album of 11 grey outlines on the Fold page ("7 / 11 nets"). A full album folds all 11 into cubes in a row.
+**What the player sees.** There are exactly 11 ways to cut a cube into a flat net. Each time a pal wakes up on a net the player hasn't folded yet, that net goes into an album of 11 grey outlines on the Fold page ("7 / 11 nets"). A full album folds all 11 into cubes in a row.
 
 **Why it hooks.** A small, finite set with a real fact behind it (11, no more), so finishing it means something.
 
-**Fairness.** Collected from rounds already won; which net a round uses comes from the round maker, so the album fills by playing, not by luck the player can't touch. *Proposed:* the round maker favours a net not yet collected once the player has seen 8.
+**Fairness.** Collected from pals already woken; which net a round uses comes from the round maker, so the album fills by playing, not by luck the player can't touch. *Proposed:* the round maker favours a net not yet collected once the player has seen 8.
 
-**Approach.** `NETS` and `canon` in `src/lib/fold.ts` already name each net; store the collected names per player in `src/lib/storage.ts`; draw the album with `NetFlat` from `src/components/FoldPieces.tsx`.
+**Approach.** `NETS` and `canon` in `src/lib/fold.ts` already name each net; store the collected names per player in `src/lib/storage.ts`; draw the outlines as plain SVG squares.
 
 ---
 
 ## fold-2 · Paint the net
 
-**Status:** 💡 · **Pull:** unlock, new rule
-
-**What the player sees.** The reverse puzzle: a cube and one blank net. Tap a colour, then a square, to paint the net so it folds into the cube. Press Fold to check.
-
-**Why it hooks.** It asks for the same skill from the other side, and there's no list of options to eliminate.
-
-**Fairness.** Any painting is checked exactly with `makes()`; only the three shown faces matter, so many paintings are right and the check accepts all of them.
-
-**Approach.** A new level or a toggle on the Fold page; the check is `makes(piece, view)` in `src/lib/fold.ts`.
+**Status:** ❌ dropped. A cube and a blank net to paint so it folds into the cube. Box pals asks for exactly that, with ears and tails in place of colours.
 
 ---
 
 ## The paper engine (shared by fold-3, fold-4 and fold-5)
 
-`src/lab/fold-kit.ts` (geometry, springs, exact rules) and `src/lab/fold-stage.tsx` (drawing). Every hinge is a spring of its own, so outer flaps lag, swing and clack shut; the box crouches, hops, spins and squashes when it lands; light falls from the top left. It is seen without perspective, so each square of paper is one SVG matrix and any drawing sticks to it. Checked against `src/lib/fold.ts`: with every hinge at 90° it gives the same cube for all 11 nets, every way round.
+`src/lib/foldPaper.ts` (sheets, hinges and springs) and `BoxStage` in `src/components/FoldPieces.tsx` (drawing). Every hinge is a spring of its own, so outer flaps lag, swing and clack shut; the box crouches, hops, spins and squashes when it lands; light falls from the top left. It is seen without perspective, so each square of paper is one SVG matrix and any drawing sticks to it. Tested against `src/lib/fold.ts`: with every hinge at 90° it gives the same cube for all 11 nets, every way round.
 
 What it borrows: Paper Trail's makers dropped a fold you couldn't see working because it gave no immediate feedback, so every tap here moves the paper at once. Outfolded was marked down for fussy swipes, so nothing here needs an exact one. Fast start and slow settle, overlap and squash are the usual animation principles.
 
 ## fold-3 · Box pals
 
-**Status:** 🧪 lab · **Pull:** characters, reveal
+**Status:** ✅ shipped (PR #153) · **Pull:** characters, reveal
 
 **What the player sees.** A pal's sleeping face is printed on one square of flat paper. Stick on its ears, paws, tail and feet, then press Fold. Right, and the parts spring out, it wakes up and hops off to join the parade. Wrong, and it folds anyway, with its tail on its head.
 
 **Why it hooks.** The goal needs no explaining (ears go on top), you make the thing, and the mistakes are the funniest part. No list of options to rule out.
 
-**Rules.** What was right stays on after a wrong fold. Learn: two parts, nets with a straight strip of four. Easy: three parts. Normal: all five, any net, and the face may be printed sideways. Hard: the parts have to be turned the right way up too. Five pals a run.
+**Rules.** Five pals a run. What was right stays on after a silly fold, and each silly fold counts against the stars. Learn: two stickers, nets with a straight strip of four. Easy: three. Normal: all five, any net, and the face may be printed sideways. Hard: the five twisty nets, and one paw holds something that must be on the same side as in the picture.
 
-**Fairness.** Where each square ends up, and which way is up there, comes from the exact quarter turns in `src/lib/fold.ts`. The two paws are the same, so either side is right.
+**Fairness.** Where each square ends up comes from the exact quarter turns in `src/lib/fold.ts`, checked by rolling a die over every net. The two paws are the same, so either side is right; on Hard the picture says which one holds the treat.
+
+**Tried and dropped.** In the lab, Hard had you turn each sticker the right way up. A wrongly turned sticker didn't show once the box was folded, so it felt unfair. Left and right does show.
 
 ## fold-4 · Snip
 
-**Status:** 🧪 lab · **Pull:** new rule, collection
+**Status:** 💡 (a playable version is in git at `5420898`, `src/lab/fold-snip.tsx`) · **Pull:** new rule, collection
 
 **What the player sees.** The other way round: a closed box with someone inside and a flat shape to open it into. Drag to turn it, tap an edge to cut. A side on its last hinge springs loose. Seven cuts and it falls open.
 
@@ -90,7 +81,7 @@ What it borrows: Paper Trail's makers dropped a fold you couldn't see working be
 
 ## fold-5 · Parade
 
-**Status:** 🧪 lab · **Pull:** run, personal best
+**Status:** 💡 (a playable version is in git at `5420898`, `src/lab/fold-new.proto.tsx`) · **Pull:** run, personal best
 
 **What the player sees.** Box pals at one tap a box: "Where do the ears go?" Tap the square and it folds at once. Right ones join the parade, wrong ones cost a heart. Three hearts, no timer.
 
@@ -100,6 +91,7 @@ What it borrows: Paper Trail's makers dropped a fold you couldn't see working be
 
 ## Log
 
+- 2026-12-26 · claude/fold-alive · Box pals replaces Pick the net (PR #153), picked by the user over Snip and Parade.
 - 2026-12-26 · claude/fold-alive · Three new ways to play in the lab (`/lab/fold-new`) on a new paper engine; waiting on a pick.
 - 2026-12-26 · claude/fold-last-net · Once every other net is crossed out, the last one is ticked and folds by itself. It counts as a cube shown, not one solved.
 - 2026-12-17 · claude/fold · Fold built (Pick the net): this file started with two ideas.
