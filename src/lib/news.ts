@@ -36,8 +36,10 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
-  { id: 'shop-late', date: '2026-12-26', kind: 'update', to: '/shop', title: 'Shopkeeper: Open late',
+  { id: 'shop-late', date: '2026-12-27', kind: 'update', to: '/shop', title: 'Shopkeeper: Open late',
     text: 'The coins run out, the whole queue is watching, and you have three hearts. How many days can you keep the shop open?' },
+  { id: 'hex-rivals', date: '2026-12-27', kind: 'update', to: '/hex', title: 'Six rivals in Hex',
+    text: 'Your hexes are now friends who hold hands, and every rival on the road bends one rule. How far can you get on three hearts?' },
   { id: 'pattern-band', date: '2026-12-26', kind: 'update', to: '/pattern', title: 'Build a song in Pattern',
     text: 'Every pattern you remember is now a part in a band, and it keeps playing while the next one joins in. How many can you get on stage?' },
   { id: 'fold-pals', date: '2026-12-26', kind: 'update', to: '/fold', title: 'Fold has pals now',

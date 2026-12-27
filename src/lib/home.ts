@@ -70,7 +70,7 @@ export const WHY: Partial<Record<PuzzleMode, string>> = {
   dominoes: 'Cover the board with dominoes, or spot why you never can.',
   dots: 'Pair up the colours until every one is even.',
   nim: 'Take the last candy and you win. There is a secret.',
-  hex: 'Build a bridge across before Pi blocks you.',
+  hex: 'Join hands across the pond before your rival does.',
   onelie: 'Ask yes or no to find Pi’s number. One answer may be a lie.',
   pattern: 'Remember each part, tap it back, and hear your song grow.',
   curtain: 'Remember the row, then sort it with the curtain down.',
