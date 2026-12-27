@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { empty, nbrs, PI, race, winner, YOU, type Cell } from './hex'
 import { alone, thinkNow } from './hexThink'
 import {
-  beat, crowned, gifts, HEARTS, lead, markFor, newRoad, opening, over, paintable, parseRoad, play, put, RIVALS, rivalTurn, roadTag, shoved, shoves, stumble, take, TRICKS, xpForRoad,
+  apart, beat, crowned, gifts, HEARTS, lead, markFor, newRoad, opening, over, paintable, parseRoad, play, put, RIVALS, rivalTurn, roadTag, shoved, shoves, stumble, take, TRICKS, xpForRoad,
   type Act, type Rival, type RivalId, type Road, type Trick,
 } from './hexRivals'
 import { seeded } from './rng'
@@ -24,7 +24,7 @@ describe('the six', () => {
     for (const r of RIVALS) for (let s = 1; s <= 30; s++) {
       const c = opening(r, seeded(s)), y = c.filter(v => v === YOU).length, p = c.filter(v => v === PI).length
       expect(c).toHaveLength(r.n * r.n)
-      expect([y, p]).toEqual(r.id === 'dash' ? [0, 2] : r.id === 'pip' ? [0, 0] : r.n === 7 ? [2, 2] : [1, 1])
+      expect([y, p]).toEqual(r.id === 'dash' ? [0, 2] : r.n === 7 ? [2, 2] : [1, 1])
       if (r.id === 'dash') expect(race(r.n, c, PI).need).toBeLessThan(r.n)
     }
   })
@@ -54,6 +54,13 @@ describe('tricks', () => {
     expect(paintable(4, c, YOU)).toEqual([1])
     expect(paintable(4, c, PI)).toEqual([8])
   })
+  it("keeps a Double's hexes from touching", () => {
+    const c = board('....', '.y..', '....', '...p'), open = apart(4, c, [5])
+    expect(open.length).toBe(16 - 2 - nbrs(4, 5).length)
+    for (const i of open) { expect(c[i]).toBe(0); expect(nbrs(4, i)).not.toContain(5) }
+    expect(apart(4, c, [5, 15]).length).toBeLessThan(open.length)
+    expect(apart(2, board('y.', '.y'), [0, 3])).toEqual([])
+  })
   it('knows who is ahead, also when a side is cut off', () => {
     expect(lead(3, empty(3), YOU)).toBe(0)
     expect(lead(3, board('.y.', '.y.', '...'), YOU)).toBeGreaterThan(0)
@@ -76,15 +83,17 @@ describe("a rival's turn", () => {
     for (let s = 1; s <= 40; s++) { const [a] = turn(rival('pip'), c, { seed: s }).acts as { at: number }[]; expect(c[a.at]).toBe(0); seen.add(a.at) }
     expect(seen.size).toBeGreaterThan(8)
   })
-  it('Dash runs his shortest way, and runs anywhere once cut off for good', () => {
+  it('Dash runs his shortest way, and stops to block once you are close', () => {
     const r = rival('dash')
     for (let s = 1; s <= 20; s++) {
       const c = opening(r, seeded(s)), { acts } = turn(r, c, { seed: s })
-      expect(race(5, after(c, acts), PI).need).toBe(race(5, c, PI).need - 1)
+      expect(race(6, after(c, acts), PI).need).toBe(race(6, c, PI).need - 1)
     }
-    const cut = board('..y..', '..y..', '..y..', '..y..', 'p.y..')
-    const [a] = turn(r, cut).acts as { at: number }[]
-    expect(cut[a.at]).toBe(0)
+    // Four of yours in a row and one way left: running on would lose on the spot.
+    const c = board('...y..', '...y..', '...y..', '...y..', 'p.....', '.p.p..'), close = put(c, 27, YOU)
+    expect(race(6, close, YOU).need).toBe(1)
+    const b = after(close, turn(r, close).acts)
+    expect(race(6, b, YOU).need).toBeGreaterThan(1)
   })
   it('Swipe steals on every third turn, only the one she marked and only while it is alone', () => {
     const r = rival('swipe', { sims: 40 }), c = empty(6); c[14] = YOU; c[27] = PI
@@ -141,6 +150,7 @@ describe("Pi's copied tricks", () => {
       if (acts.length === 1) expect(winner(5, b)).not.toBe(0); else { expect(acts).toHaveLength(2); expect(acts[1].kind).toBe('place') }
       if (t === 'shove') expect(shoves(5, c, PI)).toContainEqual({ from: (acts[0] as { from: number }).from, to: (acts[0] as { to: number }).to })
       if (t === 'paint') expect(paintable(5, c, PI)).toContain((acts[0] as { at: number }).at)
+      if (t === 'double') expect(nbrs(5, (acts[0] as { at: number }).at)).not.toContain((acts[1] as { at: number }).at)
       expect(b.filter(Boolean).length - c.filter(Boolean).length).toBe(t === 'double' ? 2 : acts.length - 1)
     }
     expect(used).toBeGreaterThan(0)

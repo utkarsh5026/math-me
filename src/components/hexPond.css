@@ -4,7 +4,8 @@
 .hx[data-place=sunset] { --hx-cell: #fffaf3; --hx-edge: #f3b595; --hx-foam: #ffffff; background: linear-gradient(#ffc6cf, #ffd9a8); box-shadow: 0 5px 0 #eda27a; }
 .hx[data-place=clouds] { --hx-cell: #fdfcff; --hx-edge: #b9b3ea; --hx-foam: #ffffff; background: linear-gradient(#d8d2ff, #c3e2ff); box-shadow: 0 5px 0 #a3a4e0; }
 .hx-svg { max-height: min(62dvh, 560px); }
-.hx-cell { fill: var(--hx-cell); stroke: var(--hx-edge); stroke-width: 1.6; }
+.hx-cell { fill: var(--hx-cell); stroke: var(--hx-edge); stroke-width: 1.6; transition: fill .2s; }
+.hx-off { fill: var(--hx-edge); }
 .hx-float { animation: hx-drift 6s ease-in-out infinite alternate; }
 .hx-sway { animation: hx-star 2.6s ease-in-out infinite alternate; }
 g:nth-child(even) > .hx-float { animation-duration: 8s; animation-direction: alternate-reverse; }

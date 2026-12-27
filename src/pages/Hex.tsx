@@ -10,7 +10,7 @@ import Celebrate, { blast, PopTile } from '../components/Celebrate'
 import { PI, race, winner, YOU } from '../lib/hex'
 import type { News } from '../lib/hexThink'
 import {
-  beat, CROWN_KEY, crowned, gifts, HEARTS, markFor, newRoad, opening, over, paintable, parseRoad, RIVALS, rivalTurn, ROAD_KEY, roadTag, shoved, shoves, stumble, take, TRICKS, xpForRoad,
+  apart, beat, CROWN_KEY, crowned, gifts, HEARTS, markFor, newRoad, opening, over, paintable, parseRoad, RIVALS, rivalTurn, ROAD_KEY, roadTag, shoved, shoves, stumble, take, TRICKS, xpForRoad,
   type Act, type Gift, type Rival, type Road, type Trick,
 } from '../lib/hexRivals'
 import { loadPref, savePref } from '../lib/onboarding'
@@ -135,6 +135,8 @@ function MatchUp({ r, bag, onEnd }: { r: Rival; bag: readonly Trick[]; onEnd: (w
   const [aim, setAim] = useState<Trick | null>(null)
   /** Hexes still to play this turn: 2 after a Double. */
   const [plays, setPlays] = useState(1)
+  /** What you already played this turn: a Double's hexes can't touch each other. */
+  const [laid, setLaid] = useState<readonly number[]>([])
   /** Their turns so far. */
   const [theirs, setTheirs] = useState(0)
   const [mark, setMark] = useState<number | null>(null)
@@ -147,6 +149,8 @@ function MatchUp({ r, bag, onEnd }: { r: Rival; bag: readonly Trick[]; onEnd: (w
 
   const cells = m.cells()
   const targets = aim === 'shove' ? shoves(n, cells, YOU).map(s => s.from) : aim === 'paint' ? paintable(n, cells, YOU) : null
+  /** Open hexes this turn can't use any more. */
+  const near = laid.length ? cells.flatMap((v, i) => (!v && !apart(n, cells, laid).includes(i) ? [i] : [])) : null
   const every = r.every ?? 0, until = every ? every - (theirs % every) : 0
 
   /** If anyone is across, pass the star and finish. A shove can finish the other side's line, so always ask about both. */
@@ -160,7 +164,7 @@ function MatchUp({ r, bag, onEnd }: { r: Rival; bag: readonly Trick[]; onEnd: (w
 
   /** `note` is something worth saying about the turn they just had. */
   const yourTurn = (d: News | null, k: number, note?: string) => {
-    setTurn('you'); setPlays(1)
+    setTurn('you'); setPlays(1); setLaid([])
     const c = m.cells(), next = r.id === 'swipe' && (k + 1) % every === 0 ? markFor(n, c) : null
     setMark(next)
     setSaid(next !== null ? 'Swipe has her eye on that one! Give it a hand to hold.'
@@ -192,7 +196,7 @@ function MatchUp({ r, bag, onEnd }: { r: Rival; bag: readonly Trick[]; onEnd: (w
 
   const spend = (t: Trick) => {
     setLeft(l => l.filter((_, k) => k !== l.indexOf(t))); setAim(null)
-    if (r.id === 'pi') { setCopied(c => [...c, t]); setSaid(`Pi is taking notes: ${TRICKS[t].name}.`) } else setSaid(t === 'double' ? 'Two this turn!' : 'Lovely. Now play your hex.')
+    if (r.id === 'pi') { setCopied(c => [...c, t]); setSaid(`Pi is taking notes: ${TRICKS[t].name}.`) } else setSaid(t === 'double' ? 'Two this turn, not touching each other!' : 'Lovely. Now play your hex.')
   }
   /** After a shove or a paint you still have your normal hex to play. */
   const goOn = () => { if (!done()) setTurn('you') }
@@ -208,7 +212,8 @@ function MatchUp({ r, bag, onEnd }: { r: Rival; bag: readonly Trick[]; onEnd: (w
     m.drop(i, YOU, d => {
       if (d.bridge && !taught.current) { taught.current = true; teach.current = true }
       if (done()) return
-      if (plays > 1 && m.cells().includes(0)) { setPlays(plays - 1); setTurn('you'); setSaid('And one more!') } else theirTurn()
+      const mine = [...laid, i]
+      if (plays > 1 && apart(n, m.cells(), mine).length) { setLaid(mine); setPlays(plays - 1); setTurn('you'); setSaid('One more, not touching the last one!') } else theirTurn()
     })
   }
   const use = (t: Trick) => {
@@ -223,7 +228,7 @@ function MatchUp({ r, bag, onEnd }: { r: Rival; bag: readonly Trick[]; onEnd: (w
   return (
     <div>
       <Says>{said}</Says>
-      <Pond v={m.v} crew={r.id} onTap={turn === 'you' ? tap : undefined} only={targets} mark={mark}>
+      <Pond v={m.v} crew={r.id} onTap={turn === 'you' ? tap : undefined} only={targets} off={near} mark={mark}>
         <Corners you={race(n, cells, YOU).need} them={race(n, cells, PI).need} crew={r.id} mood={m.v.mood} thinking={turn === 'them' && !m.v.pass && m.v.pieces.at(-1)?.who === YOU && !winner(n, cells)} />
         {playing && <Coming r={r} until={until} copied={copied} />}
         {playing && <Bag left={left} aim={aim} disabled={turn !== 'you'} onUse={use} />}

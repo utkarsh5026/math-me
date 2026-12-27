@@ -212,11 +212,13 @@ function Hands({ a, b, crew, wait }: { a: { x: number; y: number }; b: { x: numb
   )
 }
 
-export function Pond({ v, crew, onTap, only, mark = null, anchor, children }: {
+export function Pond({ v, crew, onTap, only, off, mark = null, anchor, children }: {
   v: View; crew: RivalId
   onTap?: (i: number) => void
   /** Only these can be tapped, and they glow (a trick looking for its target). */
   only?: readonly number[] | null
+  /** These can't be tapped this turn, and are dimmed. */
+  off?: readonly number[] | null
   /** The hex Swipe has her eye on. */
   mark?: number | null
   /** Spots the How to play hand can point at. Also makes the pond a picture: as wide as its box, and it doesn't scroll into view. */
@@ -235,7 +237,7 @@ export function Pond({ v, crew, onTap, only, mark = null, anchor, children }: {
   const crewOf = (who: Who): CrewId => (who === YOU ? 'you' : crew)
   const target = v.last === null ? null : at(v.last)
   const lit = new Set(pass?.path)
-  const canTap = (i: number) => !!onTap && (only ? only.includes(i) : cells[i] === 0)
+  const canTap = (i: number) => !!onTap && (only ? only.includes(i) : cells[i] === 0 && !off?.includes(i))
   const label = (i: number) => `Row ${Math.floor(i / n) + 1}, column ${(i % n) + 1}, ${cells[i] === YOU ? 'yours' : cells[i] === PI ? 'theirs' : 'empty'}`
 
   const hands: ReactNode[] = [], dots: ReactNode[] = []
@@ -266,7 +268,7 @@ export function Pond({ v, crew, onTap, only, mark = null, anchor, children }: {
               {pass?.who !== w && <g transform={`translate(${a.x} ${a.y})`}><g className="hx-star"><Star crew={crewOf(w)} /></g></g>}
               <g transform={`translate(${b.x} ${b.y}) scale(.9)`}><Star crew={crewOf(w)} ghost /></g>
             </g>) })}
-          {cells.map((_, i) => { const p = at(i); return <polygon key={i} points={CELL} transform={`translate(${p.x} ${p.y})`} className="hx-cell" /> })}
+          {cells.map((_, i) => { const p = at(i); return <polygon key={i} points={CELL} transform={`translate(${p.x} ${p.y})`} className={off?.includes(i) ? 'hx-cell hx-off' : 'hx-cell'} /> })}
         </g>
         {dots}
         {v.fx.filter(x => x.kind !== 'word').map(x => { const p = at(x.at); return x.kind === 'ripple'
