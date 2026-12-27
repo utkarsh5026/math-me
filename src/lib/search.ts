@@ -22,7 +22,7 @@ export const EXTRA: Readonly<Record<string, Extra>> = {
   '/sumtrail': { ways: ['The climb', 'The ladder', 'Clear the board'], about: 'adding, addition, sums, numbers, line, draw' },
   '/pour': { ways: ['Golf', 'Café', 'Trio'], about: 'water, litres, drinks, cups, customers' },
   '/nim': { about: 'sweets, heaps, duel, versus, two player' },
-  '/hex': { about: 'hexagons, duel, versus, two player, connect' },
+  '/hex': { about: 'hexagons, duel, versus, two player, connect, rivals, pond, friends, holding hands, tricks, pip, dash, swipe, tic and toc, hoot' },
   '/cut': { about: 'cake, sweets, duel, versus, two player, scissors' },
   '/onelie': { ways: ['Two lies', 'Runs only'], about: 'questions, guess, liar' },
   '/balance': { about: 'coins, money, weigh, scales, seesaw, weight' },

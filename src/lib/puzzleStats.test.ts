@@ -88,6 +88,13 @@ describe('puzzle stats', () => {
     expect(stat('hex').notes).toEqual([{ label: 'Biggest board beaten', text: 'Full strength' }, { label: 'Full strength streak', text: '2' }])
   })
 
+  it('Hex: a road counts each rival beaten, next to the plain boards', () => {
+    update(d => { d.best['hex:road'] = 2; d.sessions = [s('hex', { tag: 'hex:road:2', correct: 2, attempted: 5 }), s('hex', { tag: 'hex:road:0', correct: 0, attempted: 3 }), s('hex')] })
+    expect(stat('hex')).toMatchObject({ solves: 3, notes: [{ label: 'Furthest on the road', text: '2 of 6' }] })
+    update(d => { d.best['hex:road'] = 6; d.best['hex:crown'] = 1; d.sessions.push(s('hex', { tag: 'hex:road:6', correct: 6, attempted: 8 })) })
+    expect(stat('hex')).toMatchObject({ solves: 9, notes: [{ label: 'Furthest on the road', text: '6 of 6' }, { label: 'Hearts kept', text: '1 of 3' }] })
+  })
+
   it('Balance: fakes found, the hardest level won and the best streak there', () => {
     update(d => { d.best['balance:Medium'] = 3; d.sessions = [s('balance', { tag: 'balance:Easy' }), s('balance', { tag: 'balance:Medium' })] })
     expect(stat('balance')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'Medium' }, { label: 'Best streak', text: '3' }] })
