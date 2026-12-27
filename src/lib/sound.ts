@@ -24,6 +24,15 @@ function tone(freq: number, start: number, dur: number, type: OscillatorType = '
   o.stop(c.currentTime + start + dur + 0.02)
 }
 
+/** A puff of noise through a closing filter, for thuds, splats and slams. */
+function hiss(start: number, dur: number, vol: number, from: number, to: number) {
+  const c = ac(), n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0), t = c.currentTime + start
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n)
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain()
+  s.buffer = b; f.type = 'lowpass'; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur); g.gain.setValueAtTime(vol, t)
+  s.connect(f).connect(g).connect(c.destination); s.start(t)
+}
+
 const on = () => { try { return getData().sound && typeof window !== 'undefined' } catch { return false } }
 
 /** Traffic: the cars' notes, C5 D5 E5 F5 G5. */
@@ -685,16 +694,43 @@ export const sfx = {
   crypticClank(k = 0) { if (!on()) return; tone(180 + k * 40, 0, 0.08, 'square', 0.05, 120); tone(1200 + k * 200, 0.02, 0.06, 'triangle', 0.06) },
   /** Cryptic: the machine runs the wordplay, a sawtooth whirr rising for half a second, then a ding. */
   crypticRun() { if (!on()) return; tone(140, 0, 0.45, 'sawtooth', 0.025, 520); tone(1568, 0.48, 0.5, 'sine', 0.09); tone(2349, 0.48, 0.3, 'sine', 0.04) },
-  /** Chaser: your step, a light triangle pip (E6, 50 ms). */
-  chaseStep() { if (!on()) return; tone(1318, 0, 0.05, 'triangle', 0.07) },
-  /** Chaser: Pi's hops, a low sine thump gliding down (220 to 150 Hz) per hop, 140 ms apart to match the animation. */
-  chaseHops(count = 2) { if (!on()) return; for (let i = 0; i < Math.min(count, 2); i++) tone(220, i * 0.14, 0.09, 'sine', 0.16, 150) },
-  /** Chaser: Pi pushes into a wall, a woody square knock then a wobbly boing (520 to 390 Hz). */
-  chaseBonk() { if (!on()) return; tone(260, 0, 0.06, 'square', 0.06); tone(520, 0.04, 0.16, 'sine', 0.1, 390) },
-  /** Chaser: caught, a silly sliding wah-wah down (two sawtooth glides). */
-  chaseCaught() { if (!on()) return; tone(440, 0, 0.22, 'sawtooth', 0.05, 330); tone(330, 0.22, 0.32, 'sawtooth', 0.05, 200) },
-  /** Chaser: out of the door, a sine swinging up (400 to 900 Hz) then four triangle notes up C major. */
-  chaseEscape() { if (!on()) return; tone(400, 0, 0.16, 'sine', 0.1, 900); [523, 659, 784, 1046].forEach((f, k) => tone(f, 0.18 + k * 0.08, 0.2, 'triangle', 0.13)) },
+  /** Chaser: sticks rain onto the tray, seven triangle clacks running down. */
+  chaseDrop() { if (!on()) return; for (let i = 0; i < 7; i++) tone(900 - i * 60, i * 0.05, 0.05, 'triangle', 0.05, 500) },
+  /** Chaser: Pi drops in, the deepest thump there is (120 to 38 Hz) with a puff of noise. */
+  chaseThud() { if (!on()) return; tone(120, 0, 0.26, 'sine', 0.32, 38); hiss(0, 0.16, 0.2, 900, 120) },
+  /** Chaser: your hop, a quick sine up and a pip as you land. */
+  chaseStep() { if (!on()) return; tone(520, 0, 0.09, 'sine', 0.11, 980); tone(1318, 0.13, 0.04, 'triangle', 0.05) },
+  /** Chaser: you duck and wait, a soft sine sinking. */
+  chaseWait() { if (!on()) return; tone(420, 0, 0.12, 'sine', 0.07, 260) },
+  /** Chaser: your nose against a stick, a small thud and a little twang. */
+  chaseBlocked() { if (!on()) return; tone(200, 0.08, 0.09, 'sine', 0.13, 120); tone(620, 0.1, 0.1, 'triangle', 0.05, 420) },
+  /** Chaser: one of Pi's stomps, low sine and noise, the second (nth = 1) with a slightly higher knock. */
+  chaseStomp(nth = 0) { if (!on()) return; tone(110, 0, 0.2, 'sine', 0.3, 40); hiss(0, 0.12, 0.14, 700, 150); tone(260 + nth * 60, 0, 0.05, 'triangle', 0.05) },
+  /** Chaser: Pi flat against a stick, a smack, then the stick twanging down with three little stars. A step higher for each one in a row; row 0 is the second, softer bump. */
+  chaseBonk(row = 1) {
+    if (!on()) return
+    if (row === 0) { tone(170, 0, 0.07, 'sine', 0.16, 90); tone(420, 0.02, 0.08, 'triangle', 0.05, 330); return }
+    const f = 300 * 2 ** (Math.min(row, 6) / 6)
+    tone(150, 0, 0.14, 'sine', 0.34, 60); hiss(0, 0.07, 0.24, 3200, 400); tone(330, 0, 0.05, 'square', 0.07)
+    for (let i = 0; i < 6; i++) tone(f * (i % 2 ? 1.25 : 1), 0.09 + i * 0.055, 0.07, 'triangle', 0.13 * (1 - i / 7), f * (i % 2 ? 1 : 1.25))
+    for (let i = 0; i < 3; i++) tone(2100 + i * 260, 0.3 + i * 0.09, 0.12, 'sine', 0.035)
+  },
+  /** Chaser: Pi's jaws snap shut right beside you, a click and a squeak going up. */
+  chaseNear() { if (!on()) return; hiss(0.02, 0.05, 0.2, 5000, 1200); tone(1500, 0.03, 0.03, 'square', 0.05); tone(700, 0.06, 0.16, 'sine', 0.12, 1500) },
+  /** Chaser: safe behind a stick, a breath let out. */
+  chasePhew() { if (!on()) return; hiss(0, 0.22, 0.05, 1800, 500); tone(760, 0, 0.2, 'sine', 0.06, 430) },
+  /** Chaser: Pi leaps for you, two notes climbing for as long as it's in the air. */
+  chaseLeap() { if (!on()) return; tone(180, 0, 0.42, 'sawtooth', 0.045, 760); tone(360, 0, 0.42, 'sine', 0.06, 1200) },
+  /** Chaser: caught, a splat, then four sawtooth notes going wah-wah down. */
+  chaseCaught() { if (!on()) return; tone(110, 0, 0.34, 'sine', 0.4, 32); hiss(0, 0.2, 0.32, 2400, 160); tone(900, 0.02, 0.12, 'triangle', 0.08, 200); [392, 370, 349, 311].forEach((f, i) => tone(f, 0.42 + i * 0.13, i === 3 ? 0.4 : 0.12, 'sawtooth', 0.045, i === 3 ? 262 : f)) },
+  /** Chaser: the door swings open and you jump, a sine swinging up and two bright notes. */
+  chaseDoor() { if (!on()) return; tone(400, 0, 0.18, 'sine', 0.1, 1100); [784, 988].forEach((f, i) => tone(f, 0.08 + i * 0.07, 0.14, 'triangle', 0.09)); tone(500, 0.2, 0.36, 'sine', 0.06, 1500) },
+  /** Chaser: the door slams on Pi, a crack of noise over a deep thump, then Pi sliding down it. */
+  chaseSlam() { if (!on()) return; tone(95, 0, 0.3, 'sine', 0.42, 34); hiss(0, 0.14, 0.4, 4200, 250); tone(210, 0, 0.07, 'square', 0.09); tone(620, 0.12, 0.45, 'sine', 0.05, 180) },
+  /** Chaser: out, five triangle notes up C major and a soft high chord. */
+  chaseEscape() { if (!on()) return; [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, i * 0.075, i === 4 ? 0.5 : 0.18, 'triangle', 0.14)); [1046, 1318, 1568].forEach(f => tone(f, 0.42, 0.5, 'sine', 0.05)) },
+  /** Chaser: undo, everyone whisked backwards. */
+  chaseUndo() { if (!on()) return; tone(900, 0, 0.2, 'triangle', 0.07, 300); tone(1400, 0, 0.2, 'sawtooth', 0.015, 260) },
   /** Past Me: one turn. Each self on the set has its own note of a G chord (G4 B4 D5), yours the loudest, so more of you makes a fuller step. */
   pastStep(selves = 1) { if (!on()) return; [392, 494, 587].slice(0, selves).forEach((f, i) => tone(f, i * 0.012, 0.07, 'triangle', i === selves - 1 ? 0.09 : 0.035)) },
   /** Past Me: a pad goes down and its door sinks open, a low click then two notes up (E5 B5). */

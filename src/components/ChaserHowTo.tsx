@@ -1,53 +1,77 @@
+import { useEffect, useRef } from 'react'
 import { motion } from 'motion/react'
 import HowTo, { type Aim } from './HowTo'
-import Mascot from './Mascot'
 import { Icon } from './icons'
-import { Crumbs, Door, Floor, Gumdrop, Licorice, PiToken, Tray } from './ChaserPieces'
+import { paintShow, useShowLoop } from './ChaserStage'
+import { ChaserShow, showHeight, squareSpot } from './chaserShow'
+import { makeCanvas } from './StampedeStage'
+import { DIRS, WAIT } from '../lib/chaser'
 import type { Shot } from '../lib/howto'
+import { useTheme } from '../lib/theme'
 import { CHASER_HOWTO, type ChaserDemo, type ChaserStep, type ChaserTarget } from '../lib/chaserHowto'
 
-/** Chaser's How to play: the steps in src/lib/chaserHowto.ts, drawn with the game's own tray, licorice, gumdrop and Pi. */
+/** Chaser's How to play: the steps in src/lib/chaserHowto.ts, played by the real game on small trays. */
 export default function ChaserHowTo({ onClose }: { onClose: () => void }) {
   return <HowTo<ChaserDemo, ChaserTarget, ChaserStep> title="Chaser" steps={CHASER_HOWTO} board={Board} onClose={onClose} />
 }
 
-const SIZE = 232
+/** You are the gumdrop in every demo. */
+const SWEET = 0
+type Part = { step: ChaserStep; demo: ChaserDemo; dark: boolean }
 
-function Board(step: ChaserStep, { demo: d, taps }: Shot<ChaserDemo, ChaserTarget>, aim: Aim<ChaserTarget>, still: boolean) {
-  const { maze } = step, n = maze.n
-  // A new loop puts everyone back without a hop: only taps make Pi hop.
-  const path = still || taps === 0 ? [d.pi] : d.path
-  const crumbs = path.slice(0, -1).filter(c => c !== d.pi).map((cell, i) => ({ cell, id: taps * 10 + i }))
-  const near = Math.abs((d.you % n) - (d.pi % n)) + Math.abs(Math.floor(d.you / n) - Math.floor(d.pi / n)) <= 2
+/** The tray, playing: each move the demo makes is a real move in the show. */
+function Moving({ step, demo, dark }: Part) {
+  const show = useRef<ChaserShow | null>(null), done = useRef(0)
+  const cv = useShowLoop(show)
+  useEffect(() => {
+    // A loop starting over puts the moves back: everyone returns to their squares.
+    if (!show.current || demo.moves < done.current) { show.current = new ChaserShow({ board: { ...step.maze, you: step.start.you, pi: step.start.pi }, sweet: SWEET, quick: true, dark, make: makeCanvas }); done.current = step.start.moves }
+    const s = show.current
+    if (demo.moves <= done.current) return
+    const { n } = step.maze, from = s.hist[s.hist.length - 1].you
+    const d = DIRS.findIndex(q => from + q.dr * n + q.dc === demo.you)
+    s.go(d < 0 ? WAIT : d); done.current = demo.moves
+  }, [step, demo, dark])
+  return <canvas ref={cv} className="block size-full" />
+}
 
+/** One moment of it, for reduced motion. */
+function Still({ step, demo, dark }: Part) {
+  const cv = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const s = new ChaserShow({ board: { ...step.maze, you: demo.you, pi: demo.pi }, sweet: SWEET, calm: true, dark, pose: demo.won ? 'won' : demo.bump ? 'stuck' : undefined })
+    paintShow(cv.current, s)
+    // Once more when the app's fonts are in, or the sign keeps the stand-in one.
+    let here = true
+    document.fonts?.ready.then(() => { if (here) paintShow(cv.current, s) })
+    return () => { here = false }
+  }, [step, demo, dark])
+  return <canvas ref={cv} className="block size-full" />
+}
+
+function Board(step: ChaserStep, shot: Shot<ChaserDemo, ChaserTarget>, aim: Aim<ChaserTarget>, still: boolean) {
+  return <Tray step={step} demo={shot.demo} aim={aim} still={still} />
+}
+function Tray({ step, demo: d, aim, still }: { step: ChaserStep; demo: ChaserDemo; aim: Aim<ChaserTarget>; still: boolean }) {
+  const { n } = step.maze, dark = useTheme() === 'dark', part = { step, demo: d, dark }
   return (
-    <div style={{ minHeight: SIZE + 76 }} className="flex flex-col gap-2">
-      <div className="flex min-h-11 items-center justify-between gap-2">
-        <Mascot mood={d.mood} rest="smug" play={taps} size={44} />
-        {step.score && (
-          <div className="flex items-center gap-3 text-sm font-extrabold text-muted">
-            {d.won && <span className="flex">{[0, 1, 2].map(k => (
-              <motion.span key={k} initial={still ? false : { scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }}
-                transition={{ type: 'spring', stiffness: 600, damping: 14, delay: 0.3 + k * 0.12 }} className="text-[#ffc83d]">
-                <Icon name="star" size={20} />
-              </motion.span>
-            ))}</span>}
-            <span>Moves <b className="num font-display text-lg text-ink">{d.moves}</b></span>
-            <span>Par <b className="num font-display text-lg text-ink">{step.par}</b></span>
-          </div>
-        )}
+    <div>
+      <div className="flex h-9 items-center justify-end gap-3 text-sm font-extrabold text-muted">
+        {step.score && <>
+          {d.won && <span className="flex">{[0, 1, 2].map(k => (
+            <motion.span key={k} initial={still ? false : { scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }}
+              transition={{ type: 'spring', stiffness: 600, damping: 14, delay: 0.9 + k * 0.12 }} className="text-[#ffc83d]">
+              <Icon name="star" size={20} />
+            </motion.span>
+          ))}</span>}
+          <span>Moves <b className="num font-display text-lg text-ink">{d.moves}</b></span>
+          <span>Par <b className="num font-display text-lg text-ink">{step.par}</b></span>
+        </>}
       </div>
-      <Tray style={{ width: SIZE }}>
-        <Floor n={n} />
-        <Door n={n} exit={maze.exit} open={d.won} />
-        <Crumbs n={n} cells={crumbs} />
-        <Licorice maze={maze} bump={d.bump && taps ? { ...d.bump, id: taps } : null} glow={null} reduce={still} />
-        {Array.from({ length: n * n }, (_, i) => (
-          <div key={i} ref={aim(`c${i}`)} className="pointer-events-none absolute left-0 top-0" style={{ width: `${100 / n}%`, height: `${100 / n}%`, transform: `translate(${(i % n) * 100}%, ${Math.floor(i / n) * 100}%)` }} />
-        ))}
-        <Gumdrop n={n} cell={d.you} mood={d.won ? 'happy' : near ? 'scared' : 'ok'} escaped={d.won} reduce={still} />
-        <PiToken n={n} path={path} hop={taps} mood={d.mood} rest="smug" play={taps} pounce={false} reduce={still} />
-      </Tray>
+      <div className="relative mx-auto w-full max-w-[330px] overflow-hidden rounded-3xl" style={{ aspectRatio: `1000 / ${showHeight(1000)}` }} role="img" aria-label={`${step.caption}. ${step.sub.replace(/[*_]/g, '')}`}>
+        {still ? <Still {...part} /> : <Moving key={step.caption} {...part} />}
+        {Array.from({ length: n * n }, (_, i) => <span key={i} ref={aim(`c${i}`)} className="absolute size-px" style={squareSpot(n, i)} />)}
+      </div>
     </div>
   )
 }
