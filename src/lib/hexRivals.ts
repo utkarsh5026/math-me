@@ -20,19 +20,21 @@ export type Rival = {
   hello: string; win: string; lose: string
   /** Their special happens every so many of their turns. */
   every?: number
+  /** Dash looks up from his running, and blocks, once you need this many hexes or fewer. */
+  wary?: number
 }
 export const RIVALS: readonly Rival[] = [
-  { id: 'pip', name: 'Pip', n: 5, sims: 60, wild: 0.45, rule: 'Still learning. No tricks.', hello: 'Um, hi! Is it my turn yet?', win: 'I did it? I did it!', lose: 'Wow. Can you teach me that?' },
-  { id: 'dash', name: 'Dash', n: 5, sims: 0, wild: 0, rule: 'Starts two hexes ahead, and never blocks you.', hello: "I'm nearly there already!", win: 'Too slow!', lose: 'Hey! You were in my way!' },
-  { id: 'swipe', name: 'Swipe', n: 6, sims: 260, wild: 0.12, every: 3, rule: "Every third turn she steals a hex that's holding nobody's hand.", hello: 'Ooh, shiny. Is anyone looking after that one?', win: 'Finders keepers!', lose: 'You hold on too tight.' },
-  { id: 'twins', name: 'Tic & Toc', n: 6, sims: 110, wild: 0.28, every: 4, rule: 'Every fourth turn they play two.', hello: 'Me first! No, me first!', win: 'We won! No, we won!', lose: 'That was your fault. No, yours!' },
+  { id: 'pip', name: 'Pip', n: 5, sims: 200, wild: 0.25, rule: 'No tricks, but quick to block.', hello: 'Um, hi! Is it my turn yet?', win: 'I did it? I did it!', lose: 'Wow. Can you teach me that?' },
+  { id: 'dash', name: 'Dash', n: 6, sims: 300, wild: 0, wary: 3, rule: 'Starts two hexes ahead. Only blocks once you’re close.', hello: "I'm nearly there already!", win: 'Too slow!', lose: 'Hey! You were in my way!' },
+  { id: 'swipe', name: 'Swipe', n: 6, sims: 800, wild: 0, every: 3, rule: "Every third turn she steals a hex that's holding nobody's hand.", hello: 'Ooh, shiny. Is anyone looking after that one?', win: 'Finders keepers!', lose: 'You hold on too tight.' },
+  { id: 'twins', name: 'Tic & Toc', n: 6, sims: 200, wild: 0.15, every: 4, rule: 'Every fourth turn they play two.', hello: 'Me first! No, me first!', win: 'We won! No, we won!', lose: 'That was your fault. No, yours!' },
   { id: 'hoot', name: 'Hoot', n: 7, sims: 1400, wild: 0, rule: 'No tricks. She reads far ahead.', hello: 'I have read this game before.', win: 'As I expected.', lose: 'Hoo. That one was not in the book.' },
   { id: 'pi', name: 'Pi', n: 7, sims: 800, wild: 0, rule: 'Every trick you use, Pi gets to use once too.', hello: 'Go on, show me your best trick.', win: 'I learned that from you!', lose: 'The whole pond is yours!' },
 ]
 
 export type Trick = 'double' | 'shove' | 'paint'
 export const TRICKS: Record<Trick, { name: string; line: string }> = {
-  double: { name: 'Double', line: 'Play two hexes this turn.' },
+  double: { name: 'Double', line: 'Play two hexes that don’t touch each other.' },
   shove: { name: 'Shove', line: 'Push a rival next to you one step back.' },
   paint: { name: 'Paint', line: 'Turn a lonely rival hex yellow.' },
 }
@@ -50,6 +52,8 @@ export function shoves(n: number, cells: readonly Cell[], who: Who): { from: num
   })
   return out
 }
+/** Where the next hex of a Double can go: anywhere open that doesn't touch the ones already played this turn. Two that touch would win most matches by themselves. */
+export const apart = (n: number, cells: readonly Cell[], laid: readonly number[]) => cells.flatMap((v, i) => (v || nbrs(n, i).some(j => laid.includes(j)) ? [] : [i]))
 /** The other side's hexes a painter could turn. */
 export const paintable = (n: number, cells: readonly Cell[], who: Who) => cells.flatMap((v, i) => (v === other(who) && alone(n, cells, i) ? [i] : []))
 
@@ -68,7 +72,7 @@ export function opening(r: Rival, rng: Rng): Cell[] {
     c[(row + (up ? 1 : -1)) * r.n + (up ? 3 : 4)] = PI
     return c
   }
-  return mirrored(r.n, r.id === 'pip' ? 0 : r.n === 7 ? 2 : 1, rng)
+  return mirrored(r.n, r.n === 7 ? 2 : 1, rng)
 }
 
 /** What a rival does with a turn. `kind` says how it looks. */
@@ -91,11 +95,9 @@ export function* rivalTurn(r: Rival, cells: readonly Cell[], turn: number, mark:
   const one = function* (c: readonly Cell[]): Generator<undefined, { move: number; win: number }> {
     const mine = race(n, c, PI)
     if (mine.need === 1) return { move: mine.route.find(i => !c[i])!, win: 1 }
-    if (r.id === 'dash') {
+    if (r.id === 'dash' && race(n, c, YOU).need > r.wary!) {
       const free = mine.route.filter(i => !c[i])
-    // Cut off for good, Dash just runs anywhere.
-      const open = free.length ? free : c.flatMap((v, i) => (v ? [] : [i]))
-      return { move: open[Math.floor(rng() * open.length)], win: 0 }
+      return { move: free[Math.floor(rng() * free.length)], win: 0 }
     }
     if (rng() < r.wild) { const open = c.flatMap((v, i) => (v ? [] : [i])); return { move: open[Math.floor(rng() * open.length)], win: 0.5 } }
     return yield* think(n, c, PI, r.sims, rng)
@@ -111,7 +113,12 @@ export function* rivalTurn(r: Rival, cells: readonly Cell[], turn: number, mark:
     const tries: { acts: Act[]; spent: Trick; s: number }[] = []
     if (copied.includes('paint')) paintable(n, cells, PI).forEach(at => tries.push({ acts: [{ kind: 'paint', at }], spent: 'paint', s: lead(n, put(cells, at, PI), PI) }))
     if (copied.includes('shove')) shoves(n, cells, PI).forEach(s => tries.push({ acts: [{ kind: 'shove', ...s }], spent: 'shove', s: lead(n, shoved(cells, s), PI) }))
-    if (copied.includes('double') && next.includes(0)) { const b = yield* one(next); tries.push({ acts: [{ kind: 'place', at: first.move }, { kind: 'place', at: b.move }], spent: 'double', s: lead(n, put(next, b.move, PI), PI) }) }
+    const room = copied.includes('double') ? apart(n, next, [first.move]) : []
+    if (room.length) {
+      const b = yield* one(next), gain = (i: number) => lead(n, put(next, i, PI), PI)
+      const at = room.includes(b.move) ? b.move : room.reduce((a, i) => (gain(i) > gain(a) ? i : a))
+      tries.push({ acts: [{ kind: 'place', at: first.move }, { kind: 'place', at }], spent: 'double', s: gain(at) })
+    }
     // A shove or a paint comes with a normal move after it, the same as yours does.
     const best = tries.sort((a, b) => b.s - a.s)[0]
     if (best && best.s > now) {
