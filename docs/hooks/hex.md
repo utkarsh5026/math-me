@@ -1,6 +1,6 @@
 # Hex
 
-> Mode `hex` · Page `src/pages/Hex.tsx` · Logic `src/lib/hex.ts` · How to play `src/lib/hexHowto.ts`
+> Mode `hex` · Page `src/pages/Hex.tsx` · Logic `src/lib/hexRivals.ts`, `src/lib/hexThink.ts`, `src/lib/hex.ts` · How to play `src/lib/hexRivalsHowto.ts`
 
 ## The fun
 
@@ -8,7 +8,7 @@ Your line closes one hex before Pi's does. Every hex that blocks is also a hex t
 
 ## Why people stop
 
-The user, December 2026, on the game as it is: it "lacks any kind of feeling like a fun game". Read from the code and from simulated matches, this is why:
+The user, December 2026, on the game as it was before hex-1: it "lacks any kind of feeling like a fun game". Read from the code and from simulated matches, this is why:
 
 - **Joining is the whole game, and it isn't drawn.** Pieces are flat tiles that look the same alone as in a winning chain. Two that touch don't react to each other.
 - **The dashes play for you.** Your shortest way is outlined on every turn, so the first idea is always given.
@@ -21,9 +21,9 @@ The user, December 2026, on the game as it is: it "lacks any kind of feeling lik
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| hex-1 | Rivals | run, unlock, characters | 🧪 | `claude/hex-alive` |
-| hex-2 | Crossing | rivalry, near miss | 🧪 | `claude/hex-alive` |
-| hex-3 | Last Gap | near miss, run | 🧪 | `claude/hex-alive` |
+| hex-1 | Rivals | run, unlock, characters | ✅ | #156 |
+| hex-2 | Crossing | rivalry, near miss | 💡 | lab version at c901bd0 |
+| hex-3 | Last Gap | near miss, run | 💡 | lab version at c901bd0 |
 
 Shared systems that matter most here: G2, G5 (see [`shared.md`](shared.md)).
 
@@ -37,13 +37,13 @@ The first is being built into the real game (PR #156); the other two were playab
 - **The board stands on its tip.** On a phone each hex is about a quarter wider than today, and the corners are free for faces, tricks and counts. You cross from top left to bottom right.
 - **Every moment has its own sound and movement:** landing, hands joining one after another, a bridge, a cut, a save, one from losing (two heartbeats), the star going across note by note.
 - **A Pi that reads ahead** (`think`): it plays the rest of the board out hundreds of times and keeps what tends to win. The number is fixed, so it is as strong on a slow phone as a fast one, and it thinks a few milliseconds a frame.
-- **An exact solver** (`solve`) for small and half-full boards, checked against brute force on 1,378 random 3×3 and 4×4 positions.
+- **An exact solver** (`solve`, only in the lab version) for small and half-full boards, checked against brute force on 1,378 random 3×3 and 4×4 positions.
 - **Fair starts.** A few hexes are down when a match begins, Pi's in the mirror image of yours. The board is the same for both sides and you move first, so a win always exists for you (strategy stealing), as on an empty board.
 - The dashes are gone. "3 to go" stays.
 
 ## hex-1 · Rivals
 
-**Status:** 🧪 in the lab · **Pull:** run, unlock, characters
+**Status:** ✅ built · **Pull:** run, unlock, characters
 
 **What the player sees.** A road of six rivals, each bending one rule. Beat one and pick one of two tricks to carry on with. Three hearts for the whole road.
 
@@ -62,11 +62,13 @@ The first is being built into the real game (PR #156); the other two were playab
 
 **Fairness.** No luck in what a rival's special does. How often simulated players win a match with no tricks: one who reads one move ahead and plays 30% of moves at random gets 70% against Pip, 58% Dash, 30% Swipe, 10% the twins, 3% Hoot and 8% Pi; one who reads ahead gets 98, 98, 88, 68, 47 and 63%. Holding all three tricks lifts the first player to 90% against Dash, 75% against Swipe and 78% against the twins (40 to 60 matches each). Dash's head start would be enough for a perfect player on some boards (the solver says so for four of his six starts), but he never blocks, so a careful player gets past.
 
-**Open questions.** Do the old boards stay as a quiet practice, behind a link? Does the road get harder after a crown?
+**Built as.** The road is kept in this browser if you leave halfway. The old boards stay behind "Play the plain boards". The numbers above are from simulated players and still need real play.
+
+**Open questions.** Does the road get harder after a crown? Does Hoot need a softer day for someone new?
 
 ## hex-2 · Crossing
 
-**Status:** 🧪 in the lab · **Pull:** rivalry, near miss
+**Status:** 💡 not picked; playable at commit c901bd0 · **Pull:** rivalry, near miss
 
 **What the player sees.** One match against Pi, as today, on the pond. Lose, and Pi shows the last moment the match was still yours: "2 turns ago you could still have won for sure." Go back there and find it.
 
@@ -76,7 +78,7 @@ The first is being built into the real game (PR #156); the other two were playab
 
 ## hex-3 · Last Gap
 
-**Status:** 🧪 in the lab · **Pull:** near miss, run
+**Status:** 💡 not picked; playable at commit c901bd0 · **Pull:** near miss, run
 
 **What the player sees.** Thirty-six boards where exactly one hex still wins. Find it and Pi fights back; once the line can't be stopped, the crew finishes it by themselves. Three hearts.
 

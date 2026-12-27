@@ -134,7 +134,7 @@ Add the idea to the file of the game it belongs to. An idea that helps every gam
 
 Newest first. One line per change to this folder: date, who/branch, what.
 
-- 2026-12-27 · `claude/hex-alive` · Hex file created: hex-1 (Rivals), hex-2 (Crossing) and hex-3 (Last Gap) specced and in the lab. Suggested order unchanged.
+- 2026-12-27 · `claude/hex-alive` · Hex file created: hex-1 (Rivals) picked from three lab versions and built (#156); hex-2 (Crossing) and hex-3 (Last Gap) kept as ideas. Suggested order unchanged.
 - 2026-12-26 · #154 · pattern-5 (The Band) picked and built; pattern-6 and pattern-7 kept as ideas. Suggested order unchanged.
 - 2026-12-26 · `claude/pattern-alive` · Pattern: pattern-5 (The Band), pattern-6 (The River) and pattern-7 (Wings) specced and in the lab. Suggested order unchanged.
 - 2026-12-25 · #150 · gates-3 (Stampede) specced and built, with gates-1. Suggested order unchanged.
