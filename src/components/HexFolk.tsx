@@ -65,19 +65,22 @@ function Worn({ top, side, light }: { top: Top; side: string; light: string }) {
   }
 }
 
-export type FolkMood = 'calm' | 'joy' | 'gasp' | 'sad' | 'sleep' | 'sly' | 'think' | 'dizzy'
+export type FolkMood = 'calm' | 'joy' | 'gasp' | 'sad' | 'sleep' | 'sly' | 'think' | 'dizzy' | 'wink' | 'yawn' | 'blep' | 'talk'
 const AT: Record<Eyes, readonly [number, number][]> = { round: [[-6.4, 4.6], [6.4, 4.6]], big: [[-6.8, 5.8], [6.8, 5.8]], one: [[0, 7.4]], sleepy: [[-6.4, 5], [6.4, 5]], specs: [[-6.6, 3.2], [6.6, 3.2]], dots: [[-6.2, 0], [6.2, 0]], odd: [[-6.8, 6.4], [6.6, 3.8]] }
 
-function Face({ eyes, mouth, mood, lx, ly, skin, blink }: { eyes: Eyes; mouth: Mouth; mood: FolkMood; lx: number; ly: number; skin: string; blink: number }) {
+function Face({ eyes, mouth, mood, lx, ly, skin, blink, lid = INK }: { eyes: Eyes; mouth: Mouth; mood: FolkMood; lx: number; ly: number; skin: string; blink: number; lid?: string }) {
   const at = AT[eyes], Y = -2.5
-  if (mood === 'joy') return <>{at.map(([x]) => <g key={x}>{S(`M${x - 3.8} ${Y + 1.5}q3.8 -6 7.6 0`, 2.2)}</g>)}<path d="M-6 4h12q-.6 7.500 -6 7.500t-6 -7.500z" fill="#8a2b57" stroke={INK} strokeWidth="1.3" strokeLinejoin="round" /><g fill="#ff5f87" opacity=".5"><ellipse cx="-11" cy="4" rx="2.8" ry="1.8" /><ellipse cx="11" cy="4" rx="2.8" ry="1.8" /></g></>
-  if (mood === 'sleep') return <>{at.map(([x]) => <g key={x}>{S(`M${x - 3.5} ${Y}q3.5 2.800 7 0`, 1.9)}</g>)}<circle cy="6" r="1.8" fill={INK} /></>
-  if (mood === 'dizzy') return <>{[-6.6, 6.6].map(x => <g key={x}>{S(`M${x - 3} ${Y - 3}l6 6m0 -6l-6 6`, 2.1)}</g>)}{S('M-6 7q2 -3 4 0t4 0t4 0', 1.8)}</>
+  if (mood === 'joy') return <>{at.map(([x]) => <g key={x}>{S(`M${x - 3.8} ${Y + 1.5}q3.8 -6 7.6 0`, 2.2, lid)}</g>)}<path d="M-6 4h12q-.6 7.500 -6 7.500t-6 -7.500z" fill="#8a2b57" stroke={INK} strokeWidth="1.3" strokeLinejoin="round" /><g fill="#ff5f87" opacity=".5"><ellipse cx="-11" cy="4" rx="2.8" ry="1.8" /><ellipse cx="11" cy="4" rx="2.8" ry="1.8" /></g></>
+  if (mood === 'sleep') return <>{at.map(([x]) => <g key={x}>{S(`M${x - 3.5} ${Y}q3.5 2.800 7 0`, 1.9, lid)}</g>)}<circle cy="6" r="1.8" fill={INK} /></>
+  if (mood === 'dizzy') return <>{[-6.6, 6.6].map(x => <g key={x}>{S(`M${x - 3} ${Y - 3}l6 6m0 -6l-6 6`, 2.1, lid)}</g>)}{S('M-6 7q2 -3 4 0t4 0t4 0', 1.8)}</>
+  if (mood === 'yawn') return <>{at.map(([x]) => <g key={x}>{S(`M${x - 3.5} ${Y}q3.5 -2.600 7 0`, 1.9, lid)}</g>)}<g className="hx-yawn"><ellipse cy="6.500" rx="4" ry="5" fill="#8a2b57" stroke={INK} strokeWidth="1.3" /><ellipse cy="9.300" rx="2.500" ry="1.700" fill="#ff6b8b" /></g></>
   const wide = mood === 'gasp', sad = mood === 'sad', dot = eyes === 'dots' && !wide
   return (
     <>
       <g className="hx-blink" style={{ animationDelay: `${-blink}s` }}>
         {at.map(([x, r0], i) => {
+          // The wink closes one eye; a one-eyed friend just shuts it.
+          if (mood === 'wink' && i === at.length - 1) return <g key={x}>{S(`M${x - 3.8} ${Y + 0.500}q3.800 3.400 7.600 0`, 2.2, lid)}</g>
           const r = wide ? Math.max(5.2, r0) : dot ? 2.6 : Math.max(r0, eyes === 'specs' ? 4.6 : r0), p = wide ? 1.7 : r * 0.52
           return (
             <g key={x}>
@@ -96,8 +99,10 @@ function Face({ eyes, mouth, mood, lx, ly, skin, blink }: { eyes: Eyes; mouth: M
       </g>
       {wide ? <ellipse cy="7.5" rx="2.6" ry="3.2" fill={INK} />
         : sad ? S('M-4.5 8.500q4.5 -4 9 0')
+          : mood === 'blep' ? <>{S('M-5 4.500q5 4 10 0')}<path className="hx-blep" d="M-3 6.200h6v3.600a3 3 0 0 1 -6 0z" fill="#ff6b8b" stroke={INK} strokeWidth="1.100" /></>
+          : mood === 'talk' ? <g className="hx-talk"><path d="M-4.500 4.500h9q-.500 6 -4.500 6t-4.500 -6z" fill="#8a2b57" stroke={INK} strokeWidth="1.300" strokeLinejoin="round" /></g>
           : mood === 'think' ? <circle cx="2.500" cy="7" r="1.7" fill={INK} />
-            : mood === 'sly' || mouth === 'smirk' ? S('M-4.5 6.500q5 3 8.500 -1.8')
+            : mood === 'sly' || mood === 'wink' || mouth === 'smirk' ? S('M-4.5 6.500q5 3 8.500 -1.8')
               : mouth === 'smile' ? S('M-4.5 5.500q4.5 4.500 9 0')
                 : mouth === 'kitty' ? S('M-5 5.500q2.500 3.500 5 0q2.500 3.500 5 0', 1.7)
                   : mouth === 'grin' ? <path d="M-5 5h10q-.6 5.500 -5 5.500t-5 -5.500z" fill={INK} />
@@ -111,17 +116,21 @@ const HEX = 'M0 -13.500L11.700 -6.750V6.750L0 13.500L-11.700 6.750V-6.750z'
 /** One of the crew. `look` picks the face; lx, ly is where the eyes point, each -1 to 1. */
 export const Folk = memo(function Folk({ crew, look, mood = 'calm', lx = 0, ly = 0, crown }: { crew: CrewId; look: number; mood?: FolkMood; lx?: number; ly?: number; crown?: boolean }) {
   const c = CREW[crew], cast = crew === 'you' ? YOURS : THEIRS[crew], [top, eyes, mouth] = cast[look % cast.length]
-  const wear: Top = crown ? 'crown' : top
+  const wear: Top = crown ? 'crown' : top, onFace = wear === 'owl' || wear === 'mask'
   return (
     <>
-      <Topper top={top} {...c} />
+      <g className="hx-ears" style={{ transform: `rotate(${(lx * 7).toFixed(1)}deg)` }}><Topper top={top} {...c} /></g>
       <path d={HEX} transform="translate(0 3.500)" fill={c.side} stroke={c.side} strokeWidth="9" strokeLinejoin="round" />
       <path d={HEX} fill={c.face} stroke={c.face} strokeWidth="9" strokeLinejoin="round" />
       <path d="M-12.500 -7.500L-1 -14" fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="3" strokeLinecap="round" />
-      {top === 'mask' && <path d="M-15.500 -5.500Q0 -11 15.500 -5.500V1.500Q8 5.500 0 1.500Q-8 5.500 -15.500 1.500z" fill="#1c4f43" />}
-      {top === 'owl' && <path d="M-15 -4a8.300 8.300 0 0 1 15 -3a8.300 8.300 0 0 1 15 3q-2 8 -8 8t-7 -4q-1 4 -7 4t-8 -8z" fill={c.light} />}
-      <Face eyes={eyes} mouth={mouth} mood={mood} lx={lx} ly={ly} skin={c.face} blink={(look * 1.37) % 5} />
-      <Worn top={wear} {...c} />
+      {/* The whole face turns with the eyes, so a glance is a turn of the head. */}
+      <g className="hx-look" style={{ transform: `translate(${(lx * 2.2).toFixed(2)}px, ${(ly * 1.6).toFixed(2)}px)` }}>
+        {top === 'mask' && <path d="M-15.500 -5.500Q0 -11 15.500 -5.500V1.500Q8 5.500 0 1.500Q-8 5.500 -15.500 1.500z" fill="#1c4f43" />}
+        {top === 'owl' && <path d="M-15 -4a8.300 8.300 0 0 1 15 -3a8.300 8.300 0 0 1 15 3q-2 8 -8 8t-7 -4q-1 4 -7 4t-8 -8z" fill={c.light} />}
+        <Face eyes={eyes} mouth={mouth} mood={mood} lx={lx} ly={ly} skin={c.face} blink={(look * 1.37) % 5} lid={top === 'mask' ? '#dffbf1' : INK} />
+        {onFace && <Worn top={wear} {...c} />}
+      </g>
+      {!onFace && <Worn top={wear} {...c} />}
     </>
   )
 })
@@ -131,8 +140,8 @@ export function Portrait({ crew, mood = 'calm', size = 72, lx = 0, ly = 0, class
   return (
     <svg aria-hidden width={size} height={size} viewBox="-25 -31 50 54" overflow="visible" className={className}>
       {crew === 'twins'
-        ? <><g transform="translate(-9 3) scale(.78)"><Folk crew={crew} look={0} mood={mood} lx={lx} ly={ly} /></g><g transform="translate(10 -2) scale(.78)"><Folk crew={crew} look={1} mood={mood} lx={lx} ly={ly} /></g></>
-        : <Folk crew={crew} look={0} mood={mood} lx={lx} ly={ly} crown={crew === 'pi'} />}
+        ? <><g transform="translate(-9 3) scale(.78)"><g className="hx-breath"><Folk crew={crew} look={0} mood={mood} lx={lx} ly={ly} /></g></g><g transform="translate(10 -2) scale(.78)"><g className="hx-breath" style={{ animationDelay: '-1.1s' }}><Folk crew={crew} look={1} mood={mood} lx={lx} ly={ly} /></g></g></>
+        : <g className="hx-breath"><Folk crew={crew} look={0} mood={mood} lx={lx} ly={ly} crown={crew === 'pi'} /></g>}
     </svg>
   )
 }

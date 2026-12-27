@@ -19,12 +19,29 @@ g:nth-child(even) > .hx-sway { animation-delay: -1.3s; }
 .hx-only polygon { stroke: #fff; stroke-width: 3.5; animation: hx-choose .7s ease-in-out infinite alternate; }
 
 /* Folk: every group below is drawn around its own 0, 0. */
-.hx-look { transition: transform .22s ease-out; }
+.hx-look, .hx-ears { transition: transform .26s cubic-bezier(.3, 1.5, .5, 1); }
+.hx-ears { transform-origin: 0 -12px; }
 .hx-blink { animation: hx-blink 5s infinite; }
-.hx-blink, .hx-land, .hx-waved, .hx-lone, .hx-dance, .hx-turned, .hx-glory, .hx-star, .hx-ring, .hx-spray, .hx-mark { transform-box: fill-box; transform-origin: 50% 50%; }
+.hx-blink, .hx-land, .hx-waved, .hx-lone, .hx-breath, .hx-droop, .hx-tremble, .hx-do, .hx-talk, .hx-yawn, .hx-blep, .hx-dance, .hx-turned, .hx-glory, .hx-star, .hx-ring, .hx-spray, .hx-mark { transform-box: fill-box; transform-origin: 50% 50%; }
 .hx-land { transform-origin: 50% 90%; animation: hx-land .36s both; }
 .hx-waved { transform-origin: 50% 90%; }
 .hx-lone { animation: hx-lone 2.4s ease-in-out infinite; }
+/* Nobody stands still: they breathe, and each little scene has its own move. */
+.hx-breath { transform-origin: 50% 95%; animation: hx-breath 2.2s ease-in-out infinite; }
+.hx-droop { transform-origin: 50% 95%; animation: hx-droop 1.8s ease-in-out infinite; }
+.hx-tremble { animation: hx-tremble .22s linear infinite; }
+.hx-do { transform-origin: 50% 95%; }
+.hx-do-talk { animation: hx-nod .4s ease-in-out infinite alternate; }
+.hx-do-giggle { animation: hx-giggle .22s ease-in-out infinite alternate; }
+.hx-do-wink { animation: hx-tilt .8s ease-in-out both; }
+.hx-do-yawn { animation: hx-stretch 1.5s ease-in-out both; }
+.hx-do-blep { animation: hx-lean 1.1s ease-in-out both; }
+.hx-do-huff { animation: hx-huff .45s ease-in-out 2 both; }
+.hx-do-wiggle { animation: hx-wiggle .55s ease-in-out 2 both; }
+.hx-do-hop { animation: hx-hop0 .35s 2 both; }
+.hx-talk { transform-origin: 50% 0; animation: hx-talk .17s ease-in-out infinite alternate; }
+.hx-yawn { animation: hx-yawning 1.5s ease-in-out both; }
+.hx-blep { transform-origin: 50% 0; animation: hx-blep 1.1s ease-in-out both; }
 .hx-dance { transform-origin: 50% 90%; animation: hx-dance .5s ease-in-out infinite alternate; }
 .hx-turned { animation: hx-turned .5s both; }
 .hx-hands { animation: hx-fade .16s both; }
@@ -52,6 +69,21 @@ g:nth-child(even) > .hx-sway { animation-delay: -1.3s; }
 @keyframes hx-hop1 { 0%, 100% { transform: none; } 20% { transform: scale(1.1, .86); } 50% { transform: translateY(-9px) scale(.95, 1.08); } 80% { transform: scale(1.08, .9); } }
 @keyframes hx-shake0 { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-3px) rotate(-5deg); } 40%, 80% { transform: translateX(3px) rotate(5deg); } }
 @keyframes hx-shake1 { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-3px) rotate(-5deg); } 40%, 80% { transform: translateX(3px) rotate(5deg); } }
+@keyframes hx-bump0 { 0%, 100% { transform: none; } 35% { transform: translateY(-5px) scale(.97, 1.05); } 70% { transform: scale(1.06, .93); } }
+@keyframes hx-bump1 { 0%, 100% { transform: none; } 35% { transform: translateY(-5px) scale(.97, 1.05); } 70% { transform: scale(1.06, .93); } }
+@keyframes hx-breath { 50% { transform: scale(1.035, .95); } }
+@keyframes hx-droop { 0%, 100% { transform: scale(1.04, .93); } 50% { transform: rotate(-4deg) scale(1.05, .9); } }
+@keyframes hx-tremble { 0%, 100% { transform: none; } 25% { transform: translateX(-1.2px); } 75% { transform: translateX(1.2px); } }
+@keyframes hx-nod { from { transform: rotate(-3deg); } to { transform: rotate(3deg) translateY(-1.5px); } }
+@keyframes hx-giggle { from { transform: scale(1.05, .94); } to { transform: translateY(-2.5px) scale(.97, 1.05); } }
+@keyframes hx-tilt { 30%, 70% { transform: rotate(9deg); } }
+@keyframes hx-stretch { 45%, 70% { transform: scale(.93, 1.13); } 88% { transform: scale(1.07, .93); } }
+@keyframes hx-lean { 25%, 75% { transform: rotate(-7deg) scale(1.04); } 50% { transform: rotate(7deg) scale(1.04); } }
+@keyframes hx-huff { 25% { transform: translateX(-2.5px) rotate(-5deg); } 75% { transform: translateX(2.5px) rotate(5deg); } }
+@keyframes hx-wiggle { 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+@keyframes hx-talk { from { transform: scaleY(.25); } }
+@keyframes hx-yawning { 0%, 100% { transform: scale(.4, .15); } 40%, 72% { transform: scale(1.1, 1.15); } }
+@keyframes hx-blep { 0%, 100% { transform: scaleY(0); } 20%, 45%, 80% { transform: none; } 32%, 60% { transform: scaleY(.7); } }
 @keyframes hx-lone { 50% { transform: translateY(1.6px) rotate(4deg); } }
 @keyframes hx-dance { from { transform: rotate(-6deg); } to { transform: rotate(6deg) translateY(-3px); } }
 @keyframes hx-turned { 0% { transform: scale(0, 1.3); } 60% { transform: scale(1.2, .9); } 100% { transform: none; } }
@@ -68,6 +100,6 @@ g:nth-child(even) > .hx-sway { animation-delay: -1.3s; }
 @keyframes hx-bounce { from { transform: translateY(2px) scale(1.04, .96); } to { transform: translateY(-7px) scale(.97, 1.04); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .hx *, .hx-bounce, .hx-dotdot i { animation: none !important; transition: none !important; }
+  .hx *, .hx-breath, .hx-look, .hx-ears, .hx-blink, .hx-bounce, .hx-dotdot i { animation: none !important; transition: none !important; }
   .hx-ring, .hx-spray { opacity: 0; }
 }

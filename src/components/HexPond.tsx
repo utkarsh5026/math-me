@@ -4,6 +4,7 @@ import { buzz, sfx } from '../lib/sound'
 import { chain, nbrs, onSide, PI, winner, YOU, type Cell, type Who } from '../lib/hex'
 import { alone, bridges, news, spread, type News } from '../lib/hexThink'
 import type { RivalId } from '../lib/hexRivals'
+import { scene, steps, type Antic } from '../lib/hexAntics'
 import { CREW, Folk, Star, type CrewId, type FolkMood } from './HexFolk'
 import { HOME, Scenery } from './HexScenery'
 import './hexPond.css'
@@ -17,7 +18,9 @@ import './hexPond.css'
  *
  * useMatch keeps the pieces and plays what each move did (a splash, hands
  * joining one after another, a cut, a save); the page decides whose turn it
- * is. Loops are CSS in hexPond.css and rest with reduced motion.
+ * is. Between moves the friends keep themselves busy (useAntics): everyone
+ * watches the hex that was just played, then they drift back to chatting,
+ * teasing, yawning and looking about. Loops are CSS in hexPond.css and rest with reduced motion.
  */
 
 /** Width of a hex and height of a row, in board units. */
@@ -29,7 +32,7 @@ const CELL = pts(22.6), HIT = pts(24)
 
 export type Piece = { id: number; at: number; who: Who; look: number; how: 'drop' | 'throw' | 'set'; turned?: number; wait?: number }
 type Fx = { id: number; at: number; kind: 'ripple' | 'splash' | 'word'; text?: string; tone?: 'good' | 'bad' }
-type Wave = { id: number; kind: 'hop' | 'shake'; delay: Map<number, number> }
+type Wave = { id: number; kind: 'hop' | 'shake' | 'bump'; delay: Map<number, number> }
 type Pass = { id: number; who: Who; path: number[] }
 export type View = {
   n: number; pieces: Piece[]; last: number | null; fx: Fx[]; wave: Wave | null; pass: Pass | null
@@ -96,7 +99,7 @@ export function useMatch(crew: CrewId, n0: number) {
       if (d.links) {
         wave('hop', new Map([...spread(n, after, [at])].map(([i, k]) => [i, 60 * k])))
         if (who === YOU && d.size > 2) later(() => sfx.hexJoin(d.size), 60)
-      }
+      } else wave('bump', new Map(after.flatMap((c, i) => (c && i !== at && steps(n, i, at) < 4 ? [[i, 55 * steps(n, i, at)]] : []))))
       if (d.won) { then(d); return }
       if (who === YOU) {
         if (d.saved) { fx(at, 'word', 'Saved!', 'good'); sfx.hexSaved(); buzz(70); feel('gasp', 1100) }
@@ -150,6 +153,39 @@ export function useMatch(crew: CrewId, n0: number) {
 }
 export type Match = ReturnType<typeof useMatch>
 
+/** What each friend is up to, by hex. Starts over at every move, and stays quiet with `live` off or the tab hidden. */
+function useAntics(n: number, cells: readonly Cell[], last: number | null, live: boolean) {
+  const [busy, setBusy] = useState<ReadonlyMap<number, { act: Antic; to: number }>>(() => new Map())
+  const board = useRef(cells)
+  useEffect(() => { board.current = cells })
+  useEffect(() => {
+    setBusy(m => (m.size ? new Map() : m))
+    if (!live) return
+    const timers = new Set<number>(), taken = new Set<number>()
+    const later = (fn: () => void, ms: number) => { const t = window.setTimeout(() => { timers.delete(t); fn() }, ms); timers.add(t) }
+    const show = (at: number, act: Antic, to: number) => setBusy(m => new Map(m).set(at, { act, to }))
+    const tick = () => {
+      const folk = board.current.filter(Boolean).length
+      // A full pond is a busier one, up to three scenes at a time.
+      if (!document.hidden) for (let k = 0; k < 1 + Math.min(2, Math.floor(folk / 9)); k++) {
+        const parts = scene(n, board.current, Math.random)
+        if (parts.some(p => taken.has(p.at))) continue
+        parts.forEach(p => {
+          taken.add(p.at)
+          later(() => show(p.at, p.act, p.to), p.wait)
+          later(() => { show(p.at, 'glance', p.to); if (parts.every(q => q.at !== p.at || q.wait <= p.wait)) taken.delete(p.at) }, p.wait + p.ms)
+        })
+      }
+      later(tick, 450 + Math.random() * 450)
+    }
+    // First everyone looks at the hex that was just played.
+    later(tick, last === null ? 500 : 900)
+    return () => timers.forEach(clearTimeout)
+  }, [n, last, live])
+  return busy
+}
+const FACE: Partial<Record<Antic, FolkMood>> = { talk: 'talk', giggle: 'joy', wink: 'wink', yawn: 'yawn', blep: 'blep', huff: 'sly' }
+
 /** Unit step out over a bank: yours top left (end 0) and bottom right (1), theirs top right and bottom left. */
 const out = (who: Who, end: 0 | 1) => { const s = end ? -1 : 1; return who === YOU ? { x: -0.866 * s, y: -0.5 * s } : { x: 0.866 * s, y: -0.5 * s } }
 const bankMid = (n: number, who: Who, end: 0 | 1, far = 33) => {
@@ -193,6 +229,7 @@ export function Pond({ v, crew, onTap, only, mark = null, anchor, children }: {
   useEffect(() => { if (!anchor) box.current?.scrollIntoView?.({ behavior: still ? 'auto' : 'smooth', block: 'end' }) /* once, when the match opens */ }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const { n, pieces, pass } = v, cells = cellsOf(v), f = frame(n)
   const at = (i: number) => xy(n, i)
+  const busy = useAntics(n, cells, v.last, !still && !pass)
   const byCell = new Map(pieces.map(p => [p.at, p]))
   const land = (p: Piece) => (still ? 0 : (p.wait ?? 0) + (p.how === 'throw' ? FALL[PI] : p.how === 'drop' ? FALL[YOU] : 0) / 1000)
   const crewOf = (who: Who): CrewId => (who === YOU ? 'you' : crew)
@@ -238,9 +275,11 @@ export function Pond({ v, crew, onTap, only, mark = null, anchor, children }: {
         {hands}
         {[...pieces].sort((a, b) => a.at % n + Math.floor(a.at / n) - (b.at % n) - Math.floor(b.at / n) || a.id - b.id).map(p => {
           const { x, y } = at(p.at), w = v.wave?.delay.get(p.at), sx = f.x + f.w - 44, sy = f.y + 40
-          const mood: FolkMood = pass ? (pass.who === p.who ? 'joy' : 'sad') : v.scared && p.who === YOU ? 'gasp' : 'calm'
-          const len = target ? Math.hypot(target.x - x, target.y - y) || 1 : 1
-          const lx = target && !pass ? Math.round(((target.x - x) / len) * 4) / 4 : 0, ly = target && !pass ? Math.round(((target.y - y) / len) * 4) / 4 : 0
+          const scared = !pass && v.scared && p.who === YOU, does = pass || scared ? undefined : busy.get(p.at)
+          const mood: FolkMood = pass ? (pass.who === p.who ? 'joy' : 'sad') : scared ? 'gasp' : (does && FACE[does.act]) ?? 'calm'
+          const eye = does ? at(does.to) : target
+          const len = eye ? Math.hypot(eye.x - x, eye.y - y) || 1 : 1
+          const lx = eye && !pass ? Math.round(((eye.x - x) / len) * 4) / 4 : 0, ly = eye && !pass ? Math.round(((eye.y - y) / len) * 4) / 4 : 0
           const thrown = p.how === 'throw' && !still
           return (
             <motion.g key={p.id} pointerEvents="none"
@@ -249,8 +288,8 @@ export function Pond({ v, crew, onTap, only, mark = null, anchor, children }: {
               transition={thrown ? { duration: FALL[PI] / 1000, ease: 'easeIn' } : { type: 'spring', stiffness: 560, damping: 21, delay: p.how === 'drop' ? p.wait ?? 0 : 0 }}>
               <g className="hx-land" style={{ animationDelay: `${land(p)}s` }}>
                 <g style={w === undefined ? undefined : { animation: `hx-${v.wave!.kind}${v.wave!.id % 2} ${v.wave!.kind === 'hop' ? 0.42 : 0.4}s ${w}ms both` }} className={w === undefined ? undefined : 'hx-waved'}>
-                  <g className={p.turned ? 'hx-turned' : pass && (lit.has(p.at) || pass.who === p.who) ? 'hx-dance' : alone(n, cells, p.at) ? 'hx-lone' : undefined} key={`${p.who}${p.turned ?? ''}`} style={{ animationDelay: p.turned ? undefined : `${-((p.look * 0.37) % 2)}s` }}>
-                    <Folk crew={crewOf(p.who)} look={p.look} mood={mood} lx={lx} ly={ly} />
+                  <g className={p.turned ? 'hx-turned' : pass && (lit.has(p.at) || pass.who === p.who) ? 'hx-dance' : pass ? 'hx-droop' : scared ? 'hx-tremble' : alone(n, cells, p.at) ? 'hx-lone' : 'hx-breath'} key={`${p.who}${p.turned ?? ''}`} style={{ animationDelay: p.turned ? undefined : `${-((p.look * 0.37) % 2)}s` }}>
+                    <g className={does ? `hx-do hx-do-${does.act}` : 'hx-do'}><Folk crew={crewOf(p.who)} look={p.look} mood={mood} lx={lx} ly={ly} /></g>
                   </g>
                 </g>
               </g>

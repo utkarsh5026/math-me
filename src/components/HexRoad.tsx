@@ -7,10 +7,10 @@ import { HEARTS, RIVALS, TRICKS, type Gift, type Rival, type Road, type Trick } 
 
 /** Everything around Hex's pond: the road of rivals, meeting one, the corner faces, the trick buttons and the choice after a win. */
 
-const PI_MOOD: Record<FolkMood, Mood> = { calm: 'idle', joy: 'party', gasp: 'oops', sad: 'oops', sleep: 'sleepy', sly: 'smug', think: 'think', dizzy: 'dizzy' }
+const PI_MOOD: Partial<Record<FolkMood, Mood>> = { joy: 'party', gasp: 'oops', sad: 'oops', sleep: 'sleepy', sly: 'smug', think: 'think', dizzy: 'dizzy' }
 /** A rival's big face. Pi comes in person. */
 export const RivalFace = ({ crew, mood, size = 72, lx = 0, ly = 0 }: { crew: CrewId; mood: FolkMood; size?: number; lx?: number; ly?: number }) =>
-  crew === 'pi' ? <Mascot mood={PI_MOOD[mood]} size={size} loop /> : <Portrait crew={crew} mood={mood} size={size} lx={lx} ly={ly} />
+  crew === 'pi' ? <Mascot mood={PI_MOOD[mood] ?? 'idle'} size={size} loop /> : <Portrait crew={crew} mood={mood} size={size} lx={lx} ly={ly} />
 
 const need = (k: number) => (k === Infinity ? 'cut off' : k === 0 ? 'home!' : `${k} to go`)
 const Tag = ({ k, crew }: { k: number; crew: CrewId }) => (
@@ -22,12 +22,12 @@ export function Corners({ you, them, crew, mood, thinking }: { you: number; them
   return (
     <>
       <div className="pointer-events-none absolute left-2 top-2 flex w-20 flex-col items-center gap-1" role="img" aria-label={`You: ${need(you)}`}>
-        <svg width="52" height="52" viewBox="-24 -29 48 52" overflow="visible" aria-hidden><Folk crew="you" look={0} mood={them === 0 ? 'sad' : you === 0 ? 'joy' : them === 1 ? 'gasp' : 'calm'} /></svg>
+        <svg width="52" height="52" viewBox="-24 -29 48 52" overflow="visible" aria-hidden><g className="hx-breath"><Folk crew="you" look={0} mood={them === 0 ? 'sad' : you === 0 ? 'joy' : them === 1 ? 'gasp' : 'calm'} lx={thinking ? 1 : 0.4} ly={thinking ? 0 : 0.8} /></g></svg>
         <Tag k={you} crew="you" />
       </div>
       <div className="pointer-events-none absolute right-2 top-2 flex w-20 flex-col items-center gap-1" role="img" aria-label={`${RIVALS.find(r => r.id === crew)?.name ?? 'Rival'}: ${need(them)}`}>
-        <RivalFace crew={crew} mood={thinking ? 'think' : mood} size={58} lx={thinking ? -0.8 : 0} ly={thinking ? 0.8 : 0} />
-        {thinking ? <span className="hx-dotdot font-display text-lg font-bold leading-none text-ink"><i>•</i><i>•</i><i>•</i></span> : <Tag k={them} crew={crew} />}
+        <RivalFace crew={crew} mood={thinking ? 'think' : mood} size={58} lx={thinking ? -0.8 : -1} ly={thinking ? 0.8 : 0} />
+        {thinking ? <span className="hx-dotdot font-display text-lg font-bold leading-none text-deep"><i>•</i><i>•</i><i>•</i></span> : <Tag k={them} crew={crew} />}
       </div>
     </>
   )

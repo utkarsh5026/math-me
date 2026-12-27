@@ -33,7 +33,7 @@ Shared systems that matter most here: G2, G5 (see [`shared.md`](shared.md)).
 
 The first is being built into the real game (PR #156); the other two were playable in the lab at commit c901bd0. Every number below is *proposed*.
 
-- **The pieces are a crew.** Little hexagon folk, all with different faces. Folk who touch hold hands, and with the bank too, so a chain looks like one. A line of dots joins a bridge. They watch the last hex played, gasp when the other side needs one more, and pass a star along the line when it is whole.
+- **The pieces are a crew.** Little hexagon folk, all with different faces. Folk who touch hold hands, and with the bank too, so a chain looks like one. A line of dots joins a bridge. They breathe, and between moves they chat, wink, yawn and tease (`src/lib/hexAntics.ts`). They watch the last hex played, gasp when the other side needs one more, and pass a star along the line when it is whole.
 - **The board stands on its tip.** On a phone each hex is about a quarter wider than today, and the corners are free for faces, tricks and counts. You cross from top left to bottom right.
 - **Every moment has its own sound and movement:** landing, hands joining one after another, a bridge, a cut, a save, one from losing (two heartbeats), the star going across note by note.
 - **A Pi that reads ahead** (`think`): it plays the rest of the board out hundreds of times and keeps what tends to win. The number is fixed, so it is as strong on a slow phone as a fast one, and it thinks a few milliseconds a frame.
@@ -89,4 +89,4 @@ The first is being built into the real game (PR #156); the other two were playab
 ## Log
 
 - 2026-12-27 · claude/hex-alive · File created. Three versions in the lab, waiting on a pick.
-- 2026-12-27 · claude/hex-alive · The road of rivals was picked. The pond's dark blue put the player off, so four lighter places (lagoon, garden, sunset, clouds) went to the lab; a mix was picked, one place per rival, the same by day and night. hex-1 built (#156).
+- 2026-12-27 · claude/hex-alive · The road of rivals was picked. The pond's dark blue put the player off, so four lighter places (lagoon, garden, sunset, clouds) went to the lab; a mix was picked, one place per rival, the same by day and night. The user found the faces static once landed, so they now keep busy between moves. hex-1 built (#156).
