@@ -49,20 +49,29 @@ The first is being built into the real game (PR #156); the other two were playab
 
 | Rival | Board | Bent rule |
 |---|---|---|
-| Pip | 5×5 | None, and still learning |
-| Dash | 5×5 | Starts two hexes ahead, never blocks |
+| Pip | 5×5 | None, but quick to block |
+| Dash | 6×6 | Starts two hexes ahead, blocks only once you need three or fewer |
 | Swipe | 6×6 | Every third turn she steals a hex that holds nobody's hand. She eyes it a turn before |
 | Tic & Toc | 6×6 | Every fourth turn they play two, so a bridge can be broken |
 | Hoot | 7×7 | None: reads far ahead |
 | Pi | 7×7 | Every trick you use, Pi may use once too |
 
-**Tricks,** once a match each: **Double** (play two), **Shove** (push a rival hex one step away from yours, then play), **Paint** (a rival hex that touches nothing turns yellow, then play). A heart can take a trick's place once you've lost one.
+**Tricks,** once a match each: **Double** (play two that don't touch each other), **Shove** (push a rival hex one step away from yours, then play), **Paint** (a rival hex that touches nothing turns yellow, then play). A heart can take a trick's place once you've lost one.
 
-**Why it hooks.** Each rival makes a different habit fail: Dash punishes not blocking, Swipe loose hexes, the twins trusting bridges. What's coming is always on show, so a loss has a reason.
+**Why it hooks.** Each rival makes a different habit fail: Dash punishes not blocking early, Swipe loose hexes, the twins trusting bridges. What's coming is always on show, so a loss has a reason.
 
-**Fairness.** No luck in what a rival's special does. How often simulated players win a match with no tricks: one who reads one move ahead and plays 30% of moves at random gets 70% against Pip, 58% Dash, 30% Swipe, 10% the twins, 3% Hoot and 8% Pi; one who reads ahead gets 98, 98, 88, 68, 47 and 63%. Holding all three tricks lifts the first player to 90% against Dash, 75% against Swipe and 78% against the twins (40 to 60 matches each). Dash's head start would be enough for a perfect player on some boards (the solver says so for four of his six starts), but he never blocks, so a careful player gets past.
+**Fairness.** No luck in what a rival's special does. The user found the first rivals very easy, and simulated players agreed: one who reads ahead won 98% against Pip, 97% against Dash and, with one trick, 98% against Swipe. Two causes: Pip played 45% of his moves anywhere, and Double won nearly every match by itself (two that touch are worth a whole turn of tempo and more). How often simulated players win now, with the tricks they would have by then (30 to 60 matches each):
 
-**Built as.** Each rival has a place of their own: Pip's lagoon, Dash's and Hoot's garden, Swipe's and Pi's sunset, the twins' clouds. The road is kept in this browser if you leave halfway. The old boards stay behind "Play the plain boards". The numbers above are from simulated players and still need real play.
+| Rival | Tricks | 30% of moves at random | Reads one move ahead | Reads ahead |
+|---|---|---|---|---|
+| Pip | 0 | 27% | 63% | 90% |
+| Dash | 1 | 28% | 70% | 88% |
+| Swipe | 2 | 27% | 23% | 80% |
+| Tic & Toc | 3 | 43% | 67% | 80% |
+| Hoot | 3 | 23% | 50% | 93% |
+| Pi | 3 | 13% | 47% | 57% |
+
+**Built as.** Each rival has a place of their own: Pip's lagoon, Dash's and Hoot's garden, Swipe's and Pi's sunset, the twins' clouds. The road is kept in this browser if you leave halfway. The old boards stay behind "Play the plain boards". The win rates are from simulated players.
 
 **Open questions.** Does the road get harder after a crown? Does Hoot need a softer day for someone new?
 
@@ -90,3 +99,4 @@ The first is being built into the real game (PR #156); the other two were playab
 
 - 2026-12-27 · claude/hex-alive · File created. Three versions in the lab, waiting on a pick.
 - 2026-12-27 · claude/hex-alive · The road of rivals was picked. The pond's dark blue put the player off, so four lighter places (lagoon, garden, sunset, clouds) went to the lab; a mix was picked, one place per rival, the same by day and night. The user found the faces static once landed, so they now keep busy between moves. hex-1 built (#156).
+- 2026-12-27 · claude/hex-tougher-start · The first rivals felt very easy: Pip, Dash and Swipe read further, the twins a little, and a Double's hexes can't touch.

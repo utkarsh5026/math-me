@@ -77,7 +77,7 @@ export const TRAP: Maze = { n: N, walls: TRAP_WALLS, exit: 12 }
 export const TRAP_START = { you: 4, pi: 0 } as const
 const step2 = chaserScript(TRAP, at(TRAP_START.you, TRAP_START.pi)).move(1).move(2).rest(1400)
 const mid = step2.frames.reduce((x, f) => (f.set ? { ...x, ...f.set } : x), step2.start)
-const step3 = chaserScript(TRAP, at(mid.you, mid.pi, mid.moves)).move(3).move(2).rest(2200)
+const step3 = chaserScript(TRAP, at(mid.you, mid.pi, mid.moves)).move(3).move(2).rest(2600)
 
 export const CHASER_HOWTO: ChaserStep[] = [
   {

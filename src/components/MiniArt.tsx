@@ -447,10 +447,11 @@ const Gears = () => (
   </svg>
 )
 
-/** Chaser: a little pink tray, a licorice stick, the mint gumdrop by the door and Pi stuck behind the stick. */
+/** Chaser: a biscuit tray, a licorice stick, big Pi stuck behind it, and the mint gumdrop off to the door. */
 const Chaser = () => (
   <svg viewBox="0 0 54 54" width={52} height={52} className="shrink-0">
-    <rect x={2} y={2} width={50} height={50} rx={8} fill="#ffe3ee" />
+    <rect x={2} y={2} width={50} height={50} rx={8} fill="#ffe8c4" stroke="#ff8fb8" strokeWidth={3} />
+    <path d="M27 3.5v47M3.5 27h47" stroke="#8a2a5c" strokeWidth={1.2} opacity={0.5} />
     {[[10, 12, '#7b61ff'], [40, 40, '#22c493'], [14, 42, '#ffc83d']].map(([x, y, c]) => <rect key={String(c)} x={Number(x)} y={Number(y)} width={6} height={2.5} rx={1.2} fill={String(c)} transform={`rotate(30 ${x} ${y})`} />)}
     <rect x={38} y={30} width={12} height={20} rx={3} fill="#6fd3ff" stroke="#2a9fd6" strokeWidth={1.5} />
     <line x1={8} y1={27} x2={30} y2={27} stroke="#1c0d14" strokeWidth={5} strokeLinecap="round" />

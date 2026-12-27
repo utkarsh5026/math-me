@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
 import { HintBtn, LevelBar, parResult, type Retry, useRetry } from '../components/PuzzleKit'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
-import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
-import { Crumbs, Door, Floor, Ghost, Gumdrop, HOP_S, Licorice, PiToken, StepArrow, Tray } from '../components/ChaserPieces'
+import ChaserStage from '../components/ChaserStage'
+import type { Aids, ChaserShow, Tell } from '../components/chaserShow'
 import ChaserHowTo from '../components/ChaserHowTo'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import {
@@ -18,14 +18,15 @@ import { markTried } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
-import { buzz, sfx } from '../lib/sound'
+import { sfx } from '../lib/sound'
 
 /**
- * Chaser, the Candy design: you are a mint gumdrop on a pink baking tray with
- * licorice walls, and Pi (in a bib) hops two cells for every one of yours,
- * always straight at you. Lure Pi behind a licorice stick, where it pushes
- * into it and stands still, and slip out of the shop door. The rules, par and
- * the board maker live in src/lib/chaser.ts.
+ * Chaser: you are a sweet on a tray of biscuit tiles with licorice walls, and
+ * Pi, who towers over it all, hops two squares for every one of yours, always
+ * straight at you. Lure Pi behind a licorice stick, where it runs flat into it
+ * and stands still, and slip out of the door. The rules, par and the board
+ * maker live in src/lib/chaser.ts; what a move looks like is in
+ * src/components/chaserShow.ts, which plays it and tells this page.
  */
 
 /** A first visit opens on Learn; after that, the last level picked. */
@@ -37,26 +38,33 @@ const LINES = {
   chase: ['Here I come!', 'Closer…', 'Nowhere to run!', 'Hop, hop!'],
   stuck: ['Hey! Licorice in my way!', 'Bonk.', "I can't get round!", 'Who put that there?'],
   caught: ["Tag, you're it!", 'Got you!', 'Too slow!'],
-  won: ['How did you get past me?', 'Licorice, my only weakness.', 'Rematch!'],
+  again: ['AGAIN?!', 'This stick hates me.', 'I meant to do that.'],
+  won: ['My nose!', 'Licorice, my only weakness.', 'Rematch!'],
 }
+/** How long the dance on the door goes on before the results, in ms. A tap skips it. */
+const DANCE_MS = 1250
 
 export default function Chaser() {
   const [run, setRun] = useState(() => {
     const l = loadPref<Level>(LEVEL_KEY, 'Learn', LEVELS)
-    return { level: l, board: generate(l), n: 1 }
+    return { level: l, board: generate(l), n: 1, sweet: Math.floor(Math.random() * 6) }
   })
   const [round, setRound] = useState(0)
+  /** The board last played on: seeing it again skips the entrance. */
+  const seen = useRef<Board | null>(null)
   const deal = (l: Level, fresh: boolean) => {
     savePref(LEVEL_KEY, l)
-    setRun(e => ({ level: l, board: generate(l, Math.random, e.board), n: fresh ? 1 : e.n + 1 }))
+    setRun(e => ({ level: l, board: generate(l, Math.random, e.board), n: fresh ? 1 : e.n + 1, sweet: e.sweet + 1 }))
     setRound(r => r + 1)
   }
   const { level, board, n } = run, r = RULES[level]
   const help = useHowTo('chaser')
+  const quick = seen.current === board
+  useEffect(() => { seen.current = board }, [board, round])
   const retry = useRetry(board, () => setRound(x => x + 1))
 
   return <>
-    <Game key={round} board={board} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => deal(level, false)} onHelp={help.show}
+    <Game key={round} board={board} sweet={run.sweet} quick={quick} held={help.open} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => deal(level, false)} onHelp={help.show}
       onRestart={() => { markTried('chaser'); setRound(x => x + 1) }} retry={retry}
       picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} onNew={() => { markTried('chaser'); deal(level, false) }} tone="orange"
         info={<span className="whitespace-nowrap">{r.n}×{r.n} · par {parRange(r.par)}</span>} />} />
@@ -66,90 +74,66 @@ export default function Chaser() {
 
 type Pos = { you: number; pi: number }
 
-function Game({ board: b, kicker, onNext, onRestart, retry, onHelp, picker }: { board: Board; kicker: string; onNext: () => void; onRestart: () => void; retry: Retry; onHelp: () => void; picker: ReactNode }) {
+function Game({ board: b, sweet, quick, held, kicker, onNext, onRestart, retry, onHelp, picker }: {
+  board: Board; sweet: number; quick: boolean; held: boolean; kicker: string; onNext: () => void; onRestart: () => void; retry: Retry; onHelp: () => void; picker: ReactNode
+}) {
   const reduce = !!useReducedMotion()
-  const n = b.n
+  const show = useRef<ChaserShow | null>(null)
   const [hist, setHist] = useState<Pos[]>([{ you: b.you, pi: b.pi }])
   const [out, setOut] = useState<'play' | 'caught' | 'won'>('play')
-  const [path, setPath] = useState<number[]>([b.pi])
-  const [hop, setHop] = useState(0)
-  const [crumbs, setCrumbs] = useState<{ cell: number; id: number }[]>([])
-  const [bump, setBump] = useState<{ cell: number; d: number; id: number } | null>(null)
+  /** Pi has landed on you and the banner can come up. */
+  const [caught, setCaught] = useState(false)
   const [hint, setHint] = useState(0)
   const [tried, setTried] = useState(false)
   const [say, setSay] = useState(() => line(LINES.start))
   const [msg, setMsg] = useState('')
   const [won, setWon] = useState<null | { reward: Reward; stars: number }>(null)
   const [celebrate, setCelebrate] = useState(false)
-  const [pi, react] = usePi('smug')
   const cur = hist[hist.length - 1], moves = hist.length - 1
-
   const started = useRef<number | null>(null)
-  /** A catch is on its way (Pi is still mid-hop): no more moves until Undo. */
-  const ending = useRef(false)
-  const ids = useRef(0)
-  const timers = useRef<number[]>([])
-  useEffect(() => () => timers.current.forEach(clearTimeout), [])
-  const later = useCallback((fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }, [])
-  const clearLater = () => { timers.current.forEach(clearTimeout); timers.current = [] }
+  const timer = useRef(0)
+  /** The door has slammed: from here a tap goes straight on to the results, and an eager double tap before it doesn't. */
+  const over = useRef(false)
+  useEffect(() => () => clearTimeout(timer.current), [])
   useImmersive(moves > 0 && !celebrate)
 
   const live = out === 'play'
-  const best = useMemo(() => (live && gaveMove(hint) ? solve(b, cur.you, cur.pi) : null), [b, cur, live, hint])
-  const trap = useMemo(() => (live && hint >= 2 ? nextTrap(b, cur.you, cur.pi) : null), [b, cur, live, hint])
-  const ghost = live && hint >= 1 ? turn(b, cur.you, cur.pi, WAIT).path.slice(1).filter((c, i, a) => c !== cur.pi && a.indexOf(c) === i) : []
+  const aids = useMemo<Aids | null>(() => {
+    if (!live || !hint) return null
+    const best = gaveMove(hint) ? solve(b, cur.you, cur.pi) : null
+    return {
+      rings: turn(b, cur.you, cur.pi, WAIT).path.slice(1).filter((c, i, a) => c !== cur.pi && a.indexOf(c) === i),
+      trap: hint >= 2 ? nextTrap(b, cur.you, cur.pi) : null,
+      to: best ? (best.moves[0] === WAIT ? cur.you : stepTo(b.n, cur.you, best.moves[0])) : null,
+    }
+  }, [b, cur, live, hint])
   const lost = live && hint >= 1 && !solve(b, cur.you, cur.pi)
 
-  function move(m: number) {
-    if (!live || ending.current) return
-    const t = turn(b, cur.you, cur.pi, m)
-    if (t.out === 'blocked') { sfx.bump(); buzz(8); setMsg("There's licorice in the way."); return }
-    started.current ??= performance.now()
-    const next = moves + 1, id = ++ids.current
-    sfx.chaseStep()
-    setHist(h => [...h, { you: t.you, pi: t.pi }])
-    setPath(t.path); setHop(id); setMsg('')
-    setCrumbs(t.path.slice(0, -1).filter(c => c !== t.pi).map((cell, i) => ({ cell, id: id * 10 + i })))
-    const hops = t.path.slice(1).filter((c, i) => c !== t.path[i]).length
-    if (hops) later(() => sfx.chaseHops(hops), 60)
-
-    if (t.out === 'won') {
-      setOut('won')
-      const stars = starsFor(next, b.par, gaveMove(hint))
-      later(() => {
-        sfx.chaseEscape(); react(stars === 3 ? 'impressed' : 'shrug'); setSay(line(LINES.won))
-        const ms = started.current === null ? 0 : performance.now() - started.current
-        const reward = completeOther('chaser', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score: next, xp: xpForBoard(b.level, stars), tag: levelKey(b.level), stars, helped: gaveMove(hint), par: next <= b.par && !gaveMove(hint) })
-        setWon({ reward, stars })
-      }, 200)
-      later(() => setCelebrate(true), reduce ? 700 : 1700)
-      return
-    }
-    const hopMs = 80 + HOP_S * 1000
-    if (t.bumps.length) {
-      later(() => { setBump({ ...t.bumps[0], id }); sfx.chaseBonk(); buzz(10) }, hopMs)
-      react('oops'); setSay(line(LINES.stuck))
-    } else setSay(line(LINES.chase))
-    if (t.out === 'caught') {
-      ending.current = true
-      later(() => { setOut('caught'); sfx.chaseCaught(); buzz(120); react('party'); setSay(line(LINES.caught)); setTried(true); markTried('chaser') }, hopMs)
-      return
-    }
-    if (next === b.par) setMsg("That's par used up and you're not out yet. Undo, or finish for fewer stars.")
+  /** The show reports each moment as it happens on screen. */
+  const tell = (e: Tell) => {
+    if (e.k === 'turn') {
+      const { t, moves: next } = e, from = (started.current ??= performance.now())
+      setHist(h => [...h, { you: t.you, pi: t.pi }]); setOut(t.out === 'won' || t.out === 'caught' ? t.out : 'play'); setMsg('')
+      if (t.out === 'won') {
+        const stars = starsFor(next, b.par, gaveMove(hint)), ms = performance.now() - from
+        setWon({ stars, reward: completeOther('chaser', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score: next, xp: xpForBoard(b.level, stars), tag: levelKey(b.level), stars, helped: gaveMove(hint), par: next <= b.par && !gaveMove(hint) }) })
+      } else if (t.out === 'caught') { setTried(true); markTried('chaser') }
+      else {
+        setSay(line(!t.bumps.length ? LINES.chase : (show.current?.row ?? 0) > 0 ? LINES.again : LINES.stuck))
+        if (next === b.par) setMsg("That's par used up and you're not out yet. Undo, or finish for fewer stars.")
+      }
+    } else if (e.k === 'blocked') setMsg("There's licorice in the way.")
+    else if (e.k === 'caught') { setCaught(true); setSay(line(LINES.caught)) }
+    else if (e.k === 'won') { over.current = true; setSay(line(LINES.won)); timer.current = window.setTimeout(() => setCelebrate(true), reduce ? 500 : DANCE_MS) }
+    else if (e.k === 'undo') { setHist(h => h.slice(0, -1)); setOut('play'); setCaught(false); setMsg('') }
   }
-
-  const undo = () => {
-    if (out === 'won' || hist.length < 2) return
-    clearLater(); sfx.tap(); ending.current = false
-    const prev = hist[hist.length - 2]
-    setHist(h => h.slice(0, -1)); setOut('play'); setPath([prev.pi]); setHop(++ids.current); setCrumbs([]); setBump(null); setMsg('')
-  }
+  const move = (m: number) => { if (over.current) setCelebrate(true); else show.current?.go(m) }
+  const undo = () => { show.current?.undo() }
   const nextHint = () => {
     if (!live || (!moves && !tried) || hint >= HINT_STEPS) return
     markTried('chaser')
     const h = hint + 1
     setHint(h)
-    react(gaveMove(h) ? 'encourage' : 'aha')
     setMsg(h === 1 ? "The dashed rings show where Pi hops if you wait. Pi closes the side-to-side gap first, then up and down, and never walks round."
       : h === 2 ? 'The glowing stick is where Pi gets stuck next on the shortest way out.'
         : 'The green arrow is the best next step. Max 2 stars now.')
@@ -166,14 +150,6 @@ function Game({ board: b, kicker, onNext, onRestart, retry, onHelp, picker }: { 
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
-
-  const tapCell = (cell: number) => {
-    if (cell === cur.you) { move(WAIT); return }
-    for (let d = 0; d < 4; d++) {
-      const r = Math.floor(cur.you / n) + [-1, 0, 1, 0][d], c = (cur.you % n) + [0, 1, 0, -1][d]
-      if (r >= 0 && r < n && c >= 0 && c < n && r * n + c === cell) { move(d); return }
-    }
-  }
 
   if (won && celebrate) {
     const traps = trapsIn(playOut(b, b.you, b.pi, b.solution) ?? [])
@@ -198,9 +174,6 @@ function Game({ board: b, kicker, onNext, onRestart, retry, onHelp, picker }: { 
     )
   }
 
-  const near = Math.abs((cur.you % n) - (cur.pi % n)) + Math.abs(Math.floor(cur.you / n) - Math.floor(cur.pi / n)) <= 2
-  const arrowTo = best ? (best.moves[0] === WAIT ? cur.you : stepTo(n, cur.you, best.moves[0])) : null
-
   return (
     <div className="mx-auto max-w-xl">
       <PageTitle title="Chaser" sub="Get out of the door before Pi catches you." action={<HowToBtn onClick={onHelp} />} />
@@ -211,33 +184,15 @@ function Game({ board: b, kicker, onNext, onRestart, retry, onHelp, picker }: { 
         <button type="button" aria-label="Restart this board" onClick={() => { sfx.tap(); onRestart() }} className="grid size-10 place-items-center rounded-xl text-muted hover:text-ink"><Icon name="refresh" size={20} /></button>
       </div>
 
-      <div className="mt-3 flex items-center gap-3">
-        <Mascot {...pi} size={56} />
-        <AnimatePresence mode="wait">
-          <motion.p key={say} initial={reduce ? false : { opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} aria-live="polite"
-            className="rounded-2xl bg-card px-3 py-2 font-display font-semibold shadow-[0_3px_0_var(--color-side)]">{say}</motion.p>
-        </AnimatePresence>
-      </div>
+      <p className="my-3 text-center font-display font-semibold" aria-live="polite">
+        <motion.span key={say} initial={reduce ? false : { scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 24 }}
+          className="inline-block rounded-2xl bg-card px-3 py-2 shadow-[0_3px_0_var(--color-side)]">Pi: {say}</motion.span>
+      </p>
 
-      <motion.div className="mt-3" animate={out === 'caught' && !reduce ? { x: [0, -8, 7, -4, 0] } : { x: 0 }} transition={{ duration: 0.35 }}>
-        <Tray label={`Chaser tray, ${n} by ${n}. You have made ${moves} moves.`} style={{ touchAction: 'manipulation' }}>
-          <Floor n={n} />
-          <Door n={n} exit={b.exit} open={out === 'won'} />
-          <Crumbs n={n} cells={crumbs} />
-          <Ghost n={n} cells={ghost} />
-          {arrowTo !== null && <StepArrow n={n} from={cur.you} to={arrowTo} />}
-          <Licorice maze={b} bump={bump} glow={trap} reduce={reduce} />
-          {Array.from({ length: n * n }, (_, i) => (
-            <button key={i} type="button" tabIndex={-1} aria-hidden onClick={() => tapCell(i)} className="absolute left-0 top-0"
-              style={{ width: `${100 / n}%`, height: `${100 / n}%`, transform: `translate(${(i % n) * 100}%, ${Math.floor(i / n) * 100}%)` }} />
-          ))}
-          <Gumdrop n={n} cell={cur.you} mood={out === 'won' ? 'happy' : out === 'caught' || near ? 'scared' : 'ok'} escaped={out === 'won'} reduce={reduce} />
-          <PiToken n={n} path={path} hop={hop} mood={pi.mood} rest="smug" play={pi.play} pounce={out === 'caught'} reduce={reduce} />
-        </Tray>
-      </motion.div>
+      <ChaserStage show={show} board={b} sweet={sweet} quick={quick} held={held} aids={aids} onTell={tell} onMove={move} label={`Chaser tray, ${b.n} by ${b.n}. You have made ${moves} moves.`} />
 
       <AnimatePresence>
-        {out === 'caught' && (
+        {caught && (
           <motion.div initial={reduce ? false : { y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }} className="mt-4">
             <Card tone="coral" className="flex items-center gap-3 text-white">
               <div className="min-w-0 flex-1">
@@ -263,7 +218,7 @@ function Game({ board: b, kicker, onNext, onRestart, retry, onHelp, picker }: { 
           </div>
           <div className="grid w-36 gap-2">
             <Btn tone="white" depth={4} className="px-3 py-2.5 text-base" disabled={!moves} onClick={undo}>Undo</Btn>
-<HintBtn step={hint} ready={moves > 0 || tried} unit="move" onHint={nextHint} disabled={!live} />
+            <HintBtn step={hint} ready={moves > 0 || tried} unit="move" onHint={nextHint} disabled={!live} />
           </div>
         </div>
       )}

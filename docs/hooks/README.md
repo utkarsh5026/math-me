@@ -38,7 +38,7 @@ Test for any hook: **does the player want the next board because they want to ge
 
 **Shared:** [`shared.md`](shared.md)
 
-**Puzzles:** [Pour](pour.md) · [Glow](glow.md) · [Slide](slide.md) · [Sum Trail](sumtrail.md) · [Make 24](target.md) · [Nim](nim.md) · [Hex](hex.md) · [Balance](balance.md) · [Dots](dots.md) · [Roll](roll.md) · [Pancakes](pancakes.md) · [Robots](robots.md) · [Dollar Game](dollar.md) · [Code](code.md) · [Wrap](wrap.md) · [Mines](mines.md) · [Liars](liars.md) · [Loop](loop.md) · [Bridges](bridges.md) · [Curtain](curtain.md) · [Pattern](pattern.md) · [Untangle](untangle.md) · [Fold](fold.md) · [Traffic](traffic.md) · [Gears](gears.md) · [One Lie](onelie.md)
+**Puzzles:** [Pour](pour.md) · [Glow](glow.md) · [Slide](slide.md) · [Sum Trail](sumtrail.md) · [Make 24](target.md) · [Nim](nim.md) · [Hex](hex.md) · [Balance](balance.md) · [Dots](dots.md) · [Roll](roll.md) · [Pancakes](pancakes.md) · [Robots](robots.md) · [Dollar Game](dollar.md) · [Code](code.md) · [Wrap](wrap.md) · [Mines](mines.md) · [Liars](liars.md) · [Loop](loop.md) · [Bridges](bridges.md) · [Curtain](curtain.md) · [Pattern](pattern.md) · [Untangle](untangle.md) · [Fold](fold.md) · [Traffic](traffic.md) · [Gears](gears.md) · [Chaser](chaser.md) · [One Lie](onelie.md)
 
 **Words:** [Ladder](ladder.md) · [Hive](hive.md) · [Trace](trace.md) · [Fill-in](fillin.md) · [Groups](groups.md)
 
@@ -134,6 +134,8 @@ Add the idea to the file of the game it belongs to. An idea that helps every gam
 
 Newest first. One line per change to this folder: date, who/branch, what.
 
+- 2026-12-27 · #155 · chaser-1 (Big Pi) picked and built; chaser-2 and chaser-3 kept as ideas. Suggested order unchanged.
+- 2026-12-27 · `claude/chaser-alive` · Chaser file created: chaser-1 (Big Pi), chaser-2 (Bouncy) and chaser-3 (Comic), three looks of a livelier Chaser, in the lab. Suggested order unchanged.
 - 2026-12-27 · `claude/hex-alive` · Hex file created: hex-1 (Rivals) picked from three lab versions and built (#156); hex-2 (Crossing) and hex-3 (Last Gap) kept as ideas. Suggested order unchanged.
 - 2026-12-26 · #154 · pattern-5 (The Band) picked and built; pattern-6 and pattern-7 kept as ideas. Suggested order unchanged.
 - 2026-12-26 · `claude/pattern-alive` · Pattern: pattern-5 (The Band), pattern-6 (The River) and pattern-7 (Wings) specced and in the lab. Suggested order unchanged.
