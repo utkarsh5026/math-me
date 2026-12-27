@@ -134,6 +134,7 @@ Add the idea to the file of the game it belongs to. An idea that helps every gam
 
 Newest first. One line per change to this folder: date, who/branch, what.
 
+- 2026-12-27 · #155 · chaser-1 (Big Pi) picked and built; chaser-2 and chaser-3 kept as ideas. Suggested order unchanged.
 - 2026-12-27 · `claude/chaser-alive` · Chaser file created: chaser-1 (Big Pi), chaser-2 (Bouncy) and chaser-3 (Comic), three looks of a livelier Chaser, in the lab. Suggested order unchanged.
 - 2026-12-26 · #154 · pattern-5 (The Band) picked and built; pattern-6 and pattern-7 kept as ideas. Suggested order unchanged.
 - 2026-12-26 · `claude/pattern-alive` · Pattern: pattern-5 (The Band), pattern-6 (The River) and pattern-7 (Wings) specced and in the lab. Suggested order unchanged.

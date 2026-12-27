@@ -8,22 +8,22 @@ Pi is faster than you and dumber than you. You stand in just the right spot, and
 
 ## Why people stop
 
-The user, December 2026: "The current chaser game lacks a lot of animations", asking for something "more impactful". Read from the code, moment by moment:
+The user, December 2026, on the game as it was before chaser-1: it "lacks a lot of animations", and should be "more impactful". Read from the code, moment by moment:
 
-- **Pi gets stuck.** The whole point of the game, and the stick turns by six degrees while a line of text changes.
-- **Pi stops right beside you.** Nothing happens.
-- **Pi's hops** are a flat slide that starts before your own step has landed, so the two blur together.
-- **A step into a stick** shows a sentence. **Waiting** shows nothing.
-- **Caught:** the tray shakes by eight pixels. **Out:** the door narrows, you shrink, and Pi doesn't react.
-- **The next board** is swapped in, and you are the same gumdrop every time.
+- **Pi gets stuck.** The whole point of the game, and the stick turned by six degrees while a line of text changed.
+- **Pi stops right beside you.** Nothing happened.
+- **Pi's hops** were a flat slide that started before your own step had landed, so the two blurred together.
+- **A step into a stick** showed a sentence. **Waiting** showed nothing.
+- **Caught:** the tray shook by eight pixels. **Out:** the door narrowed, you shrank, and Pi didn't react.
+- **The next board** was swapped in, and you were the same gumdrop every time.
 
 ## Items
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| chaser-1 | Big Pi | characters, reveal | 🧪 | `claude/chaser-alive` |
-| chaser-2 | Bouncy | characters, reveal | 🧪 | `claude/chaser-alive` |
-| chaser-3 | Comic | characters, reveal | 🧪 | `claude/chaser-alive` |
+| chaser-1 | Big Pi | characters, reveal | ✅ | #155 |
+| chaser-2 | Bouncy | characters, reveal | 💡 | lab version at 1764545 |
+| chaser-3 | Comic | characters, reveal | 💡 | lab version at 1764545 |
 
 Shared systems that matter most here: G1, G3.
 
@@ -31,7 +31,7 @@ Shared systems that matter most here: G1, G3.
 
 ## What all three share
 
-`/lab/chaser-alive`. One canvas show (`src/lab/chaser-show.ts`) over the unchanged rules, with the cast in `src/lab/chaser-art.ts`. Only the look differs.
+One canvas show over the unchanged rules; only the look differs. Big Pi is in the game (`src/components/chaserShow.ts`, with the cast in `chaserArt.ts`). The other two were playable in the lab at commit 1764545.
 
 | Moment | What happens | Time (*proposed*) |
 |---|---|---|
@@ -53,20 +53,23 @@ Shared systems that matter most here: G1, G3.
 
 ## chaser-1 · Big Pi
 
-**Status:** 🧪 · The tray lies low in front of you and Pi towers over it. Each stomp pushes a biscuit tile down, and the dip rolls through the floor. Pi swells while it moves, settles while you think, and goes see-through when it rests in front of you.
+**Status:** ✅ built · The tray lies low in front of you and Pi towers over it. Each stomp pushes a biscuit tile down, and the dip rolls through the floor. Pi swells while it moves, settles while you think, and goes see-through when it rests in front of you.
 
 ## chaser-2 · Bouncy
 
-**Status:** 🧪 · The pink tray as it is now, seen from a little higher, with everything on it made of rubber. The clearest view of the board.
+**Status:** 💡 not picked; playable at commit 1764545 · The pink tray the game had before, seen from a little higher, with everything on it made of rubber. The clearest view of the board.
 
 ## chaser-3 · Comic
 
-**Status:** 🧪 · Ink lines and halftone dots, with a strip on top that shows the same chase from the side, close enough to see both faces.
+**Status:** 💡 not picked; playable at commit 1764545 · Ink lines and halftone dots, with a strip on top that shows the same chase from the side, close enough to see both faces.
 
-**Open question:** which of the three to build into the game.
+## Open questions
+
+- **Running still works too often.** Walking straight to the door and only dodging when Pi is about to land on you escapes about 75% of Learn boards and 26% of Hard ones, over par. Seen while researching this file; the rules and the board maker are unchanged.
 
 ---
 
 ## Log
 
+- 2026-12-27 · #155 · The user picked chaser-1 (Big Pi); built into the game, How to play included. chaser-2 and chaser-3 kept as ideas.
 - 2026-12-27 · `claude/chaser-alive` · File created; chaser-1 to chaser-3 in the lab.

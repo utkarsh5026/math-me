@@ -1,7 +1,8 @@
 /**
- * Chaser's cast, drawn on a canvas. Everyone stands with their feet at (0, 0),
- * faces you, and is about 100 units tall, so the same drawing works tiny on
- * the board and huge in the close-up strip. Nothing here knows the rules.
+ * Chaser's cast, drawn on a canvas: six sweets (one of them is you), Pi in its
+ * bib, and the stars and words that fly about. Everyone stands with their feet
+ * at (0, 0), faces you, and is about 100 units tall. Nothing here knows the
+ * rules; chaserShow.ts decides who wears which face and when.
  */
 export type Ctx = CanvasRenderingContext2D
 export const INK = '#2a1f5c'
@@ -10,14 +11,13 @@ const TAU = Math.PI * 2
 export const ball = (c: Ctx, x: number, y: number, rx: number, ry: number, col: string | CanvasGradient) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), 0, 0, TAU); c.fill() }
 export const line = (c: Ctx, w: number, col: string, go: () => void) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); go(); c.stroke() }
 
-/** Fills the shape, with a dark lower side for depth, a top light, and an ink line round it. */
-function solid(c: Ctx, shape: () => void, face: string, side: string, ink: number, top: number, bottom: number) {
+/** Fills the shape, with a dark lower side for depth, and a thin edge. */
+function solid(c: Ctx, shape: () => void, face: string, side: string, top: number, bottom: number) {
   c.lineJoin = 'round'; c.lineCap = 'round'
-  if (ink) { c.strokeStyle = INK; c.lineWidth = ink * 2; c.beginPath(); shape(); c.stroke() }
   const g = c.createLinearGradient(0, top, 0, bottom)
   g.addColorStop(0, face); g.addColorStop(0.62, face); g.addColorStop(1, side)
   c.fillStyle = g; c.beginPath(); shape(); c.fill()
-  if (!ink) { c.strokeStyle = side; c.lineWidth = 3; c.beginPath(); shape(); c.stroke() }
+  c.strokeStyle = side; c.lineWidth = 3; c.beginPath(); shape(); c.stroke()
 }
 
 // ---------- faces ----------
@@ -82,42 +82,42 @@ export const SWEETS: readonly Sweet[] = [
   { name: 'Cupcake', face: '#ffd84d', side: '#d99a00', pale: '#fff2b8', eyes: 50, h: 88 },
 ]
 
-export interface Pose { mood: Mood; look: Look; t: number; /** Feet apart, for a step in the air. */ kick?: number; ink?: number; /** Arms up, 0 to 1. */ up?: number }
+export interface Pose { mood: Mood; look: Look; t: number; /** Feet apart, for a step in the air. */ kick?: number; /** Arms up, 0 to 1. */ up?: number }
 
-const feet = (c: Ctx, col: string, kick: number, wide: number, ink: number) => { for (const d of [-1, 1]) { const y = -3 - Math.max(0, d * kick) * 7; if (ink) ball(c, d * wide, y, 8.5 + ink, 5 + ink, INK); ball(c, d * wide, y, 8.5, 5, col) } }
+const feet = (c: Ctx, col: string, kick: number, wide: number) => { for (const d of [-1, 1]) { const y = -3 - Math.max(0, d * kick) * 7; ball(c, d * wide, y, 8.5, 5, col) } }
 
 export function drawSweet(c: Ctx, kind: number, p: Pose) {
-  const s = SWEETS[kind % SWEETS.length], ink = p.ink ?? 0, { t } = p, up = p.up ?? 0
-  feet(c, s.side, p.kick ?? 0, 13, ink)
-  const arm = (y: number, x: number) => { for (const d of [-1, 1]) { const go = () => { c.moveTo(d * x, y); c.quadraticCurveTo(d * (x + 10), y + 6 - up * 12, d * (x + 11), y + 12 - up * 34 + Math.sin(t * 16 + d) * up * 4) }; if (ink) line(c, 7 + ink * 2, INK, go); line(c, 7, s.side, go) } }
+  const s = SWEETS[kind % SWEETS.length], { t } = p, up = p.up ?? 0
+  feet(c, s.side, p.kick ?? 0, 13)
+  const arm = (y: number, x: number) => { for (const d of [-1, 1]) { const go = () => { c.moveTo(d * x, y); c.quadraticCurveTo(d * (x + 10), y + 6 - up * 12, d * (x + 11), y + 12 - up * 34 + Math.sin(t * 16 + d) * up * 4) }; line(c, 7, s.side, go) } }
   if (kind % 6 === 0) {
     arm(-26, 30)
-    solid(c, () => { c.moveTo(-34, -8); c.bezierCurveTo(-34, -48, -20, -74, 0, -74); c.bezierCurveTo(20, -74, 34, -48, 34, -8); c.quadraticCurveTo(0, 2, -34, -8); c.closePath() }, s.face, s.side, ink, -74, -4)
+    solid(c, () => { c.moveTo(-34, -8); c.bezierCurveTo(-34, -48, -20, -74, 0, -74); c.bezierCurveTo(20, -74, 34, -48, 34, -8); c.quadraticCurveTo(0, 2, -34, -8); c.closePath() }, s.face, s.side, -74, -4)
     c.fillStyle = '#ffffffcc'; for (const [x, y] of [[-14, -60], [8, -64], [20, -44], [-24, -34], [-25, -18], [25, -22], [12, -14], [-8, -12], [2, -52]]) c.fillRect(x, y, 3.4, 3.4)
   } else if (kind % 6 === 1) {
     arm(-26, 31)
-    solid(c, () => { c.roundRect(-33, -66, 66, 62, 20) }, s.face, s.side, ink, -66, 0)
+    solid(c, () => { c.roundRect(-33, -66, 66, 62, 20) }, s.face, s.side, -66, 0)
     ball(c, 0, -57, 26, 8, '#ffffff'); ball(c, 0, -56, 19, 5, '#ffe3ee')
   } else if (kind % 6 === 2) {
-    for (const d of [-1, 1]) { c.save(); c.translate(d * 27, -34); c.rotate(d * (Math.sin(t * 7) * 0.12 - up * 0.5)); solid(c, () => { c.moveTo(0, 0); c.lineTo(d * 24, -17); c.quadraticCurveTo(d * 17, -8, d * 25, 0); c.quadraticCurveTo(d * 17, 8, d * 24, 17); c.closePath() }, s.pale, s.face, ink, -17, 17); c.restore() }
-    solid(c, () => { c.ellipse(0, -34, 33, 31, 0, 0, TAU) }, s.face, s.side, ink, -65, -3)
+    for (const d of [-1, 1]) { c.save(); c.translate(d * 27, -34); c.rotate(d * (Math.sin(t * 7) * 0.12 - up * 0.5)); solid(c, () => { c.moveTo(0, 0); c.lineTo(d * 24, -17); c.quadraticCurveTo(d * 17, -8, d * 25, 0); c.quadraticCurveTo(d * 17, 8, d * 24, 17); c.closePath() }, s.pale, s.face, -17, 17); c.restore() }
+    solid(c, () => { c.ellipse(0, -34, 33, 31, 0, 0, TAU) }, s.face, s.side, -65, -3)
     c.save(); c.beginPath(); c.ellipse(0, -34, 32, 30, 0, 0, TAU); c.clip(); line(c, 7, '#ffffff66', () => { c.moveTo(-34, -48); c.quadraticCurveTo(-6, -70, 34, -62); c.moveTo(-34, -14); c.quadraticCurveTo(0, 2, 34, -12) }); c.restore()
   } else if (kind % 6 === 3) {
     arm(-24, 32)
-    solid(c, () => { c.roundRect(-35, -26, 70, 24, 12) }, s.face, s.side, ink, -26, 0)
-    solid(c, () => { c.moveTo(-32, -26); for (let i = 0; i <= 7; i++) c.quadraticCurveTo(-32 + i * 9.1 - 4.5, -20 - (i % 2) * 2, -32 + i * 9.1, -26); c.lineTo(32, -32); c.lineTo(-32, -32); c.closePath() }, '#fff6fb', '#ffb7d2', ink, -34, -18)
-    solid(c, () => { c.moveTo(-36, -30); c.bezierCurveTo(-36, -58, -20, -69, 0, -69); c.bezierCurveTo(20, -69, 36, -58, 36, -30); c.closePath() }, s.face, s.side, ink, -69, -24)
+    solid(c, () => { c.roundRect(-35, -26, 70, 24, 12) }, s.face, s.side, -26, 0)
+    solid(c, () => { c.moveTo(-32, -26); for (let i = 0; i <= 7; i++) c.quadraticCurveTo(-32 + i * 9.1 - 4.5, -20 - (i % 2) * 2, -32 + i * 9.1, -26); c.lineTo(32, -32); c.lineTo(-32, -32); c.closePath() }, '#fff6fb', '#ffb7d2', -34, -18)
+    solid(c, () => { c.moveTo(-36, -30); c.bezierCurveTo(-36, -58, -20, -69, 0, -69); c.bezierCurveTo(20, -69, 36, -58, 36, -30); c.closePath() }, s.face, s.side, -69, -24)
   } else if (kind % 6 === 4) {
     arm(-30, 27)
     c.save(); c.rotate(0.06)
-    solid(c, () => { c.moveTo(-27, -28); c.bezierCurveTo(-34, -62, -20, -80, 3, -79); c.bezierCurveTo(27, -78, 33, -58, 26, -42); c.bezierCurveTo(20, -28, 32, -18, 24, -8); c.bezierCurveTo(8, 2, -24, 2, -27, -28); c.closePath() }, s.face, s.side, ink, -80, 0)
+    solid(c, () => { c.moveTo(-27, -28); c.bezierCurveTo(-34, -62, -20, -80, 3, -79); c.bezierCurveTo(27, -78, 33, -58, 26, -42); c.bezierCurveTo(20, -28, 32, -18, 24, -8); c.bezierCurveTo(8, 2, -24, 2, -27, -28); c.closePath() }, s.face, s.side, -80, 0)
     c.restore()
   } else {
     arm(-28, 29)
-    solid(c, () => { c.moveTo(-31, -34); c.lineTo(-24, -4); c.quadraticCurveTo(0, 3, 24, -4); c.lineTo(31, -34); c.closePath() }, '#ff8fb8', '#d65a8a', ink, -34, 0)
+    solid(c, () => { c.moveTo(-31, -34); c.lineTo(-24, -4); c.quadraticCurveTo(0, 3, 24, -4); c.lineTo(31, -34); c.closePath() }, '#ff8fb8', '#d65a8a', -34, 0)
     line(c, 2.5, '#d65a8a88', () => { for (const x of [-16, 0, 16]) { c.moveTo(x * 1.1, -30); c.lineTo(x * 0.85, -4) } })
-    solid(c, () => { c.moveTo(-36, -34); c.bezierCurveTo(-42, -54, -26, -60, -22, -62); c.bezierCurveTo(-20, -78, -6, -84, 0, -84); c.bezierCurveTo(6, -84, 20, -78, 22, -62); c.bezierCurveTo(26, -60, 42, -54, 36, -34); c.closePath() }, s.face, s.side, ink, -84, -30)
-    if (ink) ball(c, 1, -88, 8 + ink, 8 + ink, INK); ball(c, 1, -88, 8, 8, '#ff5c6b'); ball(c, -2, -91, 2.4, 2, '#ffffffcc')
+    solid(c, () => { c.moveTo(-36, -34); c.bezierCurveTo(-42, -54, -26, -60, -22, -62); c.bezierCurveTo(-20, -78, -6, -84, 0, -84); c.bezierCurveTo(6, -84, 20, -78, 22, -62); c.bezierCurveTo(26, -60, 42, -54, 36, -34); c.closePath() }, s.face, s.side, -84, -30)
+    ball(c, 1, -88, 8, 8, '#ff5c6b'); ball(c, -2, -91, 2.4, 2, '#ffffffcc')
   }
   // A wet shine on top, then the face.
   if (kind % 6 !== 1) { c.save(); c.translate(-15, -s.h + 14); c.rotate(-0.6); ball(c, 0, 0, 9, 4, '#ffffff99'); c.restore() }
@@ -141,27 +141,24 @@ const pi = (() => {
 
 /** Pi, the pink brain, in its bib. `swing` moves its arms: -1 thrown back, 1 reaching out. */
 export function drawPi(c: Ctx, p: Pose & { swing?: number }) {
-  const { body, folds } = pi(), ink = p.ink ?? 0, { t } = p, up = p.up ?? 0, sw = p.swing ?? 0
+  const { body, folds } = pi(), { t } = p, up = p.up ?? 0, sw = p.swing ?? 0
   for (const d of [-1, 1]) {
     const y = -5 - Math.max(0, d * (p.kick ?? 0)) * 9
     const leg = () => { c.moveTo(d * 13, -14); c.lineTo(d * 14, y) }
-    if (ink) { line(c, 9 + ink * 2, INK, leg); ball(c, d * 16, y + 1, 11 + ink, 6 + ink, INK) }
     line(c, 9, '#e8628f', leg); ball(c, d * 16, y + 1, 11, 6, '#c9417a')
   }
   c.save(); c.translate(0, -10); c.scale(1.12, 1.12)
   for (const d of [-1, 1]) {
     const go = () => { c.moveTo(d * 28, -28); c.quadraticCurveTo(d * 42, -28 - up * 14, d * (41 + sw * 4), -18 - up * 40 - sw * 14 + Math.sin(t * 15 + d) * up * 3) }
-    if (ink) line(c, 9 + ink * 2, INK, go)
     line(c, 9, '#ff8fb8', go); ball(c, d * (41 + sw * 4), -18 - up * 40 - sw * 14 + Math.sin(t * 15 + d) * up * 3, 6, 6, '#ff8fb8')
   }
-  if (ink) { c.strokeStyle = INK; c.lineWidth = ink * 2; c.lineJoin = 'round'; c.stroke(body) }
   const g = c.createRadialGradient(-10, -56, 6, 0, -34, 48)
   g.addColorStop(0, '#ffc0d8'); g.addColorStop(0.45, '#ff8fb8'); g.addColorStop(1, '#e8628f')
   c.fillStyle = g; c.fill(body)
   c.strokeStyle = '#e0527f'; c.lineWidth = 3.4; c.lineCap = 'round'; c.stroke(folds)
   // The bib, tied round the middle.
   c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-22, -16); c.quadraticCurveTo(0, -8, 22, -16); c.quadraticCurveTo(20, 3, 0, 4); c.quadraticCurveTo(-20, 3, -22, -16); c.closePath(); c.fill()
-  c.strokeStyle = ink ? INK : '#d65a8a'; c.lineWidth = ink || 2; c.stroke()
+  c.strokeStyle = '#d65a8a'; c.lineWidth = 2; c.stroke()
   c.fillStyle = '#ff6b8b'; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-11, -7, -5, -13, 0, -8); c.bezierCurveTo(5, -13, 11, -7, 0, 0); c.fill()
   ball(c, -23, -27, 5, 3.6, '#ff3d7455'); ball(c, 23, -27, 5, 3.6, '#ff3d7455')
   eye(c, -12, -40, 9, p.mood, p.look, t, 1); eye(c, 12, -40, 9, p.mood, p.look, t, -1)
@@ -171,19 +168,17 @@ export function drawPi(c: Ctx, p: Pose & { swing?: number }) {
 }
 
 /** Little stars going round a sore head, `y` above the feet; the back ones first when `back`. */
-export function drawStars(c: Ctx, t: number, y: number, w: number, back: boolean, ink = 0) {
+export function drawStars(c: Ctx, t: number, y: number, w: number, back: boolean) {
   for (let i = 0; i < 4; i++) {
     const a = t * 5 + (i * TAU) / 4
     if (Math.sin(a) < 0 !== back) continue
-    c.save(); c.translate(Math.cos(a) * w, y + Math.sin(a) * w * 0.28); c.rotate(t * 3 + i); star(c, 7.5, i % 2 ? '#fff2b8' : '#ffc83d', ink); c.restore()
+    c.save(); c.translate(Math.cos(a) * w, y + Math.sin(a) * w * 0.28); c.rotate(t * 3 + i); star(c, 7.5, i % 2 ? '#fff2b8' : '#ffc83d'); c.restore()
   }
 }
-export function star(c: Ctx, r: number, col: string, ink = 0, points = 5, deep = 0.45) {
+export function star(c: Ctx, r: number, col: string) {
   c.beginPath()
-  for (let i = 0; i < points * 2; i++) { const a = -Math.PI / 2 + (i * Math.PI) / points, q = i % 2 ? r * deep : r; c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q) }
-  c.closePath(); c.lineJoin = 'round'
-  if (ink) { c.strokeStyle = INK; c.lineWidth = ink * 2; c.stroke() }
-  c.fillStyle = col; c.fill()
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.45 : r; c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q) }
+  c.closePath(); c.fillStyle = col; c.fill()
 }
 
 /** A fat cartoon word, outlined twice so it reads on anything. */
