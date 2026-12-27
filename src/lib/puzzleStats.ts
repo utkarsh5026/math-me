@@ -4,6 +4,7 @@ import { needsFraction } from './target'
 import { bestKey as nimKey, LEVELS as NIM_LEVELS } from './nim'
 import { bestKey as cutKey, LEVELS as CUT_LEVELS } from './cut'
 import { boardLabel as hexBoard, FULL_KEY as HEX_FULL, LADDER as HEX_LADDER, levelKey as hexKey, TOP as HEX_TOP } from './hex'
+import { CROWN_KEY, HEARTS, RIVALS, ROAD_KEY } from './hexRivals'
 import { bestKey as balanceKey, LEVELS as BALANCE_LEVELS } from './balance'
 import { bestKey as dotsKey, LEVELS as DOTS_LEVELS } from './dots'
 import { levelKey as rollKey, LEVELS as ROLL_LEVELS } from './roll'
@@ -136,10 +137,13 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         return { mode, solves: ss.length, notes: top ? [{ label: 'Beaten on', text: top }, { label: 'Best streak', text: `${d.best[cutKey(top)] ?? 1}` }] : [] }
       }
       case 'hex': {
-        // Duels won, the biggest board beaten, and the best streak against Pi at full strength.
+        // Matches won: one for each plain board, and one for each rival beaten on a road. Then the
+        // furthest road and what was left of it, the biggest plain board, and the streak at full strength.
+        const roads = ss.filter(s => s.tag?.startsWith('hex:road:')), far = d.best[ROAD_KEY], hearts = d.best[CROWN_KEY]
+        const solves = ss.length - roads.length + roads.reduce((a, s) => a + s.correct, 0)
         const top = HEX_LADDER.map((_, k) => k).reverse().find(k => ss.some(s => s.tag === hexKey(k)))
         const full = d.best[HEX_FULL]
-        return { mode, solves: ss.length, notes: [...(top !== undefined ? [{ label: 'Biggest board beaten', text: top === HEX_TOP ? 'Full strength' : hexBoard(top) }] : []), ...(full ? [{ label: 'Full strength streak', text: `${full}` }] : [])] }
+        return { mode, solves, notes: [...(far ? [{ label: 'Furthest on the road', text: `${far} of ${RIVALS.length}` }] : []), ...(hearts ? [{ label: 'Hearts kept', text: `${hearts} of ${HEARTS}` }] : []), ...(top !== undefined ? [{ label: 'Biggest board beaten', text: top === HEX_TOP ? 'Full strength' : hexBoard(top) }] : []), ...(full ? [{ label: 'Full strength streak', text: `${full}` }] : [])] }
       }
       case 'balance': {
         // Fakes found against Pi; the hardest level won and the best streak there.

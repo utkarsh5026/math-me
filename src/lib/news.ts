@@ -38,6 +38,8 @@ export interface NewsItem {
 export const NEWS: readonly NewsItem[] = [
   { id: 'chaser-big-pi', date: '2026-12-27', kind: 'update', to: '/chaser', title: 'Pi got big in Chaser',
     text: 'Every stomp shakes the tray now. Hide behind a licorice stick, watch Pi run flat into it, and slam the door in its face.' },
+  { id: 'hex-rivals', date: '2026-12-27', kind: 'update', to: '/hex', title: 'Six rivals in Hex',
+    text: 'Your hexes are now friends who hold hands, and every rival on the road bends one rule. How far can you get on three hearts?' },
   { id: 'pattern-band', date: '2026-12-26', kind: 'update', to: '/pattern', title: 'Build a song in Pattern',
     text: 'Every pattern you remember is now a part in a band, and it keeps playing while the next one joins in. How many can you get on stage?' },
   { id: 'fold-pals', date: '2026-12-26', kind: 'update', to: '/fold', title: 'Fold has pals now',

@@ -63,6 +63,11 @@ const SNIFFLE = [330, 196, 392, 262, 587]
 /** The notes of C major from C4 up: three in a row make the chord for a crossing undone. */
 const UNDONE = [262, 330, 392, 523, 659, 784, 1046, 1318, 1568]
 
+/** Hex: c major pentatonic from C4 up, so any run of notes sounds right. */
+const hexNote = (k: number) => [262, 294, 330, 392, 440][k % 5] * 2 ** Math.floor(k / 5)
+/** Hex: every rival has a voice of their own, in Hz. */
+const HEX_VOICE: Record<string, number> = { pip: 620, dash: 520, swipe: 440, twins: 560, hoot: 300, pi: 380 }
+
 export const sfx = {
   /** Rising pitch with the combo, so a streak literally sounds like it is building. */
   correct(run = 0) { if (!on()) return; const base = 520 * Math.pow(2, Math.min(run, 12) / 12); tone(base, 0, 0.12, 'triangle'); tone(base * 1.5, 0.06, 0.14, 'triangle', 0.12) },
@@ -158,8 +163,35 @@ export const sfx = {
   aim() { if (!on()) return; tone(660, 0, 0.06, 'triangle', 0.06); tone(880, 0.08, 0.06, 'triangle', 0.06) },
   /** Hex: your hex lands, a short wooden clack falling 420 to 260 Hz with a bright tick on top. */
   hexPlace() { if (!on()) return; tone(420, 0, 0.07, 'sine', 0.14, 260); tone(1320, 0, 0.03, 'triangle', 0.04) },
-  /** Hex: Pi's hex lands, the same clack a fifth lower, so you can hear whose move it was without looking. */
+  /** Hex: pi's hex lands, the same clack a fifth lower, so you can hear whose move it was without looking. */
   hexPiPlace() { if (!on()) return; tone(280, 0, 0.08, 'sine', 0.14, 175); tone(880, 0, 0.03, 'triangle', 0.035) },
+  /** Hex: yours lands: a drop of water, higher the longer the chain it joins. */
+  hexPlop(size: number) { if (!on()) return; tone(260 + 30 * Math.min(size, 9), 0, 0.09, 'sine', 0.2, 620 + 60 * Math.min(size, 9)); tone(1500, 0.03, 0.04, 'triangle', 0.035) },
+  /** Hex: hands join along a chain: one note a friend, climbing. */
+  hexJoin(size: number) { if (!on()) return; for (let k = 0; k < Math.min(size, 9); k++) tone(hexNote(4 + k), 0.055 * k, 0.16, 'triangle', 0.1) },
+  hexWhoosh() { if (!on()) return; tone(300, 0, 0.3, 'triangle', 0.05, 900) },
+  /** Hex: a rival lands: heavy, with their voice on top. */
+  hexThud(who: string) { if (!on()) return; tone(150, 0, 0.13, 'sine', 0.26, 60); tone(HEX_VOICE[who] ?? 400, 0.05, 0.09, 'square', 0.03, (HEX_VOICE[who] ?? 400) * 1.25) },
+  /** Hex: your way through is cut. */
+  hexCut() { if (!on()) return; tone(420, 0, 0.12, 'sawtooth', 0.05, 300); tone(300, 0.1, 0.2, 'sawtooth', 0.05, 170) },
+  /** Hex: you block them one step from home. */
+  hexSaved() { if (!on()) return; tone(120, 0, 0.16, 'sine', 0.28, 50); [7, 9, 11].forEach((k, i) => tone(hexNote(k), 0.08 + 0.07 * i, 0.22, 'triangle', 0.13)) },
+  /** Hex: one step from losing: two heartbeats. */
+  hexHeartbeat() { if (!on()) return; [0, 0.18, 0.75, 0.93].forEach((t, i) => tone(i % 2 ? 62 : 78, t, 0.13, 'sine', 0.3, 45)) },
+  /** Hex: one step from winning. */
+  hexShimmer() { if (!on()) return; [9, 11, 12, 14].forEach((k, i) => tone(hexNote(k), 0.06 * i, 0.2, 'sine', 0.06)) },
+  hexBridge() { if (!on()) return; tone(hexNote(5), 0, 0.14, 'triangle', 0.1); tone(hexNote(8), 0.07, 0.2, 'triangle', 0.1) },
+  /** Hex: the star goes from hand to hand. */
+  hexPass(k: number) { if (!on()) return; tone(hexNote(3 + k), 0, 0.26, 'triangle', 0.15); tone(hexNote(3 + k) * 2, 0.01, 0.12, 'sine', 0.05) },
+  /** Hex: the star goes home, theirs or yours. */
+  hexHome(yours: boolean) { if (!on()) return; (yours ? [523, 659, 784, 1047] : [392, 370, 349, 262]).forEach((f, i) => tone(f, 0.09 * i, 0.34, yours ? 'triangle' : 'square', yours ? 0.15 : 0.04)) },
+  hexSteal() { if (!on()) return; tone(900, 0, 0.22, 'triangle', 0.12, 240); tone(1200, 0.2, 0.09, 'square', 0.03, 1700) },
+  hexShove() { if (!on()) return; tone(180, 0, 0.1, 'square', 0.07, 320); tone(500, 0.08, 0.22, 'sine', 0.13, 180) },
+  hexPaint() { if (!on()) return; tone(700, 0, 0.18, 'sine', 0.15, 230); [6, 8, 10].forEach((k, i) => tone(hexNote(k), 0.14 + 0.05 * i, 0.16, 'triangle', 0.08)) },
+  hexDouble() { if (!on()) return; tone(hexNote(5), 0, 0.09, 'square', 0.05); tone(hexNote(5), 0.11, 0.09, 'square', 0.05); tone(hexNote(9), 0.22, 0.2, 'triangle', 0.13) },
+  hexHello(who: string) { if (!on()) return; const f = HEX_VOICE[who] ?? 400; [1, 1.2, 0.95, 1.35].forEach((m, i) => tone(f * m, 0.09 * i, 0.08, 'square', 0.035, f * m * 1.12)) },
+  hexHeartLost() { if (!on()) return; tone(330, 0, 0.1, 'square', 0.07, 200); tone(180, 0.12, 0.25, 'triangle', 0.13, 90) },
+  hexNo() { if (!on()) return; tone(200, 0, 0.12, 'triangle', 0.12, 150) },
   /** Balance: a coin hops onto the seesaw or back to the tray, a bright metal clink. */
   clink() { if (!on()) return; tone(1900, 0, 0.07, 'triangle', 0.06); tone(2600, 0.02, 0.09, 'sine', 0.04) },
   /** Balance: the seesaw wobbles while Pi decides, a low wooden creak. */
