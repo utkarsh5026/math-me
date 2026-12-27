@@ -1,22 +1,22 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
-import { buzz } from '../lib/sound'
-import { chain } from '../lib/hex'
-import { CREW, Folk, Star, type CrewId, type FolkMood } from './hex-art'
-import { alone, bridges, nbrs, news, onSide, PI, spread, winner, YOU, type Cell, type News, type Who } from './hex-rules'
-import { hx } from './hex-sound'
-import './hex-new.css'
+import { buzz, sfx } from '../lib/sound'
+import { chain, nbrs, onSide, PI, winner, YOU, type Cell, type Who } from '../lib/hex'
+import { alone, bridges, news, spread, type News } from '../lib/hexThink'
+import { CREW, Folk, Star, type CrewId, type FolkMood } from './HexFolk'
+import { HOME, PlaceContext, Scenery } from './HexScenery'
+import './hexPond.css'
 
 /**
- * The pond all three Hex versions are played on (lab only). The board stands
- * on its tip, which makes the hexes about a quarter bigger on a phone and
- * leaves the corners free for faces. Your banks are top left and bottom
- * right, the rival's top right and bottom left. Folk who touch hold hands;
- * dots join a bridge; the first unbroken line passes the star across.
+ * The pond Hex's rivals are played on, shared by the page and its How to play.
+ * The board stands on its tip, which makes the hexes about a quarter bigger on
+ * a phone and leaves the corners free for faces. Your banks are top left and
+ * bottom right, the rival's top right and bottom left. Folk who touch hold
+ * hands; dots join a bridge; the first unbroken line passes the star across.
  *
  * useMatch keeps the pieces and plays what each move did (a splash, hands
- * joining one after another, a cut, a save); the versions decide whose turn it
- * is. Loops are CSS in hex-new.css and rest with reduced motion.
+ * joining one after another, a cut, a save); the page decides whose turn it
+ * is. Loops are CSS in hexPond.css and rest with reduced motion.
  */
 
 /** Width of a hex and height of a row, in board units. */
@@ -68,7 +68,7 @@ export function useMatch(crew: CrewId, n0: number) {
     let k = 0
     const pieces = start.flatMap((who, at): Piece[] => (who ? [{ id: id(), at, who, look: at * 5 + who, how: 'drop', wait: 0.12 + 0.09 * k++ }] : []))
     set({ n, pieces, last: null, fx: [], wave: null, pass: null, mood: 'calm', scared: false })
-    pieces.forEach((p, i) => later(() => { hx.plop(i); fx(p.at, 'ripple') }, 1000 * p.wait! + 130))
+    pieces.forEach((p, i) => later(() => { sfx.hexPlop(i); fx(p.at, 'ripple') }, 1000 * p.wait! + 130))
     return 200 + 90 * k
   }
 
@@ -77,8 +77,8 @@ export function useMatch(crew: CrewId, n0: number) {
     const { n } = now.current, path = chain(n, cells(), who)
     set({ pass: { id: id(), who, path }, mood: who === YOU ? 'dizzy' : 'joy', scared: false })
     wave('hop', new Map(path.map((i, k) => [i, 1000 * STEP * (k + 1) - 40])))
-    path.forEach((_, k) => later(() => hx.pass(k), 1000 * STEP * (k + 1)))
-    later(() => { hx.home(who === YOU); buzz(who === YOU ? 80 : 40) }, 1000 * STEP * (path.length + 1.4))
+    path.forEach((_, k) => later(() => sfx.hexPass(k), 1000 * STEP * (k + 1)))
+    later(() => { sfx.hexHome(who === YOU); buzz(who === YOU ? 80 : 40) }, 1000 * STEP * (path.length + 1.4))
     later(then, 1000 * STEP * (path.length + 1) + 700)
   }
 
@@ -86,26 +86,26 @@ export function useMatch(crew: CrewId, n0: number) {
   const drop = (at: number, who: Who, then: (d: News) => void) => {
     const { n } = now.current, before = cells(), piece: Piece = { id: id(), at, who, look: ids.current * 5, how: who === YOU ? 'drop' : 'throw' }
     set({ pieces: [...now.current.pieces, piece], last: at })
-    if (who === PI) hx.whoosh()
+    if (who === PI) sfx.hexWhoosh()
     later(() => {
       const after = cells(), d = news(n, before, after, at, who)
       fx(at, 'ripple')
-      if (who === YOU) hx.plop(d.size); else { hx.thud(crew); set({ jolt: now.current.jolt + 1 }) }
+      if (who === YOU) sfx.hexPlop(d.size); else { sfx.hexThud(crew); set({ jolt: now.current.jolt + 1 }) }
       buzz(who === YOU ? 15 : 25)
       if (d.links) {
         wave('hop', new Map([...spread(n, after, [at])].map(([i, k]) => [i, 60 * k])))
-        if (who === YOU && d.size > 2) later(() => hx.join(d.size), 60)
+        if (who === YOU && d.size > 2) later(() => sfx.hexJoin(d.size), 60)
       }
       if (d.won) { then(d); return }
       if (who === YOU) {
-        if (d.saved) { fx(at, 'word', 'Saved!', 'good'); hx.saved(); buzz(70); feel('gasp', 1100) }
+        if (d.saved) { fx(at, 'word', 'Saved!', 'good'); sfx.hexSaved(); buzz(70); feel('gasp', 1100) }
         else if (d.links > 1) fx(at, 'word', `${d.size} linked!`, 'good')
         else if (d.cut) { fx(at, 'word', 'Blocked!', 'good'); feel('gasp', 800) }
-        else if (d.bridge) { fx(at, 'word', 'Bridge!', 'good'); later(hx.bridge, 90) }
-        if (d.close) later(hx.shimmer, 160)
+        else if (d.bridge) { fx(at, 'word', 'Bridge!', 'good'); later(sfx.hexBridge, 90) }
+        if (d.close) later(sfx.hexShimmer, 160)
       } else {
-        if (d.cut) { fx(at, 'word', 'Cut!', 'bad'); hx.cut(); wave('shake', new Map(nbrs(n, at).filter(i => after[i] === YOU).map(i => [i, 0]))) }
-        if (d.close) { later(hx.heart, 200); feel('sly') }
+        if (d.cut) { fx(at, 'word', 'Cut!', 'bad'); sfx.hexCut(); wave('shake', new Map(nbrs(n, at).filter(i => after[i] === YOU).map(i => [i, 0]))) }
+        if (d.close) { later(sfx.hexHeartbeat, 200); feel('sly') }
         set({ scared: d.close })
       }
       if (who === YOU) set({ scared: false })
@@ -117,7 +117,7 @@ export function useMatch(crew: CrewId, n0: number) {
   /** Someone changes sides on the spot (stolen or painted). */
   const turn = (at: number, who: Who, then: (won: boolean) => void) => {
     set({ pieces: now.current.pieces.map(p => (p.at === at ? { ...p, who, turned: id(), how: 'set' } : p)), last: at })
-    if (who === YOU) hx.paint(); else hx.steal()
+    if (who === YOU) sfx.hexPaint(); else sfx.hexSteal()
     fx(at, 'splash'); fx(at, 'word', who === YOU ? 'Ours now!' : 'Mine!', who === YOU ? 'good' : 'bad')
     if (who === YOU) feel('gasp', 900)
     later(() => then(winner(now.current.n, cells()) !== 0), 560)
@@ -125,7 +125,7 @@ export function useMatch(crew: CrewId, n0: number) {
   /** Someone is pushed one step along. */
   const push = (from: number, to: number, by: Who, then: (won: boolean) => void) => {
     set({ pieces: now.current.pieces.map(p => (p.at === from ? { ...p, at: to, how: 'set' } : p)), last: to })
-    hx.shove(); buzz(30); set({ jolt: now.current.jolt + 1 }); fx(from, 'splash')
+    sfx.hexShove(); buzz(30); set({ jolt: now.current.jolt + 1 }); fx(from, 'splash')
     later(() => fx(to, 'word', by === YOU ? 'Shoved!' : 'Hey!', by === YOU ? 'good' : 'bad'), 120)
     if (by === YOU) feel('gasp', 900)
     later(() => then(winner(now.current.n, cells()) !== 0), 460)
@@ -160,7 +160,7 @@ function Bank({ n, who, end, crew }: { n: number; who: Who; end: 0 | 1; crew: Cr
   const o = out(who, end), e = end ? n - 1 : 0, c = CREW[crew]
   const a = xy(n, who === YOU ? e * n : e), b = xy(n, who === YOU ? e * n + n - 1 : (n - 1) * n + e)
   const L = (dy: number, w: number, col: string, dash?: string, op = 1) => <line x1={a.x + o.x * 30} y1={a.y + o.y * 30 + dy} x2={b.x + o.x * 30} y2={b.y + o.y * 30 + dy} stroke={col} strokeWidth={w} strokeLinecap={dash ? 'butt' : 'round'} strokeDasharray={dash} opacity={op} />
-  return <g>{L(4, 21, c.side)}{L(0, 21, c.face)}{L(0, 21, c.side, '2 16', 0.35)}</g>
+  return <g>{L(1.5, 29, '#ffffff', undefined, 0.75)}{L(4, 21, c.side)}{L(0, 21, c.face)}{L(0, 21, c.side, '2 16', 0.35)}</g>
 }
 
 /** Two who touch, holding hands. */
@@ -175,23 +175,21 @@ function Hands({ a, b, crew, wait }: { a: { x: number; y: number }; b: { x: numb
   )
 }
 
-export function Stage({ v, crew, onTap, only, mark = null, crossed, keys, children }: {
+export function Pond({ v, crew, onTap, only, mark = null, anchor, children }: {
   v: View; crew: CrewId
   onTap?: (i: number) => void
   /** Only these can be tapped, and they glow (a trick looking for its target). */
   only?: readonly number[] | null
   /** The hex Swipe has her eye on. */
   mark?: number | null
-  /** Hexes already tried and wrong. */
-  crossed?: readonly number[]
-  /** Hexes to light up gold. */
-  keys?: readonly number[]
+  /** Spots the How to play hand can point at. Also makes the pond a picture: as wide as its box, and it doesn't scroll into view. */
+  anchor?: (i: number) => ((el: HTMLElement | null) => void) | undefined
   /** Faces, tricks and counts for the corners. */
   children?: ReactNode
 }) {
-  const still = !!useReducedMotion(), box = useRef<HTMLDivElement>(null)
+  const theme = useContext(PlaceContext), place = theme === 'mix' ? HOME[crew] : theme, still = !!useReducedMotion(), box = useRef<HTMLDivElement>(null)
   // The whole pond has to be on screen before the first move.
-  useEffect(() => { box.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' }) }, [])
+  useEffect(() => { if (!anchor) box.current?.scrollIntoView?.({ behavior: still ? 'auto' : 'smooth', block: 'end' }) /* once, when the match opens */ }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const { n, pieces, pass } = v, cells = cellsOf(v), f = frame(n)
   const at = (i: number) => xy(n, i)
   const byCell = new Map(pieces.map(p => [p.at, p]))
@@ -199,7 +197,7 @@ export function Stage({ v, crew, onTap, only, mark = null, crossed, keys, childr
   const crewOf = (who: Who): CrewId => (who === YOU ? 'you' : crew)
   const target = v.last === null ? null : at(v.last)
   const lit = new Set(pass?.path)
-  const canTap = (i: number) => !!onTap && (only ? only.includes(i) : cells[i] === 0 && !crossed?.includes(i))
+  const canTap = (i: number) => !!onTap && (only ? only.includes(i) : cells[i] === 0)
   const label = (i: number) => `Row ${Math.floor(i / n) + 1}, column ${(i % n) + 1}, ${cells[i] === YOU ? 'yours' : cells[i] === PI ? 'theirs' : 'empty'}`
 
   const hands: ReactNode[] = [], dots: ReactNode[] = []
@@ -220,9 +218,9 @@ export function Stage({ v, crew, onTap, only, mark = null, crossed, keys, childr
   })()
 
   return (
-    <div ref={box} className="hx relative mb-1.5 overflow-hidden rounded-3xl">
-      <svg viewBox={`${f.x} ${f.y} ${f.w} ${f.h}`} className="hx-svg block w-full touch-manipulation select-none" role="group" aria-label={`Hex board, ${n} by ${n}`}>
-        <g className="hx-shine" aria-hidden>{[[-0.36, 0.3, 26], [0.3, 0.72, 34], [-0.3, 0.86, 22], [0.4, 0.16, 20]].map(([a, b, w]) => <path key={a} d={`M${a * f.w} ${f.y + b * f.h}q${w / 4} -5 ${w / 2} 0t${w / 2} 0`} />)}</g>
+    <div ref={box} data-place={place} className="hx relative mb-1.5 overflow-hidden rounded-3xl">
+      <svg viewBox={`${f.x} ${f.y} ${f.w} ${f.h}`} className={`${anchor ? '' : 'hx-svg '}block w-full touch-manipulation select-none`} role="group" aria-label={`Hex board, ${n} by ${n}`}>
+        <Scenery place={place} f={f} />
         <g className={v.jolt ? `hx-jolt${v.jolt % 2}` : undefined}>
           {([[YOU, 0], [YOU, 1], [PI, 0], [PI, 1]] as const).map(([w, e]) => <Bank key={`${w}${e}`} n={n} who={w} end={e} crew={crewOf(w)} />)}
           {([YOU, PI] as const).map(w => { const a = bankMid(n, w, 0), b = bankMid(n, w, 1); return (
@@ -231,8 +229,6 @@ export function Stage({ v, crew, onTap, only, mark = null, crossed, keys, childr
               <g transform={`translate(${b.x} ${b.y}) scale(.9)`}><Star crew={crewOf(w)} ghost /></g>
             </g>) })}
           {cells.map((_, i) => { const p = at(i); return <polygon key={i} points={CELL} transform={`translate(${p.x} ${p.y})`} className="hx-cell" /> })}
-          {keys?.map(i => { const p = at(i); return <polygon key={`k${i}`} points={CELL} transform={`translate(${p.x} ${p.y})`} className="hx-key" /> })}
-          {crossed?.map(i => { const p = at(i); return <path key={`x${i}`} d={`M${p.x - 7} ${p.y - 7}l14 14m0 -14l-14 14`} className="hx-cross" /> })}
         </g>
         {dots}
         {v.fx.filter(x => x.kind !== 'word').map(x => { const p = at(x.at); return x.kind === 'ripple'
@@ -276,6 +272,7 @@ export function Stage({ v, crew, onTap, only, mark = null, crossed, keys, childr
             onClick={can ? () => onTap!(i) : undefined} onKeyDown={can ? (e: KeyboardEvent<SVGGElement>) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap!(i) } } : undefined}
             className={can ? `hx-hit ${only ? 'hx-only' : ''}` : 'pointer-events-none'}><polygon points={HIT} fill="transparent" /></g>) })}
       </svg>
+      {anchor && cells.map((_, i) => { const p = at(i); return <span key={i} ref={anchor(i)} className="pointer-events-none absolute size-6 -translate-x-1/2 -translate-y-1/2" style={{ left: `${((p.x - f.x) / f.w) * 100}%`, top: `${((p.y - f.y) / f.h) * 100}%` }} /> })}
       {children}
     </div>
   )

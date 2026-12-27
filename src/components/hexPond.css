@@ -1,12 +1,14 @@
-/* The Hex pond (lab only): its water, day and night, and every loop. */
-.hx { --hx-cell: #e8f8ff; --hx-edge: #8ccbec; --hx-foam: #ffffff; background: linear-gradient(#c4ecff, #93d6f8); box-shadow: 0 5px 0 #5fb4dd; }
-html.dark .hx { --hx-cell: #21407c; --hx-edge: #3c66ad; --hx-foam: #9fc4ff; background: linear-gradient(#1a3466, #101f48); box-shadow: 0 5px 0 #0b1230; }
+/* Hex's pond: its water, day and night, and every loop. */
+.hx { --hx-cell: #f2fbff; --hx-edge: #8ccbec; --hx-foam: #ffffff; background: linear-gradient(#c4ecff, #93d6f8); box-shadow: 0 5px 0 #5fb4dd; }
+.hx[data-place=garden] { --hx-cell: #fbfdf0; --hx-edge: #a5cf84; --hx-foam: #ffffff; background: linear-gradient(#cdefac, #9bd98a); box-shadow: 0 5px 0 #6fb565; }
+.hx[data-place=sunset] { --hx-cell: #fffaf3; --hx-edge: #f3b595; --hx-foam: #ffffff; background: linear-gradient(#ffc6cf, #ffd9a8); box-shadow: 0 5px 0 #eda27a; }
+.hx[data-place=clouds] { --hx-cell: #fdfcff; --hx-edge: #b9b3ea; --hx-foam: #ffffff; background: linear-gradient(#d8d2ff, #c3e2ff); box-shadow: 0 5px 0 #a3a4e0; }
 .hx-svg { max-height: min(62dvh, 560px); }
 .hx-cell { fill: var(--hx-cell); stroke: var(--hx-edge); stroke-width: 1.6; }
-.hx-key { fill: #ffe08a; stroke: #d99a00; stroke-width: 2.5; animation: hx-pulse 1s ease-in-out infinite alternate; }
-.hx-cross { fill: none; stroke: #d64545; stroke-width: 4; stroke-linecap: round; opacity: .6; }
-.hx-shine path { fill: none; stroke: var(--hx-foam); stroke-width: 3; stroke-linecap: round; opacity: .5; animation: hx-drift 5s ease-in-out infinite alternate; }
-.hx-shine path:nth-child(even) { animation-duration: 7s; animation-direction: alternate-reverse; }
+.hx-float { animation: hx-drift 6s ease-in-out infinite alternate; }
+.hx-sway { animation: hx-star 2.6s ease-in-out infinite alternate; }
+g:nth-child(even) > .hx-float { animation-duration: 8s; animation-direction: alternate-reverse; }
+g:nth-child(even) > .hx-sway { animation-delay: -1.3s; }
 
 /* What a finger does before the hex lands. */
 .hx-hit { cursor: pointer; outline: none; }
@@ -42,7 +44,6 @@ html.dark .hx { --hx-cell: #21407c; --hx-edge: #3c66ad; --hx-foam: #9fc4ff; back
 .hx-dotdot i:nth-child(3) { animation-delay: .3s; }
 .hx-bounce { animation: hx-bounce .55s ease-in-out infinite alternate; }
 
-@keyframes hx-pulse { to { fill: #ffc83d; } }
 @keyframes hx-choose { to { fill-opacity: .45; } }
 @keyframes hx-drift { to { transform: translateX(14px); } }
 @keyframes hx-blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }

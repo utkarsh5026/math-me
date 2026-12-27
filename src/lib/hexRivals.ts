@@ -1,6 +1,16 @@
-import { alone, empty, mirrored, nbrs, other, PI, race, think, winner, YOU, type Cell, type Rng, type Who } from './hex-rules'
+import { shuffle, type Rng } from './rng'
+import { empty, nbrs, PI, race, winner, YOU, type Cell, type Who } from './hex'
+import { alone, mirrored, other, think } from './hexThink'
 
-/** Rivals (lab only): who you meet on the way, the one rule each of them bends, and the tricks you win from them. */
+/**
+ * Hex's road: six rivals in a row, each bending one rule, on three hearts. Who
+ * they are, how they play, the tricks you win from them, and how far along the
+ * road you are. The pond they are played on is src/components/HexPond.tsx, the
+ * page src/pages/Hex.tsx.
+ *
+ * What a rival does on a special turn is never a surprise: Swipe's mark and
+ * the twins' count are shown a turn ahead, so they can be answered.
+ */
 
 export type RivalId = 'pip' | 'dash' | 'swipe' | 'twins' | 'hoot' | 'pi'
 export type Rival = {
@@ -55,7 +65,7 @@ export function opening(r: Rival, rng: Rng): Cell[] {
     // Two on the way across, on different rows, with a gap to run through between them.
     const c = empty(r.n), row = 1 + Math.floor(rng() * 3), up = rng() < 0.5
     c[row * r.n + (up ? 1 : 0)] = PI
-    c[Math.max(0, Math.min(r.n - 1, row + (up ? 1 : -1))) * r.n + (up ? 3 : 4)] = PI
+    c[(row + (up ? 1 : -1)) * r.n + (up ? 3 : 4)] = PI
     return c
   }
   return mirrored(r.n, r.id === 'pip' ? 0 : r.n === 7 ? 2 : 1, rng)
@@ -83,7 +93,9 @@ export function* rivalTurn(r: Rival, cells: readonly Cell[], turn: number, mark:
     if (mine.need === 1) return { move: mine.route.find(i => !c[i])!, win: 1 }
     if (r.id === 'dash') {
       const free = mine.route.filter(i => !c[i])
-      return { move: free.length ? free[Math.floor(rng() * free.length)] : c.flatMap((v, i) => (v ? [] : [i]))[0], win: 0 }
+    // Cut off for good, Dash just runs anywhere.
+      const open = free.length ? free : c.flatMap((v, i) => (v ? [] : [i]))
+      return { move: open[Math.floor(rng() * open.length)], win: 0 }
     }
     if (rng() < r.wild) { const open = c.flatMap((v, i) => (v ? [] : [i])); return { move: open[Math.floor(rng() * open.length)], win: 0.5 } }
     return yield* think(n, c, PI, r.sims, rng)
@@ -99,7 +111,7 @@ export function* rivalTurn(r: Rival, cells: readonly Cell[], turn: number, mark:
     const tries: { acts: Act[]; spent: Trick; s: number }[] = []
     if (copied.includes('paint')) paintable(n, cells, PI).forEach(at => tries.push({ acts: [{ kind: 'paint', at }], spent: 'paint', s: lead(n, put(cells, at, PI), PI) }))
     if (copied.includes('shove')) shoves(n, cells, PI).forEach(s => tries.push({ acts: [{ kind: 'shove', ...s }], spent: 'shove', s: lead(n, shoved(cells, s), PI) }))
-    if (copied.includes('double')) { const b = yield* one(next); tries.push({ acts: [{ kind: 'place', at: first.move }, { kind: 'place', at: b.move }], spent: 'double', s: lead(n, put(next, b.move, PI), PI) }) }
+    if (copied.includes('double') && next.includes(0)) { const b = yield* one(next); tries.push({ acts: [{ kind: 'place', at: first.move }, { kind: 'place', at: b.move }], spent: 'double', s: lead(n, put(next, b.move, PI), PI) }) }
     // A shove or a paint comes with a normal move after it, the same as yours does.
     const best = tries.sort((a, b) => b.s - a.s)[0]
     if (best && best.s > now) {
@@ -114,3 +126,51 @@ export function* rivalTurn(r: Rival, cells: readonly Cell[], turn: number, mark:
 
 /** The board after one act of theirs. */
 export const play = (cells: readonly Cell[], a: Act): Cell[] => (a.kind === 'shove' ? shoved(cells, a) : put(cells, a.at, PI))
+
+/* ---------- the road ---------- */
+
+export const HEARTS = 3
+export type Gift = Trick | 'heart'
+/** Where you are: the next rival, hearts, tricks won, and what the run has cost so far. */
+export type Road = { at: number; hearts: number; bag: Trick[]; played: number; ms: number }
+export const newRoad = (): Road => ({ at: 0, hearts: HEARTS, bag: [], played: 0, ms: 0 })
+/** All six beaten. */
+export const crowned = (r: Road) => r.at >= RIVALS.length
+export const over = (r: Road) => r.hearts <= 0
+const ALL: readonly Trick[] = ['double', 'shove', 'paint']
+
+/** Two things to choose from after a win: tricks you don't have, a heart if you've lost one, then a second go of a trick. */
+export function gifts(r: Road, rng: Rng): Gift[] {
+  const pool: Gift[] = ALL.filter(t => !r.bag.includes(t))
+  if (r.hearts < HEARTS) pool.push('heart')
+  const more = shuffle(rng, ALL.filter(t => r.bag.includes(t)))
+  while (pool.length < 2) pool.push(more.pop()!)
+  return shuffle(rng, pool).slice(0, 2)
+}
+export const beat = (r: Road, ms: number): Road => ({ ...r, at: r.at + 1, played: r.played + 1, ms: r.ms + ms })
+export const stumble = (r: Road, ms: number): Road => ({ ...r, hearts: r.hearts - 1, played: r.played + 1, ms: r.ms + ms })
+export const take = (r: Road, g: Gift): Road => (g === 'heart' ? { ...r, hearts: Math.min(HEARTS, r.hearts + 1) } : { ...r, bag: [...r.bag, g] })
+
+/** Read a saved road back, so leaving halfway loses nothing. Anything broken, finished or not started is no road. */
+export function parseRoad(raw: string | null): Road | null {
+  try {
+    const v = JSON.parse(raw ?? 'null') as Road | null
+    const whole = (x: unknown, lo: number, hi: number) => Number.isInteger(x) && (x as number) >= lo && (x as number) <= hi
+    if (!v || !whole(v.at, 0, RIVALS.length - 1) || !whole(v.hearts, 1, HEARTS) || !whole(v.played, 1, 1e4) || !(v.ms >= 0)) return null
+    if (!Array.isArray(v.bag) || v.bag.length > v.at || !v.bag.every(t => ALL.includes(t))) return null
+    return { at: v.at, hearts: v.hearts, bag: [...v.bag], played: v.played, ms: v.ms }
+  } catch { return null }
+}
+
+/** Best: the most rivals beaten on one road, and the most hearts left at the end of a whole one. */
+export const ROAD_KEY = 'hex:road'
+export const CROWN_KEY = 'hex:crown'
+/** Session tag for a road, by how many were beaten, to tell it from the old boards' `hex:<step>`. */
+export const roadTag = (beaten: number) => `hex:road:${beaten}`
+
+/** XP for a road: each rival is worth more than the last (20 for Pip up to 70 for Pi), and a whole road adds 20 a heart left. Meeting Pip and losing still pays 5. */
+export function xpForRoad(r: Road): number {
+  let xp = 0
+  for (let k = 0; k < r.at; k++) xp += 20 + 10 * k
+  return Math.max(5, xp + (crowned(r) ? 20 * r.hearts : 0))
+}

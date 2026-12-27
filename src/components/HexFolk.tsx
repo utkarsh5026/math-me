@@ -1,8 +1,8 @@
 import { memo, type ReactNode } from 'react'
-import { PALETTE } from '../components/ui'
+import { PALETTE } from './ui'
 
 /**
- * The little hexagon folk who hold hands across the pond (lab only). Drawn
+ * The little hexagon folk who hold hands across the pond. Drawn
  * around 0, 0 in board units, about 38 across. Your crew is yellow and no two
  * neighbours share a face; every rival brings a crew of their own colour that
  * wears something of theirs.

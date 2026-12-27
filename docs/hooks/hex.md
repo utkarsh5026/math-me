@@ -31,7 +31,7 @@ Shared systems that matter most here: G2, G5 (see [`shared.md`](shared.md)).
 
 ## The pond (shared by hex-1, hex-2 and hex-3)
 
-Playable at `/lab/hex-new`. Every number below is *proposed*.
+The first is being built into the real game (PR #156); the other two were playable in the lab at commit c901bd0. Every number below is *proposed*.
 
 - **The pieces are a crew.** Little hexagon folk, all with different faces. Folk who touch hold hands, and with the bank too, so a chain looks like one. A line of dots joins a bridge. They watch the last hex played, gasp when the other side needs one more, and pass a star along the line when it is whole.
 - **The board stands on its tip.** On a phone each hex is about a quarter wider than today, and the corners are free for faces, tricks and counts. You cross from top left to bottom right.
@@ -86,4 +86,5 @@ Playable at `/lab/hex-new`. Every number below is *proposed*.
 
 ## Log
 
-- 2026-12-27 · claude/hex-alive · File created. Three versions in the lab (`/lab/hex-new`), waiting on a pick.
+- 2026-12-27 · claude/hex-alive · File created. Three versions in the lab, waiting on a pick.
+- 2026-12-27 · claude/hex-alive · The road of rivals was picked. The pond's dark blue put the player off, so four lighter places (lagoon, garden, sunset, clouds) and a mix are in the lab as `/lab/hex-themes`, waiting on a pick.
