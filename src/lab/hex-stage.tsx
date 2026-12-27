@@ -274,7 +274,7 @@ export function Stage({ v, crew, onTap, only, mark = null, crossed, keys, childr
         {cells.map((_, i) => { const p = at(i), can = canTap(i); return (
           <g key={i} transform={`translate(${p.x} ${p.y})`} role={onTap ? 'button' : undefined} aria-label={onTap ? label(i) : undefined} aria-disabled={onTap && !can ? true : undefined} tabIndex={can ? 0 : undefined}
             onClick={can ? () => onTap!(i) : undefined} onKeyDown={can ? (e: KeyboardEvent<SVGGElement>) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap!(i) } } : undefined}
-            className={can ? `hx-hit ${only ? 'hx-only' : ''}` : 'pointer-events-none'}><polygon points={HIT} /></g>) })}
+            className={can ? `hx-hit ${only ? 'hx-only' : ''}` : 'pointer-events-none'}><polygon points={HIT} fill="transparent" /></g>) })}
       </svg>
       {children}
     </div>
