@@ -1,10 +1,11 @@
-import { useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { buzz, sfx } from '../lib/sound'
 import { chain, nbrs, onSide, PI, winner, YOU, type Cell, type Who } from '../lib/hex'
 import { alone, bridges, news, spread, type News } from '../lib/hexThink'
+import type { RivalId } from '../lib/hexRivals'
 import { CREW, Folk, Star, type CrewId, type FolkMood } from './HexFolk'
-import { HOME, PlaceContext, Scenery } from './HexScenery'
+import { HOME, Scenery } from './HexScenery'
 import './hexPond.css'
 
 /**
@@ -176,7 +177,7 @@ function Hands({ a, b, crew, wait }: { a: { x: number; y: number }; b: { x: numb
 }
 
 export function Pond({ v, crew, onTap, only, mark = null, anchor, children }: {
-  v: View; crew: CrewId
+  v: View; crew: RivalId
   onTap?: (i: number) => void
   /** Only these can be tapped, and they glow (a trick looking for its target). */
   only?: readonly number[] | null
@@ -187,7 +188,7 @@ export function Pond({ v, crew, onTap, only, mark = null, anchor, children }: {
   /** Faces, tricks and counts for the corners. */
   children?: ReactNode
 }) {
-  const theme = useContext(PlaceContext), place = theme === 'mix' ? HOME[crew] : theme, still = !!useReducedMotion(), box = useRef<HTMLDivElement>(null)
+  const place = HOME[crew], still = !!useReducedMotion(), box = useRef<HTMLDivElement>(null)
   // The whole pond has to be on screen before the first move.
   useEffect(() => { if (!anchor) box.current?.scrollIntoView?.({ behavior: still ? 'auto' : 'smooth', block: 'end' }) /* once, when the match opens */ }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const { n, pieces, pass } = v, cells = cellsOf(v), f = frame(n)

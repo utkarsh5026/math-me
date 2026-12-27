@@ -62,7 +62,7 @@ The first is being built into the real game (PR #156); the other two were playab
 
 **Fairness.** No luck in what a rival's special does. How often simulated players win a match with no tricks: one who reads one move ahead and plays 30% of moves at random gets 70% against Pip, 58% Dash, 30% Swipe, 10% the twins, 3% Hoot and 8% Pi; one who reads ahead gets 98, 98, 88, 68, 47 and 63%. Holding all three tricks lifts the first player to 90% against Dash, 75% against Swipe and 78% against the twins (40 to 60 matches each). Dash's head start would be enough for a perfect player on some boards (the solver says so for four of his six starts), but he never blocks, so a careful player gets past.
 
-**Built as.** The road is kept in this browser if you leave halfway. The old boards stay behind "Play the plain boards". The numbers above are from simulated players and still need real play.
+**Built as.** Each rival has a place of their own: Pip's lagoon, Dash's and Hoot's garden, Swipe's and Pi's sunset, the twins' clouds. The road is kept in this browser if you leave halfway. The old boards stay behind "Play the plain boards". The numbers above are from simulated players and still need real play.
 
 **Open questions.** Does the road get harder after a crown? Does Hoot need a softer day for someone new?
 
@@ -89,4 +89,4 @@ The first is being built into the real game (PR #156); the other two were playab
 ## Log
 
 - 2026-12-27 · claude/hex-alive · File created. Three versions in the lab, waiting on a pick.
-- 2026-12-27 · claude/hex-alive · The road of rivals was picked. The pond's dark blue put the player off, so four lighter places (lagoon, garden, sunset, clouds) and a mix are in the lab as `/lab/hex-themes`, waiting on a pick.
+- 2026-12-27 · claude/hex-alive · The road of rivals was picked. The pond's dark blue put the player off, so four lighter places (lagoon, garden, sunset, clouds) went to the lab; a mix was picked, one place per rival, the same by day and night. hex-1 built (#156).

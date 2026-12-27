@@ -1,14 +1,13 @@
-import { createContext, type ReactNode } from 'react'
-import type { CrewId } from './HexFolk'
+import type { ReactNode } from 'react'
+import type { RivalId } from '../lib/hexRivals'
 
-/** Where the pond is: its colors are in hexPond.css, what grows and floats behind the board is here. */
+/**
+ * Where each match is played: the colors are in hexPond.css, what grows and
+ * floats behind the board is here. The place changes along the road, each
+ * picked so its rival stands out, and looks the same by day and by night.
+ */
 export type Place = 'lagoon' | 'garden' | 'sunset' | 'clouds'
-export const PLACES: readonly { id: Place; name: string }[] = [
-  { id: 'lagoon', name: 'Lagoon' }, { id: 'garden', name: 'Garden' }, { id: 'sunset', name: 'Sunset' }, { id: 'clouds', name: 'Clouds' },
-]
-/** 'mix': a new place as you move along the road, each picked so its rival stands out. */
-export const PlaceContext = createContext<Place | 'mix'>('mix')
-export const HOME: Record<CrewId, Place> = { you: 'lagoon', pip: 'lagoon', dash: 'garden', swipe: 'sunset', twins: 'clouds', hoot: 'garden', pi: 'sunset' }
+export const HOME: Record<RivalId, Place> = { pip: 'lagoon', dash: 'garden', swipe: 'sunset', twins: 'clouds', hoot: 'garden', pi: 'sunset' }
 
 type Frame = { x: number; y: number; w: number; h: number }
 const at = (x: number, y: number, s: number, kids: ReactNode, drift = '') => <g key={`${x} ${y}`} transform={`translate(${x} ${y}) scale(${s})`}><g className={drift || undefined}>{kids}</g></g>
