@@ -215,5 +215,6 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
+- 2026-12-29 · #163 · **Bigger?** on tipping scales (Balance's plank), with less obvious pairs at the user's ask. Built straight away, without the lab, because the user asked to start building from the section.
 - 2026-12-28 · #160 · **Roll** shipped with the Friend die on the Mirror tray, from 3 to 10 of 12 by the builder's own count. The kit's loop, clock, table camera, boxes and bits are in `src/components/show/`.
 - 2026-12-28 · `claude/feel-roadmap` · Folder created: the level, all 57 games scored, the kit, a section for every game, the order.

@@ -250,7 +250,7 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Bigger
 
-**Status:** 💡 · **Wave:** 3, after Balance · **Today:** 1 of 12 · **Route:** D · **Size:** S
+**Status:** ✅ #163 · **Wave:** 3, after Balance · **Today:** 1 of 12 · **Route:** D · **Size:** S
 
 **Today.** Two buttons with a sum on each, a minute on the clock, two sounds. `Compare.tsx` is one short file and the plainest game in the app.
 
@@ -265,6 +265,8 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 **Files.** `Compare.tsx`, a new `ComparePieces.tsx` with Balance's plank. It has no How to play, and with scales it hardly needs one.
 
 **Done when.** You can feel how close it was with the sound off, and scores over ten runs are no lower.
+
+**Built (#163).** As above, with three choices made on the way: the next pair is tappable the instant you answer, so the close-call hang only holds the scales behind it; each half of the scales is the tap area, so a moving pan never costs a point; close means under 1.5% (about 1 pair in 10). The user also asked for pairs that aren't obvious, so `src/lib/compare.ts` changed too: no side wins in every part, powers meet products, and fractions meet percentages. Harder pairs mean scores are not comparable with old runs. Not yet played in a browser.
 
 ---
 
