@@ -422,6 +422,15 @@ const Cipher = () => (
   </span>
 )
 
+/** Alibi: three candy visit bars on a timeline, two overlapping and one caught. */
+const Alibi = () => (
+  <span className="flex flex-col gap-[3px]">
+    <span className="ml-[2px] h-[7px] w-[26px] rounded-[3px]" style={tile('pink')} />
+    <span className="ml-[16px] h-[7px] w-[24px] rounded-[3px]" style={tile('sky')} />
+    <span className="ml-[8px] h-[7px] w-[20px] rounded-[3px]" style={{ ...tile('mint'), outline: '2px solid #ff6b6b', outlineOffset: '1px' }} />
+  </span>
+)
+
 /** Cryptic: the signal chip over the letters it works on. */
 const Cryptic = () => (
   <span className="flex flex-col items-center gap-[3px]">
@@ -504,7 +513,7 @@ const Achoo = () => (
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/cut': Cut, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code, '/rule': Rule,
-  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/bridges': Bridges, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/pastme': PastMe, '/achoo': Achoo, '/gears': Gears, '/target': Target,
+  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/alibi': Alibi, '/loop': Loop, '/bridges': Bridges, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/pastme': PastMe, '/achoo': Achoo, '/gears': Gears, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/cryptic': Cryptic, '/picheats': PiCheats, '/onelie': OneLie, '/groups': Groups,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/shop': MiniShop, '/boss': MiniBoss, '/deckrun': MiniDeckRun, '/memory': MiniMemory, '/tricks': MiniTricks,
 }

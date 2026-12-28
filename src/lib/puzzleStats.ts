@@ -34,6 +34,7 @@ import { levelKey as picheatsKey, LEVELS as PICHEATS_LEVELS } from './picheats'
 import { ALL_LEVELS as ONELIE_LEVELS, levelKey as onelieKey } from './onelie'
 import { levelKey as wordsquareKey, LEVELS as WORDSQUARE_LEVELS } from './wordsquare'
 import { levelKey as cipherKey, LEVELS as CIPHER_LEVELS } from './cipher'
+import { levelKey as alibiKey, LEVELS as ALIBI_LEVELS } from './alibi'
 import { levelKey as gearsKey, LEVELS as GEARS_LEVELS } from './gears'
 import { levelKey as compassKey, LEVELS as COMPASS_LEVELS } from './compass'
 import { KINDS as CHASER_KINDS, levelKey as chaserKey, LEVELS as CHASER_LEVELS } from './chaser'
@@ -57,7 +58,7 @@ const SUMTRAIL_STARS = 3 * SUMTRAIL_TARGETS
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'cut', 'onelie', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats', 'groups', 'cipher', 'gears', 'compass', 'chaser', 'rule', 'cryptic', 'pastme', 'achoo', 'bridges'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'cut', 'onelie', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats', 'groups', 'cipher', 'gears', 'compass', 'chaser', 'rule', 'cryptic', 'pastme', 'achoo', 'bridges', 'alibi'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -347,6 +348,11 @@ export function puzzleStats(d: Data): PuzzleStat[] {
       case 'wordsquare': {
         // Squares solved, par as no hints used, and the hardest level solved.
         const top = [...WORDSQUARE_LEVELS].reverse().find(l => ss.some(s => s.tag === wordsquareKey(l)))
+        return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+      }
+      case 'alibi': {
+        // Cases solved, par as no slips (no wrong accusation, no hint), and the hardest level solved.
+        const top = [...ALIBI_LEVELS].reverse().find(l => ss.some(s => s.tag === alibiKey(l)))
         return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
       }
       case 'cipher': {
