@@ -52,7 +52,7 @@ const START: RollDemo = { at: UPRIGHT, preview: null, moves: 0, won: false, cant
 
 /**
  * Writes a demo the way a player plays it: press the square next to the die
- * (the ghost die shows where it lands), then let go to roll. Each roll says
+ * (it leans, and a ghost die shows where it lands), then let go to roll. Each roll says
  * where the die ends up and which numbers face up and away; the test checks
  * that against the real roll.
  */
@@ -76,7 +76,7 @@ export const ROLL_HOWTO: RollStep[] = [
   {
     board: board(die(2, 2, 3, 1)),
     caption: 'Press a square beside the die to roll',
-    sub: 'It tips over an edge, so **new numbers** face up and away.',
+    sub: 'New numbers turn up, and the **mirror** shows the one facing away.',
     start: START,
     frames: script().roll('E', [1, 0, 4, 5]).roll('E', [2, 0, 6, 5]).roll('S', [2, 1, 5, 1]).roll('W', [1, 1, 4, 1]).rest(1000).frames,
     still: { at: die(1, 0, 4, 5), moves: 1, preview: 'E', hand: 'c2' },

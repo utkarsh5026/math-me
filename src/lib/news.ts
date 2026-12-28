@@ -36,8 +36,12 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
-  { id: 'shop-late', date: '2026-12-27', kind: 'update', to: '/shop', title: 'Shopkeeper: Open late',
+  { id: 'shop-late', date: '2026-12-28', kind: 'update', to: '/shop', title: 'Shopkeeper: Open late',
     text: 'The coins run out, the whole queue is watching, and you have three hearts. How many days can you keep the shop open?' },
+  { id: 'roll-friend', date: '2026-12-28', kind: 'update', to: '/roll', title: 'Roll has a real, heavy die',
+    text: 'A little sweet pushes it round a deep box, and a mirror shows the side you can’t see. Drop it into the gold socket the right way up.' },
+  { id: 'chaser-monsters', date: '2026-12-28', kind: 'update', to: '/chaser', title: 'New monsters in Chaser',
+    text: 'Four more monsters wait along Chaser’s new trail, each with a move of its own. Keep escaping to find out who is next.' },
   { id: 'chaser-big-pi', date: '2026-12-27', kind: 'update', to: '/chaser', title: 'Pi got big in Chaser',
     text: 'Every stomp shakes the tray now. Hide behind a licorice stick, watch Pi run flat into it, and slam the door in its face.' },
   { id: 'hex-rivals', date: '2026-12-27', kind: 'update', to: '/hex', title: 'Six rivals in Hex',

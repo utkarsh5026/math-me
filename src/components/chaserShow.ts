@@ -1,13 +1,14 @@
-import { DIRS, doorSide, piStep, stepTo, turn, WAIT, type Maze, type Turn } from '../lib/chaser'
+import { DIRS, doorSide, foeStep, stepTo, turn, WAIT, type Maze, type Turn } from '../lib/chaser'
 import { seeded } from '../lib/rng'
-import { ball, drawPi, drawStars, drawSweet, line, star, SWEETS, word, type Ctx, type Mood } from './chaserArt'
+import { ball, drawMonster, drawStars, drawSweet, line, LOOKS, star, SWEETS, word, type Ctx, type Mood } from './chaserArt'
 
 /**
  * Chaser on a canvas: Pi towers over a low tray of biscuit tiles, and every
  * stomp rolls through the floor. The rules (src/lib/chaser.ts) decide what
  * happens on a move; this decides how it looks: hops with weight, Pi running
- * flat into a licorice stick, a near miss, a catch, and the door slammed in
- * Pi's face. `go` makes a move, `update` moves time on, `draw` paints a frame
+ * flat into a licorice stick, Gobb's roll, Boing's leap and tongue, Floss
+ * squeezing through a stick, Gumbo's count and nap, a near miss, a catch, and
+ * the door slammed in the monster's face. `go` makes a move, `update` moves time on, `draw` paints a frame
  * and `tell` reports each moment, so the page can play its sound.
  *
  * Nothing here touches the page, so chaserShow.test.ts can play whole boards
@@ -22,15 +23,15 @@ import { ball, drawPi, drawStars, drawSweet, line, star, SWEETS, word, type Ctx,
 export type Tell =
   | { k: 'drop' } | { k: 'thud' } | { k: 'step' } | { k: 'wait' } | { k: 'blocked' } | { k: 'undo' }
   | { k: 'turn'; moves: number; t: Turn } | { k: 'hop'; nth: number } | { k: 'bonk'; row: number } | { k: 'near' } | { k: 'phew' }
-  | { k: 'leap' } | { k: 'caught' } | { k: 'door' } | { k: 'slam' } | { k: 'won' }
+  | { k: 'leap' } | { k: 'roll'; squares: number } | { k: 'smack' } | { k: 'spring'; nth: number } | { k: 'float' } | { k: 'nap' } | { k: 'sulk' } | { k: 'lick' } | { k: 'caught' } | { k: 'door' } | { k: 'slam' } | { k: 'won' }
 
 /** How far the camera leans back (radians), and how far away it is, in boards. */
 const TILT = 0.98, FAR = 2.1, SIN = Math.sin(TILT), COS = Math.cos(TILT)
-/** How big Pi and you are drawn, in squares; how tall a stick is; how long and how high Pi hops. */
-const PI = 1.34, YOU = 0.86, WALL = 0.27, HOP = 0.24, HIGH = 0.45
+/** How big you are drawn, in squares; how tall a stick is; how long and how high Pi hops. */
+const YOU = 0.86, WALL = 0.27, HOP = 0.24, HIGH = 0.45
 
-interface Body { x: number; y: number; z: number; sq: number; sqv: number; rot: number; size: number; kick: number; up: number; swing: number; mood: Mood | null; hide: boolean }
-const body = (): Body => ({ x: 0, y: 0, z: 0, sq: 0, sqv: 0, rot: 0, size: 1, kick: 0, up: 0, swing: 0, mood: null, hide: false })
+interface Body { x: number; y: number; z: number; sq: number; sqv: number; rot: number; size: number; kick: number; up: number; swing: number; mood: Mood | null; hide: boolean; spin: number }
+const body = (): Body => ({ x: 0, y: 0, z: 0, sq: 0, sqv: 0, rot: 0, size: 1, kick: 0, up: 0, swing: 0, mood: null, hide: false, spin: 0 })
 interface Stick { cell: number; d: number; x1: number; y1: number; x2: number; y2: number; z: number; bend: number; bv: number; hot: number }
 type BitKind = 'crumb' | 'puff' | 'star' | 'ring' | 'paper' | 'drop' | 'dash'
 interface Bit { k: BitKind; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; life: number; r: number; col: string; a: number; va: number }
@@ -59,10 +60,10 @@ export function sticksOf(m: Maze): Stick[] {
   return list
 }
 
-/** What a show plays on: the maze and where the two of you start. */
-export interface Start extends Maze { you: number; pi: number }
+/** What a show plays on: the maze (and whose it is) and where the two of you start. */
+export interface Start extends Maze { you: number; pi: number; /** Where Gumbo is in its count, for a demo that starts halfway. */ beat?: number }
 /** The hints on the floor: rings where Pi would hop, the stick it gets stuck on next, and your best step (to your own square: wait). */
-export interface Aids { rings: readonly number[]; trap: { cell: number; d: number } | null; to: number | null }
+export interface Aids { rings: readonly number[]; trap: { cell: number; d: number } | null; to: number | null; /** Squares to tint: the monster's pattern. */ tint?: readonly number[] }
 
 export interface Options {
   board: Start
@@ -105,7 +106,12 @@ export class ChaserShow {
   n: number
   you: number
   pi: number
-  hist: { you: number; pi: number }[]
+  hist: { you: number; pi: number; beat: number }[]
+  /** Where Gumbo is in its count. */
+  beat = 0
+  /** How far out Boing's tongue is, 0 to 1. */
+  private tongue = 0
+  private wasNear = false
   state: 'play' | 'caught' | 'won' = 'play'
   /** How many times in a row Pi has just run into something. */
   row = 0
@@ -150,7 +156,7 @@ export class ChaserShow {
 
   constructor(o: Options) {
     this.o = o; const b = o.board
-    this.n = b.n; this.you = b.you; this.pi = b.pi; this.hist = [{ you: b.you, pi: b.pi }]
+    this.n = b.n; this.you = b.you; this.pi = b.pi; this.beat = b.beat ?? 0; this.hist = [{ you: b.you, pi: b.pi, beat: this.beat }]
     this.side = doorSide(b.n, b.exit)
     this.sticks = sticksOf(b)
     this.tiles = Array.from({ length: b.n * b.n }, () => ({ h: 0, v: 0, z: 0 }))
@@ -162,6 +168,11 @@ export class ChaserShow {
   }
 
   // ---------- small helpers ----------
+
+  get kind() { return this.o.board.kind ?? 'pi' }
+  private get skin() { return LOOKS[this.kind] }
+  /** Gumbo sleeps from its nap until your next move. */
+  private get asleep() { return this.kind === 'gumbo' && this.beat === 0 && this.hist.length > 1 && this.state === 'play' }
 
   private say(e: Tell) { this.o.tell?.(e) }
   private at(cell: number) { return { x: (cell % this.n) + 0.5, y: Math.floor(cell / this.n) + 0.5 } }
@@ -209,14 +220,14 @@ export class ChaserShow {
     if (this.state === 'won' || this.hist.length < 2) return false
     this.hist.pop()
     const p = this.hist[this.hist.length - 1], a = { ...this.me }, b = { ...this.him }, to = this.at(p.you), ti = this.at(p.pi)
-    this.you = p.you; this.pi = p.pi; this.state = 'play'; this.acts = []; this.queue = []; this.row = 0; this.stuck = false; this.carried = false
+    this.you = p.you; this.pi = p.pi; this.beat = p.beat; this.tongue = 0; this.wasNear = false; this.him.spin = 0; this.state = 'play'; this.acts = []; this.queue = []; this.row = 0; this.stuck = false; this.carried = false
     this.stop = 0; this.slow = 1; this.slowFor = 0; this.words = []; this.wide()
     for (const x of [this.me, this.him]) { x.mood = null; x.up = 0; x.swing = 0; x.kick = 0; x.size = 1; x.hide = false }
     this.act(0, this.o.calm ? 0.01 : 0.24, k => {
       const e = ease(k), arc = Math.sin(k * Math.PI) * 0.35
       Object.assign(this.me, { x: lerp(a.x, to.x, e), y: lerp(a.y, to.y, e), z: a.z * (1 - e) + arc, rot: lerp(a.rot, 0, e) - Math.sin(k * Math.PI) * 0.35 })
       Object.assign(this.him, { x: lerp(b.x, ti.x, e), y: lerp(b.y, ti.y, e), z: b.z * (1 - e) + arc, rot: lerp(b.rot, 0, e) - Math.sin(k * Math.PI) * 0.35 })
-      if (!this.o.calm && k < 0.9) for (const q of [this.me, this.him]) this.bits.push({ k: 'dash', x: q.x, y: q.y, z: q.z + 0.35, vx: 0, vy: 0, vz: 0, t: 0, life: 0.16, r: 0.16, col: q === this.me ? SWEETS[this.o.sweet % 6].face : '#ff8fb8', a: 0, va: 0 })
+      if (!this.o.calm && k < 0.9) for (const q of [this.me, this.him]) this.bits.push({ k: 'dash', x: q.x, y: q.y, z: q.z + 0.35, vx: 0, vy: 0, vz: 0, t: 0, life: 0.16, r: 0.16, col: q === this.me ? SWEETS[this.o.sweet % 6].face : this.skin.face, a: 0, va: 0 })
     })
     this.act(0.24, 0.01, undefined, () => { this.me.sqv = -3; this.him.sqv = -3 })
     this.say({ k: 'undo' })
@@ -242,7 +253,7 @@ export class ChaserShow {
     this.act(0.56, 0.2, k => { this.me.z = 3 * (1 - k * k); this.me.sq = 0.25 }, () => { this.me.hide = false; this.me.up = 1 })
     this.act(0.76, 0.01, undefined, () => { this.me.z = 0; this.me.up = 0; this.me.sqv = -7; this.land(me.x, me.y, 0.4); this.spray('puff', 5, me.x, me.y, 0, 1, ['#ffffff']); this.say({ k: 'step' }) })
     this.act(0.8, 0.24, k => { this.him.z = 4.5 * (1 - k * k); this.him.sq = 0.3; this.him.mood = 'pounce' }, () => { this.him.hide = false })
-    this.act(1.04, 0.01, undefined, () => { this.him.z = 0; this.him.sqv = -11; this.him.mood = null; this.me.sqv = 5; this.stomp(him.x, him.y, 1.5); this.say({ k: 'thud' }) })
+    this.act(1.04, 0.01, undefined, () => { this.him.z = 0; this.him.sqv = -11; this.him.mood = null; this.me.sqv = 5; this.stomp(him.x, him.y, 1.5 * this.skin.weight); this.say(this.kind === 'floss' ? { k: 'float' } : { k: 'thud' }); this.shout(this.skin.cry, him.x, him.y, 1.75, 26, this.skin.face, 0.9) })
     this.act(1.05, 0.12, k => { this.me.z = Math.sin(k * Math.PI) * 0.3 })
   }
 
@@ -269,7 +280,7 @@ export class ChaserShow {
 
   /** Works out a move with the rules, then lines up everything it sets off. */
   private play(m: number) {
-    const b = this.o.board, from = this.you, t = turn(b, this.you, this.pi, m), me = this.me, col = SWEETS[this.o.sweet % 6]
+    const b = this.o.board, from = this.you, t = turn(b, this.you, this.pi, m, this.beat), foe = this.pi, me = this.me, col = SWEETS[this.o.sweet % 6]
     this.quiet = 0
     if (t.out === 'blocked') {
       const p = this.at(from), D = DIRS[m]
@@ -279,7 +290,7 @@ export class ChaserShow {
       this.act(0.2, 0.01, undefined, () => { me.x = p.x; me.y = p.y; me.rot = 0; me.mood = null })
       return
     }
-    this.you = t.you; this.pi = t.pi; this.hist.push({ you: t.you, pi: t.pi })
+    this.you = t.you; this.pi = t.pi; this.beat = t.beat; this.hist.push({ you: t.you, pi: t.pi, beat: t.beat })
     if (t.out !== 'play') { this.state = t.out; this.queue = [] }
     this.say({ k: 'turn', moves: this.hist.length - 1, t })
     let at = 0
@@ -295,35 +306,120 @@ export class ChaserShow {
       at = 0.13
     }
     if (t.out === 'won') { this.escape(); return }
-    if (t.path.length === 1) { this.catchYou(0.17, this.at(t.pi), this.at(t.pi)); return }
+    if (!t.steps.length) { this.catchYou(0.17, this.at(foe), this.at(foe)); return }
     this.chase(t, at)
   }
 
-  /** Pi's two steps: each one a hop, or a run into a stick. */
+  /** The monster's move, step by step, each kind its own way. */
   private chase(t: Turn, at: number) {
-    const { him } = this
-    let bumps = 0
-    this.act(at, 0.01, undefined, () => { if (t.path[1] !== t.path[0]) { this.stuck = false; him.mood = null } })
-    for (let i = 1; i < t.path.length; i++) {
-      const a = this.at(t.path[i - 1]), b = this.at(t.path[i]), last = i === t.path.length - 1
-      if (t.path[i] !== t.path[i - 1]) {
-        if (last && t.out === 'caught') { this.catchYou(at, a, b); return }
-        this.leap(him, a, b, at, HOP, HIGH, () => { this.stuck = false; if (!this.o.calm) this.marks.push({ x: a.x, y: a.y, t: 0, col: '#d99a00', mine: false }) }, () => {
-          him.sqv = -8; this.stomp(b.x, b.y, 1.05); this.say({ k: 'hop', nth: i - 1 })
+    const { him, kind } = this, calm = !!this.o.calm
+    let bumps = 0, nth = 0
+    this.act(at, 0.01, undefined, () => { if (t.steps[0].k !== 'bump') { this.stuck = false; him.mood = null } })
+    t.steps.forEach((s, i) => {
+      const last = i === t.steps.length - 1
+      if (s.k === 'bump') { at += this.bonk(s, at, bumps > 0); bumps++; return }
+      if (s.k === 'nap') { this.nap(at); return }
+      if (s.k === 'still') { if (!i) this.sulk(at); return }
+      const a = this.at(s.from), b = this.at(s.to)
+      if (last && t.out === 'caught') { this.catchYou(at, a, b); return }
+      if (kind === 'gobb') at += this.roll(s, at)
+      else if (kind === 'floss') at += this.drift(s, at)
+      else {
+        const far = kind === 'boing', dur = far ? 0.32 : kind === 'gumbo' ? 0.21 : HOP, n = nth++
+        this.leap(him, a, b, at, dur, far ? 0.85 : HIGH, () => {
+          this.stuck = false
+          if (!calm) this.marks.push({ x: a.x, y: a.y, t: 0, col: far ? this.skin.face : '#d99a00', mine: false })
+          if (far) { this.say({ k: 'spring', nth: n }); if (this.over(s).length) { this.shout('BOING!', (a.x + b.x) / 2, Math.min(a.y, b.y), 1.9, 27, this.skin.face, 0.6); for (const q of this.over(s)) q.bv += 7 } }
+        }, () => {
+          him.sqv = far ? -11 : -8; this.stomp(b.x, b.y, 1.05 * this.skin.weight)
+          if (far) this.spray('drop', 7, b.x, b.y, 0.1, 1.7, [this.skin.face, this.skin.pale], 0.07, 0.45)
+          else if (kind === 'gumbo') this.shout(`${n + 1}`, b.x, b.y, 1.75, 30, '#ffc83d', 0.5)
+          this.say({ k: 'hop', nth: n })
         })
-        at += this.o.calm ? 0.12 : HOP
-        this.row = bumps ? this.row : 0
-      } else {
-        at += this.bonk(t.bumps[bumps], at, bumps > 0); bumps++
+        at += calm ? 0.12 : dur
       }
+      this.row = bumps ? this.row : 0
+    })
+    if (bumps || t.steps[0].k === 'nap') return
+    const by = this.apart(t.you, t.pi) === 1, next = foeStep(this.o.board, t.pi, t.you), safe = next.k !== 'go' || (kind === 'gumbo' && this.beat === 3)
+    // Floss is beside you for turns on end, so it only makes you jump the first time.
+    if (by && (safe || !this.wasNear || kind !== 'floss')) { if (safe) this.phew(at + 0.02); else this.near(at + 0.02) }
+    this.wasNear = by
+  }
+
+  // ---------- the new monsters' moves ----------
+
+  /** The sticks a straight move passes over or through. */
+  private over(s: { from: number; to: number }) {
+    const { n } = this, list: Stick[] = [], step = Math.sign(s.to - s.from) * (Math.abs(s.to - s.from) >= n ? n : 1), d = DIRS.findIndex(D => D.dr * n + D.dc === step)
+    for (let c = s.from; c !== s.to; c += step) for (const q of this.sticks) if (this.isStick(q, { cell: c, d })) list.push(q)
+    return list
+  }
+
+  /** Gobb leans back, rolls faster and faster, and only a stick or the rim stops it. */
+  private roll(s: { from: number; to: number }, at: number) {
+    const { him, n } = this, a = this.at(s.from), b = this.at(s.to), dx = Math.sign(b.x - a.x), dy = Math.sign(b.y - a.y), far = Math.abs(b.x - a.x) + Math.abs(b.y - a.y)
+    const smack = () => {
+      const d = DIRS.findIndex(D => D.dc === dx && D.dr === dy)
+      this.twang(s.to, d, 0.8); this.say({ k: 'smack' }); this.jolt(0.35 + far * 0.1)
+      this.spray('crumb', 9, b.x + dx * 0.4, b.y + dy * 0.4, 0.3, 2.4, ['#ff6b6b', '#ffc83d', '#6fd3ff', '#fff'], 0.055)
+      this.spray('star', 3, b.x + dx * 0.4, b.y + dy * 0.4, 0.5, 2, ['#ffc83d'], 0.1, 0.5)
+      this.land(b.x, b.y, 0.9)
     }
-    if (bumps) return
-    if (this.apart(t.you, t.pi) === 1) { if (piStep(this.n, this.o.board.walls, t.pi, t.you).bump === null) this.near(at + 0.02); else this.phew(at + 0.02) }
+    if (this.o.calm) { this.act(at, 0.12, k => { him.x = lerp(a.x, b.x, k); him.y = lerp(a.y, b.y, k) }, () => { this.stuck = false; this.say({ k: 'roll', squares: far }) }); this.act(at + 0.12, 0.01, undefined, smack); return 0.14 }
+    const wind = 0.13, run = 0.1 + far * 0.065, back = 0.2, turns = Math.max(1, Math.round(far * 0.55)) * Math.PI * 2 * (dx || dy), reach = 0.13
+    this.act(at, wind, k => { const q = Math.sin(k * Math.PI * 0.5); him.x = a.x - dx * 0.16 * q; him.y = a.y - dy * 0.16 * q; him.spin = -(dx || dy) * 0.5 * q; him.sq = -0.16 * q; him.sqv = 0 }, () => { this.stuck = false; him.mood = 'pounce' })
+    let mark = -1
+    this.act(at + wind, run, k => {
+      const q = k ** 1.5
+      him.x = lerp(a.x - dx * 0.16, b.x + dx * reach, q); him.y = lerp(a.y - dy * 0.16, b.y + dy * reach, q); him.spin = lerp(-(dx || dy) * 0.5, turns, q); him.sq = 0.05; him.sqv = 0
+      this.bits.push({ k: 'dash', x: him.x - dx * 0.62, y: him.y - dy * 0.62, z: 0.45, vx: 0, vy: 0, vz: 0, t: 0, life: 0.2, r: 0.3, col: mark % 2 ? '#ffc83d' : this.skin.face, a: 0, va: 0 })
+      const c = clamp(Math.floor(him.y), 0, n - 1) * n + clamp(Math.floor(him.x), 0, n - 1)
+      if (c !== mark) { mark = c; this.tiles[c].v -= 6; this.spray('puff', 2, him.x - dx * 0.3, him.y - dy * 0.3, 0, 0.8, ['#ffffff'], 0.08, 0.35); for (const f of this.flecks) if (Math.hypot(f.x - him.x, f.y - him.y) < 0.8) f.vz = 1.8 }
+    }, () => { this.say({ k: 'roll', squares: far }); if (far > 1) this.look((a.x + b.x) / 2, (a.y + b.y) / 2, 1.08) })
+    this.act(at + wind + run, back, k => { const q = reach * (1 - ease(k)); him.x = b.x + dx * q; him.y = b.y + dy * q; him.z = Math.sin(k * Math.PI) * 0.2; him.sq = -0.26 * (1 - k); him.sqv = 0 }, () => { him.spin = 0; him.mood = 'splat'; smack(); this.freeze(0.04); if (far > 1) this.shout(['CLONK!', 'CRUNCH!', 'CLACK!'][this.hist.length % 3], b.x, b.y, 1.65, 22 + far * 2, '#ffc83d', 0.6) })
+    this.act(at + wind + run + back, 0.01, undefined, () => { him.x = b.x; him.y = b.y; him.z = 0; him.sqv = -4; him.mood = null; this.wide() })
+    return wind + run + back
+  }
+
+  /** Floss leans in and drifts, straight through any stick, and leaves a little of itself behind. */
+  private drift(s: { from: number; to: number }, at: number) {
+    const { him } = this, a = this.at(s.from), b = this.at(s.to), dur = this.o.calm ? 0.12 : 0.34, through = this.over(s), dx = b.x - a.x, dy = b.y - a.y, cols = [this.skin.face, '#a9dcff', '#ffc4e4']
+    let gone = false
+    this.act(at, dur, k => {
+      const q = ease(k); him.x = lerp(a.x, b.x, q); him.y = lerp(a.y, b.y, q)
+      if (this.o.calm) return
+      him.rot = dx * 0.24 * Math.sin(k * Math.PI); him.swing = Math.sin(k * Math.PI); him.sq = 0.12 * Math.sin(k * Math.PI * 2); him.sqv = 0
+      if (this.dice() < 0.5) this.spray('puff', 1, him.x - dx * 0.3, him.y - dy * 0.3, 0.4, 0.4, cols.slice(this.hist.length % 3), 0.1, 0.6)
+      if (!gone && k > 0.4 && through.length) {
+        gone = true
+        // Halfway through the stick: squeezed thin, then whole again.
+        for (const q2 of through) { q2.bv += (dx + dy) * 3; q2.hot = 0.5 }
+        this.spray('puff', 9, (a.x + b.x) / 2, (a.y + b.y) / 2, 0.35, 1.5, cols, 0.12, 0.7); this.shout('Fwoosh', (a.x + b.x) / 2, (a.y + b.y) / 2, 1.7, 19, '#f0e6ff', 0.55)
+      }
+      if (through.length) him.size = 1 - 0.3 * Math.sin(k * Math.PI)
+    }, () => { this.stuck = false; this.say({ k: 'float' }) })
+    this.act(at + dur, 0.01, undefined, () => { him.x = b.x; him.y = b.y; him.rot = 0; him.swing = 0; him.size = 1; him.sqv = -2 })
+    return dur
+  }
+
+  /** Gumbo runs out of count, yawns, and is gone until your next move. */
+  private nap(at: number) {
+    const { him } = this, p = this.at(this.pi)
+    this.act(at, this.o.calm ? 0.02 : 0.36, k => { if (this.o.calm) return; him.up = Math.sin(k * Math.PI); him.sq = 0.16 * Math.sin(k * Math.PI); him.sqv = 0 }, () => { this.stuck = false; this.shout('Zzz…', p.x, p.y, 1.8, 26, '#a9dcff', 1); this.say({ k: 'nap' }) })
+    this.act(at + 0.36, 0.01, undefined, () => { him.up = 0; him.sqv = -7; this.spray('puff', 4, p.x, p.y, 0, 0.9, ['#ffffff'], 0.08, 0.4) })
+  }
+
+  /** Boing can't get any closer with a leap of two, and is not happy about it. */
+  private sulk(at: number) {
+    const { him } = this, p = this.at(this.pi)
+    this.act(at, this.o.calm ? 0.02 : 0.3, k => { if (this.o.calm) return; const q = Math.abs(Math.sin(k * Math.PI * 2)); him.z = q * 0.24; him.sq = 0.14 * q - 0.1; him.sqv = 0; him.kick = Math.sin(k * 25) }, () => { this.stuck = false; him.mood = 'cross'; this.say({ k: 'sulk' }); this.shout(['Grr!', 'Too close!', 'Ribbit!'][this.hist.length % 3], p.x, p.y, 1.7, 20, this.skin.face, 0.6) })
+    this.act(at + 0.3, 0.01, undefined, () => { him.z = 0; him.kick = 0; him.mood = null; him.sqv = -6 })
   }
 
   /** The best moment in the game: Pi runs flat into the licorice. */
   private bonk(w: { cell: number; d: number }, at: number, again: boolean) {
-    const { him } = this, p = this.at(w.cell), D = DIRS[w.d], reach = 0.5 - 0.14 * PI, row = again ? this.row : ++this.row
+    const { him } = this, p = this.at(w.cell), D = DIRS[w.d], reach = 0.5 - 0.14 * this.skin.size, row = again ? this.row : ++this.row
     const hit = { x: p.x + D.dc * 0.46, y: p.y + D.dr * 0.46 }
     if (this.o.calm) { this.act(at, 0.05, undefined, () => { this.stuck = true; this.stuckFor = 0; this.twang(w.cell, w.d, 0); if (!again) { this.say({ k: 'bonk', row }); this.shout('BONK!', hit.x, hit.y, 0.7, 26, '#ffc83d') } }); return 0.06 }
     const run = again ? 0.1 : 0.15, back = again ? 0.16 : 0.24, force = again ? 0.55 : 1
@@ -342,7 +438,7 @@ export class ChaserShow {
       this.spray('star', again ? 3 : 7, hit.x, hit.y, 0.5, 2.6 * force, ['#ffc83d', '#fff2b8'], 0.12, 0.6, { x: -D.dc * 0.5, y: -D.dr * 0.5 })
       this.spray('crumb', again ? 4 : 12, hit.x, hit.y, 0.3, 2.4 * force, ['#3b1f2b', '#ff6b6b', '#ffffff'], 0.05)
       for (const s of this.flecks) if (Math.hypot(s.x - hit.x, s.y - hit.y) < 1.4) { s.vz = 2.4 * force; s.va = 14 }
-      if (!again) { this.shout(row > 1 ? `BONK ×${row}` : 'BONK!', hit.x - D.dc * 0.1, Math.min(hit.y, p.y), 1.12 * PI + 0.3, 30 + Math.min(row, 5) * 3, row > 2 ? '#ff8fb8' : '#ffc83d') }
+      if (!again) { this.shout(row > 1 ? `BONK ×${row}` : 'BONK!', hit.x - D.dc * 0.1, Math.min(hit.y, p.y), 1.12 * this.skin.size + 0.3, 30 + Math.min(row, 5) * 3, row > 2 ? '#ff8fb8' : '#ffc83d') }
       this.say({ k: 'bonk', row: again ? 0 : row })
     })
     this.act(at + run + back, 0.01, undefined, () => { him.x = p.x; him.y = p.y; him.z = 0; him.rot = 0; him.up = 0; him.sqv = -6; him.mood = null; this.stuck = true; this.stuckFor = 0; this.wide(); if (this.apart() <= 2 && !again) { this.me.sqv = 5 } })
@@ -391,16 +487,21 @@ export class ChaserShow {
       him.sq = k < 0.22 ? -0.36 * (k / 0.22) : 0.24; him.sqv = 0; him.up = p; him.kick = p
       him.x = lerp(a.x, b.x, ease(p)); him.y = lerp(a.y, b.y, ease(p)); him.z = 1.35 * 4 * p * (1 - p) 
       me.rot = Math.sin(k * 60) * 0.06
-    }, () => { this.stuck = false; him.mood = 'pounce'; me.mood = 'terror'; me.up = calm ? 0 : 1; this.look(b.x, b.y, 1.5); this.say({ k: 'leap' }) })
+      // Gobb rolls over you, Boing's tongue gets there first, and Floss winds itself round you.
+      const way = Math.sign(b.x - a.x || b.y - a.y) || 1
+      if (this.kind === 'gobb') { him.z = 0; him.sq = 0; him.spin = way * ease(p) * Math.PI * 4 }
+      if (this.kind === 'boing') { const w = clamp(p / 0.45, 0, 1); if (w >= 1 && this.tongue < 1) this.say({ k: 'lick' }); this.tongue = w; him.z *= 0.45; if (w >= 1) me.z = him.z * 0.6 }
+      if (this.kind === 'floss') { him.z = 0.5 * Math.sin(p * Math.PI); him.sq = 0; him.x += Math.cos(p * 14) * 0.35 * Math.sin(p * Math.PI); him.y += Math.sin(p * 14) * 0.25 * Math.sin(p * Math.PI); me.sq = 0.25 * p }
+    }, () => { this.stuck = false; him.mood = 'pounce'; me.mood = 'terror'; me.up = calm ? 0 : 1; this.look(b.x, b.y - (this.kind === 'boing' || this.kind === 'floss' ? 0.8 : 0), 1.4); this.say({ k: 'leap' }) })
     this.act(at + dur * 0.45, 0.01, undefined, () => this.slowdown(0.38, 0.2))
     this.act(at + dur, 0.01, undefined, () => {
-      him.x = b.x; him.y = b.y; him.z = 0; him.kick = 0; him.sqv = -13; me.x = b.x; me.y = b.y; me.rot = 0; me.up = 0; me.mood = 'squished'; me.sq = calm ? 0 : -0.72; me.sqv = 0; me.hide = !calm
-      this.stomp(b.x, b.y, 1.9); this.jolt(1.2); this.freeze(0.1); this.flash = 0.7
+      him.x = b.x; him.y = b.y; him.z = 0; him.kick = 0; him.spin = 0; this.tongue = 0; him.sqv = -13; me.x = b.x; me.y = b.y; me.rot = 0; me.up = 0; me.mood = 'squished'; me.sq = calm ? 0 : -0.72; me.sqv = 0; me.hide = !calm
+      this.stomp(b.x, b.y, 1.9 * Math.max(0.5, this.skin.weight)); this.jolt(1.2); this.freeze(0.1); this.flash = 0.7
       this.spray('crumb', 18, b.x, b.y, 0.3, 3.2, [col.face, col.pale, col.side], 0.07, 0.8)
-      this.shout('GOTCHA!', b.x, b.y, 1.05 * PI + 1.05, 34, '#ff6b6b', 1); this.say({ k: 'caught' })
+      this.shout(({ pi: 'GOTCHA!', gobb: 'SQUASHED!', boing: 'GULP!', floss: 'WRAPPED!', gumbo: 'GOTCHA!' })[this.kind], b.x, b.y, 1.05 * this.skin.size + 1.05, 34, '#ff6b6b', 1); this.say({ k: 'caught' })
     })
     if (calm) { me.mood = 'squished'; return }
-    this.act(at + dur + 0.34, 0.26, k => { me.z = lerp(0.2, 0.92 * PI * this.swell, out(k)) + Math.sin(k * Math.PI) * 0.5; me.rot = k * Math.PI * 2; me.sq = 0 }, () => { me.hide = false; me.size = 0.8; him.mood = 'gotcha'; him.up = 1; this.look(b.x, b.y - 0.3, 1.3) })
+    this.act(at + dur + 0.34, 0.26, k => { me.z = lerp(0.2, 0.92 * this.skin.size * this.swell, out(k)) + Math.sin(k * Math.PI) * 0.5; me.rot = k * Math.PI * 2; me.sq = 0 }, () => { me.hide = false; me.size = 0.8; him.mood = 'gotcha'; him.up = 1; this.look(b.x, b.y - (this.kind === 'pi' ? 0.3 : 1), 1.2) })
     this.act(at + dur + 0.6, 0.01, undefined, () => { me.rot = 0; this.carried = true; me.mood = 'dizzy'; me.sqv = -6; him.sqv = -5 })
     // Back to the whole tray, to see what went wrong.
     this.act(at + dur + 1, 0.01, undefined, () => this.wide())
@@ -419,13 +520,13 @@ export class ChaserShow {
     const start = { x: him.x, y: him.y }, end = { x: door.x - D.dc * 0.16, y: door.y - D.dr * 0.16 }
     this.act(0.12, 0.56, k => {
       const p = clamp((k - 0.25) / 0.75, 0, 1)
-      him.sq = k < 0.25 ? -0.32 * (k / 0.25) : 0.26; him.sqv = 0; him.x = lerp(start.x, end.x, p ** 1.3); him.y = lerp(start.y, end.y, p ** 1.3); him.z = 4 * p * (1 - p) * 0.95 + p * 0.3; him.rot = clamp(end.x - start.x, -1, 1) * 0.5 * Math.sin(p * Math.PI); him.kick = Math.sin(k * 30); him.swing = 1; him.up = p
+      him.sq = k < 0.25 ? -0.32 * (k / 0.25) : 0.26; him.sqv = 0; him.x = lerp(start.x, end.x, p ** 1.3); him.y = lerp(start.y, end.y, p ** 1.3); him.z = 4 * p * (1 - p) * 0.95 + p * 0.3; him.rot = clamp(end.x - start.x, -1, 1) * 0.5 * Math.sin(p * Math.PI); him.kick = Math.sin(k * 30); him.swing = 1; him.up = p; if (this.kind === 'gobb') him.spin = clamp(p, 0, 1) * Math.PI * 4 * (Math.sign(end.x - start.x) || 1)
       if (k > 0.1) him.mood = 'pounce'
     })
     this.act(0.6, 0.01, undefined, () => { this.door.to = 0; this.door.v = -34; me.hide = true })
     this.act(0.69, 0.5, k => { him.z = 0.3 * (1 - k * k); him.sq = -0.26 + 0.1 * k; him.sqv = 0; him.rot = 0 }, () => {
-      this.door.a = 0; this.door.v = 0; this.door.face = 1; him.mood = 'splat'; him.up = 1; him.kick = 0; him.swing = 0; him.x = end.x; him.y = end.y
-      this.freeze(0.09); this.jolt(1); this.flash = 0.7; this.shout('SLAM!', door.x - D.dc * 0.7, door.y - D.dr * 0.3, 1.05 * PI + 0.75, 32, '#6fd3ff', 1.1)
+      this.door.a = 0; this.door.v = 0; this.door.face = 1; him.mood = 'splat'; him.spin = 0; him.up = 1; him.kick = 0; him.swing = 0; him.x = end.x; him.y = end.y
+      this.freeze(0.09); this.jolt(1); this.flash = 0.7; this.shout('SLAM!', door.x - D.dc * 0.7, door.y - D.dr * 0.3, 1.05 * this.skin.size + 0.75, 32, '#6fd3ff', 1.1)
       this.spray('star', 8, end.x, end.y, 0.6, 2.4, ['#ffc83d', '#fff2b8'], 0.12, 0.7); this.say({ k: 'slam' })
       this.sticks.forEach(s => { s.bv += (this.dice() - 0.5) * 7 }); this.flecks.forEach(f => { f.vz = 1 + this.dice() * 1.6; f.va = 12 })
     })
@@ -490,7 +591,7 @@ export class ChaserShow {
     this.door.glow += ((this.state === 'won' ? 1 : 0.45 + Math.sin(this.t * 2.4) * 0.15) - this.door.glow) * Math.min(1, d * 6)
     const c = this.cam, q = 1 - Math.exp(-d * 9)
     c.x += (c.tx - c.x) * q; c.y += (c.ty - c.y) * q; c.zoom += (c.tz - c.zoom) * q
-    if (this.carried) { const j = Math.abs(Math.sin(this.t * 7)); this.him.z = j * 0.2; this.me.x = this.him.x; this.me.y = this.him.y; this.me.z = 0.92 * PI * this.swell + j * 0.26 }
+    if (this.carried) { const j = Math.abs(Math.sin(this.t * 7)); this.him.z = j * 0.2; this.me.x = this.him.x; this.me.y = this.him.y; this.me.z = 0.92 * this.skin.size * this.swell + j * 0.26 }
     if (this.dance) { const { me } = this; me.rot = Math.sin(this.t * 13) * 0.16; me.z = 1 + Math.abs(Math.sin(this.t * 7)) * 0.24 }
     const grow = !this.o.calm && (this.busy || this.carried) ? 1.3 : 1
     this.swell += (grow - this.swell) * Math.min(1, d * (grow > 1 ? 12 : 5))
@@ -500,7 +601,7 @@ export class ChaserShow {
   /** The face each one is wearing right now. */
   private faces(): { me: Mood; him: Mood } {
     const me = this.me.mood ?? (this.fear > 0.72 ? 'terror' : this.fear > 0.36 ? 'scared' : 'ok')
-    const him = this.him.mood ?? (this.stuck ? (this.stuckFor < 1.5 || this.state === 'won' ? 'dizzy' : 'cross') : this.fear > 0.36 ? 'drool' : 'hunt')
+    const him = this.him.mood ?? (this.asleep ? 'sleep' : this.kind === 'gumbo' && this.beat === 3 && !this.stuck && !this.busy && this.state === 'play' ? 'sleepy' : this.stuck ? (this.stuckFor < 1.5 || this.state === 'won' ? 'dizzy' : 'cross') : this.fear > 0.36 ? 'drool' : 'hunt')
     return { me, him }
   }
 
@@ -531,10 +632,10 @@ export class ChaserShow {
     for (const s of this.sticks) if (s.z < 5) jobs.push({ y: (s.y1 + s.y2) / 2, go: () => this.stick(c, s) })
     const e = this.at(this.o.board.exit), D = DIRS[this.side]
     jobs.push({ y: e.y + D.dr * 0.5 + (D.dr ? 0 : -0.46), go: () => this.drawDoor(c) })
-    if (!this.me.hide) jobs.push({ y: this.me.y + (this.carried || this.state === 'won' ? 0.02 : 0.01), go: () => this.actor(c, this.me, me, false) })
-    if (!this.him.hide) jobs.push({ y: this.him.y, go: () => this.actor(c, this.him, him, true) })
+    if (!this.me.hide) jobs.push({ y: this.me.y + (this.carried || this.state === 'won' ? 0.02 : 0.01), go: () => this.actor(c, this.me, me, null) })
+    if (!this.him.hide) jobs.push({ y: this.him.y, go: () => this.actor(c, this.him, me, him) })
     jobs.sort((a, b) => a.y - b.y).forEach(j => j.go())
-    this.drawBits(c)
+    this.drawTongue(c); this.drawBits(c); this.drawCount(c)
     for (const o of this.words) {
       const spot = this.p(o.x, o.y), over = { x: spot.x, y: spot.y - (o.z + o.t * 0.25) * spot.f * 0.92 }, px = (o.px * w) / 360, p = (o.below ??= over.y < px * 0.7) ? this.p(o.x, o.y + 1.35, 0.1) : over, k = o.t / o.life, pop = o.t < 0.1 ? 0.3 + (o.t / 0.1) * 1.1 : o.t < 0.2 ? 1.4 - ((o.t - 0.1) / 0.1) * 0.4 : 1, half = o.s.length * px * 0.36
       c.save(); c.globalAlpha = k > 0.75 ? (1 - k) * 4 : 1; c.translate(clamp(p.x, half, w - half), clamp(p.y, px * 0.7, h - px * 0.7)); c.rotate(o.rot); c.scale(this.o.calm ? 1 : pop, this.o.calm ? 1 : pop); word(c, o.s, px, o.col); c.restore()
@@ -614,8 +715,9 @@ export class ChaserShow {
   /** Hints lie on the floor and wait until nobody is moving, because a move changes them. */
   private drawAids(c: Ctx) {
     const a = this.aids
-    if (!a || this.busy || this.state !== 'play') return
+    if (!a || (this.state === 'play' ? this.busy : !a.tint)) return
     const beat = this.o.calm ? 0.8 : 0.7 + 0.3 * Math.sin(this.t * 4)
+    if (a.tint) for (const cell of a.tint) { const x = cell % this.n, y = Math.floor(cell / this.n), m = 0.09; this.quad(c, x + m, y + m, x + 1 - m, y + 1 - m, 0); c.fillStyle = this.skin.side; c.globalAlpha = 0.42; c.fill(); c.globalAlpha = 1 }
     a.rings.forEach((cell, i) => { const q = this.at(cell), p = this.p(q.x, q.y), r = p.f * (0.26 + i * 0.05); c.strokeStyle = '#e0244f'; c.lineWidth = p.f * 0.06; c.setLineDash([p.f * 0.1, p.f * 0.1]); c.lineDashOffset = this.o.calm ? 0 : -this.t * p.f * 0.1; c.beginPath(); c.ellipse(p.x, p.y, r, r * COS, 0, 0, 7); c.stroke(); c.setLineDash([]) })
     if (a.to === null) return
     const u = this.at(this.you), v = this.at(a.to), p = this.p(u.x, u.y), q = this.p(v.x, v.y)
@@ -634,7 +736,7 @@ export class ChaserShow {
     }
   }
   private shadows(c: Ctx) {
-    for (const [b, s] of [[this.me, YOU], [this.him, PI]] as const) {
+    for (const [b, s] of [[this.me, YOU], [this.him, this.skin.size]] as const) {
       if (b.hide || (b === this.me && this.carried)) continue
       const p = this.p(b.x, b.y, 0), k = clamp(1 - b.z * 0.28, 0.3, 1)
       c.globalAlpha = 0.24 * k; ball(c, p.x, p.y, p.f * 0.36 * s * (1.5 - k * 0.5) * (1 - b.sq * 0.6) * b.size, p.f * 0.17 * s * b.size, '#1c0d3a'); c.globalAlpha = 1
@@ -683,23 +785,44 @@ export class ChaserShow {
     if (side === 0 && n) { const m = this.p(ex, ey, H); c.save(); c.translate(m.x, m.y + 0.5); c.font = `700 ${t1.f * 0.13}px Fredoka, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText('OUT', 0, 0); c.restore() }
   }
 
-  private actor(c: Ctx, b: Body, mood: Mood, isPi: boolean) {
-    const q = this.tiles[clamp(Math.floor(b.y), 0, this.n - 1) * this.n + clamp(Math.floor(b.x), 0, this.n - 1)], p = this.p(b.x, b.y + (isPi ? 0.24 : 0.22), b.z + q.h * 0.4), o = isPi ? this.me : this.him, calm = this.o.calm
+  private actor(c: Ctx, b: Body, sweet: Mood, foe: Mood | null) {
+    const isPi = foe !== null, mood: Mood = foe ?? sweet
+    const q = this.tiles[clamp(Math.floor(b.y), 0, this.n - 1) * this.n + clamp(Math.floor(b.x), 0, this.n - 1)], p = this.p(b.x, b.y + (isPi ? 0.24 : 0.22), b.z + q.h * 0.4 + (isPi ? this.hover() : 0)), o = isPi ? this.me : this.him, calm = this.o.calm
     const dx = o.x - b.x, dy = o.y - b.y, m = Math.hypot(dx, dy) || 1, scared = !isPi && (mood === 'terror' || mood === 'scared') && !calm
-    const breathe = calm ? 0 : Math.sin(this.t * (isPi ? 3.4 : 2.8 + this.fear * 6) + (isPi ? 1 : 0)) * 0.022, sq = b.sq + breathe, z = (p.f / 100) * (isPi ? PI * this.swell : YOU) * 0.92 * b.size
-    // Big Pi goes see-through while it rests in front of you.
+    const breathe = calm ? 0 : Math.sin(this.t * (isPi ? 3.4 : 2.8 + this.fear * 6) + (isPi ? 1 : 0)) * 0.022, sq = b.sq + breathe, z = (p.f / 100) * (isPi ? this.skin.size * this.swell : YOU) * 0.92 * b.size
+    // The monster goes see-through while it rests in front of you.
     const hides = isPi && !this.busy && this.state === 'play' && b.y > o.y + 0.5 && b.y < o.y + 1.7 && Math.abs(dx) < 0.8
     this.ghost += ((hides ? 0.5 : 1) - this.ghost) * (isPi ? 0.12 : 0)
     c.save(); if (isPi) c.globalAlpha = this.ghost
     c.translate(p.x + (scared ? Math.sin(this.t * 55) * this.fear * p.f * 0.012 : 0), p.y); c.rotate(b.rot); c.scale(z * (1 - sq * 0.72), z * (1 + sq))
     // Restless when left alone: Pi taps a foot.
     const idle = !calm && isPi && this.quiet > 3 && this.state === 'play' && !this.stuck ? Math.max(0, Math.sin(this.t * 9)) * 0.7 : 0
-    const pose = { mood, look: { x: dx / m, y: dy / m, shut: this.blink < 0 && !calm }, t: calm ? 0 : this.t, kick: b.kick || idle, up: b.up }
+    const pose = { look: { x: dx / m, y: dy / m, shut: this.blink < 0 && !calm }, t: calm ? 0 : this.t, kick: b.kick || idle, up: b.up }
     const stars = isPi ? this.stuck && this.stuckFor < 1.7 : this.carried
-    if (stars) drawStars(c, pose.t, isPi ? -96 : -74, 34, true)
-    if (isPi) drawPi(c, { ...pose, swing: b.swing }); else drawSweet(c, this.o.sweet, pose)
-    if (stars) drawStars(c, pose.t, isPi ? -96 : -74, 34, false)
+    if (stars) drawStars(c, pose.t, isPi ? -this.skin.top : -74, 34, true)
+    if (foe) drawMonster(c, this.kind, { ...pose, mood: foe, swing: b.swing, spin: b.spin, air: clamp(b.z * 1.6, 0, 1) }); else drawSweet(c, this.o.sweet, { ...pose, mood: sweet })
+    if (stars) drawStars(c, pose.t, isPi ? -this.skin.top : -74, 34, false)
     c.restore()
+  }
+
+  /** Floss never touches the floor. */
+  private hover() { return this.kind === 'floss' ? 0.2 + (this.o.calm ? 0 : Math.sin(this.t * 2.6) * 0.07) : 0 }
+
+  /** Boing's tongue, from its mouth to you. */
+  private drawTongue(c: Ctx) {
+    if (this.tongue <= 0) return
+    const { me, him } = this, a = this.p(him.x, him.y + 0.24, him.z + 0.5), b = this.p(me.x, me.y + 0.22, me.z + 0.35), x = lerp(a.x, b.x, this.tongue), y = lerp(a.y, b.y, this.tongue)
+    line(c, a.f * 0.13, '#c9345f', () => { c.moveTo(a.x, a.y); c.quadraticCurveTo((a.x + x) / 2, (a.y + y) / 2 - a.f * 0.2, x, y) })
+    line(c, a.f * 0.08, '#ff7d9c', () => { c.moveTo(a.x, a.y); c.quadraticCurveTo((a.x + x) / 2, (a.y + y) / 2 - a.f * 0.2, x, y) }); ball(c, x, y, a.f * 0.13, a.f * 0.1, '#ff7d9c')
+  }
+
+  /** What Gumbo will do on your next move, in a bubble over its head: one, two or three dots, or a z. */
+  private drawCount(c: Ctx) {
+    if (this.kind !== 'gumbo' || this.state !== 'play' || this.him.hide || this.busy) return
+    const p = this.p(this.him.x, this.him.y + 0.24, 1.42), r = p.f * 0.2, x = clamp(p.x - p.f * 0.55, r * 1.7, this.W - r * 1.7), y = Math.max(r * 1.3, p.y)
+    c.fillStyle = '#fff'; c.strokeStyle = '#2a1f5c'; c.lineWidth = r * 0.16; c.beginPath(); c.roundRect(x - r * 1.5, y - r, r * 3, r * 2, r); c.fill(); c.stroke()
+    if (this.beat === 3) { c.fillStyle = '#2a86c4'; c.font = `700 ${r * 1.4}px Fredoka, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('zzz', x, y - r * 0.1); return }
+    for (let i = 0; i < 3; i++) ball(c, x + (i - 1) * r * 0.8, y, r * 0.3, r * 0.3, i <= this.beat ? '#ff6b3d' : '#e2dcf2')
   }
 
   private drawBits(c: Ctx) {

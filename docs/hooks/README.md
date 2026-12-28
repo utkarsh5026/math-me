@@ -4,6 +4,8 @@ A living backlog of ideas that make MathMe's games more fun and more "one more b
 
 **Start here if you're an agent:** read this page, then `CLAUDE.md`, then the file for the game you're working on. Every idea here must still pass `CLAUDE.md`; if a hook and `CLAUDE.md` disagree, `CLAUDE.md` wins and the hook gets rewritten.
 
+This folder is about **what happens next** in a game. How a game **looks and feels** while it happens (3D, weight, characters, big moments) is planned in [`docs/feel/`](../feel/README.md), which names the hook that goes well with each game.
+
 ---
 
 ## Why this exists
@@ -134,6 +136,9 @@ Add the idea to the file of the game it belongs to. An idea that helps every gam
 
 Newest first. One line per change to this folder: date, who/branch, what.
 
+- 2026-12-28 · #160 · Roll's new look built (see [`docs/feel`](../feel/games-1-rebuild.md#roll)); roll-5 (More dice and trays) added from what stayed in the lab. Suggested order unchanged.
+- 2026-12-28 · `claude/feel-roadmap` · Pointer to `docs/feel/`, the plan for every game's look and feel. No item or order changed here.
+- 2026-12-28 · #158 · chaser-4 (New monsters: Gobb, Gumbo, Boing, Floss) picked and built, on a trail; chaser-5 (Two at once) added as an idea. Suggested order unchanged.
 - 2026-12-27 · #155 · chaser-1 (Big Pi) picked and built; chaser-2 and chaser-3 kept as ideas. Suggested order unchanged.
 - 2026-12-27 · `claude/chaser-alive` · Chaser file created: chaser-1 (Big Pi), chaser-2 (Bouncy) and chaser-3 (Comic), three looks of a livelier Chaser, in the lab. Suggested order unchanged.
 - 2026-12-27 · `claude/hex-alive` · Hex file created: hex-1 (Rivals) picked from three lab versions and built (#156); hex-2 (Crossing) and hex-3 (Last Gap) kept as ideas. Suggested order unchanged.

@@ -43,6 +43,8 @@ See `README.md` for the full list of modes and mechanics, and `ROADMAP.md` for w
 
 `docs/hooks/` is the backlog of ideas that make each existing game more fun and harder to put down: one file per game plus `shared.md` for systems every game uses, each item with a status, a spec and a log. Start with `docs/hooks/README.md`; work an item or add an idea with `/hook`.
 
+`docs/feel/` is the plan for bringing every existing game up to the look and feel of Chaser and Hex: what that level is, a score and a build section for each game, the shared show kit, and the order. Start with `docs/feel/README.md`; take a game with `/lift`.
+
 ## Commands
 
 ```bash
@@ -69,3 +71,4 @@ Project commands for Claude Code live in `.claude/commands/`. Each one keeps the
 - `/review-change [base]`: review a branch against this file and the math tests before a pull request.
 - `/fix-ci [PR or run]`: find why CI failed and fix the cause without weakening any test.
 - `/hook <item or idea>`: build an item from the hooks backlog in `docs/hooks/` by its ID, spec a 💡 idea, or add a new idea for a game.
+- `/lift <game>`: bring one existing game up to the level in `docs/feel/`: plan its moments, prototype looks in `/lab`, then build the one you pick.

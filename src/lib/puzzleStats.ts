@@ -36,7 +36,7 @@ import { levelKey as wordsquareKey, LEVELS as WORDSQUARE_LEVELS } from './wordsq
 import { levelKey as cipherKey, LEVELS as CIPHER_LEVELS } from './cipher'
 import { levelKey as gearsKey, LEVELS as GEARS_LEVELS } from './gears'
 import { levelKey as compassKey, LEVELS as COMPASS_LEVELS } from './compass'
-import { levelKey as chaserKey, LEVELS as CHASER_LEVELS } from './chaser'
+import { KINDS as CHASER_KINDS, levelKey as chaserKey, LEVELS as CHASER_LEVELS } from './chaser'
 import { levelKey as achooKey, LEVELS as ACHOO_LEVELS } from './achoo'
 import { levelKey as bridgesKey, LEVELS as BRIDGES_LEVELS } from './bridges'
 import { levelKey as pastmeKey, LEVELS as PASTME_LEVELS } from './pastme'
@@ -237,9 +237,10 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
       }
       case 'chaser': {
-        // Escapes, par over them, and the hardest level escaped.
-        const top = [...CHASER_LEVELS].reverse().find(l => ss.some(s => s.tag === chaserKey(l)))
-        return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+        // Escapes, par over them, the hardest level escaped, and how many of the monsters you have got away from.
+        const from = (l: (typeof CHASER_LEVELS)[number]) => CHASER_KINDS.filter(k => ss.some(s => s.tag === chaserKey(l, k)))
+        const top = [...CHASER_LEVELS].reverse().find(l => from(l).length), who = new Set(CHASER_LEVELS.flatMap(from)).size
+        return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }, { label: 'Monsters escaped', text: `${who} of ${CHASER_KINDS.length}` }] : [] }
       }
       case 'bridges': {
         // Boards linked up or proved impossible, the hardest level cleared, and boards with all three stars.

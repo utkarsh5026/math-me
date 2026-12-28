@@ -1,0 +1,202 @@
+# The kit: what to build once
+
+Shared parts for the games in this folder. Read [`README.md`](README.md) first.
+
+**The rule for shared code here: build it inside the first game that needs it, share it on the second.** Chaser and Gate Runner were each built alone, and that was right: nobody knew yet what they had in common. Now we do, because the same code is in both. A kit written before a game uses it would be guesses.
+
+---
+
+## Which kind of 3D
+
+The app has no 3D library, and shouldn't get one. Everything the user loves is drawn by hand from flat shapes, which is also why it looks like one app. There are four ways to get depth, all in the repo today.
+
+### First, what makes something look 3D
+
+A screen is flat, so depth is a set of clues. In order of how much they do for how little:
+
+1. **Thickness.** The same shape drawn twice, the darker one a few pixels lower. Every button here does it.
+2. **A shadow that comes loose.** When a thing goes up, it moves up the screen while its shadow stays and shrinks. This one clue tells the eye "height" better than any camera.
+3. **Overlap.** What's nearer covers what's farther. Draw from the back to the front.
+4. **Size with distance.** Real perspective: divide by how far away it is. `f = D / (D − toward you)`, and everything at that spot is drawn `f` times as big.
+5. **Light.** Each face of a solid gets one shade, by which way it points. Top lightest, side darker.
+6. **Turning.** A solid that rotates shows a face you couldn't see. Nothing says "real" more strongly, and it's what a die, a folding box or a tumbling cane can do.
+
+Chaser uses all six. Hex and Boss Battle use the first three and are just as loved. **Start with 1 to 3 and only go further when the game has a reason:** a floor people walk on, or a solid that turns.
+
+### The four routes
+
+| Route | What it is | Use it for | Costs | Learn from |
+|---|---|---|---|---|
+| **A. Canvas show** | One canvas, a hand-written camera, everything drawn every frame | Bodies moving about on a floor or a road. Many things in the air at once | No free buttons, focus or screen reader: you add those back ([K7](#k7--taps-keys-and-screen-readers)). Text must be drawn | `chaserShow.ts` (a table seen from the front), `stampedeShow.ts` (a road going away) |
+| **B. Folded sheets** | Flat SVG shapes placed by a 3D turn worked out in code | A few solids made of flat faces that turn and must stay sharp and tappable | No perspective unless you add it. You sort the faces yourself | `src/lib/foldPaper.ts` (`hinge`, `sheets`, `spring`, `mm`), `BoxStage` in `FoldPieces.tsx` |
+| **C. CSS 3D** | `perspective` and `preserve-3d` on ordinary elements | One thing that turns over or spins: a card, a tile, a dial | Shadows and light are faked by hand. Nested 3D breaks if a parent has `overflow` or `filter` | `FlipTile` in `CipherPieces.tsx`, `KeyTag` in `KeysPieces.tsx`, `Dome` in `CompassPieces.tsx` |
+| **D. Thick 2D** | SVG or HTML with sides, shadows, squash and arcs. No camera | Boards that must be read or tapped precisely, and characters | None. It's what the app already does | `HexPond.tsx`, `BossPieces.tsx`, `TrafficPieces.tsx` |
+
+If two would do, take the later letter: it's simpler and stays accessible for free.
+
+---
+
+## Timings that work
+
+From Chaser's moment table in [`docs/hooks/chaser.md`](../hooks/chaser.md), which the user picked, and the code behind it. Use them as the starting point (*proposed* for any other game).
+
+| Beat | How long | Why |
+|---|---|---|
+| Your own move, tap to landed | 0.17 s | Longer and the game feels slow. The next tap may come before it ends |
+| Someone else's move | 0.2 s a hop, after yours has landed | Two things moving at once blur into one |
+| Wind-up before a big hit | 0.1 to 0.2 s | The eye needs to know something is coming |
+| Freeze on the hit | 85 ms | The hit gets heavy. Over about 120 ms it looks like a stutter |
+| Squash and spring back | spring `k` 340, damping 13 | Visible wobble, gone in about half a second |
+| A big win scene | 1.5 s, and a tap cuts it short | |
+| A new board's entrance | 1.1 s, and a move cuts it short | |
+| Several small things in a row | 40 to 60 ms apart, each a note higher | Reads as a wave, not a list |
+| Hurry when a move is waiting | everything runs 2.6 times as fast | Nobody waits, nothing is skipped |
+
+**The shape of a good moment:** wind up → go fast → hit → freeze → squash → the neighbours feel it → a word if it's worth one → settle. Leaving out the wind-up or the neighbours is why most of today's animations look light.
+
+---
+
+## Phone budget
+
+Nobody has measured a real mid-range phone yet, so these are limits to design to (*proposed*).
+
+- One canvas and one `requestAnimationFrame` loop per page. How to play holds the page's loop still (`held`) while it's open.
+- A frame's drawing under 6 ms in the offscreen render. Chaser's was about 3.
+- Cap the pixel ratio at 2, as `paintShow` does. The canvas is never wider than 460 CSS pixels.
+- Paint what never moves once, onto its own canvas (`backdrop` in `chaserShow.ts`).
+- No `shadowBlur`, `filter` or new gradients inside the loop. Draw shadows as flat ellipses.
+- At most about 120 flying bits. Gate Runner draws up to 220 Pis and stops there while still counting them all.
+- Split a long frame into steps of 1/60 s or less, so a slow phone never skips through a wall (`update` in `stampedeShow.ts`).
+- SVG boards: move things with `transform`, memo the pieces that don't change, and put endless small loops in CSS (`hexPond.css`), not in React state.
+
+---
+
+## The parts
+
+New shared files go in `src/components/show/`. Pure ones get a test beside them, as `chaserShow.test.ts` does.
+
+| ID | Part | Build it in | Status |
+|---|---|---|---|
+| [K1](#k1--the-loop) | The loop and the canvas | Roll | ✅ `show/stage.ts` |
+| [K2](#k2--the-timeline) | The timeline: acts, hurry, freeze | Roll | ✅ `show/clock.ts` |
+| [K3](#k3--the-two-cameras) | The two cameras | Roll (table), Beat Tables (road) | 🔨 table ✅ `show/camera.ts`, road 💡 |
+| [K4](#k4--solids) | Solids: block, disc, ball, die | Roll, Dominoes | 🔨 block and slab ✅ `show/solids.ts`, die ✅ `rollArt.ts`, disc 💡 |
+| [K5](#k5--bits-rings-and-words) | Bits, rings and words | Roll | ✅ `show/bits.ts` |
+| [K6](#k6--a-cast-that-keeps-busy) | A cast that keeps busy | Dominoes or the first SVG game | 💡 |
+| [K7](#k7--taps-keys-and-screen-readers) | Taps, keys and screen readers on a canvas | Roll | ✅ pattern, `RollStage.tsx` |
+| [K8](#k8--testing-a-show) | Testing a show | already in the repo, as a pattern | ✅ |
+| [K9](#k9--sounds) | Sounds | every game | ✅ pattern |
+
+**Order of the pull requests.** Roll's pull request (#160) added K1 to K5 as new files and uses them. A second, small one then moves Chaser and Gate Runner onto them with no change anyone can see: their existing tests must pass untouched. Do that one only when no open pull request is changing `chaserShow.ts`.
+
+### K1 · The loop
+
+`useShowLoop` and `paintShow` in `ChaserStage.tsx` and `useStage` and `paint` in `StampedeStage.tsx` are the same code twice, and Chaser already borrows `makeCanvas` from Gate Runner.
+
+```ts
+// src/components/show/stage.ts
+export interface Show { update(dt: number): void; draw(c: CanvasRenderingContext2D, w: number, h: number): void
+  /** Nothing is moving and nothing will until something happens: the loop may rest. */ resting?: boolean }
+export function useShow(show: RefObject<Show | null>, held?: RefObject<boolean>): RefObject<HTMLCanvasElement | null>
+export const makeCanvas: (w: number, h: number) => HTMLCanvasElement
+/** Sound only once the page has been touched, or the browser logs an error. */
+export const mayPlay: () => boolean
+```
+
+One thing to add: **let it rest.** Today the loop repaints 60 times a second for as long as the page is open. With reduced motion, when `resting` is true, skip `draw`. That's battery for nothing otherwise.
+
+### K2 · The timeline
+
+The heart of `ChaserShow`, and the reason it never blocks anyone. Lift these as a base class or a small object the show owns, keeping their names:
+
+| Piece | What it does |
+|---|---|
+| `act(at, dur, run, start)` | Plays `run(k)` with `k` from 0 to 1, starting `at` seconds from now. A whole scene is a list of these |
+| `queue`, `hurry` | Up to two moves wait their turn, and the clock runs 2.6 times as fast while one does |
+| `freeze(s)` | Stops the clock for a hit |
+| `slowdown(k, s)` | Slow motion, skipped if a move is waiting |
+| `jolt(k)` | Shake, which dies away by itself |
+| `spring` | `src/lib/foldPaper.ts` already has one: `spring(v, k, c)` and `step(s, dt)` |
+
+`calm` (reduced motion) turns off `freeze`, `slowdown` and `jolt` in one place, so no game has to remember.
+
+The rule that keeps it honest: **ask the rules first, then stage the answer.** `play(m)` in `chaserShow.ts` calls `turn()` from `src/lib/chaser.ts`, updates `you`, `pi` and `hist` at once, and only then lays out the acts. The state is always already right, so undo, a second move or a test never meets a half-finished one.
+
+### K3 · The two cameras
+
+**A table in front of you** (Chaser). `lens(n, w, h)` fits an n × n board to the canvas, `see(n, S, X, Y, z)` turns a point on the board into a point on the screen with its size, and `cellAt(px, py)` goes backwards for taps. `squareSpot` gives a square's place in percent for the How to play hand. Make the tilt an argument: Dominoes needs to rise to straight above, and Pancakes looks almost from the side.
+
+**A road going away** (Gate Runner). `at(x, z, y)` in `stampedeShow.ts`. For Beat Tables and Digit span's train.
+
+Test each by going there and back: `cellAt(see(cell))` is `cell` for every square, at every tilt used, which `chaserShow.test.ts` does for Chaser.
+
+### K4 · Solids
+
+Pure functions that take a camera and draw a lit solid with its shadow. One light, from above and a little to the left, everywhere.
+
+- `block`: a box with rounded-looking corners: three visible faces, top lightest. Walls, bricks, dominoes, crates.
+- `disc`: a thick round thing at any tilt: rim plus two ellipses. Pancakes, coins, checkers.
+- `ball`: `ball` in `chaserArt.ts` with a shine and a shadow that shrinks as it rises.
+- `cube(R, face)`: a block turned by a rotation matrix. `src/lib/roll.ts` already gives the matrix (`mul`, `TURN`) and `partTurn` in `rollArt.ts` the in-between. `drawDie` there draws only the faces that point at the camera.
+
+### K5 · Bits, rings and words
+
+`spray`, `ring`, `shout` and their drawing in `chaserShow.ts`, plus `word` in `chaserArt.ts` (the fat outlined cartoon word). Keep the kinds (`puff`, `ring`, `dash`, `paper`, crumbs) and the gravity and drag of each. A word is for the best and worst thing that can happen in a game, and is at most three short words.
+
+### K6 · A cast that keeps busy
+
+The app has seven sets of faces already: `HexFolk.tsx`, `Pal.tsx`, `TrafficFaces.tsx`, `BossPieces.tsx`, `GearsPieces.tsx` (riders), `OneLiePieces.tsx` (candy faces) and `UntanglePieces.tsx`. **Use one before drawing an eighth.** `Pal` makes a different character for any key (59 are named in `src/lib/pals.ts`), and is the quickest cast for a new game.
+
+What makes a cast feel alive, from Hex:
+
+1. **They look at what matters.** Eyes follow the last move, the held piece or the danger. Two numbers, `lx` and `ly`.
+2. **Their face is about the board, not about right and wrong.** In Hex they gasp when the other side needs one more.
+3. **No two are the same.** Different eyes, mouth, hat. The user noticed at once when they were.
+4. **They keep busy while you think.** `scene()` in `src/lib/hexAntics.ts` deals a small scene (a glance, a yawn, a tease) every few seconds. It's pure and tested. Pull out the part that picks who and when, and leave the board part in Hex.
+5. **They never give anything away.** A coin that sweats because it's fake would be an answer. Check every mood against what the player is supposed to work out.
+
+### K7 · Taps, keys and screen readers
+
+A canvas is one picture to a browser. Give back what it takes away:
+
+- `role="img"` and an `aria-label` that says the state in words, as `ChaserStage` does, plus a polite live line for each move, as `RollStage` does.
+- Every move on the keyboard, handled by the page.
+- **When a board has many places to tap, lay real invisible buttons over the canvas,** placed by the camera (`left`, `top`, `width` in percent). They bring focus, names and a target of 44 pixels. Keep the names the old buttons had.
+- In SVG, give an invisible tap layer a fill of `transparent`. A shape with no fill at all is drawn black: Hex's lab version went black on the user for exactly this reason.
+- How to play uses the real show with fixed boards and points its hand with the camera, so it can never drift from the game.
+
+### K8 · Testing a show
+
+`chaserShow.test.ts` and `stampedeShow.test.ts` are the pattern, and need nothing installed. A show has no page in it, so a test can make one, play a thousand moves and look at where everybody is.
+
+Every show has these tests:
+
+1. After any legal move from any dealt board, everyone stands where `src/lib/` says, and nothing is still moving.
+2. Moves made too fast are all played, in order.
+3. Undo in the middle of an animation lands on the state before.
+4. Every illegal move is told, and changes nothing.
+5. Each big moment is told exactly once.
+6. A tap on a square means that square.
+7. The How to play ends where its script says.
+8. All of it again with reduced motion on.
+
+**Seeing it without a browser.** A show draws on whatever canvas it's given, so a script can paint frames into pictures: a sheet of 12 frames across a big moment shows more than a screenshot. If the machine you're on has a canvas package for Node, use it from a scratch folder outside the repo. Adding one to `package.json` needs the user's yes. For SVG pages, render the markup to a picture, and keep *every* layer in it.
+
+Neither replaces a real phone. Say what you didn't see, and that you haven't heard the sounds.
+
+### K9 · Sounds
+
+`src/lib/sound.ts` makes every sound from `tone` and `hiss`, with no audio files. For each game:
+
+- One sound per kind of moment, named `<game><Moment>` (`chaseBonk`, `hexJoin`). Reuse an old one only when it means the same thing.
+- **Weight is low and short with a little hiss** (`chaseStomp`: 110 Hz falling to 40, plus noise). A light thing is high and dry.
+- Things in a row climb a scale (`chaseBonk(row)`).
+- `buzz` in step with the hit: about 8 to 15 for a small tap, 35 to 60 for a thud, 90 to 130 for a loss.
+- Never two sounds within 45 ms of each other when they come in a stream (`useSounds` in `StampedeStage.tsx`).
+
+---
+
+## Log
+
+- 2026-12-28 · #160 · Built inside Roll: the loop, the clock, the table camera, boxes and slabs, bits and words, each with tests in `show/show.test.ts`. The queue of waiting moves stays in the show (`go` in `rollShow.ts`), because each game decides what a waiting move is. `resting` works: with reduced motion a still board isn't repainted.
+- 2026-12-28 · `claude/feel-roadmap` · Written from Chaser, Gate Runner, Hex, Boss Battle and Fold as they stand at `4b24a9d`.
