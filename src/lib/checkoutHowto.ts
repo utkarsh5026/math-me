@@ -2,10 +2,11 @@ import type { Frame, HowToStep } from './howto'
 import { canFinish, CLAIM_PENALTY, dartByLabel, judge, type Dart, type Verdict } from './checkout'
 
 /**
- * Checkout's How to play: four self-playing steps on the real board (throw
- * darts, finish on a double, bust, and a score that can't be done). Plain
- * data, so checkoutHowto.test.ts can replay every throw against the game's
- * own rules. The sheet that draws it is src/components/CheckoutHowTo.tsx.
+ * Checkout's How to play: four self-playing steps with Pi's lift (darts bring
+ * it down, a double opens the gate, no double doesn't, and a score that can't
+ * be done). Plain data, so checkoutHowto.test.ts can replay every throw
+ * against the game's own rules. The sheet that draws it is
+ * src/components/CheckoutHowTo.tsx.
  */
 
 /** The hand points at a segment, by its dart's label ("d:T20"), or at the Can't be done button. */
@@ -17,12 +18,13 @@ export type CheckoutDemo = {
   darts: string[]
   /** How the card ended, once it has. */
   verdict: Verdict | 'proof' | null
-  pi: 'focus' | 'correct' | 'cheer' | 'oops' | 'aha'
+  /** The proof is up, once the lift has stuck. */
+  why: boolean
 }
 
 export type CheckoutStep = HowToStep<CheckoutDemo, CheckoutTarget>
 
-const GLIDE = 480, TAP = 560
+const GLIDE = 480, TAP = 800, STUCK = 1000
 
 export const dartsOf = (d: CheckoutDemo): Dart[] => d.darts.map(l => dartByLabel(l)!)
 
@@ -43,13 +45,12 @@ export function script(start: CheckoutDemo) {
       if (d.verdict) throw new Error(`demo throws after the card ended (${d.verdict})`)
       const darts = [...d.darts, label]
       const verdict = judge(d.card, darts.map(l => dartByLabel(l)!))
-      const pi = verdict === 'par' ? 'cheer' : verdict === 'bust' || verdict === 'noout' ? 'oops' : 'correct'
-      frames.push({ hand: `d:${label}`, ms: GLIDE }, { tap: true, set: set({ darts, verdict, pi }), ms: TAP })
+      frames.push({ hand: `d:${label}`, ms: GLIDE }, { tap: true, set: set({ darts, verdict }), ms: TAP })
       return b
     },
     claim() {
       if (d.darts.length || canFinish(d.card)) throw new Error(`demo claims ${d.card} can't be done, but it can`)
-      frames.push({ hand: 'cant', ms: GLIDE }, { tap: true, set: set({ verdict: 'proof', pi: 'aha' }), ms: TAP })
+      frames.push({ hand: 'cant', ms: GLIDE }, { tap: true, set: set({ verdict: 'proof' }), ms: STUCK }, { hand: null, set: set({ why: true }), ms: TAP })
       return b
     },
     rest(ms: number) { frames.push({ hand: null, ms }); return b },
@@ -58,37 +59,37 @@ export function script(start: CheckoutDemo) {
   return b
 }
 
-export const demo = (card: number): CheckoutDemo => ({ card, darts: [], verdict: null, pi: 'focus' })
+export const demo = (card: number): CheckoutDemo => ({ card, darts: [], verdict: null, why: false })
 
-const S1 = demo(100), S2 = demo(60), S3 = demo(32), S4 = demo(169)
+const S1 = demo(58), S2 = demo(52), S3 = demo(27), S4 = demo(169)
 
 export const CHECKOUT_HOWTO: CheckoutStep[] = [
   {
-    caption: 'Tap a segment to throw a dart',
-    sub: 'Each dart comes off the score. The outer ring is a **double**, the middle ring a **treble**.',
+    caption: 'Every dart brings Pi down',
+    sub: 'The score is how high the lift is. The outer ring counts **double**, the middle ring **three times**.',
     start: S1,
-    frames: script(S1).throw('T20').throw('20').rest(1500).frames,
-    still: { darts: ['T20', '20'], pi: 'correct', hand: 'd:20' },
+    frames: script(S1).throw('18').throw('T12').rest(1500).frames,
+    still: { darts: ['18', 'T12'], hand: 'd:T12' },
   },
   {
-    caption: 'Finish on exactly 0 with a double',
-    sub: 'The last dart must be a double (the **Bull** counts). **Par** is the fewest darts possible.',
+    caption: 'A double is the key',
+    sub: 'Land on **exactly 0** and make the last dart a **double**. **Par** is the fewest darts possible.',
     start: S2,
-    frames: script(S2).throw('20').throw('D20').rest(1700).frames,
-    still: { darts: ['20', 'D20'], verdict: 'par', pi: 'cheer', hand: 'd:D20' },
+    frames: script(S2).throw('20').throw('D16').rest(1900).frames,
+    still: { darts: ['20', 'D16'], verdict: 'par', hand: 'd:D16' },
   },
   {
-    caption: 'Go below 0, or leave 1: bust',
-    sub: 'A bust scores nothing, and the card is gone. _Leave yourself a double_.',
+    caption: 'No double, no key',
+    sub: 'That’s a **bust**, and the card is gone. So is going _below 0_, or stopping at _1_.',
     start: S3,
-    frames: script(S3).throw('T20').rest(1700).frames,
-    still: { darts: ['T20'], verdict: 'bust', pi: 'oops', hand: 'd:T20' },
+    frames: script(S3).throw('20').throw('7').rest(2100).frames,
+    still: { darts: ['20', '7'], verdict: 'bust', hand: 'd:7' },
   },
   {
     caption: 'Some scores can’t be done in three',
     sub: `On Hard, tap **Can’t be done** to prove it. A wrong guess costs ${CLAIM_PENALTY} seconds.`,
     start: S4,
     frames: script(S4).claim().rest(2400).frames,
-    still: { verdict: 'proof', pi: 'aha', hand: 'cant' },
+    still: { verdict: 'proof', why: true, hand: 'cant' },
   },
 ]

@@ -79,7 +79,7 @@ Here the clock, hearts or a rival end the round. The end matters most: **round o
 | **Beat Tables** | run | rebuild | The xylophone. New best: the tune's last bar with the whole band | Nothing may play off the beat | 💡 |
 | **Bigger?** | run | rebuild | Big scales: the heavier side thumps, and close ones creak | The creak may only come after the answer | 💡 |
 | **Boss Battle** | run, own | keep | Keep everything | | 💡 |
-| **Checkout** | run | rebuild (#162) | A real dartboard: whoosh, thock, a small crowd. Darts one, two and three climb. Last five seconds: a clock of its own | Today the last ten seconds use Roll's `tick`, which means something else there. Start from the sounds in #162 | 💡 |
+| **Checkout** | run | done | Shipped in #162: Pi's lift, with a thock for a dart, a bell when it stops and a breath of crowd at par. Still to try: a last-ten-seconds clock and a new best of its own (S4) | The last ten seconds use Roll's `tick`, which means something else there | ✅ #162 |
 | **Deck Run** | run | rebuild | Cards and chips. Banking at par: a stack of chips lands | | 💡 |
 | **Digit span** | run | rebuild | A train: each digit one wagon's note, so calling them back plays the tune again | **During recall, a digit's sound must not say if it's right** | 💡 |
 | **Gate Runner** | run, own | keep | Keep. One boss wall still ends on the shared tunes | | 💡 |

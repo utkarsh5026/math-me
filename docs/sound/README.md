@@ -84,7 +84,7 @@ Build a part inside the first game that needs it, as the [kit](../feel/kit.md) s
 | Wave | What | Why now |
 |---|---|---|
 | **0** | Merge #164, then S1 to S3 | Everything after is judged by ear, so the output has to be right first |
-| **1** | **Checkout** (with S4 and S7), **Dominoes** | Checkout's new look is already in the lab with first sounds (#162), and the user said they don't understand the game, so sound can help explain it. Dominoes the user loves |
+| **1** | **Dominoes** (with S4 and S7) | The user loves it, and it still ends on the plain win tune. Checkout and Pancakes already got their own sounds with their new looks |
 | **2** | **Code**, **Robots**, **Glow**, **Dollar Game**, **Wrap** | A strong cast or mood already on screen, and still the plain win tune at the end |
 | **3** | **The Drill scene**, **Bigger?**, **Digit span**, **Make 24** | The plainest sounds in the app, heard the most often |
 | **4** | The other games marked **shared** in [`games.md`](games.md) | One clear voice each |
