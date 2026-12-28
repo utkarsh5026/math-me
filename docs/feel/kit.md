@@ -186,7 +186,7 @@ Neither replaces a real phone. Say what you didn't see, and that you haven't hea
 
 ### K9 · Sounds
 
-`src/lib/sound.ts` makes every sound from `tone` and `hiss`, with no audio files. For each game:
+The voice proposed for each game, and the rules every sound follows, are in [`docs/sound/`](../sound/README.md). `src/lib/sound.ts` makes every sound from `tone` and `hiss`, with no audio files. For each game:
 
 - One sound per kind of moment, named `<game><Moment>` (`chaseBonk`, `hexJoin`). Reuse an old one only when it means the same thing.
 - **Weight is low and short with a little hiss** (`chaseStomp`: 110 Hz falling to 40, plus noise). A light thing is high and dry.

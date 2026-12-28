@@ -12,7 +12,7 @@ A plan for making all of MathMe's games as alive as the ones the user loves most
 | [`games-2-lift.md`](games-2-lift.md) | Games that keep their board and need weight, a cast or a real ending |
 | [`games-3-keep.md`](games-3-keep.md) | Games already there or close: what to protect, and one small thing each |
 
-**How this fits with the other plans.** [`docs/hooks/`](../hooks/README.md) is about *what happens next* (runs, rivals, collections, daily boards). This folder is about *how it feels while it happens*. `ROADMAP.md` is for new games. A game often wants one item from each, and the sections here name the hook that goes well with it. Build the feel first: a rule change is easier to judge on a stage that already works.
+**How this fits with the other plans.** [`docs/hooks/`](../hooks/README.md) is about *what happens next* (runs, rivals, collections, daily boards). This folder is about *how it feels while it happens*. [`docs/sound/`](../sound/README.md) is the voice each game should have: do it together with the look. `ROADMAP.md` is for new games. A game often wants one item from each, and the sections here name the hook that goes well with it. Build the feel first: a rule change is easier to judge on a stage that already works.
 
 ---
 
