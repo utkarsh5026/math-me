@@ -10,7 +10,7 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 ## Roll
 
-**Status:** 💡 · **Wave:** 1, the first one · **Today:** 3 of 12 · **Route:** A, the table camera · **Size:** L (it brings in the kit)
+**Status:** 🔨 `claude/roll-alive` · **Wave:** 1, the first one · **Today:** 3 of 12 · **Route:** A, the table camera · **Size:** L (it brings in the kit)
 
 **Today.** The one game with a real solid in it. `Cube` in `RollPieces.tsx` is a proper six-sided die that tips over its edge in 260 ms (`partTurn`), on a board tilted with `rotateX(42deg)`. Everything around it is flat: pale squares, walls that are squares pushed up 14 pixels, `sfx.knock` for every roll, a line of text for a blocked one. Resting on gold gets a short pause and then the results screen.
 
@@ -18,12 +18,17 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 **The idea: the die is somebody.** *Its pips are its eyes.* One pip is a cyclops, two is an ordinary face, six is a whole crowd of eyes. They blink one after another and look toward the gold. The face going to the floor squeezes its eyes shut, and the one coming up opens them. Counting pips still works exactly as before, because the eyes *are* the pips. It's a solid block on a low toy tray, seen like Chaser's.
 
+**The number facing away can't be seen.** The goal asks for three things: the square, the number on top and the number on the far side. The die hides the third one behind itself, on the old board and on any board seen from the front, so a player works it out as 7 minus the side they do see, or reads the strip. Whatever look is built should help with that.
+
 | Moment | Today | Then |
 |---|---|---|
+| New board | It is there | Tiles pop up, blocks drop in, the die is tossed in and lands with a thud |
 | Press beside the die | A ghost die appears | The die leans that way and looks, the ghost stays |
 | Roll | Even turn, one knock | Slow up onto the edge, fast over it, thud. The tile dips and the dip rolls through the floor |
 | Blocked | "That way is blocked." | It tips a little, bumps the wall with a knock, falls back and rubs its eyes |
 | One of the three ticks turns on | A small tick | The gold square warms up a step |
+| "Can't be done", wrongly | A line of text | It shakes its head |
+| Undo | It tips back at the same even speed | It tips back quickly, whatever was playing |
 | On gold, wrong way up | Nothing | It sits on the socket and doesn't fit. A dull clack |
 | Home | A pause, then the results | It drops into the socket with a clunk, light comes up round its edges, every eye closes happily, one spin in the air |
 | "Can't be done", rightly | Two counts in cards | The floor turns into a chessboard and the die does its quarter turns above it, counting |

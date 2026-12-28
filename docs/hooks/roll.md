@@ -1,6 +1,6 @@
 # Roll
 
-> Mode `roll` · Page `src/pages/Roll.tsx` · Logic `src/lib/roll.ts` · How to play: none yet
+> Mode `roll` · Page `src/pages/Roll.tsx` · Logic `src/lib/roll.ts` · How to play `src/lib/rollHowto.ts`
 
 ## The fun
 
@@ -79,4 +79,5 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ## Log
 
+- 2026-12-28 · `claude/roll-alive` · Corrected: Roll has a How to play. New look in the works, see [`docs/feel`](../feel/games-1-rebuild.md#roll).
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
