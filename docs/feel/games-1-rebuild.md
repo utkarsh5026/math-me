@@ -95,7 +95,7 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 ## Pancakes
 
-**Status:** 💡 · **Wave:** 1 · **Today:** 5 of 12 · **Route:** A, the table camera almost from the side · **Size:** M
+**Status:** 🔨 `claude/pancakes-soft` · **Wave:** 1 · **Today:** 5 of 12 · **Route:** A, the table camera almost from the side · **Size:** M
 
 **Today.** `Pancake` in `PancakesPieces.tsx` is a rounded bar with a golden gradient. You press one, slide, let go, and the ones above hop over one at a time (`STEP` 55 ms apart, `HOP` 340 ms), a note higher each. A sorted stack gets syrup and butter, which is lovely.
 
