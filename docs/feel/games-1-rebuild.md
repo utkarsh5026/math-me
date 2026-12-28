@@ -95,7 +95,7 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 ## Pancakes
 
-**Status:** 🔨 `claude/pancakes-soft` · **Wave:** 1 · **Today:** 5 of 12 · **Route:** A, the table camera almost from the side · **Size:** M
+**Status:** 🧪 `claude/pancakes-soft` · **Wave:** 1 · **Today:** 5 of 12 · **Route:** A, the table camera almost from the side · **Size:** M
 
 **Today.** `Pancake` in `PancakesPieces.tsx` is a rounded bar with a golden gradient. You press one, slide, let go, and the ones above hop over one at a time (`STEP` 55 ms apart, `HOP` 340 ms), a note higher each. A sorted stack gets syrup and butter, which is lovely.
 
@@ -103,17 +103,30 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 **The idea: soft, heavy, floppy things.** Thick discs seen from just above, so you see the round top of the first one and the edges of the rest. The number stays on the front edge, where it is now.
 
-| Moment | Then |
-|---|---|
-| Press | The spatula slides in and everything above sags over its ends. The bigger the load, the more it bends |
-| Slide to another | The spatula pulls out with a slap and goes in higher or lower |
-| Let go | A dip, then up. They turn over in the air one after another, steam trailing |
-| Each lands | It squashes wide and the whole stack below gives. Big ones land low and heavy, small ones flick |
-| The stack after | Leans, sways, settles. It never falls: this isn't a balancing game |
-| A biggest one home at the bottom | It settles onto the plate with a deep pat and doesn't move again |
-| Only the top one picked | It flops over on the spot, looks silly, and Pi shrugs |
-| Sorted at par | The butter drops in slow motion, then syrup |
-| Sorted over par | Syrup, no slow motion |
+| Moment | Before | Planned, and in the lab |
+|---|---|---|
+| New stack | It is there | Pancakes drop onto the plate one by one, a note higher each |
+| Press | The ones above shift up 8 pixels | The spatula slides in and everything above sags over its ends. The bigger the load, the more it bends |
+| Slide to another | The bar glides | The spatula pulls out with a slap and goes in higher or lower |
+| Let go | A hop, the same for all | A dip, then up. They turn over in the air, and the camera steps back for a big one |
+| Each lands | The same little squash | It squashes wide and the whole stack below gives. Big ones land low and heavy, small ones flick |
+| The stack after | A 1 degree wobble | Leans, sways, settles. It never falls: this isn't a balancing game |
+| A biggest one home at the bottom | Nothing | It settles onto the plate with a deep pat, and the plate rings |
+| Only the top one picked | A bump and a line of text | It flops over on the spot, looks silly, and Pi shrugs |
+| Par used up, not sorted | A line of text | Pi goes wavy-mouthed, with the same line |
+| Sorted at par | Syrup and butter | The butter drops slowly, then syrup runs down over every edge, stars and paper |
+| Sorted over par | Syrup and butter | "Yum!" and syrup, no butter |
+| Waiting | Nothing | Steam, and Pi looks about, licks its lips and yawns |
+
+**In the lab** (`/lab/pancakes-soft`, `src/lab/pancakes-*.ts`). Three looks on one engine, with the real stacks and par:
+
+| Look | What it is | Costs |
+|---|---|---|
+| **Cook** | The plan as written. Pi looks over the stack from behind in a hat and ducks when a big lot goes up. The pancakes turn over one after another | A wide pancake on top hides Pi up to the eyes |
+| **Big toss** | Pi rides on top. The whole lot goes over as one, so you see the order turn round, and Pi lands last | A small flip takes about as long as a big one did before. Pi is in front of the pancakes while they turn |
+| **Waiter** | Pi holds the plate up from below, and its knees take every landing | The pancakes are 8% thinner to make room, and Pi is the smallest here |
+
+**Little faces** is a switch in the lab: two dots beside the number. On nine pancakes the dots read as part of the number, so the advice is to leave them out.
 
 **Cast.** Pi as the cook behind the plate, in a hat, ducking when a big stack goes over and catching the last small one. Faces on the pancakes would fight with the numbers. Try them in the lab, but the numbers win.
 
