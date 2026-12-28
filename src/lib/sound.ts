@@ -296,6 +296,16 @@ export const sfx = {
   pancakeButter() { if (!on()) return; pat(0.45); [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.08 + i * 0.075, i === 4 ? 0.5 : 0.16, 'triangle', 0.13)) },
   /** Pancakes: syrup runs down, a slow slide with four glugs. */
   pancakeSyrup() { if (!on()) return; tone(210, 0, 0.9, 'sine', 0.07, 95); for (let i = 0; i < 4; i++) tone(300 - i * 25, 0.12 + i * 0.17, 0.09, 'sine', 0.05, 200 - i * 15) },
+  /** Pancakes: the roll call at the end, a note up the major scale for each pancake from the plate up. */
+  pancakeCount(nth = 0) { if (!on()) return; const f = 392 * 2 ** ([0, 2, 4, 5, 7, 9, 11, 12, 14][Math.min(nth, 8)] / 12); tone(f, 0, 0.13, 'triangle', 0.12); tone(f * 2, 0, 0.05, 'sine', 0.04) },
+  /** Pancakes: the whole stack jumps for joy, a big whoop up with air under it. */
+  pancakeLeap() { if (!on()) return; hiss(0.1, 0.4, 0.14, 700, 2600); tone(260, 0.1, 0.45, 'triangle', 0.09, 1046) },
+  /** Pancakes: they land again from the plate up, soft pats with a bouncing tune on top. */
+  pancakeBop(nth = 0) { if (!on()) return; pat(0.4 - nth * 0.03); tone([523, 659, 784][nth % 3] * (nth > 5 ? 2 : 1), 0, 0.09, 'triangle', 0.09) },
+  /** Pancakes: a berry drops into the syrup, a small round plip. */
+  pancakeBerry(nth = 0) { if (!on()) return; const f = 784 * 2 ** ([0, 2, 4, 7, 9][nth % 5] / 12); tone(f * 0.7, 0, 0.07, 'sine', 0.1, f) },
+  /** Pancakes: the strawberry lands on the very top: "ta-da!", two poppers and a high sparkle. */
+  pancakeCherry() { if (!on()) return; pat(0.3); hiss(0, 0.12, 0.16, 5000, 900); hiss(0.09, 0.12, 0.12, 5000, 900); tone(784, 0, 0.11, 'triangle', 0.13); [1046, 1318, 1568].forEach(f => tone(f, 0.13, 0.7, 'triangle', 0.09)); [2093, 2637, 3136].forEach((f, i) => tone(f, 0.3 + i * 0.07, 0.25, 'sine', 0.035)) },
   /** Pancakes Orders: a customer's ticket arrives, a quick paper "tick-tick". */
   ticketIn() { if (!on()) return; tone(2093, 0, 0.03, 'square', 0.03); tone(2637, 0.06, 0.03, 'square', 0.03) },
   /** Pancakes Orders: the stack matches the ticket, a desk bell struck twice ("order up!"). */

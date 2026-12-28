@@ -20,12 +20,17 @@ function play(e: Tell) {
     case 'home': sfx.pancakeHome(); buzz(35); break
     case 'silly': sfx.pancakeSilly(); buzz(30); break
     case 'spent': sfx.pancakeSpent(); break
-    case 'sorted': if (!e.best) sfx.pancakeYum(); break
+    case 'sorted': case 'done': break
+    case 'count': sfx.pancakeCount(e.i); buzz(8); break
+    case 'leap': sfx.pancakeLeap(); buzz(25); break
+    case 'bop': sfx.pancakeBop(e.i); buzz(12); break
+    case 'berry': sfx.pancakeBerry(e.i); break
+    case 'cherry': sfx.pancakeCherry(); buzz(60); break
+    case 'yum': sfx.pancakeYum(); break
     case 'fall': sfx.pancakeFall(); break
     case 'butter': sfx.pancakeButter(); buzz(60); break
     case 'syrup': sfx.pancakeSyrup(); break
     case 'yawn': sfx.rollYawn(); break
-    case 'done': break
   }
 }
 
