@@ -8,24 +8,31 @@ import { seeded } from './rng'
 
 // ---------- an independent check: try every set of bars ----------
 
-/** Every way to draw n bars on `slots` half hours, tried one guest at a time, kept only while each new bar agrees with the meetings so far. */
+/**
+ * Every way to draw n bars on `slots` half hours, tried one guest at a time.
+ * Each bar put down crosses off the bars that no longer agree with it for the
+ * guests still to come, and a guest with none left ends that try early.
+ */
 function bruteDrawable(adj: Adj, slots = 2 * adj.length): boolean {
   const n = adj.length
   const iv: Bar[] = []
   for (let s = 0; s < slots; s++) for (let t = s + 1; t <= slots; t++) iv.push([s, t])
-  const bars: Bar[] = []
-  const go = (k: number): boolean => {
+  const hit = iv.map(a => iv.map(b => overlap(a, b)))
+  /** `left` holds the bars still open to guest k and to each guest after. */
+  const go = (k: number, left: readonly (readonly number[])[]): boolean => {
     if (k === n) return true
-    for (const b of iv) {
-      let ok = true
-      for (let j = 0; j < k && ok; j++) ok = overlap(bars[j], b) === (((adj[j] >> k) & 1) === 1)
-      if (!ok) continue
-      bars[k] = b
-      if (go(k + 1)) return true
-    }
-    return false
+    return left[0].some(b => {
+      const next: number[][] = []
+      for (let j = 1; j < left.length; j++) {
+        const meet = ((adj[k] >> (k + j)) & 1) === 1
+        const open = left[j].filter(c => hit[b][c] === meet)
+        if (!open.length) return false
+        next.push(open)
+      }
+      return go(k + 1, next)
+    })
   }
-  return go(0)
+  return go(0, adj.map(() => iv.map((_, i) => i)))
 }
 
 const fromBits = (n: number, mask: number) => graph(n, pairs(n).filter((_, k) => (mask >> k) & 1))
