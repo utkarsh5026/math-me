@@ -65,6 +65,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Boss Battle | 2 | 1 | 2 | 2 | 2 | 2 | 11 | [keep](games-3-keep.md#boss-battle) |
 | Fold | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [keep](games-3-keep.md#fold) |
 | Gate Runner | 2 | 2 | 2 | 1 | 2 | 2 | 11 | [keep](games-3-keep.md#gate-runner) |
+| Robots | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#robots) |
 | Roll | 2 | 2 | 2 | 2 | 2 | 0 | 10 | [done](games-1-rebuild.md#roll) |
 | Traffic | 2 | 1 | 2 | 2 | 2 | 1 | 10 | [keep](games-3-keep.md#traffic) |
 | Pattern | 1 | 1 | 2 | 2 | 2 | 2 | 10 | [keep](games-3-keep.md#pattern) |
@@ -79,7 +80,6 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Compass | 1 | 2 | 2 | 1 | 2 | 0 | 8 | [keep](games-3-keep.md#compass) |
 | Pancakes | 2 | 1 | 2 | 2 | 2 | 0 | 9 | [done](games-1-rebuild.md#pancakes) |
 | Past Me | 1 | 1 | 2 | 2 | 1 | 1 | 8 | [lift](games-2-lift.md#past-me) |
-| Robots | 1 | 0 | 2 | 2 | 1 | 1 | 7 | [rebuild](games-1-rebuild.md#robots) |
 | Curtain | 1 | 1 | 1 | 1 | 2 | 1 | 7 | [lift](games-2-lift.md#curtain) |
 | Dollar Game | 1 | 0 | 2 | 2 | 1 | 1 | 7 | [lift](games-2-lift.md#dollar-game) |
 | Glow | 1 | 0 | 2 | 2 | 2 | 0 | 7 | [lift](games-2-lift.md#glow) |
@@ -215,6 +215,7 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
+- 2026-12-29 · #PRNUM · **Robots** moved into a toy room on Roll's floor and camera, from 7 to 11 of 12 by the builder's own count. Built straight from the user's note, no lab round. Spots and hint squares are painted twice, on the floor and again faintly over everything, because robots hide squares as well as walls do.
 - 2026-12-29 · #161 · **Pancakes** shipped with the Big toss look, from 5 to 9 of 12 by the builder's own count. The kit gained a thick round thing that can bend (`disc` in `show/solids.ts`).
 - 2026-12-28 · #160 · **Roll** shipped with the Friend die on the Mirror tray, from 3 to 10 of 12 by the builder's own count. The kit's loop, clock, table camera, boxes and bits are in `src/components/show/`.
 - 2026-12-28 · `claude/feel-roadmap` · Folder created: the level, all 57 games scored, the kit, a section for every game, the order.

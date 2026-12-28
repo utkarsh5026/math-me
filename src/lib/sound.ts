@@ -282,6 +282,12 @@ export const sfx = {
   orderUp() { if (!on()) return; [0, 0.16].forEach(t => { tone(1568, t, 0.45, 'triangle', 0.13); tone(784, t, 0.3, 'sine', 0.05) }) },
   /** Robots: a robot slides, a short motor whirr that rises and lasts longer the further it goes. */
   whirr(cells = 1) { if (!on()) return; tone(150, 0, Math.min(0.09 + cells * 0.055, 0.42), 'sawtooth', 0.025, 150 + cells * 40) },
+  /** Robots: a robot slides into a bumper, a sprung wedge that twangs: a bright pluck that wobbles down. */
+  robotTwang() { if (!on()) return; tone(520, 0, 0.22, 'triangle', 0.12, 330); tone(780, 0.01, 0.16, 'sine', 0.05, 560); tone(1600, 0, 0.02, 'square', 0.03) },
+  /** Robots: a robot can't move and strains against what stops it, its wheels spinning: a fast low grind. */
+  robotStrain() { if (!on()) return; for (let i = 0; i < 6; i++) tone(i % 2 ? 120 : 150, i * 0.04, 0.035, 'sawtooth', 0.03); hiss(0, 0.2, 0.05, 1200, 300) },
+  /** Robots: a high five, two hands meeting: a quick dry clap and a bright little ding. */
+  robotFive() { if (!on()) return; hiss(0, 0.05, 0.12, 4000, 1800); tone(1320, 0.03, 0.12, 'triangle', 0.08); tone(1760, 0.07, 0.14, 'triangle', 0.06) },
   /** Robots: each robot's own voice (0 Zip chirps high, 1 Bop hums low, 2 Pip trills), lower when it's unhappy. */
   voice(robot = 0, unhappy = false) {
     if (!on()) return

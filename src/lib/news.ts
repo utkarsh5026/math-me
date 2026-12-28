@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'robots-room', date: '2026-12-29', kind: 'update', to: '/robots', title: 'Robots moved into a toy room',
+    text: 'Zip, Bop and Pip are little boxes on wheels now, with brick walls that shake. Get Zip home and the star rides on its head.' },
   { id: 'pancakes-toss', date: '2026-12-29', kind: 'update', to: '/pancakes', title: 'Pancakes got soft and heavy',
     text: 'They flop over the spatula, and a big flip throws the whole lot with Pi on top. Sort a stack at par and the butter falls.' },
   { id: 'alibi', date: '2026-12-29', kind: 'game', to: '/alibi', title: 'Alibi',
