@@ -127,7 +127,7 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 ## Checkout
 
-**Status:** 🔨 `claude/checkout-lift` · **Wave:** 2 · **Today:** 4 of 12 · **Route:** D for the board, C or a small canvas for the darts · **Size:** M
+**Status:** 🧪 `claude/checkout-lift`, three looks at `/lab/checkout-lift` · **Wave:** 2 · **Today:** 4 of 12 · **Route:** D for the board, C or a small canvas for the darts · **Size:** M
 
 **Today.** `Board` in `CheckoutPieces.tsx` is a flat dartboard that lights the segment under your finger. A dart pops in from a small offset. Three slots below show what each took off, and a number counts down.
 
@@ -137,16 +137,33 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 **The idea: show the score as a height.** Beside the board, a small lift carries Pi. The score is how high up it is. Each dart lets it down by that much. The door at the bottom has a keyhole, and only a double is the key. Go past the bottom, or arrive without the key, and the lift bounces back up with Pi hanging on, and that card is gone. Now the rules are things that happen.
 
+**Added while building the lab versions:**
+
+- **A dart's points land on the lift's roof as a weight.** That is why it sinks, and why it sinks by that much. The weights stay stacked there, so they do the old Tray's job.
+- **The doubles ring is gold and so is the lock.** A glint runs round the ring and lights the keyhole at the same moment, so the link is seen before it's needed. It never points at one double.
+- **Somebody is waiting.** One of Chaser's sweets stands behind the gate, a new one each card. Each card starts with the lift running off with Pi, so the goal is to get back.
+- **Each way to lose looks different:** *Too much!* (into the spring), *No key!* (at the gate, locked), *1 too high!* (hanging just above the ground), *No darts left!* (the lamp goes out).
+- **The dashed outline that shows where a dart would leave you is on Easy only.** On Medium and Hard it would do the subtraction for the player.
+
 | Moment | Then |
 |---|---|
-| Aim | As now, plus the lift's arrow shows where this dart would leave you |
+| Aim | As now, and the label spells a double or treble out (2×16 = 32), with a key on doubles. The next dart in your hand swells and points there. On Easy, a dashed outline shows where the lift would stop |
+| Let go off the board | The dart shakes its head and stays in your hand. Today nothing happens |
 | Throw | The dart leaves from the bottom of the screen, big, flies with a small arc, shrinking, 260 ms, and sticks with a thock. It quivers, and the board shudders for 60 ms |
-| It scores | The number jumps out of the segment, runs to the lift, and the lift drops |
+| It scores | The points jump out of the segment as a weight, land on the roof, and the lift drops |
 | Two darts in the same bed | They knock together |
 | The last dart, and a double would do it | On Easy, the keyhole glows, not the double. Which double is for the player |
 | Finish | A key turns, the door opens, Pi walks out to a cheer that began just before the dart landed |
 | Bust | A slide whistle, the lift springs back up, the darts drop out of the board one by one |
 | "Can't be done", rightly (Hard) | The proof as it is now, with the lift stuck between floors |
+
+**In the lab.** One engine (`src/lab/checkout-*.ts`), three places for the lift.
+
+| Look | What it is | Costs |
+|---|---|---|
+| **Ride** (the builder's pick) | The camera falls with Pi through a doll's house of neighbours who turn to watch. Real perspective, full-size board | The gate itself is only in view for about the last ten points. A strip at the side shows Pi, the lock and the friend the whole time |
+| **Tower** | The whole shaft beside the board, top to bottom, gate always in view | The board is about a fifth smaller, so the thin rings are harder to hit, and Pi is small |
+| **Cable car** | Down a mountain, from far away to right in front of you. Full-size board, the whole trip in view | Pi is tiny on big scores, and "lower" is a slope and not a drop, so the picture is a little less plain |
 
 **Keep the board facing you.** You have to hit a thin ring, so it can't be tilted. All the depth is in the dart.
 
