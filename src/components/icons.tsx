@@ -98,6 +98,8 @@ const P: Record<string, string> = {
   cards: 'M4.5 16.5L3 8.2a2 2 0 0 1 1.6-2.3L7 5.5M9 4h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM10.5 12h6M13.5 9v6',
   /** Cipher: two letter tiles, one turned over, with a swap arrow between them. */
   /** Chaser: a corner of a maze with you inside and Pi's two hop marks outside. */
+  /** Alibi: a clock face with two visit bars under it. */
+  alibi: 'M12 3a6 6 0 1 0 0 12a6 6 0 1 0 0-12zM12 6v3l2 1.5M3 19h9M10 22h11',
   chaser: 'M3 3h18v18H3zM10 3v8h6M8 16a2 2 0 1 0 0 .01M16 15.5h.01M19 15.5h.01',
   /** Achoo: a head mid-sneeze, with three lines of puff. */
   sneeze: 'M12.5 5.5a7 7 0 1 0 0 13M6 10l3 1.5L6 13M12.5 9.5l2.5 2.5-2.5 2.5M17 8l4-2M18 12h4M17 16l4 2',

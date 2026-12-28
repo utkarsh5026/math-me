@@ -36,6 +36,7 @@ export const EXTRA: Readonly<Record<string, Extra>> = {
   '/wrap': { about: 'sweets, critters, rows, colours, colors' },
   '/mines': { about: 'minesweeper, bombs, flags' },
   '/liars': { about: 'truth, lie, people, faces, logic' },
+  '/alibi': { about: 'detective, mystery, timeline, party, liar, clock' },
   '/loop': { about: 'slitherlink, rope, fence, draw' },
   '/bridges': { about: 'hashi, islands, sea' },
   '/curtain': { ways: ['Expert'], about: 'cards, magic, magician, sort, sorting' },

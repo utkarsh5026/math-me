@@ -55,6 +55,7 @@ export const PAGES: Record<string, Page> = {
   '/pancakes': page(() => import('./pages/Pancakes')),
   '/curtain': page(() => import('./pages/Curtain')),
   '/liars': page(() => import('./pages/Liars')),
+  '/alibi': page(() => import('./pages/Alibi')),
   '/untangle': page(() => import('./pages/Untangle')),
   '/dominoes': page(() => import('./pages/Dominoes')),
   '/keys': page(() => import('./pages/Keys')),
