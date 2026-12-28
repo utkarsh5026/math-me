@@ -7,19 +7,25 @@ import { Arrows, Counts, GoalStrip } from '../components/RollPieces'
 import { wrongClaimMsg } from '../lib/puzzle'
 import { atGoal, checks, DIRS, faceAt, far, generate, isFree, LEVELS, ORIENTATIONS, roll, SIDE, solve, starsFor, STEP, top, transpose, TURN, mul, type Board, type Dir, type Level, type Pos } from '../lib/roll'
 import { useTheme } from '../lib/theme'
-import { SKINS } from './roll-art'
+import { SKINS, type Kind } from './roll-art'
 import { play } from './roll-sound'
 import { RollShow, showHeight, type Look, type Tell } from './roll-show'
 
 /**
- * Lab: Roll with a die that is somebody, three ways (docs/feel, Roll). The
+ * Lab: Roll with three new dice, on three trays (docs/feel, Roll). The
  * rules, boards and par are the real ones; nothing is saved.
  */
-const LOOKS: { v: Look; label: string }[] = [{ v: 'mirror', label: 'Mirror' }, { v: 'tilt', label: 'Tilt' }, { v: 'peep', label: 'Peep' }]
+const LOOKS: { v: Look; label: string }[] = [{ v: 'mirror', label: 'Mirror' }, { v: 'tilt', label: 'Tilt' }, { v: 'toy', label: 'Toy tray' }]
+const DICE: { v: Kind; label: string }[] = [{ v: 'pet', label: 'Pet' }, { v: 'friend', label: 'Friend' }, { v: 'plain', label: 'Plain' }]
+const WHO: Record<Kind, string> = {
+  pet: 'A little animal: ears, feet and a small face under the pips. A different one on each board.',
+  friend: 'A plain, shiny die, and a small sweet who pushes it and rides on top when it gets home.',
+  plain: 'Nobody, only a lovely thing to roll: wood, jelly or ivory.',
+}
 const ABOUT: Record<Look, string> = {
   mirror: 'A heavy die in a deep box. The mirror shows the side you can\'t see, and the gold tag beside it is what it has to show.',
   tilt: 'You hold the tray. Drag slowly: the die teeters on its edge under your finger. Let go past the middle and it falls.',
-  peep: 'A little creature on a toy tray. Leave it alone for a few seconds and see what it does.',
+  toy: 'A low open tray, the clearest view of the board.',
 }
 
 interface Demo { id: number; board: Board; skin: number; quick: boolean; stars?: number; run?: (s: RollShow) => void }
@@ -44,6 +50,7 @@ function lastStep(l: Level, right: boolean): { board: Board; d: Dir } {
 
 export default function RollAlive() {
   const [look, setLook] = useState<Look>('mirror')
+  const [kind, setKind] = useState<Kind>('pet')
   const [level, setLevel] = useState<Level>('Easy')
   const [demo, setDemo] = useState<Demo>(() => ({ id: 0, board: generate('Easy'), skin: 0, quick: false }))
   const next = (d: Partial<Demo>, l = level) => setDemo(e => ({ id: e.id + 1, board: d.board ?? generate(l, Math.random, e.board), skin: e.skin + 1, quick: false, ...d }))
@@ -57,10 +64,12 @@ export default function RollAlive() {
   }
   return (
     <div className="mx-auto max-w-xl">
-      <PageTitle title="Roll, three ways" sub="The die's pips are its eyes. Real rules, nothing is saved." back="/lab" />
-      <div className="mb-2 flex justify-center"><Segmented value={look} options={LOOKS} onChange={v => { setLook(v); setDemo(e => ({ ...e, id: e.id + 1, quick: false, run: undefined, stars: undefined })) }} /></div>
+      <PageTitle title="Roll, three dice" sub="No more eyes for pips. Real rules, nothing is saved." back="/lab" />
+      <div className="mb-2 flex justify-center"><Segmented value={kind} options={DICE} onChange={v => { setKind(v); setDemo(e => ({ ...e, id: e.id + 1, quick: false, run: undefined, stars: undefined })) }} /></div>
+      <p className="mb-3 text-center text-[15px] font-semibold text-muted">{WHO[kind]}</p>
+      <div className="mb-2 flex items-center justify-center gap-2"><span className="text-sm font-extrabold text-muted">Tray</span><Segmented value={look} options={LOOKS} onChange={v => { setLook(v); setDemo(e => ({ ...e, id: e.id + 1, quick: false, run: undefined, stars: undefined })) }} /></div>
       <p className="mb-3 text-center text-[15px] font-semibold text-muted">{ABOUT[look]}</p>
-      <Game key={`${look}${demo.id}`} look={look} demo={demo} onNext={() => next({})} />
+      <Game key={`${look}${kind}${demo.id}`} look={look} kind={kind} demo={demo} onNext={() => next({})} />
       <h2 className="mb-2 mt-6 font-display text-lg font-bold">Jump to a moment</h2>
       <div className="flex flex-wrap gap-2">{JUMPS.map(j => <Chip key={j.v} on={false} onClick={() => jump(j.v)}>{j.label}</Chip>)}</div>
       <h2 className="mb-2 mt-5 font-display text-lg font-bold">Board</h2>
@@ -72,7 +81,7 @@ export default function RollAlive() {
   )
 }
 
-function Game({ look, demo, onNext }: { look: Look; demo: Demo; onNext: () => void }) {
+function Game({ look, kind, demo, onNext }: { look: Look; kind: Kind; demo: Demo; onNext: () => void }) {
   const { board } = demo, calm = !!useReducedMotion(), dark = useTheme() === 'dark'
   const cv = useRef<HTMLCanvasElement>(null), show = useRef<RollShow | null>(null)
   const [, bump] = useState(0)
@@ -82,7 +91,7 @@ function Game({ look, demo, onNext }: { look: Look; demo: Demo; onNext: () => vo
   const [end, setEnd] = useState<null | 'home' | 'cant'>(null)
   const [claimed, setClaimed] = useState(false)
   const moves = show.current?.hist.length ?? 0
-  const skin = SKINS[demo.skin % SKINS.length]
+  const skin = SKINS[kind][demo.skin % SKINS[kind].length]
 
   useEffect(() => {
     const wants = [top(board.goal.R), far(board.goal.R)]
@@ -98,7 +107,7 @@ function Game({ look, demo, onNext }: { look: Look; demo: Demo; onNext: () => vo
       } else if (e.k === 'home') setEnd('home')
       else if (e.k === 'chess') setEnd('cant')
     }
-    const s = new RollShow({ board, look, skin: demo.skin, quick: demo.quick, calm, dark, tell, stars: n => demo.stars ?? starsFor(n, board.par, false), make: (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c } })
+    const s = new RollShow({ board, look, kind, skin: demo.skin, quick: demo.quick, calm, dark, tell, stars: n => demo.stars ?? starsFor(n, board.par, false), make: (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c } })
     show.current = s
     const run = demo.run, t = run ? window.setTimeout(() => run(s), 900) : 0
     let raf = 0, last = performance.now()
@@ -115,7 +124,7 @@ function Game({ look, demo, onNext }: { look: Look; demo: Demo; onNext: () => vo
     return () => { cancelAnimationFrame(raf); clearTimeout(t); show.current = null }
     // One show per board. The theme and the motion setting are handed over below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [board, look, demo])
+  }, [board, look, kind, demo])
   useEffect(() => { show.current?.setLook(dark, calm) }, [dark, calm])
 
   const lean = (d: Dir | null) => { if (end) return; setPreview(d); show.current?.lean(d) }
@@ -143,7 +152,7 @@ function Game({ look, demo, onNext }: { look: Look; demo: Demo; onNext: () => vo
 
   return (<>
     <GoalStrip board={board} shown={shown} previewing={!!preview} moves={moves} onRestart={() => { while (show.current?.undo()); }} />
-    <canvas ref={cv} role="img" aria-label={`Roll board, ${board.n} by ${board.n}. The ${skin.name.toLowerCase()} die is at column ${cur.x + 1}, row ${cur.y + 1}, with ${top(cur.R)} on top.`}
+    <canvas ref={cv} role="img" aria-label={`Roll board, ${board.n} by ${board.n}. The ${skin.name} die is at column ${cur.x + 1}, row ${cur.y + 1}, with ${top(cur.R)} on top.`}
       className="mx-auto mt-3 block w-full max-w-[460px] select-none rounded-3xl shadow-[0_6px_0_var(--color-side)]" style={{ aspectRatio: `1000 / ${showHeight(look, 1000)}`, touchAction: 'none', cursor: 'pointer' }}
       onPointerDown={e => { if (end) return; e.currentTarget.setPointerCapture(e.pointerId); const d = dirAt(e); press.current = { x: e.clientX, y: e.clientY, d, drag: null }; if (d) lean(d) }}
       onPointerMove={e => {

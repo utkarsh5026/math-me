@@ -1,14 +1,14 @@
-import { ball, line, type Ctx } from '../components/chaserArt'
+import { ball, drawSweet, line, type Ctx, type Mood } from '../components/chaserArt'
 import { seeded } from '../lib/rng'
-import { atGoal, checks, DIRS, distance, far, faceAt, isFree, mul, NORMAL, roll, SIDE, starsFor, STEP, top, TURN, type Board, type Dir, type Mat, type Pos } from '../lib/roll'
-import { drawDie, FRAME, mix, pips, shadow, SKINS, type EyeMood, type Mouth, type Pose } from './roll-art'
-import { Bits, box, Cam, clamp, Clock, dot, ease, lay, lerp, on, out, partTurn, poly, slab, spinZ, type Coat, type Vec } from './roll-kit'
+import { atGoal, checks, DIRS, distance, far, faceAt, isFree, mul, roll, SIDE, starsFor, STEP, top, TURN, type Board, type Dir, type Mat, type Pos } from '../lib/roll'
+import { drawDie, ears, FRAME, mix, pips, shadow, SKINS, type Eyes, type Kind, type Mouth, type Pose, type Skin } from './roll-art'
+import { Bits, box, Cam, clamp, Clock, ease, lay, lerp, on, out, partTurn, poly, slab, spinZ, type Coat, type Vec } from './roll-kit'
 
 /**
- * Roll on a canvas, in three looks over one engine:
+ * Roll on a canvas: three trays and three dice over one engine. The dice are
+ * in roll-art.ts: one a friend pushes about, one that is a pet, one plain.
  *
- * - Peep: a little creature on a toy tray. It has feet, leans before it rolls
- *   and keeps busy while you think.
+ * - Toy: a low open tray, the clearest view of the board.
  * - Tilt: you hold the tray. Drag and it leans, the die teeters on its edge
  *   under your finger, and loose beads run to the low side.
  * - Mirror: a deep box, a big heavy die, and a mirror on the back wall that
@@ -18,14 +18,14 @@ import { Bits, box, Cam, clamp, Clock, dot, ease, lay, lerp, on, out, partTurn, 
  * the state is always right already and undo or a second roll never meets a
  * half-finished one.
  */
-export type Look = 'peep' | 'tilt' | 'mirror'
+export type Look = 'toy' | 'tilt' | 'mirror'
 export type Tell =
   | { k: 'toss' } | { k: 'thud' } | { k: 'lean' } | { k: 'drop' } | { k: 'roll'; heavy: boolean } | { k: 'land'; heavy: boolean } | { k: 'blocked' }
   | { k: 'tick'; now: number } | { k: 'misfit' } | { k: 'leap' } | { k: 'home'; stars: number } | { k: 'nope' } | { k: 'chess' } | { k: 'turn'; nth: number } | { k: 'proved' }
   | { k: 'undo' } | { k: 'yawn' } | { k: 'shuffle' } | { k: 'bead' }
 
 export interface Options {
-  board: Board; look: Look; skin: number
+  board: Board; look: Look; kind: Kind; skin: number
   /** Skip the entrance. */
   quick?: boolean
   calm?: boolean; dark?: boolean
@@ -40,7 +40,7 @@ interface Style {
   sky: [string, string]; night: [string, string]; tray: Coat; under: string; tiles: [string, string]; lip: string; wall: Coat; gap: number
 }
 const LOOKS: Record<Look, Style> = {
-  peep: {
+  toy: {
     tilt: 0.76, high: 0.86, h: 0.4, time: 0.27, weight: 0.8, rim: 0.2, back: 0.2, near: 0.05, gap: 0.03,
     sky: ['#ffe9c7', '#ffc9b0'], night: ['#4a2b46', '#2b1730'],
     tray: { top: '#ffb35c', front: '#d97a2b', side: '#e8903d' }, under: '#a85518', tiles: ['#dff5c8', '#c4eaa8'], lip: '#8fc46a', wall: { top: '#ffd98a', front: '#e0a040', side: '#eeb75c' },
@@ -97,10 +97,11 @@ export class RollShow {
   private tiles: { h: number; v: number; z: number; flip: number }[]
   private blocks: Record<number, { x: number; v: number; z: number }> = {}
   private beads: Bead[] = []
-  private lids: Record<number, number[]>
-  private mood: EyeMood | null = null
+  private mood: Eyes | null = null
   private say: Mouth | null = null
-  private gaze: Vec = [0, 0.5, 0.5]
+  private lookX = 0
+  /** The one who pushes: where it stands, and the hop it is in the middle of. */
+  private pal = { x: 0, y: 0, z: 0, key: '', k: 1, from: { x: 0, y: 0, z: 0 }, high: 0, dur: 0.16, still: 0 }
   private mouthOn: number
   private mouthK = 1
   private feet = 0
@@ -120,7 +121,6 @@ export class RollShow {
     this.pos = this.at = b.start; this.cam = new Cam(n, s.tilt, o.look === 'mirror' ? 2 : 2.4); this.bits = new Bits(this.dice)
     this.tiles = Array.from({ length: n * n }, () => ({ h: 0, v: 0, z: 0, flip: 0 }))
     for (const w of b.walls) this.blocks[w] = { x: 0, v: 0, z: 0 }
-    this.lids = Object.fromEntries([1, 2, 3, 4, 5, 6].map(f => [f, Array.from({ length: f }, () => 1)]))
     this.mouthOn = this.front(b.start.R); this.glass = this.beside(); this.warm = this.match(b.start)
     if (o.look === 'tilt') for (let i = 0; i < 6; i++) { let x = 0, y = 0; do { x = 0.3 + this.dice() * (n - 0.6); y = 0.3 + this.dice() * (n - 0.6) } while (!isFree(b, Math.floor(x), Math.floor(y)) || Math.hypot(x - b.start.x - 0.5, y - b.start.y - 0.5) < 0.85); this.beads.push({ x, y, vx: 0, vy: 0, col: BEADS[i] }) }
     this.setLook(!!o.dark, !!o.calm)
@@ -364,30 +364,17 @@ export class RollShow {
     const { board } = this.o, rest = !this.busy && this.state === 'play' && !this.want, calm = this.calm
     const matched = this.state === 'home' ? 3 : this.warm
     this.glow += (matched / 3 - this.glow) * Math.min(1, d * 6)
-    this.feet += ((this.o.look === 'peep' && rest && this.deg < 0.5 && !calm ? 1 : 0) - this.feet) * Math.min(1, d * (rest ? 9 : 30))
+    this.feet += ((this.o.kind === 'pet' && rest && this.deg < 0.5 && !calm ? 1 : 0) - this.feet) * Math.min(1, d * (rest ? 9 : 30))
     this.quiet = rest ? this.quiet + d : 0
     if (rest && !calm && !this.fid && this.quiet > 2.6) this.fidget()
     if (this.fid) { this.fid.t += d; if (this.fid.t > this.fid.dur || !rest) { this.fid = null; this.quiet = Math.min(this.quiet, 1.2 - this.dice()) } }
     // Where it looks: the way it is about to go, or the gold.
     const g = board.goal, f = this.fid
-    let to: Vec = [g.x - this.at.x, g.y - this.at.y, this.at.x === g.x && this.at.y === g.y ? 0.8 : -0.2]
-    if (this.want) to = [STEP[this.want][0], STEP[this.want][1], -0.4]
-    else if (f?.k === 'glance' || f?.k === 'peek') to = [f.x - this.at.x, f.y - this.at.y, 0.2]
-    else if (f && f.k !== 'wave') to = [0, 0.7, 0.7]
-    else if (this.state !== 'play') to = [0, 0.7, 0.7]
-    const l = Math.hypot(...to) || 1, q = calm ? 1 : Math.min(1, d * 12)
-    this.gaze = this.gaze.map((v, i) => v + (to[i] / l - v) * q) as unknown as Vec
-    // Blinks run through the pips one after another. The face going to the floor shuts first, and the one coming up opens.
+    const lx = this.want ? STEP[this.want][0] : f?.k === 'glance' ? Math.sign(f.x - this.at.x - 0.5) : this.state !== 'play' ? 0 : clamp(g.x - this.at.x, -1, 1)
+    this.lookX += (lx - this.lookX) * (calm ? 1 : Math.min(1, d * 12))
     this.blink -= d; if (this.blink < 0 && !calm) { this.wave = 0; this.blink = 2 + this.dice() * 2.8 }
-    if (this.wave >= 0) { this.wave += d; if (this.wave > 0.75) this.wave = -1 }
-    const M = this.turned(), sleepy = f?.k === 'yawn'
-    for (let n = 1; n <= 6; n++) {
-      const down = dot(on(M, NORMAL[n]), [0, 0, -1])
-      this.lids[n].forEach((v, i) => {
-        const b = this.wave - i * 0.06, shut = down > 0.55 || (b > 0 && b < 0.13), want = shut ? 0 : sleepy ? 0.45 : this.want || this.held ? 0.85 : 1
-        this.lids[n][i] = calm ? (down > 0.55 ? 0 : 1) : v + (want - v) * Math.min(1, d * (shut ? 34 : 20))
-      })
-    }
+    if (this.wave >= 0) { this.wave += d; if (this.wave > 0.13) this.wave = -1 }
+    if (this.o.kind === 'friend') this.push(d)
     this.glass += (this.beside() - this.glass) * Math.min(1, d * 7)
   }
 
@@ -421,14 +408,54 @@ export class RollShow {
     const h = this.s.h, { x, y } = this.at, { d, deg } = this.tip(), a = (deg * Math.PI) / 180, [ux, uy] = STEP[d], f = this.fid, k = f ? f.t / f.dur : 0
     const along = h - h * Math.cos(a) + h * Math.sin(a) + (1 - 2 * h) * (deg / 90), tile = this.tiles[clamp(Math.round(y + (uy * deg) / 90), 0, this.n - 1) * this.n + clamp(Math.round(x + (ux * deg) / 90), 0, this.n - 1)]
     const hop = f?.k === 'hop' ? Math.abs(Math.sin(k * Math.PI * 2)) * 0.12 : f?.k === 'shuffle' ? Math.abs(Math.sin(k * Math.PI * 4)) * 0.04 : 0
-    const floor = tile.h * 0.4 + tile.z - this.sunk * 0.13, slide = this.slide
+    const floor = tile.h * 0.4 + tile.z - this.sunk * 0.07, slide = this.slide
     const lift = this.z + hop + this.feet * 0.07
     return { at: [x + 0.5 + ux * along + (slide ? STEP[slide.d][0] * slide.k : 0), y + 0.5 + uy * along + (slide ? STEP[slide.d][1] * slide.k : 0), floor + lift + h * (Math.sin(a) + Math.cos(a))] as unknown as Vec, floor, base: floor + lift, M: this.turned(), sq: this.sq + (this.calm || this.busy ? 0 : Math.sin(this.clock.t * 2.6) * 0.012) }
   }
-  private face(): Pose {
-    const f = this.fid, near = this.state === 'play' && this.warm === 2
-    const mouth: Mouth = this.say ?? (f?.k === 'yawn' ? 'yawn' : this.want ? (this.held && this.wantDeg > 24 ? 'grit' : 'o') : near ? 'grin' : 'smile')
-    return { lids: this.lids, gaze: this.cam.turn(this.gaze), mood: this.mood ?? 'ok', mouth, mouthOn: this.mouthOn, mouthK: this.mouthK, t: this.calm ? 0 : this.clock.t }
+  private get skin(): Skin { const l = SKINS[this.o.kind]; return l[this.o.skin % l.length] }
+  /** Only a pet has a face. */
+  private face(): Pose | null {
+    if (this.o.kind !== 'pet') return null
+    const f = this.fid, near = this.state === 'play' && this.warm === 2, yawn = f?.k === 'yawn'
+    return { eyes: this.mood ?? (yawn ? 'sleepy' : 'ok'), shut: this.wave >= 0 && !this.calm, mouth: this.say ?? (yawn ? 'yawn' : this.want ? 'o' : near ? 'grin' : 'smile'), on: this.mouthOn, k: this.mouthK, look: this.lookX }
+  }
+
+  // ---------- the friend ----------
+
+  /** Where the friend should stand now: behind the die while it pushes, beside it while you think, on top of it once it is home. */
+  private post(): { key: string; x: number; y: number; z: number } {
+    const { x, y } = this.at, h = this.s.h, b = this.o.board, X = x + 0.5, Y = y + 0.5, reach = h + 0.23
+    if (this.state === 'home' && this.sunk) return { key: 'top', x: X, y: Y, z: h * 2 - 0.07 * this.sunk + this.z }
+    const pushing = this.clock.busy ? this.deg > 0 : this.want === this.d && this.deg > 0.5, [ux, uy] = STEP[this.d]
+    const spot = (px: number, py: number) => { const cx = Math.floor(px), cy = Math.floor(py), free = isFree(b, cx, cy); return { x: px, y: Math.max(py, 0.02), z: free ? 0 : cx < 0 || cx >= this.n ? this.s.rim : cy < 0 ? 0 : cy >= this.n ? this.s.near : 0.3 } }
+    if (pushing || (this.pal.still < 0.12 && this.pal.key.startsWith('push'))) return { key: `push${this.d}`, ...spot(X + ux * (this.deg / 90 - reach), Y + uy * (this.deg / 90 - reach)) }
+    // Beside it, on the side it last pushed from if that is left or right.
+    const last = this.hist.at(-1), from = last && last.x !== x ? Math.sign(last.x - x) : 0, side = from || (isFree(b, x - 1, y) ? -1 : 1)
+    return { key: `rest${x},${y},${side}`, ...spot(X + side * reach, Y + 0.12) }
+  }
+  private push(d: number) {
+    const p = this.pal; p.still = this.busy || this.deg > 0.5 ? 0 : p.still + d
+    const to = this.post()
+    if (!p.key || this.calm) { Object.assign(p, to, { k: 1 }); return }
+    if (to.key !== p.key) {
+      const far = Math.hypot(to.x - p.x, to.y - p.y)
+      // It runs a short way and jumps right over the die when it is on the wrong side.
+      p.from = { x: p.x, y: p.y, z: p.z }; p.k = 0; p.high = to.key === 'top' ? 0.7 : far > 1 ? 1.05 : 0.16; p.dur = to.key.startsWith('push') ? 0.11 : to.key === 'top' ? 0.3 : 0.2; p.key = to.key
+    }
+    p.k = Math.min(1, p.k + (d * (this.clock.hurry ? 2.6 : 1)) / p.dur)
+    const e = ease(p.k); p.x = lerp(p.from.x, to.x, e); p.y = lerp(p.from.y, to.y, e); p.z = lerp(p.from.z, to.z, e) + p.high * 4 * p.k * (1 - p.k)
+  }
+  private drawPal(c: Ctx) {
+    const p = this.pal, { cam } = this, q = cam.p(p.x, p.y, p.z), g = cam.p(p.x, p.y, p.key === 'top' ? p.z : 0.02), f = this.fid, t = this.calm ? 0 : this.clock.t
+    const pushing = p.key.startsWith('push') && this.deg > 0.5, home = this.state !== 'play'
+    const mood: Mood = this.mood === 'squeeze' ? 'squished' : home ? 'happy' : this.say === 'frown' || this.say === 'flat' ? 'scared' : pushing ? (this.deg < 48 ? 'brave' : 'happy') : f?.k === 'yawn' ? 'sleep' : this.mood === 'wide' ? 'terror' : 'ok'
+    const strain = pushing && this.deg < 48, size = 0.72, hop = f && (f.k === 'hop' || f.k === 'shuffle') ? Math.abs(Math.sin((f.t / f.dur) * Math.PI * 3)) * 9 : home && !this.calm ? Math.abs(Math.sin(t * 6)) * 7 : 0
+    if (p.key !== 'top') { c.globalAlpha = 0.25; ball(c, g.x, g.y, g.f * 0.17, g.f * 0.08, '#2a1030'); c.globalAlpha = 1 }
+    c.save(); c.translate(q.x, q.y); c.scale((q.f / 100) * size, (q.f / 100) * size); c.translate(0, -hop)
+    // It leans its whole weight into a push.
+    c.rotate(strain ? STEP[this.d][0] * 0.32 : 0); if (strain) c.scale(1.08, 0.92 + Math.sin(t * 40) * 0.015); else if (!this.calm) c.scale(1 - Math.sin(t * 3) * 0.015, 1 + Math.sin(t * 3) * 0.02)
+    drawSweet(c, this.o.skin, { mood, look: { x: p.x < this.at.x + 0.5 ? 0.8 : -0.8, y: this.want ? 0 : -0.1, shut: this.wave >= 0 && !this.calm }, t, kick: p.k < 1 || strain ? Math.sin(t * 26) : 0, up: home || p.high > 0.6 && p.k < 1 ? 1 : strain ? 0.45 : 0 })
+    c.restore()
   }
 
   cellAt(px: number, py: number) { return this.cam.cellAt(px, py) }
@@ -449,7 +476,7 @@ export class RollShow {
     this.backdrop(c)
     const q = this.clock.shake ** 2, T = this.clock.t * 60
     c.translate(Math.sin(T * 1.7) * q * w * 0.03, Math.cos(T * 2.3) * q * w * 0.03)
-    const { n, cam, s } = this, g = this.o.board.goal, b = this.body(), k = SKINS[this.o.skin % SKINS.length], jobs: { y: number; go: () => void }[] = []
+    const { n, cam, s } = this, g = this.o.board.goal, b = this.body(), k = this.skin, jobs: { y: number; go: () => void }[] = []
     this.trayUnder(c)
     if (this.o.look === 'mirror') this.wall(c, b)
     this.floor(c)
@@ -458,7 +485,8 @@ export class RollShow {
     for (const i of this.o.board.walls) jobs.push({ y: Math.floor(i / n) + 0.5, go: () => this.block(c, i) })
     jobs.push({ y: g.y + 0.04, go: () => this.sign(c) })
     if (this.want && !this.busy) this.ghost(c)
-    if (!this.hide) jobs.push({ y: b.at[1], go: () => { this.drawFeet(c, b); drawDie(c, cam, b.at, b.M, s.h, b.base, b.sq, k, this.face()); this.lip(c) } })
+    if (!this.hide) jobs.push({ y: b.at[1], go: () => { this.drawEars(c, b); this.drawFeet(c, b); drawDie(c, cam, b.at, b.M, s.h, b.base, b.sq, k, this.face()); this.lip(c) } })
+    if (this.o.kind === 'friend') jobs.push({ y: this.pal.key === 'top' ? b.at[1] + 0.01 : this.pal.y, go: () => this.drawPal(c) })
     jobs.sort((x, y) => x.y - y.y).forEach(j => j.go())
     this.trayFront(c)
     if (this.state === 'home') this.rays(c)
@@ -541,8 +569,14 @@ export class RollShow {
 
   private drawFeet(c: Ctx, b: { at: Vec; floor: number }) {
     if (this.feet < 0.05) return
-    const { cam } = this, k = SKINS[this.o.skin % SKINS.length], f = this.fid, step = f && (f.k === 'shuffle' || f.k === 'hop') ? Math.sin((f.t / f.dur) * Math.PI * 4) : 0
-    for (const d of [-1, 1]) { const p = cam.p(b.at[0] + d * 0.17, b.at[1] + this.s.h * 0.95, b.floor + 0.02 + Math.max(0, d * step) * 0.07); ball(c, p.x, p.y, p.f * 0.115, p.f * 0.07 * this.feet, k.dark); ball(c, p.x, p.y - p.f * 0.012, p.f * 0.09, p.f * 0.045 * this.feet, k.lid) }
+    const { cam } = this, k = this.skin, f = this.fid, step = f && (f.k === 'shuffle' || f.k === 'hop') ? Math.sin((f.t / f.dur) * Math.PI * 4) : 0
+    for (const d of [-1, 1]) { const p = cam.p(b.at[0] + d * 0.17, b.at[1] + this.s.h * 0.95, b.floor + 0.02 + Math.max(0, d * step) * 0.07); ball(c, p.x, p.y, p.f * 0.115, p.f * 0.07 * this.feet, k.dark); ball(c, p.x, p.y - p.f * 0.012, p.f * 0.09, p.f * 0.045 * this.feet, k.face) }
+  }
+
+  /** A pet's ears stand on the far top edge, behind the number, and wag when it is up to something. */
+  private drawEars(c: Ctx, b: { at: Vec }) {
+    const h = this.s.h, z = b.at[2] + h * 0.94, t = this.clock.t, wag = this.calm ? 0 : Math.sin(t * 2.2) * 0.04 + (this.fid ? Math.sin(t * 18) * 0.12 : 0), up = this.calm ? 1 : this.state === 'home' && this.sunk ? 1 : this.feet
+    ears(c, this.skin, [-1, 1].map(d => this.cam.p(b.at[0] + d * h * 0.56, b.at[1] - h * 0.86, z)), up, wag)
   }
 
   /** Where the die would land, and the numbers it would show. */
@@ -566,7 +600,7 @@ export class RollShow {
 
   /** The back wall, with the mirror that slides along with the die and the number it has to show. */
   private wall(c: Ctx, b: { at: Vec; M: Mat }) {
-    const { cam, n, s } = this, y = 0.001, goal = this.o.board.goal, k = SKINS[this.o.skin % SKINS.length], want = far(goal.R)
+    const { cam, n, s } = this, y = 0.001, goal = this.o.board.goal, k = this.skin, want = far(goal.R)
     // Panels on the wall.
     for (let i = 0; i < n; i++) { const q = [[i + 0.08, 0.2], [i + 0.92, 0.2], [i + 0.92, s.back - 0.14], [i + 0.08, s.back - 0.14]].map(([x, z]) => cam.p(x, y, z)); poly(c, q); c.fillStyle = s.tray.side; c.globalAlpha = 0.55; c.fill(); c.globalAlpha = 1 }
     const mx = this.glass, mid = cam.p(mx, y, 0.86 * this.big), R = mid.f * 0.68 * this.big
@@ -578,9 +612,8 @@ export class RollShow {
       // Seen from behind: swap near and far, as a mirror does, and look at it almost straight on.
       const F: Mat = [[1, 0, 0], [0, -1, 0], [0, 0, 1]], eye = new Cam(1, 1.25, 7)
       eye.fit(R * 1.5, R * 1.5, [[0, 1, 0], [1, 1, 0], [0, 1, 1], [1, 1, 1]])
-      const face = this.face()
       c.save(); c.translate(mid.x - R * 0.75, mid.y - R * 0.68)
-      drawDie(c, eye, [0.5 + (b.at[0] - this.at.x - 0.5) * 0.5, 0.5, 0.42 + (b.at[2] - s.h) * 0.6], mul(F, b.M), 0.42, 0, this.sq, k, { ...face, mouthOn: 0, gaze: [this.gaze[0], -this.gaze[1], this.gaze[2]] })
+      drawDie(c, eye, [0.5 + (b.at[0] - this.at.x - 0.5) * 0.5, 0.5, 0.42 + (b.at[2] - s.h) * 0.6], mul(F, b.M), 0.42, 0, this.sq, k, null)
       c.restore()
     }
     c.globalAlpha = 0.4; c.strokeStyle = '#ffffff'; c.lineWidth = R * 0.12; c.beginPath(); c.moveTo(mid.x - R * 0.8, mid.y + R * 0.1); c.lineTo(mid.x - R * 0.2, mid.y - R * 0.86); c.stroke(); c.lineWidth = R * 0.05; c.beginPath(); c.moveTo(mid.x - R * 0.6, mid.y + R * 0.2); c.lineTo(mid.x + R * 0.02, mid.y - R * 0.84); c.stroke(); c.restore()
@@ -597,4 +630,4 @@ const flat = { px: (v: Vec) => ({ x: v[0], y: v[1], f: 1 }) } as unknown as Cam
 const FLAT: Record<number, readonly (readonly [number, number])[]> = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] }
 
 /** The die as a pale block with plain pips: a promise, not a person. */
-function drawDieFlat(c: Ctx, cam: Cam, at: Vec, M: Mat, h: number) { drawDie(c, cam, at, M, h, 0, 0, { name: '', face: '#8f7bff', light: '#a896ff', dark: '#5b45d6', lid: '#8f7bff' }, null) }
+function drawDieFlat(c: Ctx, cam: Cam, at: Vec, M: Mat, h: number) { drawDie(c, cam, at, M, h, 0, 0, { name: '', face: '#8f7bff', light: '#a896ff', dark: '#5b45d6', pip: '#ffffff', stuff: 'fur' }, null) }
