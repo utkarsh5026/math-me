@@ -1,7 +1,7 @@
 import { centre, ORDER, R, ringBand, type Dart, type Ring } from '../lib/checkout'
-import { ball, drawPi, INK, line, type Ctx, type Look as Eyes, type Mood } from '../components/chaserArt'
+import { ball, drawPi, INK, line, type Ctx, type Look as Eyes, type Mood } from './chaserArt'
 
-/** Lab: everything solid in Checkout's lift scene. Nothing here knows the rules or the clock. */
+/** Checkout's pieces, drawn on a canvas: the board, the darts, the weights, the lift, the gate and its lock. Nothing here knows the rules or the clock; checkoutShow.ts decides what happens when. */
 export type P = { x: number; y: number }
 export const poly = (c: Ctx, pts: readonly P[], fill?: string) => { c.beginPath(); pts.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p.x, p.y)); c.closePath(); if (fill) { c.fillStyle = fill; c.fill() } }
 export const box = (c: Ctx, x: number, y: number, w: number, h: number, r: number, fill: string) => { c.fillStyle = fill; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill() }
@@ -114,7 +114,7 @@ export function drawWeight(c: Ctx, ring: Ring, s: string, w: number, h: number) 
 export interface Rider { mood: Mood; look: Eyes; t: number; up: number; swing: number; kick: number; lift: number }
 /** Pi in a lift boy's cap, feet at (0, 0), about 100 tall. */
 export function drawRider(c: Ctx, p: Rider) {
-  c.save(); c.translate(0, -p.lift); drawPi(c, p)
+  c.save(); c.translate(0, -p.lift); drawPi(c, { ...p, hat: true })
   c.translate(0, -87); c.rotate(-0.1)
   box(c, -19, -17, 38, 20, 6, INK); box(c, -16.5, -14.5, 33, 15, 4, '#e0405f'); box(c, -16.5, -4, 33, 5, 2, '#ffc83d'); ball(c, 0, -17, 4.5, 4.5, INK); ball(c, 0, -17, 3, 3, '#ffc83d')
   c.restore()

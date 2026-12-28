@@ -145,8 +145,8 @@ const pi = (() => {
   }
 })()
 
-/** Pi, the pink brain, in its bib. `swing` moves its arms: -1 thrown back, 1 reaching out. */
-export function drawPi(c: Ctx, p: Pose & { swing?: number }) {
+/** Pi, the pink brain, in its bib. `swing` moves its arms: -1 thrown back, 1 reaching out. Under a `hat` its folds are left out, or they look like cracks. */
+export function drawPi(c: Ctx, p: Pose & { swing?: number; hat?: boolean }) {
   const { body, folds } = pi(), { t } = p, up = p.up ?? 0, sw = p.swing ?? 0
   for (const d of [-1, 1]) {
     const y = -5 - Math.max(0, d * (p.kick ?? 0)) * 9
@@ -161,7 +161,7 @@ export function drawPi(c: Ctx, p: Pose & { swing?: number }) {
   const g = c.createRadialGradient(-10, -56, 6, 0, -34, 48)
   g.addColorStop(0, '#ffc0d8'); g.addColorStop(0.45, '#ff8fb8'); g.addColorStop(1, '#e8628f')
   c.fillStyle = g; c.fill(body)
-  c.strokeStyle = '#e0527f'; c.lineWidth = 3.4; c.lineCap = 'round'; c.stroke(folds)
+  if (!p.hat) { c.strokeStyle = '#e0527f'; c.lineWidth = 3.4; c.lineCap = 'round'; c.stroke(folds) }
   // The bib, tied round the middle.
   c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-22, -16); c.quadraticCurveTo(0, -8, 22, -16); c.quadraticCurveTo(20, 3, 0, 4); c.quadraticCurveTo(-20, 3, -22, -16); c.closePath(); c.fill()
   c.strokeStyle = '#d65a8a'; c.lineWidth = 2; c.stroke()

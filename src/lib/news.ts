@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'checkout-lift', date: '2026-12-29', kind: 'update', to: '/checkout', title: 'Pi is stuck in a lift',
+    text: 'In Checkout, every dart sinks Pi’s lift by its points. Bring it down to exactly 0, and finish on a gold double to open the gate.' },
   { id: 'roll-friend', date: '2026-12-28', kind: 'update', to: '/roll', title: 'Roll has a real, heavy die',
     text: 'A little sweet pushes it round a deep box, and a mirror shows the side you can’t see. Drop it into the gold socket the right way up.' },
   { id: 'chaser-monsters', date: '2026-12-28', kind: 'update', to: '/chaser', title: 'New monsters in Chaser',
