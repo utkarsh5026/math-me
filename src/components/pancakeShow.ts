@@ -72,8 +72,8 @@ const TAU = Math.PI * 2, TILT = Math.acos(0.13), N = 4, HALF = 2.32, STEPS = 24,
 /** Where the pancakes start, how wide half the spatula is, how far it lifts, and how tall Pi is with the hat on. */
 const BASE = 0.2, BLADE = 1.02, GAP = 0.27, PI = 1.3
 const thickness = (n: number) => (n <= 5 ? 0.5 : n === 6 ? 0.45 : n === 7 ? 0.43 : 0.377)
-/** How tall the canvas should be for a width: room for the stack, with Pi on it. */
-export const showHeight = (w: number, n: number) => Math.round((w * (2.14 + n * thickness(n))) / (HALF * 2))
+/** How tall the canvas should be for a width: room for the stack held up on the spatula, with Pi on it. */
+export const showHeight = (w: number, n: number) => Math.round((w * (2.36 + n * thickness(n))) / (HALF * 2))
 const camera = (w: number, h: number) => { const cam = new Cam(N, TILT, 11), H = (h / w) * HALF * 2; cam.fit(w, h, [[2 - HALF, 2, 0], [2 + HALF, 2, 0], [2, 4.4, -0.05], [2, 2, H - 0.62]]); return cam }
 /** Where the front of place `i` in a stack of n is on the canvas, in percent, so the How to play hand can point at it. */
 export function placeSpot(n: number, i: number) {

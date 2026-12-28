@@ -147,10 +147,11 @@ describe('Pancakes: the show', () => {
     }
   })
 
-  it('every stack, with Pi on it, fits the canvas', () => {
+  it('every stack fits the canvas with Pi on it, also while the spatula holds it up', () => {
     for (const n of [4, 5, 6, 7, 9]) {
       const s = make({ stack: up(n).reverse(), goal: up(n), par: 1 }), w = 358, h = showHeight(w, n), v = inside(s); s.frame(w, h)
       expect(v.cam.px([0, 0, v.pi.z + 1.3]).y).toBeGreaterThan(0); expect(v.cam.px([0, 2.2, 0.03]).y).toBeLessThan(h); expect(v.cam.px([2.2, 0, 0.2]).x).toBeLessThan(w)
+      s.lift(n - 1); for (let i = 0; i < 60; i++) { s.update(1 / 60); expect(v.cam.px([0, 0, v.pi.z + 1.3]).y, `${n} lifted`).toBeGreaterThan(0) }
     }
   })
 
