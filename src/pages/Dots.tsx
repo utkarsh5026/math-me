@@ -37,7 +37,7 @@ export default function Dots() {
   const start = (lv = level) => { setLevel(lv); setDone(null); setRun(deal(Math.random, lv)) }
 
   if (done) return (
-    <Celebrate reward={done.reward} mood={done.newBest ? 'starstruck' : done.run.hints ? 'proud' : 'party'} party
+    <Celebrate best={done.newBest} reward={done.reward} mood={done.newBest ? 'starstruck' : done.run.hints ? 'proud' : 'party'} party
       kicker={done.newBest ? 'NEW BEST TIME!' : `${done.run.level.toUpperCase()} · DECK CLEARED`} headline={clock(done.ms)}
       sub={done.run.hints ? `${done.run.hints} hint${done.run.hints > 1 ? 's' : ''} (+${(done.run.hints * HINT_MS) / 1000}s)` : 'No hints: pure deduction.'}
       onAgain={() => start(done.run.level)}

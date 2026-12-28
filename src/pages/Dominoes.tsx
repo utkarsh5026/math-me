@@ -211,7 +211,7 @@ function Game({ d, level, kicker, onNext, onHelp, picker }: { d: Deal; level: Le
 
   if (won && celebrate) {
     if (phase === 'proved' && verdict) return (
-      <Celebrate reward={won.reward} kicker={kicker} headline="Proved it!" mood="proud" party
+      <Celebrate rang reward={won.reward} kicker={kicker} headline="Proved it!" mood="proud" party
         sub="This board can't be covered, and you showed why."
         onAgain={onNext} againLabel="Next board"
         tiles={<>
@@ -227,7 +227,7 @@ function Game({ d, level, kicker, onNext, onHelp, picker }: { d: Deal; level: Le
       </Celebrate>
     )
     return (
-      <Celebrate reward={won.reward} kicker={kicker} headline="Covered!"
+      <Celebrate rang best={won.record && won.best !== undefined} perfect={won.stars === 3} reward={won.reward} kicker={kicker} headline="Covered!"
         sub={won.record && won.best !== undefined ? `New best time on ${level}!` : won.best !== undefined ? `Best on ${level}: ${formatMs(won.best)}` : misses ? `Max ${won.stars} stars after a wrong area.` : `First ${level} board done!`}
         onAgain={onNext} againLabel="Next board"
         tiles={<>

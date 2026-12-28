@@ -90,6 +90,14 @@ export const sfx = {
   stamp() { if (!on()) return; tone(150, 0, 0.13, 'sine', 0.22, 60); tone(900, 0.02, 0.03, 'square', 0.03) },
   combo() { if (!on()) return; [660, 880, 1100].forEach((f, i) => tone(f, i * 0.05, 0.12, 'triangle', 0.12)) },
   win() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.09, 0.22, 'triangle', 0.16)) },
+  /** An ending: full marks (par, or 3 stars). A short breath, then four triangle notes climbing higher than `win` ever goes (G5 C6 E6 G6) and a sine sparkle on top. */
+  perfect() { if (!on()) return; [784, 1046, 1318, 1568].forEach((f, i) => tone(f, 0.12 + i * 0.08, i === 3 ? 0.4 : 0.14, 'triangle', 0.13)); tone(2093, 0.46, 0.5, 'sine', 0.05) },
+  /** An ending: the board is done. `win`, or `perfect` with full marks. */
+  solved(full = false) { if (full) sfx.perfect(); else sfx.win() },
+  /** An ending: your own record beaten. One wide leap (C6 to G6), a bell at C7 and a breath of air. Only ever for a new best. */
+  newBest() { if (!on()) return; tone(1046, 0, 0.14, 'triangle', 0.13); tone(1568, 0.13, 0.2, 'triangle', 0.13); tone(2093, 0.3, 0.7, 'sine', 0.09); hiss(0.3, 0.25, 0.012, 9000, 3000) },
+  /** An ending: a round ran out (a clock, a shift). Two soft notes settling down, C5 to G4: neither a win nor a telling-off. */
+  roundOver() { if (!on()) return; tone(523, 0, 0.18, 'triangle', 0.09); tone(392, 0.17, 0.38, 'triangle', 0.09) },
   levelUp() { if (!on()) return; [392, 523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, i * 0.07, 0.25, 'triangle', 0.15)) },
   chest() { if (!on()) return; [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.06, 0.3, 'sine', 0.14)) },
   /** Sum Trail: a soft note each time a number joins the line, a whole tone higher each step. */
@@ -201,6 +209,18 @@ export const sfx = {
   creak() { if (!on()) return; tone(140, 0, 0.5, 'sawtooth', 0.025, 95) },
   /** Balance: the seesaw settles, a soft clunk, or a lighter tick when it stays even. */
   clunk(even = false) { if (!on()) return; if (even) tone(700, 0, 0.08, 'triangle', 0.07); else tone(170, 0, 0.16, 'sine', 0.14, 85) },
+  /**
+   * Bigger: the seesaw tips. `tip` (0 to 1) is how far apart the sides were and `land` when the heavy end comes down, in seconds.
+   * A wooden creak on the way down, a bump that deepens and grows with the streak (`run`), and on a clear right answer (`fling`) a springy boing as the light pal flies.
+   */
+  compareTip(tip: number, land: number, run = 0, fling = false) {
+    if (!on()) return
+    const s = Math.min(Math.max(run, 0), 10)
+    tone(150, 0, land, 'sawtooth', 0.02, 110)
+    tone(170 - 5 * s - 30 * tip, land, 0.16 + 0.1 * tip, 'sine', 0.12 + 0.14 * tip + 0.012 * s, 55)
+    if (tip > 0.5) hiss(land, 0.1, 0.06 + 0.12 * tip, 900, 140)
+    if (fling) tone(300, land, 0.3, 'sine', 0.08, 900)
+  },
   /** Balance: the coins on the high end bounce up. */
   boing() { if (!on()) return; tone(300, 0, 0.22, 'sine', 0.07, 900) },
   /** Dots: two of a colour cancel, a bright pop falling an octave, pitched by the colour's slot so a double cancel is a chord. */
@@ -420,12 +440,46 @@ export const sfx = {
   curtainYours() { if (!on()) return; tone(784, 0, 0.1, 'triangle', 0.1); tone(1175, 0.09, 0.18, 'triangle', 0.1) },
   /** Sprint: the level steps up, a short major arpeggio (lighter than levelUp, which is for XP levels). */
   stepUp() { if (!on()) return; [523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.12, 'triangle', 0.1)) },
-  /** Checkout: a dart lands, a low thump plus a short click, brighter on a treble or double. */
-  dart(ring: 'S' | 'D' | 'T' = 'S') { if (!on()) return; tone(170, 0, 0.07, 'sine', 0.15, 95); tone(ring === 'T' ? 2400 : ring === 'D' ? 2000 : 1500, 0, 0.025, 'triangle', 0.05) },
-  /** Checkout at par: a bright double "ding-ding", then C-E-G-C held, like a scoreboard bell. */
-  oche() { if (!on()) return; tone(1318, 0, 0.09, 'triangle', 0.11); tone(1318, 0.1, 0.09, 'triangle', 0.11); [523, 659, 784, 1046].forEach(f => tone(f, 0.2, 0.5, 'sine', 0.07)) },
-  /** Checkout: a bust, the score snaps back with a quick falling slide and a soft low note. */
-  bust() { if (!on()) return; tone(660, 0, 0.16, 'sine', 0.09, 200); tone(196, 0.14, 0.26, 'triangle', 0.1, 150) },
+  /** Checkout: the segment under your finger changes, a tiny tick. */
+  checkoutAim() { if (!on()) return; tone(880, 0, 0.03, 'sine', 0.03) },
+  /** Checkout: let go off the board. The dart shakes its head: two small falling notes. */
+  checkoutOff() { if (!on()) return; tone(240, 0, 0.06, 'triangle', 0.08, 200); tone(220, 0.09, 0.06, 'triangle', 0.07, 180) },
+  /** Checkout: a dart leaves your hand, a rising swish. */
+  checkoutThrow() { if (!on()) return; hiss(0, 0.2, 0.09, 700, 3200) },
+  /** Checkout: a dart sticks. A low thock with a wooden knock, and a bright click on a treble or double. */
+  checkoutStick(ring: 'S' | 'D' | 'T' = 'S') { if (!on()) return; tone(190, 0, 0.09, 'sine', 0.3, 80); tone(520, 0, 0.03, 'triangle', 0.1, 300); hiss(0, 0.05, 0.16, 2400, 300); if (ring !== 'S') tone(ring === 'T' ? 2400 : 2000, 0.01, 0.06, 'triangle', 0.05) },
+  /** Checkout: two darts in the same place knock together. */
+  checkoutClink() { if (!on()) return; tone(3100, 0, 0.09, 'triangle', 0.05); tone(4200, 0.03, 0.12, 'sine', 0.04) },
+  /** Checkout: a dart's points land on the lift's roof. The more there are, the lower the thud. */
+  checkoutWeigh(points: number) { if (!on()) return; tone(260 - points * 2.2, 0, 0.12, 'sine', 0.22, 70); tone(900 - points * 6, 0, 0.03, 'square', 0.03) },
+  /** Checkout: the lift sinks for `dur` seconds, a falling hum. */
+  checkoutSink(dur: number) { if (!on()) return; tone(420, 0, dur, 'triangle', 0.05, 210) },
+  /** Checkout: the lift stops. A soft bump and its bell. */
+  checkoutStop() { if (!on()) return; tone(110, 0, 0.12, 'sine', 0.2, 55); tone(1318, 0.03, 0.25, 'sine', 0.05) },
+  /** Checkout: the key flies to the lock, three quick jingles. */
+  checkoutKey() { if (!on()) return; [2093, 2637, 2349].forEach((f, i) => tone(f, i * 0.045, 0.07, 'triangle', 0.05)) },
+  /** Checkout: the lock springs open, click-clack. */
+  checkoutUnlock() { if (!on()) return; tone(1200, 0, 0.03, 'square', 0.06, 700); tone(500, 0.05, 0.05, 'square', 0.06, 260); hiss(0.05, 0.06, 0.12, 3000, 600) },
+  /** Checkout: Pi is out. At par C-E-G-C-E over a breath of crowd, over par only two notes. */
+  checkoutHome(atPar: boolean) { if (!on()) return; const n = atPar ? [523, 659, 784, 1046, 1318] : [523, 659]; n.forEach((f, i) => tone(f, i * 0.07, i === n.length - 1 ? 0.5 : 0.14, 'triangle', 0.12)); if (atPar) hiss(0.05, 0.7, 0.05, 2600, 900) },
+  /** Checkout: too many points, and the lift squashes the spring under the shaft. */
+  checkoutUnder() { if (!on()) return; tone(95, 0, 0.2, 'sine', 0.4, 38); hiss(0, 0.12, 0.2, 900, 150) },
+  /** Checkout: the spring throws it back up, a slide whistle over a wobble. */
+  checkoutBoing() { if (!on()) return; tone(260, 0, 0.42, 'sine', 0.13, 1300); for (let i = 0; i < 5; i++) tone(170 + i * 45, i * 0.07, 0.07, 'triangle', 0.09, 240 + i * 55) },
+  /** Checkout: at the bottom with no key. The gate rattles. */
+  checkoutLocked() { if (!on()) return; for (let i = 0; i < 4; i++) tone(i % 2 ? 900 : 700, i * 0.045, 0.03, 'square', 0.05, 420); tone(130, 0, 0.1, 'sine', 0.2, 80) },
+  /** Checkout: stuck one point above the ground, an oh-no in two notes. */
+  checkoutShort() { if (!on()) return; tone(330, 0, 0.12, 'triangle', 0.1, 300); tone(300, 0.16, 0.3, 'triangle', 0.1, 210) },
+  /** Checkout: a dart drops out of the board, each one a little lower. */
+  checkoutSpill(nth: number) { if (!on()) return; tone(420 - nth * 60, 0.12, 0.05, 'triangle', 0.07, 200) },
+  /** Checkout: the gate slams shut and locks. */
+  checkoutSlam() { if (!on()) return; tone(210, 0, 0.1, 'square', 0.07, 90); tone(1500, 0, 0.12, 'triangle', 0.05, 1200); hiss(0, 0.07, 0.18, 2600, 300) },
+  /** Checkout: the lift runs off with Pi for `dur` seconds, a rising hum. */
+  checkoutUp(dur: number) { if (!on()) return; tone(210, 0, dur, 'triangle', 0.045, 520) },
+  /** Checkout: Pi stamps, because the score can be done. */
+  checkoutNope() { if (!on()) return; for (let i = 0; i < 3; i++) tone(260 - i * 25, i * 0.12, 0.09, 'triangle', 0.1, 210 - i * 25) },
+  /** Checkout: Pi yawns while you think, very quietly. */
+  checkoutYawn() { if (!on()) return; tone(300, 0, 0.3, 'sine', 0.025, 460); tone(460, 0.3, 0.6, 'sine', 0.025, 180) },
   /** Shopkeeper: the change is handed over, the till's ka-ching: two square ticks (the drawer), then C6 and G6 bells. */
   kaching() { if (!on()) return; tone(2600, 0, 0.03, 'square', 0.03); tone(2200, 0.05, 0.03, 'square', 0.03); tone(1046, 0.1, 0.4, 'triangle', 0.13); tone(1568, 0.1, 0.5, 'sine', 0.07) },
   /** Shopkeeper: a customer runs out of patience and walks off, a falling sigh (A4 to D4). */

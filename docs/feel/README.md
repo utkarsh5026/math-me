@@ -12,7 +12,7 @@ A plan for making all of MathMe's games as alive as the ones the user loves most
 | [`games-2-lift.md`](games-2-lift.md) | Games that keep their board and need weight, a cast or a real ending |
 | [`games-3-keep.md`](games-3-keep.md) | Games already there or close: what to protect, and one small thing each |
 
-**How this fits with the other plans.** [`docs/hooks/`](../hooks/README.md) is about *what happens next* (runs, rivals, collections, daily boards). This folder is about *how it feels while it happens*. `ROADMAP.md` is for new games. A game often wants one item from each, and the sections here name the hook that goes well with it. Build the feel first: a rule change is easier to judge on a stage that already works.
+**How this fits with the other plans.** [`docs/hooks/`](../hooks/README.md) is about *what happens next* (runs, rivals, collections, daily boards). This folder is about *how it feels while it happens*. [`docs/sound/`](../sound/README.md) is the voice each game should have: do it together with the look. `ROADMAP.md` is for new games. A game often wants one item from each, and the sections here name the hook that goes well with it. Build the feel first: a rule change is easier to judge on a stage that already works.
 
 ---
 
@@ -66,6 +66,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Fold | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [keep](games-3-keep.md#fold) |
 | Gate Runner | 2 | 2 | 2 | 1 | 2 | 2 | 11 | [keep](games-3-keep.md#gate-runner) |
 | Robots | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#robots) |
+| Checkout | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#checkout) |
 | Roll | 2 | 2 | 2 | 2 | 2 | 0 | 10 | [done](games-1-rebuild.md#roll) |
 | Traffic | 2 | 1 | 2 | 2 | 2 | 1 | 10 | [keep](games-3-keep.md#traffic) |
 | Pattern | 1 | 1 | 2 | 2 | 2 | 2 | 10 | [keep](games-3-keep.md#pattern) |
@@ -103,7 +104,6 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Groups | 1 | 0 | 0 | 1 | 2 | 1 | 5 | [lift](games-2-lift.md#groups) |
 | Cipher | 1 | 1 | 0 | 1 | 2 | 0 | 5 | [lift](games-2-lift.md#cipher) |
 | Survival | 0 | 0 | 1 | 1 | 1 | 1 | 4 | [rebuild](games-1-rebuild.md#the-drill-scene) |
-| Checkout | 0 | 0 | 1 | 1 | 1 | 1 | 4 | [rebuild](games-1-rebuild.md#checkout) |
 | Cut | 1 | 0 | 1 | 1 | 0 | 1 | 4 | [rebuild](games-1-rebuild.md#cut) |
 | Deck Run | 1 | 0 | 1 | 1 | 1 | 0 | 4 | [rebuild](games-1-rebuild.md#deck-run) |
 | Chime | 0 | 0 | 0 | 2 | 1 | 1 | 4 | [lift](games-2-lift.md#chime) |
@@ -216,6 +216,8 @@ Several agents work in this repo at once. What bites is always the same few file
 Newest first: date, branch or PR, what changed.
 
 - 2026-12-29 · #PRNUM · **Robots** moved into a toy room on Roll's floor and camera, from 7 to 11 of 12 by the builder's own count. Built straight from the user's note, no lab round. Spots and hint squares are painted twice, on the floor and again faintly over everything, because robots hide squares as well as walls do.
+- 2026-12-29 · #163 · **Bigger?** on a seesaw with two pals (picked from three lab looks: Seesaw pals, Candy scales, Tug of war), with less obvious pairs at the user's ask.
+- 2026-12-29 · #162 · **Checkout** rebuilt round Pi's lift, in the Ride look, from 4 to 11 of 12 by the builder's own count. `Bits` now takes any flat scene, not only the table camera.
 - 2026-12-29 · #161 · **Pancakes** shipped with the Big toss look, from 5 to 9 of 12 by the builder's own count. The kit gained a thick round thing that can bend (`disc` in `show/solids.ts`).
 - 2026-12-28 · #160 · **Roll** shipped with the Friend die on the Mirror tray, from 3 to 10 of 12 by the builder's own count. The kit's loop, clock, table camera, boxes and bits are in `src/components/show/`.
 - 2026-12-28 · `claude/feel-roadmap` · Folder created: the level, all 57 games scored, the kit, a section for every game, the order.

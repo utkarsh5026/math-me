@@ -344,7 +344,7 @@ export default function Pop() {
   if (phase === 'done' && out) {
     const { f } = out
     return (
-      <Celebrate reward={out.reward} mood={out.record ? 'starstruck' : f.wave >= 7 ? 'party' : f.wave >= 4 ? 'proud' : 'encourage'}
+      <Celebrate best={out.record} reward={out.reward} mood={out.record ? 'starstruck' : f.wave >= 7 ? 'party' : f.wave >= 4 ? 'proud' : 'encourage'}
         kicker={out.record ? 'NEW BEST!' : 'POPPED OUT ON'} headline={`Wave ${f.wave}`} sub={`${f.score} points · best wave ${getData().best.pop ?? f.wave}`} onAgain={start}
         tiles={<>
           <PopTile label="POPPED" tone="mint">{f.popped}</PopTile>

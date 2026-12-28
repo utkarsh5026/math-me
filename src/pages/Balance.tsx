@@ -213,7 +213,7 @@ function Round({ level, streak, best, onResult, onNext }: {
   }
 
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} mood="beaten" party kicker={`${level.toUpperCase()} · BALANCE`} headline="You found the fake!"
+    <Celebrate rang reward={won.reward} mood="beaten" party kicker={`${level.toUpperCase()} · BALANCE`} headline="You found the fake!"
       sub={won.newBest ? 'New best streak' : won.coached ? 'Win one without coaching for 20 more XP' : 'A clean win, no coaching'}
       onAgain={onNext} againLabel="Next coins"
       tiles={<>

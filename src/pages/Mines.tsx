@@ -211,7 +211,7 @@ function Game({ board: b, level, kicker, again, onNext, onRetry, onHelp, picker 
   const startProof = () => { const chain = solve(b); if (chain?.length) setProof({ chain, i: 0 }) }
 
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} kicker={kicker} headline="All candy!"
+    <Celebrate rang perfect={won.stars === 3} reward={won.reward} kicker={kicker} headline="All candy!"
       sub={won.newBest ? `New best on ${level}${level === 'Easy' ? '' : `, ${TWIST[b.twist].name}`}` : g.booms.length ? 'Can you clear one without a single pop?' : 'Not a single pop'}
       onAgain={onNext} againLabel="Next board"
       tiles={<>

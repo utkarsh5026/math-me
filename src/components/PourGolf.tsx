@@ -82,7 +82,7 @@ export default function PourGolf<P extends string>({ picks, onPick }: { picks: r
   const atEnd = showing >= HOLES
 
   if (collect && merged) return (
-    <Celebrate reward={merged} kicker={`POUR GOLF · ${day}`} mood={roundTotal(holes, prog.scored ?? prog.card) === 0 ? 'party' : 'proud'}
+    <Celebrate rang reward={merged} kicker={`POUR GOLF · ${day}`} mood={roundTotal(holes, prog.scored ?? prog.card) === 0 ? 'party' : 'proud'}
       headline={totalLabel(roundTotal(holes, prog.scored ?? prog.card))} sub="Today's round is on the card. A new course comes tomorrow."
       onAgain={() => { setCollect(false); setRewards([]) }} againLabel="Back to the card"
       tiles={<>
@@ -289,7 +289,8 @@ function RoundEnd({ holes, card, scored, practice, day, canCollect, onCollect, o
   useEffect(() => {
     if (played.current) return
     played.current = true
-    if (sum === 0) { sfx.levelUp(); if (!still) blast(1.2) } else sfx.win()
+    sfx.solved(sum === 0)
+    if (sum === 0 && !still) blast(1.2)
   }, [sum, still])
   const copy = async () => {
     try { await navigator.clipboard.writeText(line); setCopied('ok') } catch { setCopied('no') }

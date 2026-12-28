@@ -197,7 +197,7 @@ function Game({ board: b, level, kicker, onNext, onRestart, retry, onHelp, picke
       setEnd('won')
       const stars = starsFor(count, b.par, capped)
       later(() => {
-        sfx.win(); react(stars === 3 ? 'party' : 'proud')
+        sfx.solved(stars === 3); react(stars === 3 ? 'party' : 'proud')
         mood(next, 'cheer', 4000)
         next.forEach(t => hop(t, (Math.floor(t / n) + (t % n)) * 70, 30))
         const shout = [...next].sort(() => Math.random() - 0.5).slice(0, 3)
@@ -334,7 +334,7 @@ function Game({ board: b, level, kicker, onNext, onRestart, retry, onHelp, picke
   })
 
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} kicker={kicker}
+    <Celebrate rang reward={won.reward} kicker={kicker}
       headline={end === 'cant' ? "Can't be done!" : 'Everyone’s home!'}
       sub={end === 'cant' ? 'This board needs an odd number of swaps, and slides only ever add an even number.' : b.par !== null && moves > b.par ? `Par is ${b.par}. Can you match it?` : 'Right on par'}
       onAgain={onNext} againLabel="Next board"

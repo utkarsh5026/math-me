@@ -244,7 +244,8 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, retry, onHelp, pause
       setSel(e.i); sfx.voice(e.i); mood(e.i, 'happy', 500)
       if (Math.random() < 0.5) bubble(e.i, CAST[e.i].picked)
     } else if (e.k === 'home') {
-      sfx.win(); react(starsFor(s.hist.length, b.par, gaveMove(hint)) === 3 ? 'party' : 'proud')
+      const full = starsFor(s.hist.length, b.par, gaveMove(hint)) === 3
+      sfx.solved(full); react(full ? 'party' : 'proud')
       mood(0, 'happy'); bubble(0, CAST[0].win)
       for (let j = 1; j < s.pos.length; j++) { mood(j, 'happy'); bubble(j, CAST[j].win, 400 + 300 * j) }
       later(() => setCelebrate(true), reduce ? 700 : 2400)
@@ -311,7 +312,7 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, retry, onHelp, pause
   if (won && celebrate) {
     const helper = b.solution.find(m => m.robot !== 0)?.robot ?? 1, kind = b.pieces[0]?.kind
     return (
-      <Celebrate reward={won.reward} kicker={kicker}
+      <Celebrate rang reward={won.reward} kicker={kicker}
         headline="Zip is home!"
         sub={moves <= b.par ? 'Right on par' : `Par is ${b.par}. Can you match it?`}
         onAgain={onNext} againLabel="Next board"

@@ -169,7 +169,7 @@ function Game({ board, level, retry, kicker, onNext, onHelp, picker }: {
   if (won && celebrate) {
     const res = parResult({ moves: moves.length, par, stars: won.stars, xp: xpForBoard(level, won.stars), unit: 'move', seen: looked }, retry, 'Retry this row')
     return (
-    <Celebrate reward={won.reward} kicker={kicker}
+    <Celebrate rang perfect={won.stars === 3} reward={won.reward} kicker={kicker}
       headline="Ta-da!"
       sub={moves.length <= par ? (capped ? `On par, with ${peeked ? 'a peek' : "Pi's moves seen"}. Try one with no help.` : 'Right on par') : `Par is ${par}. Can you match it?`}
       onAgain={onNext} againLabel="Next row"
