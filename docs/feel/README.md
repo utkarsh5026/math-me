@@ -65,6 +65,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Boss Battle | 2 | 1 | 2 | 2 | 2 | 2 | 11 | [keep](games-3-keep.md#boss-battle) |
 | Fold | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [keep](games-3-keep.md#fold) |
 | Gate Runner | 2 | 2 | 2 | 1 | 2 | 2 | 11 | [keep](games-3-keep.md#gate-runner) |
+| Roll | 2 | 2 | 2 | 2 | 2 | 0 | 10 | [done](games-1-rebuild.md#roll) |
 | Traffic | 2 | 1 | 2 | 2 | 2 | 1 | 10 | [keep](games-3-keep.md#traffic) |
 | Pattern | 1 | 1 | 2 | 2 | 2 | 2 | 10 | [keep](games-3-keep.md#pattern) |
 | Shopkeeper | 1 | 1 | 2 | 2 | 2 | 1 | 9 | [keep](games-3-keep.md#shopkeeper) |
@@ -108,7 +109,6 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Chime | 0 | 0 | 0 | 2 | 1 | 1 | 4 | [lift](games-2-lift.md#chime) |
 | Slide | 1 | 0 | 1 | 1 | 1 | 0 | 4 | [lift](games-2-lift.md#slide) |
 | Word square | 1 | 0 | 0 | 1 | 2 | 0 | 4 | [lift](games-2-lift.md#word-square) |
-| Roll | 1 | 1 | 0 | 1 | 0 | 0 | 3 | [rebuild](games-1-rebuild.md#roll) |
 | Digit span (Memory) | 1 | 0 | 0 | 1 | 0 | 1 | 3 | [rebuild](games-1-rebuild.md#digit-span) |
 | Adaptive | 0 | 0 | 1 | 1 | 1 | 0 | 3 | [rebuild](games-1-rebuild.md#the-drill-scene) |
 | Fill-in | 1 | 0 | 0 | 1 | 1 | 0 | 3 | [lift](games-2-lift.md#fill-in) |
@@ -215,4 +215,5 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
+- 2026-12-28 · #160 · **Roll** shipped with the Friend die on the Mirror tray, from 3 to 10 of 12 by the builder's own count. The kit's loop, clock, table camera, boxes and bits are in `src/components/show/`.
 - 2026-12-28 · `claude/feel-roadmap` · Folder created: the level, all 57 games scored, the kit, a section for every game, the order.

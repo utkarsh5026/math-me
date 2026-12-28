@@ -29,7 +29,7 @@ Chaser uses all six. Hex and Boss Battle use the first three and are just as lov
 |---|---|---|---|---|
 | **A. Canvas show** | One canvas, a hand-written camera, everything drawn every frame | Bodies moving about on a floor or a road. Many things in the air at once | No free buttons, focus or screen reader: you add those back ([K7](#k7--taps-keys-and-screen-readers)). Text must be drawn | `chaserShow.ts` (a table seen from the front), `stampedeShow.ts` (a road going away) |
 | **B. Folded sheets** | Flat SVG shapes placed by a 3D turn worked out in code | A few solids made of flat faces that turn and must stay sharp and tappable | No perspective unless you add it. You sort the faces yourself | `src/lib/foldPaper.ts` (`hinge`, `sheets`, `spring`, `mm`), `BoxStage` in `FoldPieces.tsx` |
-| **C. CSS 3D** | `perspective` and `preserve-3d` on ordinary elements | One thing that turns over or spins: a card, a tile, a dial | Shadows and light are faked by hand. Nested 3D breaks if a parent has `overflow` or `filter` | `Cube` in `RollPieces.tsx`, `FlipTile` in `CipherPieces.tsx`, `KeyTag` in `KeysPieces.tsx`, `Dome` in `CompassPieces.tsx` |
+| **C. CSS 3D** | `perspective` and `preserve-3d` on ordinary elements | One thing that turns over or spins: a card, a tile, a dial | Shadows and light are faked by hand. Nested 3D breaks if a parent has `overflow` or `filter` | `FlipTile` in `CipherPieces.tsx`, `KeyTag` in `KeysPieces.tsx`, `Dome` in `CompassPieces.tsx` |
 | **D. Thick 2D** | SVG or HTML with sides, shadows, squash and arcs. No camera | Boards that must be read or tapped precisely, and characters | None. It's what the app already does | `HexPond.tsx`, `BossPieces.tsx`, `TrafficPieces.tsx` |
 
 If two would do, take the later letter: it's simpler and stays accessible for free.
@@ -77,17 +77,17 @@ New shared files go in `src/components/show/`. Pure ones get a test beside them,
 
 | ID | Part | Build it in | Status |
 |---|---|---|---|
-| [K1](#k1--the-loop) | The loop and the canvas | Roll | 💡 |
-| [K2](#k2--the-timeline) | The timeline: acts, queue, hurry, freeze | Roll | 💡 |
-| [K3](#k3--the-two-cameras) | The two cameras | Roll (table), Beat Tables (road) | 💡 |
-| [K4](#k4--solids) | Solids: block, disc, ball, die | Roll, Dominoes | 💡 |
-| [K5](#k5--bits-rings-and-words) | Bits, rings and words | Roll | 💡 |
+| [K1](#k1--the-loop) | The loop and the canvas | Roll | ✅ `show/stage.ts` |
+| [K2](#k2--the-timeline) | The timeline: acts, hurry, freeze | Roll | ✅ `show/clock.ts` |
+| [K3](#k3--the-two-cameras) | The two cameras | Roll (table), Beat Tables (road) | 🔨 table ✅ `show/camera.ts`, road 💡 |
+| [K4](#k4--solids) | Solids: block, disc, ball, die | Roll, Dominoes | 🔨 block and slab ✅ `show/solids.ts`, die ✅ `rollArt.ts`, disc 💡 |
+| [K5](#k5--bits-rings-and-words) | Bits, rings and words | Roll | ✅ `show/bits.ts` |
 | [K6](#k6--a-cast-that-keeps-busy) | A cast that keeps busy | Dominoes or the first SVG game | 💡 |
-| [K7](#k7--taps-keys-and-screen-readers) | Taps, keys and screen readers on a canvas | Roll | 💡 |
+| [K7](#k7--taps-keys-and-screen-readers) | Taps, keys and screen readers on a canvas | Roll | ✅ pattern, `RollStage.tsx` |
 | [K8](#k8--testing-a-show) | Testing a show | already in the repo, as a pattern | ✅ |
 | [K9](#k9--sounds) | Sounds | every game | ✅ pattern |
 
-**Order of the pull requests.** Roll's pull request adds K1 to K3, K5 and K7 as new files and uses them. A second, small one then moves Chaser and Gate Runner onto them with no change anyone can see: their existing tests must pass untouched. Do that one only when no open pull request is changing `chaserShow.ts`.
+**Order of the pull requests.** Roll's pull request (#160) added K1 to K5 as new files and uses them. A second, small one then moves Chaser and Gate Runner onto them with no change anyone can see: their existing tests must pass untouched. Do that one only when no open pull request is changing `chaserShow.ts`.
 
 ### K1 · The loop
 
@@ -137,7 +137,7 @@ Pure functions that take a camera and draw a lit solid with its shadow. One ligh
 - `block`: a box with rounded-looking corners: three visible faces, top lightest. Walls, bricks, dominoes, crates.
 - `disc`: a thick round thing at any tilt: rim plus two ellipses. Pancakes, coins, checkers.
 - `ball`: `ball` in `chaserArt.ts` with a shine and a shadow that shrinks as it rises.
-- `cube(R, face)`: a block turned by a rotation matrix. `src/lib/roll.ts` already gives the matrix (`mul`, `TURN`) and `partTurn` in `RollPieces.tsx` the in-between. Draw only faces that point at the camera, and call back to draw each face's picture on it.
+- `cube(R, face)`: a block turned by a rotation matrix. `src/lib/roll.ts` already gives the matrix (`mul`, `TURN`) and `partTurn` in `rollArt.ts` the in-between. `drawDie` there draws only the faces that point at the camera.
 
 ### K5 · Bits, rings and words
 
@@ -159,7 +159,7 @@ What makes a cast feel alive, from Hex:
 
 A canvas is one picture to a browser. Give back what it takes away:
 
-- `role="img"` and an `aria-label` that says the state in words, as `ChaserStage` does, plus a polite live line for each move, as Roll's `Stage` has today.
+- `role="img"` and an `aria-label` that says the state in words, as `ChaserStage` does, plus a polite live line for each move, as `RollStage` does.
 - Every move on the keyboard, handled by the page.
 - **When a board has many places to tap, lay real invisible buttons over the canvas,** placed by the camera (`left`, `top`, `width` in percent). They bring focus, names and a target of 44 pixels. Keep the names the old buttons had.
 - In SVG, give an invisible tap layer a fill of `transparent`. A shape with no fill at all is drawn black: Hex's lab version went black on the user for exactly this reason.
@@ -198,4 +198,5 @@ Neither replaces a real phone. Say what you didn't see, and that you haven't hea
 
 ## Log
 
+- 2026-12-28 · #160 · Built inside Roll: the loop, the clock, the table camera, boxes and slabs, bits and words, each with tests in `show/show.test.ts`. The queue of waiting moves stays in the show (`go` in `rollShow.ts`), because each game decides what a waiting move is. `resting` works: with reduced motion a still board isn't repainted.
 - 2026-12-28 · `claude/feel-roadmap` · Written from Chaser, Gate Runner, Hex, Boss Battle and Fold as they stand at `4b24a9d`.

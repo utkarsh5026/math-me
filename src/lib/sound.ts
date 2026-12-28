@@ -204,10 +204,49 @@ export const sfx = {
   cancel(colour = 0) { if (!on()) return; const p = Math.pow(2, colour / 12); tone(1320 * p, 0, 0.07, 'sine', 0.09, 660 * p); tone(2640 * p, 0, 0.03, 'triangle', 0.03) },
   /** Dots: a colour turns odd as a wedge lights up, a soft rising blip with a little bounce. */
   odd(colour = 0) { if (!on()) return; const p = Math.pow(2, colour / 12); tone(520 * p, 0, 0.05, 'triangle', 0.06, 780 * p); tone(780 * p, 0.07, 0.03, 'triangle', 0.03) },
-  /** Roll: the die lands on its next face, a short wooden knock (a low thud and a click). */
+  /** Robots: a short wooden knock (a low thud and a click). */
   knock() { if (!on()) return; tone(210, 0, 0.09, 'sine', 0.14, 120); tone(1400, 0, 0.025, 'triangle', 0.04) },
   /** Roll: a goal check turns green, a bright blip that climbs a major third for each check matched (1 to 3). */
   tick(matched = 1) { if (!on()) return; tone(660 * Math.pow(2, ((Math.min(Math.max(matched, 1), 3) - 1) * 4) / 12), 0, 0.1, 'triangle', 0.1) },
+  /** Roll: the die is tossed up into the box, a sine whistle climbing from D4 to A5. */
+  rollToss() { if (!on()) return; tone(300, 0, 0.4, 'sine', 0.06, 900) },
+  /** Roll: it comes down in the box, a deep thud with a puff of dust. */
+  rollThud() { if (!on()) return; tone(130, 0, 0.22, 'sine', 0.3, 45); hiss(0, 0.12, 0.18, 900, 150) },
+  /** Roll: the sweet puts its weight on the die, a small questioning note. */
+  rollLean() { if (!on()) return; tone(330, 0, 0.09, 'triangle', 0.04, 390) },
+  /** Roll: a leaning die is let go and drops back flat. */
+  rollDrop() { if (!on()) return; tone(240, 0, 0.07, 'sine', 0.12, 130) },
+  /** Roll: up onto its edge, five dry creaks, each a little higher. */
+  rollTip() { if (!on()) return; for (let i = 0; i < 5; i++) tone(150 + i * 14, i * 0.035, 0.03, 'sawtooth', 0.025) },
+  /** Roll: the die falls onto its next face, a heavy wooden thump with a click on top. */
+  rollLand() { if (!on()) return; tone(105, 0, 0.26, 'sine', 0.36, 36); hiss(0, 0.13, 0.2, 800, 130); tone(420, 0, 0.04, 'triangle', 0.08) },
+  /** Roll: it tips against a block or the side of the box and falls back: a knock, then a softer one. */
+  rollBlocked() { if (!on()) return; tone(170, 0.08, 0.1, 'sine', 0.2, 90); tone(560, 0.08, 0.05, 'square', 0.04, 380); tone(190, 0.24, 0.08, 'sine', 0.12, 110) },
+  /** Roll: on gold the wrong way up, it rattles on the socket and won't drop in. */
+  rollMisfit() { if (!on()) return; [310, 290, 270].forEach((f, i) => tone(f, i * 0.11, 0.07, 'square', 0.06 - i * 0.01, f - 70)) },
+  /** Roll: the leap before it goes home, a glide up two octaves. */
+  rollLeap() { if (!on()) return; tone(260, 0, 0.4, 'sine', 0.09, 1040) },
+  /** Roll: the die drops into its gold socket: a deep slam, then two notes for one star, three for two and five for three. */
+  rollHome(stars: number) {
+    if (!on()) return
+    tone(90, 0, 0.32, 'sine', 0.42, 34); hiss(0, 0.12, 0.3, 2600, 200); tone(1500, 0, 0.05, 'square', 0.05, 900)
+    const notes = stars >= 3 ? [523, 659, 784, 1046, 1318] : stars === 2 ? [523, 659, 784] : [392, 523]
+    notes.forEach((f, i) => tone(f, 0.12 + i * 0.075, i === notes.length - 1 ? 0.5 : 0.16, 'triangle', 0.13))
+  },
+  /** Roll: "Can't be done" was wrong, the sweet stamps its feet: three notes, each lower. */
+  rollNope() { if (!on()) return; for (let i = 0; i < 3; i++) tone(260 - i * 25, i * 0.14, 0.1, 'triangle', 0.09, 210 - i * 25) },
+  /** Roll: the floor flips into a chessboard, eight little clacks, high and low by turns. */
+  rollChess() { if (!on()) return; for (let i = 0; i < 8; i++) tone(500 + (i % 2) * 180, i * 0.045, 0.035, 'triangle', 0.05) },
+  /** Roll: one quarter turn counted in the proof, a whole tone higher each time from A4. */
+  rollTurn(nth: number) { if (!on()) return; tone(440 * 2 ** (nth / 6), 0, 0.12, 'triangle', 0.12) },
+  /** Roll: the proof is done, the die lands with a thud and three bright notes. */
+  rollProved() { if (!on()) return; tone(110, 0, 0.24, 'sine', 0.3, 45); [523, 659, 880].forEach((f, i) => tone(f, 0.08 + i * 0.08, 0.26, 'triangle', 0.11)) },
+  /** Roll: one roll back, a short glide down. */
+  rollUndo() { if (!on()) return; tone(420, 0, 0.14, 'sine', 0.08, 240) },
+  /** Roll: nobody has moved for a while and the sweet yawns, very quietly. */
+  rollYawn() { if (!on()) return; tone(300, 0, 0.35, 'sine', 0.035, 480); tone(480, 0.35, 0.8, 'sine', 0.035, 170) },
+  /** Roll: the waiting sweet hops on the spot, three tiny taps. */
+  rollPatter() { if (!on()) return; for (let i = 0; i < 3; i++) tone(620 - (i % 2) * 120, 0.17 + i * 0.18, 0.025, 'triangle', 0.025) },
   /** Pancakes: the stack settles after a flip, or the butter lands, a soft flop (a low falling thud and a tiny pat). */
   flop() { if (!on()) return; tone(170, 0, 0.13, 'sine', 0.2, 70); tone(95, 0, 0.03, 'square', 0.03) },
   /** Pancakes Orders: a customer's ticket arrives, a quick paper "tick-tick". */
