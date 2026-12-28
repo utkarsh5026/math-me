@@ -4,12 +4,12 @@ import { Btn, Card, PageTitle, Segmented } from '../components/ui'
 import { HoldBtn } from '../components/PuzzleKit'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import CutHowTo from '../components/CutHowTo'
-import { CutBoard, type Falling } from '../components/CutPieces'
+import { CutBoard, type CakePi, type Falling } from '../components/CutPieces'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
-import Mascot, { type Mood } from '../components/Mascot'
+import type { Mood } from '../components/Mascot'
 import {
-  all, bestKey, canMove, coachMove, count, cut, deal, drop, formatValue, LEVEL, LEVELS, other, piMove, pieces, value, xpForWin,
+  all, bestKey, canMove, coachMove, count, cut, deal, drop, formatValue, LEVEL, LEVELS, other, piMove, pieces, value, W, xpForWin,
   type Drawing, type Level, type Who,
 } from '../lib/cut'
 import { markTried, setBest, useData } from '../lib/storage'
@@ -28,10 +28,19 @@ import { buzz, sfx } from '../lib/sound'
 
 type Phase = 'you' | 'pi' | 'won' | 'lost'
 const PI_THINK_MS = 650
-/** How long Pi's cane stays lit before Pi cuts it, so you always see Pi's move. */
-const PI_AIM_MS = 560
-/** How long cut canes take to tumble off before they are cleared. */
-const FALL_MS = 1100
+/** How long Pi's cane stays lit before Pi cuts it, so you always see Pi's move (Pi walks to it meanwhile). */
+const PI_AIM_MS = 700
+/** How long cut canes take to tumble off before they are cleared (src/lib/cutFall.ts LIFE, and a little more). */
+const FALL_MS = 2500
+/** The snip, then the freeze, then the crack (src/lib/cutFall.ts LETGO). */
+const CRACK_MS = 170
+/** How long Pi watches its own canes come down before it looks at you. */
+const WATCH_MS = 950
+/** Where Pi stands on the front of the cake: under the cane, clear of the edges. */
+const standAt = (board: Drawing, i: number) => {
+  const s = board.sticks[i], a = board.nodes[s.a], b = board.nodes[s.b]
+  return Math.max(26, Math.min(W - 26, (a.y > b.y ? a : b).x))
+}
 
 type Game = { board: Drawing; first: Who; id: number }
 
@@ -79,6 +88,8 @@ function Duel({ level, board, first, streak, best, onResult, onNext, onAgain }: 
   const [coach, setCoach] = useState<number | null>(null)
   const [numbers, setNumbers] = useState(false)
   const [mood, setMood] = useState<Mood>(first === 'pi' ? 'smug' : 'idle')
+  const [pi, setPi] = useState<Omit<CakePi, 'mood'>>({ x: W - 34, lean: 0, walk: false, raised: false, snap: 0 })
+  const [youSnap, setYouSnap] = useState(0)
   const [said, setSaid] = useState(first === 'pi' ? 'Pi goes first this time. Does it help Pi?' : 'Your move. Cut one of your yellow canes.')
   const [cuts, setCuts] = useState(0)
   const [won, setWon] = useState<null | { reward: Reward; streak: number; newBest: boolean; coached: boolean }>(null)
@@ -110,29 +121,42 @@ function Duel({ level, board, first, streak, best, onResult, onNext, onAgain }: 
   function doCut(i: number, who: Who, cur: number) {
     const gone = drop(board, cur, i), after = cut(board, cur, i)
     const key = ++fallKey.current
-    setFalling(f => [...f, { key, mask: gone }])
+    // The rules have already decided: the board shows the cut at once, and the fall only stages it.
+    setFalling(f => [...f, { key, mask: gone, at: i, who }])
     later(() => setFalling(f => f.filter(x => x.key !== key)), FALL_MS)
     setMask(after); setAiming(null); setHover(null); setCoach(null); setCuts(c => c + 1)
+    setPi(p => ({ ...p, walk: false, raised: false }))
     sfx.cutSnip(who === 'pi'); buzz(who === 'you' ? 12 : 25)
-    const n = count(board, gone, 'you') + count(board, gone, 'pi')
-    if (n > 1) later(() => sfx.cutTumble(n), 60)
+    later(() => { sfx.cutCrack(who === 'pi'); buzz(who === 'you' ? 8 : 15) }, CRACK_MS)
     if (who === 'you') {
       if (!canMove(board, after, 'pi')) {
-        setPhase('won'); setMood('dizzy'); setSaid('Pi has no cane left to cut. You win!')
-        later(() => { sfx.win(); buzz(40) }, 300)
-        later(finish, 600)
-        later(() => setCelebrate(true), 1600)
+        // Pi has nothing left to cut: it snaps its scissors at nothing, twice.
+        setPhase('won'); setMood('worried'); setSaid('Pi has no cane left to cut. You win!')
+        later(() => { setPi(p => ({ ...p, raised: true, snap: p.snap + 1 })); sfx.cutAir(true); later(() => sfx.cutAir(true), 220) }, 420)
+        later(() => { setMood('dizzy'); setPi(p => ({ ...p, raised: false })); sfx.win(); buzz(40) }, 900)
+        later(finish, 1100)
+        later(() => setCelebrate(true), 2100)
         return
       }
       const lostPi = count(board, gone, 'pi')
       setPhase('pi')
-      if (lostPi) { setMood('oops'); setSaid(lostPi === 1 ? "One of Pi's canes came down with yours!" : `${lostPi} of Pi's canes came down with yours!`) }
-      else if (value(board, after, memo) > 0) { setMood('worried'); setSaid('Pi looks worried…') }
+      if (lostPi) {
+        // Pi watches its canes all the way down, then looks at you.
+        const fx = board.sticks.reduce((sum, s, k) => (gone & (1 << k) ? sum + board.nodes[s.a].x + board.nodes[s.b].x : sum), 0) / (2 * (lostPi + count(board, gone, 'you')))
+        setMood('nervous'); setPi(p => ({ ...p, lean: Math.sign(fx - p.x || 1) * 14 }))
+        setSaid(lostPi === 1 ? "One of Pi's canes came down with yours!" : `${lostPi} of Pi's canes came down with yours!`)
+        later(() => { setPi(p => ({ ...p, lean: 0 })); setMood('oops') }, WATCH_MS)
+        later(() => piTurn(after), WATCH_MS + 600)
+        return
+      }
+      if (value(board, after, memo) > 0) { setMood('worried'); setSaid('Pi looks worried…') }
       else { setMood('think'); setSaid('Pi is thinking…') }
       later(() => piTurn(after), PI_THINK_MS + 250)
     } else if (!canMove(board, after, 'you')) {
+      // You have nothing left to cut: your scissors snap at nothing, twice.
       setPhase('lost'); setMood('smug'); setSaid('You have no cane left to cut. Pi wins.'); setNumbers(true)
-      later(() => { sfx.piWins(); buzz(60) }, 300)
+      later(() => { setYouSnap(n => n + 1); sfx.cutAir(); later(() => sfx.cutAir(), 220) }, 420)
+      later(() => { sfx.piWins(); buzz(60) }, 900)
       onResult(false)
     } else {
       setPhase('you'); setMood('idle'); setSaid('Your move.')
@@ -143,7 +167,10 @@ function Duel({ level, board, first, streak, best, onResult, onNext, onAgain }: 
     setPhase('pi'); setMood('think')
     later(() => {
       const i = piMove(board, cur, LEVEL[level].slip, Math.random, memo)
+      // Pi walks along the cake to its cane, scissors up.
       setAiming(i); setSaid("Pi picks a cane…"); sfx.aim()
+      setPi(p => ({ ...p, x: standAt(board, i), walk: true, raised: true }))
+      later(() => setPi(p => ({ ...p, walk: false })), 450)
       later(() => doCut(i, 'pi', cur), PI_AIM_MS)
     }, PI_THINK_MS)
   }
@@ -184,10 +211,7 @@ function Duel({ level, board, first, streak, best, onResult, onNext, onAgain }: 
 
   return (
     <Card>
-      <div className="flex items-center gap-3">
-        <Mascot mood={mood} size={60} />
-        <div className="flex-1 rounded-2xl bg-soft px-3 py-2 font-bold" aria-live="polite">{line}</div>
-      </div>
+      <div className="rounded-2xl bg-soft px-3 py-2 font-bold" aria-live="polite">{line}</div>
       <div className="mt-2 flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm font-extrabold text-muted">
         <span>{first === 'you' ? 'You start' : 'Pi starts'}</span>
         <span>Canes left <b className="num font-display text-lg text-ink">{count(board, mask, 'you')}</b> · <b className="num font-display text-lg text-violet">{count(board, mask, 'pi')}</b></span>
@@ -196,6 +220,7 @@ function Duel({ level, board, first, streak, best, onResult, onNext, onAgain }: 
 
       <div className="mt-3">
         <CutBoard d={board} mask={mask} falling={falling} lit={lit} litWho={aiming !== null ? 'pi' : 'you'} aiming={aiming} coach={coach}
+          bend={aiming ?? (preview ? hover : null)} cast={{ ...pi, mood }} youSnap={youSnap} sound
           onTap={phase === 'you' ? tap : undefined} onHover={setHover}
           labels={numbers ? parts.map(p => ({ piece: p, v: value(board, p, memo) })) : []} />
       </div>

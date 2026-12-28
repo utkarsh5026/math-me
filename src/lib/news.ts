@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'cut-tower', date: '2026-12-29', kind: 'update', to: '/cut', title: 'Cut comes down like a tower',
+    text: 'Snip a cane and every cane above it tumbles on its own, bounces on the frosting and sometimes sticks in the cake. Pi now walks the cake to cut.' },
   { id: 'alibi', date: '2026-12-29', kind: 'game', to: '/alibi', title: 'Alibi',
     text: 'A party, a timeline and one liar. Slide the guests’ candy bars until the stories fit, then catch whoever’s can’t.' },
   { id: 'roll-friend', date: '2026-12-28', kind: 'update', to: '/roll', title: 'Roll has a real, heavy die',
