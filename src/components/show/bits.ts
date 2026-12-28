@@ -50,11 +50,12 @@ export class Bits {
       c.restore()
     }
   }
-  drawWords(c: Ctx, cam: Eye, w: number, h: number) {
+  /** Words stay on the canvas. `top` is where its upper edge is when the scene is drawn smaller than the canvas. */
+  drawWords(c: Ctx, cam: Eye, w: number, h: number, top = 0) {
     for (const o of this.words) {
       const p = cam.p(o.x, o.y, o.z + o.t * 0.25), px = (o.px * w) / 360, k = o.t / o.life, half = o.s.length * px * 0.41
       const pop = this.calm ? 1 : o.t < 0.1 ? 0.3 + (o.t / 0.1) * 1.1 : o.t < 0.2 ? 1.4 - ((o.t - 0.1) / 0.1) * 0.4 : 1
-      c.save(); c.globalAlpha = k > 0.75 ? (1 - k) * 4 : 1; c.translate(clamp(p.x, Math.min(half, w / 2), Math.max(w - half, w / 2)), clamp(p.y, px * 0.8, h - px * 0.8)); c.rotate(o.rot); c.scale(pop, pop); word(c, o.s, px, o.col); c.restore()
+      c.save(); c.globalAlpha = k > 0.75 ? (1 - k) * 4 : 1; c.translate(clamp(p.x, Math.min(half, w / 2), Math.max(w - half, w / 2)), clamp(p.y, top + px * 0.8, h - px * 0.8)); c.rotate(o.rot); c.scale(pop, pop); word(c, o.s, px, o.col); c.restore()
     }
   }
 }

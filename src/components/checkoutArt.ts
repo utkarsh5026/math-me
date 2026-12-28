@@ -114,7 +114,7 @@ export function drawWeight(c: Ctx, ring: Ring, s: string, w: number, h: number) 
 export interface Rider { mood: Mood; look: Eyes; t: number; up: number; swing: number; kick: number; lift: number }
 /** Pi in a lift boy's cap, feet at (0, 0), about 100 tall. */
 export function drawRider(c: Ctx, p: Rider) {
-  c.save(); c.translate(0, -p.lift); drawPi(c, { ...p, hat: true })
+  c.save(); c.translate(0, -p.lift); drawPi(c, { ...p, smooth: true })
   c.translate(0, -87); c.rotate(-0.1)
   box(c, -19, -17, 38, 20, 6, INK); box(c, -16.5, -14.5, 33, 15, 4, '#e0405f'); box(c, -16.5, -4, 33, 5, 2, '#ffc83d'); ball(c, 0, -17, 4.5, 4.5, INK); ball(c, 0, -17, 3, 3, '#ffc83d')
   c.restore()
