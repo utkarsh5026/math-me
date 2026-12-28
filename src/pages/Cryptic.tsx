@@ -155,7 +155,7 @@ function Game({ clue, isWord, daily, first, today, kicker, onHelp, onNext, picke
       stars, helped: hints > 0, par: slips === 0 && hints === 0,
     })
     setWon({ reward, stars, run: streak(solvedDays(), today) })
-    later(() => { sfx.win(); buzz(); react('party'); if (!reduce) blast(0.8) }, 600)
+    later(() => { sfx.solved(stars === 3); buzz(); react('party'); if (!reduce) blast(0.8) }, 600)
     later(() => setCelebrate(true), 2300)
   }
 
@@ -247,7 +247,7 @@ function Game({ clue, isWord, daily, first, today, kicker, onHelp, onNext, picke
 
   if (won && celebrate) {
     return (
-      <Celebrate reward={won.reward} mood={won.stars === 3 ? 'party' : 'proud'} kicker={kicker} headline="Solved!"
+      <Celebrate rang reward={won.reward} mood={won.stars === 3 ? 'party' : 'proud'} kicker={kicker} headline="Solved!"
         sub={slips + hints === 0 ? 'Every part found with no slips and no hints.' : `${slips} slip${slips === 1 ? '' : 's'}, ${hints} hint${hints === 1 ? '' : 's'}. Fewer next time for 3 stars.`}
         onAgain={onNext} againLabel={daily ? 'Practice a clue' : 'Next clue'}
         tiles={<>

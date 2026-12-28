@@ -3,6 +3,7 @@ import { seeded } from '../../lib/rng'
 import { Bits } from './bits'
 import { Cam, type Vec } from './camera'
 import { Clock } from './clock'
+import { disc } from './solids'
 
 // The kit under the shows (docs/feel/kit.md): the clock, the camera and the bits.
 
@@ -59,5 +60,17 @@ describe('the bits', () => {
     for (let i = 0; i < 300; i++) b.update(1 / 30)
     expect(count(b)).toBe(0)
     b.calm = true; b.spray('star', 40, 1, 1, 0, 2, ['#fff'], 0.1, 1); expect(count(b)).toBe(0)
+  })
+})
+
+describe('a thick round thing', () => {
+  /** A canvas that only counts what is filled. */
+  const paper = () => { const fills: string[] = [], c = { beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, stroke() {}, fill() { fills.push(c.fillStyle) }, fillStyle: '', strokeStyle: '', lineWidth: 1 }; return { c: c as unknown as CanvasRenderingContext2D, fills } }
+  it('shows the face that looks at you, whichever way up it is', () => {
+    const cam = new Cam(4, 1.3, 5); cam.fit(300, 300, [[0, 0, 0], [4, 4, 1]])
+    // Turned over about its left and right ends, a few degrees at a time.
+    const seen = (deg: number) => { const a = (deg * Math.PI) / 180, { c, fills } = paper(), up = disc(c, (u, w, h) => cam.px([u, w * Math.cos(a) + h * 0.2 * Math.sin(a), 1 - w * Math.sin(a) + h * 0.2 * Math.cos(a)]), [[0.1, 1], [0, 0], [0.1, -1]], ['a', 'b'], 'face'); expect(fills.slice(0, 2)).toEqual(['a', 'b']); expect(fills.includes('face')).toBe(up !== 0); return up }
+    for (const deg of [0, 30, 60, 90, 120, 150]) expect(seen(deg), `${deg}`).toBe(1)
+    for (const deg of [180, 210, 240, 270, 300, 330]) expect(seen(deg), `${deg}`).toBe(-1)
   })
 })

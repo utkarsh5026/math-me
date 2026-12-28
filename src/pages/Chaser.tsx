@@ -252,7 +252,7 @@ function Game({ board: b, sweet, quick, held, kicker, onNext, onOut, onRestart, 
   if (won && celebrate) {
     const traps = b.kind === 'pi' ? trapsIn(playOut(b, b.you, b.pi, b.solution) ?? []) : 0
     return (
-      <Celebrate reward={won.reward} kicker={kicker} mood={won.stars === 3 ? 'party' : 'proud'}
+      <Celebrate rang perfect={won.stars === 3} reward={won.reward} kicker={kicker} mood={won.stars === 3 ? 'party' : 'proud'}
         headline="You got out!"
         sub={moves <= b.par ? 'Right on par' : `Par is ${b.par}. Can you lose ${name} sooner?`}
         onAgain={onNext} againLabel={ahead === 'new' ? 'Who’s next?' : 'Next board'}

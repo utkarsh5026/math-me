@@ -33,18 +33,24 @@ describe("Checkout's How to play", () => {
         expect(b.demo.darts.length).toBeLessThanOrEqual(3)
       }
     }
-    expect(throws).toBe(5)
+    expect(throws).toBe(6)
   })
 
   it('shows a checkout at par, a bust, and a proof of a score with no checkout', () => {
     const ends = CHECKOUT_HOWTO.map(st => replay(st).at(-1)!.demo)
     expect(ends[0].verdict).toBeNull()
-    expect(ends[0].card - dartsOf(ends[0]).reduce((s, d) => s + d.v, 0)).toBe(20)
+    // The first step stops just above the gate, so the lift and the lock are in the picture together.
+    expect(ends[0].card - dartsOf(ends[0]).reduce((s, d) => s + d.v, 0)).toBe(4)
+    expect(dartsOf(ends[0]).map(d => d.ring)).toEqual(['S', 'T'])
     expect(ends[1].verdict).toBe('par')
     expect(ends[1].darts.length).toBe(par(ends[1].card))
     expect(dartsOf(ends[1]).at(-1)!.ring).toBe('D')
+    // The bust gets to exactly 0: what's missing is the double.
     expect(ends[2].verdict).toBe('bust')
+    expect(ends[2].card).toBe(dartsOf(ends[2]).reduce((s, d) => s + d.v, 0))
+    expect(dartsOf(ends[2]).at(-1)!.ring).not.toBe('D')
     expect(ends[3].verdict).toBe('proof')
+    expect(ends.map(e => e.why)).toEqual([false, false, false, true])
     expect(canFinish(ends[3].card)).toBe(false)
     expect(proved(ends[3].card)).toBe(true)
   })
@@ -74,9 +80,8 @@ describe("Checkout's How to play", () => {
     expect(() => script(demo(169)).throw('20').claim()).toThrow()
     const f = script(demo(50)).throw('Bull').rest(100).frames
     expect(f.at(-2)!.set!.verdict).toBe('par')
-    // 20 then 20 reaches 0 on a single: a bust, and Pi says so.
+    // 20 then 20 reaches 0 on a single: a bust.
     const bust = script(demo(40)).throw('20').throw('20').frames.at(-1)!.set!
     expect(bust.verdict).toBe('bust')
-    expect(bust.pi).toBe('oops')
   })
 })

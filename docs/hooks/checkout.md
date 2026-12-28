@@ -10,6 +10,8 @@ A candy dartboard that feels real to aim at, finishing on a double, and Hard's p
 
 Every card is the same shape: a score, three darts, done. Nothing builds across a run except the combo.
 
+**The look** was rebuilt round Pi's lift in #162 ([feel plan](../feel/games-1-rebuild.md#checkout)). Two other places for the lift were tried in the lab and kept as ideas: **Tower** (the whole shaft beside a smaller board) and **Cable car** (down a mountain, towards you).
+
 ## Items
 
 | ID | Item | Pull | Status | Branch / PR |
@@ -63,4 +65,5 @@ A thin bar showing your best run's points at this moment of the 90 seconds. G5.
 
 ## Log
 
+- 2026-12-29 · #162 · The score became the height of Pi's lift. No rule changed.
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created. 501 leg dropped in favour of Be the scorer.

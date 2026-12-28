@@ -100,7 +100,7 @@ function Play({ board, watch, onEnd, onQuit }: { board: Board; watch?: Choice[];
       later(() => {
         setWall(cleared ? 'broken' : 'held')
         if (cleared) {
-          sfx.crumble(); later(() => (next.x >= par ? sfx.levelUp() : sfx.win()), 260); react(next.x >= par ? 'party' : 'cheer')
+          sfx.crumble(); later(() => sfx.solved(next.x >= par), 260); react(next.x >= par ? 'party' : 'cheer')
           confetti({ particleCount: next.x >= par ? 140 : 70, spread: 80, origin: { y: 0.25 }, disableForReducedMotion: true })
         } else { sfx.wrong(); buzz(120); react('oops') }
       }, 450)
@@ -232,7 +232,7 @@ export default function GateTracks({ onBack }: { onBack: () => void }) {
     const canRetry = Math.max(stars, before ?? 0) < (open ? CAPPED_STARS : 3), nailed = stars === 3 && before !== null
     const up = nextLevel(board.level)
     return (
-      <Celebrate reward={out.reward} mood={stars === 3 ? 'party' : stars > 0 ? 'cheer' : 'encourage'} party={stars === 3}
+      <Celebrate rang={stars > 0} best={out.record} reward={out.reward} mood={stars === 3 ? 'party' : stars > 0 ? 'cheer' : 'encourage'} party={stars === 3}
         kicker={out.record ? 'NEW FASTEST PAR!' : stars === 3 ? 'PAR!' : stars > 0 ? 'WALL SMASHED' : e.final <= 0 ? 'EVERYONE’S GONE' : 'THE WALL HELD'}
         headline={<><StarRow n={stars} />{(miss || nailed) && <div className="mt-1 text-4xl">{miss ?? 'Nailed it!'}</div>}</>} nailed={nailed}
         onRetry={canRetry ? () => retry.again({ stars, xp: xpFor(board.level, stars), seen: looked }) : undefined} retryLabel="Retry this track"

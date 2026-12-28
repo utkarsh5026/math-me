@@ -1,31 +1,35 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { Btn, Card, Chip, CountUp, PageTitle, Pill, type Tone } from '../components/ui'
+import { Btn, Card, Chip, PageTitle, Pill, type Tone } from '../components/ui'
 import { CantBtn } from '../components/PuzzleKit'
-import Celebrate, { PopTile, blast } from '../components/Celebrate'
+import Celebrate, { PopTile } from '../components/Celebrate'
 import { Icon } from '../components/icons'
-import Mascot, { usePi } from '../components/Mascot'
+import Mascot from '../components/Mascot'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import CheckoutHowTo from '../components/CheckoutHowTo'
-import { Board, ProofCard, Tray, type Thrown } from '../components/CheckoutPieces'
+import { LiftPicture, ProofCard } from '../components/CheckoutPieces'
+import CheckoutStage from '../components/CheckoutStage'
+import type { CheckoutShow, Hit, Tell } from '../components/checkoutShow'
 import {
   bestKey, bustWhy, canFinish, CLAIM_PENALTY, deal, judge, keepsCombo, LEVELS, levelTag, par, parseDart, points, routeText,
-  RUN_SECONDS, SPECS, spotOf, VISIT, xpFor, type Level, type Verdict,
+  RUN_SECONDS, SPECS, spotOf, VISIT, xpFor, type Dart, type Level, type Verdict,
 } from '../lib/checkout'
 import { comboMult, type Reward } from '../lib/game'
 import { completeOther } from '../lib/play'
 import { getData, setBest } from '../lib/storage'
 import { loadPref, savePref } from '../lib/onboarding'
-import { buzz, sfx } from '../lib/sound'
+import { sfx } from '../lib/sound'
 import { useImmersive } from '../lib/immersive'
 
 /**
- * Checkout (Training): darts. Each card is a score; throw darts at the board
- * to bring it down to exactly 0, finishing on a double, in as few darts as
- * you can. Par is the fewest darts possible. On Hard some cards can't be
- * finished in three darts, and spotting one (with the proof to see why)
- * scores too. Rules, par and the proof live in src/lib/checkout.ts; the
- * board, tray and proof card in src/components/CheckoutPieces.tsx.
+ * Checkout (Training): darts. Each card is a score, and the score is a height:
+ * Pi is in a lift that many points up. Throw darts to bring it down to exactly
+ * 0, where a locked gate opens for a double, in as few darts as you can. Par is
+ * the fewest darts possible. On Hard some cards can't be finished in three
+ * darts, and spotting one (with the proof to see why) scores too. Rules, par
+ * and the proof live in src/lib/checkout.ts. The house, the lift and the darts
+ * are src/components/checkoutShow.ts, which stages each throw after this page
+ * has scored it, so the clock never waits for the show.
  */
 
 const LEVEL_KEY = 'mathme:checkout:level'
@@ -38,36 +42,51 @@ const BLURB: Record<Level, string> = {
 interface Outcome { head: string; sub: string; tone: Tone; gain?: number }
 interface Final { points: number; outs: number; atPar: number; proved: number; cards: number; best: number; xp: number; wrong: number }
 
-const sum = (t: readonly Thrown[]) => t.reduce((a, b) => a + b.d.v, 0)
+const sum = (t: readonly Dart[]) => t.reduce((a, b) => a + b.v, 0)
+/** The moments a card's ending can be read on the lift: only then does the page say it in words. */
+const ENDS: ReadonlySet<Tell['k']> = new Set(['home', 'boing', 'locked', 'short', 'empty'])
+/** How long the lift hangs between floors before the proof comes up (ms). */
+const STUCK_MS = 1000
 
 function Play({ level, onEnd, onQuit }: { level: Level; onEnd: (f: Final) => void; onQuit: () => void }) {
   const reduce = useReducedMotion()
   const cant = SPECS[level].cant
+  const show = useRef<CheckoutShow | null>(null)
   const [card, setCard] = useState(() => deal(level))
-  const [thrown, setThrown] = useState<Thrown[]>([])
+  const [thrown, setThrown] = useState<Dart[]>([])
   const [phase, setPhase] = useState<'aim' | 'result' | 'proof'>('aim')
   const [outcome, setOutcome] = useState<Outcome | null>(null)
+  /** The ending has been seen, so its words may come up. */
+  const [told, setTold] = useState(false)
+  const [proofUp, setProofUp] = useState(false)
   const [claimed, setClaimed] = useState(false)
   const [time, setTime] = useState(RUN_SECONDS)
-  const [shake, setShake] = useState(0)
   const [typed, setTyped] = useState('')
-  const [flash, setFlash] = useState<{ id: number; text: string; tone: Tone } | null>(null)
-  const [, redraw] = useState(0)
-  // The run's tally lives in a ref so timers and key handlers always see the latest.
+  const [flash, setFlash] = useState<{ id: number; text: string } | null>(null)
+  // The run's tally lives in a ref so timers and key handlers always see the latest. What is on screen follows once the lift has told it.
   const s = useRef({ combo: 0, best: 0, points: 0, outs: 0, atPar: 0, proved: 0, cards: 0, xp: 0, wrong: 0, last: performance.now(), over: false })
-  const [pi, react] = usePi(time <= 10 ? 'nervous' : 'focus')
+  const [tally, setTally] = useState({ points: 0, combo: 0 }), heard = useRef(1)
   const timers = useRef<number[]>([])
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
-  const say = (text: string, tone: Tone, ms = 1400) => { const id = Date.now(); setFlash({ id, text, tone }); later(() => setFlash(f => (f?.id === id ? null : f)), ms) }
+  const say = (text: string, ms: number) => { const id = Date.now(); setFlash({ id, text }); later(() => setFlash(f => (f?.id === id ? null : f)), ms) }
 
   const left = card - sum(thrown)
   const live = phase === 'aim' && thrown.length < VISIT
 
+  /** The points and the combo catch up with the run. */
+  function reveal() {
+    const { points, combo } = s.current
+    setTold(true)
+    setTally({ points, combo })
+    if (comboMult(combo) > heard.current) sfx.combo()
+    heard.current = comboMult(combo)
+  }
   function next() {
     if (s.current.over) return
-    setThrown([]); setOutcome(null); setClaimed(false); setTyped(''); setPhase('aim')
-    setCard(c => deal(level, c))
+    const c = deal(level, card)
+    show.current?.next(c)
+    setCard(c); setThrown([]); setOutcome(null); setTold(false); setProofUp(false); setClaimed(false); setTyped(''); setPhase('aim')
   }
 
   // The clock runs while you play; it stops while a proof is on screen, so reading why costs nothing.
@@ -77,76 +96,63 @@ function Play({ level, onEnd, onQuit }: { level: Level; onEnd: (f: Final) => voi
     return () => clearInterval(t)
   }, [phase])
   useEffect(() => {
+    if (show.current) show.current.nervous = time <= 10
     if (s.current.over) return
     if (time === 0) {
       s.current.over = true
-      sfx.win(); react('party'); blast(0.8)
       const r = s.current
+      // Time running out isn't a win: the results screen celebrates a new best.
+      sfx.roundOver()
       later(() => onEnd({ points: r.points, outs: r.outs, atPar: r.atPar, proved: r.proved, cards: r.cards, best: r.best, xp: r.xp, wrong: r.wrong }), 900)
     } else if (time <= 10) sfx.tick(1)
   }, [time]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** A card is settled: score it, play its moment, then deal the next. */
-  function settle(v: Verdict | 'proof', darts: Thrown[]) {
+  /** A card is settled: score it at once, then deal the next when its moment has played. */
+  function settle(v: Verdict | 'proof', darts: Dart[]) {
     const r = s.current
     r.cards++
-    const before = comboMult(r.combo)
     r.combo = keepsCombo(v) ? r.combo + 1 : 0
     r.best = Math.max(r.best, r.combo)
     const gain = points(v, card, r.combo)
     const now = performance.now()
     r.points += gain; r.xp += xpFor(v, r.combo, now - r.last); r.last = now
-    const way = routeText(card), p = par(card), labels = darts.map(t => t.d.label).join(' ')
-    if (v === 'par') {
-      r.outs++; r.atPar++
-      setOutcome({ head: 'Checkout!', sub: `${labels} · par ${p}`, tone: 'mint', gain })
-      sfx.oche(); react('cheer'); buzz(30)
-      if (comboMult(r.combo) > before) { sfx.combo(); say(`Combo ×${comboMult(r.combo)}`, 'sun') }
-      if (!reduce) blast(0.25)
-    } else if (v === 'over') {
-      r.outs++
-      setOutcome({ head: `Out in ${darts.length}`, sub: `Par was ${p}: ${way}`, tone: 'sky', gain })
-      sfx.correct(0); react('encourage')
-    } else if (v === 'bust') {
-      setOutcome({ head: 'Bust!', sub: `${bustWhy(card, darts.map(t => t.d))}. Pi’s way: ${way}`, tone: 'coral' })
-      sfx.bust(); react('oops'); buzz(80); setShake(x => x + 1)
-    } else if (v === 'noout') {
-      setOutcome({ head: 'No checkout', sub: `${card - sum(darts)} left. Pi’s way: ${way}`, tone: 'orange' })
-      sfx.womp(); react('oops')
-    } else {
+    const way = routeText(card), p = par(card), labels = darts.map(d => d.label).join(' ')
+    if (v === 'proof') {
       r.proved++
       setOutcome({ head: 'Proved!', sub: `No three darts finish ${card}`, tone: 'mint', gain })
-      sfx.proved(); react('aha'); buzz(30)
-      if (comboMult(r.combo) > before) { sfx.combo(); say(`Combo ×${comboMult(r.combo)}`, 'sun') }
-      setPhase('proof'); redraw(x => x + 1)
+      setPhase('proof'); later(() => setProofUp(true), STUCK_MS)
       return
     }
-    setPhase('result'); redraw(x => x + 1)
+    if (v === 'par') { r.outs++; r.atPar++; setOutcome({ head: 'Checkout!', sub: `${labels} · par ${p}`, tone: 'mint', gain }) }
+    else if (v === 'over') { r.outs++; setOutcome({ head: `Out in ${darts.length}`, sub: `Par was ${p}: ${way}`, tone: 'sky', gain }) }
+    else if (v === 'bust') setOutcome({ head: 'Bust!', sub: `${bustWhy(card, darts)}. Pi’s way: ${way}`, tone: 'coral' })
+    else setOutcome({ head: 'No checkout', sub: `${card - sum(darts)} left. Pi’s way: ${way}`, tone: 'orange' })
+    setPhase('result')
     later(next, v === 'par' ? 1400 : 2600)
   }
 
-  function land(t: Thrown) {
+  function land(h: Hit) {
     if (!live || s.current.over) return
-    const darts = [...thrown, t]
+    const darts = [...thrown, h.d]
     setThrown(darts)
-    sfx.dart(t.d.ring); buzz(10)
-    const v = judge(card, darts.map(x => x.d))
+    show.current?.throwAt(h)
+    const v = judge(card, darts)
     if (v) settle(v, darts)
   }
 
   function claim() {
     if (phase !== 'aim' || claimed || thrown.length > 0 || s.current.over) return
-    if (!canFinish(card)) { settle('proof', []); return }
+    if (!canFinish(card)) { show.current?.prove(); settle('proof', []); return }
     s.current.combo = 0; s.current.wrong++
-    setClaimed(true); setTime(x => Math.max(0, x - CLAIM_PENALTY)); redraw(x => x + 1)
-    sfx.wrong(); react('shrug'); buzz(80)
-    say(`It can be done in ${par(card)} darts. −${CLAIM_PENALTY} seconds, combo lost`, 'coral', 2200)
+    setClaimed(true); setTime(x => Math.max(0, x - CLAIM_PENALTY)); reveal()
+    show.current?.nope()
+    say(`It can be done in ${par(card)} darts. −${CLAIM_PENALTY} seconds, combo lost`, 2200)
   }
 
   // Keyboard: type a dart (t20, d16, 25, bull) and press Enter to throw it.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (phase === 'proof' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); return }
+      if (phase === 'proof' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (proofUp) next(); return }
       if (!live) return
       if (e.key === 'Enter') {
         const d = parseDart(typed)
@@ -160,9 +166,7 @@ function Play({ level, onEnd, onQuit }: { level: Level; onEnd: (f: Final) => voi
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  const r = s.current
-  const mult = comboMult(r.combo)
-  const bust = outcome?.tone === 'coral'
+  const mult = comboMult(tally.combo)
   return (
     <div className="mx-auto max-w-md select-none">
       <div className="mb-3 flex items-center justify-between gap-2">
@@ -171,53 +175,20 @@ function Play({ level, onEnd, onQuit }: { level: Level; onEnd: (f: Final) => voi
           <Pill icon="timer" color={time <= 10 ? '#d64545' : 'var(--color-ink)'}><span className="num">{time}s</span></Pill>
         </motion.div>
         <AnimatePresence mode="popLayout">
-          {r.combo > 0 && (
+          {tally.combo > 0 && (
             <motion.div key={mult} initial={{ scale: 0.4, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 18 }}
               className="rounded-full bg-sun px-3 py-1.5 font-display text-sm font-bold text-deep shadow-[0_3px_0_#d99a00]">
-              {r.combo} in a row{mult > 1 ? ` · ×${mult}` : ''}
+              {tally.combo} in a row{mult > 1 ? ` · ×${mult}` : ''}
             </motion.div>
           )}
         </AnimatePresence>
-        <Pill icon="star" color="#d99a00"><span className="num">{r.points}</span></Pill>
+        <Pill icon="star" color="#d99a00"><span className="num">{tally.points}</span></Pill>
       </div>
 
-      <Card className="relative flex items-center gap-3 !p-4">
-        <Mascot {...pi} size={68} combo={mult} />
-        <div className="min-w-0 flex-1 text-center">
-          <div className="text-[11px] font-extrabold tracking-widest text-muted">{thrown.length ? `FROM ${card} · LEFT` : 'LEFT'}</div>
-          <motion.div key={`${r.cards}:${shake}`} animate={shake && bust && !reduce ? { x: [0, -10, 10, -6, 6, 0] } : undefined} transition={{ duration: 0.35 }}
-            className="num font-display text-6xl font-bold leading-none" aria-live="polite">
-            {bust && !reduce
-              ? <CountUp key="back" from={Math.max(left, 0)} to={card} duration={0.45} />
-              : <CountUp key={`${r.cards}:${left}`} from={left + (thrown.at(-1)?.d.v ?? 0)} to={left} duration={reduce ? 0 : 0.35} />}
-          </motion.div>
-        </div>
-        <div className="flex w-14 flex-col items-center text-center">
-          <div className="text-[11px] font-extrabold tracking-widest text-muted">PAR</div>
-          {/* On Hard par stays hidden while you aim: a missing par would give away a card with no checkout. */}
-          <div className="num font-display text-2xl font-bold">{cant && phase === 'aim' ? '?' : canFinish(card) ? par(card) : '—'}</div>
-        </div>
-      </Card>
+      <CheckoutStage show={show} level={level} card={card} left={left} thrown={thrown.length} hidden={proofUp} onThrow={land}
+        onTell={e => { if (ENDS.has(e.k) || e.k === 'proved') reveal() }} />
 
-      <div className="mt-3"><Tray darts={thrown.map(t => t.d)} /></div>
-
-      <div className="relative mt-2 min-h-14">
-        <AnimatePresence mode="popLayout">
-          {(outcome && phase !== 'proof') || flash ? (
-            <motion.div key={flash ? `f${flash.id}` : `o${r.cards}`} initial={{ scale: 0.6, opacity: 0, y: 6 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10, transition: { duration: 0.1 } }}
-              transition={{ type: 'spring', stiffness: 500, damping: 22 }} aria-live="polite">
-              {flash
-                ? <Card tone={flash.tone} className="!py-2 text-center font-display text-lg font-bold">{flash.text}</Card>
-                : <Card tone={outcome!.tone} className="!py-2 text-center">
-                    <div className="font-display text-xl font-bold">{outcome!.head}{outcome!.gain ? <span className="num ml-2 text-base">+{outcome!.gain}</span> : null}</div>
-                    <div className="text-sm font-bold opacity-80">{outcome!.sub}</div>
-                  </Card>}
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
-      </div>
-
-      {phase === 'proof'
+      {proofUp
         ? <>
             <Card tone="mint" className="!py-2 text-center">
               <div className="font-display text-xl font-bold">Proved!{outcome?.gain ? <span className="num ml-2 text-base">+{outcome.gain}</span> : null}</div>
@@ -225,16 +196,23 @@ function Play({ level, onEnd, onQuit }: { level: Level; onEnd: (f: Final) => voi
             <ProofCard score={card} />
             <Btn tone="violet" className="mt-3 w-full" onClick={next} autoFocus>Next card</Btn>
           </>
-        : <Board thrown={thrown} onThrow={land} disabled={!live} />}
-
-      {cant && phase !== 'proof' && (
-        <div className="mt-3 flex justify-center"><CantBtn className="w-full max-w-xs" disabled={!live || thrown.length > 0 || claimed} onClick={claim} /></div>
-      )}
-
-      <div className="mt-2 h-6 text-center text-xs font-bold text-muted">
-        {typed ? <span className="num rounded-full bg-card px-2 py-0.5 text-ink">{typed.toUpperCase()}… (Enter throws)</span>
-          : phase === 'aim' ? 'Press to aim, let go to throw. Or type t20, d16, bull.' : ''}
-      </div>
+        : (
+          // One place for everything said during a card, so the page fits a phone: the ending, the button on Hard, or how to throw.
+          <div className="mt-3 flex min-h-14 items-center justify-center">
+            {flash
+              ? <div className="w-full" aria-live="polite"><Card tone="coral" className="!py-2 text-center font-display text-lg font-bold leading-tight">{flash.text}</Card></div>
+              : outcome && told && phase === 'result'
+                ? <motion.div className="w-full" initial={{ scale: 0.6, opacity: 0, y: 6 }} animate={{ scale: 1, opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 22 }} aria-live="polite">
+                    <Card tone={outcome.tone} className="!py-2 text-center">
+                      <div className="font-display text-xl font-bold leading-tight">{outcome.head}{outcome.gain ? <span className="num ml-2 text-base">+{outcome.gain}</span> : null}</div>
+                      <div className="text-sm font-bold opacity-80">{outcome.sub}</div>
+                    </Card>
+                  </motion.div>
+                : typed ? <span className="num rounded-full bg-card px-3 py-1 text-sm font-bold">{typed.toUpperCase()}… (Enter throws)</span>
+                : cant ? <CantBtn className="w-full max-w-xs" disabled={!live || thrown.length > 0 || claimed} onClick={claim} />
+                : phase === 'aim' ? <span className="text-center text-xs font-bold text-muted">Press to aim, let go to throw. Or type t20, d16, bull.</span> : null}
+          </div>
+        )}
     </div>
   )
 }
@@ -245,7 +223,8 @@ export default function Checkout() {
   const [phase, setPhase] = useState<'intro' | 'play' | 'done'>('intro')
   const [runKey, setRunKey] = useState(0)
   const [out, setOut] = useState<{ f: Final; reward: Reward; record: boolean; level: Level } | null>(null)
-  const t0 = useRef(0)
+  const t0 = useRef(0), held = useRef(false)
+  useEffect(() => { held.current = help.open }, [help.open])
   useImmersive(phase !== 'intro')
 
   const setLevel = (l: Level) => { setLevelState(l); savePref(LEVEL_KEY, l) }
@@ -265,7 +244,7 @@ export default function Checkout() {
     const { f } = out
     const cant = SPECS[out.level].cant
     return (
-      <Celebrate reward={out.reward} mood={out.record ? 'starstruck' : f.atPar >= 5 ? 'party' : f.atPar >= 2 ? 'proud' : 'encourage'} party={out.record}
+      <Celebrate best={out.record} reward={out.reward} mood={out.record ? 'starstruck' : f.atPar >= 5 ? 'party' : f.atPar >= 2 ? 'proud' : 'encourage'} party={out.record}
         kicker={out.record ? 'NEW BEST!' : 'TIME!'} headline={`${f.points.toLocaleString()} points`}
         sub={`${out.level} · best ${(getData().best[bestKey(out.level)] ?? f.points).toLocaleString()}`} onAgain={start}
         tiles={<>
@@ -298,9 +277,10 @@ export default function Checkout() {
         </div>
       </Card>
       <Card className="mt-4">
-        <Board thrown={[]} small still />
+        <LiftPicture held={held} />
         <ul className="mt-3 grid gap-1.5 font-bold text-body">
-          <li className="flex items-center gap-2"><span className="text-mint-d"><Icon name="check" size={18} /></span>Reach exactly 0, and the last dart must be a double.</li>
+          <li className="flex items-center gap-2"><span className="text-mint-d"><Icon name="check" size={18} /></span>Bring Pi down to exactly 0. Every dart sinks the lift by its points.</li>
+          <li className="flex items-center gap-2"><span className="text-sun-d"><Icon name="lock" size={18} /></span>Only a double, the gold ring, opens the gate.</li>
           <li className="flex items-center gap-2"><span className="text-sun-d"><Icon name="star" size={18} fill="currentColor" weight={0} /></span>Finish at par for the full card. Over par scores half.</li>
           <li className="flex items-center gap-2"><span className="text-coral"><Icon name="x" size={18} /></span>Below 0, or 1 left, is a bust: nothing scores.</li>
           <li className="flex items-center gap-2"><span className="text-orange"><Icon name="timer" size={18} /></span>{RUN_SECONDS} seconds. Checkouts at par in a row build a combo.</li>

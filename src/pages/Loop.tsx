@@ -311,7 +311,7 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
   }
 
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} kicker={kicker} headline="One sweet loop!"
+    <Celebrate rang perfect={won.stars === 3} reward={won.reward} kicker={kicker} headline="One sweet loop!"
       sub={won.newBest ? `New best on ${level}` : sours ? 'Can you close one without a sour loop?' : 'Not a single sour loop'}
       onAgain={onNext} againLabel="Next board"
       tiles={<>

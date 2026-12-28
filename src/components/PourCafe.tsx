@@ -195,7 +195,7 @@ function Shift({ deal, kicker, onNext }: { deal: Deal; kicker: string; onNext: (
   const mood = cross ? 'no' : canServe(0) || canServe(1) ? 'ready' : 'next'
 
   if (phase === 'collect' && result) return (
-    <Celebrate reward={result.reward} kicker={kicker} mood={result.moves <= par && !result.helped ? 'party' : 'proud'}
+    <Celebrate rang reward={result.reward} kicker={kicker} mood={result.moves <= par && !result.helped ? 'party' : 'proud'}
       headline={result.moves <= par && !result.helped ? 'Perfect shift!' : 'Shift done!'}
       sub={result.newBest ? 'New best for this shift' : result.moves > par ? `Par is ${par}. Can you match it?` : 'Right on par'}
       onAgain={onNext} againLabel="Next shift"
@@ -286,12 +286,12 @@ function ShiftEnd({ orders, caps, result, par, greedy, pi, onCollect, onWatch, o
   const [clink, setClink] = useState(false)
 
   useEffect(() => {
-    if (still) { if (perfect) sfx.par(); else sfx.win(); return }
+    if (still) { sfx.solved(perfect); return }
     const ids = [
       window.setTimeout(() => { sfx.brim(); setClink(true) }, t.toast * 1000),
       ...orders.map((_, k) => window.setTimeout(() => sfx.plink(k), t.row(k) * 1000)),
       ...Array.from({ length: result.stars }, (_, j) => window.setTimeout(() => sfx.reach(), t.star(j) * 1000)),
-      window.setTimeout(() => { sfx.thud(); if (perfect) { sfx.par(); blast(0.7) } }, t.stamp * 1000),
+      window.setTimeout(() => { sfx.thud(); if (perfect) { sfx.perfect(); blast(0.7) } }, t.stamp * 1000),
     ]
     return () => ids.forEach(clearTimeout)
   }, [still, perfect, orders, result.stars, t])

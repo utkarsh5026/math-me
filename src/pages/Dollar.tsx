@@ -203,7 +203,7 @@ function Game({ board: b, kicker, onNext, onRestart, retry, climbTo, onHelp, pic
       setEnd('won')
       const stars = starsFor(log.length + 1, b.par, capped)
       later(() => {
-        sfx.win(); react(stars === 3 ? 'party' : 'proud'); buzz(30)
+        sfx.solved(stars === 3); react(stars === 3 ? 'party' : 'proud'); buzz(30)
         b.money.forEach((_, j) => later(() => { mood(j, 'win'); hop(j); if (j % 2 === 0) bubble(j, CAST[j].win) }, j * 110))
         const ms = started.current === null ? 0 : performance.now() - started.current
         const reward = completeOther('dollar', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score: log.length + 1, xp: xpForBoard(b.rung, stars), tag: levelKey(level), stars, helped: capped, par: b.par !== null && log.length + 1 <= b.par && !capped })
@@ -265,7 +265,7 @@ function Game({ board: b, kicker, onNext, onRestart, retry, climbTo, onHelp, pic
     const stars = starsFor(0, null, capped)
     const ms = started.current === null ? 0 : performance.now() - started.current
     const reward = completeOther('dollar', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score: taps, xp: xpForBoard(b.rung, stars), tag: levelKey(level), stars, helped: capped, proved: true })
-    setWon({ reward, stars }); sfx.win()
+    setWon({ reward, stars })
     later(() => setCelebrate(true), 50)
   }
   // The second hint's villager stays faded while there is still a shortest finish without them.
@@ -287,7 +287,7 @@ function Game({ board: b, kicker, onNext, onRestart, retry, climbTo, onHelp, pic
     const after = climbTo(nextRung(b.rung, won.stars, capped))
     const per = b.money.map((_, v) => log.filter(x => x === v).length)
     return (
-      <Celebrate reward={won.reward} kicker={kicker}
+      <Celebrate rang={end === 'won'} perfect={end !== 'won' && won.stars === 3} reward={won.reward} kicker={kicker}
         headline={end === 'cant' ? "Can't be done!" : 'Nobody is in debt!'}
         sub={end === 'cant' ? `The money adds up to ${fmt(total(b.money))}, and taps never change that.` : b.par !== null && taps > b.par ? `Par is ${b.par}. Can you match it?` : 'Right on par'}
         onAgain={() => onNext(after)} againLabel={after > b.rung ? 'Next board ▲' : 'Next board'}
