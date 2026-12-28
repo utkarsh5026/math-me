@@ -41,6 +41,7 @@ const CAST: Readonly<Record<string, readonly [Pal['body'], Pal['top'], Pal['eyes
   '/achoo': ['cloud', 'none', 'dots', 'wobble', 'squash'],
   '/mines': ['ball', 'fuse', 'brave', 'tooth', 'hop'],
   '/liars': ['egg', 'horns', 'side', 'smirk', 'wiggle'],
+  '/alibi': ['gumdrop', 'cap', 'specs', 'flat', 'nod'],
   '/code': ['egg', 'feelers', 'specs', 'kitty', 'nod'],
   '/rule': ['gumdrop', 'bow', 'brave', 'flat', 'nod'],
   '/onelie': ['drop', 'horns', 'lashes', 'smirk', 'wiggle'],

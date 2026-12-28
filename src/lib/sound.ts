@@ -767,6 +767,14 @@ export const sfx = {
   crypticClank(k = 0) { if (!on()) return; tone(180 + k * 40, 0, 0.08, 'square', 0.05, 120); tone(1200 + k * 200, 0.02, 0.06, 'triangle', 0.06) },
   /** Cryptic: the machine runs the wordplay, a sawtooth whirr rising for half a second, then a ding. */
   crypticRun() { if (!on()) return; tone(140, 0, 0.45, 'sawtooth', 0.025, 520); tone(1568, 0.48, 0.5, 'sine', 0.09); tone(2349, 0.48, 0.3, 'sine', 0.04) },
+  /** Alibi: a bar moves half an hour, a soft wooden tick (triangle, 50 ms) a little higher later in the evening. */
+  alibiStep(slot = 0) { if (!on()) return; tone(520 * Math.pow(2, Math.min(slot, 12) / 24), 0, 0.05, 'triangle', 0.06) },
+  /** Alibi: two guests' bars meet as their stories say, a little two-note hello (G5 then C6). */
+  alibiMeet() { if (!on()) return; tone(784, 0, 0.09, 'sine', 0.08); tone(1047, 0.07, 0.12, 'sine', 0.08) },
+  /** Alibi: a meeting comes apart, the same two notes falling. */
+  alibiPart() { if (!on()) return; tone(1047, 0, 0.08, 'sine', 0.05); tone(784, 0.06, 0.1, 'sine', 0.05) },
+  /** Alibi: the liar is caught and the timeline snaps together, a bright C major roll up. */
+  alibiSnap() { if (!on()) return; [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.07, 0.35, 'triangle', 0.08)) },
   /** Chaser: sticks rain onto the tray, seven triangle clacks running down. */
   chaseDrop() { if (!on()) return; for (let i = 0; i < 7; i++) tone(900 - i * 60, i * 0.05, 0.05, 'triangle', 0.05, 500) },
   /** Chaser: Pi drops in, the deepest thump there is (120 to 38 Hz) with a puff of noise. */

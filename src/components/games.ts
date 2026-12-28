@@ -26,6 +26,7 @@ export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'wrap', to: '/wrap', title: 'Wrap', sub: 'Slide the gumdrops round home', icon: 'wrap', tone: 'lime' },
   { mode: 'mines', to: '/mines', title: 'Mines', sub: 'Find every candy bomb by logic', icon: 'mine', tone: 'coral' },
   { mode: 'liars', to: '/liars', title: 'Liars', sub: "Who's honest, and who lies?", icon: 'liars', tone: 'lilac' },
+  { mode: 'alibi', to: '/alibi', title: 'Alibi', sub: 'Fit the timeline, catch the liar', icon: 'alibi', tone: 'pink' },
   { mode: 'loop', to: '/loop', title: 'Loop', sub: 'Draw one loop round the numbers', icon: 'loop', tone: 'orange' },
   { mode: 'bridges', to: '/bridges', title: 'Bridges', sub: 'Link every island', icon: 'bridges', tone: 'mint' },
   { mode: 'curtain', to: '/curtain', title: 'Curtain', sub: 'Remember the row, sort it blind', icon: 'curtain', tone: 'pink' },
