@@ -18,11 +18,10 @@ export type PancakesDemo = {
   /** The pancake pressed: it and every pancake above it are lifted, with the spatula under it. */
   lift: number | null
   flips: number
-  /** Where the flip just made had the spatula, so the pancakes it turned over hop. */
+  /** Where the flip just made had the spatula, so the show can make the same flip. */
   last: number | null
   /** Sorted and served: syrup, butter and stars. */
   served: boolean
-  pi: 'focus' | 'party'
 }
 
 export type PancakesStep = HowToStep<PancakesDemo, PancakesTarget> & {
@@ -30,9 +29,9 @@ export type PancakesStep = HowToStep<PancakesDemo, PancakesTarget> & {
   goal: boolean
 }
 
-const GLIDE = 650, HOLD = 650, LAND = 1000
+const GLIDE = 650, HOLD = 650, LAND = 1350
 
-const fresh = (stack: readonly number[]): PancakesDemo => ({ stack, lift: null, flips: 0, last: null, served: false, pi: 'focus' })
+const fresh = (stack: readonly number[]): PancakesDemo => ({ stack, lift: null, flips: 0, last: null, served: false })
 
 /**
  * Writes a demo the way a player plays: press a pancake (it lifts with every
@@ -51,7 +50,7 @@ function script() {
       )
       return b
     },
-    serve() { frames.push({ hand: null, set: { served: true, pi: 'party', last: null }, ms: 2600 }); return b },
+    serve() { frames.push({ hand: null, set: { served: true, last: null }, ms: 3200 }); return b },
     rest(ms: number) { frames.push({ hand: null, ms }); return b },
     frames,
   }
@@ -75,7 +74,7 @@ const sorting: PancakesStep = {
   sub: 'Fewest flips is **par**. Match it for 3 stars.',
   start: fresh(replay(flipping).at(-1)!.demo.stack),
   frames: script().flip(2, [2, 1, 3, 4]).flip(1, [1, 2, 3, 4]).serve().frames,
-  still: { stack: [1, 2, 3, 4], flips: 2, served: true, pi: 'party' },
+  still: { stack: [1, 2, 3, 4], flips: 2, served: true },
 }
 
 export const PANCAKES_HOWTO: PancakesStep[] = [flipping, sorting]

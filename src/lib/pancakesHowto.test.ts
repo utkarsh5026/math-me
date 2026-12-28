@@ -79,11 +79,9 @@ describe("Pancakes' How to play", () => {
     expect(isSorted(end.stack)).toBe(true)
     expect(end.flips).toBe(par)
     expect(end.served).toBe(true)
-    expect(end.pi).toBe('party')
     expect(starsFor(end.flips, par, false)).toBe(3)
     for (const x of shots) {
       if (x.demo.served) expect(isSorted(x.demo.stack)).toBe(true)
-      if (x.demo.pi === 'party') expect(x.demo.served).toBe(true)
     }
     // Not sorted before the last flip: the demo doesn't stop early or go past par.
     for (const x of shots) if (x.demo.flips < par) expect(isSorted(x.demo.stack)).toBe(false)

@@ -1,28 +1,29 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
 import { HintBtn, LevelBar, parResult, type Retry, useRetry } from '../components/PuzzleKit'
 import { gaveMove, HINT_STEPS, parRange } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
-import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import PancakesHowTo from '../components/PancakesHowTo'
-import { BATTER, HOP, Pancake, Plate, restLine, Spatula, STEP, Syrup } from '../components/PancakesPieces'
-import { flip, gapListFor, generate, generateOrder, levelKey, LEVELS, matches, ORDERS, ORDERS_KEY, RULES, settledFor, solveFor, starsFor, topNeighbours, xpForBoard, xpForOrder, type Level } from '../lib/pancakes'
+import { BATTER, restLine } from '../components/PancakesPieces'
+import PancakeStage from '../components/PancakeStage'
+import type { Aids, PancakeShow, Tell } from '../components/pancakeShow'
+import { gapListFor, generate, generateOrder, levelKey, LEVELS, ORDERS, ORDERS_KEY, RULES, settledFor, solveFor, starsFor, topNeighbours, xpForBoard, xpForOrder, type Level } from '../lib/pancakes'
 import { loadPref, savePref } from '../lib/onboarding'
 import { markTried } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
-import { buzz, sfx } from '../lib/sound'
+import { sfx } from '../lib/sound'
 
 /**
- * Pancakes, the "Tap" design with the Cascade flip: press a pancake to lift it
- * and everything above it, slide to change, let go to flip. The flipped
- * pancakes hop over one at a time, each turning over once, a note higher each. A new flip never waits for the last one to finish.
- * A sorted stack gets syrup and butter. The logic, par and the gap count live
+ * Pancakes: press a pancake to lift it and everything above it, slide to
+ * change, let go to flip. The stack is thick and soft and Pi rides on top of
+ * it: PancakeStage.tsx runs that show, this page keeps the score. A new flip
+ * never waits for the last one to land. The logic, par and the gap count live
  * in src/lib/pancakes.ts.
  */
 
@@ -41,19 +42,22 @@ export default function Pancakes() {
     return { level: l, board: dealFor(l), n: 1 }
   })
   const [round, setRound] = useState(0)
+  // A stack you have just seen skips its entrance.
+  const [quick, setQuick] = useState(false)
+  const again = () => { setQuick(true); setRound(x => x + 1) }
   const deal = (l: Pick, fresh: boolean) => {
     savePref(LEVEL_KEY, l)
     setRun(e => ({ level: l, board: dealFor(l, e.board.stack), n: fresh ? 1 : e.n + 1 }))
-    setRound(r => r + 1)
+    setQuick(false); setRound(r => r + 1)
   }
   const { level, board, n } = run, r = level === 'Orders' ? ORDERS : RULES[level]
   const help = useHowTo('pancakes')
-  const retry = useRetry(board, () => setRound(x => x + 1))
+  const retry = useRetry(board, again)
 
   return (
     <>
       <Game key={round} board={board} level={level} table={n} kicker={`${level.toUpperCase()} · ${level === 'Orders' ? 'TABLE' : 'STACK'} ${n}`} onNext={() => deal(level, false)} onHelp={help.show}
-        onRestart={() => { markTried('pancakes'); setRound(x => x + 1) }} retry={retry}
+        onRestart={() => { markTried('pancakes'); again() }} retry={retry} quick={quick} paused={help.open}
         picker={<LevelBar levels={PICKS} level={level} onLevel={l => deal(l, true)} newLabel={level === 'Orders' ? 'New order' : 'New stack'} onNew={() => { markTried('pancakes'); deal(level, false) }}
           info={<span className="whitespace-nowrap">{r.n} pancakes · par {parRange(r.par)}</span>} />} />
       <AnimatePresence>{help.open && <PancakesHowTo onClose={help.close} />}</AnimatePresence>
@@ -61,127 +65,64 @@ export default function Pancakes() {
   )
 }
 
-function Game({ board, level, table, kicker, onNext, onRestart, retry, onHelp, picker }: { board: Stack; level: Pick; table: number; kicker: string; onNext: () => void; onRestart: () => void; retry: Retry; onHelp: () => void; picker: ReactNode }) {
-  const reduce = useReducedMotion()
+function Game({ board, level, table, kicker, quick, paused, onNext, onRestart, retry, onHelp, picker }: { board: Stack; level: Pick; table: number; kicker: string; quick: boolean; paused: boolean; onNext: () => void; onRestart: () => void; retry: Retry; onHelp: () => void; picker: ReactNode }) {
   // The order the stack must end in: the customer's ticket, or smallest on top.
   const goal = useMemo(() => board.ticket ?? board.stack.map((_, i) => i + 1), [board])
   const order = !!board.ticket
   useEffect(() => { if (order) sfx.ticketIn() }, [order])
-  const [stack, setStack] = useState<number[]>(() => [...board.stack])
-  const [hist, setHist] = useState<number[]>([])
-  const [lift, setLiftNow] = useState<number | null>(null)
-  // Right after a flip the lift drops at once (no easing), so it can't drag against the hop; previews ease again after that.
-  const [snap, setSnap] = useState(false)
-  const setLift = (k: number | null) => { if (k != null) setSnap(false); setLiftNow(k) }
+  const show = useRef<PancakeShow | null>(null)
+  const [{ stack, flips }, setNow] = useState<{ stack: readonly number[]; flips: number }>(() => ({ stack: board.stack, flips: 0 }))
   const [hint, setHint] = useState(0)
   const [msg, setMsg] = useState('')
   const [sorted, setSorted] = useState(false)
   const [served, setServed] = useState(false)
   const [won, setWon] = useState<null | { reward: Reward; stars: number }>(null)
   const [celebrate, setCelebrate] = useState(false)
-  const [pi, react] = usePi('focus')
-  const flips = hist.length, n = stack.length
-
+  const n = stack.length
   const started = useRef<number | null>(null)
-  const timers = useRef<number[]>([])
-  useEffect(() => () => timers.current.forEach(clearTimeout), [])
-  const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   useImmersive(flips > 0 && !celebrate)
 
-  // The cascade: before a flip, note where each pancake is on screen; after the stack re-renders, each one hops from there.
-  // A new flip never waits: it settles any hop still running and starts at once, so quick taps all count.
-  const els = useRef(new Map<number, HTMLDivElement>())
-  const box = useRef<HTMLDivElement>(null)
-  const pending = useRef<null | { k: number; moved: number[]; was: Map<number, number> }>(null)
-  const running = useRef<Animation[]>([])
-  const settle = () => { running.current.forEach(a => a.cancel()); running.current = [] }
-  useEffect(() => settle, [])
-  const play = (el: HTMLElement | undefined, frames: Keyframe[], opts: KeyframeAnimationOptions) => {
-    const a = el?.animate?.(frames, opts)
-    if (a) running.current.push(a)
-    return a
-  }
-  useLayoutEffect(() => {
-    const p = pending.current
-    pending.current = null
-    if (!p) return
-    const { k, moved, was } = p
-    if (reduce) { sfx.flop(); return }
-    moved.forEach((v, i) => {
-      const el = els.current.get(v)
-      if (!el) return
-      // From where it was drawn (lifted, mid-hop or at rest) to its new place, turning over once on the way.
-      const dy = (was.get(v) ?? el.offsetTop) - el.offsetTop, hop = 12 + (k - i) * 3
-      const a = play(el, [
-        { transform: `translateY(${dy}px) rotateX(0deg)` },
-        { transform: `translateY(${dy / 2 - hop}px) rotateX(90deg)`, offset: 0.5 },
-        { transform: 'translateY(0) rotateX(180deg)' },
-      ], { duration: HOP, delay: i * STEP, easing: 'cubic-bezier(.33,.66,.4,1)', fill: 'backwards' })
-      if (!a) return
-      a.onfinish = () => {
-        sfx.plink(i)
-        play(el, [{ transform: 'scale(1.03,.93)' }, { transform: 'none' }], { duration: 140, easing: 'ease-out' })
-        if (i !== k) return
-        // The last one has landed: the stack below gives a small wobble and settles.
-        sfx.flop(); buzz(15)
-        stack.forEach((w, j) => {
-          if (j <= k) return
-          const r = 1 / (j - k), sgn = (j - k) % 2 ? 1 : -1
-          play(els.current.get(w), [{ transform: 'none' }, { transform: `rotate(${sgn * r}deg)` }, { transform: 'none' }], { duration: 240, delay: (j - k) * 30, easing: 'ease-out' })
-        })
-      }
-    })
-  }, [stack])
-
-  /** How long the cascade for a flip at k takes, so the end waits for the last pancake to land. */
-  const cascadeMs = (k: number) => (reduce ? 0 : k * STEP + HOP + 60)
-
-  function doFlip(k: number, undoing = false) {
-    if (sorted) return
-    setSnap(true); setLiftNow(null)
-    if (k < 1) { sfx.bump(); buzz(30); react('oops'); setMsg('Flipping only the top pancake changes nothing. Slide lower.'); return }
-    started.current ??= performance.now()
-    // Where each pancake is drawn right now, relative to the stack, then stop any hop still running.
-    const top0 = box.current?.getBoundingClientRect().top ?? 0, was = new Map<number, number>()
-    els.current.forEach((el, v) => was.set(v, el.getBoundingClientRect().top - top0))
-    settle()
-    pending.current = { k, moved: stack.slice(0, k + 1), was }
-    const next = flip(stack, k), closed = gapListFor(next, goal).length < gapListFor(stack, goal).length
-    setStack(next); setMsg('')
-    const nextFlips = undoing ? flips - 1 : flips + 1
-    setHist(h => (undoing ? h.slice(0, -1) : [...h, k]))
-    if (hint >= 1 && closed) later(() => sfx.brim(), cascadeMs(k))
-    if (!undoing && matches(next, goal)) {
-      setSorted(true)
-      const stars = starsFor(nextFlips, board.par, gaveMove(hint))
-      later(() => {
-        setServed(true); react('party')
-        if (order) { sfx.orderUp(); buzz(40) } else sfx.solved(stars === 3)
-        const ms = started.current === null ? 0 : performance.now() - started.current
-        const reward = completeOther('pancakes', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score: nextFlips, xp: level === 'Orders' ? xpForOrder(stars) : xpForBoard(level as Level, stars), tag: level === 'Orders' ? ORDERS_KEY : levelKey(level as Level), stars, helped: gaveMove(hint), par: nextFlips <= board.par && !gaveMove(hint) })
-        setWon({ reward, stars })
-      }, cascadeMs(k))
-      later(() => setCelebrate(true), cascadeMs(k) + (reduce ? 600 : 1900))
-    } else if (!undoing && nextFlips === board.par) setMsg("That's par used up, and it isn't sorted yet. Undo, or finish it for fewer stars.")
+  const starsAt = (f: number) => starsFor(f, board.par, gaveMove(hint))
+  function finish(f: number) {
+    const ms = started.current === null ? 0 : performance.now() - started.current, stars = starsAt(f)
+    const reward = completeOther('pancakes', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score: f, xp: level === 'Orders' ? xpForOrder(stars) : xpForBoard(level as Level, stars), tag: level === 'Orders' ? ORDERS_KEY : levelKey(level as Level), stars, helped: gaveMove(hint), par: f <= board.par && !gaveMove(hint) })
+    setWon({ reward, stars })
   }
 
-  const undo = () => {
-    if (sorted || !hist.length) return
-    sfx.tap(); doFlip(hist[hist.length - 1], true)
+  /** A gap closed by the flip in the air: it dings when it lands. */
+  const closed = useRef(false)
+  /** The show reports each moment as it happens on screen. */
+  const tell = (e: Tell) => {
+    const s = show.current
+    if (!s) return
+    if (e.k === 'throw') {
+      started.current ??= performance.now()
+      closed.current = hint >= 1 && gapListFor(s.stack, goal).length < gapListFor(stack, goal).length
+      setNow({ stack: [...s.stack], flips: s.hist.length }); setMsg('')
+      // The win counts from the flip itself, so leaving during the show keeps it.
+      if (s.state === 'sorted') { setSorted(true); finish(s.hist.length) }
+    } else if (e.k === 'slam') { if (closed.current) sfx.brim(); closed.current = false }
+    else if (e.k === 'silly') setMsg('Flipping only the top pancake changes nothing. Slide lower.')
+    else if (e.k === 'spent') setMsg("That's par used up, and it isn't sorted yet. Undo, or finish it for fewer stars.")
+    else if (e.k === 'sorted') { setServed(true); if (order) sfx.orderUp() }
+    else if (e.k === 'done') setCelebrate(true)
   }
+  const lift = (k: number | null) => show.current?.lift(k)
+  const doFlip = (k: number) => { sel.current = Math.max(1, k); show.current?.go(k) }
+  const undo = () => { if (show.current?.undo()) sfx.tap() }
 
   const nextHint = () => {
     if (sorted || !flips || hint >= HINT_STEPS) return
-    markTried('pancakes')
-    if (hint === 0) { setHint(1); react('aha'); setMsg(order ? "Look for gaps (✕): two neighbours that aren't next to each other on the ticket. A flip only changes the pair at the spatula, so it closes at most one gap." : "Look for gaps (✕): two neighbours that aren't next in size. A flip only changes the pair at the spatula, so it closes at most one gap."); return }
+    markTried('pancakes'); show.current?.nod()
+    if (hint === 0) { setHint(1); setMsg(order ? "Look for gaps (✕): two neighbours that aren't next to each other on the ticket. A flip only changes the pair at the spatula, so it closes at most one gap." : "Look for gaps (✕): two neighbours that aren't next in size. A flip only changes the pair at the spatula, so it closes at most one gap."); return }
     if (hint === 1) {
       const { at, closes } = topNeighbours(stack, goal)
-      setHint(2); react('aha')
+      setHint(2)
       setMsg(closes ? `Look at the top pancake. ${at.length > 1 ? 'Its neighbours are' : 'Its neighbour is'} ringed with dots: a flip that lands it there can close a gap.`
         : "The top pancake can't close a gap from here, wherever it lands. You need a set-up flip first: which pancake would you like on top?")
       return
     }
-    setHint(3); react('encourage'); setMsg('Pi says: flip at the ringed pancake.')
+    setHint(3); setMsg('Pi says: flip at the ringed pancake.')
   }
   const hintAt = useMemo(() => (gaveMove(hint) && !sorted ? solveFor(stack, goal)[0] ?? null : null), [hint, sorted, stack, goal])
   const gapSet = useMemo(() => new Set(hint >= 1 && !sorted ? gapListFor(stack, goal) : []), [hint, sorted, stack, goal])
@@ -189,24 +130,15 @@ function Game({ board, level, table, kicker, onNext, onRestart, retry, onHelp, p
   const homes = useMemo(() => { const t = topNeighbours(stack, goal); return new Set(hint === 2 && !sorted && t.closes ? t.at : []) }, [hint, sorted, stack, goal])
   // On a ticket, the pancakes from the plate up that already match it get a tick, on the ticket and on the stack.
   const settled = order ? settledFor(stack, goal) : 0
-
-  // A press on a pancake lifts it and everything above; sliding changes which; letting go flips, off the stack cancels.
-  const held = useRef(false)
-  // The spatula sits just under the lifted pancake.
-  const shown = sorted ? null : lift
-  const [spatTop, setSpatTop] = useState<number | null>(null)
-  useLayoutEffect(() => {
-    const el = shown != null && shown > 0 ? els.current.get(stack[shown]) : undefined
-    setSpatTop(el ? el.offsetTop + el.offsetHeight + 1 : null)
-  }, [shown, stack])
+  const aids = useMemo<Aids>(() => ({ gaps: gapSet, homes, ring: hintAt, settled }), [gapSet, homes, hintAt, settled])
 
   // Keyboard: ↑ ↓ move the spatula, Enter or space flips there, Z undoes.
   const sel = useRef(1)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as Element).closest?.('input, textarea, button')) return
-      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); sel.current = Math.min(n - 1, Math.max(1, sel.current + (e.key === 'ArrowDown' ? 1 : -1))); setLift(sel.current) }
-      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doFlip(lift ?? sel.current) }
+      if (paused || e.metaKey || e.ctrlKey || e.altKey || (e.target as Element).closest?.('input, textarea, button')) return
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); sel.current = Math.min(n - 1, Math.max(1, sel.current + (e.key === 'ArrowDown' ? 1 : -1))); lift(sel.current) }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (served) setCelebrate(true); else doFlip(sel.current) }
       else if (e.key.toLowerCase() === 'z') undo()
     }
     window.addEventListener('keydown', onKey)
@@ -214,7 +146,7 @@ function Game({ board, level, table, kicker, onNext, onRestart, retry, onHelp, p
   })
 
   if (won && celebrate) return (
-    <Celebrate rang perfect={!!order && won.stars === 3} reward={won.reward} kicker={kicker}
+    <Celebrate rang reward={won.reward} kicker={kicker}
       headline={order ? 'Order up!' : 'Breakfast is served!'}
       sub={flips <= board.par ? 'Right on par' : `Par is ${board.par}. Can you match it?`}
       onAgain={onNext} againLabel="Next stack"
@@ -228,10 +160,6 @@ function Game({ board, level, table, kicker, onNext, onRestart, retry, onHelp, p
     </Celebrate>
   )
 
-  const at = (x: number, y: number) => {
-    const el = (document.elementFromPoint(x, y) as HTMLElement | null)?.closest?.('[data-i]') as HTMLElement | null
-    return el ? +el.dataset.i! : null
-  }
   return (
     <div className="mx-auto max-w-xl">
       <PageTitle title="Pancakes" sub={order ? "Make the stack match the customer's ticket, in as few flips as you can." : 'Sort the stack, smallest on top, in as few flips as you can.'} action={<HowToBtn onClick={onHelp} />} />
@@ -243,49 +171,14 @@ function Game({ board, level, table, kicker, onNext, onRestart, retry, onHelp, p
       </div>
 
       {order && <Ticket ticket={goal} settled={settled} table={table} served={served} />}
-      <div className="mt-3 flex justify-center py-3 select-none" style={{ touchAction: 'none' }}>
-        <div ref={box} className="relative flex w-full max-w-[400px] flex-col items-center" style={{ perspective: 700 }}
-          role="group" aria-label={`Stack of ${n} pancakes, from the top: ${stack.join(', ')}`}
-          onPointerDown={e => {
-            if (sorted) return
-            const k = at(e.clientX, e.clientY); if (k == null) return
-            held.current = true; e.currentTarget.setPointerCapture(e.pointerId); setLift(k)
-          }}
-          onPointerMove={e => {
-            if (sorted) return
-            if (held.current || e.pointerType === 'mouse') setLift(at(e.clientX, e.clientY))
-          }}
-          onPointerUp={e => {
-            if (!held.current) return
-            held.current = false
-            const k = at(e.clientX, e.clientY)
-            if (k == null) setLift(null); else doFlip(k)
-          }}
-          onPointerCancel={() => { held.current = false; setLift(null) }}
-          onPointerLeave={e => { if (!held.current && e.pointerType === 'mouse') setLift(null) }}>
-          {stack.map((v, i) => {
-            const up = shown != null && shown > 0 && i <= shown
-            return (
-              <Pancake key={v} ref={el => { if (el) els.current.set(v, el); else els.current.delete(v) }} v={v} i={i} n={n} up={up} snap={snap}
-                ring={hintAt === i} home={homes.has(i)} gap={gapSet.has(i) && i < n - 1}>
-                {order && i >= n - settled && <motion.span aria-hidden initial={reduce ? false : { scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 600, damping: 18 }}
-                  className="absolute -left-7 grid size-5 place-items-center rounded-full bg-mint text-xs font-extrabold text-deep">✓</motion.span>}
-                {served && i === 0 && <Syrup reduce={!!reduce} />}
-              </Pancake>
-            )
-          })}
-          <Plate gap={gapSet.has(n - 1)} home={homes.has(n)} />
-          {spatTop != null && <Spatula top={spatTop} reduce={!!reduce} />}
-        </div>
+      <div className="mt-3">
+        <PancakeStage show={show} start={board.stack} goal={goal} par={board.par} stack={stack} quick={quick} held={paused} aids={aids} stars={starsAt} onTell={tell} onLift={lift} onFlip={doFlip} onDone={() => { if (served) setCelebrate(true) }} />
       </div>
-      {gapSet.size > 0 && <p className="text-center text-sm font-bold text-coral">{gapSet.size} gap{gapSet.size > 1 ? 's' : ''} (✕): at least {gapSet.size} more flip{gapSet.size > 1 ? 's' : ''}.</p>}
+      {gapSet.size > 0 && <p className="mt-3 text-center text-sm font-bold text-coral">{gapSet.size} gap{gapSet.size > 1 ? 's' : ''} (✕): at least {gapSet.size} more flip{gapSet.size > 1 ? 's' : ''}.</p>}
 
-      <div className="mt-2 flex items-center gap-3">
-        <Mascot {...pi} size={60} />
-        <p className="min-h-12 flex-1 rounded-2xl bg-soft px-3 py-2 text-[15px] font-bold" aria-live="polite">
-          {msg || (!order ? restLine(sorted, flips) : sorted ? 'Order up! Just how they wanted it.' : flips === 0 ? 'Make it look like the ticket. Press a pancake to lift it and everything above it, slide to change, let go to flip.' : 'Match the ticket, top to bottom. Ticks show what already matches, from the plate up.')}
-        </p>
-      </div>
+      <p className="mt-4 min-h-12 rounded-2xl bg-soft px-3 py-2 text-[15px] font-bold" aria-live="polite">
+        {msg || (!order ? restLine(sorted, flips) : sorted ? 'Order up! Just how they wanted it.' : flips === 0 ? 'Make it look like the ticket. Press a pancake to lift it and everything above it, slide to change, let go to flip.' : 'Match the ticket, top to bottom. Ticks show what already matches, from the plate up.')}
+      </p>
 
       <AnimatePresence>
         {!sorted && <motion.div exit={{ opacity: 0 }} className="mt-4 grid grid-cols-2 gap-3">
