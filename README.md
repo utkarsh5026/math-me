@@ -337,7 +337,8 @@ npx vercel --prod
 - `src/lib/game.ts`: combos, XP, levels, badges, chest, freeze shop
 - `src/lib/puzzleStats.ts`: per-puzzle progress for Stats (solves, par rate, stars, proofs)
 - `src/lib/play.ts`: finishing a game (record session, queue misses for review, award XP and badges)
-- `src/lib/sound.ts`: Web Audio sound effects (no audio files); `src/lib/ending.ts` picks the one ending sound a results screen plays
+- `src/lib/audio.ts`: what every sound is made from (a note, a puff of noise, a deep note that phones can play), and the one compressor they all go through
+- `src/lib/sound.ts`: the sound effects (no audio files); `src/lib/ending.ts` picks the one ending sound a results screen plays
 - `src/lib/pageLoad.ts`: loading a screen's code on demand: when the loading screen appears (200 ms) and how long it stays (450 ms at least), its stages as the wait grows (fact at 1.5 s, Pi thinking at 3 s, dozing at 8 s), quick-tap runs, the shared preload, and one retry then one reload for a chunk a new deploy removed; `src/routes.ts` lists the lazy screens for App and for Home's preloading
 - `src/lib/loadFacts.ts`: the one-line math fact a game's loading screen shows on a slow load
 - `src/components/GameLoader.tsx`: the loading screen (the game's Home picture builds itself on its candy card and squishes when tapped, then the fact, then Pi) and the error screen when a game can't be fetched; `artMotion.ts` builds, hops and scatters any MiniArt picture's pieces

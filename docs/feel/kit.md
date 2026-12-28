@@ -186,10 +186,10 @@ Neither replaces a real phone. Say what you didn't see, and that you haven't hea
 
 ### K9 · Sounds
 
-The voice proposed for each game, and the rules every sound follows, are in [`docs/sound/`](../sound/README.md). `src/lib/sound.ts` makes every sound from `tone` and `hiss`, with no audio files. For each game:
+The voice proposed for each game, and the rules every sound follows, are in [`docs/sound/`](../sound/README.md). `src/lib/sound.ts` makes every sound from `tone`, `hiss` and `boom` (`src/lib/audio.ts`), with no audio files. For each game:
 
 - One sound per kind of moment, named `<game><Moment>` (`chaseBonk`, `hexJoin`). Reuse an old one only when it means the same thing.
-- **Weight is low and short with a little hiss** (`chaseStomp`: 110 Hz falling to 40, plus noise). A light thing is high and dry.
+- **Weight is low and short with a little hiss** (`chaseStomp`: 110 Hz falling to 40, plus noise). Use `boom` for the low note, so a phone speaker plays it too. A light thing is high and dry.
 - Things in a row climb a scale (`chaseBonk(row)`).
 - `buzz` in step with the hit: about 8 to 15 for a small tap, 35 to 60 for a thud, 90 to 130 for a loss.
 - **Four endings, the same everywhere:** `sfx.solved(full)` when a board is done (`perfect` with full marks), `newBest` only for a record, `roundOver` when a clock or shift runs out. Never a win for that last one. `Celebrate` picks through `endingFor` in `src/lib/ending.ts`: pass `rang` when the page already played its solve sound, `perfect` when that sound didn't tell full marks apart, `best` when the screen says it's a new best, and `over` for a timed round.

@@ -18,7 +18,7 @@ const DARK = 'color-mix(in srgb, var(--color-violet) 42%, transparent)'
 const LIGHT = 'color-mix(in srgb, var(--color-sun) 28%, transparent)'
 const pct = (x: number, of: number) => `${(x / of) * 100}%`
 
-export function DominoBoard({ board, pieces, pending = null, pressed = null, colours = false, lit = null, marked = null, stuck, won = false, faded = false, still = false, maxCell = 58,
+export function DominoBoard({ board, pieces, pending = null, pressed = null, colours = false, lit = null, marked = null, stuck, won = false, faded = false, still = false, maxCell = 58, toppleAt = w => w * TOPPLE_GAP,
   pairs = [], left, square, onKey, onPointerDown, onPointerMove, onPointerUp, boardRef }: {
   board: Board; pieces: readonly Piece[]; pending?: number | null
   /** The square under a finger right now: its free neighbours glow, showing where the domino can go. */
@@ -27,6 +27,8 @@ export function DominoBoard({ board, pieces, pending = null, pressed = null, col
   pairs?: readonly (readonly [number, number])[]; left?: ReadonlySet<number>
   colours?: boolean; lit?: Lit | null; marked?: ReadonlySet<number> | null
   stuck?: ReadonlySet<number>; won?: boolean; faded?: boolean; still?: boolean; maxCell?: number
+  /** When each wave of the win's domino chain knocks over, in seconds. */
+  toppleAt?: (wave: number) => number
   /** Marks a square for the How to play hand. */
   square?: (i: number) => (el: HTMLElement | null) => void
   onKey?: (i: number) => void
@@ -102,7 +104,7 @@ export function DominoBoard({ board, pieces, pending = null, pressed = null, col
               initial={reduce ? false : { scaleX: 1.25, scaleY: 0.7, opacity: 0, y: -10 }}
               animate={won && !reduce
                 // The win: they knock over one after another like a domino chain, then spring back up.
-                ? { scaleX: 1, scaleY: 1, opacity: 1, y: [0, 2, -6, 0], rotate: [0, across ? -16 : 16, across ? 9 : -9, 0], transition: { delay: waveIndex(board, a) * TOPPLE_GAP, duration: 0.5 } }
+                ? { scaleX: 1, scaleY: 1, opacity: 1, y: [0, 2, -6, 0], rotate: [0, across ? -16 : 16, across ? 9 : -9, 0], transition: { delay: toppleAt(waveIndex(board, a)), duration: 0.5 } }
                 : { scaleX: 1, scaleY: 1, opacity: faded ? 0.25 : 1, y: 0 }}
               exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { rotate: across ? -25 : 25, scale: 0.75, opacity: 0, y: -18, transition: { duration: 0.22 } }}
               transition={{ type: 'spring', stiffness: 700, damping: 18 }}>
