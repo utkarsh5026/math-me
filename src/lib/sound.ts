@@ -198,6 +198,18 @@ export const sfx = {
   creak() { if (!on()) return; tone(140, 0, 0.5, 'sawtooth', 0.025, 95) },
   /** Balance: the seesaw settles, a soft clunk, or a lighter tick when it stays even. */
   clunk(even = false) { if (!on()) return; if (even) tone(700, 0, 0.08, 'triangle', 0.07); else tone(170, 0, 0.16, 'sine', 0.14, 85) },
+  /**
+   * Bigger: the scales tip. `tip` (0 to 1) is how far apart the sides were and `land` when the heavy pan comes down, in seconds.
+   * A clear gap lands with a deep thud and a puff, a near one creaks down to a soft knock, and a streak (`run`) makes the thud deeper and louder.
+   */
+  compareTip(tip: number, land: number, run = 0, close = false) {
+    if (!on()) return
+    const s = Math.min(Math.max(run, 0), 10)
+    if (close || tip < 0.3) tone(150, 0, land, 'sawtooth', 0.018 + 0.01 * (1 - tip), 112)
+    tone(170 - 5 * s - 30 * tip, land, 0.14 + 0.1 * tip, 'sine', 0.1 + 0.14 * tip + 0.012 * s, 55)
+    if (tip > 0.5) hiss(land, 0.1, 0.05 + 0.12 * tip + 0.008 * s, 900, 140)
+    tone(600 - 200 * tip, land, 0.03, 'triangle', 0.04)
+  },
   /** Balance: the coins on the high end bounce up. */
   boing() { if (!on()) return; tone(300, 0, 0.22, 'sine', 0.07, 900) },
   /** Dots: two of a colour cancel, a bright pop falling an octave, pitched by the colour's slot so a double cancel is a chord. */
