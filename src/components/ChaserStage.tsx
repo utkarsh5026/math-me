@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useReducedMotion } from 'motion/react'
-import { DIRS, WAIT, type Board } from '../lib/chaser'
+import { DIRS, WAIT, type Board, type Kind } from '../lib/chaser'
 import { buzz, sfx } from '../lib/sound'
 import { useTheme } from '../lib/theme'
 import { SWEETS } from './chaserArt'
@@ -39,7 +39,7 @@ export function useShowLoop(show: RefObject<ChaserShow | null>, held?: RefObject
 }
 
 /** What each moment sounds and feels like. */
-function play(e: Tell) {
+function play(e: Tell, kind: Kind) {
   // A page opened straight from a link hasn't been touched yet, and browsers keep sound off until it is.
   if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return
   switch (e.k) {
@@ -48,7 +48,14 @@ function play(e: Tell) {
     case 'step': sfx.chaseStep(); break
     case 'wait': sfx.chaseWait(); break
     case 'blocked': sfx.chaseBlocked(); buzz(12); break
-    case 'hop': sfx.chaseStomp(e.nth); buzz(14); break
+    case 'hop': buzz(14); if (kind === 'boing') sfx.chaseSplat(); else { sfx.chaseStomp(Math.min(e.nth, 1)); if (kind === 'gumbo') sfx.chaseCount(e.nth) } break
+    case 'roll': sfx.chaseRoll(e.squares); break
+    case 'smack': sfx.chaseSmack(); buzz(40); break
+    case 'spring': sfx.chaseSpring(e.nth); break
+    case 'lick': sfx.chaseLick(); break
+    case 'sulk': sfx.chaseSulk(); break
+    case 'float': sfx.chaseFloat(); break
+    case 'nap': sfx.chaseNap(); break
     case 'bonk': sfx.chaseBonk(e.row); if (e.row) buzz(45); break
     case 'near': sfx.chaseNear(); buzz(25); break
     case 'phew': sfx.chasePhew(); break
@@ -75,7 +82,7 @@ export default function ChaserStage({ show, board, sweet, quick, held, aids, onT
   const cv = useShowLoop(show, hold)
 
   useEffect(() => {
-    const s = new ChaserShow({ board, sweet, quick: skip, calm, dark, make: makeCanvas, tell: e => { play(e); tell.current(e) } })
+    const s = new ChaserShow({ board, sweet, quick: skip, calm, dark, make: makeCanvas, tell: e => { play(e, board.kind); tell.current(e) } })
     show.current = s
     return () => { if (show.current === s) show.current = null }
     // The theme and the motion setting are handed over below, so changing one never restarts a board.

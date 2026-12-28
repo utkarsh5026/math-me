@@ -537,16 +537,18 @@ describe('Achoo stats', () => {
 describe('Chaser stats', () => {
   beforeEach(() => resetAll())
 
-  it('counts escapes, par over them, and the hardest level escaped', () => {
+  it('counts escapes, par over them, the hardest level escaped and the monsters you got away from', () => {
     expect(stat('chaser')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, notes: [] })
     update(d => {
       d.sessions = [
         s('chaser', { tag: 'chaser:Learn', par: true }),
         s('chaser', { tag: 'chaser:Easy', par: false }),
+        s('chaser', { tag: 'chaser:Learn:gobb', par: false }),
         s('chaser', { tag: 'chaser:Hard', correct: 0 }),
+        s('chaser', { tag: 'chaser:Hard:floss', correct: 0 }),
       ]
     })
-    expect(stat('chaser')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Easy' }] })
+    expect(stat('chaser')).toMatchObject({ solves: 3, par: { hit: 1, of: 3 }, notes: [{ label: 'Hardest level', text: 'Easy' }, { label: 'Monsters escaped', text: '2 of 5' }] })
   })
 })
 

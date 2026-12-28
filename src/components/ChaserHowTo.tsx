@@ -3,16 +3,17 @@ import { motion } from 'motion/react'
 import HowTo, { type Aim } from './HowTo'
 import { Icon } from './icons'
 import { paintShow, useShowLoop } from './ChaserStage'
+import { LOOKS } from './chaserArt'
 import { ChaserShow, showHeight, squareSpot } from './chaserShow'
 import { makeCanvas } from './StampedeStage'
-import { DIRS, WAIT } from '../lib/chaser'
+import { DIRS, WAIT, type Kind } from '../lib/chaser'
 import type { Shot } from '../lib/howto'
 import { useTheme } from '../lib/theme'
-import { CHASER_HOWTO, type ChaserDemo, type ChaserStep, type ChaserTarget } from '../lib/chaserHowto'
+import { HOWTOS, type ChaserDemo, type ChaserStep, type ChaserTarget } from '../lib/chaserHowto'
 
 /** Chaser's How to play: the steps in src/lib/chaserHowto.ts, played by the real game on small trays. */
-export default function ChaserHowTo({ onClose }: { onClose: () => void }) {
-  return <HowTo<ChaserDemo, ChaserTarget, ChaserStep> title="Chaser" steps={CHASER_HOWTO} board={Board} onClose={onClose} />
+export default function ChaserHowTo({ kind, onClose }: { kind: Kind; onClose: () => void }) {
+  return <HowTo<ChaserDemo, ChaserTarget, ChaserStep> title={kind === 'pi' ? 'Chaser' : `Meet ${LOOKS[kind].name}`} steps={HOWTOS[kind]} board={Board} onClose={onClose} />
 }
 
 /** You are the gumdrop in every demo. */
@@ -25,7 +26,7 @@ function Moving({ step, demo, dark }: Part) {
   const cv = useShowLoop(show)
   useEffect(() => {
     // A loop starting over puts the moves back: everyone returns to their squares.
-    if (!show.current || demo.moves < done.current) { show.current = new ChaserShow({ board: { ...step.maze, you: step.start.you, pi: step.start.pi }, sweet: SWEET, quick: true, dark, make: makeCanvas }); done.current = step.start.moves }
+    if (!show.current || demo.moves < done.current) { show.current = new ChaserShow({ board: { ...step.maze, you: step.start.you, pi: step.start.pi, beat: step.start.beat }, sweet: SWEET, quick: true, dark, make: makeCanvas }); done.current = step.start.moves }
     const s = show.current
     if (demo.moves <= done.current) return
     const { n } = step.maze, from = s.hist[s.hist.length - 1].you
@@ -39,7 +40,7 @@ function Moving({ step, demo, dark }: Part) {
 function Still({ step, demo, dark }: Part) {
   const cv = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    const s = new ChaserShow({ board: { ...step.maze, you: demo.you, pi: demo.pi }, sweet: SWEET, calm: true, dark, pose: demo.won ? 'won' : demo.bump ? 'stuck' : undefined })
+    const s = new ChaserShow({ board: { ...step.maze, you: demo.you, pi: demo.pi, beat: demo.beat }, sweet: SWEET, calm: true, dark, pose: demo.won ? 'won' : demo.bump ? 'stuck' : undefined })
     paintShow(cv.current, s)
     // Once more when the app's fonts are in, or the sign keeps the stand-in one.
     let here = true
