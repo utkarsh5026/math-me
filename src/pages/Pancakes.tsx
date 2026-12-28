@@ -156,7 +156,7 @@ function Game({ board, level, table, kicker, onNext, onRestart, retry, onHelp, p
       const stars = starsFor(nextFlips, board.par, gaveMove(hint))
       later(() => {
         setServed(true); react('party')
-        if (order) { sfx.orderUp(); buzz(40) }
+        if (order) { sfx.orderUp(); buzz(40) } else sfx.solved(stars === 3)
         const ms = started.current === null ? 0 : performance.now() - started.current
         const reward = completeOther('pancakes', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score: nextFlips, xp: level === 'Orders' ? xpForOrder(stars) : xpForBoard(level as Level, stars), tag: level === 'Orders' ? ORDERS_KEY : levelKey(level as Level), stars, helped: gaveMove(hint), par: nextFlips <= board.par && !gaveMove(hint) })
         setWon({ reward, stars })
@@ -214,7 +214,7 @@ function Game({ board, level, table, kicker, onNext, onRestart, retry, onHelp, p
   })
 
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} kicker={kicker}
+    <Celebrate rang perfect={!!order && won.stars === 3} reward={won.reward} kicker={kicker}
       headline={order ? 'Order up!' : 'Breakfast is served!'}
       sub={flips <= board.par ? 'Right on par' : `Par is ${board.par}. Can you match it?`}
       onAgain={onNext} againLabel="Next stack"

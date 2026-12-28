@@ -312,7 +312,7 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, retry, onHelp, picke
       setHome(true)
       const stars = starsFor(nextMoves, b.par, gaveMove(hint))
       later(() => {
-        sfx.win(); react(stars === 3 ? 'party' : 'proud')
+        sfx.solved(stars === 3); react(stars === 3 ? 'party' : 'proud')
         mood(0, 'happy'); bubble(0, CAST[0].win)
         for (let j = 1; j < np.length; j++) { mood(j, 'happy'); hop(j, 2, 150 * j); bubble(j, CAST[j].win, 300 + 250 * j) }
         if (!reduce) body?.animate?.([{ translate: '0 0', rotate: '0deg' }, { translate: '0 -30%', rotate: '180deg' }, { translate: '0 0', rotate: '360deg' }, { translate: '0 -15%', rotate: '360deg' }, { translate: '0 0', rotate: '360deg' }], { duration: 760, easing: 'ease-out' })
@@ -382,7 +382,7 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, retry, onHelp, picke
   if (won && celebrate) {
     const helper = b.solution.find(m => m.robot !== 0)?.robot ?? 1, kind = b.pieces[0]?.kind
     return (
-      <Celebrate reward={won.reward} kicker={kicker}
+      <Celebrate rang reward={won.reward} kicker={kicker}
         headline="Zip is home!"
         sub={moves <= b.par ? 'Right on par' : `Par is ${b.par}. Can you match it?`}
         onAgain={onNext} againLabel="Next board"

@@ -128,7 +128,7 @@ function Game({ level, onAgain, onHelp, picker }: { level: Level; onAgain: () =>
   })
 
   if (end && celebrate) return (
-    <Celebrate reward={end.reward} kicker={`${level.toUpperCase()} · LONGEST PATTERN`} mood={end.isNew || end.topped ? 'party' : 'proud'}
+    <Celebrate best={end.isNew} reward={end.reward} kicker={`${level.toUpperCase()} · LONGEST PATTERN`} mood={end.isNew || end.topped ? 'party' : 'proud'}
       headline={end.topped ? `All ${MAX_SIZE}!` : `${end.longest} pads`}
       sub={end.topped ? 'You cleared the biggest pattern there is.' : end.isNew ? 'A new best on this level.' : `Your best here is ${Math.max(bestBefore, end.longest)}.`}
       onAgain={onAgain} againLabel="Play again"

@@ -83,7 +83,7 @@ export default function Glow() {
     setDemo({ ...demo, i: demo.i + 1, playing: demo.playing && !done })
     sfx.glowNote(Math.floor(pos / g.n), pos % g.n, g.n)
     const level = Math.max(0, 12 - Math.round((litCount(board) / board.length) * 12))
-    window.setTimeout(() => (done ? sfx.win() : sfx.glowChime(level)), LAND_MS)
+    window.setTimeout(() => sfx.glowChime(level), LAND_MS)
   }
   useEffect(() => {
     if (!demo?.playing || demo.i >= demo.steps.length) return
@@ -139,7 +139,7 @@ export default function Glow() {
       const newBest = !capped && setBest(bestKey(g.n), next.presses, true)
       const reward = completeOther('glow', { correct: 1, attempted: 1, durationMs: ms, score: next.presses, xp: xpForBoard(g.n, stars), paid: retry.paid, tag: `${g.n}`, stars, par: atPar, helped: hintLevel > 0 || capped })
       // Everyone nods off, then the faces wink "good job" in a wave, and the bulbs that counted sing their notes again as it reaches them (the encore), then the results.
-      setWon({ ms, reward, newBest, stars }); window.setTimeout(() => sfx.win(), LAND_MS + 150)
+      setWon({ ms, reward, newBest, stars }); window.setTimeout(() => sfx.solved(stars === 3), LAND_MS + 150)
       window.setTimeout(() => { sfx.glowEncore(encore(next.odd, g.n), g.n, WAVE_MS / 1000); buzz(40) }, FACE_MS); window.setTimeout(() => { sfx.clink(); buzz(20) }, FACE_MS + 550)
       window.setTimeout(() => setCelebrate(true), FACE_MS + 2000)
     }
@@ -149,7 +149,7 @@ export default function Glow() {
   const atPar = g.par !== null && g.presses <= g.par
   const perfect = atPar && !capped
   if (won && celebrate && proved) return (
-    <Celebrate reward={won.reward} mood={won.stars === 3 ? 'party' : 'proud'} party kicker={`${g.n}×${g.n} GLOW · PROVED`} headline="Can't be done!"
+    <Celebrate perfect={won.stars === 3} reward={won.reward} mood={won.stars === 3 ? 'party' : 'proud'} party kicker={`${g.n}×${g.n} GLOW · PROVED`} headline="Can't be done!"
       sub={`Every press flips an even number of the ${proved.cells.length} shaded lights, so how many of them are awake only ever changes by 2 or 0. It started odd (${proved.awake}), so it can never reach 0.`}
       onAgain={() => fresh()} againLabel="Next board"
       tiles={<>
@@ -159,7 +159,7 @@ export default function Glow() {
       </>} />
   )
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} mood={perfect ? 'party' : 'proud'} party kicker={`${g.n}×${g.n} GLOW · ALL ASLEEP`} headline={perfect ? 'Perfect par!' : 'Sweet dreams!'}
+    <Celebrate rang reward={won.reward} mood={perfect ? 'party' : 'proud'} party kicker={`${g.n}×${g.n} GLOW · ALL ASLEEP`} headline={perfect ? 'Perfect par!' : 'Sweet dreams!'}
       sub={perfect ? `Everyone asleep in the fewest presses possible: ${g.par}.` : atPar ? `Par with help. Try the next one on your own!` : won.stars === 2 ? `Par was ${g.par}, so close! Can you find the shorter way?` : `Par was ${g.par}. Can you find the shorter way?`}
       onAgain={() => fresh()} againLabel="Next board"
       {...parResult({ moves: g.presses, par: g.par, stars: won.stars, xp: xpForBoard(g.n, won.stars), unit: 'press', seen: watched }, retry)}
@@ -212,7 +212,7 @@ export default function Glow() {
           </Btn>
           {mayBeStuck && <CantBtn className="flex-1" disabled={solved || demo !== null || wrongClaim} onClick={claimCant} />}
         </div>
-        {proved && <ProofPanel n={n} cells={proved.cells.length} awake={proved.awake} onCollect={() => { sfx.win(); setCelebrate(true) }} />}
+        {proved && <ProofPanel n={n} cells={proved.cells.length} awake={proved.awake} onCollect={() => setCelebrate(true)} />}
         {proved ? null : demo ? <DemoPanel demo={demo} n={n} par={g.par}
           onPlay={() => setDemo({ ...demo, playing: !demo.playing })} onStep={demoStep}
           onBack={backToMine} onRestart={restart} /> : (

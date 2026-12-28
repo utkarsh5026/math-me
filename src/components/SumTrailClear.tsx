@@ -238,7 +238,7 @@ function Level({ level, label, last, onNext }: { level: ClearLevel; label: strin
     later(320, () => {
       setLeaving(null)
       setHistory(hs => [...hs, mv.after])
-      if (!mv.after) { sfx.win(); react(lines + 1 <= par ? 'party' : 'proud'); return }
+      if (!mv.after) { sfx.solved(lines + 1 <= par); react(lines + 1 <= par ? 'party' : 'proud'); return }
       later(140, sfx.fall)
       const toGo = solver.left(mv.after)
       react(toGo === Infinity ? 'shrug' : lines + 1 + toGo <= par ? (pop.length ? 'cheer' : 'correct') : 'aha')

@@ -180,7 +180,7 @@ function Game({ vault, level, kicker, onNext, onRetry, onHelp, picker }: {
   const stars = starsFor(slips)
 
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} kicker={kicker} mood={won.stars === 3 ? 'starstruck' : 'party'}
+    <Celebrate rang perfect={won.stars === 3} reward={won.reward} kicker={kicker} mood={won.stars === 3 ? 'starstruck' : 'party'}
       headline="Vault open!"
       sub={slips === 0 ? 'No wrong pairs and no take-backs' : `${slips} ${slips === 1 ? 'slip' : 'slips'}. A wrong pair or a take-back costs a star.`}
       onAgain={onNext} againLabel="Next vault"

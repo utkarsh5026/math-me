@@ -72,7 +72,7 @@ function BandPage({ onClassic }: { onClassic: () => void }) {
   if (end && run) {
     const up = nextStart(run, end.songs), key = d.best[bandKey(run)] ?? 0
     return (
-      <Celebrate reward={end.reward} kicker={`${run.toUpperCase()} · PARTS IN THE BAND`} mood={end.isNew ? 'party' : 'proud'} party={end.isNew}
+      <Celebrate best={end.isNew} reward={end.reward} kicker={`${run.toUpperCase()} · PARTS IN THE BAND`} mood={end.isNew ? 'party' : 'proud'} party={end.isNew}
         headline={end.joined === 1 ? '1 part' : `${end.joined} parts`}
         sub={end.isNew ? 'A new best from this start.' : `Your best from this start is ${key}.`}
         onAgain={() => go(run)} againLabel="Play again"

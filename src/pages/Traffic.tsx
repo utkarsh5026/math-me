@@ -140,7 +140,7 @@ function Rush({ ways, onHelp }: { ways: ReactNode; onHelp: () => void }) {
   if (out) {
     const best = getData().best[RUSH_KEY] ?? 0
     return (
-      <Celebrate reward={out.reward} kicker={`RUSH HOUR · ${out.cleared} AT PAR`} mood={out.isNew ? 'party' : out.cleared ? 'proud' : 'encourage'}
+      <Celebrate best={out.isNew} reward={out.reward} kicker={`RUSH HOUR · ${out.cleared} AT PAR`} mood={out.isNew ? 'party' : out.cleared ? 'proud' : 'encourage'}
         headline={out.isNew ? 'New best run!' : 'Rush hour is over'}
         sub={out.moves === null ? 'You ended the run.' : `Lot ${out.cleared + 1}: out in ${out.moves}, par was ${out.par}.`}
         onAgain={start} againLabel={`Go again from par ${RUSH_START}`}
@@ -276,8 +276,9 @@ function Game({ board: b, level, park = false, kicker, onNext, onHelp, picker, r
     const lift = park && !reduce ? drive + LIFT_S * 1000 : 0
     if (park) { react('impressed'); setSaid('Right in the bay. Up you go!') }
     later(() => {
-      if (m <= b.par) { sfx.par(); react('party'); setSaid(capped ? `${done} in ${m}, right on par.` : `${done} in ${m}, that's par!`) }
-      else { sfx.correct(0); react('cheer'); setSaid(`${done} in ${m}. Par is ${b.par}.`) }
+      sfx.solved(stars === 3)
+      if (m <= b.par) { react('party'); setSaid(capped ? `${done} in ${m}, right on par.` : `${done} in ${m}, that's par!`) }
+      else { react('cheer'); setSaid(`${done} in ${m}. Par is ${b.par}.`) }
       const ms = started.current === null ? 0 : performance.now() - started.current
       const reward = completeOther('traffic', { paid: retry?.paid, correct: 1, attempted: 1, durationMs: ms, score: m, xp: xpForBoard(level, stars), tag: (park ? parkKey : levelKey)(level), stars, helped: capped, par: m <= b.par && !capped })
       setWon({ reward, stars, moves: m })
@@ -378,7 +379,7 @@ function Game({ board: b, level, park = false, kicker, onNext, onHelp, picker, r
   if (result && celebrate) {
     const res = parResult({ moves: result.moves, par: b.par, stars: result.stars, xp: xpForBoard(level, result.stars), unit: 'move', seen: looked }, retry, 'Retry this lot')
     return (
-    <Celebrate reward={result.reward} kicker={kicker} mood={result.stars === 3 ? 'party' : 'proud'}
+    <Celebrate rang reward={result.reward} kicker={kicker} mood={result.stars === 3 ? 'party' : 'proud'}
       headline={park ? 'Parked!' : "You're out!"}
       sub={result.moves <= b.par ? (helped ? 'Right on par, with a hint' : retry?.seen ? 'Right on par, with the route seen' : 'Right on par') : `Par is ${b.par}. Can you match it?`}
       onAgain={onNext} againLabel="Next lot"

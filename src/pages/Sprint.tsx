@@ -122,7 +122,7 @@ function SprintResults({ r, reward, isNew, prev, onAgain, onSettings }: { r: Run
   const mood = seen === 0 ? 'shrug' : isNew ? 'starstruck' : right / seen >= 0.75 ? 'party' : right / seen >= 0.5 ? 'proud' : 'encourage'
   const missed = r.answers.filter(a => !a.correct)
   return (
-    <Celebrate reward={reward} mood={mood} onAgain={onAgain}
+    <Celebrate best={isNew} over reward={reward} mood={mood} onAgain={onAgain}
       kicker={isNew ? (prev !== undefined ? 'NEW BEST · YOU BEAT YOUR BEST RUN' : 'FIRST SCORE') : 'SPRINT POINTS'}
       headline={r.points}
       sub={isNew ? (prev !== undefined ? `Your old best was ${prev}. Next time you race this run.` : 'Next run, you race this one.') : prev !== undefined ? `Your best is still ${prev}.` : 'Score a point and your next run races this one.'}

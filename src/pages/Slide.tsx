@@ -186,7 +186,7 @@ export default function Slide() {
 
   const best = d.best[bestKey(g.n, g.set)]
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} mood={won.newBest ? 'starstruck' : 'party'} kicker={`${g.n}×${g.n} ${g.set === 'maths' ? 'MATHS' : 'NUMBERS'} · SOLVED`} headline="Solved!"
+    <Celebrate rang best={won.newBest} reward={won.reward} mood={won.newBest ? 'starstruck' : 'party'} kicker={`${g.n}×${g.n} ${g.set === 'maths' ? 'MATHS' : 'NUMBERS'} · SOLVED`} headline="Solved!"
       sub={won.newBest ? 'New best!' : `Your best is ${best} moves`} onAgain={() => fresh()} againLabel="Next puzzle"
       tiles={<>
         <PopTile label="MOVES" tone="sun">{g.moves}</PopTile>

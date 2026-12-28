@@ -309,7 +309,7 @@ function Reveal({ board, found, bonus, won, stage, helped, kicker, onNext }: {
     ? (won.best.isNew ? `A new best: ${found.length} words in 3 minutes` : `${found.length} words · your best is ${won.best.value}`)
     : all ? (helped ? 'Every word, with a hand from Pi' : 'You found every word!') : `You found ${found.length} of ${total} words${won.stars ? '' : '. Halfway earns a star'}.`
   return (
-    <Celebrate reward={won.reward} mood={all ? 'party' : won.stars ? 'proud' : 'encourage'} party={won.stars > 0 || !!won.best?.isNew} kicker={kicker}
+    <Celebrate best={!!won.best?.isNew} perfect={won.stars === 3} reward={won.reward} mood={all ? 'party' : won.stars ? 'proud' : 'encourage'} party={won.stars > 0 || !!won.best?.isNew} kicker={kicker}
       headline={STAGES[stage].name} sub={sub} onAgain={onNext} againLabel="Next board"
       tiles={<>
         <PopTile label="WORDS" tone="sun">{found.length}/{total}</PopTile>

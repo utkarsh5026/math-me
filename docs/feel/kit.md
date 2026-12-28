@@ -192,6 +192,7 @@ Neither replaces a real phone. Say what you didn't see, and that you haven't hea
 - **Weight is low and short with a little hiss** (`chaseStomp`: 110 Hz falling to 40, plus noise). A light thing is high and dry.
 - Things in a row climb a scale (`chaseBonk(row)`).
 - `buzz` in step with the hit: about 8 to 15 for a small tap, 35 to 60 for a thud, 90 to 130 for a loss.
+- **Four endings, the same everywhere:** `sfx.solved(full)` when a board is done (`perfect` with full marks), `newBest` only for a record, `roundOver` when a clock or shift runs out. Never a win for that last one. `Celebrate` picks through `endingFor` in `src/lib/ending.ts`: pass `rang` when the page already played its solve sound, `perfect` when that sound didn't tell full marks apart, `best` when the screen says it's a new best, and `over` for a timed round.
 - Never two sounds within 45 ms of each other when they come in a stream (`useSounds` in `StampedeStage.tsx`).
 
 ---

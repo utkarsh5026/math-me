@@ -196,7 +196,7 @@ function Game({ level, onAgain, onHelp, picker }: { level: Level; onAgain: () =>
   }
 
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} kicker={`${level.toUpperCase()} · FOLD`} mood={won.stars === 3 ? 'starstruck' : 'party'}
+    <Celebrate rang perfect={won.stars === 3} reward={won.reward} kicker={`${level.toUpperCase()} · FOLD`} mood={won.stars === 3 ? 'starstruck' : 'party'}
       headline={sillies === 0 ? 'A perfect parade!' : 'What a parade!'}
       sub={sillies === 0 ? `All ${RUN} pals woke up first try` : `${sillies} silly ${sillies === 1 ? 'fold' : 'folds'} on the way. None at all gets 3 stars.`}
       onAgain={onAgain} againLabel="Five more pals"

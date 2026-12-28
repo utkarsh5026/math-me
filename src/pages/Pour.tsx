@@ -210,7 +210,7 @@ function Game({ board, level, kicker, onNext, onRestart, retry, onHelp, picker }
   const hidePar = RULES[level].impossible > 0 && !end && !wrongClaim && retry.stars === null
 
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} kicker={kicker}
+    <Celebrate perfect={won.stars === 3} reward={won.reward} kicker={kicker}
       headline={end === 'cant' ? "Can't be done!" : `${target} ${target === 1 ? 'litre' : 'litres'}!`}
       sub={end === 'cant' ? `Every amount is a multiple of ${g}, so ${target} never comes up.` : won.newBest ? 'New best for this board' : parMoves !== null && moves > parMoves ? `Par is ${parMoves}. Can you match it?` : 'Right on par'}
       onAgain={onNext} againLabel="Next board"
