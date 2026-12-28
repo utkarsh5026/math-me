@@ -1,10 +1,10 @@
 # Roll
 
-> Mode `roll` · Page `src/pages/Roll.tsx` · Logic `src/lib/roll.ts` · How to play: none yet
+> Mode `roll` · Page `src/pages/Roll.tsx` · Logic `src/lib/roll.ts` · How to play `src/lib/rollHowto.ts`
 
 ## The fun
 
-Tipping a 3D die over its edge with a wooden knock, ticks climbing as each part of the goal matches, the chessboard reveal.
+Tipping a heavy 3D die over its edge until it thuds, a small sweet pushing it, ticks climbing as each part of the goal matches, the slam into the gold socket, the chessboard reveal.
 
 ## Why people stop
 
@@ -18,6 +18,7 @@ One goal type gets old; no badge; Hard tops out at a 5×5 with 3 walls.
 | roll-2 | Roll golf | goal, habit | 💡 |  |
 | roll-3 | Ice squares | variety | 💡 |  |
 | roll-4 | Expert 6×6 | ceiling | 💡 |  |
+| roll-5 | More dice and trays | collection | 💡 |  |
 
 Shared systems that matter most here: G1, G3, G4 (see [`shared.md`](shared.md)).
 
@@ -77,6 +78,25 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ---
 
+## roll-5 · More dice and trays
+
+**Status:** 💡 · **Pull:** collection
+
+**What the player sees.** More to roll than the shiny die and its sweet. All of these were playable in the lab (the lab version is in the history at `ce5a3d3`, `src/lab/roll-*.ts`), and the user picked Friend on Mirror over them:
+
+- **Pet:** a little animal with ears, feet and a small two-dot face under the pips. Bunny, cat, bear, frog, chick or mouse.
+- **Plain:** nobody, only a lovely material: wood, jelly or ivory.
+- **Tilt:** a drag tips the whole tray and the die teeters under your finger until it falls. Loose beads run to the low side.
+- **Toy:** a low open tray, the clearest view of the board.
+
+**Careful.** Nothing on the die may look like a pip but the pips, and never more than two eyes: a die whose pips were eyes scared the user.
+
+**Fairness.** Looks only, no change to the rules. If they are earned, earn them by skill (three stars at par), never by chance.
+
+---
+
 ## Log
 
+- 2026-12-28 · #160 · New look built: the Friend die on the Mirror tray. Rules, boards and par unchanged. The other dice and trays are kept as roll-5.
+- 2026-12-28 · `claude/roll-alive` · Corrected: Roll has a How to play. New look in the works, see [`docs/feel`](../feel/games-1-rebuild.md#roll).
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.

@@ -1,50 +1,59 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
 import { CantBtn, HintBtn, LevelBar, parResult, type Retry, useRetry } from '../components/PuzzleKit'
 import { gaveMove, HINT_STEPS, parRange, wrongClaimMsg } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
-import { Arrows, Counts, GoalStrip, Stage } from '../components/RollPieces'
+import { Arrows, Counts, GoalStrip } from '../components/RollPieces'
+import RollStage from '../components/RollStage'
+import type { Aids, RollShow, Tell } from '../components/rollShow'
 import RollHowTo from '../components/RollHowTo'
 import { HowToBtn, useHowTo } from '../components/HowTo'
-import { approaches, checks, DIR_WORD, generate, levelKey, LEVELS, roll, RULES, solve, starsFor, xpForBoard, type Board, type Dir, type Level, type Pos } from '../lib/roll'
+import { approaches, checks, DIR_WORD, far, generate, levelKey, LEVELS, roll, RULES, solve, starsFor, top, xpForBoard, type Board, type Dir, type Level } from '../lib/roll'
 import { loadPref, savePref } from '../lib/onboarding'
 import { markTried } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
-import { buzz, sfx } from '../lib/sound'
+import { sfx } from '../lib/sound'
 
 /**
- * Roll, the "Tilted" design: a 3D board seen at an angle, the die tipping edge
- * over edge. Press a square next to the die (or an arrow) to see where it would
- * land, let go to roll, or swipe anywhere on the board. The logic, par and the
- * parity rule live in src/lib/roll.ts.
+ * Roll: a heavy die in a deep box, and a small sweet who pushes it. Press a
+ * square next to the die (or an arrow) to see where it would land, let go to
+ * roll, or swipe anywhere on the board. The logic, par and the parity rule
+ * live in src/lib/roll.ts; what a roll looks like is in
+ * src/components/rollShow.ts, which plays it and tells this page.
  */
 
 type End = null | 'won' | 'cant'
 /** A first visit opens on Learn; after that, the last level picked. */
 const LEVEL_KEY = 'mathme:roll:level'
+/** How long the die sits shining in its socket before the results, in ms. A tap skips it. */
+const SHINE_MS = 1150
 
 export default function Roll() {
   const [run, setRun] = useState(() => {
     const l = loadPref<Level>(LEVEL_KEY, 'Learn', LEVELS)
-    return { level: l, board: generate(l), n: 1 }
+    return { level: l, board: generate(l), n: 1, skin: Math.floor(Math.random() * 6) }
   })
   const [round, setRound] = useState(0)
+  /** The board last played on: seeing it again skips the entrance. */
+  const seen = useRef<Board | null>(null)
   const deal = (l: Level, fresh: boolean) => {
     savePref(LEVEL_KEY, l)
-    setRun(e => ({ level: l, board: generate(l, Math.random, e.board), n: fresh ? 1 : e.n + 1 }))
+    setRun(e => ({ level: l, board: generate(l, Math.random, e.board), n: fresh ? 1 : e.n + 1, skin: e.skin + 1 }))
     setRound(r => r + 1)
   }
   const { level, board, n } = run, r = RULES[level]
   const help = useHowTo('roll')
+  const quick = seen.current === board
+  useEffect(() => { seen.current = board }, [board, round])
   const retry = useRetry(board, () => setRound(x => x + 1))
 
   return (<>
-    <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => deal(level, false)}
+    <Game key={round} board={board} level={level} skin={run.skin} quick={quick} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => deal(level, false)}
       onRestart={() => { markTried('roll'); setRound(x => x + 1) }} retry={retry} onHelp={help.show} paused={help.open}
       picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} onNew={() => { markTried('roll'); deal(level, false) }}
         info={<span className="whitespace-nowrap">Par {parRange(r.par)}{r.impossible > 0 ? " · some can't be done" : ''}</span>} />} />
@@ -52,11 +61,12 @@ export default function Roll() {
   </>)
 }
 
-function Game({ board, level, kicker, onNext, onRestart, retry, onHelp, paused, picker }: {
-  board: Board; level: Level; kicker: string; onNext: () => void; onRestart: () => void; retry: Retry; onHelp: () => void; paused: boolean; picker: ReactNode
+function Game({ board, level, skin, quick, kicker, onNext, onRestart, retry, onHelp, paused, picker }: {
+  board: Board; level: Level; skin: number; quick: boolean; kicker: string; onNext: () => void; onRestart: () => void; retry: Retry; onHelp: () => void; paused: boolean; picker: ReactNode
 }) {
-  const [cur, setCur] = useState<Pos>(board.start)
-  const [hist, setHist] = useState<Pos[]>([])
+  const reduce = !!useReducedMotion()
+  const show = useRef<RollShow | null>(null)
+  const [{ cur, moves }, setNow] = useState({ cur: board.start, moves: 0 })
   const [preview, setPreview] = useState<Dir | null>(null)
   const [hint, setHint] = useState(0)
   const [wrongClaim, setWrongClaim] = useState(false)
@@ -65,53 +75,52 @@ function Game({ board, level, kicker, onNext, onRestart, retry, onHelp, paused, 
   const [won, setWon] = useState<null | { reward: Reward; stars: number }>(null)
   const [celebrate, setCelebrate] = useState(false)
   const [pi, react] = usePi('focus')
-  const moves = hist.length
 
   const started = useRef<number | null>(null)
-  const timers = useRef<number[]>([])
-  useEffect(() => () => timers.current.forEach(clearTimeout), [])
-  const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
+  const timer = useRef(0)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const results = (ms: number) => { timer.current = window.setTimeout(() => setCelebrate(true), ms) }
+  /** The die has dropped in: from here a tap goes straight on to the results, and an eager one before it doesn't. */
+  const over = useRef(false)
   useImmersive(moves > 0 && !celebrate)
 
   const helped = gaveMove(hint)
   const capped = helped || wrongClaim
 
-  function finish(stars: number, how: { par?: boolean; proved?: boolean }) {
+  function finish(rolls: number, stars: number, how: { par?: boolean; proved?: boolean }) {
     const ms = started.current === null ? 0 : performance.now() - started.current
-    const reward = completeOther('roll', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score: moves, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: capped, ...how })
+    const reward = completeOther('roll', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score: rolls, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: capped, ...how })
     setWon({ reward, stars })
   }
 
-  function move(d: Dir) {
-    if (end) return
-    setPreview(null)
-    const next = roll(board, cur, d)
-    if (!next) { sfx.bump(); buzz(30); react('oops'); setMsg('That way is blocked.'); return }
-    started.current ??= performance.now()
-    const before = checks(cur, board.goal), after = checks(next, board.goal)
-    const was = +before.square + +before.top + +before.far, now = +after.square + +after.top + +after.far
-    setHist(h => [...h, cur]); setCur(next); setMsg('')
-    sfx.knock(); buzz(12)
-    if (now > was) later(() => sfx.tick(now), 110)
-    if (now === 3) {
-      const rolls = moves + 1, stars = starsFor(rolls, board.par, capped)
-      setEnd('won')
-      later(() => finish(stars, { par: board.par !== null && rolls <= board.par && !capped }), 350)
-      later(() => setCelebrate(true), 1300)
-    }
+  /** The show reports each moment as it happens on screen. */
+  const tell = (e: Tell) => {
+    const s = show.current
+    if (!s) return
+    if (e.k === 'roll') {
+      started.current ??= performance.now()
+      const rolls = s.hist.length
+      setNow({ cur: s.pos, moves: rolls }); setMsg('')
+      // The win counts from the roll itself, so leaving during the show keeps it.
+      if (s.state === 'home') { setEnd('won'); react('cheer'); finish(rolls, starsFor(rolls, board.par, capped), { par: board.par !== null && rolls <= board.par && !capped }) }
+    } else if (e.k === 'undo') { setNow({ cur: s.pos, moves: s.hist.length }); setMsg('') }
+    else if (e.k === 'blocked') { react('oops'); setMsg('That way is blocked.') }
+    else if (e.k === 'misfit') {
+      const ck = checks(s.pos, board.goal), needs = [!ck.top && `${top(board.goal.R)} on top`, !ck.far && `${far(board.goal.R)} in the mirror`].filter(Boolean)
+      setMsg(`Right square, but it doesn't fit yet. It needs ${needs.join(' and ')}.`)
+    } else if (e.k === 'home') { over.current = true; results(reduce ? 500 : SHINE_MS) }
   }
-
-  const undo = () => {
-    if (end || !hist.length) return
-    sfx.tap(); setCur(hist[hist.length - 1]); setHist(h => h.slice(0, -1)); setPreview(null)
-  }
+  const lean = (d: Dir | null) => { if (end) return; setPreview(d); show.current?.lean(d) }
+  const move = (d: Dir) => { if (end) return; setPreview(null); show.current?.go(d) }
+  const undo = () => { if (end) return; setPreview(null); show.current?.undo() }
+  const skip = () => { if (over.current) setCelebrate(true) }
 
   const claimCant = () => {
     if (end) return
-    setPreview(null)
-    if (board.par === null) { setEnd('cant'); sfx.correct(); react('aha'); markTried('roll') }
+    lean(null)
+    if (board.par === null) { setEnd('cant'); setMsg(''); show.current?.prove(); react('aha'); markTried('roll') }
     else {
-      sfx.wrong(); buzz(60); react('encourage'); setWrongClaim(true); markTried('roll')
+      show.current?.nope(); react('encourage'); setWrongClaim(true); markTried('roll')
       const left = solve(board, cur)
       setMsg(wrongClaimMsg(left?.length ?? null, 'roll'))
     }
@@ -126,7 +135,9 @@ function Game({ board, level, kicker, onNext, onRestart, retry, onHelp, paused, 
     setHint(3); react('encourage')
     setMsg(path ? `Pi says: roll ${DIR_WORD[path[0]]}.` : "No route reaches the goal from here. Maybe it can't be done?")
   }
-  const hintDir = helped && !end ? solve(board, cur)?.[0] ?? null : null
+  const aids = useMemo<Aids | null>(() => (end || !hint ? null : {
+    chess: true, from: hint >= 2 ? approaches(board) : undefined, dir: gaveMove(hint) ? solve(board, cur)?.[0] ?? null : null,
+  }), [board, cur, end, hint])
 
   // Keyboard: arrows or WASD roll, Z undoes. Not while How to play is open: its arrows turn the pages.
   useEffect(() => {
@@ -158,32 +169,32 @@ function Game({ board, level, kicker, onNext, onRestart, retry, onHelp, paused, 
 
   return (
     <div className="mx-auto max-w-xl">
-      <PageTitle title="Roll" sub="Roll the die onto gold with the right numbers showing." action={<HowToBtn onClick={onHelp} />} />
+      <PageTitle title="Roll" sub="Roll it home, the right way up." action={<HowToBtn onClick={onHelp} />} />
       {picker}
       <GoalStrip board={board} shown={shown} previewing={!!preview} moves={moves} onRestart={() => { sfx.tap(); onRestart() }} />
 
       <div className="mt-3">
-        <Stage board={board} cur={cur} preview={preview} done={!!end} chess={end === 'cant' || hint >= 1} hintDir={hintDir} from={hint >= 2 && !end ? approaches(board) : undefined} onPreview={setPreview} onMove={move} />
+        <RollStage show={show} board={board} skin={skin} quick={quick} held={paused} aids={aids} cur={cur} stars={n => starsFor(n, board.par, capped)} onTell={tell} onLean={lean} onGo={move} onDone={skip} />
       </div>
 
-      <div className="mt-2 flex items-center gap-3">
-        <Mascot {...pi} size={60} />
+      <div className="mt-4 flex items-center gap-3">
+        <Mascot {...pi} size={52} />
         <p className="min-h-12 flex-1 rounded-2xl bg-soft px-3 py-2 text-[15px] font-bold" aria-live="polite">
-          {msg || (moves === 0 ? 'Press a square next to the die, or swipe the board.' : end === 'won' ? 'Rolled home!' : 'Keep an eye on the three ticks.')}
+          {msg || (moves === 0 ? "Get gold's number on top, and its sign's number in the mirror." : end === 'won' ? 'Rolled home!' : 'Keep an eye on the three ticks.')}
         </p>
       </div>
 
       <AnimatePresence mode="wait">
         {end === 'cant'
           ? <motion.div key="proof" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 28 }}>
-              <Proof board={board} onCollect={() => { finish(starsFor(0, null, capped), { proved: true }); later(() => setCelebrate(true), 50) }} />
+              <Proof board={board} onCollect={() => { finish(moves, starsFor(0, null, capped), { proved: true }); results(50) }} />
             </motion.div>
           : <motion.div key="play" exit={{ opacity: 0 }}>
-              <Arrows disabled={!!end} onPreview={setPreview} onMove={move} />
-              <div className="mt-4 grid grid-cols-2 gap-3">
-                <Btn tone="white" depth={5} className="px-3 text-base" disabled={!moves || !!end} onClick={undo}>Undo</Btn>
+              <Arrows disabled={!!end} onPreview={lean} onMove={move} />
+              <div className="mt-3 grid grid-cols-[4fr_6fr_5fr] gap-2">
+                <Btn tone="white" depth={5} silent className="!px-2 text-base leading-tight" disabled={!moves || !!end} onClick={undo}>Undo</Btn>
                 <HintBtn step={hint} ready={moves > 0} unit="roll" onHint={nextHint} disabled={!!end} />
-                <CantBtn className="col-span-2" disabled={!!end || wrongClaim} onClick={claimCant} />
+                <CantBtn className="!px-2" disabled={!!end || wrongClaim} onClick={claimCant} />
               </div>
             </motion.div>}
       </AnimatePresence>

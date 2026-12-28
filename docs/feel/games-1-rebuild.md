@@ -10,28 +10,49 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 ## Roll
 
-**Status:** 💡 · **Wave:** 1, the first one · **Today:** 3 of 12 · **Route:** A, the table camera · **Size:** L (it brings in the kit)
+**Status:** ✅ #160 · **Wave:** 1, the first one · **Was:** 3 of 12, **now** 10 · **Route:** A, the table camera · **Size:** L (it brings in the kit)
 
-**Today.** The one game with a real solid in it. `Cube` in `RollPieces.tsx` is a proper six-sided die that tips over its edge in 260 ms (`partTurn`), on a board tilted with `rotateX(42deg)`. Everything around it is flat: pale squares, walls that are squares pushed up 14 pixels, `sfx.knock` for every roll, a line of text for a blocked one. Resting on gold gets a short pause and then the results screen.
+**Before.** The one game with a real solid in it. The old `Cube` was a proper six-sided die that tips over its edge in 260 ms (`partTurn`), on a board tilted with `rotateX(42deg)`. Everything around it is flat: pale squares, walls that are squares pushed up 14 pixels, `sfx.knock` for every roll, a line of text for a blocked one. Resting on gold gets a short pause and then the results screen.
 
 **What's flat.** The die has no weight: it turns at the same speed the whole way and nothing notices it land. Nobody is in the game. The three ticks above the board carry all the feeling.
 
-**The idea: the die is somebody.** *Its pips are its eyes.* One pip is a cyclops, two is an ordinary face, six is a whole crowd of eyes. They blink one after another and look toward the gold. The face going to the floor squeezes its eyes shut, and the one coming up opens them. Counting pips still works exactly as before, because the eyes *are* the pips. It's a solid block on a low toy tray, seen like Chaser's.
+**The idea: a solid block on a low toy tray, seen like Chaser's, that somebody cares about.** The first try had the pips as eyes (one pip a cyclops, six a crowd). The user, 28 December 2026: "the dice looks liek a monster so it is scary". So: **nothing on the die looks like a pip but the pips**, and there are never more than two eyes. Three dice to choose from, below. They picked **Friend** the same evening, and it went in on the Mirror tray.
 
-| Moment | Today | Then |
+**The number facing away can't be seen.** The goal asks for three things: the square, the number on top and the number on the far side. The die hides the third one behind itself, on the old board and on any board seen from the front, so a player works it out as 7 minus the side they do see, or reads the strip. The mirror shows it.
+
+| Moment | Before | Now |
 |---|---|---|
-| Press beside the die | A ghost die appears | The die leans that way and looks, the ghost stays |
+| New board | It is there | Tiles pop up, blocks drop in, the die is tossed in and lands with a thud |
+| Press beside the die | A ghost die appears | The sweet runs round and the die leans that way, the ghost stays |
 | Roll | Even turn, one knock | Slow up onto the edge, fast over it, thud. The tile dips and the dip rolls through the floor |
-| Blocked | "That way is blocked." | It tips a little, bumps the wall with a knock, falls back and rubs its eyes |
+| Blocked | "That way is blocked." | It tips a little, bumps the wall with a knock, falls back |
 | One of the three ticks turns on | A small tick | The gold square warms up a step |
+| "Can't be done", wrongly | A line of text | The sweet stamps its feet |
+| Undo | It tips back at the same even speed | It tips back quickly, whatever was playing |
 | On gold, wrong way up | Nothing | It sits on the socket and doesn't fit. A dull clack |
-| Home | A pause, then the results | It drops into the socket with a clunk, light comes up round its edges, every eye closes happily, one spin in the air |
+| Home | A pause, then the results | A leap and a spin, then it drops into the socket with a slam and light comes up round its edges. Three stars get two spins, slow motion and paper; one star gets a small hop and "Phew!" |
 | "Can't be done", rightly | Two counts in cards | The floor turns into a chessboard and the die does its quarter turns above it, counting |
-| Waiting | Nothing | It looks about, shuffles, yawns with whichever face is on top |
+| Waiting | Nothing | The sweet looks about, hops, nudges the die and yawns |
 
-**Other looks for the lab.** A big wooden die on a workbench, no face, all weight and sound. Or a jelly die that wobbles.
+**What was in the lab.** Three dice on three trays, any with any, on one engine (`src/lab/roll-*.ts`, now only in the history at `ce5a3d3`). All have the toss at the start, the lean, the thud that rolls through the floor, the socket that warms, the clack, the leap home and the chessboard count.
 
-**Files.** New `src/components/rollShow.ts`, `rollArt.ts`, `RollStage.tsx` and the kit files. `Stage` and `Cube` go. `GoalStrip`, `Arrows`, `Counts` and the page's logic in `Roll.tsx` stay. `src/lib/roll.ts` is untouched and gives the matrices.
+| Die | What it is | Costs |
+|---|---|---|
+| **Pet** | A little animal: ears and feet that pop up when it stands still, and a small two-dot face under the pips. Bunny, cat, bear, frog, chick or mouse, a new one each board | The pips on its front get a little smaller to make room for the face |
+| **Friend** (picked) | A plain shiny die. One of Chaser's sweets pushes it, jumps over it to change sides, and rides on top when it's home | It needs somewhere to stand, so it covers a bit of the next square, and it's hidden while it pushes toward you |
+| **Plain** | Nobody. Wood, jelly or ivory, all weight and sound | Nothing keeps busy while you think, which scores 0 for Cast |
+
+| Tray | What's different | Costs |
+|---|---|---|
+| **Mirror** (built) | A deep box. A mirror on the back wall slides along beside the die and shows the face pointing away, with a gold tag of what it has to show. The tag turns green when it does | The tallest picture, so the page needs trimming to fit a phone |
+| **Tilt** | A drag tips the tray, the die teeters under the finger, and past the middle it falls. Loose beads run to the low side | How far a finger has to go is a guess until someone has tried it on a phone |
+| **Toy** | A low open tray, the clearest view | The number facing away is only on the sign and in the strip |
+
+**What isn't in the game** is kept as ideas in [`docs/hooks/roll.md`](../hooks/roll.md): the Pet and Plain dice, the Tilt and Toy trays.
+
+**Files.** `src/components/rollShow.ts` (the show), `rollArt.ts` (the die from any rotation), `RollStage.tsx` (the page's side) and the kit in `src/components/show/`. `src/lib/roll.ts` is untouched and gives the matrices.
+
+**Learned.** Something that stands in front of the die hides it, so the mirror hangs beside it and the near side of the box is almost flat. The sweet rests on the left or right, never on gold, or it would cover the number. The score is the builder's own; nobody has played it on a phone at the time of writing, and the sounds were written without hearing them.
 
 **Keep.** Press to preview, let go to roll, swipe anywhere, arrows and WASD, the hidden line that says top, far edge and right side.
 
