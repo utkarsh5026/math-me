@@ -104,7 +104,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Groups | 1 | 0 | 0 | 1 | 2 | 1 | 5 | [lift](games-2-lift.md#groups) |
 | Cipher | 1 | 1 | 0 | 1 | 2 | 0 | 5 | [lift](games-2-lift.md#cipher) |
 | Survival | 0 | 0 | 1 | 1 | 1 | 1 | 4 | [rebuild](games-1-rebuild.md#the-drill-scene) |
-| Cut | 1 | 0 | 1 | 1 | 0 | 1 | 4 | [rebuild](games-1-rebuild.md#cut) |
+| Cut | 2 | 0 | 2 | 1 | 1 | 1 | 7 | [done](games-1-rebuild.md#cut) |
 | Deck Run | 1 | 0 | 1 | 1 | 1 | 0 | 4 | [rebuild](games-1-rebuild.md#deck-run) |
 | Chime | 0 | 0 | 0 | 2 | 1 | 1 | 4 | [lift](games-2-lift.md#chime) |
 | Slide | 1 | 0 | 1 | 1 | 1 | 0 | 4 | [lift](games-2-lift.md#slide) |
@@ -215,6 +215,7 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
+- 2026-12-29 · #166 · **Cut** built straight from its section, with no lab round: each cane falls on its own, with a snip, a freeze and a crack, sway, bend and tremble, and Pi walking on the cake. 4 to 7 of 12 by the builder's count.
 - 2026-12-29 · #163 · **Bigger?** on a seesaw with two pals (picked from three lab looks: Seesaw pals, Candy scales, Tug of war), with less obvious pairs at the user's ask.
 - 2026-12-29 · #162 · **Checkout** rebuilt round Pi's lift, in the Ride look, from 4 to 11 of 12 by the builder's own count. `Bits` now takes any flat scene, not only the table camera.
 - 2026-12-29 · #161 · **Pancakes** shipped with the Big toss look, from 5 to 9 of 12 by the builder's own count. The kit gained a thick round thing that can bend (`disc` in `show/solids.ts`).
