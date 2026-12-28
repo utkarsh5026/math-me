@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { completeDrill, completeOther, needsReview, summarise, type Answer } from './play'
-import { getData, resetAll } from './storage'
+import { chestAvailable } from './game'
+import { dayKey } from './dates'
+import { boardXp } from './puzzle'
+import { puzzleStats } from './puzzleStats'
+import { getData, playedOn, resetAll } from './storage'
 import type { Problem } from './problems'
 
 const prob = (text: string, answer: number, op: Problem['op']): Problem => ({ text, answer, op })
@@ -74,5 +78,46 @@ describe('finishing a game', () => {
     expect(pour).toMatchObject({ stars: 3, proved: true })
     expect(glow).toMatchObject({ par: true })
     expect(JSON.parse(JSON.stringify(glow))).not.toHaveProperty('stars')
+  })
+})
+
+describe('a retry of a finished board', () => {
+  beforeEach(() => resetAll())
+  const solve = (stars: number, paid?: number, more = {}) =>
+    completeOther('pour', { correct: 1, attempted: 1, durationMs: 1000, score: 5, xp: boardXp(0, stars), stars, par: stars === 3, tag: 'pour:3-5-4', helped: false, paid, ...more })
+
+  it('is marked as a retry, and a first try is not', () => {
+    expect(solve(2).retry).toBe(false)
+    expect(solve(3, boardXp(0, 2)).retry).toBe(true)
+    expect(getData().sessions.map(s => s.retry)).toEqual([undefined, true])
+  })
+
+  it('pays only the third-star bonus, with no finishing bonus, and nothing without it', () => {
+    expect(solve(2).xpGained).toBe(50)
+    expect(solve(2, boardXp(0, 2)).xpGained).toBe(0)
+    expect(solve(1, boardXp(0, 2)).xpGained).toBe(0)
+    expect(solve(3, boardXp(0, 2)).xpGained).toBe(20)
+    // One board pays the same in the end as solving it at par first time.
+    expect(getData().xp).toBe(boardXp(0, 3) + 20)
+  })
+
+  it('does not count toward the daily goal or open the chest', () => {
+    const goal = getData().dailyGoal
+    for (let i = 1; i < goal; i++) solve(2)
+    for (let i = 0; i < goal; i++) expect(solve(3, boardXp(0, 2)).goalJustMet).toBe(false)
+    expect(playedOn(getData().sessions, dayKey())).toBe(goal - 1)
+    expect(chestAvailable(getData())).toBe(false)
+    expect(solve(2).goalJustMet).toBe(true)
+    expect(chestAvailable(getData())).toBe(true)
+  })
+
+  it('stays out of the par rate and does not earn the par badges', () => {
+    solve(2)
+    // 6, 10 and 15 is a trap board, so this would earn "All Three" as well as "Measured" on a first try.
+    const again = solve(3, boardXp(0, 2), { tag: 'pour:6-10-15-1' })
+    expect(again.badges.map(b => b.id)).toEqual([])
+    expect(puzzleStats(getData()).find(p => p.mode === 'pour')!.par).toEqual({ hit: 0, of: 1 })
+    expect(solve(3, undefined, { tag: 'pour:6-10-15-1' }).badges.map(b => b.id)).toEqual(expect.arrayContaining(['par-pour', 'pour-trio']))
+    expect(puzzleStats(getData()).find(p => p.mode === 'pour')!.par).toEqual({ hit: 1, of: 2 })
   })
 })

@@ -2,6 +2,7 @@ import type { Op } from './problems'
 import type { Mode, OpStat, Session } from './storage'
 import { recordSession } from './storage'
 import { award, type Reward } from './game'
+import { retryXp } from './puzzle'
 import { addMiss, SLOW_MS } from './srs'
 import type { Problem } from './problems'
 
@@ -38,8 +39,13 @@ export function completeDrill(mode: Mode, r: DrillResult, opts: { score?: number
   return award(r.xp, { mode, correct: s.correct, attempted: s.n, bestCombo: r.bestCombo, fastCount: s.fastCount, durationMs: r.durationMs, tag: opts.tag })
 }
 
-/** For games that are not a drill (the puzzles, Compare, Digit span). Puzzles also pass what the solve proved: par, stars, an impossible board. */
-export function completeOther(mode: Mode, x: { correct: number; attempted: number; durationMs: number; score: number; xp: number; bestCombo?: number; tag?: string } & Pick<Session, 'par' | 'stars' | 'proved' | 'helped'>): Reward {
-  recordSession({ mode, durationMs: x.durationMs, attempted: x.attempted, correct: x.correct, score: x.score, tag: x.tag, bestCombo: x.bestCombo, par: x.par, stars: x.stars, proved: x.proved, helped: x.helped })
-  return award(x.xp, { mode, correct: x.correct, attempted: x.attempted, bestCombo: x.bestCombo ?? 0, fastCount: 0, durationMs: x.durationMs, tag: x.tag })
+/**
+ * For games that are not a drill (the puzzles, Compare, Digit span). Puzzles also pass what the solve proved: par, stars, an impossible board.
+ * `paid` marks a retry of a board already finished: the XP that board has paid so far. A retry pays only what it adds,
+ * with no finishing bonus, and is kept out of the daily goal and the par rate.
+ */
+export function completeOther(mode: Mode, x: { correct: number; attempted: number; durationMs: number; score: number; xp: number; bestCombo?: number; tag?: string; paid?: number } & Pick<Session, 'par' | 'stars' | 'proved' | 'helped'>): Reward {
+  const retry = x.paid !== undefined
+  recordSession({ mode, durationMs: x.durationMs, attempted: x.attempted, correct: x.correct, score: x.score, tag: x.tag, bestCombo: x.bestCombo, par: x.par, stars: x.stars, proved: x.proved, helped: x.helped, ...(retry ? { retry } : {}) })
+  return award(retryXp(x.paid ?? 0, x.xp), { mode, correct: x.correct, attempted: x.attempted, bestCombo: x.bestCombo ?? 0, fastCount: 0, durationMs: x.durationMs, tag: x.tag }, retry)
 }

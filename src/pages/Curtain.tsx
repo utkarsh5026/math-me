@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
-import { LevelBar } from '../components/PuzzleKit'
+import { LevelBar, parResult, PiWay, type Retry, useRetry } from '../components/PuzzleKit'
 import { CardRow, Magician, RowMoves, Spotlight, SwapHandles, Tape, TrickBanner, type Verdict } from '../components/CurtainPieces'
 import CurtainHowTo from '../components/CurtainHowTo'
 import { HowToBtn, useHowTo } from '../components/HowTo'
@@ -37,19 +37,19 @@ export default function Curtain() {
     return { level: l, board: generate(l), n: 1 }
   })
   const [round, setRound] = useState(0)
-  /** Playing the same row (and the same trick) again after a wrong reveal, which has shown Pi's moves: stars cap at 2. */
-  const [retry, setRetry] = useState(false)
   const help = useHowTo('curtain')
   const deal = (l: Level, fresh: boolean) => {
     savePref(LEVEL_KEY, l)
     setRun(e => ({ level: l, board: generate(l, Math.random, e.board.shown), n: fresh ? 1 : e.n + 1 }))
-    setRetry(false); setRound(r => r + 1)
+    setRound(r => r + 1)
   }
   const { level, board, n } = run, r = RULES[level]
+  /** The same row and the same trick again. Once Pi's moves have been seen, stars cap at 2. */
+  const retry = useRetry(board, () => { markTried('curtain'); setRound(x => x + 1) })
 
   return <>
     <Game key={round} board={board} level={level} retry={retry} kicker={`${level.toUpperCase()} · ROW ${n}`} onHelp={help.show}
-      onNext={() => deal(level, false)} onRetry={() => { markTried('curtain'); setRetry(true); setRound(x => x + 1) }}
+      onNext={() => deal(level, false)}
       picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} newLabel="New row" onNew={() => { markTried('curtain'); deal(level, false) }}
         info={<span className="whitespace-nowrap">{r.n} cards · par {parRange(r.par)}</span>} />} />
     <AnimatePresence>{help.open && <CurtainHowTo onClose={help.close} />}</AnimatePresence>
@@ -60,8 +60,8 @@ type Phase = 'study' | 'trick' | 'blind' | 'peek' | 'reveal'
 
 const playMove = (m: Move, n: number) => { if (m.k === 'swap') sfx.curtainSwap(); else if (m.k === 'rev') sfx.curtainRev(); else sfx.slide(n); buzz(8) }
 
-function Game({ board, level, retry, kicker, onNext, onRetry, onHelp, picker }: {
-  board: Board; level: Level; retry: boolean; kicker: string; onNext: () => void; onRetry: () => void; onHelp: () => void; picker: ReactNode
+function Game({ board, level, retry, kicker, onNext, onHelp, picker }: {
+  board: Board; level: Level; retry: Retry; kicker: string; onNext: () => void; onHelp: () => void; picker: ReactNode
 }) {
   const reduce = useReducedMotion()
   /** `shown` is the row you study; Pi's trick turns it into `start`, the row you sort. */
@@ -82,12 +82,14 @@ function Game({ board, level, retry, kicker, onNext, onRetry, onHelp, picker }: 
   const [replay, setReplay] = useState<number | null>(null)
   const [won, setWon] = useState<null | { reward: Reward; stars: number }>(null)
   const [celebrate, setCelebrate] = useState(false)
+  /** Pi's shortest moves have been opened on the results screen. */
+  const [looked, setLooked] = useState(false)
   const [pi, react] = usePi(phase === 'study' ? 'memorize' : phase === 'trick' ? 'smug' : 'focus')
   const row = useMemo(() => applyAll(start, moves), [start, moves])
   const best = useMemo(() => solve(start), [start])
   /** The whole story face up: Pi's trick from the row you studied, then Pi's shortest way back. */
   const story = useMemo(() => [...trick, ...best], [trick, best])
-  const ok = isSorted(row), capped = peeked || retry
+  const ok = isSorted(row), capped = peeked || retry.seen
   useImmersive(phase !== 'study' && !celebrate)
 
   const startedAt = useRef(performance.now())
@@ -130,12 +132,12 @@ function Game({ board, level, retry, kicker, onNext, onRetry, onHelp, picker }: 
         if (ok) {
           sfx.tada(); react('party'); blast(0.6)
           const stars = starsFor(moves.length, par, capped)
-          const reward = completeOther('curtain', { correct: 1, attempted: 1, durationMs: ms, score: moves.length, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: capped, par: moves.length <= par && !capped })
+          const reward = completeOther('curtain', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score: moves.length, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: capped, par: moves.length <= par && !capped })
           setWon({ reward, stars })
           later(() => setCelebrate(true), reduce ? 700 : 1700)
         } else {
           sfx.womp(); react('oops'); markTried('curtain')
-          completeOther('curtain', { correct: 0, attempted: 1, durationMs: ms, score: moves.length, xp: 0, tag: levelKey(level) })
+          completeOther('curtain', { paid: retry.paid, correct: 0, attempted: 1, durationMs: ms, score: moves.length, xp: 0, tag: levelKey(level) })
         }
       }, wave)
     }, 650)
@@ -164,26 +166,32 @@ function Game({ board, level, retry, kicker, onNext, onRetry, onHelp, picker }: 
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  if (won && celebrate) return (
+  if (won && celebrate) {
+    const res = parResult({ moves: moves.length, par, stars: won.stars, xp: xpForBoard(level, won.stars), unit: 'move', seen: looked }, retry, 'Retry this row')
+    return (
     <Celebrate reward={won.reward} kicker={kicker}
       headline="Ta-da!"
       sub={moves.length <= par ? (capped ? `On par, with ${peeked ? 'a peek' : "Pi's moves seen"}. Try one with no help.` : 'Right on par') : `Par is ${par}. Can you match it?`}
       onAgain={onNext} againLabel="Next row"
+      {...res}
       tiles={<>
         <PopTile label="MOVES" tone="lilac">{moves.length}</PopTile>
         <PopTile label="PAR" tone="sky">{par}</PopTile>
         <PopTile label="STARS" tone="orange">{won.stars}/3</PopTile>
       </>}>
-      <PiWay start={start} trick={trick} moves={moves} best={best} />
+      <PiWay hidden={!!res.onRetry && !looked && !retry.seen} onShow={() => { sfx.tap(); setLooked(true) }} label="See Pi's shortest moves">
+        <PiSees start={start} trick={trick} moves={moves} best={best} />
+      </PiWay>
     </Celebrate>
-  )
+    )
+  }
 
   const replayDone = replay !== null && replay === story.length
   const shownRow = phase === 'study' ? shown : phase === 'trick' ? applyAll(shown, trick.slice(0, done)) : replay === null ? row : story.slice(0, replay).reduce(apply, [...shown])
   const verdict: Verdict = phase === 'reveal' && settled && replay === null ? (ok ? 'ok' : 'bad') : null
   const down = phase === 'trick' || phase === 'blind' || (phase === 'reveal' && !up)
   const turning = phase === 'reveal' && !settled
-  const msg = phase === 'study' ? (retry ? "Same row and same trick again. You've seen Pi's moves, so it's 2 stars at most." : `Remember the row. When it hides, I'll do a little trick on it: ${trick.length} move${trick.length === 1 ? '' : 's'}. Follow along!`)
+  const msg = phase === 'study' ? (retry.seen ? "Same row and same trick again. You've seen Pi's moves, so it's 2 stars at most." : retry.stars !== null ? 'Same row and same trick again. Can you do it in par this time?' : `Remember the row. When it hides, I'll do a little trick on it: ${trick.length} move${trick.length === 1 ? '' : 's'}. Follow along!`)
     : phase === 'trick' ? (done === 0 ? 'Abracadabra…' : done < trick.length ? 'Keep your eye on the cards…' : 'Ta-da! Your turn: sort what my trick left.')
     : phase === 'peek' ? 'A quick peek. That caps this row at 2 stars.'
     : replay !== null ? (replayDone ? `That's my trick, then ${best.length} move${best.length === 1 ? '' : 's'} back.` : replay < trick.length ? 'Watch my trick face up…' : 'Then the shortest way back.')
@@ -201,7 +209,7 @@ function Game({ board, level, retry, kicker, onNext, onRetry, onHelp, picker }: 
       </div>
 
       <div className="relative mt-3">
-        <CardRow row={shownRow} down={down} deal={phase === 'study' && !retry}
+        <CardRow row={shownRow} down={down} deal={phase === 'study' && retry.stars === null}
           wave={phase === 'trick' || phase === 'blind' ? 'down' : phase === 'reveal' && replay === null ? 'reveal' : 'quick'}
           verdict={verdict} glow={replayDone} hover={phase === 'blind' ? hover : null}>
           {(phase === 'trick' || phase === 'blind' || phase === 'peek') && <SwapHandles n={n} onSwap={i => move({ k: 'swap', i })} onHover={setHover} disabled={phase !== 'blind'} />}
@@ -240,7 +248,7 @@ function Game({ board, level, retry, kicker, onNext, onRetry, onHelp, picker }: 
               {replay === null ? 'Watch it face up' : replayDone ? 'Show my row again' : 'Watching…'}
             </Btn>
             <div className="mt-3 grid grid-cols-2 gap-3">
-              <Btn tone="violet" depth={5} className="px-2 text-base" onClick={onRetry}>Try again</Btn>
+              <Btn tone="violet" depth={5} className="px-2 text-base" onClick={() => retry.again({ stars: 0, xp: 0, seen: true })}>Try again</Btn>
               <Btn tone="white" depth={5} className="px-2 text-base" onClick={onNext}>New row</Btn>
             </div>
             <p className="mt-2 text-center text-sm font-bold text-muted">Trying the same row again counts for 2 stars at most.</p>
@@ -260,7 +268,7 @@ function Game({ board, level, retry, kicker, onNext, onRetry, onHelp, picker }: 
 }
 
 /** The end-screen card: Pi's trick, your moves next to Pi's shortest, and the chunks Pi saw. */
-function PiWay({ start, trick, moves, best }: { start: readonly number[]; trick: readonly Move[]; moves: readonly Move[]; best: readonly Move[] }) {
+function PiSees({ start, trick, moves, best }: { start: readonly number[]; trick: readonly Move[]; moves: readonly Move[]; best: readonly Move[] }) {
   const whole = best.filter(m => m.k !== 'swap').length
   return (
     <Card className="text-left">

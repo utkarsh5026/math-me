@@ -1,7 +1,9 @@
 import HowTo, { type Aim } from './HowTo'
 import Mascot from './Mascot'
+import { lotFeelings, type Phase } from './TrafficFaces'
 import { Lot, RushRoad, type CarTarget } from './TrafficPieces'
 import type { Shot } from '../lib/howto'
+import { clearRoad, GOAL, won } from '../lib/traffic'
 import { RUSH_DEMO_START, TRAFFIC_HOWTO, TRAFFIC_PARK_HOWTO, TRAFFIC_RUSH_HOWTO, type TrafficDemo, type TrafficStep } from '../lib/trafficHowto'
 
 /**
@@ -19,7 +21,14 @@ export default function TrafficHowTo({ onClose, way = 'lot' }: { onClose: () => 
   return <HowTo<TrafficDemo, CarTarget, TrafficStep> {...SHEETS[way]} board={Board} onClose={onClose} />
 }
 
+/** Where your car is on its way out, read off the demo. */
+const phaseOf = (d: TrafficDemo): Phase => {
+  const goal = d.bay?.at ?? GOAL
+  return d.bay?.parked ? 'done' : d.exited || won(d.pos, goal) ? 'go' : !clearRoad(d.cars, d.pos, goal) ? 'play' : d.rush && d.moves >= d.par ? 'wait' : 'see'
+}
+
 function Board(_step: TrafficStep, { demo: d }: Shot<TrafficDemo, CarTarget>, aim: Aim<CarTarget>, still: boolean) {
+  const phase = phaseOf(d)
   return (
     <div style={{ minHeight: d.rush ? 360 : 280 }}>
       {d.rush && <div className="mb-2"><RushRoad cleared={d.rush.cleared} best={0} missed={d.rush.over} start={RUSH_DEMO_START} still={still} /></div>}
@@ -27,7 +36,7 @@ function Board(_step: TrafficStep, { demo: d }: Shot<TrafficDemo, CarTarget>, ai
         <Mascot mood={d.pi} size={44} />
         <span className={`font-display text-sm font-bold ${d.moves > d.par ? 'text-coral' : ''}`}><span className="num">{d.moves}</span> {d.moves === 1 ? 'move' : 'moves'} · par {d.par}</span>
       </div>
-      <Lot cars={d.cars} pos={d.pos} exited={d.exited} bay={d.bay} size={200} aim={aim} still={still} />
+      <Lot cars={d.cars} pos={d.pos} phase={phase} bay={d.bay?.at} {...lotFeelings(d.cars, d.pos, phase, d.bay?.at ?? GOAL, d.moves > d.par)} size={200} aim={aim} still={still} />
     </div>
   )
 }

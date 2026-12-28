@@ -23,6 +23,8 @@ function page(load: () => Promise<Mod>): Page {
 }
 
 export const PAGES: Record<string, Page> = {
+  '/today': page(() => import('./pages/Today')),
+  '/c/:link': page(() => import('./pages/Challenge')),
   '/sprint': page(() => import('./pages/Sprint')),
   '/zen': page(() => import('./pages/Zen')),
   '/survival': page(() => import('./pages/Survival')),
@@ -69,6 +71,7 @@ export const PAGES: Record<string, Page> = {
   '/code': page(() => import('./pages/Code')),
   '/mines': page(() => import('./pages/Mines')),
   '/loop': page(() => import('./pages/Loop')),
+  '/bridges': page(() => import('./pages/Bridges')),
   '/ladder': page(() => import('./pages/Ladder')),
   '/onelie': page(() => import('./pages/OneLie')),
   '/picheats': page(() => import('./pages/PiCheats')),
@@ -77,8 +80,11 @@ export const PAGES: Record<string, Page> = {
   '/trace': page(() => import('./pages/Trace')),
   '/wordsquare': page(() => import('./pages/WordSquare')),
   '/cipher': page(() => import('./pages/Cipher')),
+  '/cryptic': page(() => import('./pages/Cryptic')),
   '/gears': page(() => import('./pages/Gears')),
   '/chaser': page(() => import('./pages/Chaser')),
+  '/achoo': page(() => import('./pages/Achoo')),
+  '/pastme': page(() => import('./pages/PastMe')),
   '/stats': page(() => import('./pages/Stats')),
   '/trophies': page(() => import('./pages/Trophies')),
 }

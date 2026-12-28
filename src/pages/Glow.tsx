@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
 import Strategy from '../components/Strategy'
-import { CantBtn, HoldBtn } from '../components/PuzzleKit'
+import { CantBtn, HoldBtn, parResult, useRetry } from '../components/PuzzleKit'
 import { wrongClaimMsg } from '../lib/puzzle'
 import GlowHowTo from '../components/GlowHowTo'
 import { HowToBtn, useHowTo } from '../components/HowTo'
@@ -62,6 +62,7 @@ export default function Glow() {
   const [watched, setWatched] = useState(false)
   const fresh = (n = g.n) => { tried(); if (n !== g.n) savePref(SIZE_KEY, n); setG(newGame(n)); setWon(null); setProved(null); setWrongClaim(false); setClaimMsg(''); setCelebrate(false); setHintLevel(0); setLoop(null); setDemo(null); setWatched(false) }
   const atStart = (x: Game): Game => ({ ...x, board: x.start, presses: 0, startedAt: null, last: null, seen: [x.start], odd: Array(x.n * x.n).fill(0) })
+  const retry = useRetry(g.start, () => { setG(atStart(g)); setWon(null); setWrongClaim(false); setClaimMsg(''); setCelebrate(false); setHintLevel(0); setLoop(null); setDemo(null); setWatched(false) })
   const restart = () => { sfx.tap(); tried(); setLoop(null); setDemo(null); setG(atStart(g)) }
   // Pi carries on from the board as it is now, not from the start: it shows the way out of where you are.
   // On a board that can't be cleared, Pi's search is the proof: every top row tried, none ends dark.
@@ -92,7 +93,7 @@ export default function Glow() {
   const takeHint = () => { markTried('glow'); sfx.aim(); buzz(10); setHintLevel(h => Math.min(3, h + 1)) }
   // Only the last step (a single press, or on a board that can't be cleared the conclusion) caps the stars; seeing the mod 2 idea or where to look still leaves the thinking to you.
   const helped = hintLevel >= 3 || watched
-  const capped = helped || wrongClaim
+  const capped = helped || wrongClaim || retry.seen
   // "Can't be done": right, and the proof shows on the board; wrong, and the board carries on with the stars capped.
   const claimCant = () => {
     if (solved || demo || wrongClaim) return
@@ -101,7 +102,7 @@ export default function Glow() {
     if (g.par === null) {
       const p = proof(g.board, g.n)!
       const stars = starsFor(0, null, capped)
-      const reward = completeOther('glow', { correct: 1, attempted: 1, durationMs: ms, score: g.presses, xp: xpForBoard(g.n, stars), tag: `${g.n}`, stars, proved: true, helped: hintLevel > 0 || capped })
+      const reward = completeOther('glow', { correct: 1, attempted: 1, durationMs: ms, score: g.presses, xp: xpForBoard(g.n, stars), paid: retry.paid, tag: `${g.n}`, stars, proved: true, helped: hintLevel > 0 || capped })
       setProved(p); setWon({ ms, reward, newBest: false, stars }); setLoop(null)
       sfx.correct(); buzz(30)
     } else {
@@ -136,7 +137,7 @@ export default function Glow() {
       const stars = starsFor(next.presses, g.par, capped)
       const atPar = next.presses <= g.par && !capped
       const newBest = !capped && setBest(bestKey(g.n), next.presses, true)
-      const reward = completeOther('glow', { correct: 1, attempted: 1, durationMs: ms, score: next.presses, xp: xpForBoard(g.n, stars), tag: `${g.n}`, stars, par: atPar, helped: hintLevel > 0 || capped })
+      const reward = completeOther('glow', { correct: 1, attempted: 1, durationMs: ms, score: next.presses, xp: xpForBoard(g.n, stars), paid: retry.paid, tag: `${g.n}`, stars, par: atPar, helped: hintLevel > 0 || capped })
       // Everyone nods off, then the faces wink "good job" in a wave, and the bulbs that counted sing their notes again as it reaches them (the encore), then the results.
       setWon({ ms, reward, newBest, stars }); window.setTimeout(() => sfx.win(), LAND_MS + 150)
       window.setTimeout(() => { sfx.glowEncore(encore(next.odd, g.n), g.n, WAVE_MS / 1000); buzz(40) }, FACE_MS); window.setTimeout(() => { sfx.clink(); buzz(20) }, FACE_MS + 550)
@@ -161,6 +162,7 @@ export default function Glow() {
     <Celebrate reward={won.reward} mood={perfect ? 'party' : 'proud'} party kicker={`${g.n}×${g.n} GLOW · ALL ASLEEP`} headline={perfect ? 'Perfect par!' : 'Sweet dreams!'}
       sub={perfect ? `Everyone asleep in the fewest presses possible: ${g.par}.` : atPar ? `Par with help. Try the next one on your own!` : won.stars === 2 ? `Par was ${g.par}, so close! Can you find the shorter way?` : `Par was ${g.par}. Can you find the shorter way?`}
       onAgain={() => fresh()} againLabel="Next board"
+      {...parResult({ moves: g.presses, par: g.par, stars: won.stars, xp: xpForBoard(g.n, won.stars), unit: 'press', seen: watched }, retry)}
       tiles={<>
         <PopTile label="PRESSES" tone="sun">{g.presses}</PopTile>
         <PopTile label="PAR" tone="mint">{g.par}</PopTile>

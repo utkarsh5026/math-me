@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { replay, stepProblems, stillShot, STEP_RANGE } from './howto'
-import { blockers, grid, par, room, won } from './traffic'
-import { BAY, BAY_START, ONE, ONE_START, PAST, PAST_START, TRAFFIC_HOWTO, TRAFFIC_PARK_HOWTO, TRAFFIC_RUSH_HOWTO, trafficScript, TWO, TWO_START, type TrafficDemo } from './trafficHowto'
+import { blockers, clearRoad, GOAL, grid, par, room, won } from './traffic'
+import { BACK, BACK_START, BAY, BAY_START, ONE, ONE_START, TRAFFIC_HOWTO, TRAFFIC_PARK_HOWTO, TRAFFIC_RUSH_HOWTO, trafficScript, TWO, TWO_START, type TrafficDemo } from './trafficHowto'
 
 const SHEETS = [...TRAFFIC_HOWTO, ...TRAFFIC_RUSH_HOWTO, ...TRAFFIC_PARK_HOWTO]
 
@@ -32,6 +32,7 @@ describe("Traffic's How to play", () => {
     for (const st of SHEETS) {
       const shots = replay(st)
       const bay = st.start.bay?.at
+      expect(st.start.moves, 'every demo starts on an untouched lot').toBe(0)
       expect(st.start.par).toBe(bay === undefined ? (st.start.cars === TWO ? 3 : 2) : par(st.start.cars, st.start.pos, undefined, bay))
       let last = -1
       for (let k = 1; k < shots.length; k++) {
@@ -43,11 +44,16 @@ describe("Traffic's How to play", () => {
         expect([...grid(z.cars, z.pos)].filter(x => x >= 0)).toHaveLength(z.cars.reduce((t, c) => t + c.len, 0))
         const moved = z.pos.map((p, i) => (p !== a.pos[i] ? i : -1)).filter(i => i >= 0)
         if (moved.length) {
-          // A car moves only when the hand drags it, inside the room it has, and that's one move.
+          // A car moves when the hand drags it, inside the room it has, and that's one move. Your car moves by itself
+          // too, but only all the way to the goal once the road is clear; over par in a run it waits for the hand.
           expect(moved).toHaveLength(1)
-          const i = moved[0], [lo, hi] = room(a.cars, a.pos, i), by = z.pos[i] - a.pos[i]
-          expect(tapped, st.caption).toBe(true)
-          expect(shots[k].hand).toBe(`c${i}`)
+          const i = moved[0], [lo, hi] = room(a.cars, a.pos, i), by = z.pos[i] - a.pos[i], goal = bay ?? GOAL
+          if (clearRoad(a.cars, a.pos, goal)) {
+            expect(i).toBe(0)
+            expect(won(z.pos, goal)).toBe(true)
+            expect(tapped, st.caption).toBe(!!z.rush && z.moves > z.par)
+          } else expect(tapped, st.caption).toBe(true)
+          if (tapped) expect(shots[k].hand).toBe(`c${i}`)
           expect(by).toBeGreaterThanOrEqual(lo)
           expect(by).toBeLessThanOrEqual(hi)
           // The same car again straight after is still the same move.
@@ -55,6 +61,8 @@ describe("Traffic's How to play", () => {
           last = i
           expect(a.exited).toBe(false)
           expect(a.bay?.parked ?? false).toBe(false)
+          // Out of the exit in the same breath as the drive.
+          expect(z.exited).toBe(bay === undefined && won(z.pos))
         } else {
           expect(tapped).toBe(false)
           expect(z.moves).toBe(a.moves)
@@ -92,33 +100,37 @@ describe("Traffic's How to play", () => {
     const ends = TRAFFIC_RUSH_HOWTO.map(st => replay(st).at(-1)!.demo)
     expect(ends.map(d => d.rush)).toEqual([{ cleared: 1, over: false }, { cleared: 1, over: true }])
     expect(ends[1].moves).toBe(ends[1].par + 1)
+    // Over par your car waits for the tap, and at par it doesn't.
+    expect(() => trafficScript(TRAFFIC_RUSH_HOWTO[1].start).slide(0, 2).slide(2, 1).slide(1, 0).drive()).toThrow()
+    expect(() => trafficScript(TRAFFIC_RUSH_HOWTO[0].start).slide(1, 0).drive(true)).toThrow()
     // The second lot starts where the first left the count.
     expect(TRAFFIC_RUSH_HOWTO[1].start.rush).toEqual(ends[0].rush)
     // Only a lot that's out can be scored, and only once.
     expect(() => trafficScript({ ...at(ONE, ONE_START), rush: { cleared: 0, over: false } }).rushEnd()).toThrow()
-    expect(() => trafficScript({ ...at(ONE, [0, 0, 1]), rush: { cleared: 0, over: false } }).slide(0, 4).out().rushEnd().rushEnd()).toThrow()
-    expect(() => trafficScript(at(ONE, [0, 0, 1])).slide(0, 4).out().rushEnd()).toThrow()
+    expect(() => trafficScript({ ...at(ONE, [0, 0, 1]), rush: { cleared: 0, over: false } }).drive().rushEnd().rushEnd()).toThrow()
+    expect(() => trafficScript(at(ONE, [0, 0, 1])).drive().rushEnd()).toThrow()
   })
 
-  it("Park it's sheet clears the way and parks, then drives past the bay and comes back", () => {
+  it("Park it's sheet clears the way and parks, then backs into a bay behind it", () => {
     expect(par(BAY, BAY_START, undefined, 3)).toBe(2)
     expect(blockers(BAY, BAY_START, 3)).toEqual({ first: [1], second: [] })
-    expect(par(PAST, PAST_START, undefined, 1)).toBe(1)
+    expect(par(BACK, BACK_START, undefined, 1)).toBe(2)
+    expect(blockers(BACK, BACK_START, 1).first).toEqual([1])
     for (const st of TRAFFIC_PARK_HOWTO) expect(replay(st).at(-1)!.demo.bay!.parked).toBe(true)
-    // The second demo really goes past the bay before it stops in it.
-    expect(replay(TRAFFIC_PARK_HOWTO[1]).map(x => x.demo.pos[0])).toContain(0)
-    // Only a car stopped in its bay can be parked, and then nothing moves.
+    // The second demo really goes backwards.
+    expect(BACK_START[0]).toBeGreaterThan(1)
+    // Your car only parks once it can see its bay, and then nothing moves.
     const start = TRAFFIC_PARK_HOWTO[1].start
-    expect(() => trafficScript(start).slide(0, 0).park()).toThrow()
-    expect(() => trafficScript(start).slide(0, 1).park().slide(1, 1)).toThrow()
-    expect(() => trafficScript(at(ONE, ONE_START)).park()).toThrow()
+    expect(() => trafficScript(start).drive()).toThrow()
+    expect(() => trafficScript(start).slide(1, 0).drive().slide(1, 1)).toThrow()
+    expect(() => trafficScript(start).slide(1, 0).drive().drive()).toThrow()
   })
 
   it("won't write a demo that breaks the rules", () => {
     // Through another car, nowhere at all, or out before the road is clear.
     expect(() => trafficScript(at(ONE, ONE_START)).slide(0, 3)).toThrow()
     expect(() => trafficScript(at(ONE, ONE_START)).slide(1, 2)).toThrow()
-    expect(() => trafficScript(at(ONE, ONE_START)).out()).toThrow()
-    expect(() => trafficScript(at(ONE, [0, 0, 1])).slide(0, 4).out().slide(1, 2)).toThrow()
+    expect(() => trafficScript(at(ONE, ONE_START)).drive()).toThrow()
+    expect(() => trafficScript(at(ONE, [0, 0, 1])).drive().slide(1, 2)).toThrow()
   })
 })

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
-import { HintBtn, LevelBar } from '../components/PuzzleKit'
+import { HintBtn, LevelBar, parResult, type Retry, useRetry } from '../components/PuzzleKit'
 import { gaveMove, HINT_STEPS, parRange } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
@@ -48,11 +48,12 @@ export default function Pancakes() {
   }
   const { level, board, n } = run, r = level === 'Orders' ? ORDERS : RULES[level]
   const help = useHowTo('pancakes')
+  const retry = useRetry(board, () => setRound(x => x + 1))
 
   return (
     <>
       <Game key={round} board={board} level={level} table={n} kicker={`${level.toUpperCase()} · ${level === 'Orders' ? 'TABLE' : 'STACK'} ${n}`} onNext={() => deal(level, false)} onHelp={help.show}
-        onRestart={() => { markTried('pancakes'); setRound(x => x + 1) }}
+        onRestart={() => { markTried('pancakes'); setRound(x => x + 1) }} retry={retry}
         picker={<LevelBar levels={PICKS} level={level} onLevel={l => deal(l, true)} newLabel={level === 'Orders' ? 'New order' : 'New stack'} onNew={() => { markTried('pancakes'); deal(level, false) }}
           info={<span className="whitespace-nowrap">{r.n} pancakes · par {parRange(r.par)}</span>} />} />
       <AnimatePresence>{help.open && <PancakesHowTo onClose={help.close} />}</AnimatePresence>
@@ -60,7 +61,7 @@ export default function Pancakes() {
   )
 }
 
-function Game({ board, level, table, kicker, onNext, onRestart, onHelp, picker }: { board: Stack; level: Pick; table: number; kicker: string; onNext: () => void; onRestart: () => void; onHelp: () => void; picker: ReactNode }) {
+function Game({ board, level, table, kicker, onNext, onRestart, retry, onHelp, picker }: { board: Stack; level: Pick; table: number; kicker: string; onNext: () => void; onRestart: () => void; retry: Retry; onHelp: () => void; picker: ReactNode }) {
   const reduce = useReducedMotion()
   // The order the stack must end in: the customer's ticket, or smallest on top.
   const goal = useMemo(() => board.ticket ?? board.stack.map((_, i) => i + 1), [board])
@@ -157,7 +158,7 @@ function Game({ board, level, table, kicker, onNext, onRestart, onHelp, picker }
         setServed(true); react('party')
         if (order) { sfx.orderUp(); buzz(40) }
         const ms = started.current === null ? 0 : performance.now() - started.current
-        const reward = completeOther('pancakes', { correct: 1, attempted: 1, durationMs: ms, score: nextFlips, xp: level === 'Orders' ? xpForOrder(stars) : xpForBoard(level as Level, stars), tag: level === 'Orders' ? ORDERS_KEY : levelKey(level as Level), stars, helped: gaveMove(hint), par: nextFlips <= board.par && !gaveMove(hint) })
+        const reward = completeOther('pancakes', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score: nextFlips, xp: level === 'Orders' ? xpForOrder(stars) : xpForBoard(level as Level, stars), tag: level === 'Orders' ? ORDERS_KEY : levelKey(level as Level), stars, helped: gaveMove(hint), par: nextFlips <= board.par && !gaveMove(hint) })
         setWon({ reward, stars })
       }, cascadeMs(k))
       later(() => setCelebrate(true), cascadeMs(k) + (reduce ? 600 : 1900))
@@ -217,6 +218,7 @@ function Game({ board, level, table, kicker, onNext, onRestart, onHelp, picker }
       headline={order ? 'Order up!' : 'Breakfast is served!'}
       sub={flips <= board.par ? 'Right on par' : `Par is ${board.par}. Can you match it?`}
       onAgain={onNext} againLabel="Next stack"
+      {...parResult({ moves: flips, par: board.par, stars: won.stars, xp: level === 'Orders' ? xpForOrder(won.stars) : xpForBoard(level, won.stars), unit: 'flip' }, retry, 'Retry this stack')}
       tiles={<>
         <PopTile label="FLIPS" tone="sun">{flips}</PopTile>
         <PopTile label="PAR" tone="sky">{board.par}</PopTile>

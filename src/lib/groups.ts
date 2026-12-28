@@ -55,12 +55,15 @@ const all = (w: string) => range(0, w.length)
 const FORMS = ['', 's', 'es', 'ed', 'd', 'ing', 'er', 'ers', 'y']
 const NUMBER_FORMS = ['', 's', 'h', 'r', 'y', 'th', 'ths', 'ty', 'teen', 'fold', 'some']
 
+/** Words that look like an animal with an ending but aren't: CODED is from code, not cod. These do hide it. */
+const LOOKALIKES = new Set(['cater', 'coded', 'coding', 'crowd', 'rated', 'rating'])
+
 /** The first place `w` hides one of `xs`, or null. A word that is just x with an ending (CATS, SIXTY) doesn't count. */
 export function hidden(w: string, xs: readonly string[], forms: readonly string[] = FORMS): { word: string; at: number } | null {
   for (const x of xs) {
     const at = w.indexOf(x)
     if (at < 0) continue
-    if (at === 0 && forms.includes(w.slice(x.length))) continue
+    if (at === 0 && forms.includes(w.slice(x.length)) && !LOOKALIKES.has(w)) continue
     return { word: x, at }
   }
   return null
@@ -68,7 +71,11 @@ export function hidden(w: string, xs: readonly string[], forms: readonly string[
 
 export const NUMBERS = ['three', 'seven', 'eight', 'four', 'five', 'nine', 'one', 'two', 'six', 'ten'] as const
 export const ANIMALS = ['bear', 'deer', 'goat', 'hare', 'lion', 'mole', 'mule', 'seal', 'swan', 'toad', 'wasp', 'wolf',
-  'ant', 'ape', 'bat', 'bee', 'cat', 'cow', 'dog', 'eel', 'elk', 'emu', 'ewe', 'fox', 'hen', 'hog', 'owl', 'pig', 'ram', 'rat', 'yak'] as const
+  'buck', 'carp', 'crow', 'lice', 'stag', 'tick',
+  'ant', 'ape', 'bat', 'bee', 'boa', 'bug', 'cat', 'cod', 'cow', 'cub', 'dog', 'eel', 'elk', 'emu', 'ewe', 'fox', 'hen', 'hog', 'owl', 'pig', 'pup', 'ram',
+  'rat', 'ray', 'yak', 'ox'] as const
+/** Animals few players know, or words with a commoner meaning. Hiding one (the ASS in GRASS) doesn't count, so a board with the hidden-animal bin leaves those words out. */
+export const RARE_ANIMALS = ['egret', 'sable', 'hake', 'hart', 'hind', 'ling', 'pike', 'rail', 'sole', 'teal', 'asp', 'ass', 'cur', 'kid', 'moa', 'nag', 'nit', 'tit'] as const
 export const BODY = ['chin', 'hand', 'knee', 'neck', 'nose', 'shin', 'foot', 'head', 'arm', 'ear', 'eye', 'hip', 'jaw', 'leg', 'lip', 'rib', 'toe'] as const
 
 const hide = (xs: readonly string[], forms = FORMS) => ({
@@ -229,6 +236,9 @@ export function decoys(b: Board): string[][] {
   return out
 }
 
+/** Could a player argue this word hides an animal when the rule says it doesn't? */
+export const arguablyHides = (w: string) => !RULES.animal.test(w) && hidden(w, RARE_ANIMALS) !== null
+
 const pickOne = <T,>(rng: Rng, xs: readonly T[]) => xs[Math.floor(rng() * xs.length)]
 
 /** No two board words where one is inside the other or they share their first four letters (BEAR, BEARD): too samey. */
@@ -249,7 +259,8 @@ export function makeBoard(level: Level, pool: readonly string[], rng: Rng = Math
     const on = (w: string) => rules.filter(r => RULES[r].test(w))
     const groups: string[][] = rules.map(() => [])
     const used: string[] = []
-    const ok = (w: string) => !used.some(u => clash(u, w))
+    const animals = rules.includes('animal')
+    const ok = (w: string) => !used.some(u => clash(u, w)) && !(animals && arguablyHides(w))
     const want = L.traps[0] + Math.floor(rng() * (L.traps[1] - L.traps[0] + 1))
     // Trap words first: each fits its own rule and at least one other on the board.
     for (let k = 0, guard = 0; k < want && guard < 60; guard++) {

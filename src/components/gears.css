@@ -1,0 +1,33 @@
+/* Gears: riders' moods, jams, and gears dropping off. Used by GearsPieces.tsx; every transform turns about the piece's own middle. */
+.gx-pop{animation:gx-pop .32s cubic-bezier(.3,1.7,.5,1) both}
+.gx-fall{animation:gx-fall .75s cubic-bezier(.45,0,.9,.6) both;pointer-events:none}
+.gx-shake{animation:gx-shake .16s linear infinite}
+.gx-glow{animation:gx-glow .5s ease-in-out infinite alternate}
+.gx-hope{animation:gx-peek 1.6s ease-in-out infinite}
+.gx-key{outline:none}.gx-key:focus-visible{stroke:#7b61ff;stroke-width:8}
+.gx-hop{animation:gx-hop .5s ease-in-out infinite alternate}
+.gx-stuck{animation:gx-shake .2s linear infinite}
+.gx-ride{animation:gx-sway .7s ease-in-out infinite alternate}
+.gx-dizzy{animation:gx-reel 1.3s ease-in-out infinite}
+.gx-ouch{animation:gx-jolt .4s ease-out}
+.gx-whirl{animation:gx-turn 1s linear infinite reverse}
+.gx-strain{animation:gx-shake .11s linear infinite}
+.gx-steam{animation:gx-steam .9s ease-out infinite}.gx-late{animation-delay:.45s}
+.gx-sweat{animation:gx-drip 1s ease-in infinite}
+.gx-clash{animation:gx-clash .5s ease-in-out infinite alternate}
+.gx-minus{animation:gx-minus .9s ease-out both}
+@keyframes gx-pop{from{transform:scale(.2);opacity:0}}
+@keyframes gx-fall{20%{transform:translate(0,-34px) scale(1.15)}to{transform:translate(var(--dx,30px),420px) rotate(var(--rot,220deg)) scale(.7);opacity:0}}
+@keyframes gx-shake{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+@keyframes gx-hop{from{transform:translateY(3px) scale(1.06,.94)}to{transform:translateY(-15px) scale(.97,1.04)}}
+@keyframes gx-peek{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px) rotate(3deg)}}
+@keyframes gx-sway{from{transform:rotate(-9deg) translateY(1px)}to{transform:rotate(9deg) translateY(-3px)}}
+@keyframes gx-reel{0%,100%{transform:rotate(-13deg)}50%{transform:rotate(13deg) translateX(3px)}}
+@keyframes gx-jolt{0%{transform:scale(1)}30%{transform:scale(1.22) translateY(-6px)}60%{transform:rotate(-10deg)}80%{transform:rotate(8deg)}}
+@keyframes gx-turn{to{transform:rotate(360deg)}}
+@keyframes gx-steam{from{transform:translate(0,0) scale(.4);opacity:.9}to{transform:translate(14px,-22px) scale(1.2);opacity:0}}
+@keyframes gx-drip{from{transform:translateY(-4px);opacity:1}to{transform:translateY(14px);opacity:0}}
+@keyframes gx-clash{from{transform:scale(.8) rotate(-8deg)}to{transform:scale(1.12) rotate(8deg)}}
+@keyframes gx-glow{from{opacity:.55}to{opacity:1}}
+@keyframes gx-minus{0%{transform:translateY(0) scale(.5);opacity:0}25%{transform:translateY(-14px) scale(1.25);opacity:1}to{transform:translateY(-52px);opacity:0}}
+@media (prefers-reduced-motion:reduce){[class^="gx-"],[class*=" gx-"]{animation:none!important}.gx-fall,.gx-minus{opacity:0}}

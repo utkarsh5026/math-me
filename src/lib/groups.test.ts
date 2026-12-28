@@ -3,8 +3,8 @@ import data from '../data/words.json'
 import { parseWords, type WordData } from './words'
 import { seeded } from './rng'
 import {
-  ANIMALS, binTakes, BODY, checkBin, decoys, doubleFits, EXTRA, HEARTS, hidden, isMeaning, judge, levelKey, LEVELS, makeBoard, makePool,
-  maskOf, MEANING_IDS, MEANING_LISTS, nextPeek, NEVER, NUMBERS, revealBins, RULE_IDS, RULES, RULES_FOR, SKIP, splits, starsFor, TWO_MEANINGS, twoMeanings, xpForBoard, type Board, type RuleId,
+  ANIMALS, arguablyHides, binTakes, BODY, checkBin, decoys, doubleFits, EXTRA, HEARTS, hidden, isMeaning, judge, levelKey, LEVELS, makeBoard, makePool,
+  maskOf, MEANING_IDS, MEANING_LISTS, nextPeek, NEVER, NUMBERS, RARE_ANIMALS, revealBins, RULE_IDS, RULES, RULES_FOR, SKIP, splits, starsFor, TWO_MEANINGS, twoMeanings, xpForBoard, type Board, type RuleId,
 } from './groups'
 
 const DICTS = parseWords(data as WordData)
@@ -38,13 +38,13 @@ describe('the rules', () => {
   it('check the letters as stated', () => {
     const yes: Record<RuleId, string[]> = {
       double: ['apple', 'book', 'add'], mirror: ['level', 'noon', 'eye'], bookend: ['toast', 'eye', 'dread'],
-      number: ['bone', 'often', 'weight', 'network', 'canine'], animal: ['plant', 'scatter', 'heel', 'cramp'], body: ['heart', 'chip', 'legal', 'machine'],
+      number: ['bone', 'often', 'weight', 'network', 'canine'], animal: ['plant', 'scatter', 'heel', 'cramp', 'crown', 'crowd', 'boat', 'code', 'coding', 'cube', 'debug', 'box', 'police', 'stage', 'ticket', 'tray', 'rating'], body: ['heart', 'chip', 'legal', 'machine'],
       abc: ['ghost', 'almost', 'billow'], zyx: ['spoon', 'wolf', 'zone'], novowel: ['rhythm', 'fly'], zigzag: ['tomato', 'banana', 'honey'],
       creature: ['bat', 'cow', 'fly', 'mice'], wear: ['boot', 'ring', 'jeans'], vehicle: ['bus', 'kayak', 'coach'], weather: ['rain', 'fog', 'sunny'],
     }
     const no: Record<RuleId, string[]> = {
       double: ['apart', 'abc'], mirror: ['tall', 'ab', 'aa'], bookend: ['tall', 'aa'],
-      number: ['one', 'tens', 'sixty', 'tenth', 'eighty', 'fiver', 'eighth', 'cat'], animal: ['cat', 'cats', 'hens', 'owls', 'dog'], body: ['arm', 'arms', 'armed', 'army', 'tree'],
+      number: ['one', 'tens', 'sixty', 'tenth', 'eighty', 'fiver', 'eighth', 'cat'], animal: ['cat', 'cats', 'hens', 'owls', 'dog', 'crow', 'pup', 'sealed', 'grass'], body: ['arm', 'arms', 'armed', 'army', 'tree'],
       abc: ['act', 'abca'], zyx: ['zoo', 'apple'], novowel: ['math', 'any'], zigzag: ['tree', 'robot'.slice(0, 4), 'aaaaa'],
       creature: ['bath', 'beef', 'yeti', 'robot'], wear: ['foot', 'sew', 'table'], vehicle: ['road', 'horse', 'driver'], weather: ['quiet', 'low', 'water'],
     }
@@ -80,6 +80,19 @@ describe('the rules', () => {
     expect(hidden('cats', ANIMALS)).toBeNull()
     expect(hidden('scat', ANIMALS)).toEqual({ word: 'cat', at: 1 })
     expect(hidden('zzz', ANIMALS)).toBeNull()
+  })
+
+  it('finds every animal in a dealt word, whatever its ending, unless the word really is that animal', () => {
+    // An animal at the start with an ending is skipped as a form of it. SEALED is the only pool word where that's true.
+    const skipped = POOL.filter(w => !hidden(w, ANIMALS) && ANIMALS.some(a => a !== w && w.includes(a)))
+    expect(skipped).toEqual(['sealed'])
+    for (const a of RARE_ANIMALS) expect((ANIMALS as readonly string[]).includes(a), a).toBe(false)
+  })
+
+  it('knows the words that hide an animal few players know', () => {
+    expect(['grass', 'gasp', 'kidnap', 'regret'].map(arguablyHides)).toEqual([true, true, true, true])
+    // CARPET hides a carp, and STAGE a stag: they count, so there's nothing to argue about.
+    expect(['carpet', 'stage', 'table'].map(arguablyHides)).toEqual([false, false, false])
   })
 
   it('give each word a bit mask of the rules it fits', () => {
@@ -240,6 +253,8 @@ describe('makeBoard', () => {
       expect(b.traps.sort()).toEqual(b.words.filter(w => b.rules.filter(r => RULES[r].test(w)).length >= 2).sort())
       expect(b.traps.length).toBeGreaterThanOrEqual(L.traps[0])
       expect(b.traps.length).toBeLessThanOrEqual(L.traps[1])
+      // With the hidden-animal bin, no word hides an animal the rule doesn't know.
+      if (b.rules.includes('animal')) for (const w of b.words) expect(arguablyHides(w), w).toBe(false)
       // Only one way to sort the board, against the whole rule book.
       const s = splits(b.words)
       expect(s.length).toBe(1)

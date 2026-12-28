@@ -5,7 +5,7 @@ import { BadgeIcon, blast } from '../components/Celebrate'
 import Mascot from '../components/Mascot'
 import { Icon } from '../components/icons'
 import { BADGES, buyFreeze, FREEZE_COST, levelInfo, TITLES } from '../lib/game'
-import { streak, update, useData } from '../lib/storage'
+import { playedOn, streak, update, useData } from '../lib/storage'
 import { dayKey } from '../lib/dates'
 import { sfx } from '../lib/sound'
 
@@ -13,7 +13,7 @@ export default function Trophies() {
   const d = useData()
   const lv = levelInfo(d.xp)
   const got = BADGES.filter(b => d.badges[b.id]).length
-  const today = d.sessions.filter(s => s.day === dayKey()).length
+  const today = playedOn(d.sessions, dayKey())
   const [bought, setBought] = useState(0)
 
   const buy = () => {

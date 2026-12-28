@@ -1,295 +1,307 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent as RKeyboardEvent, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { PALETTE } from './ui'
-import { allGears, paint, SIZE_NAME, SIZES, speedText, teeth, wayText, type Board, type Gear, type Machine, type Peg, type Size } from '../lib/gears'
+import { spot, type Board, type Hole, type Machine, type Way } from '../lib/gears'
+import './gears.css'
 
 /**
- * Gears' pieces, in the Workshop look: a pegboard on the bench, square-toothed
- * gears in brass and candy enamel with a chunky 3D edge. Shared by the page
- * (src/pages/Gears.tsx) and its How to play (GearsHowTo.tsx). The rules live
- * in src/lib/gears.ts; this file only draws.
+ * Gears' pieces: one size of gear, Moe the motor, a cast of friends with moods,
+ * and the board that puts them together. Shared by the page (src/pages/Gears.tsx)
+ * and its How to play (GearsHowTo.tsx). The rules live in src/lib/gears.ts;
+ * this file only draws. Movement is in gears.css.
+ *
+ * A step between two holes is 100 units. A gear's colour says which way it
+ * turns (sky clockwise, sun anticlockwise), so touching gears are always
+ * different colours when the machine runs. A jammed gear is redder the more
+ * jams it is in.
  */
+const U = 100
+const INK = '#2a1f5c'
+const CW = PALETTE.sky, CCW = PALETTE.sun, BAD = PALETTE.coral
+/** A gear nothing turns yet. */
+const STEEL = ['#d9d3ee', '#a79dcb'] as const
 
-/** Face and 3D edge of each size; the motor is violet and locked gears lilac. */
-const FACE: Record<Size, readonly [string, string]> = { 1: [PALETTE.sun[0], PALETTE.sun[1]], 2: [PALETTE.orange[0], PALETTE.orange[1]], 3: [PALETTE.sky[0], PALETTE.sky[1]] }
-const MOTOR = [PALETTE.violet[0], PALETTE.violet[1]] as const
-const FIXED = [PALETTE.lilac[0], PALETTE.lilac[1]] as const
-/** The paint view: the motor's paint, and the other one. */
-export const PAINT_SAME = PALETTE.mint[0]
-export const PAINT_OTHER = PALETTE.pink[0]
-const BAD = PALETTE.coral[0]
-
-/** The motor turns 0.3 times a second; every other gear follows from the teeth. */
-const OMEGA = 2 * Math.PI * 0.3
-
-const pathCache = new Map<Size, string>()
-/** A gear's outline at the origin: 8·r square teeth on a pitch circle of radius r, one tooth centred on angle 0. */
-export function gearPath(r: Size): string {
-  const hit = pathCache.get(r)
-  if (hit) return hit
-  const T = teeth(r), p = (2 * Math.PI) / T, h = 0.17
-  const pt = (a: number, d: number) => `${(d * Math.cos(a)).toFixed(3)} ${(d * Math.sin(a)).toFixed(3)}`
-  let s = `M ${pt(-0.5 * p, r - h)}`
-  for (let i = 0; i < T; i++) {
+const TEETH = 12
+const GEAR = (() => {
+  const p = (2 * Math.PI) / TEETH, at = (a: number, d: number) => `${(d * Math.cos(a)).toFixed(1)} ${(d * Math.sin(a)).toFixed(1)}`
+  let s = ''
+  for (let i = 0; i < TEETH; i++) {
     const c = i * p
-    s += ` L ${pt(c - 0.24 * p, r - h)} L ${pt(c - 0.13 * p, r + h)} L ${pt(c + 0.13 * p, r + h)} L ${pt(c + 0.24 * p, r - h)} L ${pt(c + 0.5 * p, r - h)}`
+    s += `${i ? 'L' : 'M'}${at(c - 0.27 * p, 43)}L${at(c - 0.14 * p, 56)}L${at(c + 0.14 * p, 56)}L${at(c + 0.27 * p, 43)}`
   }
-  s += ' Z'
-  pathCache.set(r, s)
-  return s
+  return `${s}Z`
+})()
+
+const line = (d: string, w = 4, c = INK) => <path d={d} fill="none" stroke={c} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />
+
+/** Curved arrow showing a way to turn, drawn round a head. */
+function TurnArrow({ way, color, r = 37 }: { way: Way; color: string; r?: number }) {
+  return (
+    <g transform={way < 0 ? 'scale(-1 1)' : undefined}>
+      <path d={`M${-r * 0.8} ${-r * 0.6}A${r} ${r} 0 0 1 ${r * 0.8} ${-r * 0.6}`} fill="none" stroke="#fff" strokeWidth="11" strokeLinecap="round" />
+      <path d={`M${-r * 0.8} ${-r * 0.6}A${r} ${r} 0 0 1 ${r * 0.8} ${-r * 0.6}`} fill="none" stroke={color} strokeWidth="6.5" strokeLinecap="round" />
+      <path d={`M${r * 0.8 + 11} ${-r * 0.6 - 9}L${r * 0.8 + 7} ${-r * 0.6 + 12}L${r * 0.8 - 12} ${-r * 0.6 + 4}Z`} fill={color} stroke="#fff" strokeWidth="2.5" strokeLinejoin="round" />
+    </g>
+  )
 }
 
-export type Kind = 'motor' | 'fixed' | 'gear'
+type Look = 'cw' | 'ccw' | 'idle' | 'bad' | 'motor'
+/** A jammed gear is redder the more jams it is in. */
+const HEAT = ['#ffd9d6', '#ffc2be', '#ffa9a5', '#ff908c', '#ff7a77', '#ff6464'] as const
+const paint = (l: Look, heat: number): readonly [string, string] => (l === 'cw' ? [CW[0], CW[1]] : l === 'ccw' ? [CCW[0], CCW[1]] : l === 'bad' ? [HEAT[Math.min(5, Math.max(0, heat - 1))], BAD[1]] : l === 'motor' ? [PALETTE.violet[0], PALETTE.violet[1]] : STEEL)
 
-/** One gear, drawn at the origin and turned `deg` degrees (clockwise on screen). */
-export function GearArt({ r, kind, deg, out, hub }: { r: Size; kind: Kind; deg: number; out?: boolean; hub?: string }) {
-  const [face, edge] = kind === 'motor' ? MOTOR : kind === 'fixed' ? FIXED : FACE[r]
-  const d = gearPath(r)
-  const hr = r === 1 ? 0.28 : 0.42
+/** One gear at the origin. `spin` hands its turning part to useSpin. */
+function GearArt({ look, heat = 6, plate, spin, still }: { look: Look; heat?: number; plate?: boolean; spin?: (el: SVGGElement | null) => void; still?: boolean }) {
+  const [face, side] = paint(look, heat)
   return <>
-    <g transform={`translate(0 0.2) rotate(${deg})`}><path d={d} fill={edge} /></g>
-    <g transform={`rotate(${deg})`}>
-      <path d={d} fill={face} stroke={edge} strokeWidth={0.05} strokeLinejoin="round" />
-      {/* Holes turn with the gear, so the eye can follow the spin. */}
-      {r > 1 ? [0, 1, 2].map(i => {
-        const a = (i * 2 * Math.PI) / 3
-        return <circle key={i} cx={r * 0.55 * Math.cos(a)} cy={r * 0.55 * Math.sin(a)} r={r * 0.17} fill={edge} />
-      }) : <rect x={0.32} y={-0.07} width={0.3} height={0.14} rx={0.07} fill={edge} />}
-      {out && <path d={`M 0 ${-hr * 0.6} L ${r - 0.35} 0 L 0 ${hr * 0.6} Z`} fill="#2a1f5c" opacity={0.85} />}
+    <path d={GEAR} transform="translate(0 7)" fill={side} />
+    <g ref={spin}>
+      <path d={GEAR} fill={face} stroke={side} strokeWidth="3" strokeLinejoin="round" />
+      {/* Marks near the rim, so the eye can follow the turn. */}
+      {[0, 120, 240].map(a => <circle key={a} cx="34" r="5" transform={`rotate(${a})`} fill={side} />)}
     </g>
-    <circle r={hr} fill={hub ?? (kind === 'motor' ? '#fff' : edge)} />
-    {kind === 'motor' && !hub && <path d="M 0.06 -0.28 L -0.14 0.04 L 0.02 0.04 L -0.06 0.28 L 0.16 -0.06 L 0 -0.06 Z" fill={MOTOR[0]} />}
-    {kind === 'fixed' && !hub && <path d={`M ${-hr * 0.5} 0 H ${hr * 0.5} M 0 ${-hr * 0.5} V ${hr * 0.5}`} stroke={FIXED[0]} strokeWidth={0.09} strokeLinecap="round" />}
+    {plate ? <circle r="28" fill={side} opacity=".35" /> : <><circle r="13" fill={side} /><circle r="5" fill={face} /></>}
+    {still && look !== 'idle' && look !== 'bad' && !plate && <TurnArrow way={look === 'ccw' ? -1 : 1} color={INK} r={27} />}
   </>
 }
 
+// ---------------------------------------------------------------- riders
+
+/** stuck: in a jam. hope: free, but the machine is still jammed. ride: spinning their way. dizzy: the wrong way. ouch: you tried to take them out. lost: cut off from the motor. */
+export type Mood = 'stuck' | 'hope' | 'ride' | 'dizzy' | 'ouch' | 'lost'
+
+interface Rider { name: string; skin: string; side: string; back?: ReactNode; front?: ReactNode; snout?: ReactNode }
+const ear = (d: string, skin: string, side: string) => <path d={d} fill={skin} stroke={side} strokeWidth="2.5" strokeLinejoin="round" />
+/** Eight riders, each with their own head. */
+export const RIDERS: readonly Rider[] = [
+  { name: 'Bun', skin: '#ffd3e3', side: '#d65a8a', back: <>{ear('M-13-18C-24-42-19-55-12-53S-1-36-3-20z', '#ffd3e3', '#d65a8a')}{ear('M13-18C24-42 19-55 12-53S1-36 3-20z', '#ffd3e3', '#d65a8a')}</>, snout: <path d="M-3 3h6l-3 4z" fill="#d65a8a" /> },
+  { name: 'Croak', skin: '#9be36a', side: '#5fa336', back: <>{[-14, 14].map(x => <circle key={x} cx={x} cy="-21" r="12" fill="#9be36a" stroke="#5fa336" strokeWidth="2.5" />)}</> },
+  { name: 'Chip', skin: '#ffe07a', side: '#d99a00', back: line('M-7-24Q-10-36-17-35M0-25V-39M7-24Q10-36 17-35', 5, '#d99a00'), snout: <path d="M-7 3L0 0l7 3-7 7z" fill="#ff8a3d" stroke="#c75a16" strokeWidth="1.5" strokeLinejoin="round" /> },
+  { name: 'Bruno', skin: '#c98d5e', side: '#87552c', back: <>{[-20, 20].map(x => <g key={x}><circle cx={x} cy="-19" r="10.5" fill="#c98d5e" stroke="#87552c" strokeWidth="2.5" /><circle cx={x} cy="-19" r="4.5" fill="#87552c" /></g>)}</>, snout: <><ellipse cy="9" rx="13" ry="10" fill="#f0d3b8" /><ellipse cy="3.5" rx="4.5" ry="3" fill="#4a2c12" /></> },
+  { name: 'Pippa', skin: '#4d5fb3', side: '#2c3a80', front: <path d="M0-14C9-24 23-16 22-1 21 15 10 24 0 24S-21 15-22-1C-23-16-9-24 0-14z" fill="#fff" />, snout: <path d="M-6 3h12l-6 7z" fill="#ffa23d" stroke="#c75a16" strokeWidth="1.5" strokeLinejoin="round" /> },
+  { name: 'Inky', skin: '#ff9b8a', side: '#cf5644', back: <>{[-20, -7, 7, 20].map(x => <path key={x} d={`M${x} 12q${x > 0 ? 9 : -9} 9 ${x > 0 ? 3 : -3} 20`} fill="none" stroke="#cf5644" strokeWidth="9" strokeLinecap="round" />)}</>, front: <>{[[-16, -14], [-9, -21], [15, -15]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="2.6" fill="#cf5644" />)}</> },
+  { name: 'Moo', skin: '#ffffff', side: '#8c83ad', back: <>{ear('M-18-20C-28-24-27-37-20-39-20-30-14-28-9-25z', '#ffe9b8', '#c79a3f')}{ear('M18-20C28-24 27-37 20-39 20-30 14-28 9-25z', '#ffe9b8', '#c79a3f')}{ear('M-24-10L-39-7-26 1z', '#fff', '#8c83ad')}{ear('M24-10L39-7 26 1z', '#fff', '#8c83ad')}</>, front: <path d="M4-26C16-28 27-17 26-3 15-2 6-12 4-26z" fill="#5a5170" />, snout: <><ellipse cy="10" rx="14" ry="9" fill="#ffc2d4" /><circle cx="-5" cy="7" r="1.8" fill="#a34a6b" /><circle cx="5" cy="7" r="1.8" fill="#a34a6b" /></> },
+  { name: 'Bolt', skin: '#8fe0d2', side: '#2f8f80', back: <>{line('M0-24V-38', 4, '#2f8f80')}<circle cy="-41" r="5" fill="#ff6b6b" stroke="#c93f3f" strokeWidth="2" />{[-29, 29].map(x => <rect key={x} x={x - 4} y="-7" width="8" height="14" rx="3" fill="#2f8f80" />)}</> },
+]
+
+const EX = 10.5, EY = -5
+function Eyes({ mood, who }: { mood: Mood; who: number }) {
+  const both = (f: (x: number) => ReactNode) => <>{[-EX, EX].map(x => <g key={x}>{f(x)}</g>)}</>
+  if (mood === 'ride') return both(x => line(`M${x - 5.5} ${EY + 2.5}q5.5-9 11 0`, 3.8))
+  if (mood === 'stuck') return both(x => line(x < 0 ? `M${x - 5} ${EY - 4.5}l9 4.5-9 4.5` : `M${x + 5} ${EY - 4.5}l-9 4.5 9 4.5`, 3.6))
+  if (mood === 'dizzy') return both(x => <g transform={`translate(${x} ${EY})`}><circle r="8" fill="#fff" /><g className="gx-whirl"><path d="M0 0a1.5 1.5 0 0 1 3 0a3 3 0 0 1-6 0a4.5 4.5 0 0 1 9 0a6 6 0 0 1-9.5 4.8" fill="none" stroke={INK} strokeWidth="1.9" strokeLinecap="round" /></g></g>)
+  const big = mood === 'ouch' ? 8.5 : 7.5
+  return both(x => <><circle cx={x} cy={EY} r={big} fill="#fff" stroke={who === 6 ? '#8c83ad' : 'none'} strokeWidth="1" /><circle cx={x} cy={EY + (mood === 'lost' ? 2 : mood === 'hope' ? -1.5 : 0)} r={mood === 'ouch' ? 2.6 : 4} fill={INK} /></>)
+}
+const Mouth = ({ mood, low }: { mood: Mood; low: boolean }) => {
+  const y = low ? 14 : 9
+  if (mood === 'ride') return <><path d={`M-9 ${y - 2}h18q-1 12-9 12t-9-12z`} fill={INK} /><path d={`M-5 ${y + 6}q5-4 10 0-1.5 4-5 4t-5-4z`} fill="#ff6b8b" /></>
+  if (mood === 'stuck') return <><rect x="-8" y={y - 2} width="16" height="7.5" rx="3" fill="#fff" stroke={INK} strokeWidth="2.2" />{line(`M-3 ${y - 1}v5M3 ${y - 1}v5`, 1.5)}</>
+  if (mood === 'dizzy') return line(`M-9 ${y + 2}q3-5 6 0t6 0t6 0`, 3)
+  if (mood === 'ouch') return <ellipse cy={y + 2} rx="4.5" ry="5.5" fill={INK} />
+  if (mood === 'lost') return line(`M-6 ${y + 4}q6-6 12 0`, 3.2)
+  return line(`M-6 ${y + 1}q6 5 12 0`, 3)
+}
+
+/** A rider's head at the origin, about 27 units across the middle. */
+export function Head({ who, mood }: { who: number; mood: Mood }) {
+  const c = RIDERS[who % RIDERS.length], sick = mood === 'dizzy'
+  return (
+    <g className={`gx-head gx-${mood}`}>
+      {c.back}
+      <ellipse cy="2.5" rx="27" ry="25.5" fill={c.side} />
+      <ellipse rx="27" ry="25" fill={c.skin} />
+      {c.front}
+      {sick && <ellipse rx="27" ry="25" fill="#7ccf5a" opacity=".45" />}
+      {mood === 'ride' && [-19, 19].map(x => <ellipse key={x} cx={x} cy="5" rx="4.5" ry="3" fill="#ff6b8b" opacity=".55" />)}
+      <Eyes mood={mood} who={who} />
+      {c.snout}
+      <Mouth mood={mood} low={!!c.snout} />
+      {mood === 'stuck' && <path className="gx-sweat" d="M25-17q-5 8 0 11q5-3 0-11z" fill="#6fd3ff" />}
+      {mood === 'lost' && <text x="17" y="-20" fontSize="24" fontWeight="700" fontFamily="Fredoka, sans-serif" fill="#ff6b6b">?</text>}
+    </g>
+  )
+}
+
+/** Moe the motor: a face with a bolt, who strains when the machine is stuck. */
+function MotorFace({ jam, run }: { jam: boolean; run: boolean }) {
+  return (
+    <g className={jam ? 'gx-strain' : ''}>
+      <circle r="29" cy="2.5" fill="#4a2fc4" /><circle r="29" fill={jam ? '#e0507a' : '#8f78ff'} />
+      <path d="M3-29L-7-14h6l-3 11L8-19H1z" transform="translate(0 -3) scale(.72)" fill="#ffc83d" stroke="#4a2fc4" strokeWidth="1.5" strokeLinejoin="round" />
+      {[-10, 10].map(x => <g key={x}><circle cx={x} cy="0" r="7" fill="#fff" /><circle cx={x} cy={jam ? -1 : 0} r="3.4" fill={INK} /></g>)}
+      {jam ? <>{line('M-18-9l12 4M18-9l-12 4', 3.4)}<rect x="-9" y="11" width="18" height="8" rx="3" fill="#fff" stroke={INK} strokeWidth="2.2" />{line('M-3 12v6M3 12v6', 1.5)}</>
+        : run ? <path d="M-10 10h20q-1 11-10 11t-10-11z" fill={INK} /> : line('M-7 13q7 5 14 0', 3.4)}
+      {jam && [-1, 1].map(s => <g key={s} transform={`scale(${s} 1)`}><circle className="gx-steam" cx="35" cy="-13" r="6" fill="var(--color-line)" /><circle className="gx-steam gx-late" cx="42" cy="-19" r="8" fill="var(--color-line)" /></g>)}
+    </g>
+  )
+}
+
+/** The burst in the middle of three gears that can't turn. */
+const Clash = () => <g className="gx-clash"><path d="M0-19l5 9 10-4-4 10 9 5-9 5 4 10-10-4-5 9-5-9-10 4 4-10-9-5 9-5-4-10 10 4z" fill="#ff6b6b" stroke="#fff" strokeWidth="3" strokeLinejoin="round" /></g>
+
 /**
- * Where every gear points at time τ (the motor's angle): θ = a·τ + b. The
- * teeth interlock: a driven gear's gap sits where its driver's tooth is.
- * Drawing only; which way and how fast each gear turns comes from run().
+ * Turns every gear. All gears are the same size, so one angle does for the
+ * whole machine: gears going one way show it as it is and the others mirror it,
+ * half a tooth on, which keeps the teeth interlocked. Speed eases in and out,
+ * so a machine that has just come free winds up.
  */
-export function useAngles(gs: readonly Gear[], m: Machine): { a: number; b: number }[] {
-  return useMemo(() => {
-    const out = gs.map(() => ({ a: 0, b: 0 }))
-    const seen = gs.map(() => false)
-    seen[0] = true
-    out[0] = { a: 1, b: 0 }
-    const nb: number[][] = gs.map(() => [])
-    for (const [i, j] of m.pairs) { nb[i].push(j); nb[j].push(i) }
-    const q = [0]
-    for (let h = 0; h < q.length; h++) {
-      const u = q[h], gu = gs[u]
-      for (const v of nb[u]) {
-        if (seen[v]) continue
-        seen[v] = true
-        const gv = gs[v], ap = Math.atan2(gv.y - gu.y, gv.x - gu.x), k = gu.r / gv.r
-        out[v] = { a: -out[u].a * k, b: ap + Math.PI - Math.PI / teeth(gv.r) + k * (ap - out[u].b) }
-        q.push(v)
-      }
+function useSpin(way: readonly number[], speed: number, still: boolean) {
+  const els = useRef(new Map<number, SVGGElement>())
+  const now = useRef({ way, speed })
+  now.current = { way, speed }
+  const refs = useRef(new Map<number, (el: SVGGElement | null) => void>())
+  useEffect(() => {
+    let raf = 0, last = 0, a = 0, v = 0
+    const step = (t: number) => {
+      const dt = Math.min(0.05, last ? (t - last) / 1000 : 0)
+      last = t
+      v += (now.current.speed - v) * Math.min(1, dt * 4)
+      if (!still) a = (a + v * dt) % 360
+      els.current.forEach((el, i) => { const w = now.current.way[i]; el.setAttribute('transform', `rotate(${w > 0 ? a : w < 0 ? 15 - a : 0})`) })
+      raf = requestAnimationFrame(step)
     }
-    if (m.jam) out.forEach(o => { o.a = 0 })
-    return out
-  }, [gs, m])
-}
-
-/** The motor's angle, ticking with the frame clock; stays at 0 when `run` is off (reduced motion, How to play stills). */
-export function useTau(run: boolean): number {
-  const [t, setT] = useState(0)
-  useEffect(() => {
-    if (!run) return
-    let raf = 0
-    const start = performance.now()
-    const loop = (now: number) => { setT(((now - start) / 1000) * OMEGA); raf = requestAnimationFrame(loop) }
-    raf = requestAnimationFrame(loop)
+    raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
-  }, [run])
-  return t
-}
-
-const contact = (a: Gear, b: Gear) => { const f = a.r / (a.r + b.r); return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f } }
-
-export interface BoardProps {
-  board: Board
-  placed: readonly Gear[]
-  m: Machine
-  /** The motor's angle now (see useTau). */
-  tau: number
-  /** No spinning: an arrow on every turning gear instead. */
-  still?: boolean
-  /** The paint view: a chessboard under the pegs, and every gear's hub in its paint. */
-  paintView?: boolean
-  /** The size the goal needs on the output axle, drawn as a ghost (the "Can't be done" proof). */
-  needGhost?: Size | null
-  /** A ring on the next gear to place (the last hint). */
-  hint?: Gear | null
-  /** A ring on the output axle (the second hint). */
-  axle?: boolean
-  /** The gear the player is about to place, under the pointer. */
-  pick?: Size
-  onTap?: (p: Peg) => void
-  /** For How to play: pegs the ghost hand points at get an element with this ref. */
-  aim?: (p: Peg) => ((el: HTMLElement | null) => void) | undefined
-  aimPegs?: readonly Peg[]
-  /** Bump to flash a peg red (a gear that can't go there). */
-  refused?: { x: number; y: number; n: number } | null
-  /** Whether a gear of size `pick` can go on a peg, for the ghost's colour. */
-  canGo?: (p: Peg) => boolean
-}
-
-/** The pegboard with every gear on it, turning. */
-export function GearsBoard({ board, placed, m, tau, still, paintView, needGhost, hint, axle, pick, onTap, aim, aimPegs, refused, canGo }: BoardProps) {
-  const n = board.n
-  const gs = useMemo(() => allGears(board, placed), [board, placed])
-  const ang = useAngles(gs, m)
-  const svg = useRef<SVGSVGElement>(null)
-  const [hover, setHover] = useState<Peg | null>(null)
-  const fixedN = board.fixed.length
-  const kind = (i: number): Kind => (i === 0 ? 'motor' : i <= fixedN ? 'fixed' : 'gear')
-  const motorPaint = paint(board.motor.x, board.motor.y, board.motor.r)
-  const loop = new Set(m.jam?.loop ?? [])
-
-  // Rings spark where two gears have just started to mesh.
-  const pairSig = m.pairs.map(([i, j]) => `${gs[i].x},${gs[i].y}-${gs[j].x},${gs[j].y}`).join(' ')
-  const before = useRef<Set<string> | null>(null)
-  const [sparks, setSparks] = useState<{ key: string; x: number; y: number }[]>([])
-  useEffect(() => {
-    const keys = pairSig ? pairSig.split(' ') : []
-    const prev = before.current
-    before.current = new Set(keys)
-    if (!prev || still) return
-    const fresh = m.pairs.filter((_, k) => !prev.has(keys[k]))
-    if (!fresh.length) return
-    const stamp = Date.now()
-    setSparks(fresh.map(([i, j], k) => ({ key: `${stamp}-${k}`, ...contact(gs[i], gs[j]) })))
-    const t = window.setTimeout(() => setSparks([]), 400)
-    return () => clearTimeout(t)
-  }, [pairSig, gs, m.pairs, still])
-
-  const at = (e: RPointerEvent) => {
-    const b = svg.current!.getBoundingClientRect()
-    return { x: Math.round(((e.clientX - b.left) / b.width) * (n + 1) - 0.5), y: Math.round(((e.clientY - b.top) / b.height) * (n + 1) - 0.5) }
+  }, [still])
+  return (i: number) => {
+    let f = refs.current.get(i)
+    if (!f) { f = el => { if (el) els.current.set(i, el); else els.current.delete(i) }; refs.current.set(i, f) }
+    return f
   }
-  const inside = (p: Peg) => p.x >= 0 && p.y >= 0 && p.x <= n && p.y <= n
+}
+
+/** The view that fits the holes, never so tight that three gears fill the screen. */
+function viewOf(holes: readonly Hole[]) {
+  const at = holes.map(spot), xs = at.map(c => c.x * U), ys = at.map(c => c.y * U)
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
+  const w = Math.max(430, x1 - x0 + 150), h = Math.max(330, y1 - y0 + 165)
+  return { x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - h / 2 - 5, w, h }
+}
+
+/** A gear on its way off the board. */
+export interface Gone { id: number; at: number; way: Way | 0 }
+
+export interface GearsBoardProps {
+  board: Board
+  m: Machine
+  /** Who sits in which friend's seat (an index into RIDERS), in the order of board.friends. */
+  who: readonly number[]
+  moods: readonly Mood[]
+  /** Gears falling off. */
+  gone?: readonly Gone[]
+  /** Degrees a second. */
+  speed: number
+  still: boolean
+  /** Everyone hops: the board is done. */
+  party?: boolean
+  /** The first hint: the motor and the friends who mind show the colour they will turn. */
+  colours?: boolean
+  /** The second hint: a ring round a jam to look at. */
+  look?: readonly number[] | null
+  /** The last hint: a ring on the hole to tap. */
+  hint?: number | null
+  /** Jams broken by the last tap, floating up from where it was. */
+  plus?: { id: number; at: number; n: number } | null
+  onTap?: (i: number) => void
+  /** What a tap on a hole does, for keyboards and screen readers; null for a hole there is nothing to do with. */
+  label?: (i: number) => string | null
+  /** For How to play: an element over each hole the ghost hand points at. */
+  aim?: (i: number) => (el: HTMLElement | null) => void
+  aimAt?: readonly number[]
+}
+
+/** The machine on its holes. */
+export function GearsBoard({ board, m, who, moods, gone = [], speed, still, party, colours, look, hint, plus, onTap, label, aim, aimAt }: GearsBoardProps) {
+  const svg = useRef<SVGSVGElement>(null)
+  const at = useMemo(() => board.holes.map(h => { const s = spot(h); return { x: s.x * U, y: s.y * U } }), [board])
+  const v = useMemo(() => viewOf(board.holes), [board])
+  const ways = m.jam ? m.way.map(() => 0) : m.way
+  const spin = useSpin(ways, speed, still)
+  const seat = new Map(board.friends.map((f, k) => [f.at, k]))
+  const lookOf = (i: number): Look => (i === board.motor ? 'motor' : m.jam ? (m.bad.some(t => t.includes(i)) ? 'bad' : 'idle') : m.way[i] > 0 ? 'cw' : m.way[i] < 0 ? 'ccw' : 'idle')
+  const xy = (i: number) => `translate(${at[i].x} ${at[i].y})`
+  const ring = (t: readonly number[]) => `${t.map((i, k) => `${k ? 'L' : 'M'}${at[i].x} ${at[i].y}`).join('')}Z`
+
+  const tap = (e: RPointerEvent) => {
+    const el = svg.current, ctm = el?.getScreenCTM()
+    if (!el || !ctm) return
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse())
+    let best = -1, d = 58
+    at.forEach((c, i) => { const k = Math.hypot(c.x - p.x, c.y - p.y); if (k < d) { d = k; best = i } })
+    if (best >= 0) onTap?.(best)
+  }
+  const key = (e: RKeyboardEvent, i: number) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap?.(i) } }
 
   return (
-    <div className="relative rounded-3xl bg-card p-2 shadow-[0_6px_0_var(--color-side)]">
-      <svg ref={svg} viewBox={`-0.5 -0.5 ${n + 1} ${n + 1}`} className="block aspect-square w-full touch-none select-none"
-        role="img" aria-label={`Gear board, ${n} by ${n}`}
-        onPointerDown={onTap ? e => { const p = at(e); if (inside(p)) onTap(p) } : undefined}
-        onPointerMove={onTap ? e => { const p = at(e); setHover(inside(p) ? p : null) } : undefined}
-        onPointerLeave={() => setHover(null)}>
-        {/* Pegs: holes in the board, or a chessboard in the paint view */}
-        {Array.from({ length: (n + 1) * (n + 1) }, (_, i) => {
-          const x = i % (n + 1), y = Math.floor(i / (n + 1))
-          return paintView
-            ? <rect key={i} x={x - 0.5} y={y - 0.5} width={1} height={1} fill={(x + y) % 2 ? 'var(--color-soft)' : 'transparent'} />
-            : <circle key={i} cx={x} cy={y} r={0.11} fill="var(--color-line)" />
-        })}
-        {paintView && Array.from({ length: (n + 1) * (n + 1) }, (_, i) => <circle key={`p${i}`} cx={i % (n + 1)} cy={Math.floor(i / (n + 1))} r={0.08} fill="var(--color-line)" />)}
+    <div className="overflow-hidden rounded-3xl bg-card shadow-[0_6px_0_var(--color-side)]">
+      <div className="relative">
+        <svg ref={svg} viewBox={`${v.x} ${v.y} ${v.w} ${v.h}`} className={`mx-auto block max-h-[56vh] w-full select-none ${onTap ? 'touch-none' : ''}`}
+          role="group" aria-label={m.jam ? `The machine, jammed in ${m.bad.length} ${m.bad.length === 1 ? 'place' : 'places'}` : 'The machine, running'} onPointerDown={onTap ? tap : undefined}>
+          {board.holes.map((_, i) => <g key={i} transform={xy(i)}><circle r="17" fill="var(--color-soft)" stroke="var(--color-line)" strokeWidth="4" /><circle r="5" fill="var(--color-line)" /></g>)}
 
-        {/* The output axle */}
-        <circle cx={board.out.x} cy={board.out.y} r={0.55} fill="none" stroke="var(--color-ink)" strokeWidth={0.08} strokeDasharray="0.18 0.14" opacity={0.6} />
-        <circle cx={board.out.x} cy={board.out.y} r={0.14} fill="var(--color-ink)" opacity={0.6} />
+          {/* Gears first, so no head is under a neighbour's teeth */}
+          {board.holes.map((_, i) => m.on[i] && (
+            <g key={i} transform={xy(i)}>
+              <g className="gx-pop"><g className={m.jam && m.way[i] ? 'gx-shake' : undefined}>
+                <GearArt look={lookOf(i)} heat={m.bad.filter(t => t.includes(i)).length} plate={i === board.motor || seat.has(i)} spin={spin(i)} still={still} />
+              </g></g>
+            </g>
+          ))}
 
-        {/* The size the goal needs, in its paint: the proof on a board that can't be done */}
-        {needGhost && <g transform={`translate(${board.out.x} ${board.out.y})`} opacity={0.55}>
-          <path d={gearPath(needGhost)} fill="none" stroke={BAD} strokeWidth={0.1} strokeDasharray="0.25 0.15" />
-          <circle r={needGhost === 1 ? 0.28 : 0.42} fill={paint(board.out.x, board.out.y, needGhost) === motorPaint ? PAINT_SAME : PAINT_OTHER} />
-        </g>}
+          {/* What is stuck: every three that all touch, or an odd ring. With many jams the lines would hide the gears, so only the bursts stay. */}
+          {m.bad.map(t => {
+            const odd = t.length > 3
+            return (
+              <g key={t.join()} pointerEvents="none">
+                {(odd || m.bad.length < 5) && <path className="gx-glow" d={ring(t)} fill={odd ? 'none' : BAD[0]} fillOpacity=".28" stroke={BAD[1]} strokeWidth="7" strokeLinejoin="round" strokeDasharray={odd ? '14 12' : undefined} />}
+                <g transform={`translate(${t.reduce((s, i) => s + at[i].x, 0) / t.length} ${t.reduce((s, i) => s + at[i].y, 0) / t.length})`}><Clash /></g>
+              </g>
+            )
+          })}
+          {look && <path d={ring(look)} fill="none" stroke="#fff" strokeWidth="18" strokeLinejoin="round" strokeDasharray="2 17" strokeLinecap="round" pointerEvents="none" />}
+          {look && <path className="gx-glow" d={ring(look)} fill="none" stroke={PALETTE.violet[0]} strokeWidth="10" strokeLinejoin="round" strokeDasharray="2 17" strokeLinecap="round" pointerEvents="none" />}
 
-        {/* The gear about to be placed */}
-        {hover && pick && !still && !gs.some(g => g.x === hover.x && g.y === hover.y) && (
-          <g transform={`translate(${hover.x} ${hover.y})`} opacity={0.3} pointerEvents="none">
-            <path d={gearPath(pick)} fill={canGo?.(hover) ? FACE[pick][0] : BAD} />
-          </g>
-        )}
+          {colours && [{ at: board.motor, way: 1 }, ...board.friends].map(f => f.way !== 0 && <circle key={f.at} transform={xy(f.at)} r="33" fill="none" stroke={f.way > 0 ? CW[0] : CCW[0]} strokeWidth="9" />)}
+          <g transform={xy(board.motor)}><MotorFace jam={m.jam} run={!m.jam && ways.some((w, i) => w && i !== board.motor)} /><TurnArrow way={1} color={CW[1]} /></g>
+          {board.friends.map((f, k) => (
+            <g key={f.at} transform={xy(f.at)}><g className={party ? 'gx-hop' : undefined} style={party ? { animationDelay: `${k * 0.13}s` } : undefined}>
+              <Head who={who[k]} mood={moods[k]} />
+              {f.way !== 0 && <TurnArrow way={f.way} color={moods[k] === 'dizzy' ? BAD[0] : f.way > 0 ? CW[1] : CCW[1]} />}
+            </g></g>
+          ))}
 
-        {gs.map((g, i) => {
-          const s = ang[i], k = kind(i)
-          const hub = paintView ? (paint(g.x, g.y, g.r) === motorPaint ? PAINT_SAME : PAINT_OTHER) : undefined
-          const jammed = !!m.jam && !!m.way[i]
-          return (
-            <motion.g key={`${g.x},${g.y},${g.r},${k}`} initial={k === 'gear' && !still ? { scale: 0.4, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 700, damping: 30 }} style={{ x: g.x, y: g.y }}>
-              <motion.g key={jammed ? 'jam' : 'ok'} animate={jammed && !still ? { rotate: [0, 7, -6, 4, -2, 0] } : {}} transition={{ duration: 0.4 }}>
-                <GearArt r={g.r} kind={k} deg={((s.a * tau + s.b) * 180) / Math.PI} out={i === m.outIdx} hub={hub} />
-              </motion.g>
-              {loop.has(i) && <circle r={g.r + 0.32} fill="none" stroke={BAD} strokeWidth={0.12} strokeDasharray="0.3 0.18" />}
-              {still && m.way[i] !== 0 && !m.jam && <text y={0.25} textAnchor="middle" fontSize={0.8} fontWeight={800} fill="#2a1f5c">{wayText(m.way[i] as 1 | -1)}</text>}
-            </motion.g>
-          )
-        })}
+          {hint != null && <circle className="gx-glow" transform={xy(hint)} r="60" fill="none" stroke={PALETTE.violet[0]} strokeWidth="10" strokeDasharray="22 14" pointerEvents="none" />}
 
-        {hint && <motion.circle cx={hint.x} cy={hint.y} r={hint.r + 0.35} fill="none" stroke={PALETTE.violet[0]} strokeWidth={0.14} strokeDasharray="0.3 0.2"
-          initial={{ opacity: 0 }} animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.2, repeat: Infinity }} />}
+          {gone.map(p => (
+            <g key={p.id} transform={xy(p.at)}>
+              <g className="gx-fall" style={{ '--dx': `${(p.id % 5) * 22 - 44}px`, '--rot': `${p.id % 2 ? 260 : -260}deg` } as CSSProperties}><GearArt look={p.way > 0 ? 'cw' : p.way < 0 ? 'ccw' : 'idle'} /></g>
+            </g>
+          ))}
+          {plus && <g key={plus.id} transform={xy(plus.at)} pointerEvents="none"><text className="gx-minus" textAnchor="middle" fontSize={40 + Math.min(plus.n, 6) * 5} fontWeight="700" fontFamily="Fredoka, sans-serif" fill="var(--color-ink)" stroke="var(--color-card)" strokeWidth="9" paintOrder="stroke">−{plus.n}</text></g>}
 
-        {axle && <motion.circle cx={board.out.x} cy={board.out.y} r={0.85} fill="none" stroke={PALETTE.mint[0]} strokeWidth={0.18} strokeDasharray="0.02 0.3" strokeLinecap="round"
-          initial={{ opacity: 0 }} animate={{ opacity: still ? 1 : [0.4, 1, 0.4] }} transition={still ? undefined : { duration: 1.2, repeat: Infinity }} />}
-
-        <AnimatePresence>
-          {sparks.map(sp => <motion.circle key={sp.key} cx={sp.x} cy={sp.y} initial={{ r: 0.1, opacity: 1 }} animate={{ r: 0.7, opacity: 0 }} exit={{ opacity: 0 }}
-            transition={{ duration: 0.35 }} fill="none" stroke="var(--color-ink)" strokeWidth={0.08} />)}
-        </AnimatePresence>
-
-        {/* The jam: each gear round the loop shows the way it is pushed, and a zigzag marks the clash */}
-        {m.jam && m.jam.loop.map((i, k) => (
-          <motion.g key={`w${i}`} initial={still ? false : { scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-            transition={{ delay: 0.35 + k * 0.18, type: 'spring', stiffness: 500, damping: 20 }} style={{ x: gs[i].x, y: gs[i].y - gs[i].r - 0.55 }}>
-            <circle r={0.48} fill={BAD} />
-            <text y={0.2} textAnchor="middle" fontSize={0.62} fontWeight={800} fill="#fff">{wayText(m.way[i] as 1 | -1)}</text>
-          </motion.g>
-        ))}
-        {m.jam && (() => {
-          const c = contact(gs[m.jam.clash[0]], gs[m.jam.clash[1]])
-          return <motion.path key="clash" d="M -0.5 -0.1 L -0.15 -0.35 L 0 0.05 L 0.2 -0.3 L 0.5 0.1" fill="none" stroke={BAD} strokeWidth={0.16} strokeLinecap="round" strokeLinejoin="round"
-            initial={still ? false : { scale: 0 }} animate={{ scale: [0, 1.3, 1] }} transition={{ delay: 0.35 + m.jam.loop.length * 0.18, duration: 0.3 }} style={{ x: c.x, y: c.y }} />
-        })()}
-
-        <AnimatePresence>{refused && <motion.circle key={refused.n} cx={refused.x} cy={refused.y} r={0.35} fill={BAD} initial={{ opacity: 0.8 }} animate={{ opacity: 0 }} transition={{ duration: 0.4 }} />}</AnimatePresence>
-      </svg>
-      {aim && aimPegs?.map(p => (
-        <span key={`${p.x},${p.y}`} ref={aim(p)} className="pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2"
-          style={{ left: `calc(0.5rem + (100% - 1rem) * ${(p.x + 0.5) / (n + 1)})`, top: `calc(0.5rem + (100% - 1rem) * ${(p.y + 0.5) / (n + 1)})` }} />
-      ))}
+          {/* Keyboard: a ring to move to for every hole something can be done with */}
+          {onTap && label && board.holes.map((_, i) => { const l = label(i); return l && <circle key={i} transform={xy(i)} r="54" fill="transparent" className="gx-key" tabIndex={0} role="button" aria-label={l} onKeyDown={e => key(e, i)} /> })}
+        </svg>
+        {aim && aimAt?.map(i => <span key={i} ref={aim(i)} className="pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2" style={{ left: `${((at[i].x - v.x) / v.w) * 100}%`, top: `${((at[i].y - v.y) / v.h) * 100}%` }} />)}
+      </div>
     </div>
   )
 }
 
-/** The strip above the board: the goal, what the output does now, and gears against par. */
-export function GoalStrip({ board, m, placed, solved, showPar = true }: { board: Board; m: Machine; placed: number; solved: boolean; showPar?: boolean }) {
-  const now = m.jam ? 'jammed' : m.output ? `${wayText(m.output.way)} ${speedText(m.output.speed)}` : 'still'
-  const off = !!m.output && !solved
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <motion.div key={`goal-${solved}`} animate={solved ? { scale: [1, 1.12, 1] } : {}} transition={{ duration: 0.35 }}
-        className="rounded-2xl px-3 py-1.5 font-display text-lg font-bold"
-        style={solved ? { background: PALETTE.mint[0], color: PALETTE.mint[2], boxShadow: `0 4px 0 ${PALETTE.mint[1]}` } : { background: 'var(--color-card)', boxShadow: '0 4px 0 var(--color-side)' }}>
-        Goal {wayText(board.goal.way)} {speedText(board.goal.speed)}
-      </motion.div>
-      <motion.div key={now} animate={off ? { x: [0, -5, 5, -3, 0] } : {}} transition={{ duration: 0.3 }}
-        className="num rounded-2xl bg-soft px-3 py-1.5 font-display font-bold" style={{ color: m.jam ? 'var(--color-bad)' : 'var(--color-muted)' }}>
-        Now {now}
-      </motion.div>
-      <div className="num ml-auto text-sm font-extrabold text-muted">Gears <b className="font-display text-lg text-ink">{placed}</b>{showPar && board.par !== null ? <> · par {board.par}</> : null}</div>
-    </div>
-  )
-}
+/** The mood of every friend for a machine; `ouch` is the hole of a friend who was just tapped. */
+export const moodsOf = (board: Board, m: Machine, ouch: number | null = null): Mood[] => board.friends.map(f =>
+  ouch === f.at ? 'ouch' : !m.way[f.at] ? 'lost' : m.jam ? (m.bad.some(t => t.includes(f.at)) ? 'stuck' : 'hope') : f.way === 0 || m.way[f.at] === f.way ? 'ride' : 'dizzy')
 
-/** The tray: one button per size, with its teeth and how many are left. */
-export function Tray({ pick, left, onPick, aim }: { pick: Size; left: (r: Size) => number; onPick: (r: Size) => void; aim?: (r: Size) => (el: HTMLElement | null) => void }) {
+/** The strip above the board: jams left, gears taken out, and par. */
+export function JamStrip({ m, out, par, won, children }: { m: Machine; out: number; par: number; won: boolean; children?: ReactNode }) {
+  const n = m.bad.length
   return (
-    <div className="flex items-end justify-center gap-2" role="radiogroup" aria-label="Gear size">
-      {SIZES.map(r => (
-        <motion.button key={r} ref={aim?.(r)} type="button" role="radio" aria-checked={pick === r} onClick={() => onPick(r)} whileTap={{ scale: 0.92 }}
-          className="flex min-w-20 flex-col items-center rounded-2xl px-2 pb-1.5 pt-2"
-          style={{ background: pick === r ? 'var(--color-soft)' : 'transparent', outline: pick === r ? `3px solid ${PALETTE.violet[0]}` : 'none', opacity: left(r) > 0 ? 1 : 0.4 }}>
-          <svg viewBox={`${-r - 0.5} ${-r - 0.5} ${2 * r + 1} ${2 * r + 1.2}`} width={20 + r * 14} height={20 + r * 14} aria-hidden>
-            <GearArt r={r} kind="gear" deg={0} />
-          </svg>
-          <span className="mt-1 font-display text-sm font-bold">{SIZE_NAME[r]} · {teeth(r)}</span>
-          <span className="num text-xs font-extrabold text-muted">{left(r)} left</span>
-        </motion.button>
-      ))}
+    <div className="flex items-center gap-2.5 font-display font-bold">
+      <span key={m.jam ? 'jam' : 'free'} className="gx-pop num rounded-2xl px-3.5 py-1.5 text-lg" style={m.jam ? { background: BAD[0], color: '#fff', boxShadow: `0 4px 0 ${BAD[1]}` } : { background: PALETTE.mint[0], color: PALETTE.mint[2], boxShadow: `0 4px 0 ${PALETTE.mint[1]}` }}>
+        {m.jam ? `${n} ${n === 1 ? 'jam' : 'jams'}` : won ? 'It runs!' : 'No jams'}
+      </span>
+      <span className="num text-muted">Out <b className="text-lg text-ink">{out}</b> · par {par}</span>
+      {children}
     </div>
   )
 }

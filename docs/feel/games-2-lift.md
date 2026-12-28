@@ -1,0 +1,424 @@
+# Lift: keep the board, add weight, a cast or an ending
+
+Read [`README.md`](README.md) and [`kit.md`](kit.md) first.
+
+These games have a board that works. Most need one clear thing, not a new stage, and a section here is one pull request of size S or M. The same rules hold: looks go to the lab first, the user picks, the rules don't change, and the [Done when](README.md#done-when) list applies on top of the lines given here. Ideas are proposals and numbers are *proposed*.
+
+**Wave 4:** [Keys](#keys) · [Chime](#chime) · [Make 24](#make-24) · [Code](#code) · [Dots](#dots) · [Pop](#pop) · [Past Me](#past-me) · [Slide](#slide) · [Curtain](#curtain) · [Wrap](#wrap) · [Dollar Game](#dollar-game)
+**Wave 5:** [Cipher](#cipher) · [Cryptic](#cryptic) · [Ladder](#ladder) · [Hive](#hive) · [Trace](#trace) · [Fill-in](#fill-in) · [Word square](#word-square) · [Groups](#groups) · [Pi cheats](#pi-cheats) · [Sum Trail](#sum-trail) · [Liars](#liars) · [Loop](#loop) · [Mines](#mines) · [Glow](#glow)
+
+---
+
+## Keys
+**Status:** 💡 · **Wave:** 4 · **Today:** 5 of 12 · **Route:** C · **Size:** M
+
+**Today.** You study a row of key tags, they turn face down, and you open each lock with two keys that add up to it. `KeysPieces.tsx` has the tags that turn over in 3D (`KeyTag`), a padlock whose shackle lifts (`Lock`) and Pi's lines (`PiSays`). Clean, and "the vault" is only a word.
+
+**Idea: a vault door you can see.** The locks sit on a thick round door. Each one opened pulls a bolt back with a clunk you feel. When the last goes, the wheel spins and the door swings toward you, thick edge showing, light pouring out, with something different inside each time.
+
+- **Two right keys:** both go in and turn together, and the bolt slides. With a wrong pair they jam, rattle and jump back out while the lock says too high or too low, as now.
+- **A key's last use:** it bends as it comes out.
+- **A vault that can't be opened any more:** a bar drops across the door. That's what the lock's rattle means today, and here you'd see it.
+- **Three wrong pairs:** the wheel spins the other way and everything bolts shut.
+
+**Files.** `KeysPieces.tsx`, `Keys.tsx`. The tags stay upright and still: remembering where each one is *is* the game, so they never move, swing or change places. Only the door has depth.
+
+**Goes well with** a chain of vaults (the research Doc): the open door leads to the next room.
+
+**Done when.** Locks left can be read from the door, and it opens in under 1.5 s with a tap to skip.
+
+---
+
+## Chime
+**Status:** 💡 · **Wave:** 4 · **Today:** 4 of 12 · **Route:** D · **Size:** M
+
+**Today.** Pi plays a short groove and you tap it back on the beat. `ChimeWheel` in `ChimePieces.tsx` is a dark blue dial with a gold hand going round, and `BellRow` is a row of plain bells. The sound is the game and it's good. The picture is a chart of it.
+
+**Idea: a bell tower.** Bells hang from a beam over the wheel and really swing. You pull, the bell goes over, the clapper hits, and rings go out through the air at the moment you hear it. Each bell has a sleepy face that wakes as it swings.
+
+- **A note locks in:** its bell gives a nod, and from then on it swings by itself on that beat, every time round. The tower fills up with movement as you get it right, exactly as the sound does.
+- **A slip:** the bell swings too early or too late and goes *clunk*, embarrassed. Early and late look different, so you know which way to correct.
+- **Every note locked:** the whole tower swings one lap, shakes, and birds leave the roof.
+
+**Ask the user about the dark blue.** They found it offputting in Hex. Bring a warm evening or a plain light version to the lab beside it.
+
+**Files.** `ChimePieces.tsx`, `Chime.tsx`. The swing comes from the audio clock (`beatClock` in `sound.ts`), not from a CSS timer, or it drifts away from what you hear. **Keep the wheel:** it's what shows where in the bar a note falls.
+
+**Done when.** With the sound off you can still follow the groove by eye while Pi plays it.
+
+---
+
+## Make 24
+**Status:** 💡 · **Wave:** 4 · **Today:** 2 of 12 · **Route:** D · **Size:** M
+
+**Today.** Four number tiles, a row of signs, and a line of text with the sum you've built (`ExprBox`, `ValueLine` in `TargetPieces.tsx`). Three sounds. The most screen-like of all the puzzles.
+
+**Idea: numbers you squash together.** Drag one number onto another, pick a sign, and the two smash into one new number. 8 and 3 become 24 with a thump. Four things become three, two, one. The last one goes on Pi's scale: 24 rings the bell, 23 is so close that Pi winces.
+
+- **Merge:** they fly in, 85 ms freeze, squash, the answer pops up bigger than either.
+- **A fraction:** the ball comes out with a slice missing. It's allowed, and in a fraction trap it's the whole trick.
+- **Undo:** it splits back in two.
+- **"Can't be done", rightly:** the four numbers try each other in a quick blur, and the closest one Pi found lands beside the bell without ringing it.
+
+**This changes how you play,** from writing one long sum to joining two at a time. Any sum of four numbers can be made either way, so nothing about the hands changes, but it feels different. **Show it in the lab beside today's and let the user choose.** If they keep today's: number tiles that jump into the line, brackets that hug what's in them, and Pi's scale at the end.
+
+**Files.** `Target.tsx`, `TargetPieces.tsx`. The page still draws its own tiles and shares only a style (`TILE`) with the pieces the How to play uses: join them up first. `src/lib/target.ts` untouched. Typing must keep working for keyboard players.
+
+**Done when.** Someone new can make a first merge with no instructions.
+
+---
+
+## Code
+**Status:** 💡 · **Wave:** 4 · **Today:** 6 of 12 · **Route:** C · **Size:** S
+
+**Today.** The owls (`Owl`, `OwlCard` in `CodePieces.tsx`) are charming, with ten moods, voices and their own lines. The lock they guard is three flat dials.
+
+**Idea: a real tumbler lock under a branch of owls.** Each `Dial` becomes a barrel that rolls in 3D, digits curving away at the top and bottom, a click for each. The owls sit together on one branch above it, so when one hops, the branch dips and the others hold on.
+
+- **Ask:** the owl you asked flies down to the lock, looks closely at the digits it cares about, then nods or shakes its head.
+- **A wrong try:** the handle stops dead with a clank. The owl whose rule says no lands on it, as offended as it is now.
+- **Open:** the shackle springs, the branch jumps, they all take off and land again.
+
+**Careful.** An owl answers only when it's asked, and that's the count you're scored on. Turning a dial may make them look, never react.
+
+**Files.** `CodePieces.tsx` (`Dial`), `Code.tsx`. **Done when** a dial can be spun by swipe, arrows and tap, and stops exactly on a digit.
+
+---
+
+## Dots
+**Status:** 💡 · **Wave:** 4 · **Today:** 5 of 12 · **Route:** C · **Size:** M
+
+**Today.** You pick cards so every colour turns up an even number of times. Cards are thick prism tiles (`DotsBoard`, `Stack` in `DotsPieces.tsx`), picked ones stack onto a big prism (`Prism.tsx`), a colour lights while it's odd, and two of a colour cancel with a pop. It spins when a group clears. Handsome and empty.
+
+**Idea: the big prism is a cut gem that wants to be clear.** It hangs over the table and turns a little to follow your finger. A picked card's colours shoot up into it as beams. An odd colour stays inside, glowing. A second beam of the same colour meets the first and both go out with a crack of light.
+
+- **Only one colour left inside:** the gem hums. That's the near miss, and it's fair: it shows only what's lit already.
+- **Clear:** all the light leaves at once, white, across the table. The gem turns right round and the used cards fall away under it. The new ones drop into their places.
+- **A long combo:** the gem grows a facet for each group.
+- **The deck runs out:** the lights go down on the last group.
+
+**Files.** `DotsPieces.tsx`, `Prism.tsx`. Cards stay flat to you and don't move until they're used, because players scan them for colours against a clock. **Done when** the colours still odd can be read at a glance, and by shape or place as well as colour.
+
+---
+
+## Pop
+**Status:** 💡 · **Wave:** 4 · **Today:** 6 of 12 · **Route:** A, no camera needed, or D · **Size:** M
+
+**Today.** Pi holds up a rule ("Multiples of 7") and bubbles with numbers rise in a tank (`Face`, `Sticker` in `PopPieces.tsx`). You pop the ones that fit. The pace is well worked out. The bubbles are discs.
+
+**Idea: things live in the bubbles.** Each holds a small sea creature carrying its number. The bubbles wobble as they rise, with a shine that slides.
+
+- **Pop a right one:** a ring, drops, and the creature swims off happily to join a shoal along the bottom, which grows through the run.
+- **A wrong one:** it pops with a dull thud, the creature inside sulks and holds up why ("91 = 7 × 13"), and a heart goes.
+- **A clean wave:** the shoal swims a loop round the tank.
+- **A right one gets away:** only once it's gone, it presses its face to the top from outside.
+
+**Careful.** Every bubble has to behave alike until it's popped or gone. If only the right ones look worried near the top, that's the answer. And scenery bubbles in the distance must never carry a number.
+
+**Files.** `PopPieces.tsx`, `Pop.tsx`. **Done when** ten bubbles at once stay smooth in the frame budget and the number is as easy to read as now.
+
+---
+
+## Past Me
+**Status:** 💡 · **Wave:** 4 · **Today:** 8 of 12 · **Route:** A, the table camera · **Size:** M
+
+**Today.** A film set seen from above (`FilmSet`, `Actor`, `Crate`, `FilmStrips` in `PastMePieces.tsx`). A door is open only while somebody stands on its pad, so you walk to the pad, start another take, and your earlier self holds it for you in sepia. A lovely idea, well done, on a flat plan.
+
+**Idea: a model stage.** Chaser's camera over the same set: crates with height, doors that sink into the floor, pads that go down under your weight. Past selves flicker like old film. Lamps on stands round the edge.
+
+- **Next take:** the clapperboard snaps in front of everything, and the rewind runs with the whole set going backwards: doors rising and falling, dust going back into the ground. This moment makes the game make sense, so it should be the best one.
+- **Through a door someone is holding for you:** the two of you nod.
+- **A door shuts because its helper left:** it thuds, and whoever's behind it knocks.
+- **Out:** the plan plays back with everyone together, as now, from a camera that comes down and follows.
+
+**Files.** New `pastMeShow.ts` on Roll's floor. `src/lib/pastme.ts` untouched, and the film strips stay as they are. **Done when** you can always tell who is *you now*, and no crate hides a pad.
+
+---
+
+## Slide
+**Status:** 💡 · **Wave:** 4 · **Today:** 4 of 12 · **Route:** D · **Size:** S
+
+**Today.** Springy tiles and a gap (`Tile`, `Gap`, `LastTile` in `SlidePieces.tsx`). A whole line follows your finger, finished rows shine, the last tile drops in at the end. Five sounds. Nobody around.
+
+**Idea: heavy wooden blocks in a tray.** Each has thickness, and slides with a scrape and a *tock* against its neighbour. Push a line and they knock on one after another instead of moving as one. The gap is a hole with someone in it, peeping out, who ducks when a tile comes and pops up in the new one.
+
+- **A tile is home (Numbers):** it sinks a hair, flush with the tray. In Maths mode it must not, since that would give its value away.
+- **A finished row:** a deeper *tock* right along it.
+- **Solved:** the last tile drops in and the peeper, out of holes, climbs out on top.
+
+**Files.** `SlidePieces.tsx`, `Slide.tsx`. **Goes well with** [`slide-4`](../hooks/slide.md), other goals. **Done when** a line of three pushed together sounds like three blocks.
+
+---
+
+## Curtain
+**Status:** 💡 · **Wave:** 4 · **Today:** 7 of 12 · **Route:** C · **Size:** S
+
+**Today.** You study a row of cards, they turn face down, Pi the magician does a trick on them, and you sort the row blind. The cards turn in 3D and fly in arcs, with a spotlight, a drum hit for each move and a drumroll at the reveal (`CardRow`, `Spotlight`, `TrickBanner`, `Magician` in `CurtainPieces.tsx`). It's the closest of this group. What it doesn't have is a curtain.
+
+**Idea: a small theatre.** Red cloth either side that really hangs and sways, opens on a new row and drops at the end. Footlights along the bottom, and a row of heads in front who lean to see.
+
+- **Hide:** the house lights go down with the cards.
+- **The reveal:** the drumroll stops, a beat of silence, *then* the first card turns. The silence is the new part.
+- **Sorted:** the audience stands up, hats in the air, and Pi hands you the wand.
+- **Not sorted:** a gasp along the row at the first wrong card, and the curtain drops half way with Pi looking round it.
+
+**Files.** `CurtainPieces.tsx`, `Curtain.tsx`. **Don't** let the audience react to your moves before the reveal, or they'd be a hint. Cards must still be easy to follow, so nothing passes in front of them. **Done when** a second row starts as quickly as today.
+
+---
+
+## Wrap
+**Status:** 💡 · **Wave:** 4 · **Today:** 6 of 12 · **Route:** D · **Size:** S
+
+**Today.** You slide whole rows and columns to bring gumdrop families home, and whoever goes off one edge comes back at the other. The cast (`Gum`, `FAMILY` in `WrapPieces.tsx`) is strong, with voices and lines. The board they ride on is flat, so the way round has to be taken on trust.
+
+**Idea: belts that roll.** Each row and column is a conveyor belt over rollers at its ends. Move it and what goes off one side is *seen* going round underneath and coming up at the other. The rule of the game becomes something you watch.
+
+- **A slide:** the gums on it lean back, then forward, by how fast you pulled.
+- **One goes round the edge:** its "Wheee!" goes muffled underneath, and it pops out dizzy.
+- **A family is home:** its belt locks with a clunk and they sit down.
+
+**Files.** `BoardView` in `WrapPieces.tsx`. **Done when** the How to play's first step can lose its sentence about the edges and still make sense.
+
+---
+
+## Dollar Game
+
+**Status:** 💡 · **Wave:** 4 · **Today:** 7 of 12 · **Route:** D · **Size:** M
+
+**Today.** Seven well-drawn characters (`Dweller`, `CAST` in `DollarPieces.tsx`) and coins that fly between them (`CoinFlight`) on an empty background.
+
+**Idea: a village.** Each has a house, and the lines between them are paths. Out of debt, the window lights up and smoke comes from the chimney. In debt, it's dark and there's a patch on the roof. Coins roll along the paths and clink on arrival.
+
+- **Giving:** a little dip for each coin that leaves. You feel being generous cost something.
+- **Someone comes out of debt:** the door opens, light on the path, the neighbours turn to look.
+- **Everyone is:** dusk falls, every window is lit, and they come out and dance.
+
+**Files.** `DollarPieces.tsx`, `Dollar.tsx`. **Keep** the graph plain to see: houses are small and paths clear. **Goes well with** the fix to the top rung in the research Doc. **Done when** the state of the village can be read without a number on the easy boards.
+
+---
+
+## Cipher
+**Status:** 💡 · **Wave:** 5 · **Today:** 5 of 12 · **Route:** C for tiles, D for the rest · **Size:** S
+
+**Today.** A saying with its letters swapped. Name one and every copy turns over in 3D, a note higher each (`FlipTile`), and there's a count chart (`FreqChart` in `CipherPieces.tsx`). The solving is as it should be. Nobody is waiting for the message.
+
+**Idea: someone who needs it read.** A bottle has washed up with the saying in it. A small sailor sits on the corner and tries to read out what's showing so far, mumbling through the letters that aren't filled in.
+
+- **A word has all its letters:** the sailor reads that word out, right or not. "Tge?" is funny, and it's fair, because you can see it too.
+- **The whole board is full but wrong:** the sailor reads it out and looks at you.
+- **Cracked:** the sailor stands up and reads the saying properly, word by word, each word lifting as it's said.
+
+**Don't** tilt the tiles or let the sailor know whether a letter is *right*. **Files.** `CipherPieces.tsx`, `Cipher.tsx`. **Done when** the last letter feels like the end of something.
+
+---
+
+## Cryptic
+**Status:** 💡 · **Wave:** 5 · **Today:** 3 of 12 · **Route:** D · **Size:** M
+
+**Today.** You sort a clue's words into three slots (the meaning, the signal, the letters), then do the wordplay. `Machine` in `CrypticPieces.tsx` calls itself a machine and is a card with a small gear in the corner.
+
+**Idea: make it the machine it says it is.** Words drop into funnels. The signal pulls a lever, and the lever decides which part runs. The game has three kinds of clue, so it needs three working parts, and watching one work is the lesson:
+
+- **Mix:** a drum spins and the letters tumble out in a new order.
+- **Flip:** they ride round a loop of track and come back the other way.
+- **Hidden:** the words go flat along a belt with the gaps closed up, and a window slides along until it stops over the answer.
+
+A slip makes it cough and hand the word back. When it's right, the chute delivers the answer, and a light goes on at the meaning end too, because the answer has to fit both.
+
+**Files.** `CrypticPieces.tsx`, `Cryptic.tsx`. The player still does the wordplay by hand: the machine runs it *after*, as now. Letters are large, upright and still when they've landed. **Done when** a beginner can say what "Mix" does after watching one.
+
+---
+
+## Ladder
+**Status:** 💡 · **Wave:** 5 · **Today:** 6 of 12 · **Route:** D · **Size:** M
+
+**An open pull request changes this page:** #127, fitting it on one phone screen. Wait for it.
+
+**Today.** Split-flap letters (`LetterTile` in `LadderPieces.tsx`) that clack over, rungs that spring in above the last with Pi beside the newest, the goal as a ghost row on top, and finished legs that fold into a tower. The parts of a climb are all here. The height isn't: it's a list that grows.
+
+**Idea: feel the height.** Each word slots in with a knock and Pi hauls itself up onto it. The scene behind sinks as you rise: grass, roof tops, clouds, stars, one step of it for each leg of the relay.
+
+- **Not a word:** the rung snaps, Pi grabs the one below and hangs by one hand.
+- **A letter that now matches the goal:** the same letter up in the ghost row answers it.
+- **There:** Pi plants a flag, and the view goes down the whole ladder and back up.
+
+**Files.** `LadderPieces.tsx`, `Ladder.tsx`. **Don't** show whether a step was on a shortest way until the end. **Done when** ten rungs still fit, because the camera moves and the page doesn't.
+
+---
+
+## Hive
+**Status:** 💡 · **Wave:** 5 · **Today:** 5 of 12 · **Route:** D · **Size:** M
+
+**Today.** A flower of seven letters (`Flower`), a `Meter`, and a `Garden` in `HivePieces.tsx` which is a list of coloured chips with words in them.
+
+**Idea: a bee, and a garden that is one.** A round bee flies from letter to letter as you spell, trailing a dotted line, with pollen on its legs. A found word is carried down and planted. It comes up as a flower, taller for a longer word. By the end there's a meadow only you could have made.
+
+- **All seven letters used:** the bee does its dance, and a sunflower comes up.
+- **Already found:** the bee flies to that flower and points at it.
+- **Not a word:** the pollen falls off. Without the middle letter, the bee looks back at the middle.
+
+**Keep** the list of words, a tap away or on the flowers, since players look back at it. **Goes well with** [`hive-1`](../hooks/hive.md), the daily hive. **Files.** `HivePieces.tsx`, `Hive.tsx`. **Done when** 40 words still make a picture and not a crowd, and fast typing never waits for the bee.
+
+---
+
+## Trace
+**Status:** 💡 · **Wave:** 5 · **Today:** 5 of 12 · **Route:** D · **Size:** S
+
+**Today.** You drag through touching letters (`TraceBoard`, `useTraceDrag` in `TracePieces.tsx`). The line is good, each tile plays a note, and a word pops its tiles and joins the garden.
+
+**Idea: springy tiles, and a line that is a creature.** A caterpillar follows your finger, one segment a letter. Tiles dip as it goes over them and come up behind it.
+
+- **A good word:** it curls up and hops off into the garden with the word on its back.
+- **Not one:** it unrolls backwards the way it came, quickly.
+- **The hidden six-letter word:** it turns into a butterfly, on top of today's gold and scale.
+- **The last ten seconds on the clock:** it hurries.
+
+**Never** let it cover a letter: it runs underneath them. **Don't** fade letters that no longer have a word in them, since that's a hint. **Goes well with** the crumbling tiles idea in the research Doc. **Files.** `TracePieces.tsx`, `Trace.tsx`. **Done when** fast swipes feel exactly as quick as today.
+
+---
+
+## Fill-in
+**Status:** 💡 · **Wave:** 5 · **Today:** 3 of 12 · **Route:** D · **Size:** S
+
+**Today.** `Grid`, `CardStrip` and `Progress` in `FillinPieces.tsx`. Pick a word card and the gaps it fits pulse. Tap one and its letters drop in, a note each. Tidy and very quiet.
+
+**Idea: heavy type.** Words are strips of metal letters. Pick one up and it hangs from your finger, swinging a little. Near a gap that runs downward, it turns to match. It lands letter by letter like a row of falling blocks, each with its own knock, and a crossing letter rings because two words agree on it.
+
+- **A clash:** the two letters that disagree bump heads, and the strip slides back to the tray. Only those two.
+- **Full:** a roller inks the whole grid and it prints onto a sheet of paper.
+
+**Files.** `FillinPieces.tsx`, `Fillin.tsx`. Tapping stays, dragging is extra. **Don't** mark cards that can only go in one place: noticing that is the game. **Done when** dropping a seven-letter word sounds like seven things landing.
+
+---
+
+## Word square
+**Status:** 💡 · **Wave:** 5 · **Today:** 4 of 12 · **Route:** D · **Size:** S
+
+**Today.** `SquareGrid`, `TileTray`, `EndMark` in `WordSquarePieces.tsx`. Each tile in the tray goes in once, and every row and column has to be a word. A finished word turns mint and plays a chord.
+
+**Idea: show that every square is in two words.** A tile lands and *both* its lines answer, one after the other: a shiver along the row, then down the column. A word made in one direction is a small wave. One tile that finishes both at once is the best move in the game, so it gets the freeze, the two waves running out from it, and both chords together.
+
+- **A full line that isn't a word:** it wobbles like a loose shelf, as now, and settles crooked until it's fixed.
+- **Done on Easy and Medium:** the rows read themselves out left to right, then the columns, top to bottom.
+- **Done on Hard,** where the same five words read both ways: the square *folds along its diagonal*, every letter meeting its twin, and opens again. It's a real use of Fold's sheets, and it shows why the board works.
+
+**Files.** `WordSquarePieces.tsx`, `src/lib/foldPaper.ts`. **Done when** the fold takes under 1.2 s and a tap skips it. The words never tilt while you're still solving.
+
+---
+
+## Groups
+**Status:** 💡 · **Wave:** 5 · **Today:** 5 of 12 · **Route:** D · **Size:** M
+
+**Today.** Sixteen words into four bins of four. After the user called it boring, words got acts: animals hop, ABC words climb like stairs (`Word` in `GroupsPieces.tsx`). The *words* are alive now. The bins are still rectangles, and they check themselves only when they hold four.
+
+**Idea: the bins are creatures with tastes.** Each is a box with a lid for a mouth and its own face. It opens for the word in your hand, and holds what it's given in its cheeks.
+
+- **The fourth word goes in:** the lid shuts. It chews. One second in which you don't know, and that's the moment this game is missing.
+- **Right:** a gulp, a huge grin, its rule flips up, and the words do their act on top of its head.
+- **Wrong:** it spits all four back across the table, tongue out, and a heart goes.
+- **Two or three in and waiting:** they lick their lips and eye each other's words.
+
+**Careful.** It opens the same way for any word, and chews for the same time whether it's right or wrong. Before the fourth word it knows nothing. A **?** bin wears a bag on its head until you name it by filling it.
+
+**Files.** `Bin` and `Chip` in `GroupsPieces.tsx`, with `Pal`-style faces. **Goes well with** "odd one out" from the research Doc. **Done when** the bins look like four people, not one in four colours.
+
+---
+
+## Pi cheats
+**Status:** 💡 · **Wave:** 5 · **Today:** 6 of 12 · **Route:** D · **Size:** S
+
+**The user on the first version:** the aim should be clear at once, not hard, and Pi getting away most of the time felt bad. The jars that are there now came after that.
+
+**Today.** Pi picks a word from the table and keeps changing its mind. You guess, the words left are sorted into jars by how many letters match, and Pi grabs the jar that helps you least (`Jar`, `WordChip`, `Bubble` in `PiCheatsPieces.tsx`). Pi is expressive. The jars are flat, and the grab, which is the cheat, is quick and easy to miss.
+
+**Idea: see the hand.** Glass jars with thickness and a shine, words that drop in and pile up so the fullest one *looks* fullest. Then Pi's paw comes round the side of the table, hovers along the jars, and takes one. The rest tip over and their words roll off the table.
+
+- **Pi swaps its word:** a quick shuffle behind its back, and a face of pure innocence.
+- **A guess that splits the words well:** Pi's paw goes from jar to jar and doesn't like any of them. That's the player's reward for a good question, and it teaches what a good question is.
+- **One word left:** Pi backs into a corner of the table. The jar comes down over it.
+- **Over par:** Pi whistles, then shows the guess that let it slip.
+
+**Files.** `PiCheatsPieces.tsx`, `PiCheats.tsx`. The paw may hesitate only by how good the split really was, from the same numbers the end screen uses. **Done when** someone new can say what Pi is up to after one guess.
+
+---
+
+## Sum Trail
+**Status:** 💡 · **Wave:** 5 · **Today:** 7 of 12 · **Route:** D · **Size:** S
+
+**Today.** Lively already: you draw a trail that adds up to the target, it clears, matching numbers pop with it, and the rest fall (`TrailBoard`, `Sparks`, `Stamp` in `SumTrailPieces.tsx`).
+
+**Idea: give the balls weight.** When a trail clears, the ones above drop, knock and settle, the low ones first, each with its own tock. The longer the trail, the harder the board jumps. While you draw, the running total rides by your finger and swells as it nears the target.
+
+- **Exactly there:** a click, like a combination lock, and the trail tightens, waiting for you to let go. At par it hums a note lower.
+- **Too much:** it stretches, goes thin, and *snaps*, each half whipping back.
+- **The hunt:** the last board drops in with a thud and the light goes down to one lamp.
+
+**Files.** `SumTrailPieces.tsx`. **Don't** put it in perspective: it's many numbers to read at once. **Done when** a seven-number trail can't be mistaken for a three-number one with your eyes half shut.
+
+---
+
+## Liars
+**Status:** 💡 · **Wave:** 5 · **Today:** 7 of 12 · **Route:** D · **Size:** S
+
+**Today.** A grid of portraits, some honest, some liars. A right mark drops a halo or pops horns with a puff of smoke, and they say something (`Face`, `Person`, `SpeechBubble`, `Smoke` in `LiarsPieces.tsx`). Until you mark them they're still, and there are four hair styles dealt by position, so a 4×5 board is full of twins.
+
+**Idea: different people, bored of waiting.** Enough looks that no two on a board match (`Pal` can do it for nothing). While you think, they glance around, scratch, yawn, whisper to a neighbour. Point at a clue that's showing and everyone it speaks of looks up, so you see at once who's meant.
+
+**Careful, more than anywhere else:** nobody may look guilty. What they do while waiting is dealt at random and never depends on who's lying. Write that as a test: the same antics for a board and for the same board with every kind swapped.
+
+- **"Prove it!":** folded arms, chin up.
+- **A long chain of right marks:** the ones already found lean over to watch the next.
+- **Solved:** the liars slide down out of their frames, and the honest ones hold up their clues.
+
+**Files.** `LiarsPieces.tsx`, and the picking part of `src/lib/hexAntics.ts` ([K6](kit.md#k6--a-cast-that-keeps-busy)). **Done when** you can point at anyone on a 4×5 board and describe them so someone else finds them.
+
+---
+
+## Loop
+**Status:** 💡 · **Wave:** 5 · **Today:** 6 of 12 · **Route:** D, as it is · **Size:** S
+
+**Today.** Strawberry rope from gumdrop to gumdrop, sweets that cheer when their count is met and pucker when it's over (`Rope`, `Gumdrop`, `Sweet` in `LoopPieces.tsx`). It works. Tilting it would make counting sides harder.
+
+**Idea: a rope with some pull in it.** A new piece snaps tight to its neighbours and the slack runs along the line. A loose end wriggles a little.
+
+- **The loop closes, right:** it pulls tight, once, all the way round, and the sweets inside bounce as if they'd been scooped up. *Then* the inside fills with candy, as now.
+- **It closes on a wrong count:** it pulls tight, turns sour from that point outward, and the sweets that aren't happy spit.
+
+**Files.** `LoopPieces.tsx`. **Don't** let a loose end point anywhere: that would be a hint. **Done when** closing it is the best moment in the game.
+
+---
+
+## Mines
+**Status:** 💡 · **Wave:** 5 · **Today:** 7 of 12 · **Route:** D, as it is · **Size:** S
+
+**Today.** Candy bombs with a fuse and a pop, hearts, a board that shakes (`CandyBomb`, `Cell`, `Jolt` in `MinesPieces.tsx`), and bombs that turn into wrapped candies when you win.
+
+**Idea: make opening feel like digging.** Each lid cracks, flips up and tumbles away. When a finished number opens the rest around it, they go one after another like a zip.
+
+- **A bomb:** the fuse runs, everything holds still for 200 ms, then it goes off and the lids nearby jump.
+- **A flag:** stuck in with a thunk, and it flutters.
+- **A long Sweet streak:** the digs ring higher and the crumbs get bigger, because those are cells you *proved*. A lucky guess gets a plain pop.
+- **The last safe cell:** half a beat of quiet before the bombs turn into candies.
+
+**Files.** `MinesPieces.tsx`. **Don't** let anything on the board behave differently near a bomb, not even while your finger rests there. **Done when** opening eight cells at once is a treat and takes under 0.5 s.
+
+---
+
+## Glow
+**Status:** 💡 · **Wave:** 5 · **Today:** 7 of 12 · **Route:** D, as it is · **Size:** S
+
+**Today.** Bedtime for the lights: tap one and it and its neighbours swap between awake and asleep, until the whole board sleeps (`GlowBoard.tsx`). Faces, sparks along the threads, a note for every light, and a wave of good jobs at the end. It's gentle on purpose, and should stay so.
+
+**Idea: light that lands on things.** An awake lamp throws a warm pool on the sky round it. As they go to sleep the pools close, and the board really gets darker, from a lit nursery to moonlight. You can see how far you are with your eyes half shut.
+
+- **A tap:** a real switch, down and click, and the change runs out along the threads as now.
+- **One left awake:** it looks round at everyone, wide awake, and the others stir. It shows only what's on the board.
+- **All asleep:** the last pool closes, stars come out behind, and what was a plain sky turns out to be a place: a roof, a wood, a harbour. A different one gives a reason to finish the next.
+
+**Ask about the night board,** as with Chime. **Goes well with** [`glow-1`](../hooks/glow.md), pictures to light. **Files.** `GlowBoard.tsx`. **Done when** awake and asleep can be told apart without colour and with the pools switched off.
+
+---
+
+## Log
+
+- 2026-12-28 · `claude/feel-roadmap` · All sections written.
