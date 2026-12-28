@@ -100,6 +100,31 @@ describe('Pancakes: the show', () => {
     }
   })
 
+  it('a perfect stack gets the whole party, in order; over par gets the roll call and syrup', () => {
+    for (let seed = 1; seed <= 9; seed++) for (const best of [true, false]) {
+      const b = seed % 3 ? deal(seed) : (() => { const o = generateOrder(seeded(seed)); return { stack: o.stack, goal: o.ticket, par: o.par } })()
+      const told: Tell[] = [], s = make(b, { told, stars: () => (best ? 3 : 2) }), n = b.stack.length
+      for (const k of solveFor(b.stack, b.goal)) s.go(k)
+      while (!told.some(e => e.k === 'leap' || e.k === 'yum')) s.update(1 / 60)
+      // In the leap the stack opens up, but never out of the order the player made.
+      for (let i = 0; i < 90; i++) { s.update(1 / 60); const z = b.goal.map(v => inside(s).body.get(v)!.z); for (let j = 1; j < n; j++) expect(z[j - 1], `${seed}: ${j}`).toBeGreaterThan(z[j]) }
+      settle(s)
+      const kinds = told.map(e => e.k), nth = (k: 'count' | 'bop') => told.flatMap(e => (e.k === k ? [e.i] : [])), all = Array.from({ length: n }, (_, i) => i)
+      expect(nth('count')).toEqual(all); expect(nth('bop')).toEqual(best ? all : [])
+      expect(kinds.filter(k => ['leap', 'butter', 'yum', 'syrup', 'cherry', 'done'].includes(k))).toEqual(best ? ['leap', 'butter', 'syrup', 'cherry', 'done'] : ['yum', 'syrup', 'done'])
+      expect(kinds.at(-1)).toBe('done')
+      lies(s, b.goal, `${seed}: after the party`)
+    }
+  })
+
+  it('the party is over in seven seconds or so', () => {
+    for (const n of [5, 6, 7, 9]) {
+      const s = make({ stack: flip(up(n), 1), goal: up(n), par: 1 }, {}); let t = 0
+      s.go(1); while (s.busy) { s.update(1 / 60); t += 1 / 60 }
+      expect(t).toBeLessThan(8)
+    }
+  })
+
   it('an order is served at its ticket, not at smallest on top', () => {
     for (let seed = 1; seed <= 8; seed++) {
       const b = generateOrder(seeded(seed)), told: Tell[] = [], s = make({ stack: b.stack, goal: b.ticket, par: b.par }, { told })

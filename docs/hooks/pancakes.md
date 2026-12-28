@@ -85,6 +85,7 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ## Log
 
+- 2026-12-28 · `claude/nice-mayer-c211km` · A longer, livelier ending (roll call, leap, berries, dance, strawberry on top) after the user found the old one too short and simple. Every ★★★ stack now gets the fruit, so pancakes-1 needs other toppings, or a pile that grows.
 - 2026-12-29 · #161 · Rebuilt as soft, heavy pancakes on a canvas (`docs/feel/`), with the Big toss look. Left as ideas: **Cook** (Pi behind the plate, pancakes turning over one after another) and **Waiter** (Pi holds the plate up from below).
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
 - 2026-12-20 · `claude/pancakes-orders` · pancakes-3 specced; ticket solver in `pancakes.ts` with tests; three looks at `/lab/pancakes-orders`.
