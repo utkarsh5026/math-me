@@ -140,9 +140,9 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 ## Checkout
 
-**Status:** 💡 · **Wave:** 2 · **Today:** 4 of 12 · **Route:** D for the board, C or a small canvas for the darts · **Size:** M
+**Status:** ✅ #162 · **Wave:** 2 · **Was:** 4 of 12, **now** 11 · **Route:** A, one canvas with a flat board and a falling camera · **Size:** M
 
-**Today.** `Board` in `CheckoutPieces.tsx` is a flat dartboard that lights the segment under your finger. A dart pops in from a small offset. Three slots below show what each took off, and a number counts down.
+**Before.** A flat dartboard that lit the segment under your finger. A dart popped in from a small offset. Three slots below showed what each took off, and a number counted down.
 
 **Said by the user:** "I don't understand this game." That comes first. Livelier darts on a rule nobody can see would miss the point.
 
@@ -150,24 +150,43 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 **The idea: show the score as a height.** Beside the board, a small lift carries Pi. The score is how high up it is. Each dart lets it down by that much. The door at the bottom has a keyhole, and only a double is the key. Go past the bottom, or arrive without the key, and the lift bounces back up with Pi hanging on, and that card is gone. Now the rules are things that happen.
 
+**Added while building the lab versions:**
+
+- **A dart's points land on the lift's roof as a weight.** That is why it sinks, and why it sinks by that much. The weights stay stacked there, so they do the old Tray's job.
+- **The doubles ring is gold and so is the lock.** A glint runs round the ring and lights the keyhole at the same moment, so the link is seen before it's needed. It never points at one double.
+- **Somebody is waiting.** One of Chaser's sweets stands behind the gate, a new one each card. Each card starts with the lift running off with Pi, so the goal is to get back.
+- **Each way to lose looks different:** *Too much!* (into the spring), *No key!* (at the gate, locked), *1 too high!* (hanging just above the ground), *No darts left!* (the lamp goes out).
+- **The dashed outline that shows where a dart would leave you is on Easy only.** On Medium and Hard it would do the subtraction for the player.
+
 | Moment | Then |
 |---|---|
-| Aim | As now, plus the lift's arrow shows where this dart would leave you |
-| Throw | The dart leaves from the bottom of the screen, big, flies with a small arc, shrinking, 260 ms, and sticks with a thock. It quivers, and the board shudders for 60 ms |
-| It scores | The number jumps out of the segment, runs to the lift, and the lift drops |
+| Aim | As now, and the label spells a double or treble out (2×16 = 32), with a key on doubles. The next dart in your hand swells and points there. On Easy, a dashed outline shows where the lift would stop |
+| Let go off the board | The dart shakes its head and stays in your hand. Before, nothing happened |
+| Throw | The dart leaves your hand at the bottom, big, flies with a small arc, shrinking, 220 ms, and sticks with a thock. It quivers, and the board shudders for 60 ms |
+| It scores | The points jump out of the segment as a weight, land on the roof, and the lift drops |
 | Two darts in the same bed | They knock together |
 | The last dart, and a double would do it | On Easy, the keyhole glows, not the double. Which double is for the player |
-| Finish | A key turns, the door opens, Pi walks out to a cheer that began just before the dart landed |
+| Finish | The weight turns into a key and flies to the lock, the gate swings open, and Pi hops out to the friend, who gasped as the dart flew. The bigger the score, the more paper |
 | Bust | A slide whistle, the lift springs back up, the darts drop out of the board one by one |
 | "Can't be done", rightly (Hard) | The proof as it is now, with the lift stuck between floors |
 
+**What was in the lab.** One engine, three places for the lift (now only in the history at `1633150`). They picked **Ride**.
+
+| Look | What it is | Costs |
+|---|---|---|
+| **Ride** (built) | The camera falls with Pi through a doll's house of neighbours who turn to watch. Real perspective, full-size board | The gate itself is only in view for about the last ten points. A strip at the side shows Pi, the lock and the friend the whole time |
+| **Tower** | The whole shaft beside the board, top to bottom, gate always in view | The board is about a fifth smaller, so the thin rings are harder to hit, and Pi is small |
+| **Cable car** | Down a mountain, from far away to right in front of you. Full-size board, the whole trip in view | Pi is tiny on big scores, and "lower" is a slope and not a drop, so the picture is a little less plain |
+
 **Keep the board facing you.** You have to hit a thin ring, so it can't be tilted. All the depth is in the dart.
 
-**Files.** `CheckoutPieces.tsx` gains `Flight` and `Lift`. `Tray` may go once the lift does its job. `src/pages/Checkout.tsx`'s clock doesn't stop for a flight: score at the moment of the tap, stage it after. How to play (`src/lib/checkoutHowto.ts`) is redone round the lift, because it's now the picture that teaches.
+**Files.** `src/components/checkoutShow.ts` (the show), `checkoutHouse.ts` (the house and its camera), `checkoutArt.ts` (the pieces), `CheckoutStage.tsx` (the page's side). `src/lib/checkout.ts` is untouched. The page scores a dart at the tap and the show stages it after, so the clock never waits. The pauses between cards are the old ones (1.4 s and 2.6 s), and a test holds every ending to them.
+
+**Learned.** A cause beats a counter: points that land as a weight explain the sinking with no words. Give every way to lose its own picture. The page's own words ("Bust!") wait until the lift has told it, or they give the ending away while the dart is in the air. Pi's folds look like cracks under a hat, so `drawPi` leaves them out.
 
 **Goes well with** [`checkout-1` Be the scorer](../hooks/checkout.md): Pi throws first and you watch the lift, which teaches the game by watching.
 
-**Done when.** Someone who has never seen darts can say what they're trying to do after the first card, without reading. Ask the user to be that person.
+**Still to ask.** Whether someone who has never seen darts can say what they're trying to do after the first card, without reading. The user was asked to be that person. Nobody has played it on a phone or heard the sounds at the time of writing.
 
 ---
 
@@ -428,4 +447,5 @@ The page is `Memory.tsx`.
 
 ## Log
 
+- 2026-12-29 · #162 · Checkout built (Ride).
 - 2026-12-28 · `claude/feel-roadmap` · All sections written.
