@@ -266,7 +266,7 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 **Done when.** You can feel how close it was with the sound off, and scores over ten runs are no lower.
 
-**Built (#163).** As above, with three choices made on the way: the next pair is tappable the instant you answer, so the close-call hang only holds the scales behind it; each half of the scales is the tap area, so a moving pan never costs a point; close means under 1.5% (about 1 pair in 10). The user also asked for pairs that aren't obvious, so `src/lib/compare.ts` changed too: no side wins in every part, powers meet products, and fractions meet percentages. Harder pairs mean scores are not comparable with old runs. Not yet played in a browser.
+**Built (#163).** On a seesaw, not scales: after a first plain build the user asked for better, three looks went to the lab (Seesaw pals, Candy scales, Tug of war) and they picked Seesaw pals: two pals on Balance's plank hold up the sums, and the light one is flung on a clear win. Otherwise as above, with three choices made on the way: the next pair is tappable the instant you answer, so the close-call hang only holds the scales behind it; each half of the scales is the tap area, so a moving pan never costs a point; close means under 1.5% (about 1 pair in 10). The user also asked for pairs that aren't obvious, so `src/lib/compare.ts` changed too: no side wins in every part, powers meet products, and fractions meet percentages. Harder pairs mean scores are not comparable with old runs. Not yet played in a browser.
 
 ---
 

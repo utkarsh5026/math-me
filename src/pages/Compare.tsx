@@ -3,8 +3,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import { Icon } from '../components/icons'
-import { usePi } from '../components/Mascot'
-import { Scales, type PanSide, type Tip } from '../components/ComparePieces'
+import Mascot, { usePi } from '../components/Mascot'
+import { Seesaw, type PanSide, type Tip } from '../components/ComparePieces'
 import { isClose, makePair, tipMotion, tipOf, type Pair } from '../lib/compare'
 import { getData, setBest } from '../lib/storage'
 import { completeOther } from '../lib/play'
@@ -14,7 +14,7 @@ import { useImmersive } from '../lib/immersive'
 
 const SECONDS = 60
 const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(3))
-/** The pair on the start screen's still scales: same sum, so the one nearer equal is heavier. */
+/** The pair on the start screen's still seesaw: same sum, so the one nearer equal is heavier. */
 const DEMO: Pair = { left: { text: '23 × 27', value: 621 }, right: { text: '25 × 25', value: 625 } }
 
 export default function Compare() {
@@ -55,7 +55,7 @@ export default function Compare() {
 
   /**
    * A tap is scored at once and the next pair is in the pans straight away, so
-   * the clock never waits for the scales: they act the answer out behind it.
+   * the clock never waits for the seesaw: it acts the answer out behind it.
    */
   const choose = useCallback((side: PanSide) => {
     if (phase !== 'play') return
@@ -66,7 +66,7 @@ export default function Compare() {
     const t = tipOf(pair), close = isClose(pair), { land } = tipMotion(t, close)
     if (ok) { L.right++; L.run++; L.best = Math.max(L.best, L.run); L.xp += xpForAnswer(L.run, now - L.t); sfx.correct(L.run); window.setTimeout(() => buzz(Math.round(10 + 30 * t)), land * 1000) }
     else { L.wrong++; L.run = 0; sfx.wrong(); buzz(120) }
-    sfx.compareTip(t, land, ok ? L.run : 0, close)
+    sfx.compareTip(t, land, ok ? L.run : 0, ok && t > 0.5)
     piReact(ok ? (close ? 'impressed' : 'correct') : 'oops')
     L.t = now
     setScore({ right: L.right, wrong: L.wrong }); setRun(L.run)
@@ -97,8 +97,11 @@ export default function Compare() {
           <span className="num rounded-full bg-card px-3 py-1 text-lg shadow-[0_3px_0_var(--color-side)]"><span className="text-mint-d">{score.right}</span> · <span className="text-bad">{score.wrong}</span></span>
         </div>
         <div className="mb-6 h-4 overflow-hidden rounded-full bg-card shadow-inner"><div className="h-full rounded-full bg-gradient-to-r from-sky to-violet transition-[width] duration-100" style={{ width: `${(left / (SECONDS * 1000)) * 100}%` }} /></div>
-        <p className="mb-2 text-center font-display text-2xl font-bold text-violet-d">Which is heavier?</p>
-        <Scales pair={pair} tip={tip} onPick={choose} pi={{ ...pi, combo: mult }} />
+        <div className="mb-1 flex items-center justify-center gap-2">
+          <Mascot {...pi} combo={mult} size={48} />
+          <p className="font-display text-2xl font-bold text-violet-d">Which is heavier?</p>
+        </div>
+        <Seesaw pair={pair} tip={tip} onPick={choose} />
         <p className="mt-4 text-center font-bold text-muted">Tap a side, or press ← →</p>
       </div>
     )
@@ -129,8 +132,8 @@ export default function Compare() {
 
   return (
     <div className="mx-auto max-w-xl">
-      <PageTitle title="Bigger?" sub="Two sums on the scales, close in weight. Tap the heavier one, fast. Working it out exactly is too slow, so you have to estimate. The scales show how close it really was. Score = right − wrong, so guessing doesn't pay." />
-      <div className="mb-4"><Scales pair={DEMO} pi={{ mood: 'idle' }} /></div>
+      <PageTitle title="Bigger?" sub="Two pals on a seesaw hold up two sums, close in weight. Tap the heavier one, fast. Working it out exactly is too slow, so you have to estimate. The seesaw shows how close it really was. Score = right − wrong, so guessing doesn't pay." />
+      <div className="mb-4"><Seesaw pair={DEMO} /></div>
       <Btn tone="mint" onClick={start} className="w-full py-4 text-2xl" autoFocus>START · {SECONDS}s</Btn>
       <Card className="mt-5">
         <h2 className="font-display text-xl font-bold">Estimation tricks</h2>

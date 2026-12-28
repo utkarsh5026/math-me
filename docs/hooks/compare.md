@@ -49,5 +49,5 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ## Log
 
-- 2026-12-29 · #163 · Pairs are never obvious (no side bigger in every part) and mix kinds: powers against products, fractions against percentages, roots against numbers. The game now plays on scales (docs/feel).
+- 2026-12-29 · #163 · Pairs are never obvious (no side bigger in every part) and mix kinds: powers against products, fractions against percentages, roots against numbers. The game now plays on a seesaw with two pals (docs/feel).
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
