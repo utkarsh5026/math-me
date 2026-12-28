@@ -1,0 +1,395 @@
+# Rebuild: a new stage for the flattest games
+
+Read [`README.md`](README.md) and [`kit.md`](kit.md) first. Each section stands alone after that.
+
+These games keep every rule. What changes is where they happen. Sizes compare with other work in this repo: **S** a small pull request, **M** like Gears' Unjam, **L** like Chaser's Big Pi.
+
+Every *idea* here is a proposal to try in the lab, not a decision. Every number is *proposed*.
+
+---
+
+## Roll
+
+**Status:** 💡 · **Wave:** 1, the first one · **Today:** 3 of 12 · **Route:** A, the table camera · **Size:** L (it brings in the kit)
+
+**Today.** The one game with a real solid in it. `Cube` in `RollPieces.tsx` is a proper six-sided die that tips over its edge in 260 ms (`partTurn`), on a board tilted with `rotateX(42deg)`. Everything around it is flat: pale squares, walls that are squares pushed up 14 pixels, `sfx.knock` for every roll, a line of text for a blocked one. Resting on gold gets a short pause and then the results screen.
+
+**What's flat.** The die has no weight: it turns at the same speed the whole way and nothing notices it land. Nobody is in the game. The three ticks above the board carry all the feeling.
+
+**The idea: the die is somebody.** *Its pips are its eyes.* One pip is a cyclops, two is an ordinary face, six is a whole crowd of eyes. They blink one after another and look toward the gold. The face going to the floor squeezes its eyes shut, and the one coming up opens them. Counting pips still works exactly as before, because the eyes *are* the pips. It's a solid block on a low toy tray, seen like Chaser's.
+
+| Moment | Today | Then |
+|---|---|---|
+| Press beside the die | A ghost die appears | The die leans that way and looks, the ghost stays |
+| Roll | Even turn, one knock | Slow up onto the edge, fast over it, thud. The tile dips and the dip rolls through the floor |
+| Blocked | "That way is blocked." | It tips a little, bumps the wall with a knock, falls back and rubs its eyes |
+| One of the three ticks turns on | A small tick | The gold square warms up a step |
+| On gold, wrong way up | Nothing | It sits on the socket and doesn't fit. A dull clack |
+| Home | A pause, then the results | It drops into the socket with a clunk, light comes up round its edges, every eye closes happily, one spin in the air |
+| "Can't be done", rightly | Two counts in cards | The floor turns into a chessboard and the die does its quarter turns above it, counting |
+| Waiting | Nothing | It looks about, shuffles, yawns with whichever face is on top |
+
+**Other looks for the lab.** A big wooden die on a workbench, no face, all weight and sound. Or a jelly die that wobbles.
+
+**Files.** New `src/components/rollShow.ts`, `rollArt.ts`, `RollStage.tsx` and the kit files. `Stage` and `Cube` go. `GoalStrip`, `Arrows`, `Counts` and the page's logic in `Roll.tsx` stay. `src/lib/roll.ts` is untouched and gives the matrices.
+
+**Keep.** Press to preview, let go to roll, swipe anywhere, arrows and WASD, the hidden line that says top, far edge and right side.
+
+**Goes well with** [`roll-1` Stamp the board](../hooks/roll.md): one inked face leaves prints. On this stage it's nearly free, and it makes a hard game easier to picture. The research Doc found the obvious habit earns three stars on 17%, 7% and 0% of boards, so many people feel lost before they feel clever.
+
+**Done when.** The die's drawn orientation equals `roll()`'s after 1,000 random rolls and undos. You can tell all six faces apart at a glance on a 5×5 board at 390 pixels.
+
+---
+
+## Dominoes
+
+**Status:** 💡 · **Wave:** 1 · **Today:** 6 of 12 · **Route:** A, the table camera, rising to straight above · **Size:** L
+
+**Today.** `DominoBoard` in `DominoesPieces.tsx`: candy tiles spring onto a flat grid with a puff of dust, uncoverable squares show a `!`, and a win tips each domino by 16 degrees in a wave and back (`waveIndex`, `TOPPLE_GAP`). The proof is the best part: chessboard colours wash in and every square finds a partner.
+
+**What's flat.** The word "domino" promises one thing, standing them up and knocking them over. The win hints at it: the tiles lean where they lie and spring back.
+
+**The idea: real dominoes on a table.** Each has thickness, a groove, and two sleepy faces, one on each half. You lay them down with a clack. When the board is covered they all wake, *stand up on end in order*, and the one nearest you leans on the next: the whole tray topples in a real chain, each fall started by the one before.
+
+| Moment | Then |
+|---|---|
+| First square pressed | One end of a domino stands there, the other end swings toward the free neighbours as your finger moves |
+| Laid | Drops the last bit, clack, dust, the two next to it hop |
+| Lifted | It peels up from one end |
+| A square that can't be covered | The lonely square shivers and the dominoes round it look at it |
+| Covered | A breath (120 ms of silence), up they stand, the chain runs, and the last one rings the bell |
+| "Can't be covered" | The camera rises to straight above, so the squares are square again, and today's proof plays as it does now |
+
+**Why the camera moves.** Laying is hands, so a table is right. The proof is counting, so it must be seen from above. One smooth rise (0.5 s, cut short by a tap) says "now we count".
+
+**Other looks for the lab.** Keep the board flat and do only the standing topple at the end. That's the cheap version, and worth seeing next to the full one.
+
+**Files.** New `dominoShow.ts`, `dominoArt.ts`, `DominoStage.tsx`. `Tally` stays. `src/pages/Dominoes.tsx` keeps its phases. `src/lib/dominoes.ts` (`waveIndex`, `stuck`, `pairs`) is untouched. Real buttons over the canvas for every square ([K7](kit.md#k7--taps-keys-and-screen-readers)), with today's names. Sounds: `dominoPlace`, `dominoTip`, `dominoStuck`, `dominoCount` are all there.
+
+**Goes well with** **Last Domino** (from the research Doc, no hook file yet): you and Pi take turns, and whoever lays the last one wins. Pi sits across the table and taps while it thinks. Build it second, on this stage. It's a new way to play, so its rules need the user's yes.
+
+**Done when.** Every domino in the chain is knocked by the one before it, never by a timer that happens to match. Laying two dominoes quickly never drops one. The proof reads as well as today's.
+
+---
+
+## Pancakes
+
+**Status:** 💡 · **Wave:** 1 · **Today:** 5 of 12 · **Route:** A, the table camera almost from the side · **Size:** M
+
+**Today.** `Pancake` in `PancakesPieces.tsx` is a rounded bar with a golden gradient. You press one, slide, let go, and the ones above hop over one at a time (`STEP` 55 ms apart, `HOP` 340 ms), a note higher each. A sorted stack gets syrup and butter, which is lovely.
+
+**What's flat.** They're bars, not pancakes. The stack doesn't care what lands on it. The biggest and the smallest fall the same way.
+
+**The idea: soft, heavy, floppy things.** Thick discs seen from just above, so you see the round top of the first one and the edges of the rest. The number stays on the front edge, where it is now.
+
+| Moment | Then |
+|---|---|
+| Press | The spatula slides in and everything above sags over its ends. The bigger the load, the more it bends |
+| Slide to another | The spatula pulls out with a slap and goes in higher or lower |
+| Let go | A dip, then up. They turn over in the air one after another, steam trailing |
+| Each lands | It squashes wide and the whole stack below gives. Big ones land low and heavy, small ones flick |
+| The stack after | Leans, sways, settles. It never falls: this isn't a balancing game |
+| A biggest one home at the bottom | It settles onto the plate with a deep pat and doesn't move again |
+| Only the top one picked | It flops over on the spot, looks silly, and Pi shrugs |
+| Sorted at par | The butter drops in slow motion, then syrup |
+| Sorted over par | Syrup, no slow motion |
+
+**Cast.** Pi as the cook behind the plate, in a hat, ducking when a big stack goes over and catching the last small one. Faces on the pancakes would fight with the numbers. Try them in the lab, but the numbers win.
+
+**Files.** New `pancakeShow.ts`, `pancakeArt.ts`, `PancakeStage.tsx`, using [K4](kit.md#k4--solids)'s `disc`. The ticket rail (`Ticket` in `Pancakes.tsx`) and `src/lib/pancakes.ts` stay as they are. Keep the gap marks (✕) the second hint shows.
+
+**Goes well with** Pancake Tower (from the research Doc): eight stacks with three spare flips to last them all. The tower would grow behind Pi.
+
+**Done when.** With the sound off, you can tell a big flip from a small one. A new flip never waits for the last to finish, as today.
+
+---
+
+## Checkout
+
+**Status:** 💡 · **Wave:** 2 · **Today:** 4 of 12 · **Route:** D for the board, C or a small canvas for the darts · **Size:** M
+
+**Today.** `Board` in `CheckoutPieces.tsx` is a flat dartboard that lights the segment under your finger. A dart pops in from a small offset. Three slots below show what each took off, and a number counts down.
+
+**Said by the user:** "I don't understand this game." That comes first. Livelier darts on a rule nobody can see would miss the point.
+
+**What's flat, and unclear.** Three rules are only in words: get to *exactly* 0, in three darts, with a *double* last. Miss any of them and the card is lost. None of them has a picture.
+
+**The idea: show the score as a height.** Beside the board, a small lift carries Pi. The score is how high up it is. Each dart lets it down by that much. The door at the bottom has a keyhole, and only a double is the key. Go past the bottom, or arrive without the key, and the lift bounces back up with Pi hanging on, and that card is gone. Now the rules are things that happen.
+
+| Moment | Then |
+|---|---|
+| Aim | As now, plus the lift's arrow shows where this dart would leave you |
+| Throw | The dart leaves from the bottom of the screen, big, flies with a small arc, shrinking, 260 ms, and sticks with a thock. It quivers, and the board shudders for 60 ms |
+| It scores | The number jumps out of the segment, runs to the lift, and the lift drops |
+| Two darts in the same bed | They knock together |
+| The last dart, and a double would do it | On Easy, the keyhole glows, not the double. Which double is for the player |
+| Finish | A key turns, the door opens, Pi walks out to a cheer that began just before the dart landed |
+| Bust | A slide whistle, the lift springs back up, the darts drop out of the board one by one |
+| "Can't be done", rightly (Hard) | The proof as it is now, with the lift stuck between floors |
+
+**Keep the board facing you.** You have to hit a thin ring, so it can't be tilted. All the depth is in the dart.
+
+**Files.** `CheckoutPieces.tsx` gains `Flight` and `Lift`. `Tray` may go once the lift does its job. `src/pages/Checkout.tsx`'s clock doesn't stop for a flight: score at the moment of the tap, stage it after. How to play (`src/lib/checkoutHowto.ts`) is redone round the lift, because it's now the picture that teaches.
+
+**Goes well with** [`checkout-1` Be the scorer](../hooks/checkout.md): Pi throws first and you watch the lift, which teaches the game by watching.
+
+**Done when.** Someone who has never seen darts can say what they're trying to do after the first card, without reading. Ask the user to be that person.
+
+---
+
+## Beat Tables
+
+**Status:** 💡 · **Wave:** 2 · **Today:** 2 of 12 · **Route:** A, the road camera · **Size:** M
+
+**Today.** `XyloStage` in `BeatPieces.tsx`: candy bars slide down three lanes at an even speed onto a line, and tapping the right one plays the tune's next note. The tune is good. The screen is three white columns.
+
+**What's flat.** No distance, nobody there, and a perfect run looks like a poor one.
+
+**The idea: the notes come down a road to you, and a band turns up if you keep the beat.** Gate Runner's camera, three lanes, the xylophone at your feet at the near end. Behind it, an empty stage at the far end that fills as you play well.
+
+| Moment | Then |
+|---|---|
+| A row comes | Small and far, then faster as it nears, as a real thing would. The question sits still above the road |
+| Right, on the beat | The bar bursts into the key, the key dips and rings, a spark runs back up the lane |
+| Right, a little early or late | The key rings, no spark |
+| Wrong or missed | The bar goes grey and bounces off over your shoulder, the right one stays lit |
+| Eight clean rows | A drummer hops onto the stage. Eight more, a bass. They play in time |
+| A miss with a band on | One of them stops and scratches its head. The rest carry on |
+| The last row | The whole band hits the last chord with you |
+
+**The careful bit.** The number on a bar has to be readable *when you need it*, not only at the end. Have the bars come into view already 22 pixels tall, and tune how far away the road begins until there's as much reading time as today. Timing is judged from the audio clock (`beatClock` in `sound.ts`), never from what's drawn, so nothing about scoring changes.
+
+**Files.** New `beatShow.ts`, `BeatStage.tsx`, the road half of [K3](kit.md#k3--the-two-cameras). The band can be `Pal` players, as `PatternBand.tsx` does. Rules and tune in `src/lib/beatTables.ts` untouched. **Tune the beat** stays.
+
+**Goes well with** "a clean run builds the band" from the research Doc, which is this scene plus the sound layers.
+
+**Done when.** The same player scores the same as before, give or take, over ten runs. With reduced motion the bars slide down three plain lanes, as now.
+
+---
+
+## The Drill scene
+
+**Status:** 💡 · **Wave:** 2 · **Today:** Sprint 5, Survival 4, Adaptive 3, Tricks 1 · **Route:** D · **Size:** M for the first, S for each after
+
+One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mix, Review** and the practice part of **Tricks**.
+
+**Today.** `Drill.tsx` and Sprint's own `SurpriseRun.tsx` are the same screen: a bar, a question card, a keypad, Pi's head on the corner of the card. It's quick and clear, which is right. It's also a worksheet with good manners. Hearts are icons, a rival ghost is a chip with a number, and getting better can't be seen.
+
+**The idea: a strip above the card, 96 pixels tall, where your answers happen.** Pi runs along it. Each right answer is a leap. A combo is a faster run and a longer leap. A miss is a stumble. You see it from the corner of your eye while you type.
+
+| Mode | The strip |
+|---|---|
+| **Sprint** | A race. Your best run is a see-through Pi on the next track, and it's *already there*: `ghostAt` in `src/lib/sprint.ts` says where it was. Passing it is a moment |
+| **Survival** | A climb up a cliff with three balloons. A miss pops one and Pi drops a ledge. Every level is a new kind of rock |
+| **Adaptive** | Four plants, one per operation, that grow as that operation's level moves (`zen-1` in [its hooks file](../hooks/zen.md)). A miss never harms a plant |
+| **Daily Mix** | The path of the day's set, with a flag at the end |
+| **Review** | Pi puts solved cards into a box. When it's empty, it shuts the lid and sits on it |
+| **Tricks' practice** | The plain strip. Its lessons are good as they are |
+
+**Rules for the strip.**
+- It never moves the question or the keypad, and never delays the next one. An answer is scored and the next question is up before the leap has landed.
+- It hides on short screens (the `short:` and `tiny:` sizes `SurpriseRun.tsx` uses).
+- It only takes events: `leap(combo)`, `stumble()`, `heart(n)`, `level(n)`, `ghost(gap)`. `Drill` doesn't know which strip it has.
+
+**Files.** New `src/components/DrillScene.tsx` with the plain strip and the events. A `scene` prop on `Drill`. One small file per mode's strip. Build the plain strip and Sprint's race first, show the user, then the rest one by one.
+
+**Done when.** Answers per minute don't fall: play ten Sprints each way before and after. No layout moves when a strip appears.
+
+---
+
+## Balance
+
+**Status:** 💡 · **Wave:** 3 · **Today:** 5 of 12 · **Route:** A almost from the side, or D · **Size:** M
+
+**Today.** `Seesaw` in `BalancePieces.tsx` is a thin bar that turns on a spring, with `Critter` coins in dashed boxes at each end. The coins have two dots for eyes and no feelings. Pi has good lines while it decides.
+
+**What's flat.** A seesaw is the most physical toy there is, and this one is a line.
+
+**The idea: a real plank in a playground.** A thick board on a log, coins with weight and faces who climb on, sit in a row and hold tight.
+
+| Moment | Then |
+|---|---|
+| A coin gets on | It hops up and the plank gives. As today, it leans toward the end with *more coins*, so you can match the numbers, and Pi keeps a hand on it: this isn't the weighing yet |
+| **Weigh** | With equal numbers it sits level. Pi lets go. It trembles for 200 ms. This is the whole game in a fifth of a second |
+| It tips | The low end thumps into the grass. The high end flings its coins a little into the air, and they land in a heap on each other |
+| Even | It sways, both ways, and stops. Everyone breathes out |
+| Coins that are cleared | They sigh, wave, and go and sit on the bench |
+| The right coin named | It tries to walk off. Pi's trick is up, and it spins to show it's hollow, or lead |
+| Named too early | Another coin raises a hand: it could have been that one too |
+
+**It must not give anything away.** Pi hasn't chosen a fake until the end (see the top of `src/lib/balance.ts`). A nervous coin would be a lie. All coins still in question feel the same.
+
+**Files.** `BalancePieces.tsx` (`Critter`, `Seesaw`, `SeesawEnd`), perhaps a `balanceShow.ts`. The three path cards stay HTML: they're the strategy, and they're read. `src/lib/balance.ts` untouched.
+
+**Goes well with** [`balance-1` How far can you push it?](../hooks/balance.md).
+
+**Done when.** The tremble before it tips makes you hold your breath. A test shows no mood depends on which coin Pi might pick.
+
+---
+
+## Bigger
+
+**Status:** 💡 · **Wave:** 3, after Balance · **Today:** 1 of 12 · **Route:** D · **Size:** S
+
+**Today.** Two buttons with a sum on each, a minute on the clock, two sounds. `Compare.tsx` is one short file and the plainest game in the app.
+
+**The idea: big scales.** The two sums sit in two pans, held level. You tap the one you think is heavier. The scales let go, and they tip *by how much it really was*: a clear win slams, 0.62 against 0.625 barely creeps. After a wrong answer you see how close it was, which is the thing worth learning.
+
+- Right: your side drops, the other one's weight pops off the top. A streak makes heavier thuds.
+- Wrong: the scales go the other way under your finger.
+- Close: they hang for an extra moment. Only here.
+- The next pair drops in while they swing back, inside 250 ms. The clock never waits for them.
+- Pi stands on the middle and slides down to whichever side wins.
+
+**Files.** `Compare.tsx`, a new `ComparePieces.tsx` with Balance's plank. It has no How to play, and with scales it hardly needs one.
+
+**Done when.** You can feel how close it was with the sound off, and scores over ten runs are no lower.
+
+---
+
+## Robots
+
+**Status:** 💡 · **Wave:** 3, after Roll · **Today:** 7 of 12 · **Route:** A, the table camera · **Size:** L
+
+**Today.** The cast is already excellent: Zip, Bop and Pip (`CAST` in `RobotsPieces.tsx`) with moods, blinking, voices, lines, eyes that follow, and reactions to being hit. A robot hitting bricks already jolts them and raises dust. It all happens on a flat chequered square seen from straight above.
+
+**What's flat.** Only the room. That makes it the easiest large win here: the characters come for free.
+
+**The idea: a toy room you look down into.** Chaser's camera, brick walls with height, a polished floor. Robots are little solid boxes on wheels.
+
+| Moment | Then |
+|---|---|
+| Send one | It leans back, wheels spin, and it shoots off, leaving skid marks |
+| Hits a wall | 60 ms freeze, nose flat, then the bricks and dust it has now, with height |
+| Hits a robot | Both rock. The one that was hit turns round to complain, and its line comes with it |
+| Can't move | It strains against the wall and its wheels spin |
+| Bumper, door, portal, sticky pad | Real things: a sprung wedge that twangs, a flap that swings, a hole that swallows and spits out, a puddle that stretches |
+| Zip on the star | Zip jumps, the star goes up with it, and whoever helped gets a high five |
+
+**The careful bit.** Walls near you hide the squares behind them. Keep them low (a third of a robot) and see-through on the side toward you. The spots a robot can reach must always show in full.
+
+**Files.** New `robotShow.ts`, `robotArt.ts`, `RobotStage.tsx`, on Roll's floor. The feelings and lines in `Robots.tsx` stay and drive the show. `src/lib/robots.ts` untouched.
+
+**Goes well with** "one room, five stars" from the research Doc: robots stay where they stopped and a new star appears. A room worth looking at is worth staying in.
+
+**Done when.** On the biggest board every wall and every reachable spot is clear at 390 pixels, in both themes.
+
+---
+
+## Deck Run
+
+**Status:** 💡 · **Wave:** 3 · **Today:** 4 of 12 · **Route:** C on a table, cards upright · **Size:** M
+
+**Today.** Tidy candy cards (`NumCard`, `OpChip` in `DeckRunPieces.tsx`) that slide into a line. Banking bumps a number.
+
+**What's flat.** No table, nobody across it, and the best part of any card game, watching your line score, is one number changing.
+
+**The idea: a card table with Pi as the dealer.** The table top is tilted, the cards on it stand a little toward you so they stay readable.
+
+| Moment | Then |
+|---|---|
+| Deal | Pi flicks them across. They spin, slide, and stop fanned out |
+| Play a card | It snaps down, the ones on the line shuffle up |
+| Doesn't fit | It slides back off the table's edge into your hand |
+| On target | The line lifts and hums |
+| **Bank** | Each card scores in turn, 90 ms apart and getting faster, a note higher each, the number stacking up in chips. Perks fire on their card, where you can see them |
+| Par | The last card slams, Pi throws its hat |
+| Under par | Pi slides over the line you missed, face down. A tap turns it |
+
+**Files.** `DeckRunPieces.tsx`, `DeckRun.tsx`. The How to play uses the same pieces. `src/lib/deckrun.ts` untouched.
+
+**Goes well with** "a bar you have to clear" (the research Doc's first pick of all): today a run can't be lost. It's a rule change, so it needs the user's yes, and it's what would make this table matter. Do the table first or both together.
+
+**Done when.** Scoring a five-card line takes under 1.2 s, and a tap finishes it at once.
+
+---
+
+## Nim
+
+**Status:** 💡 · **Wave:** 3 · **Today:** 5 of 12 · **Route:** D · **Size:** M
+
+**Today.** Sweets heaped on plates (`Mound` in `NimPieces.tsx`). What you'd take lifts together, then flies to your bowl. Pi's gulp when you leave it a losing position is a fine touch, and also the only one.
+
+**What's flat.** It's a duel with nobody across from you, and the last sweet goes like every other.
+
+**The idea: you and Pi at the same table.** Pi sits on the far side with its paws on the edge. The plates are between you, a bowl on each side.
+
+| Moment | Then |
+|---|---|
+| Your finger on a heap | The ones you'd take squeal and hold on to each other |
+| You take | They tumble off the top and rattle into your bowl, one after another, and stay there in a heap |
+| Pi's turn | A paw comes across, stops over what it wants for half a second as now, then takes. In front of a position it can't win it takes longer and one ear goes down |
+| You leave Pi a lost position | Pi freezes with a paw in the air. Gulp |
+| One heap left | The table goes quiet, everything else dims |
+| The last sweet | It's picked up in slow motion. The winner eats it. The loser watches |
+
+**Be honest with it.** Whatever Pi's face says must be true: `isCold` in `src/lib/nim.ts` already knows. Today's worried mood uses it.
+
+**Files.** `NimPieces.tsx`, `Nim.tsx`, with a small `NimTable.tsx` for Pi and the paw. Every sweet stays a real button.
+
+**Goes well with** [`nim-1` Pi's rule book](../hooks/nim.md). The research Doc measured that one trick wins every duel. New rules need a table where Pi can hold up a card that says what tonight's rule is.
+
+**Done when.** With no text at all, you can tell whose turn it is and who took the last one.
+
+---
+
+## Cut
+
+**Status:** 💡 · **Wave:** 3 · **Today:** 4 of 12 · **Route:** D, with moving parts from [K2](kit.md#k2--the-timeline) · **Size:** M
+
+**Today.** Candy canes on a cake (`CutBoard` in `CutPieces.tsx`). Hovering lifts what would fall. A cut makes everything that comes off drop as *one stiff piece* (`Tumble`), off the bottom of the screen in 0.85 s.
+
+**What's flat.** Falling is the reward in this game, and it's one shape leaving.
+
+**The idea: it's a tower, so let it fall like one.** The drawing stays flat to look at, because what's joined to what is the whole puzzle. Everything gets weight instead.
+
+| Moment | Then |
+|---|---|
+| Standing | The canes sway a hair, longer ones more |
+| Your finger on one | It bends. What hangs from it trembles, in the colour of its owner |
+| **Snip** | Scissors close, 60 ms freeze, a crack |
+| It comes down | Each cane drops on its own with its own turn, hits the frosting, bounces, and some stick in the cake upside down |
+| You bring down Pi's canes | Pi watches them all the way down, then looks at you |
+| Pi's turn | Pi walks along the cake to its cane with its own scissors |
+| Someone can't cut | They snap their scissors at nothing, twice |
+
+**Files.** `CutPieces.tsx`: `Tumble` becomes a small simulation (gravity, floor, a bounce), kept to 60 pieces or fewer. New scissors art. `src/lib/cut.ts` untouched.
+
+**Done when.** No two falls look alike, and a fallen cane never covers a standing one you need to see.
+
+---
+
+## Digit span
+
+**Status:** 💡 · **Wave:** 4 · **Today:** 3 of 12 · **Route:** A, the road camera, or D · **Size:** M
+
+The page is `Memory.tsx`.
+
+**Today.** Digits pop up in the middle one at a time, then you type them. Chunks (`TileShow`, `TileSlots` in `MemoryPieces.tsx`) put them on tiles of three, which is a good idea in plain clothes.
+
+**The idea: a train.** Each digit rides past in a wagon and into a tunnel. Then the platform is empty and you call the wagons back in order. It fits this game better than any other because the train *is* the rules:
+
+- **In order:** the train comes out of the far end of the tunnel, engine first.
+- **Reversed:** it backs out. The last wagon comes first. Nobody has to explain "backwards" again.
+- **Chunks:** wagons are coupled in threes, each three one colour.
+- **One more digit:** one more wagon on the platform next time, so you see the train you're working up to.
+
+| Moment | Then |
+|---|---|
+| A digit | A wagon rolls through, clack-clack on the joints, its digit big on the side |
+| You type one | Its wagon rolls out with your digit on it |
+| All right | The whole train whistles and goes |
+| One wrong | Everything after it bumps up behind it. The wrong wagon shows what it should have been |
+| A new best | A flag on the engine, and it stays on |
+
+**It's a memory test, so the test can't change.** Each digit is on screen for exactly as long as today, still, at the centre, at the same size. The train moves *between* digits. No digit on a wagon that's still in view when the next one shows.
+
+**Files.** `MemoryPieces.tsx`, `Memory.tsx`. `src/lib/memory.ts` untouched.
+
+**Done when.** The time each digit can be read is the same as before, checked in a test.
+
+---
+
+## Log
+
+- 2026-12-28 · `claude/feel-roadmap` · All sections written.

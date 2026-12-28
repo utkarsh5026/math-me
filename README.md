@@ -387,7 +387,7 @@ npx vercel --prod
 
 ## Ideas for later
 
-See [`ROADMAP.md`](ROADMAP.md) for the plan: a shared puzzle kit, the next puzzles and a daily puzzle. Ideas for making each existing game more fun and harder to put down are in [`docs/hooks/`](docs/hooks/README.md).
+See [`ROADMAP.md`](ROADMAP.md) for the plan: a shared puzzle kit, the next puzzles and a daily puzzle. Ideas for making each existing game more fun and harder to put down are in [`docs/hooks/`](docs/hooks/README.md), and the plan for bringing every game's look and feel up to Chaser and Hex is in [`docs/feel/`](docs/feel/README.md).
 
 
 Leaderboards and sync (e.g. Supabase auth + a table), PWA/offline install, multiplayer races, fraction/decimal problems, Vedic-style cross-multiplication walkthroughs with step-by-step animations.
