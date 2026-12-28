@@ -202,7 +202,7 @@ function Game({ board, level, kicker, onNext, onHelp, paused, picker }: { board:
     })
     setWon({ reward, stars }); setPhase('won'); react('party')
     setLine(<>That’s it: <b className="text-ink">{ruleOf(board.rule).name}</b>!</>)
-    sfx.win(); blast(stars === 3 ? 0.9 : 0.5); buzz(40)
+    sfx.solved(stars === 3); blast(stars === 3 ? 0.9 : 0.5); buzz(40)
     later(() => setCelebrate(true), 2600)
   }
 
@@ -227,7 +227,7 @@ function Game({ board, level, kicker, onNext, onHelp, paused, picker }: { board:
 
   const name = ruleOf(board.rule).name
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} kicker={kicker} mood={won.stars === 3 ? 'starstruck' : 'party'} headline={name}
+    <Celebrate rang reward={won.reward} kicker={kicker} mood={won.stars === 3 ? 'starstruck' : 'party'} headline={name}
       sub={slips ? 'You found it. Each wrong call at the door costs a star.' : tests.length > board.par + SPARE ? `You found it. ${board.par + SPARE} tests or fewer earn 3 stars.` : 'You found the rule and proved it.'}
       onAgain={onNext} againLabel="Next rule"
       tiles={<>

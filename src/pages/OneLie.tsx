@@ -241,7 +241,7 @@ function Game({ board, twist, kicker, onHelp, paused, onNext, picker }: { board:
   if (won && celebrate) {
     const proved = phase === 'proved', at = proved ? [] : liesAt(alive[0], log)
     return (
-      <Celebrate reward={won.reward} kicker={kicker} headline={proved ? 'You can’t be fooled!' : 'You cornered Pi!'} mood={proved ? 'dizzy' : 'party'} party
+      <Celebrate rang={proved} perfect={!proved && won.stars === 3} reward={won.reward} kicker={kicker} headline={proved ? 'You can’t be fooled!' : 'You cornered Pi!'} mood={proved ? 'dizzy' : 'party'} party
         sub={proved ? `${N} numbers in ${q} questions can’t be done` : `It was ${alive[0]}. ${at.length === 2 ? `The lies were questions ${at[0] + 1} and ${at[1] + 1}.` : at.length ? `The lie was question ${at[0] + 1}.` : 'Pi never lied!'}${log.length > par! ? ` Par is ${par}. Can you match it?` : ''}`}
         onAgain={onNext} againLabel="Next board"
         tiles={<>

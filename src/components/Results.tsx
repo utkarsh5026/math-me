@@ -22,7 +22,7 @@ export default function DrillResults({ result, reward, kicker, headline, sub, on
   const mood = s.n === 0 ? 'shrug' : record ? 'starstruck' : s.accuracy >= 0.8 ? 'party' : s.accuracy >= 0.5 ? 'proud' : 'encourage'
 
   return (
-    <Celebrate reward={reward} mood={mood} kicker={kicker} headline={headline} sub={sub} onAgain={onAgain} againLabel={againLabel}
+    <Celebrate best={record} over reward={reward} mood={mood} kicker={kicker} headline={headline} sub={sub} onAgain={onAgain} againLabel={againLabel}
       tiles={<>
         <PopTile label="ACCURACY" tone="mint"><CountUp to={Math.round(s.accuracy * 100)} format={n => `${Math.round(n)}%`} /></PopTile>
         <PopTile label="BEST COMBO" tone="orange">{result.bestCombo}</PopTile>

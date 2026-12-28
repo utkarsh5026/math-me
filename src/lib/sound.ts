@@ -90,6 +90,14 @@ export const sfx = {
   stamp() { if (!on()) return; tone(150, 0, 0.13, 'sine', 0.22, 60); tone(900, 0.02, 0.03, 'square', 0.03) },
   combo() { if (!on()) return; [660, 880, 1100].forEach((f, i) => tone(f, i * 0.05, 0.12, 'triangle', 0.12)) },
   win() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.09, 0.22, 'triangle', 0.16)) },
+  /** An ending: full marks (par, or 3 stars). A short breath, then four triangle notes climbing higher than `win` ever goes (G5 C6 E6 G6) and a sine sparkle on top. */
+  perfect() { if (!on()) return; [784, 1046, 1318, 1568].forEach((f, i) => tone(f, 0.12 + i * 0.08, i === 3 ? 0.4 : 0.14, 'triangle', 0.13)); tone(2093, 0.46, 0.5, 'sine', 0.05) },
+  /** An ending: the board is done. `win`, or `perfect` with full marks. */
+  solved(full = false) { if (full) sfx.perfect(); else sfx.win() },
+  /** An ending: your own record beaten. One wide leap (C6 to G6), a bell at C7 and a breath of air. Only ever for a new best. */
+  newBest() { if (!on()) return; tone(1046, 0, 0.14, 'triangle', 0.13); tone(1568, 0.13, 0.2, 'triangle', 0.13); tone(2093, 0.3, 0.7, 'sine', 0.09); hiss(0.3, 0.25, 0.012, 9000, 3000) },
+  /** An ending: a round ran out (a clock, a shift). Two soft notes settling down, C5 to G4: neither a win nor a telling-off. */
+  roundOver() { if (!on()) return; tone(523, 0, 0.18, 'triangle', 0.09); tone(392, 0.17, 0.38, 'triangle', 0.09) },
   levelUp() { if (!on()) return; [392, 523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, i * 0.07, 0.25, 'triangle', 0.15)) },
   chest() { if (!on()) return; [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.06, 0.3, 'sine', 0.14)) },
   /** Sum Trail: a soft note each time a number joins the line, a whole tone higher each step. */

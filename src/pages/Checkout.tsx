@@ -2,7 +2,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { Btn, Card, Chip, PageTitle, Pill, type Tone } from '../components/ui'
 import { CantBtn } from '../components/PuzzleKit'
-import Celebrate, { PopTile, blast } from '../components/Celebrate'
+import Celebrate, { PopTile } from '../components/Celebrate'
 import { Icon } from '../components/icons'
 import Mascot from '../components/Mascot'
 import { HowToBtn, useHowTo } from '../components/HowTo'
@@ -100,8 +100,9 @@ function Play({ level, onEnd, onQuit }: { level: Level; onEnd: (f: Final) => voi
     if (s.current.over) return
     if (time === 0) {
       s.current.over = true
-      sfx.win(); blast(0.8)
       const r = s.current
+      // Time running out isn't a win: the results screen celebrates a new best.
+      sfx.roundOver()
       later(() => onEnd({ points: r.points, outs: r.outs, atPar: r.atPar, proved: r.proved, cards: r.cards, best: r.best, xp: r.xp, wrong: r.wrong }), 900)
     } else if (time <= 10) sfx.tick(1)
   }, [time]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -243,7 +244,7 @@ export default function Checkout() {
     const { f } = out
     const cant = SPECS[out.level].cant
     return (
-      <Celebrate reward={out.reward} mood={out.record ? 'starstruck' : f.atPar >= 5 ? 'party' : f.atPar >= 2 ? 'proud' : 'encourage'} party={out.record}
+      <Celebrate best={out.record} reward={out.reward} mood={out.record ? 'starstruck' : f.atPar >= 5 ? 'party' : f.atPar >= 2 ? 'proud' : 'encourage'} party={out.record}
         kicker={out.record ? 'NEW BEST!' : 'TIME!'} headline={`${f.points.toLocaleString()} points`}
         sub={`${out.level} · best ${(getData().best[bestKey(out.level)] ?? f.points).toLocaleString()}`} onAgain={start}
         tiles={<>
