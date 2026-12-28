@@ -3,7 +3,9 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import { Icon } from '../components/icons'
-import { makePair, type Pair } from '../lib/compare'
+import Mascot, { usePi } from '../components/Mascot'
+import { Seesaw, type PanSide, type Tip } from '../components/ComparePieces'
+import { isClose, makePair, tipMotion, tipOf, type Pair } from '../lib/compare'
 import { getData, setBest } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import { comboMult, xpForAnswer, type Reward } from '../lib/game'
@@ -12,14 +14,16 @@ import { useImmersive } from '../lib/immersive'
 
 const SECONDS = 60
 const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(3))
-type Side = 'left' | 'right'
+/** The pair on the start screen's still seesaw: same sum, so the one nearer equal is heavier. */
+const DEMO: Pair = { left: { text: '23 × 27', value: 621 }, right: { text: '25 × 25', value: 625 } }
 
 export default function Compare() {
   const [phase, setPhase] = useState<'intro' | 'play' | 'done'>('intro')
   const [pair, setPair] = useState<Pair>(() => makePair(Math.random))
   const [left, setLeft] = useState(SECONDS * 1000)
   const [score, setScore] = useState({ right: 0, wrong: 0 })
-  const [flash, setFlash] = useState<{ side: Side; ok: boolean; id: number } | null>(null)
+  const [tip, setTip] = useState<Tip | null>(null)
+  const [pi, piReact] = usePi('focus')
   const [log, setLog] = useState<{ pair: Pair; ok: boolean }[]>([])
   const [out, setOut] = useState<{ reward: Reward; record: boolean } | null>(null)
   const live = useRef({ right: 0, wrong: 0, run: 0, best: 0, xp: 0, t: 0 })
@@ -28,7 +32,7 @@ export default function Compare() {
 
   const start = () => {
     live.current = { right: 0, wrong: 0, run: 0, best: 0, xp: 0, t: performance.now() }
-    setScore({ right: 0, wrong: 0 }); setRun(0); setLog([]); setPair(makePair(Math.random)); setLeft(SECONDS * 1000); setPhase('play')
+    setScore({ right: 0, wrong: 0 }); setRun(0); setLog([]); setTip(null); setPair(makePair(Math.random)); setLeft(SECONDS * 1000); setPhase('play')
   }
 
   useEffect(() => {
@@ -49,19 +53,27 @@ export default function Compare() {
     return () => clearInterval(id)
   }, [phase])
 
-  const choose = useCallback((side: Side) => {
+  /**
+   * A tap is scored at once and the next pair is in the pans straight away, so
+   * the clock never waits for the seesaw: it acts the answer out behind it.
+   */
+  const choose = useCallback((side: PanSide) => {
     if (phase !== 'play') return
-    const ok = side === 'left' ? pair.left.value > pair.right.value : pair.right.value > pair.left.value
+    const heavy: PanSide = pair.left.value > pair.right.value ? 'left' : 'right'
+    const ok = side === heavy
     const L = live.current
     const now = performance.now()
-    if (ok) { L.right++; L.run++; L.best = Math.max(L.best, L.run); L.xp += xpForAnswer(L.run, now - L.t); sfx.correct(L.run) }
+    const t = tipOf(pair), close = isClose(pair), { land } = tipMotion(t, close)
+    if (ok) { L.right++; L.run++; L.best = Math.max(L.best, L.run); L.xp += xpForAnswer(L.run, now - L.t); sfx.correct(L.run); window.setTimeout(() => buzz(Math.round(10 + 30 * t)), land * 1000) }
     else { L.wrong++; L.run = 0; sfx.wrong(); buzz(120) }
+    sfx.compareTip(t, land, ok ? L.run : 0, ok && t > 0.5)
+    piReact(ok ? (close ? 'impressed' : 'correct') : 'oops')
     L.t = now
     setScore({ right: L.right, wrong: L.wrong }); setRun(L.run)
     setLog(l => [...l, { pair, ok }])
-    setFlash({ side, ok, id: now })
+    setTip({ id: now, heavy, ok, tip: t, close })
     setPair(makePair(Math.random))
-  }, [phase, pair])
+  }, [phase, pair, piReact])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -85,22 +97,12 @@ export default function Compare() {
           <span className="num rounded-full bg-card px-3 py-1 text-lg shadow-[0_3px_0_var(--color-side)]"><span className="text-mint-d">{score.right}</span> · <span className="text-bad">{score.wrong}</span></span>
         </div>
         <div className="mb-6 h-4 overflow-hidden rounded-full bg-card shadow-inner"><div className="h-full rounded-full bg-gradient-to-r from-sky to-violet transition-[width] duration-100" style={{ width: `${(left / (SECONDS * 1000)) * 100}%` }} /></div>
-        <p className="mb-4 text-center font-display text-2xl font-bold text-violet-d">Which is bigger?</p>
-        <div className="grid grid-cols-2 gap-4">
-          {(['left', 'right'] as const).map(side => {
-            const f = flash?.side === side ? flash : null
-            return (
-              <motion.button key={side + pair[side].text} onClick={() => choose(side)} data-testid={`pick-${side}`}
-                initial={{ scale: 0.7, opacity: 0, rotate: side === 'left' ? -6 : 6 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} whileTap={{ y: 6 }}
-                transition={{ type: 'spring', stiffness: 500, damping: 22 }}
-                className={`num relative rounded-[28px] px-3 py-14 text-3xl font-bold text-white sm:text-4xl ${side === 'left' ? 'bg-sky shadow-[0_8px_0_#2a9fd6]' : 'bg-pink shadow-[0_8px_0_#d65a8a]'}`}>
-                {pair[side].text}
-                {f && <motion.span key={f.id} initial={{ opacity: 1, y: 0 }} animate={{ opacity: 0, y: -50 }} transition={{ duration: 0.6 }} className={`absolute inset-x-0 top-2 text-2xl ${f.ok ? 'text-white' : 'text-[#5c0f30]'}`}>{f.ok ? '✓' : '✗'}</motion.span>}
-              </motion.button>
-            )
-          })}
+        <div className="mb-1 flex items-center justify-center gap-2">
+          <Mascot {...pi} combo={mult} size={48} />
+          <p className="font-display text-2xl font-bold text-violet-d">Which is heavier?</p>
         </div>
-        <p className="mt-6 text-center font-bold text-muted">Tap a side, or press ← →</p>
+        <Seesaw pair={pair} tip={tip} onPick={choose} />
+        <p className="mt-4 text-center font-bold text-muted">Tap a side, or press ← →</p>
       </div>
     )
   }
@@ -130,19 +132,17 @@ export default function Compare() {
 
   return (
     <div className="mx-auto max-w-xl">
-      <PageTitle title="Bigger?" sub="Two expressions, close in value. Tap the bigger one, fast. Working it out exactly is too slow, so you have to estimate. Score = right − wrong, so guessing doesn't pay." />
-      <div className="mb-4 grid grid-cols-2 gap-3">
-        <div className="num rounded-3xl bg-sky py-8 text-center text-2xl font-bold text-white shadow-[0_6px_0_#2a9fd6]">23 × 27</div>
-        <div className="num rounded-3xl bg-pink py-8 text-center text-2xl font-bold text-white shadow-[0_6px_0_#d65a8a]">25 × 25</div>
-      </div>
+      <PageTitle title="Bigger?" sub="Two pals on a seesaw hold up two sums, close in weight. Tap the heavier one, fast. Working it out exactly is too slow, so you have to estimate. The seesaw shows how close it really was. Score = right − wrong, so guessing doesn't pay." />
+      <div className="mb-4"><Seesaw pair={DEMO} /></div>
       <Btn tone="mint" onClick={start} className="w-full py-4 text-2xl" autoFocus>START · {SECONDS}s</Btn>
       <Card className="mt-5">
         <h2 className="font-display text-xl font-bold">Estimation tricks</h2>
         <ul className="mt-2 space-y-3 font-semibold leading-relaxed text-body">
           <li><b className="text-ink">Same sum?</b> When two numbers add to the same total, the product is biggest when they're equal. 25 × 25 = 625 beats 23 × 27 = 621, because (a−d)(a+d) = a² − d².</li>
           <li><b className="text-ink">Fractions:</b> compare each one to ½ or 1 first. If both are on the same side, cross-multiply: a/b vs c/d means compare a·d with c·b.</li>
-          <li><b className="text-ink">Percentages:</b> round to friendly anchors. 18% of 150 is a bit under 20% of 150, which is 30.</li>
-          <li><b className="text-ink">Powers and roots:</b> learn some landmarks. 2¹⁰ = 1024 ≈ 10³, and √n sits between the perfect squares on either side of n.</li>
+          <li><b className="text-ink">Percentages:</b> round to friendly anchors. 18% of 150 is a bit under 20% of 150, which is 30. To set a fraction against a percentage, know your eighths: 5/8 = 62.5%.</li>
+          <li><b className="text-ink">Powers:</b> learn some landmarks. 2¹⁰ = 1024 = 32 × 32, which beats 31 × 33 = 1023. Small ones are quick to work out: 2⁷ = 128 beats 5³ = 125.</li>
+          <li><b className="text-ink">Roots:</b> square the other side. 7² = 49, so √50 is a little more than 7. A number in front goes inside squared: 2√12 = √48 and 3√6 = √54.</li>
         </ul>
         <p className="mt-3 font-bold text-muted">Best: <span className="num text-ink">{getData().best.compare ?? '—'}</span></p>
       </Card>

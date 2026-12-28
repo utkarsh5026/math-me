@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'bigger-scales', date: '2026-12-29', kind: 'update', to: '/compare', title: 'Bigger is on a seesaw',
+    text: 'Two pals hold up the sums. Tap the heavier side and watch the seesaw: a slam means it was clear, a creep means it was close. Powers now take on products.' },
   { id: 'checkout-lift', date: '2026-12-29', kind: 'update', to: '/checkout', title: 'Pi is stuck in a lift',
     text: 'In Checkout, every dart sinks Pi’s lift by its points. Bring it down to exactly 0, and finish on a gold double to open the gate.' },
   { id: 'pancakes-toss', date: '2026-12-29', kind: 'update', to: '/pancakes', title: 'Pancakes got soft and heavy',
