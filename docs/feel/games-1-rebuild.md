@@ -127,7 +127,7 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 ## Checkout
 
-**Status:** 💡 · **Wave:** 2 · **Today:** 4 of 12 · **Route:** D for the board, C or a small canvas for the darts · **Size:** M
+**Status:** 🔨 `claude/checkout-lift` · **Wave:** 2 · **Today:** 4 of 12 · **Route:** D for the board, C or a small canvas for the darts · **Size:** M
 
 **Today.** `Board` in `CheckoutPieces.tsx` is a flat dartboard that lights the segment under your finger. A dart pops in from a small offset. Three slots below show what each took off, and a number counts down.
 
