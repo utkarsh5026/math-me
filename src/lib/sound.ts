@@ -731,6 +731,24 @@ export const sfx = {
   chaseEscape() { if (!on()) return; [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, i * 0.075, i === 4 ? 0.5 : 0.18, 'triangle', 0.14)); [1046, 1318, 1568].forEach(f => tone(f, 0.42, 0.5, 'sine', 0.05)) },
   /** Chaser: undo, everyone whisked backwards. */
   chaseUndo() { if (!on()) return; tone(900, 0, 0.2, 'triangle', 0.07, 300); tone(1400, 0, 0.2, 'sawtooth', 0.015, 260) },
+  /** Chaser: Gobb rolls, a low rumble climbing for as long as it goes, with a click for every square. */
+  chaseRoll(squares = 1) { if (!on()) return; const d = 0.1 + squares * 0.065; tone(70, 0.1, d, 'sawtooth', 0.09, 130); hiss(0.1, d, 0.16, 300, 900); for (let i = 0; i < squares; i++) tone(260 + i * 50, 0.13 + (i / squares) ** 0.67 * d, 0.03, 'square', 0.04) },
+  /** Chaser: Gobb hits a stick, a glassy clack over a thump. */
+  chaseSmack() { if (!on()) return; tone(1900, 0, 0.05, 'triangle', 0.13); tone(1250, 0.01, 0.12, 'triangle', 0.1, 900); tone(130, 0, 0.16, 'sine', 0.3, 50) },
+  /** Chaser: Boing leaps, a jaw-harp spring; the second leap (nth = 1) is higher. */
+  chaseSpring(nth = 0) { if (!on()) return; const f = nth ? 210 : 160; tone(f, 0, 0.3, 'triangle', 0.16, f * 3.2); for (let i = 0; i < 4; i++) tone(f * (2 + (i % 2)), 0.04 + i * 0.05, 0.06, 'sine', 0.05, f * (3 - (i % 2))) },
+  /** Chaser: Boing lands, a wet slap. */
+  chaseSplat() { if (!on()) return; tone(300, 0, 0.1, 'sine', 0.16, 110); hiss(0, 0.07, 0.14, 1200, 400) },
+  /** Chaser: Boing's tongue shoots out. */
+  chaseLick() { if (!on()) return; tone(300, 0, 0.1, 'sawtooth', 0.05, 1500); hiss(0.05, 0.1, 0.18, 3000, 500) },
+  /** Chaser: Boing is too close to leap, two grumbles. */
+  chaseSulk() { if (!on()) return; tone(120, 0, 0.13, 'sawtooth', 0.07, 90); tone(140, 0.15, 0.16, 'sawtooth', 0.07, 80) },
+  /** Chaser: Floss drifts, a breath of air and two far-off notes sliding up. */
+  chaseFloat() { if (!on()) return; hiss(0, 0.4, 0.07, 700, 1800); [660, 698].forEach((f, i) => tone(f, i * 0.12, 0.26, 'sine', 0.05, f * 1.12)) },
+  /** Chaser: Gumbo counts its hops, C5 E5 G5. */
+  chaseCount(nth = 0) { if (!on()) return; tone([523, 659, 784][nth], 0, 0.16, 'triangle', 0.1) },
+  /** Chaser: Gumbo's nap, a yawn sliding down, then one snore. */
+  chaseNap() { if (!on()) return; tone(420, 0, 0.4, 'sine', 0.09, 170); hiss(0.45, 0.45, 0.12, 260, 520); tone(75, 0.45, 0.4, 'sawtooth', 0.03, 105) },
   /** Past Me: one turn. Each self on the set has its own note of a G chord (G4 B4 D5), yours the loudest, so more of you makes a fuller step. */
   pastStep(selves = 1) { if (!on()) return; [392, 494, 587].slice(0, selves).forEach((f, i) => tone(f, i * 0.012, 0.07, 'triangle', i === selves - 1 ? 0.09 : 0.035)) },
   /** Past Me: a pad goes down and its door sinks open, a low click then two notes up (E5 B5). */

@@ -46,7 +46,7 @@ export const EXTRA: Readonly<Record<string, Extra>> = {
   '/dominoes': { about: 'domino, tiles, tiling' },
   '/keys': { about: 'locks, vault, adding' },
   '/fold': { about: 'cube, paper, origami, box, 3d, net, animals, stickers, cat, robot' },
-  '/chaser': { about: 'chase, maze, escape, catch, run' },
+  '/chaser': { about: 'chase, maze, escape, catch, run, monster' },
   '/pastme': { about: 'time travel, rewind, clone, ghost' },
   '/achoo': { about: 'sneeze, animals, cake, birthday, picnic' },
   '/traffic': { ways: ['Rush hour', 'Park it'], about: 'cars, trucks, vehicles, driving, parking, road, jam' },

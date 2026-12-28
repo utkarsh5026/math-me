@@ -24,6 +24,8 @@ The user, December 2026, on the game as it was before chaser-1: it "lacks a lot 
 | chaser-1 | Big Pi | characters, reveal | ✅ | #155 |
 | chaser-2 | Bouncy | characters, reveal | 💡 | lab version at 1764545 |
 | chaser-3 | Comic | characters, reveal | 💡 | lab version at 1764545 |
+| chaser-4 | New monsters | characters, reveal, unlock | ✅ | #158 |
+| chaser-5 | Two at once | reveal | 💡 | |
 
 Shared systems that matter most here: G1, G3.
 
@@ -63,13 +65,39 @@ One canvas show over the unchanged rules; only the look differs. Big Pi is in th
 
 **Status:** 💡 not picked; playable at commit 1764545 · Ink lines and halftone dots, with a strip on top that shows the same chase from the side, close enough to see both faces.
 
+## chaser-4 · New monsters
+
+**Status:** ✅ built · **Pull:** characters, reveal, unlock
+
+**What the player sees.** Four more monsters can stand in Pi's place, each with a move, a catch and sounds of its own. Your side of the game is unchanged. Like Pi, all of them come straight at you, sideways first, and never plan.
+
+**Why it hooks.** Every monster is a new pattern to crack, and what beats one gets you caught by the next.
+
+| Monster | Its move | What you find out | What it looks like |
+|---|---|---|---|
+| **Gobb**, a jawbreaker | One roll, and only a stick or the rim stops it | Look at where a roll ends, not at where Gobb is | Leans back, spins faster and faster with a streak behind it, CLONK, comes up dizzy. Rolls right over you |
+| **Boing**, a jelly frog | Two leaps of exactly two squares, over any stick, only when that brings it closer | An odd row stays odd and an odd column stays odd, so it can only ever land on a quarter of the board | Springs over the licorice, legs trailing. Sulks when it's too close to leap. Catches you with its tongue |
+| **Floss**, candyfloss | Floats one square, straight through the sticks | The steps between you stay odd or stay even until you wait. Start your turn an odd number away and it can't catch you unless you wait or walk into it | Drifts, squeezes through a stick and leaves a puff behind. Winds itself round you |
+| **Gumbo**, a gummy bear in a nightcap | Hops once, then twice, then three times, then naps | It repeats every four turns, six hops for your four steps | Counts its hops out loud, yawns, sleeps with a bubble at its nose. A bubble over its head shows what comes next |
+
+**Fairness.** Nothing is random. Par is an exact breadth-first search over your square, the monster's square and Gumbo's place in its count. Boards where running for the door and dodging at the last moment is enough are thrown away, which also answers the open question below for them; Pi's own boards are unchanged.
+
+**The trail.** The user's call, December 2026: all four, and nobody chooses; it's a progression. `src/lib/chaserTrail.ts` has the order: Pi, Gobb, Gumbo, Boing, Floss, three boards each (Learn, Easy, Easy), then all five again on one Hard board each, then Hard boards without end, never the same monster twice in a row. Every escape moves you on, whatever the stars, and nothing moves you back. This replaced the Learn/Easy/Hard picker. Someone who had already escaped Pi's Easy or Hard boards starts at Gobb.
+
+**Where it is.** Rules, par, boards and the two patterns in `src/lib/chaser.ts`; moves on screen in `chaserShow.ts`; drawings in `chaserArt.ts`; the row of faces in `ChaserTrail.tsx`; everyone's How to play in `chaserHowto.ts`, opening when you first meet them.
+
+## chaser-5 · Two at once
+
+**Status:** 💡 · **Pull:** reveal · Two monsters on one tray, and they get in each other's way: if one would step onto the other, they bang heads and both lose the rest of their turn. You win by making them collide. Par stays exact, with one more square to search over (36³ positions on a 6×6 board, before Gumbo's count).
+
 ## Open questions
 
-- **Running still works too often.** Walking straight to the door and only dodging when Pi is about to land on you escapes about 75% of Learn boards and 26% of Hard ones, over par. Seen while researching this file; the rules and the board maker are unchanged.
+- **Running still works too often.** Walking straight to the door and only dodging when Pi is about to land on you escapes about 75% of Pi's Learn boards and 26% of its Hard ones, over par. Seen while researching this file; the rules and the board maker are unchanged.
 
 ---
 
 ## Log
 
+- 2026-12-28 · #158 · chaser-4 (New monsters) tried in the lab, picked and built with a trail instead of a picker; chaser-5 (Two at once) added as an idea.
 - 2026-12-27 · #155 · The user picked chaser-1 (Big Pi); built into the game, How to play included. chaser-2 and chaser-3 kept as ideas.
 - 2026-12-27 · `claude/chaser-alive` · File created; chaser-1 to chaser-3 in the lab.

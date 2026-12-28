@@ -36,7 +36,7 @@ export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'dominoes', to: '/dominoes', title: 'Dominoes', sub: 'Cover the board, or prove you can\'t', icon: 'domino', tone: 'pink' },
   { mode: 'keys', to: '/keys', title: 'Keys', sub: 'Remember the keys, open the locks', icon: 'keys', tone: 'sun' },
   { mode: 'fold', to: '/fold', title: 'Fold', sub: 'Fold paper into a pal and wake it up', icon: 'fold', tone: 'sky' },
-  { mode: 'chaser', to: '/chaser', title: 'Chaser', sub: 'Trap Pi behind the licorice', icon: 'chaser', tone: 'orange' },
+  { mode: 'chaser', to: '/chaser', title: 'Chaser', sub: 'Outsmart five hungry monsters', icon: 'chaser', tone: 'orange' },
   { mode: 'pastme', to: '/pastme', title: 'Past Me', sub: 'Hold the door for yourself', icon: 'film', tone: 'orange' },
   { mode: 'achoo', to: '/achoo', title: 'Achoo', sub: 'Keep the cakes dry', icon: 'sneeze', tone: 'coral' },
   { mode: 'traffic', to: '/traffic', title: 'Traffic', sub: 'Slide the cars until yours drives out', icon: 'car', tone: 'orange' },

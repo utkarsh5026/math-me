@@ -51,7 +51,7 @@ export const WHY: Partial<Record<PuzzleMode, string>> = {
   compass: 'Remember where the buddies sit, then find them after the sky turns.',
   rule: 'Only some trios get in. Find out why, then run the door.',
   robots: 'Zip only stops at walls. Bounce it onto the star.',
-  chaser: 'Pi hops twice for each of your steps. Trap it behind licorice.',
+  chaser: 'Reach the door before you’re caught. Every monster moves its own way.',
   pastme: 'Hold a door, rewind, and walk through it with your earlier self.',
   achoo: 'Everyone sneezes in turn. Nudge them so the cakes stay dry.',
   glow: 'Every tap flips its neighbours too. Switch them all off.',

@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'chaser-monsters', date: '2026-12-28', kind: 'update', to: '/chaser', title: 'New monsters in Chaser',
+    text: 'Four more monsters wait along Chaser’s new trail, each with a move of its own. Keep escaping to find out who is next.' },
   { id: 'chaser-big-pi', date: '2026-12-27', kind: 'update', to: '/chaser', title: 'Pi got big in Chaser',
     text: 'Every stomp shakes the tray now. Hide behind a licorice stick, watch Pi run flat into it, and slam the door in its face.' },
   { id: 'hex-rivals', date: '2026-12-27', kind: 'update', to: '/hex', title: 'Six rivals in Hex',

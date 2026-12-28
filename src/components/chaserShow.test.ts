@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { emptyWalls, generate, LEVELS, turn, WAIT } from '../lib/chaser'
-import { CHASER_HOWTO } from '../lib/chaserHowto'
+import { emptyWalls, generate, KINDS, LEVELS, turn, WAIT } from '../lib/chaser'
+import { CHASER_HOWTO, HOWTOS } from '../lib/chaserHowto'
 import { seeded } from '../lib/rng'
 import { ChaserShow, showHeight, squareSpot, sticksOf, type Tell } from './chaserShow'
 
@@ -8,31 +8,37 @@ import { ChaserShow, showHeight, squareSpot, sticksOf, type Tell } from './chase
 // These tests play whole boards with no canvas and hold every square, bump and
 // ending on screen against src/lib/chaser.ts.
 
-const board = (seed: number) => generate(LEVELS[seed % LEVELS.length], seeded(seed))
+/** Every monster gets its turn, on every level. */
+const board = (seed: number) => generate(LEVELS[seed % LEVELS.length], seeded(seed), undefined, KINDS[seed % KINDS.length])
 /** Lets a show play until nobody is moving. */
 function settle(s: ChaserShow, dt = 1 / 30) { for (let i = 0; s.busy; i++) { if (i > 900) throw new Error('it never stops'); s.update(dt) } }
 /** The squares the two bodies are standing on (the show keeps bodies to itself, so look at them as data). */
 function standing(s: ChaserShow) {
-  const { me, him } = s as unknown as Record<'me' | 'him', { x: number; y: number; z: number; hide: boolean; mood: string | null }>, n = s.n
-  const cell = (b: { x: number; y: number }) => { expect(b.x % 1).toBeCloseTo(0.5, 6); expect(b.y % 1).toBeCloseTo(0.5, 6); return Math.floor(b.y) * n + Math.floor(b.x) }
+  const { me, him } = s as unknown as Record<'me' | 'him', { x: number; y: number; z: number; spin: number; size: number; hide: boolean; mood: string | null }>, n = s.n
+  const cell = (b: { x: number; y: number; spin: number; size: number }) => { expect(b.x % 1).toBeCloseTo(0.5, 6); expect(b.y % 1).toBeCloseTo(0.5, 6); expect([b.spin, b.size]).toEqual([0, 1]); return Math.floor(b.y) * n + Math.floor(b.x) }
   return { you: cell(me), pi: cell(him), hidden: me.hide || him.hide, moods: [me.mood, him.mood], up: Math.max(me.z, him.z) }
 }
 
 describe('Chaser: the show', () => {
   it('after every move, both stand where the rules say, with a word for every bump', () => {
-    for (let seed = 1; seed <= 24; seed++) {
+    for (let seed = 1; seed <= 60; seed++) {
       const b = board(seed), rnd = seeded(seed * 17), told: Tell[] = []
       const s = new ChaserShow({ board: b, sweet: seed, calm: seed % 4 === 0, quick: seed % 3 === 0, tell: e => told.push(e) })
       settle(s)
       for (let k = 0; k < 25 && s.state !== 'won'; k++) {
-        const m = Math.floor(rnd() * 5), t = turn(b, s.you, s.pi, m), before = s.hist.length
+        const m = Math.floor(rnd() * 5), t = turn(b, s.you, s.pi, m, s.beat), before = s.hist.length
         told.length = 0
         s.go(m); settle(s)
         const kinds = told.map(e => e.k)
         if (t.out === 'blocked') { expect(kinds).toContain('blocked'); expect(s.hist).toHaveLength(before) } else {
           expect(s.hist).toHaveLength(before + 1)
-          expect(s.hist.at(-1)).toEqual({ you: t.you, pi: t.pi })
+          expect(s.hist.at(-1)).toEqual({ you: t.you, pi: t.pi, beat: t.beat })
           expect(s.state).toBe(t.out)
+          // Each kind of move has its own moments.
+          expect(kinds.includes('nap')).toBe(t.steps[0]?.k === 'nap')
+          expect(kinds.includes('sulk')).toBe(t.steps[0]?.k === 'still')
+          const calm = seed % 4 === 0, went = t.steps.filter(x => x.k === 'go').length - (t.out === 'caught' && t.steps.length ? 1 : 0), says = { pi: 'hop', gumbo: 'hop', gobb: 'smack', boing: 'spring', floss: 'float' }[b.kind]
+          expect(kinds.filter(x => x === says).length, `${b.kind}${calm ? ', calm' : ''}`).toBe(went)
           expect(kinds.includes('bonk')).toBe(t.bumps.length > 0)
           expect(kinds.filter(x => x === 'caught')).toHaveLength(t.out === 'caught' ? 1 : 0)
         }
@@ -64,7 +70,7 @@ describe('Chaser: the show', () => {
       for (let k = 0; k < 12 && s.state !== 'won'; k++) {
         s.go(Math.floor(rnd() * 5))
         for (let f = Math.floor(rnd() * 45); f > 0; f--) s.update(1 / 60)
-        if (s.undo()) { settle(s); expect(standing(s)).toMatchObject({ ...s.hist.at(-1), hidden: false, moods: [null, null] }) }
+        if (s.undo()) { settle(s); expect(standing(s)).toMatchObject({ you: s.you, pi: s.pi, hidden: false, moods: [null, null] }); expect(s.hist.at(-1)).toEqual({ you: s.you, pi: s.pi, beat: s.beat }) }
       }
     }
   })
@@ -112,8 +118,8 @@ describe('Chaser: the show', () => {
   })
 
   it('How to play is the real show: every step plays its moves and ends where the demo does', () => {
-    for (const st of CHASER_HOWTO) {
-      const s = new ChaserShow({ board: { ...st.maze, you: st.start.you, pi: st.start.pi }, sweet: 0, quick: true })
+    for (const st of Object.values(HOWTOS).flat()) {
+      const s = new ChaserShow({ board: { ...st.maze, you: st.start.you, pi: st.start.pi, beat: st.start.beat }, sweet: 0, quick: true })
       let you = st.start.you, last = st.start
       for (const f of st.frames) {
         if (f.tap && f.set) {
