@@ -86,8 +86,9 @@ const makers: ((rng: Rng, c: number) => [Made, Made] | null)[] = [
   rng => {
     const d = int(rng, 6, 19), f = LANDMARK.has(d) ? null : fraction(int(rng, 1, d - 1), d)
     if (!f) return null
+    // n/d is between 1/19 and 18/19, so p stays between 3% and 97%.
     const p = Math.round(100 * f.value) + pick(rng, [-2, -1, 1, 2])
-    return p >= 1 && p <= 99 ? [plain(f), { text: `${p}%`, value: p / 100 }] : null
+    return [plain(f), { text: `${p}%`, value: p / 100 }]
   },
   // Roots: a root against a plain number, or two roots with a number in front.
   rng => {

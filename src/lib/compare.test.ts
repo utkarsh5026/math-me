@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CLOSE_GAP, dominates, isClose, MAX_EXP, makePair, obvious, tipOf, type Pair, type Side } from './compare'
+import { CLOSE_GAP, dominates, isClose, MAX_EXP, makePair, obvious, tipMotion, tipOf, type Pair, type Side } from './compare'
 import { seeded } from './rng'
 
 interface Read { kind: string; value: number; key?: number[] }
@@ -99,6 +99,12 @@ describe('Which is bigger? pairs', () => {
     expect(lefts).toBeLessThan(1100)
   })
 
+  it('falls back to a fixed close pair when nothing can fit (a closeness of 0)', () => {
+    const p = makePair(seeded(1), 0)
+    expect(p.left.text).toBe('2^7')
+    expect(p.right.text).toBe('5^3')
+  })
+
   it('is reproducible with a seed', () => {
     expect(many(5, 30)).toEqual(many(5, 30))
   })
@@ -135,5 +141,26 @@ describe('the tip', () => {
     const close = many(15, 4000).filter(p => isClose(p)).length / 4000
     expect(close).toBeGreaterThan(0.05)
     expect(close).toBeLessThan(0.2)
+  })
+})
+
+describe('how the scales move', () => {
+  it('a clear gap slams far and fast, a hair creeps a little', () => {
+    const slam = tipMotion(1, false), creep = tipMotion(0.05, false)
+    expect(slam.angle).toBeCloseTo(14, 6)
+    expect(slam.land).toBeCloseTo(0.12, 6)
+    expect(creep.angle).toBeLessThan(2)
+    expect(creep.land).toBeGreaterThan(0.5)
+  })
+
+  it('only a close call hangs, and nothing goes out of range', () => {
+    expect(tipMotion(0.1, true).hold - tipMotion(0.1, false).hold).toBeCloseTo(0.45, 6)
+    expect(tipMotion(-1, false)).toEqual(tipMotion(0, false))
+    expect(tipMotion(3, false)).toEqual(tipMotion(1, false))
+  })
+
+  it('lands well inside the 250 ms the next pair has, or creeps no longer than about half a second', () => {
+    for (let t = 0; t <= 1; t += 0.05) expect(tipMotion(t, false).land).toBeLessThanOrEqual(0.55 + 1e-9)
+    expect(tipMotion(0.8, false).land).toBeLessThan(0.25)
   })
 })
