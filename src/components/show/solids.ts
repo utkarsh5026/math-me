@@ -21,6 +21,42 @@ export function slab(c: Ctx, cam: Cam, x1: number, y1: number, x2: number, y2: n
   corner(x2 - r, y2 - r, 0); corner(x1 + r, y2 - r, Math.PI / 2); corner(x1 + r, y1 + r, Math.PI); corner(x2 - r, y1 + r, Math.PI * 1.5)
   poly(c, pts)
 }
+const ROUND = 44
+/** The points of a circle, as (across, towards you). */
+export const CIRCLE = Array.from({ length: ROUND }, (_, i) => [Math.cos((i / ROUND) * Math.PI * 2), Math.sin((i / ROUND) * Math.PI * 2)] as const)
+/** A flat round thing lying at height z, given in space (the middle of the table is 0, 0). `tip` lifts its right side. */
+export function oval(c: Ctx, cam: Cam, x: number, y: number, z: number, r: number, col: string, tip = 0) {
+  poly(c, CIRCLE.map(([a, b]) => cam.px([x + a * r, y + b * r, z + a * r * tip]))); c.fillStyle = col; c.fill()
+}
+/** How much of the screen a loop of points covers: positive when its top looks at you. */
+export const facing = (q: readonly { x: number; y: number }[]) => { let a = 0; for (let i = 0; i < q.length; i++) { const p = q[i], n = q[(i + 1) % q.length]; a += p.x * n.y - n.x * p.y } return a }
+/**
+ * A thick round thing with a soft edge, any way up and as bent as you like:
+ * pancakes, coins, checkers. `at` says where a point of it is on the screen (u
+ * across and w towards you, in radii, h from its bottom at -1 to its top at 1).
+ * `rings` go from the top face down over the edge, each pulled in by a share of
+ * the radius, and `bands` colour the strips between them. Fills the edge and
+ * then the face that looks at you, and says which one that is (0 when it is
+ * edge on), so its picture can be painted on.
+ */
+export function disc(c: Ctx, at: (u: number, w: number, h: number) => { x: number; y: number }, rings: readonly (readonly [inset: number, h: number])[], bands: readonly string[], face: string): 1 | 0 | -1 {
+  const loops = rings.map(([inset, h]) => CIRCLE.map(([a, b]) => at(a * (1 - inset), b * (1 - inset), h)))
+  bands.forEach((col, k) => {
+    const A = loops[k], B = loops[k + 1]
+    c.beginPath()
+    for (let i = 0; i < ROUND; i++) {
+      const j = (i + 1) % ROUND, p = A[i], q = A[j], r = B[j], s = B[i]
+      // Only the pieces of the edge that face the camera.
+      if ((r.x - p.x) * (s.y - q.y) - (r.y - p.y) * (s.x - q.x) >= 0) continue
+      c.moveTo(p.x, p.y); c.lineTo(q.x, q.y); c.lineTo(r.x, r.y); c.lineTo(s.x, s.y); c.closePath()
+    }
+    c.fillStyle = c.strokeStyle = col; c.lineWidth = 1; c.fill(); c.stroke()
+  })
+  const up = facing(loops[0]) > 0, top = up ? loops[0] : loops[loops.length - 1]
+  if (Math.abs(facing(top)) < 2) return 0
+  poly(c, top); c.fillStyle = face; c.fill()
+  return up ? 1 : -1
+}
 export interface Coat { top: string; front: string; side: string }
 /** A solid box: only the faces turned to the camera, the top lightest. */
 export function box(c: Ctx, cam: Cam, x1: number, y1: number, x2: number, y2: number, z1: number, z2: number, col: Coat, round = 0.05) {
