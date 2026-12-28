@@ -10,7 +10,7 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 ## Roll
 
-**Status:** 🔨 `claude/roll-alive` · **Wave:** 1, the first one · **Today:** 3 of 12 · **Route:** A, the table camera · **Size:** L (it brings in the kit)
+**Status:** 🧪 `claude/roll-alive`, `/lab/roll-alive` · **Wave:** 1, the first one · **Today:** 3 of 12 · **Route:** A, the table camera · **Size:** L (it brings in the kit)
 
 **Today.** The one game with a real solid in it. `Cube` in `RollPieces.tsx` is a proper six-sided die that tips over its edge in 260 ms (`partTurn`), on a board tilted with `rotateX(42deg)`. Everything around it is flat: pale squares, walls that are squares pushed up 14 pixels, `sfx.knock` for every roll, a line of text for a blocked one. Resting on gold gets a short pause and then the results screen.
 
@@ -34,7 +34,15 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 | "Can't be done", rightly | Two counts in cards | The floor turns into a chessboard and the die does its quarter turns above it, counting |
 | Waiting | Nothing | It looks about, shuffles, yawns with whichever face is on top |
 
-**Other looks for the lab.** A big wooden die on a workbench, no face, all weight and sound. Or a jelly die that wobbles.
+**In the lab.** Three ways to do that idea, on one engine (`src/lab/roll-*.ts`). All three have the pip eyes, the toss at the start, the lean, the thud that rolls through the floor, the socket that warms, the clack, the leap home and the chessboard count. They differ in what you handle:
+
+| Look | What's different | Costs |
+|---|---|---|
+| **Mirror** (suggested) | A deep box and a big heavy die. A mirror on the back wall slides along beside the die and shows the face pointing away, with a gold tag of what it has to show. The tag turns green when it does | The tallest picture, so the page needs trimming to fit a phone. Squares are a little smaller on a 5×5 |
+| **Tilt** | You hold the tray. A drag tips it, the die teeters on its edge under the finger, and past the middle it falls. Loose beads run to the low side | The hardest to get right on a real phone: how far a finger has to go is a guess until someone has tried it. Beads move for show only |
+| **Peep** | The die has feet. It shuffles, peeks toward the gold, and yawns when left alone | Least new: the number facing away is still only on the sign and in the strip |
+
+The mirror, the finger tip and the feet can be mixed.
 
 **Files.** New `src/components/rollShow.ts`, `rollArt.ts`, `RollStage.tsx` and the kit files. `Stage` and `Cube` go. `GoalStrip`, `Arrows`, `Counts` and the page's logic in `Roll.tsx` stay. `src/lib/roll.ts` is untouched and gives the matrices.
 
