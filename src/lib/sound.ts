@@ -33,6 +33,9 @@ function hiss(start: number, dur: number, vol: number, from: number, to: number)
   s.connect(f).connect(g).connect(c.destination); s.start(t)
 }
 
+/** Something soft and wet landing, lower and longer the heavier it is (0 to 1). */
+function pat(w: number, at = 0) { tone(230 - 120 * w, at, 0.1 + 0.16 * w, 'sine', 0.14 + 0.2 * w, 90 - 48 * w); hiss(at, 0.05 + 0.08 * w, 0.07 + 0.16 * w, 1500 - 700 * w, 180) }
+
 const on = () => { try { return getData().sound && typeof window !== 'undefined' } catch { return false } }
 
 /** Traffic: the cars' notes, C5 D5 E5 F5 G5. */
@@ -247,8 +250,32 @@ export const sfx = {
   rollYawn() { if (!on()) return; tone(300, 0, 0.35, 'sine', 0.035, 480); tone(480, 0.35, 0.8, 'sine', 0.035, 170) },
   /** Roll: the waiting sweet hops on the spot, three tiny taps. */
   rollPatter() { if (!on()) return; for (let i = 0; i < 3; i++) tone(620 - (i % 2) * 120, 0.17 + i * 0.18, 0.025, 'triangle', 0.025) },
-  /** Pancakes: the stack settles after a flip, or the butter lands, a soft flop (a low falling thud and a tiny pat). */
-  flop() { if (!on()) return; tone(170, 0, 0.13, 'sine', 0.2, 70); tone(95, 0, 0.03, 'square', 0.03) },
+  /** Pancakes: one drops onto the plate, a light wet pat with a note a whole tone higher for each. */
+  pancakeDeal(nth = 0) { if (!on()) return; pat(0.15 + nth * 0.03); tone(330 * 2 ** (nth / 6), 0, 0.08, 'triangle', 0.05) },
+  /** Pancakes: the spatula slides in, a short scrape. */
+  pancakeSlide() { if (!on()) return; hiss(0, 0.09, 0.07, 1400, 3400) },
+  /** Pancakes: it pulls out with a slap and goes in higher or lower. */
+  pancakeSlap() { if (!on()) return; hiss(0, 0.05, 0.1, 3000, 700); tone(300, 0.02, 0.04, 'triangle', 0.06, 180) },
+  /** Pancakes: a throw, short and high for a flick, long and low for the whole stack (`load` is 0 to 1). */
+  pancakeThrow(load = 0) { if (!on()) return; hiss(0.05, 0.2 + 0.3 * load, 0.1 + 0.1 * load, 2600 - 1700 * load, 500); tone(420 - 240 * load, 0.05, 0.22 + 0.2 * load, 'sine', 0.06, 900 - 380 * load) },
+  /** Pancakes: the lot lands, a wet pat that gets lower and longer with its weight, with a boom under the biggest. */
+  pancakeSlam(load = 0) { if (!on()) return; pat(0.35 + 0.65 * load); if (load > 0.5) tone(70, 0, 0.3, 'sine', 0.3, 32) },
+  /** Pancakes: Pi lands on top, a pat and a small rising squeak. */
+  pancakePlop(load = 0) { if (!on()) return; pat(0.3 + 0.4 * load); tone(520, 0.03, 0.08, 'sine', 0.07, 780) },
+  /** Pancakes: the biggest one is home on the plate, a deep pat and the plate ringing. */
+  pancakeHome() { if (!on()) return; tone(82, 0, 0.36, 'sine', 0.36, 34); tone(1180, 0.02, 0.2, 'sine', 0.05); tone(1760, 0.02, 0.12, 'sine', 0.025) },
+  /** Pancakes: only the top one, which changes nothing: a hopeful glide up, a flop, and two notes of "oh". */
+  pancakeSilly() { if (!on()) return; tone(280, 0, 0.3, 'sine', 0.08, 620); pat(0.1, 0.42); tone(240, 0.55, 0.12, 'triangle', 0.06, 200); tone(200, 0.7, 0.18, 'triangle', 0.06, 150) },
+  /** Pancakes: par is used up and it isn't right yet, two worried notes. */
+  pancakeSpent() { if (!on()) return; tone(330, 0, 0.12, 'triangle', 0.07, 300); tone(262, 0.13, 0.2, 'triangle', 0.07, 230) },
+  /** Pancakes: right, but over par: three notes up. */
+  pancakeYum() { if (!on()) return; [523, 659, 784].forEach((f, i) => tone(f, i * 0.08, 0.2, 'triangle', 0.11)) },
+  /** Pancakes: the butter falls, a long whistle down. */
+  pancakeFall() { if (!on()) return; tone(1500, 0, 0.93, 'sine', 0.05, 340) },
+  /** Pancakes: it lands, a pat and five notes up. */
+  pancakeButter() { if (!on()) return; pat(0.45); [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.08 + i * 0.075, i === 4 ? 0.5 : 0.16, 'triangle', 0.13)) },
+  /** Pancakes: syrup runs down, a slow slide with four glugs. */
+  pancakeSyrup() { if (!on()) return; tone(210, 0, 0.9, 'sine', 0.07, 95); for (let i = 0; i < 4; i++) tone(300 - i * 25, 0.12 + i * 0.17, 0.09, 'sine', 0.05, 200 - i * 15) },
   /** Pancakes Orders: a customer's ticket arrives, a quick paper "tick-tick". */
   ticketIn() { if (!on()) return; tone(2093, 0, 0.03, 'square', 0.03); tone(2637, 0.06, 0.03, 'square', 0.03) },
   /** Pancakes Orders: the stack matches the ticket, a desk bell struck twice ("order up!"). */

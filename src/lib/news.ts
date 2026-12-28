@@ -38,6 +38,8 @@ export interface NewsItem {
 export const NEWS: readonly NewsItem[] = [
   { id: 'shop-late', date: '2026-12-29', kind: 'update', to: '/shop', title: 'Shopkeeper: Open late',
     text: 'The coins run out, the whole queue is watching, and you have three hearts. How many days can you keep the shop open?' },
+  { id: 'pancakes-toss', date: '2026-12-29', kind: 'update', to: '/pancakes', title: 'Pancakes got soft and heavy',
+    text: 'They flop over the spatula, and a big flip throws the whole lot with Pi on top. Sort a stack at par and the butter falls.' },
   { id: 'alibi', date: '2026-12-29', kind: 'game', to: '/alibi', title: 'Alibi',
     text: 'A party, a timeline and one liar. Slide the guests’ candy bars until the stories fit, then catch whoever’s can’t.' },
   { id: 'roll-friend', date: '2026-12-28', kind: 'update', to: '/roll', title: 'Roll has a real, heavy die',
