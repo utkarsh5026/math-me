@@ -80,7 +80,7 @@ New shared files go in `src/components/show/`. Pure ones get a test beside them,
 | [K1](#k1--the-loop) | The loop and the canvas | Roll | ✅ `show/stage.ts` |
 | [K2](#k2--the-timeline) | The timeline: acts, hurry, freeze | Roll | ✅ `show/clock.ts` |
 | [K3](#k3--the-two-cameras) | The two cameras | Roll (table), Beat Tables (road) | 🔨 table ✅ `show/camera.ts`, road 💡 |
-| [K4](#k4--solids) | Solids: block, disc, ball, die | Roll, Dominoes | 🔨 block and slab ✅ `show/solids.ts`, die ✅ `rollArt.ts`, disc 💡 |
+| [K4](#k4--solids) | Solids: block, disc, ball, die | Roll, Dominoes | 🔨 block and slab ✅ `show/solids.ts`, die ✅ `rollArt.ts`, disc ✅ `show/solids.ts` |
 | [K5](#k5--bits-rings-and-words) | Bits, rings and words | Roll | ✅ `show/bits.ts` |
 | [K6](#k6--a-cast-that-keeps-busy) | A cast that keeps busy | Dominoes or the first SVG game | 💡 |
 | [K7](#k7--taps-keys-and-screen-readers) | Taps, keys and screen readers on a canvas | Roll | ✅ pattern, `RollStage.tsx` |
@@ -135,7 +135,7 @@ Test each by going there and back: `cellAt(see(cell))` is `cell` for every squar
 Pure functions that take a camera and draw a lit solid with its shadow. One light, from above and a little to the left, everywhere.
 
 - `block`: a box with rounded-looking corners: three visible faces, top lightest. Walls, bricks, dominoes, crates.
-- `disc`: a thick round thing at any tilt: rim plus two ellipses. Pancakes, coins, checkers.
+- `disc`: a thick round thing at any tilt, as bent as you like: you say where a point of it is, it fills the edge and the face that looks at you. Pancakes, coins, checkers. `oval` is a flat one.
 - `ball`: `ball` in `chaserArt.ts` with a shine and a shadow that shrinks as it rises.
 - `cube(R, face)`: a block turned by a rotation matrix. `src/lib/roll.ts` already gives the matrix (`mul`, `TURN`) and `partTurn` in `rollArt.ts` the in-between. `drawDie` there draws only the faces that point at the camera.
 
@@ -198,5 +198,6 @@ Neither replaces a real phone. Say what you didn't see, and that you haven't hea
 
 ## Log
 
+- 2026-12-29 · #161 · Pancakes added `disc`, `oval` and `CIRCLE` to `solids.ts`, and a `top` for `drawWords` so words stay in view when a scene is drawn smaller. Its flips don't use the queue in K2: a new one throws whatever is in the air again from where it is, each pancake with its own flight, so there is nothing to wait for.
 - 2026-12-28 · #160 · Built inside Roll: the loop, the clock, the table camera, boxes and slabs, bits and words, each with tests in `show/show.test.ts`. The queue of waiting moves stays in the show (`go` in `rollShow.ts`), because each game decides what a waiting move is. `resting` works: with reduced motion a still board isn't repainted.
 - 2026-12-28 · `claude/feel-roadmap` · Written from Chaser, Gate Runner, Hex, Boss Battle and Fold as they stand at `4b24a9d`.

@@ -1,15 +1,14 @@
-import { ball, drawPi, line, type Ctx, type Pose } from '../components/chaserArt'
-import type { Cam, Pt } from '../components/show/camera'
-import { clamp } from '../components/show/clock'
-import { poly } from '../components/show/solids'
+import { ball, drawPi, line, type Ctx, type Pose } from './chaserArt'
+import type { Cam, Pt } from './show/camera'
+import { clamp } from './show/clock'
+import { CIRCLE, disc, hull, oval, poly } from './show/solids'
 
 /**
- * Lab: how the soft pancakes are drawn. A pancake is a thick disc with rounded
- * edges, given as a few rings of points, so it can sag, turn over in the air
- * and be squashed, and still be lit and filled the same way. Positions are in
- * space with (0, 0, 0) on the counter: x right, y towards you, z up.
+ * How the soft pancakes are drawn: thick discs with rounded edges that can sag,
+ * turn over in the air and be squashed, the plate they lie on, the syrup, and
+ * Pi in a cook's hat. Positions are in space with (0, 0, 0) on the counter: x
+ * right, y towards you, z up. pancakeShow.ts decides where everything is.
  */
-const AROUND = 44, TAU = Math.PI * 2
 /** The rounded edge: how far each ring is pulled in (in thicknesses) and how high it is, from the top face down. */
 const RINGS = [[0.34, 1], [0.09, 0.66], [0, 0.24], [0, -0.24], [0.09, -0.66], [0.34, -1]] as const
 const BANDS = ['#d9943f', '#f2c06a', '#fbe0a0', '#f2c06a', '#cf8a38']
@@ -28,7 +27,7 @@ export interface Disc {
   sag: (x: number) => number
   /** The trailing edges lag behind while it turns. */
   lag: number
-  /** Which way up it is, so its spots change sides when it turns over. */
+  /** How often it has been turned, so its spots change sides when it turns over. */
   side: number; v: number
   /** A wider pancake above keeps the light off its edge. */
   shade: boolean
@@ -42,36 +41,24 @@ export function spot(cam: Cam, d: Disc, u: number, w: number, h: number): Pt {
   return cam.px([d.x + X * Math.cos(d.roll) - z * Math.sin(d.roll), d.y + y, d.z + z * Math.cos(d.roll) + X * Math.sin(d.roll)])
 }
 
-const facing = (q: readonly Pt[]) => { let a = 0; for (let i = 0; i < q.length; i++) { const p = q[i], n = q[(i + 1) % q.length]; a += p.x * n.y - n.x * p.y } return a }
-const CIRCLE = Array.from({ length: AROUND }, (_, i) => [Math.cos((i / AROUND) * TAU), Math.sin((i / AROUND) * TAU)] as const)
-
 export function drawPancake(c: Ctx, cam: Cam, d: Disc) {
-  const ring = (inset: number, h: number) => { const k = 1 - (inset * d.t) / d.r; return CIRCLE.map(([a, b]) => spot(cam, d, a * k, b * k, h)) }
-  const rings = RINGS.map(([i, h]) => ring(i, h)), bands = d.shade ? SHADED : BANDS
-  // The edge: only the pieces that face the camera, one colour to a band.
-  for (let b = 0; b < 5; b++) {
-    const A = rings[b], B = rings[b + 1]
-    c.beginPath()
-    for (let i = 0; i < AROUND; i++) {
-      const j = (i + 1) % AROUND, p = A[i], q = A[j], r = B[j], s = B[i]
-      if ((r.x - p.x) * (s.y - q.y) - (r.y - p.y) * (s.x - q.x) >= 0) continue
-      c.moveTo(p.x, p.y); c.lineTo(q.x, q.y); c.lineTo(r.x, r.y); c.lineTo(s.x, s.y); c.closePath()
-    }
-    c.fillStyle = c.strokeStyle = bands[b]; c.lineWidth = 1; c.fill(); c.stroke()
-  }
-  // The face that looks at you: a pale ring, the browned skin and a few spots.
-  const up = facing(rings[0]) > 0, h = up ? 1 : -1
-  const face = up ? rings[0] : rings[5]
-  if (Math.abs(facing(face)) < 2) return
-  poly(c, face); c.fillStyle = FACE.edge; c.fill()
+  const h = disc(c, (u, w, q) => spot(cam, d, u, w, q), RINGS.map(([inset, q]) => [(inset * d.t) / d.r, q] as const), d.shade ? SHADED : BANDS, FACE.edge)
+  if (!h) return
+  // The browned skin inside a pale ring, and a few spots.
   const blob = (u: number, w: number, r: number, col: string) => { poly(c, CIRCLE.filter((_, i) => i % 2 === 0).map(([a, b]) => spot(cam, d, u + a * r, w + b * r, h))); c.fillStyle = col; c.fill() }
   blob(0, 0, 0.8, FACE.skin)
-  const k = d.v * 1.7 + (up === (d.side % 2 === 0) ? 0 : 2.4)
+  const k = d.v * 1.7 + ((h > 0) === (d.side % 2 === 0) ? 0 : 2.4)
   for (let i = 0; i < 5; i++) { const a = k + i * 1.35, q = 0.24 + ((i * 7 + d.v) % 5) * 0.08; blob(Math.cos(a) * q, Math.sin(a) * q, 0.09 + ((i + d.v) % 3) * 0.045, i % 2 ? FACE.dark : FACE.light) }
 }
 
+/** An outline round a pancake's edge, for the hints: the ring on the one to flip at, dots round a neighbour. */
+export function outline(c: Ctx, cam: Cam, d: Disc, col: string, dotted: boolean) {
+  const pts = hull([[0.08, 0.6], [0.05, 0.95], [-0.05, 1.2]].flatMap(([out, h]) => [h, -h].flatMap(q => CIRCLE.map(([a, b]) => spot(cam, d, a * (1 + out / d.r), b * (1 + out / d.r), q))))), f = cam.px([0, 0, 0]).f
+  poly(c, pts); c.strokeStyle = col; c.lineJoin = c.lineCap = 'round'; c.lineWidth = f * 0.055; if (dotted) c.setLineDash([f * 0.01, f * 0.1]); c.stroke(); c.setLineDash([])
+}
+
 /** The number on the front edge, in the part of it a wider pancake above doesn't cover. `up` is that pancake. */
-export function number(c: Ctx, cam: Cam, d: Disc, above: Disc | null, faces: null | { shut: boolean; look: number }) {
+export function number(c: Ctx, cam: Cam, d: Disc, above: Disc | null) {
   const e0 = Math.cos(d.th) < 0 ? -1 : 1, low = spot(cam, d, 0, e0, -e0), high = spot(cam, d, 0, e0, e0), lid = above ? spot(cam, above, 0, 1, -1).y : -1e9
   const top = Math.max(high.y, lid), room = low.y - top, full = low.y - high.y
   if (room < full * 0.3) return
@@ -79,21 +66,7 @@ export function number(c: Ctx, cam: Cam, d: Disc, above: Disc | null, faces: nul
   c.save(); c.translate(low.x, y); c.rotate(-d.roll)
   c.font = `700 ${px}px Fredoka, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'
   c.fillStyle = INK_NUM; c.fillText(`${d.v}`, 0, px * 0.05)
-  if (faces) {
-    // Small and to the sides, so the number still wins.
-    const e = px * 0.13, x = px * 0.98
-    for (const s of [-1, 1]) {
-      if (faces.shut) line(c, e * 0.7, INK_NUM, () => { c.moveTo(s * x - e, 0); c.quadraticCurveTo(s * x, e, s * x + e, 0) })
-      else { ball(c, s * x, -e * 0.4, e, e * 1.25, INK_NUM); ball(c, s * x + faces.look * e * 0.4 - e * 0.2, -e * 0.9, e * 0.36, e * 0.4, '#fff') }
-      ball(c, s * (x + e * 2.3), e * 1.6, e * 1.25, e * 0.8, '#ff7a6b66')
-    }
-  }
   c.restore()
-}
-
-/** A flat round thing seen from the side: the plate, a hat's top, a shadow. */
-export function oval(c: Ctx, cam: Cam, x: number, y: number, z: number, r: number, col: string, tip = 0) {
-  poly(c, CIRCLE.map(([a, b]) => cam.px([x + a * r, y + b * r, z + a * r * tip]))); c.fillStyle = col; c.fill()
 }
 
 /** The plate: a foot, a wide white rim and a painted ring. */
@@ -104,10 +77,9 @@ export function plate(c: Ctx, cam: Cam, x: number, z: number, tip: number) {
   oval(c, cam, x, 0, z, R * 0.9, '#8ed8f5', tip); oval(c, cam, x, 0, z, R * 0.85, '#f6f1ff', tip)
 }
 
-/** Pi in a cook's hat. `flat` squashes the hat, 0 to 1. Feet at (0, 0), about 125 tall with the hat. */
-export function drawCook(c: Ctx, p: Pose & { swing?: number }, flat = 0, hat = 1) {
-  drawPi(c, p)
-  if (hat <= 0) return
+/** Pi in a cook's hat. `flat` squashes the hat, 0 to 1. Feet at (0, 0), about 125 tall with the hat. Under the hat the folds on its head would look like cracks, so they are left out. */
+export function drawCook(c: Ctx, p: Pose, flat = 0) {
+  drawPi(c, { ...p, smooth: true })
   const h = 1 - flat * 0.62, w = 1 + flat * 0.3
   c.save(); c.translate(0, -84); c.rotate(Math.sin(p.t * 1.7) * 0.03); c.scale(w, h)
   for (const [x, y, r] of [[-15, -25, 13], [15, -25, 13], [0, -31, 15]]) ball(c, x, y, r + 2, r + 2, '#cdbfe8')

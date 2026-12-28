@@ -95,20 +95,20 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 ## Pancakes
 
-**Status:** 🧪 `claude/pancakes-soft` · **Wave:** 1 · **Today:** 5 of 12 · **Route:** A, the table camera almost from the side · **Size:** M
+**Status:** ✅ #161 · **Wave:** 1 · **Was:** 5 of 12, **now** 9 · **Route:** A, the table camera almost from the side · **Size:** M
 
-**Today.** `Pancake` in `PancakesPieces.tsx` is a rounded bar with a golden gradient. You press one, slide, let go, and the ones above hop over one at a time (`STEP` 55 ms apart, `HOP` 340 ms), a note higher each. A sorted stack gets syrup and butter, which is lovely.
+**Before.** `Pancake` in `PancakesPieces.tsx` is a rounded bar with a golden gradient. You press one, slide, let go, and the ones above hop over one at a time (`STEP` 55 ms apart, `HOP` 340 ms), a note higher each. A sorted stack gets syrup and butter, which is lovely.
 
 **What's flat.** They're bars, not pancakes. The stack doesn't care what lands on it. The biggest and the smallest fall the same way.
 
 **The idea: soft, heavy, floppy things.** Thick discs seen from just above, so you see the round top of the first one and the edges of the rest. The number stays on the front edge, where it is now.
 
-| Moment | Before | Planned, and in the lab |
+| Moment | Before | Now |
 |---|---|---|
 | New stack | It is there | Pancakes drop onto the plate one by one, a note higher each |
 | Press | The ones above shift up 8 pixels | The spatula slides in and everything above sags over its ends. The bigger the load, the more it bends |
 | Slide to another | The bar glides | The spatula pulls out with a slap and goes in higher or lower |
-| Let go | A hop, the same for all | A dip, then up. They turn over in the air, and the camera steps back for a big one |
+| Let go | A hop, the same for all | A dip, then up. The whole lot turns over in the air as one, and the camera steps back for a big one |
 | Each lands | The same little squash | It squashes wide and the whole stack below gives. Big ones land low and heavy, small ones flick |
 | The stack after | A 1 degree wobble | Leans, sways, settles. It never falls: this isn't a balancing game |
 | A biggest one home at the bottom | Nothing | It settles onto the plate with a deep pat, and the plate rings |
@@ -118,19 +118,19 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 | Sorted over par | Syrup and butter | "Yum!" and syrup, no butter |
 | Waiting | Nothing | Steam, and Pi looks about, licks its lips and yawns |
 
-**In the lab** (`/lab/pancakes-soft`, `src/lab/pancakes-*.ts`). Three looks on one engine, with the real stacks and par:
+**What was in the lab.** Three looks on one engine (`src/lab/pancakes-*.ts`, now only in the history at `b518725`). The user picked **Big toss** on 29 December 2026.
 
 | Look | What it is | Costs |
 |---|---|---|
 | **Cook** | The plan as written. Pi looks over the stack from behind in a hat and ducks when a big lot goes up. The pancakes turn over one after another | A wide pancake on top hides Pi up to the eyes |
-| **Big toss** | Pi rides on top. The whole lot goes over as one, so you see the order turn round, and Pi lands last | A small flip takes about as long as a big one did before. Pi is in front of the pancakes while they turn |
+| **Big toss** (picked) | Pi rides on top. The whole lot goes over as one, so you see the order turn round, and Pi lands last | A small flip takes about as long as a big one did before. Pi is in front of the pancakes while they turn |
 | **Waiter** | Pi holds the plate up from below, and its knees take every landing | The pancakes are 8% thinner to make room, and Pi is the smallest here |
 
-**Little faces** is a switch in the lab: two dots beside the number. On nine pancakes the dots read as part of the number, so the advice is to leave them out.
+**Little faces** was a switch in the lab: two dots beside the number. On nine pancakes the dots read as part of the number, so they were left out.
 
-**Cast.** Pi as the cook behind the plate, in a hat, ducking when a big stack goes over and catching the last small one. Faces on the pancakes would fight with the numbers. Try them in the lab, but the numbers win.
+**Files.** `src/components/pancakeShow.ts` (the show), `pancakeArt.ts` (a pancake any way up, the plate, the syrup, Pi in the hat) and `PancakeStage.tsx` (the page's side), on the kit in `src/components/show/`. The ticket rail (`Ticket` in `Pancakes.tsx`) and `src/lib/pancakes.ts` are untouched.
 
-**Files.** New `pancakeShow.ts`, `pancakeArt.ts`, `PancakeStage.tsx`, using [K4](kit.md#k4--solids)'s `disc`. The ticket rail (`Ticket` in `Pancakes.tsx`) and `src/lib/pancakes.ts` stay as they are. Keep the gap marks (✕) the second hint shows.
+**Learned.** The folds on Pi's head look like cracks when a hat covers most of them, so `drawPi` can leave them out (`smooth`). What hangs over a narrow pancake or the spatula is worked out from the plate up, each one taking the shape of the one below, and that is most of what makes them look soft. The score is the builder's own; nobody has played it on a phone at the time of writing, and the sounds were written without hearing them.
 
 **Goes well with** Pancake Tower (from the research Doc): eight stacks with three spare flips to last them all. The tower would grow behind Pi.
 
