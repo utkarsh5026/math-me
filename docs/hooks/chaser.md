@@ -24,7 +24,7 @@ The user, December 2026, on the game as it was before chaser-1: it "lacks a lot 
 | chaser-1 | Big Pi | characters, reveal | ✅ | #155 |
 | chaser-2 | Bouncy | characters, reveal | 💡 | lab version at 1764545 |
 | chaser-3 | Comic | characters, reveal | 💡 | lab version at 1764545 |
-| chaser-4 | New monsters | characters, reveal, unlock | ✅ | `claude/friendly-hawking-z3edi3` |
+| chaser-4 | New monsters | characters, reveal, unlock | ✅ | #158 |
 | chaser-5 | Two at once | reveal | 💡 | |
 
 Shared systems that matter most here: G1, G3.
@@ -98,6 +98,6 @@ One canvas show over the unchanged rules; only the look differs. Big Pi is in th
 
 ## Log
 
-- 2026-12-28 · `claude/friendly-hawking-z3edi3` · chaser-4 (New monsters) tried in the lab, picked and built with a trail instead of a picker; chaser-5 (Two at once) added as an idea.
+- 2026-12-28 · #158 · chaser-4 (New monsters) tried in the lab, picked and built with a trail instead of a picker; chaser-5 (Two at once) added as an idea.
 - 2026-12-27 · #155 · The user picked chaser-1 (Big Pi); built into the game, How to play included. chaser-2 and chaser-3 kept as ideas.
 - 2026-12-27 · `claude/chaser-alive` · File created; chaser-1 to chaser-3 in the lab.

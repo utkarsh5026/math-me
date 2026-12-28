@@ -134,7 +134,7 @@ Add the idea to the file of the game it belongs to. An idea that helps every gam
 
 Newest first. One line per change to this folder: date, who/branch, what.
 
-- 2026-12-28 · `claude/friendly-hawking-z3edi3` · chaser-4 (New monsters: Gobb, Gumbo, Boing, Floss) picked and built, on a trail; chaser-5 (Two at once) added as an idea. Suggested order unchanged.
+- 2026-12-28 · #158 · chaser-4 (New monsters: Gobb, Gumbo, Boing, Floss) picked and built, on a trail; chaser-5 (Two at once) added as an idea. Suggested order unchanged.
 - 2026-12-27 · #155 · chaser-1 (Big Pi) picked and built; chaser-2 and chaser-3 kept as ideas. Suggested order unchanged.
 - 2026-12-27 · `claude/chaser-alive` · Chaser file created: chaser-1 (Big Pi), chaser-2 (Bouncy) and chaser-3 (Comic), three looks of a livelier Chaser, in the lab. Suggested order unchanged.
 - 2026-12-27 · `claude/hex-alive` · Hex file created: hex-1 (Rivals) picked from three lab versions and built (#156); hex-2 (Crossing) and hex-3 (Last Gap) kept as ideas. Suggested order unchanged.
