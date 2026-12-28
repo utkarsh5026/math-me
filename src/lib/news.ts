@@ -38,6 +38,10 @@ export interface NewsItem {
 export const NEWS: readonly NewsItem[] = [
   { id: 'bigger-scales', date: '2026-12-29', kind: 'update', to: '/compare', title: 'Bigger is on a seesaw',
     text: 'Two pals hold up the sums. Tap the heavier side and watch the seesaw: a slam means it was clear, a creep means it was close. Powers now take on products.' },
+  { id: 'pancakes-toss', date: '2026-12-29', kind: 'update', to: '/pancakes', title: 'Pancakes got soft and heavy',
+    text: 'They flop over the spatula, and a big flip throws the whole lot with Pi on top. Sort a stack at par and the butter falls.' },
+  { id: 'alibi', date: '2026-12-29', kind: 'game', to: '/alibi', title: 'Alibi',
+    text: 'A party, a timeline and one liar. Slide the guests’ candy bars until the stories fit, then catch whoever’s can’t.' },
   { id: 'roll-friend', date: '2026-12-28', kind: 'update', to: '/roll', title: 'Roll has a real, heavy die',
     text: 'A little sweet pushes it round a deep box, and a mirror shows the side you can’t see. Drop it into the gold socket the right way up.' },
   { id: 'chaser-monsters', date: '2026-12-28', kind: 'update', to: '/chaser', title: 'New monsters in Chaser',

@@ -77,6 +77,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Pour | 1 | 1 | 2 | 2 | 2 | 1 | 9 | [keep](games-3-keep.md#pour) |
 | One Lie | 1 | 0 | 2 | 2 | 2 | 1 | 8 | [keep](games-3-keep.md#one-lie) |
 | Compass | 1 | 2 | 2 | 1 | 2 | 0 | 8 | [keep](games-3-keep.md#compass) |
+| Pancakes | 2 | 1 | 2 | 2 | 2 | 0 | 9 | [done](games-1-rebuild.md#pancakes) |
 | Past Me | 1 | 1 | 2 | 2 | 1 | 1 | 8 | [lift](games-2-lift.md#past-me) |
 | Robots | 1 | 0 | 2 | 2 | 1 | 1 | 7 | [rebuild](games-1-rebuild.md#robots) |
 | Curtain | 1 | 1 | 1 | 1 | 2 | 1 | 7 | [lift](games-2-lift.md#curtain) |
@@ -92,7 +93,6 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Pi cheats | 1 | 0 | 2 | 1 | 2 | 0 | 6 | [lift](games-2-lift.md#pi-cheats) |
 | Ladder | 1 | 1 | 1 | 1 | 1 | 1 | 6 | [lift](games-2-lift.md#ladder) |
 | Pop | 1 | 0 | 1 | 1 | 1 | 2 | 6 | [lift](games-2-lift.md#pop) |
-| Pancakes | 1 | 0 | 1 | 1 | 2 | 0 | 5 | [rebuild](games-1-rebuild.md#pancakes) |
 | Balance | 1 | 0 | 1 | 1 | 1 | 1 | 5 | [rebuild](games-1-rebuild.md#balance) |
 | Nim | 1 | 1 | 1 | 1 | 0 | 1 | 5 | [rebuild](games-1-rebuild.md#nim) |
 | Sprint | 0 | 0 | 1 | 1 | 1 | 2 | 5 | [rebuild](games-1-rebuild.md#the-drill-scene) |
@@ -125,7 +125,7 @@ Daily Mix and Review aren't games of their own. They play on the Drill screen an
 1. **The board is a card.** Tiles on a pale rectangle, seen straight from above.
 2. **Pi watches from outside.** In most games the only character sits beside the board and reacts to right and wrong, never to what's on it.
 3. **The key moment is a line of text or a sound.** The die rests on gold, the cane falls, the last candy goes: each is over in a blink.
-4. **Things that should have weight don't.** A dart appears in the board, a stack of canes falls as one piece, a flipped pancake lands without the stack noticing.
+4. **Things that should have weight don't.** A dart appears in the board, a stack of canes falls as one piece.
 5. **Nothing moves while you think.**
 
 ---
@@ -216,5 +216,6 @@ Several agents work in this repo at once. What bites is always the same few file
 Newest first: date, branch or PR, what changed.
 
 - 2026-12-29 · #163 · **Bigger?** on a seesaw with two pals (picked from three lab looks: Seesaw pals, Candy scales, Tug of war), with less obvious pairs at the user's ask.
+- 2026-12-29 · #161 · **Pancakes** shipped with the Big toss look, from 5 to 9 of 12 by the builder's own count. The kit gained a thick round thing that can bend (`disc` in `show/solids.ts`).
 - 2026-12-28 · #160 · **Roll** shipped with the Friend die on the Mirror tray, from 3 to 10 of 12 by the builder's own count. The kit's loop, clock, table camera, boxes and bits are in `src/components/show/`.
 - 2026-12-28 · `claude/feel-roadmap` · Folder created: the level, all 57 games scored, the kit, a section for every game, the order.

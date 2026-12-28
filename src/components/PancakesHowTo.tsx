@@ -1,27 +1,63 @@
+import { useEffect, useRef } from 'react'
 import { motion } from 'motion/react'
 import HowTo, { type Aim } from './HowTo'
-import Mascot from './Mascot'
 import { Icon } from './icons'
-import { HOP, Pancake, pancakeHeight, Plate, restLine, Spatula, STEP, Syrup } from './PancakesPieces'
+import { PancakeShow, placeSpot, showHeight, type Options } from './pancakeShow'
+import { restLine } from './PancakesPieces'
+import { makeCanvas, paint, useShow } from './show/stage'
 import type { Shot } from '../lib/howto'
 import { isSorted, solve, starsFor } from '../lib/pancakes'
 import { PANCAKES_HOWTO, type PancakesDemo, type PancakesStep, type PancakesTarget } from '../lib/pancakesHowto'
+import { useTheme } from '../lib/theme'
 
-/** Pancakes' How to play: the steps in src/lib/pancakesHowto.ts, drawn with the game's own pancakes, spatula, plate and syrup. */
+/** Pancakes' How to play: the steps in src/lib/pancakesHowto.ts, played by the real game on a stack of four. */
 export default function PancakesHowTo({ onClose }: { onClose: () => void }) {
   return <HowTo<PancakesDemo, PancakesTarget, PancakesStep> title="Pancakes" steps={PANCAKES_HOWTO} board={Board} onClose={onClose} />
 }
 
-/** The game's cascade easing. */
-const EASE = [0.33, 0.66, 0.4, 1] as const
+type Part = { step: PancakesStep; demo: PancakesDemo; dark: boolean }
+const options = (stack: readonly number[], dark: boolean): Options => {
+  const par = solve(stack).length
+  return { stack, goal: stack.map((_, i) => i + 1), par, stars: n => starsFor(n, par, false), quick: true, dark }
+}
 
-function Board(step: PancakesStep, { demo: d }: Shot<PancakesDemo, PancakesTarget>, aim: Aim<PancakesTarget>, still: boolean) {
-  const n = d.stack.length
+/** The stack, playing: each press the demo makes is a real press in the show, and each flip a real flip. */
+function Moving({ step, demo, dark }: Part) {
+  const show = useRef<PancakeShow | null>(null), was = useRef<PancakesDemo | null>(null), cv = useShow(show)
+  useEffect(() => {
+    const last = was.current
+    was.current = demo
+    // A loop starting over puts the stack back.
+    if (!show.current || !last || demo.flips < last.flips) show.current = new PancakeShow({ ...options(step.start.stack, dark), make: makeCanvas })
+    const s = show.current
+    s.setLook(dark, false)
+    if (last && demo.flips > last.flips && demo.last !== null) s.go(demo.last); else s.lift(demo.lift)
+  }, [step, demo, dark])
+  return <canvas ref={cv} className="block size-full" />
+}
+
+/** One moment of it, for reduced motion. */
+function Still({ demo, dark }: Part) {
+  const cv = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const s = new PancakeShow({ ...options(demo.stack, dark), calm: true, served: demo.served })
+    // One tick puts the spatula where it is wanted.
+    s.lift(demo.lift); s.update(0.02)
+    paint(cv.current, s)
+  }, [demo, dark])
+  return <canvas ref={cv} className="block size-full" />
+}
+
+function Board(step: PancakesStep, shot: Shot<PancakesDemo, PancakesTarget>, aim: Aim<PancakesTarget>, still: boolean) {
+  return <Counter step={step} demo={shot.demo} aim={aim} still={still} />
+}
+function Counter({ step, demo: d, aim, still }: { step: PancakesStep; demo: PancakesDemo; aim: Aim<PancakesTarget>; still: boolean }) {
+  const n = d.stack.length, dark = useTheme() === 'dark', part = { step, demo: d, dark }
   const par = solve(step.start.stack).length
   const stars = d.served ? starsFor(d.flips, par, false) : 0
 
   return (
-    <div style={{ minHeight: 404 }}>
+    <div>
       {/* The flip count and par, as on the page; kept in place but hidden on the first step so the stack doesn't jump. */}
       <div className={`flex min-h-14 items-center justify-between rounded-3xl bg-card px-4 py-2 shadow-[0_5px_0_var(--color-side)] ${step.goal ? '' : 'invisible'}`}>
         <span className="text-sm font-extrabold text-muted">Flips <b className="num font-display text-lg text-ink">{d.flips}</b></span>
@@ -36,32 +72,12 @@ function Board(step: PancakesStep, { demo: d }: Shot<PancakesDemo, PancakesTarge
         <span className="text-sm font-extrabold text-muted">Par <b className="num font-display text-lg text-ink">{par}</b></span>
       </div>
 
-      <div className="mt-3 flex justify-center py-3">
-        <div className="relative flex w-full max-w-[400px] flex-col items-center" style={{ perspective: 700 }}>
-          {d.stack.map((v, i) => {
-            // The pancakes the last flip turned over hop and turn, the one that lands on top first, as in the game's cascade.
-            const hop = !still && d.last !== null && i <= d.last
-            return (
-              <motion.div key={v} layout={!still} initial={false} animate={hop ? `f${d.flips}` : 'rest'}
-                variants={{ rest: { rotateX: 0 }, [`f${d.flips}`]: { rotateX: [180, 0] } }}
-                transition={{ duration: HOP / 1000, delay: hop ? ((d.last! - i) * STEP) / 1000 : 0, ease: EASE }}
-                className="relative flex w-full justify-center" style={{ zIndex: d.lift === i ? 1 : undefined }}>
-                <Pancake ref={aim(`p${i}`)} v={v} i={i} n={n} up={d.lift !== null && d.lift > 0 && i <= d.lift} snap={d.last !== null} ring={false} gap={false}>
-                  {d.served && i === 0 && <Syrup reduce={still} silent />}
-                </Pancake>
-                {/* Just under the lifted pancake, where the game puts it: its 3px margin, its height, then 1px. */}
-                {d.lift === i && i > 0 && <Spatula top={pancakeHeight(n) + 4} reduce={still} />}
-              </motion.div>
-            )
-          })}
-          <Plate gap={false} />
-        </div>
+      <div className="relative mx-auto mt-3 w-full max-w-[290px] overflow-hidden rounded-3xl" style={{ aspectRatio: `1000 / ${showHeight(1000, n)}` }} role="img" aria-label={`${step.caption}. ${step.sub.replace(/[*_]/g, '')}`}>
+        {still ? <Still {...part} /> : <Moving key={step.caption} {...part} />}
+        {Array.from({ length: n }, (_, i) => <span key={i} ref={aim(`p${i}`)} className="absolute size-px" style={placeSpot(n, i)} />)}
       </div>
 
-      <div className="mt-2 flex items-center gap-2">
-        <Mascot mood={d.pi} size={44} />
-        <p className="min-h-[76px] flex-1 rounded-2xl bg-soft px-3 py-2 text-sm font-bold">{restLine(isSorted(d.stack), d.flips)}</p>
-      </div>
+      <p className="mt-3 min-h-[60px] rounded-2xl bg-soft px-3 py-2 text-sm font-bold">{restLine(isSorted(d.stack), d.flips)}</p>
     </div>
   )
 }

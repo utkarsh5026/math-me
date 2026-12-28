@@ -567,3 +567,19 @@ describe('Cryptic stats', () => {
     expect(stat('cryptic')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Daily clues', text: '1' }] })
   })
 })
+
+describe('Alibi stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts cases solved, clean ones as par, and the hardest level solved', () => {
+    expect(stat('alibi')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('alibi', { tag: 'alibi:easy', par: true }),
+        s('alibi', { tag: 'alibi:medium', par: false }),
+        s('alibi', { tag: 'alibi:hard', correct: 0 }),
+      ]
+    })
+    expect(stat('alibi')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'medium' }] })
+  })
+})
