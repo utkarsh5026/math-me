@@ -206,7 +206,7 @@ function Stampede({ onTracks }: { onTracks: () => void }) {
   if (phase === 'done' && out) {
     const { end: e, record, reward, xp } = out, gone = !e.quit && e.worth <= 0
     return (
-      <Celebrate reward={reward} mood={record ? 'party' : e.beaten >= 3 ? 'cheer' : 'encourage'} party={record}
+      <Celebrate best={record} reward={reward} mood={record ? 'party' : e.beaten >= 3 ? 'cheer' : 'encourage'} party={record}
         kicker={record ? 'NEW BEST!' : e.quit ? 'RUN ENDED' : gone ? 'EVERYONE’S GONE' : `BOSS ${e.no} HELD ON`}
         headline={headline(e.beaten, gone ? 0 : e.short)}
         sub={e.quit ? undefined : gone ? `Nobody left to meet boss ${e.no}` : broughtLine(e)}

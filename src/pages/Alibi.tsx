@@ -140,7 +140,7 @@ function Game({ c, level, kicker, onHelp, onNext, picker }: { c: Case; level: Le
 
   if (won && celebrate) {
     return (
-      <Celebrate reward={won.reward} mood={won.stars === 3 ? 'party' : 'proud'} kicker={kicker}
+      <Celebrate rang perfect={won.stars === 3} reward={won.reward} mood={won.stars === 3 ? 'party' : 'proud'} kicker={kicker}
         headline={`${c.names[c.liar]} lied!`} sub={why(c)}
         onAgain={onNext} againLabel="Next case"
         tiles={<>

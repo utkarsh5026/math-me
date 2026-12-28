@@ -108,7 +108,7 @@ export default function Memory() {
   )
 
   if (phase === 'done' && out && tiles) return (
-    <Celebrate reward={out.reward} mood={out.record ? 'starstruck' : out.span >= 7 ? 'party' : out.span >= 5 ? 'proud' : 'encourage'} kicker={out.record ? 'NEW BEST IN CHUNKS!' : 'IN CHUNKS'}
+    <Celebrate best={out.record} reward={out.reward} mood={out.record ? 'starstruck' : out.span >= 7 ? 'party' : out.span >= 5 ? 'proud' : 'encourage'} kicker={out.record ? 'NEW BEST IN CHUNKS!' : 'IN CHUNKS'}
       headline={`${out.span} digits`} sub="Next, the digits come one by one again. Group them in your head." onAgain={() => start('forward')} againLabel="Try it without tiles"
       tiles={<>
         <PopTile label="THIS RUN" tone="sky">{out.span}</PopTile>
@@ -120,7 +120,7 @@ export default function Memory() {
   )
 
   if (phase === 'done' && out) return (
-    <Celebrate reward={out.reward} mood={out.record ? 'starstruck' : out.span >= 7 ? 'party' : out.span >= 5 ? 'proud' : 'encourage'} kicker={out.record ? 'NEW BEST SPAN!' : `YOUR SPAN · ${dir.toUpperCase()}`}
+    <Celebrate best={out.record} reward={out.reward} mood={out.record ? 'starstruck' : out.span >= 7 ? 'party' : out.span >= 5 ? 'proud' : 'encourage'} kicker={out.record ? 'NEW BEST SPAN!' : `YOUR SPAN · ${dir.toUpperCase()}`}
       headline={`${out.span} digits`} sub="Most adults hold 5 to 9 forwards." onAgain={() => start()}
       tiles={<>
         <PopTile label="SPAN" tone="lilac">{out.span}</PopTile>

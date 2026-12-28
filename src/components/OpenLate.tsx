@@ -295,7 +295,7 @@ export default function OpenLate({ onPick }: { onPick: (p: ShopPick) => void }) 
     setRun(next)
     if (r.hearts > 0) {
       setEnded({ day, turns, offer: offers(r.hearts, lost === 0) }); setPhase('night')
-      if (!lost) { sfx.win(); blast(0.7) }
+      if (!lost) { sfx.perfect(); blast(0.7) }
       return
     }
     setBest(LATE_KEY, day.day)
@@ -320,7 +320,7 @@ export default function OpenLate({ onPick }: { onPick: (p: ShopPick) => void }) 
   if (phase === 'over' && run && ended?.reward) {
     const day = ended.day.day, record = day > run.before
     return (
-      <Celebrate reward={ended.reward} mood={record ? 'starstruck' : 'encourage'} party={record} kicker={record ? 'NEW BEST!' : 'CLOSED FOR THE NIGHT'} headline={`Day ${day}`}
+      <Celebrate best={record} over reward={ended.reward} mood={record ? 'starstruck' : 'encourage'} party={record} kicker={record ? 'NEW BEST!' : 'CLOSED FOR THE NIGHT'} headline={`Day ${day}`}
         sub={record && run.before > 0 ? `You beat your old best, day ${run.before}` : record ? 'Can you reach the next one?' : day === run.before ? 'Level with your best!' : `Your best is day ${run.before}`} onAgain={start} againLabel="Open again"
         tiles={<>
           <PopTile label="SERVED" tone="mint">{run.served}</PopTile>

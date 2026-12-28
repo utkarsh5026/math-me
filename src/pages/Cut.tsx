@@ -161,7 +161,7 @@ function Duel({ level, board, first, streak, best, onResult, onNext, onAgain }: 
   }
 
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} mood="dizzy" party kicker={`${level.toUpperCase()} · DUEL`} headline="You beat Pi!"
+    <Celebrate rang reward={won.reward} mood="dizzy" party kicker={`${level.toUpperCase()} · DUEL`} headline="You beat Pi!"
       sub={`This cake was worth ${formatValue(startValue)} at the start, so a perfect game wins it whoever goes first.`}
       onAgain={onNext} againLabel="Next duel"
       tiles={<>

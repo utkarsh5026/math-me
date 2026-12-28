@@ -1,0 +1,88 @@
+# Every game's voice
+
+Read [`README.md`](README.md) first. **Every voice here is *proposed***: something to try in the lab, not a decision.
+
+**Endings today**, read from the code on 28 December 2026 with #164 in:
+
+- **shared**: solving plays the app's common tunes. Most to gain.
+- **half**: it has a solve sound of its own, or `tada`, but a perfect adds the common tune.
+- **own**: its own sounds tell a perfect from a solve, or its sound is already the heart of the game. Leave it alone.
+- **run**: no single solve. A round, a run or a duel ends.
+
+**Look** says whether [`docs/feel/`](../feel/README.md) plans a new stage (*rebuild*) or a smaller lift. Do those together.
+
+---
+
+## Puzzles
+
+| Game | Endings today | Look | Voice to try | Watch out for | Status |
+|---|---|---|---|---|---|
+| **Achoo** | shared | keep | The five creatures' own noses. Solved: a sigh of relief down the row. Perfect: they hum one chord | Sneezes are loud already, so keep the end soft | 💡 |
+| **Alibi** | half | new game | Its two "met" notes. Perfect: the snap, then every suspect's note in order | A wrong suspect must not sound different before you accuse | 💡 |
+| **Balance** | shared, duel | rebuild | Wood and coins: a creak, a thump in the grass, coins rattling. Win: the fake coin rings dull after the real ones ring clear | **Every coin must sound the same until it's caught** | 💡 |
+| **Bridges** | shared | keep | Planks and the islanders' voices. Solved: they sing out as Pi walks past, as now, and end together on a home note | "Can't be done" must not sound easier or harder on some boards | 💡 |
+| **Chaser** | half | keep | Keep everything. Perfect: `chaseEscape` with one more climb | The user's favourite: change nothing else | 💡 |
+| **Chime** | half | lift | The bells are the game. Perfect: the groove once more with a high bell on top | Nothing may play over the groove | 💡 |
+| **Code** | shared | lift | Owls. Solved: a few hoots. Perfect: the whole chorus in harmony | An owl's hoot must not hint which guess is best | 💡 |
+| **Compass** | shared | keep | Night sky: each buddy one soft bell. A full sky plays them as a chord | Buddies are placed from memory, so no sound before you check | 💡 |
+| **Curtain** | half (`tada`) | lift | A little stage: drumroll, cards, applause that grows with the stars | The drumroll must be the same for right and wrong | 💡 |
+| **Cut** | shared, duel | rebuild | Snips and falling candy, longer canes lower. Win: the last cane falls, a beat of quiet, then the end | Sound may say what fell, not whose move is good | 💡 |
+| **Dollar Game** | shared | lift | Coins and villagers. Solved: the village cheers. Perfect: every villager in turn, then one chord | A richer clink must not mark the right house | 💡 |
+| **Dominoes** | shared | rebuild | Clacks on a table. Solved: the chain speeds up into the last note. Perfect: the chain runs back again | Keep the counting sounds of the proof, they explain it | 💡 |
+| **Dots** | shared | lift | Glass and light: two of a colour cancel to a clear ping. Deck cleared: the gem rings | Don't mark cards that would finish a group | 💡 |
+| **Fold** | half (`tada`) | keep | Paper, then the pal wakes in its own voice. Perfect: the pal sings its two notes back | Mirror shapes on Hard must sound the same | 💡 |
+| **Gears** | half | keep | Clockwork: clicks that find an even beat when it runs. Perfect: the beat gains a small bell | | 💡 |
+| **Glow** | shared | lift | A lullaby. Solved: the lights' own notes, slower and slower. Perfect: one music-box line | No fanfare at all. It's bedtime | 💡 |
+| **Hex** | run, own | keep | Keep everything. S2 for the heartbeat | A user favourite | 💡 |
+| **Keys** | half (`tada`) | lift | Metal: keys jingle, a lock drops open. Perfect: a heavy door swings wide | A key that's right for later must not sound special | 💡 |
+| **Liars** | half (`tada`) | lift | Whispers and a bell for honest. Perfect: the whole room says "ahh" | Only sound what's been proved | 💡 |
+| **Loop** | half | lift | The rope zips round. Perfect: the zip goes round twice | Never hint at a loose end | 💡 |
+| **Make 24** | shared | lift | Numbers squash together with a thump. 24 rings a bell | **No "closer" sound** (see rule 3) | 💡 |
+| **Mines** | shared, plus candy notes | lift | Candy shop: wrappers, a jar filling up. Perfect: the jar's lid pops | A dig must sound the same whether or not it was a guess | 💡 |
+| **Nim** | shared, duel | rebuild | Sweets rattling into bowls. Win: the last sweet lands alone, a beat, then Pi's groan | Pi's gulp already tells you it's losing. No more than that | 💡 |
+| **One Lie** | half | keep | Shells and Pi's nerves. Cornered: the card turns, then the nose grows | **Pi must never sound guilty before it's caught** | 💡 |
+| **Pancakes** | own | done | Shipped in #161: butter for a perfect, a plain "yum" for a solve | S2 may help the thuds. No "in the right place" notes (rule 3) | ✅ #161 |
+| **Past Me** | half | lift | A tape: rewind, clapperboard, all of you in step. Perfect: every you lands on one chord | | 💡 |
+| **Pattern** | run, own | keep | Keep: the song is the game | | 💡 |
+| **Pour** | shared | keep | Water and glass. Solved: a finger round the rim. Perfect: every jug rings its own level | Jugs are unmarked, so a jug must not ring its level during play | 💡 |
+| **Robots** | shared | rebuild | Beeps and little motors. Solved: Zip chirps home. Perfect: all of them answer in harmony | | 💡 |
+| **Roll** | own | done | Leave it. S2 for the thuds | | ✅ #160 |
+| **Rule** | shared | keep | A club door: knock, bouncer, music through the door. Perfect: the door opens and you hear the party | The bouncer's voice must only say yes or no | 💡 |
+| **Slide** | shared | lift | Wooden blocks: a row of three sounds like three. Solved: the last tile clicks home. New best: the row runs again, faster | Its record is fewest moves, and it has no stars | 💡 |
+| **Sum Trail** | shared | lift | Beads on a string, and a combination lock's click when a trail fits | It must not say that a longer trail exists | 💡 |
+| **Traffic** | shared | keep | Horns and engines. Solved: your car toots. Perfect: the whole car park toots a short tune | Loud and frequent, so keep horns soft | 💡 |
+| **Untangle** | half | keep | Keep the singing bands. Perfect: the net strums once, low to high | | 💡 |
+| **Wrap** | shared | lift | Gumdrop critters, squeaky and soft. Solved: they giggle home. Perfect: they giggle in tune | | 💡 |
+
+## Word games
+
+Quiet and tidy. Letters need concentration, so the lightest hand in the app.
+
+| Game | Endings today | Look | Voice to try | Watch out for | Status |
+|---|---|---|---|---|---|
+| **Cipher** | half | lift | A lock and paper tape. Perfect: the message taps out in full | | 💡 |
+| **Cryptic** | shared | lift | A small machine that prints the answer. Perfect: it adds a bell | | 💡 |
+| **Fill-in** | shared | lift | Metal type: each letter knocks into place. Solved: the press comes down once | Don't mark cards that fit only one gap | 💡 |
+| **Groups** | shared | lift | Four bins that chew and swallow. Perfect: four happy burps, tuned | The chewing must be the same before a yes and a no | 💡 |
+| **Hive** | shared | lift | Garden: petals and bees. Every word found: the garden hums | | 💡 |
+| **Ladder** | own | lift | Leave it: the rungs already ring at par | | 💡 |
+| **Pi cheats** | shared | lift | Jars and Pi's sneaky voice. Caught: Pi's groan, then the end | Pi's voice must not say which jar it will keep | 💡 |
+| **Trace** | shared | lift | A pencil on paper, a leaf for each word. Every word found: the page turns | | 💡 |
+| **Word square** | half | lift | Wooden letter tiles. Perfect: rows, then columns, as a chord | | 💡 |
+
+## Runs, rounds and Training
+
+Here the clock, hearts or a rival end the round. The end matters most: **round over** for running out, **new best** only for a record.
+
+| Game | Endings today | Look | Voice to try | Watch out for | Status |
+|---|---|---|---|---|---|
+| **Beat Tables** | run | rebuild | The xylophone. New best: the tune's last bar with the whole band | Nothing may play off the beat | 💡 |
+| **Bigger?** | run | rebuild | Big scales: the heavier side thumps, and close ones creak | The creak may only come after the answer | 💡 |
+| **Boss Battle** | run, own | keep | Keep everything | | 💡 |
+| **Checkout** | run | done | Shipped in #162: Pi's lift, with a thock for a dart, a bell when it stops and a breath of crowd at par. Still to try: a last-ten-seconds clock and a new best of its own (S4) | The last ten seconds use Roll's `tick`, which means something else there | ✅ #162 |
+| **Deck Run** | run | rebuild | Cards and chips. Banking at par: a stack of chips lands | | 💡 |
+| **Digit span** | run | rebuild | A train: each digit one wagon's note, so calling them back plays the tune again | **During recall, a digit's sound must not say if it's right** | 💡 |
+| **Gate Runner** | run, own | keep | Keep. One boss wall still ends on the shared tunes | | 💡 |
+| **Pop** | run | lift | Bubbles, higher as the streak grows. Out of hearts: the last bubble sinks | | 💡 |
+| **Shopkeeper** | run | keep | A shop: till, bell, coins. Shift over: the shutter rolls down | Open late (#147) uses the shared endings: perfect after a day with everyone served, new best or round over at the end of a run | 💡 |
+| **Sprint, Survival, Adaptive, Daily Mix, Review, Tricks** | run | rebuild (the Drill scene) | Pi running: footsteps that quicken with the streak. A broken streak of 3 or more trips. Answers under 1.5 s get a small spark | The keypad ticks on every digit: make it much quieter, so the answer is what you hear | 💡 |

@@ -6,7 +6,7 @@ Each phase leaves the app shippable. Within a phase, items are in the order I'd 
 
 Status: ✅ done · 🔨 in progress · ⏳ next · 💭 later
 
-This file plans **new** puzzles and systems. Ideas that make the **existing** games more fun and more "one more board" (a hook for each game, daily boards, retry for ★★★, mastery medals) live in [`docs/hooks/`](docs/hooks/README.md), with their own status and specs. How each existing game should **look and feel**, and the order for bringing them all up to Chaser and Hex, is in [`docs/feel/`](docs/feel/README.md).
+This file plans **new** puzzles and systems. Each existing game's own sounds are planned in [`docs/sound/`](docs/sound/README.md). Ideas that make the **existing** games more fun and more "one more board" (a hook for each game, daily boards, retry for ★★★, mastery medals) live in [`docs/hooks/`](docs/hooks/README.md), with their own status and specs. How each existing game should **look and feel**, and the order for bringing them all up to Chaser and Hex, is in [`docs/feel/`](docs/feel/README.md).
 
 ### Two notes from the research
 

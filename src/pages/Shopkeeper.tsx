@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { Btn, Card, PageTitle, Pill, type Tone } from '../components/ui'
-import Celebrate, { PopTile, blast } from '../components/Celebrate'
+import Celebrate, { PopTile } from '../components/Celebrate'
 import { Icon } from '../components/icons'
 import Mascot, { usePi } from '../components/Mascot'
 import type { ShopMood } from '../components/ShopPeople'
@@ -99,7 +99,8 @@ function Play({ level, onEnd, onQuit }: { level: Level; onEnd: (f: Final) => voi
     const r = s.current
     if (idx + 1 >= SHIFT) {
       r.over_ = true
-      sfx.win(); react('party'); blast(0.8)
+      // The shift ends however it went: the results screen celebrates a new best or a perfect shift.
+      sfx.roundOver(); react(r.points > 0 ? 'proud' : 'encourage')
       later(() => onEnd({ points: r.points, atPar: r.atPar, over: r.over, gone: r.gone, traps: r.traps, wishes: r.wishes, best: r.best, xp: r.xp, wrong: r.wrong }), 900)
       return
     }
@@ -276,7 +277,7 @@ function Shops({ level, onPick }: { level: Level; onPick: (p: ShopPick) => void 
   if (phase === 'done' && out) {
     const { f } = out
     return (
-      <Celebrate reward={out.reward} mood={out.record ? 'starstruck' : f.atPar >= 8 ? 'party' : f.atPar >= 5 ? 'proud' : 'encourage'} party={out.record || f.atPar === SHIFT}
+      <Celebrate best={out.record} perfect={f.atPar === SHIFT} reward={out.reward} mood={out.record ? 'starstruck' : f.atPar >= 8 ? 'party' : f.atPar >= 5 ? 'proud' : 'encourage'} party={out.record || f.atPar === SHIFT}
         kicker={out.record ? 'NEW BEST!' : 'SHIFT OVER!'} headline={`${f.points.toLocaleString()} in tips`}
         sub={`${SHOP[out.level]} · best ${(getData().best[bestKey(out.level)] ?? f.points).toLocaleString()}`} onAgain={start} againLabel="Next shift"
         tiles={<>

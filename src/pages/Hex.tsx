@@ -85,7 +85,7 @@ function RivalsPage({ onClassic }: { onClassic: () => void }) {
   if (end) {
     const { road: x } = end, all = crowned(x)
     return (
-      <Celebrate reward={end.reward} mood={all ? 'dizzy' : end.isNew ? 'party' : 'encourage'} party={all || end.isNew} kicker="HEX · THE ROAD"
+      <Celebrate best={end.isNew} reward={end.reward} mood={all ? 'dizzy' : end.isNew ? 'party' : 'encourage'} party={all || end.isNew} kicker="HEX · THE ROAD"
         headline={all ? 'The pond is yours!' : `${x.at} of ${RIVALS.length}`}
         sub={all ? `All six rivals beaten with ${x.hearts} ${x.hearts === 1 ? 'heart' : 'hearts'} left` : `${RIVALS[x.at].name} stopped you.${end.isNew ? ' Your furthest yet.' : ` Your best is ${end.best}.`}`}
         onAgain={fresh} againLabel={all ? (x.hearts < HEARTS ? 'Keep more hearts' : 'Walk it again') : 'Set off again'}

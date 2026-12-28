@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
 import Strategy from '../components/Strategy'
-import Celebrate, { blast, PopTile } from '../components/Celebrate'
+import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot from '../components/Mascot'
 import { Icon } from '../components/icons'
 import { closest, deal, evaluate, fracText, usesExactly, WAYS } from '../lib/target'
@@ -50,7 +50,6 @@ export default function Target() {
     setStreak(n)
     setBest('target-streak', n)
     const reward = completeOther('target', { correct: 1, attempted: 1, durationMs: ms, score: 1, xp: xpForSolve(ms, n), bestCombo: n, tag: puzzle.nums.join(','), helped: wrongClaim })
-    sfx.win(); blast(1)
     setSolved({ ms, reward, proved: false })
   }
   const claimCant = () => {
@@ -61,7 +60,6 @@ export default function Target() {
       setStreak(n)
       setBest('target-streak', n)
       const reward = completeOther('target', { correct: 1, attempted: 1, durationMs: ms, score: 1, xp: xpForSolve(ms, n), bestCombo: n, tag: puzzle.nums.join(','), proved: true })
-      sfx.win(); blast(1)
       setSolved({ ms, reward, proved: true })
     } else {
       sfx.wrong(); buzz(60); setWrongClaim(true); setStreak(0); setWobble(w => w + 1)
