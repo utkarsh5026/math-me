@@ -34,7 +34,7 @@ Read [`README.md`](README.md) first. **Every voice here is *proposed***: somethi
 | **Gears** | half | keep | Clockwork: clicks that find an even beat when it runs. Perfect: the beat gains a small bell | | 💡 |
 | **Glow** | shared | lift | A lullaby. Solved: the lights' own notes, slower and slower. Perfect: one music-box line | No fanfare at all. It's bedtime | 💡 |
 | **Hex** | run, own | keep | Keep everything. S2 for the heartbeat | A user favourite | 💡 |
-| **Keys** | half (`tada`) | lift | Metal: keys jingle, a lock drops open. Perfect: a heavy door swings wide | A key that's right for later must not sound special | 💡 |
+| **Keys** | half (`tada`) | lift | Metal: keys jingle, a lock drops open. Perfect: a heavy door swings wide | A key that's right for later must not sound special | 🧪 `/lab/keys-vault` |
 | **Liars** | half (`tada`) | lift | Whispers and a bell for honest. Perfect: the whole room says "ahh" | Only sound what's been proved | 💡 |
 | **Loop** | half | lift | The rope zips round. Perfect: the zip goes round twice | Never hint at a loose end | 💡 |
 | **Make 24** | shared | lift | Numbers squash together with a thump. 24 rings a bell | **No "closer" sound** (see rule 3) | 💡 |

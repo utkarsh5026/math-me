@@ -10,7 +10,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Keys
-**Status:** 🔨 `claude/nifty-planck-idalof` · **Wave:** 4 · **Today:** 5 of 12 · **Route:** C · **Size:** M
+**Status:** 🧪 `/lab/keys-vault`, on `claude/nifty-planck-idalof` · **Wave:** 4 · **Today:** 5 of 12 · **Route:** C · **Size:** M
 
 **Today.** You study a row of key tags, they turn face down, and you open each lock with two keys that add up to it. `KeysPieces.tsx` has the tags that turn over in 3D (`KeyTag`), a padlock whose shackle lifts (`Lock`) and Pi's lines (`PiSays`). Clean, and "the vault" is only a word.
 
@@ -26,6 +26,23 @@ These games have a board that works. Most need one clear thing, not a new stage,
 **Goes well with** a chain of vaults (the research Doc): the open door leads to the next room.
 
 **Done when.** Locks left can be read from the door, and it opens in under 1.5 s with a tap to skip.
+
+**Its moments,** and what the lab looks do with them (times from the second tap, *proposed*):
+
+| Moment | Today | In the lab |
+|---|---|---|
+| Pick a first key | The tag lifts, its picture sits in a tray | The key flies up and waits at the lock you chose, picture only |
+| Two right keys | The tray turns green, the shackle lifts at 0.95 s, taps are ignored till then | In together, half a turn, and the bolt goes at 0.52 s with a freeze and a thud. The next tap may come at once |
+| A key's last use | Its tag goes grey | It also comes out bent |
+| Wrong pair | The lock shakes, 1.5 s of waiting | The keys jam, rattle and are thrown back out at 0.58 s. The lock says "11 is too low". The next tap may come at once |
+| Tap a lock that's open, or a worn key | Nothing | A dull knock |
+| Can't be opened any more | A rattle and a line of text | A bar slams across the door at 1.07 s. It lifts when you take the move back, and that bolt goes home |
+| Out of hearts | A sad sound | The wheel spins backwards and every bolt slams shut in turn |
+| The last lock | Confetti, results after 1.9 s | The wheel spins, the door opens, light and something different inside |
+
+**The three looks:** *Big vault* (this section as written), *Muncher* (the door is somebody: the locks are his teeth, his nose is the wheel, and his tongue rolls out as a carpet) and *Rooms* (you walk through the open door, past what was inside, up to the next one, with a torch for each lock).
+
+**Must not give anything away.** Eyes and Pi look at the lock the player chose, never at a key. No face changes before the pair has been tried.
 
 ---
 
