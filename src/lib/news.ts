@@ -38,6 +38,8 @@ export interface NewsItem {
 export const NEWS: readonly NewsItem[] = [
   { id: 'memory-train', date: '2026-12-29', kind: 'update', to: '/memory', title: 'Digit span rides a train',
     text: 'Digits roll past in wagons and into a tunnel. Call them back in order, or play Backwards and watch the train back out.' },
+  { id: 'code-door', date: '2026-12-29', kind: 'update', to: '/code', title: 'Who lives in the owls’ tree?',
+    text: 'Code is a real lock now. Roll the dials, tap an owl and it flies down to look. Tilt your phone to see round the tree, and open the door to meet somebody new.' },
   { id: 'robots-room', date: '2026-12-29', kind: 'update', to: '/robots', title: 'Robots moved into a toy room',
     text: 'Zip, Bop and Pip are squishy little boxes on wheels now, and they talk back. Get Zip home and the star rides on its head.' },
   { id: 'bigger-scales', date: '2026-12-29', kind: 'update', to: '/compare', title: 'Bigger is on a seesaw',

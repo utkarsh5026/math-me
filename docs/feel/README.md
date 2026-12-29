@@ -69,6 +69,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Checkout | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#checkout) |
 | Roll | 2 | 2 | 2 | 2 | 2 | 0 | 10 | [done](games-1-rebuild.md#roll) |
 | Digit span (Memory) | 2 | 2 | 1 | 2 | 2 | 1 | 10 | [done](games-1-rebuild.md#digit-span) |
+| Code | 2 | 2 | 2 | 2 | 2 | 0 | 10 | [done](games-2-lift.md#code) |
 | Traffic | 2 | 1 | 2 | 2 | 2 | 1 | 10 | [keep](games-3-keep.md#traffic) |
 | Pattern | 1 | 1 | 2 | 2 | 2 | 2 | 10 | [keep](games-3-keep.md#pattern) |
 | Shopkeeper | 1 | 1 | 2 | 2 | 2 | 1 | 9 | [keep](games-3-keep.md#shopkeeper) |
@@ -89,7 +90,6 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Mines | 1 | 0 | 1 | 2 | 2 | 1 | 7 | [lift](games-2-lift.md#mines) |
 | Sum Trail | 1 | 0 | 1 | 2 | 2 | 1 | 7 | [lift](games-2-lift.md#sum-trail) |
 | Dominoes | 1 | 0 | 1 | 2 | 2 | 0 | 6 | [rebuild](games-1-rebuild.md#dominoes) |
-| Code | 1 | 0 | 2 | 2 | 1 | 0 | 6 | [lift](games-2-lift.md#code) |
 | Wrap | 1 | 0 | 2 | 2 | 1 | 0 | 6 | [lift](games-2-lift.md#wrap) |
 | Loop | 1 | 0 | 1 | 2 | 2 | 0 | 6 | [lift](games-2-lift.md#loop) |
 | Pi cheats | 1 | 0 | 2 | 1 | 2 | 0 | 6 | [lift](games-2-lift.md#pi-cheats) |
@@ -216,6 +216,7 @@ Several agents work in this repo at once. What bites is always the same few file
 Newest first: date, branch or PR, what changed.
 
 - 2026-12-29 · #171 · **Digit span** on a toy train (picked from three lab looks: Toy table, Station, Mountain line), from 3 to 10 of 12 by the builder's own count. How long each digit can be read is pinned by a test, since here the timing is the game.
+- 2026-12-29 · #173 · **Code** moved to a door in the owls' tree, from 6 to 10 of 12 by the builder's own count. Picked from three lab looks (Tree door, Padlock, Swing), then given more effects and depth at the user's ask. The first flat stage with a camera: layers that slide against each other round a door that never moves, so buttons laid over it stay true.
 - 2026-12-29 · #167 · **Robots** moved into a toy room on Roll's floor and camera, from 7 to 11 of 12 by the builder's own count. Built straight from the user's note, no lab round. Spots and hint squares are painted twice, on the floor and again faintly over everything, because robots hide squares as well as walls do.
 - 2026-12-29 · #163 · **Bigger?** on a seesaw with two pals (picked from three lab looks: Seesaw pals, Candy scales, Tug of war), with less obvious pairs at the user's ask.
 - 2026-12-29 · #162 · **Checkout** rebuilt round Pi's lift, in the Ride look, from 4 to 11 of 12 by the builder's own count. `Bits` now takes any flat scene, not only the table camera.
