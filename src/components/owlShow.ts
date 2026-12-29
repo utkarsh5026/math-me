@@ -33,14 +33,6 @@ export interface Options {
   make?: (w: number, h: number) => HTMLCanvasElement
 }
 
-/** What makes the picture deep, each from 0 (flat) through 1 (as the game has it) and on. The lab turns them up and down. */
-export interface Depth {
-  /** The camera leaning and moving in, by itself. */ camera: number
-  /** Owls growing as they come nearer. */ size: number
-  /** The round trunk, the plate's edge and the room behind the door. */ thick: number
-  /** Shadows and sunbeams. */ light: number
-}
-
 export const W = 360, H = 336
 /** The barrels an owl's topic is about: all it takes to know where that owl looks. */
 export const cares = (fam: number): readonly number[] => { const m = /^(?:v3|par)(\d)$|^cmp(\d)(\d)$/.exec(FAMILIES[fam].id); return !m ? [0, 1, 2] : m[1] ? [+m[1]] : [+m[2], +m[3]] }
@@ -87,8 +79,7 @@ export class OwlShow {
   readonly o: Options
   /** The digits as the player has set them: a barrel still rolling is already on its way to this one. */
   value: number[]
-  depth: Depth = { camera: 1, size: 1, thick: 1, light: 1 }
-  /** Where the player looks from (-1 to 1 each way), when a phone's tilt says so. */
+  /** Where the player looks from (-1 to 1 each way), when the phone's tilt says so. */
   tilt: { x: number; y: number } | null = null
   state: 'play' | 'open' = 'play'
   /** ✓ or ✗ on an owl's tag, for the code on the barrels now. */
@@ -348,8 +339,9 @@ export class OwlShow {
     const v = this.cam; v.left -= d
     if (calm) v.x = v.y = v.zoom = 0
     else {
-      const T = this.clock.t, held = v.left > 0, D = this.depth.camera * (this.tilt ? 0.3 : 1), hand = this.tilt ?? { x: 0, y: 0 }, q = Math.min(1, d * (this.tilt ? 9 : held ? 4 : 1.2))
-      v.x += ((held ? v.tx : Math.sin(T * 0.5) * 0.45) * D + hand.x - v.x) * q; v.y += ((held ? v.ty : Math.sin(T * 0.37 + 1) * 0.3) * D + hand.y - v.y) * q
+      // Left alone it sways, and it leans to what goes on. In a player's hand it goes where the hand goes, and leans only a little.
+      const T = this.clock.t, held = v.left > 0, own = this.tilt ? 0.3 : 1, hand = this.tilt ?? { x: 0, y: 0 }, q = Math.min(1, d * (this.tilt ? 9 : held ? 4 : 1.2))
+      v.x += ((held ? v.tx : Math.sin(T * 0.5) * 0.45) * own + hand.x - v.x) * q; v.y += ((held ? v.ty : Math.sin(T * 0.37 + 1) * 0.3) * own + hand.y - v.y) * q
     }
     this.antics(d); this.peek += (+(this.peeking > 0 && this.peeking < 2.8) - this.peek) * Math.min(1, d * 9)
     // Barrels: a spring to the digit they are going to. The real clock moves them, so a freeze never holds a finger up.
@@ -434,10 +426,10 @@ export class OwlShow {
 
   draw(c: CanvasRenderingContext2D, w: number, h: number) {
     if (!this.o.make) return
-    const P = this.P, s = w / W, t = this.o.calm ? 0 : this.clock.t, k = clamp(c.canvas.width / W, 1, 3), D = this.depth, key = `${P.dark}${k}${D.thick}`
+    const P = this.P, s = w / W, t = this.o.calm ? 0 : this.clock.t, k = clamp(c.canvas.width / W, 1, 3), key = `${P.dark}${k}`
     if (this.art?.key !== key) {
       const layer = (go: (b: Ctx) => void) => { const cv = this.o.make!(Math.round((W + SPARE * 2) * k), Math.round((H + SPARE * 2) * k)), b = cv.getContext('2d')!; b.scale(k, k); b.translate(SPARE, SPARE); go(b); return cv }
-      this.art = { key, far: layer(b => paintFar(b, P, W, H)), mid: layer(b => paintMid(b, P, W, H)), trunk: layer(b => paintTrunk(b, P, H, D.thick)), front: layer(b => paintNear(b, P, W, H)), light: this.art?.light ?? barrelLight(this.o.make), skins: this.art?.skins ?? [0, 1, 2].map(i => barrelSkin(this.o.make!, i)) }
+      this.art = { key, far: layer(b => paintFar(b, P, W, H)), mid: layer(b => paintMid(b, P, W, H)), trunk: layer(b => paintTrunk(b, P, H)), front: layer(b => paintNear(b, P, W, H)), light: this.art?.light ?? barrelLight(this.o.make), skins: this.art?.skins ?? [0, 1, 2].map(i => barrelSkin(this.o.make!, i)) }
     }
     const art = this.art, v = this.cam
     // The door is where the camera turns: what's behind it slides one way and what's in front the other, the farther off the more.
@@ -447,15 +439,15 @@ export class OwlShow {
     /** Copies the parts of a layer that have something on them: x, y, width and height of each. */
     const layer = (cv: HTMLCanvasElement, parts: readonly (readonly [number, number, number, number])[]) => { for (const [x, y, pw, ph] of parts) c.drawImage(cv, (x + SPARE) * k, (y + SPARE) * k, pw * k, ph * k, x, y, pw, ph) }
     c.save(); c.scale(s, h / H)
-    const sh = this.clock.shake, z = 1 + v.zoom * 0.13 * D.camera; if (sh > 0) c.translate(Math.sin(this.clock.t * 71) * sh * 5, Math.cos(this.clock.t * 63) * sh * 4)
+    const sh = this.clock.shake, z = 1 + v.zoom * 0.13; if (sh > 0) c.translate(Math.sin(this.clock.t * 71) * sh * 5, Math.cos(this.clock.t * 63) * sh * 4)
     c.translate(180, 236); c.scale(z, z); c.translate(-180, -236)
     at(-15, () => layer(art.far, [[-SPARE, 0, 96, H + SPARE], [70, 0, 224, 110], [290, 0, W - 290 + SPARE, H + SPARE]])); at(-9, () => layer(art.mid, [[-SPARE, -SPARE, W + SPARE * 2, 86], [-SPARE, H - 52, 130, 52 + SPARE], [290, H - 52, 70 + SPARE, 52 + SPARE]]))
-    if (!P.dark && D.light > 0) at(-7, () => drawBeams(c, t, H, D.light))
+    if (!P.dark) at(-7, () => drawBeams(c, t, H))
     if (!this.o.calm) at(-11, () => drawMotes(c, t, P.dark))
     for (const b of this.birds) if (b.behind) this.drawBird(c, b, P, t)
     at(-2.5, () => layer(art.trunk, [[0, 76, W, H - 76 + 6]]))
     this.shadows(c)
-    drawDoorway(c, P, this.door > 0, t, this.room, v.x, D.thick)
+    drawDoorway(c, P, this.door > 0, t, this.room, v.x)
     const g = this.guest, eye = { p: (x: number, y: number, z = 0) => ({ x: x * U, y: (y - z) * U, f: U }), cos: 0.92 }
     if (this.door > 0) {
       at(2, () => drawCode(c, this.value, i => { const q = this.clock.t - this.plateAt[i]; return this.plateAt[i] < 0 ? 0 : this.o.calm ? 1 : clamp(q * 7, 0, 1) + Math.sin(clamp(q * 5, 0, Math.PI)) * 0.3 }))
@@ -483,16 +475,14 @@ export class OwlShow {
   }
   /** One light, top left: everything in front of the tree throws its shadow down and to the right, farther the nearer it is to you. */
   private shadows(c: Ctx, door = false) {
-    const L = this.depth.light
-    if (L <= 0) return
     c.save(); c.beginPath()
     if (door) c.rect(DOOR.x + 2, DOOR.y + 8, DOOR.w - 4, H - DOOR.y); else { c.moveTo(66, 94); c.lineTo(294, 94); c.lineTo(308, 200); c.lineTo(340, H); c.lineTo(20, H); c.lineTo(52, 200) }
     c.clip()
-    if (!door) { c.strokeStyle = `rgba(40,14,10,${0.2 * L})`; c.lineWidth = 9; c.beginPath(); for (let x = 50; x <= 320; x += 15) c.lineTo(x + 7, this.branchAt(x) + 18); c.stroke() }
+    if (!door) { c.strokeStyle = '#280e0a33'; c.lineWidth = 9; c.beginPath(); for (let x = 50; x <= 320; x += 15) c.lineTo(x + 7, this.branchAt(x) + 18); c.stroke() }
     for (const b of this.birds) {
       if (b.behind || (door && b.at === 'branch')) continue
-      const far = (9 + Math.max(0, b.near) * 26) * (0.6 + L * 0.4), size = this.size * (1 + Math.max(0, b.near) * 0.1)
-      c.save(); c.translate(b.p.x + far, b.p.y + far * 1.25); c.scale(size, size); drawShade(c, b.j, b.pose.fly, b.pose.beat, (0.24 - Math.max(0, b.near) * 0.12) * L); c.restore()
+      const far = 9 + Math.max(0, b.near) * 26, size = this.size * (1 + Math.max(0, b.near) * 0.1)
+      c.save(); c.translate(b.p.x + far, b.p.y + far * 1.25); c.scale(size, size); drawShade(c, b.j, b.pose.fly, b.pose.beat, 0.24 - Math.max(0, b.near) * 0.12); c.restore()
     }
     c.restore()
   }
@@ -503,7 +493,7 @@ export class OwlShow {
     LOCK.xs.forEach((x, i) => { const b = this.barrels[i]; drawBarrel(c, x, LOCK.y, b.rot, this.art!.skins[i], this.art!.light, '#4a2536', { col: '#fff3b8', a: b.glow }) })
     LOCK.xs.forEach((x, i) => sign(c, i, x, LOCK.y - BAR.hh - 11))
   }
-  private face(c: Ctx, t: number) { drawDoor(c, this.P.dark, this.pull, this.hit.a * 0.03, this.barrels.map(b => b.rot), this.state === 'play' ? this.peek : 0, t, this.cam.x, this.depth.thick); this.dials(c) }
+  private face(c: Ctx, t: number) { drawDoor(c, this.P.dark, this.pull, this.hit.a * 0.03, this.barrels.map(b => b.rot), this.state === 'play' ? this.peek : 0, t, this.cam.x); this.dials(c) }
   private sheet: HTMLCanvasElement | null = null
   /** The door: shut and rattling, or swinging out towards you on its hinges, a strip at a time, so its near edge grows. */
   private drawLeaf(c: Ctx, P: Paint, t: number) {
@@ -530,7 +520,7 @@ export class OwlShow {
     }
   }
   private drawBird(c: Ctx, b: Bird, P: Paint, t: number) {
-    const size = this.size * (1 + b.near * (b.near > 0 ? 0.42 : 0.36) * this.depth.size)
+    const size = this.size * (1 + b.near * (b.near > 0 ? 0.42 : 0.36))
     c.save(); c.translate(b.p.x, b.p.y); c.scale(size, size); drawOwl(c, b.j, b.pose)
     if (this.asleep === b.j && b.mood.m === 'idle') drawAir(c, 'zzz', b.j, t, P.ink)
     else if (b.mood.m === 'peer') drawAir(c, 'think', b.j, t, '#ffffff')

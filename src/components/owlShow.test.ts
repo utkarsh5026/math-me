@@ -163,4 +163,13 @@ describe('Code: the show', () => {
       expect(told.filter(e => e.k === 'answer').map(e => (e.k === 'answer' ? { owl: e.j, code: e.code, yes: e.yes } : null))).toEqual([...end.asked])
     }
   })
+
+  it('tilting the phone moves the view and nothing else, and not at all with reduced motion', () => {
+    for (const calm of [false, true]) {
+      const A = make({ calm }), B = make({ calm }), seen = (s: OwlShow) => JSON.stringify([s.birds.map(b => [b.p, b.pose]), s.barrels, [...s.branch.y], s.value]), from = (s: OwlShow) => (s as unknown as { cam: { x: number; y: number } }).cam
+      for (let k = 0; k < 90; k++) { B.tilt = { x: 0.9, y: -0.6 }; A.update(1 / 60); B.update(1 / 60); expect(seen(B)).toBe(seen(A)) }
+      if (calm) expect([from(B).x, from(B).y]).toEqual([0, 0])
+      else { expect(from(B).x).toBeGreaterThan(0.6); expect(from(B).y).toBeLessThan(-0.3); B.tilt = null; run(B, 6); expect(Math.abs(from(B).x)).toBeLessThan(0.6) }
+    }
+  })
 })

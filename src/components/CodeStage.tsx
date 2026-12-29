@@ -6,6 +6,7 @@ import { useTheme } from '../lib/theme'
 import { OWLS } from './owlArt'
 import { H, OwlShow, W, type Tell } from './owlShow'
 import { makeCanvas, mayPlay, useShow } from './show/stage'
+import { useTilt } from './show/tilt'
 
 /** Code on a page: the canvas the show runs on, the real buttons over it, and the sound of every moment. */
 
@@ -54,6 +55,7 @@ export default function CodeStage({ show, fams, start, dial, over, held, onTell,
   const calm = !!useReducedMotion(), dark = useTheme() === 'dark', code = dial.join(' ')
   const hold = useRef(held), tell = useRef(onTell)
   useEffect(() => { hold.current = held; tell.current = onTell })
+  const tilt = useTilt(at => { if (show.current) show.current.tilt = at }, calm)
   const cv = useShow(show, hold), spots = useMemo(() => OwlShow.spots(fams.length), [fams.length])
 
   useEffect(() => {
@@ -74,6 +76,10 @@ export default function CodeStage({ show, fams, start, dial, over, held, onTell,
         {spots.dials.map((at, i) => <Dial key={i} i={i} value={dial[i]} at={at} show={show} />)}
         <button type="button" aria-label={`Pull the ring to try ${code}`} onClick={onTry} className="absolute rounded-2xl" style={spots.ring} />
       </>}
+      {tilt.can && <button type="button" onClick={() => { sfx.tap(); void tilt.toggle() }}
+        className="absolute -bottom-2.5 right-2 min-h-9 rounded-full border-2 border-line bg-card px-3 font-display text-sm font-bold text-ink shadow-[0_3px_0_var(--color-side)]">
+        <span role="status">{tilt.refused ? 'Your phone said no' : tilt.on ? 'Tilt: on' : 'Tilt to look round'}</span>
+      </button>}
     </div>
   )
 }

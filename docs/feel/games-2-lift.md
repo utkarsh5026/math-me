@@ -97,11 +97,11 @@ These games have a board that works. Most need one clear thing, not a new stage,
 
 **Where the depth comes from,** asked for by the user after the lab ("How can we make it more 3d"): five layers that slide against each other as the camera leans (the wood, the leaves and grass, the trunk, the branch, leaves right in front of you), owls that grow as they come nearer, one light with a shadow on the tree for each owl, a trunk that is round, a plate that stands out, and a room whose back wall is really farther off. **The door is where the camera turns, so the barrels never move under a finger**, and the digits always face you.
 
-**In the lab:** `/lab/code-depth` runs the real stage with a switch for each part of that depth (off, as in the game, extra), and lets a phone's tilt move the camera. `OwlShow.depth` and `OwlShow.tilt` are what it turns. The page goes once the user has picked.
+**Tilt.** The user tried each part of the depth in the lab (`/lab/code-depth`, at `fb89d80`: off, as it is, extra) and picked the depth as it is, plus the phone's tilt. Tilting looks round the tree (`useTilt` in `show/tilt.ts`, the sums in `src/lib/tilt.ts`). It starts on where nobody has to be asked, and an iPhone asks after a tap on **Tilt to look round**. A tap turns it off, and that is remembered. With reduced motion there is none.
 
 **Files.** `owlArt.ts` (the owls and everything drawn), `owlShow.ts` with tests, `CodeStage.tsx` (the buttons over it and the sounds), `CodePieces.tsx` (one row for each owl). The How to play runs the same show. `src/lib/code.ts` untouched.
 
-**Left as ideas.** Two other locks from the lab (at `1024b6d`): **Padlock**, hanging on the branch by its bow and dropping off, and **Swing**, a long lock on two ropes that all the owls ride. Tilting the phone to look round the tree (iPhones ask for permission first). A book of who you've met behind the door.
+**Left as ideas.** Two other locks from the lab (at `1024b6d`): **Padlock**, hanging on the branch by its bow and dropping off, and **Swing**, a long lock on two ropes that all the owls ride. A book of who you've met behind the door.
 
 ---
 
