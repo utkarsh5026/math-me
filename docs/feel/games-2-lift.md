@@ -10,7 +10,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Keys
-**Status:** 💡 · **Wave:** 4 · **Today:** 5 of 12 · **Route:** C · **Size:** M
+**Status:** 🔨 `claude/nifty-planck-idalof` · **Wave:** 4 · **Today:** 5 of 12 · **Route:** C · **Size:** M
 
 **Today.** You study a row of key tags, they turn face down, and you open each lock with two keys that add up to it. `KeysPieces.tsx` has the tags that turn over in 3D (`KeyTag`), a padlock whose shackle lifts (`Lock`) and Pi's lines (`PiSays`). Clean, and "the vault" is only a word.
 
