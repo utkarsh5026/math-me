@@ -26,7 +26,6 @@ export type KeysDemo = {
   picks: readonly number[]
   /** The two picks add up to the lock: their numbers flash and it opens. */
   ok: boolean
-  pi: 'memorize' | 'focus' | 'correct' | 'party'
 }
 
 export type KeysStep = HowToStep<KeysDemo, KeysTarget>
@@ -50,7 +49,7 @@ export function keysScript(start: KeysDemo) {
   const push = (f: Frame<KeysDemo, KeysTarget>) => { frames.push(f); if (f.set) d = { ...d, ...f.set } }
   const s = {
     /** Tap "I've got them": the keys flip face down. */
-    got() { push({ hand: 'got', ms: GLIDE }); push({ tap: true, set: { up: false, pi: 'focus' }, ms: SETTLE }); return s },
+    got() { push({ hand: 'got', ms: GLIDE }); push({ tap: true, set: { up: false }, ms: SETTLE }); return s },
     /** Switch to another shut lock. */
     lock(l: number) {
       if (!d.shut.includes(l) || d.sel === l) throw new Error(`lock ${l} can't be picked`)
@@ -61,9 +60,9 @@ export function keysScript(start: KeysDemo) {
       const l = d.sel
       if (l === null || d.uses[i] === 0 || d.uses[j] === 0 || tryPair(DEMO_KEYS, DEMO_LOCKS[l], [i, j]) !== 'open') throw new Error(`keys ${i} and ${j} don't open lock ${l}`)
       push({ hand: keyAt(i), ms: GLIDE }); push({ tap: true, set: { picks: [i] }, ms: TAP })
-      push({ hand: keyAt(j), ms: GLIDE }); push({ tap: true, set: { picks: [i, j], ok: true, pi: 'correct' }, ms: OPEN })
+      push({ hand: keyAt(j), ms: GLIDE }); push({ tap: true, set: { picks: [i, j], ok: true }, ms: OPEN })
       const shut = d.shut.filter(x => x !== l)
-      push({ set: { uses: spend(d.uses, [Math.min(i, j), Math.max(i, j)]), shut, sel: shut[0] ?? null, picks: [], ok: false, pi: shut.length ? 'focus' : 'party' }, ms: SETTLE })
+      push({ set: { uses: spend(d.uses, [Math.min(i, j), Math.max(i, j)]), shut, sel: shut[0] ?? null, picks: [], ok: false }, ms: SETTLE })
       return s
     },
     rest(ms: number) { push({ hand: null, ms }); return s },
@@ -72,11 +71,11 @@ export function keysScript(start: KeysDemo) {
   return s
 }
 
-const STUDY: KeysDemo = { up: true, uses: fresh(DEMO_KEYS), shut: [0, 1, 2], sel: 0, picks: [], ok: false, pi: 'memorize' }
+const STUDY: KeysDemo = { up: true, uses: fresh(DEMO_KEYS), shut: [0, 1, 2], sel: 0, picks: [], ok: false }
 const step1 = keysScript(STUDY).rest(1800).got().rest(1200)
-const step2 = keysScript({ ...STUDY, up: false, pi: 'focus' }).open(0, 1).rest(1200)
+const step2 = keysScript({ ...STUDY, up: false }).open(0, 1).rest(1200)
 /** Where step 2 leaves off: 8 is open, and the 3 and the 5 have one use left. */
-export const AFTER_EIGHT: KeysDemo = { ...STUDY, up: false, pi: 'focus', uses: [1, 1, 2, 2], shut: [1, 2], sel: 1 }
+export const AFTER_EIGHT: KeysDemo = { ...STUDY, up: false, uses: [1, 1, 2, 2], shut: [1, 2], sel: 1 }
 const step3 = keysScript(AFTER_EIGHT).lock(2).open(1, 2).open(0, 2).rest(1500)
 
 export const KEYS_HOWTO: KeysStep[] = [
@@ -84,13 +83,13 @@ export const KEYS_HOWTO: KeysStep[] = [
     caption: 'Remember each key’s number',
     sub: 'Then the keys flip face down. Only their **pictures** stay.',
     start: step1.start, frames: step1.frames,
-    still: { up: true, pi: 'memorize', hand: 'got' },
+    still: { up: true, hand: 'got' },
   },
   {
     caption: 'Two keys that add up open a lock',
     sub: '**3 + 5 = 8**. A wrong pair says _too high_ or _too low_ and costs a heart.',
     start: step2.start, frames: step2.frames,
-    still: { picks: [0, 1], ok: true, pi: 'correct', hand: 'k1' },
+    still: { picks: [0, 1], ok: true, hand: 'k1' },
   },
   {
     caption: 'Each key works twice, so plan',

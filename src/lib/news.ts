@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'keys-rooms', date: '2026-12-29', kind: 'update', to: '/keys', title: 'What’s behind the round door?',
+    text: 'Keys is a row of rooms now. Turn two keys at once, watch the bolts fly back, then walk through to see what’s inside. Tilt your phone to look round the hall.' },
   { id: 'deckrun-table', date: '2026-12-29', kind: 'update', to: '/deckrun', title: 'Pi deals at Deck Run',
     text: 'The cards are alive now, and banking a line lifts Pi on your chips. Reach par and the bell rings.' },
   { id: 'memory-train', date: '2026-12-29', kind: 'update', to: '/memory', title: 'Digit span rides a train',

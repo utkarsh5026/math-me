@@ -135,6 +135,7 @@ Go one game at a time. If a game's look is being built, its sound moves up with 
 ## Log
 
 - 2026-12-29 · #169 · Glow became a music box, picked from three in the lab. Counting showed that its climbing chime was a trap, so it's gone.
+- 2026-12-29 · #174 · Keys got its own sounds with its new look: heavy wood, a note that climbs with each bolt, and the light coming out as its ending. Full marks answers with three higher notes.
 - 2026-12-29 · #171 · Digit span got its train sounds with its new look. The digits themselves sound as they did.
 - 2026-12-28 · #169 · Wave 0 (S1 to S3), the bench (S7) and three voices for Dominoes. Every sound was rendered offline in Chromium, before and after. Eighteen big sounds at once peaked at about 6 to 7 times full scale and now peak under 0.8. Quiet sounds kept their loudness (median 1.00). Hex's heartbeat has nearly three times as much above 300 Hz. **Nobody has listened yet.** Untangle's Free play and Pattern's Band keep their own audio, which has its own compressor. The user picked Wood for Dominoes, now in the game with S4.
 - 2026-12-28 · #164 · Written after the shared endings, from the code and the user's research plan. No game's voice has been started.

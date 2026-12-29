@@ -99,7 +99,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Balance | 1 | 0 | 1 | 1 | 1 | 1 | 5 | [rebuild](games-1-rebuild.md#balance) |
 | Nim | 1 | 1 | 1 | 1 | 0 | 1 | 5 | [rebuild](games-1-rebuild.md#nim) |
 | Sprint | 0 | 0 | 1 | 1 | 1 | 2 | 5 | [rebuild](games-1-rebuild.md#the-drill-scene) |
-| Keys | 1 | 1 | 0 | 1 | 1 | 1 | 5 | [lift](games-2-lift.md#keys) |
+| Keys ✅ | 2 | 2 | 1 | 2 | 1 | 2 | 10 | [lift](games-2-lift.md#keys) |
 | Dots | 1 | 1 | 0 | 1 | 1 | 1 | 5 | [lift](games-2-lift.md#dots) |
 | Hive | 1 | 0 | 0 | 1 | 2 | 1 | 5 | [lift](games-2-lift.md#hive) |
 | Trace | 1 | 0 | 0 | 1 | 2 | 1 | 5 | [lift](games-2-lift.md#trace) |
@@ -154,7 +154,7 @@ Sorted by how sure we are the user will like it, how big the gap is, and what it
 | **1** | **Roll**, **Dominoes**, **Pancakes** | Solid things you handle, which is what the user praised. Roll already has the real 3D die, on the flattest board in the app, and only 4×4 or 5×5 squares. Dominoes they already love and asked to see livelier. Pancakes is all about weight |
 | **2** | **Checkout**, **Beat Tables**, **the Drill scene** | Checkout is the one they said they don't understand, and a scene can show the rule. Beat Tables reuses Gate Runner's road camera. The Drill scene lifts Sprint, Survival, Adaptive, Daily Mix, Review and Tricks' practice in one go |
 | **3** | **Balance**, then **Bigger?** · **Robots** · **Deck Run** · **Nim** · **Cut** | Bigger? reuses Balance's scales. Robots reuses Roll's floor. Deck Run, Nim and Cut are duels or runs that also have a strong hook waiting |
-| **4** | **Digit span**, Keys, Chime, Make 24, Code, Dots, Pop, Past Me, Slide, Curtain, Wrap, Dollar Game | One clear idea each on the board they have |
+| **4** | **Digit span**, **Keys**, Chime, Make 24, Code, Dots, Pop, Past Me, Slide, Curtain, Wrap, Dollar Game | One clear idea each on the board they have |
 | **5** | The word games, Glow, Sum Trail, Liars, Loop, Mines | Words need the lightest hand. The others already work |
 | **Any time** | The one small thing in each [keep](games-3-keep.md) section | Good first jobs, a few hours of care each |
 
@@ -215,6 +215,7 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
+- 2026-12-29 · #174 · **Keys** became rooms you walk through, one round door after another (picked from three lab looks: Big vault, Muncher, Rooms), from 5 to 10 of 12 by the builder's own count. Given more depth at the user's ask: one real camera that leans round the door's face, so the locks stay put under a finger.
 - 2026-12-29 · #172 · **Deck Run** at a card table with Pi dealing, in the Chip tower look with living cards, from 4 to 11 of 12 by the builder's own count.
 - 2026-12-29 · #171 · **Digit span** on a toy train (picked from three lab looks: Toy table, Station, Mountain line), from 3 to 10 of 12 by the builder's own count. How long each digit can be read is pinned by a test, since here the timing is the game.
 - 2026-12-29 · #173 · **Code** moved to a door in the owls' tree, from 6 to 10 of 12 by the builder's own count. Picked from three lab looks (Tree door, Padlock, Swing), then given more effects and depth at the user's ask. The first flat stage with a camera: layers that slide against each other round a door that never moves, so buttons laid over it stay true.

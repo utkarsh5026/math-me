@@ -14,6 +14,9 @@ function pat(w: number, at = 0) { boom(230 - 120 * w, at, 0.1 + 0.16 * w, 0.14 +
 /** Digit span: wheels over a joint in the rails. */
 function clack(at = 0, k = 1) { tone(430, at, 0.045, 'triangle', 0.09 * k, 250); hiss(at, 0.025, 0.05 * k, 2600, 700) }
 
+/** Keys: heavy wood against wood. */
+function oak(at: number, v: number) { tone(330, at, 0.09, 'triangle', v, 120); tone(130, at, 0.2, 'sine', v * 1.4, 48); hiss(at, 0.09, v * 0.8, 1600, 200) }
+
 const on = () => { try { return getData().sound && typeof window !== 'undefined' } catch { return false } }
 
 /** Dominoes: wood on a wooden table. A dry click, the block's own note, and a short breath of table. */
@@ -680,12 +683,32 @@ export const sfx = {
   loopVerdict(inside: boolean) { if (!on()) return; if (inside) [784, 1046].forEach((f, i) => tone(f, i * 0.07, 0.2, 'triangle', 0.12)); else tone(300, 0, 0.22, 'triangle', 0.1, 240) },
   /** Keys: the keys flip face down, a soft falling tick per key, 45 ms apart. */
   keysFlip(n = 4) { if (!on()) return; for (let i = 0; i < Math.min(n, 7); i++) tone(900, i * 0.045, 0.04, 'triangle', 0.05, 600) },
-  /** Keys: a lock opens, a low click and two bright notes. */
-  keysUnlock() { if (!on()) return; tone(220, 0, 0.05, 'square', 0.05); tone(1320, 0.06, 0.06, 'triangle', 0.08); tone(1760, 0.11, 0.14, 'triangle', 0.08) },
-  /** Keys: a key wears out, a soft drooping note. */
-  keysWorn() { if (!on()) return; tone(520, 0, 0.16, 'sine', 0.07, 260) },
-  /** Keys: the vault is stuck, the lock rattles but won't turn: three quick low clicks. */
-  keysJam() { if (!on()) return; [0, 0.07, 0.14].forEach(t => tone(150, t, 0.05, 'square', 0.05)) },
+  /** Keys: a key is picked up, or put in the lock. */
+  keysPick() { if (!on()) return; tone(1500, 0, 0.05, 'triangle', 0.05); tone(2100, 0.04, 0.06, 'triangle', 0.04) },
+  keysIn() { if (!on()) return; hiss(0, 0.06, 0.07, 4200, 1200) },
+  /** Keys: two keys turn together, four rising clicks. */
+  keysTurn() { if (!on()) return; for (let i = 0; i < 4; i++) tone(900 + i * 90, i * 0.045, 0.03, 'triangle', 0.05) },
+  /** Keys: a wooden bolt goes back with a thud, and a note that climbs with each lock open (`n` from 1). */
+  keysBolt(n = 1) { if (!on()) return; oak(0, 0.15); tone([440, 523, 659, 784][Math.min(n, 4) - 1], 0.02, 0.24, 'triangle', 0.1) },
+  /** Keys: a key's last use, a bent little droop. */
+  keysBend() { if (!on()) return; tone(700, 0, 0.18, 'triangle', 0.06, 260) },
+  /** Keys: a wrong pair jams and rattles, then is thrown back out. */
+  keysJam() { if (!on()) return; [0, 0.07, 0.14, 0.21].forEach(t => { tone(330, t, 0.05, 'triangle', 0.1, 190); hiss(t, 0.03, 0.05, 2600, 800) }) },
+  keysSpit() { if (!on()) return; tone(620, 0, 0.14, 'triangle', 0.07, 280) },
+  /** Keys: a bar drops across a door that can't be opened any more, and is lifted off again. */
+  keysBar() { if (!on()) return; oak(0, 0.24); oak(0.11, 0.08) },
+  keysLift() { if (!on()) return; hiss(0, 0.2, 0.06, 600, 2400) },
+  /** Keys: the wheel spins faster and faster, or (`back`) slower and slower the other way. */
+  keysSpin(back = false) { if (!on()) return; for (let i = 0; i < 9; i++) tone(back ? 860 - i * 45 : 500 + i * 45, back ? 0.5 * (i / 9) ** 1.6 : 0.3 * Math.sqrt(i / 9), 0.03, 'triangle', 0.06) },
+  /** Keys: one bolt slams shut, and the whole door after three wrong pairs, with two notes that sink. */
+  keysSlam() { if (!on()) return; oak(0, 0.13) },
+  keysShut() { if (!on()) return; oak(0, 0.26); tone(330, 0.14, 0.3, 'triangle', 0.09, 311); tone(262, 0.4, 0.5, 'triangle', 0.09, 247) },
+  /** Keys: the door creaks open, light comes out as a chord (with a high answer for full marks), and you walk through. */
+  keysSwing() { if (!on()) return; tone(300, 0, 0.45, 'sawtooth', 0.014, 420); hiss(0, 0.5, 0.05, 400, 1800) },
+  keysLight(full = false) { if (!on()) return; [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.06, i === 3 ? 0.7 : 0.25, 'triangle', 0.1)); if (full) [1319, 1568, 2093].forEach((f, i) => tone(f, 0.34 + i * 0.09, i === 2 ? 0.6 : 0.16, 'triangle', 0.08)) },
+  keysStep() { if (!on()) return; oak(0, 0.05) },
+  /** Keys: an open lock or a worn-out key: nothing turns. */
+  keysBump() { if (!on()) return; tone(300, 0, 0.08, 'triangle', 0.08, 200) },
   /** Fold: the flaps crease up, a papery tick per flap falling 1400 to 800 Hz, 35 ms apart and a little lower each time. */
   foldCrease(flaps = 5) { if (!on()) return; for (let i = 0; i < Math.min(flaps, 6); i++) tone(1400 - i * 90, i * 0.035, 0.05, 'triangle', 0.05, 800 - i * 40) },
   /** Fold: a flap clacks shut against the box, a woody tick, higher for each flap of the five. */

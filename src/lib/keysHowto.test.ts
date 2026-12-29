@@ -60,8 +60,6 @@ describe("Keys' How to play", () => {
           expect(tapped, st.caption).toBe(false)
           expect([z.uses, z.shut, z.sel, z.picks]).toEqual([a.uses, a.shut, a.sel, a.picks])
         }
-        // Pi parties only once every lock is open.
-        if (z.pi === 'party') expect(z.shut).toEqual([])
       }
       const end = shots.at(-1)!
       expect(end.hand, st.caption).toBeNull()
@@ -73,8 +71,8 @@ describe("Keys' How to play", () => {
   it('step 2 picks up where step 1 leaves off, and step 3 where step 2 does', () => {
     const end1 = replay(KEYS_HOWTO[0]).at(-1)!.demo, end2 = replay(KEYS_HOWTO[1]).at(-1)!.demo
     expect(end1.up).toBe(false)
-    expect({ ...KEYS_HOWTO[1].start, pi: end1.pi }).toEqual(end1)
-    expect({ ...end2, pi: 'focus' }).toEqual(AFTER_EIGHT)
+    expect(KEYS_HOWTO[1].start).toEqual(end1)
+    expect(end2).toEqual(AFTER_EIGHT)
     expect(KEYS_HOWTO[2].start).toEqual(AFTER_EIGHT)
   })
 

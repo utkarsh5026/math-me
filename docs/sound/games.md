@@ -34,7 +34,7 @@ Read [`README.md`](README.md) first. **Every voice here is *proposed***: somethi
 | **Gears** | half | keep | Clockwork: clicks that find an even beat when it runs. Perfect: the beat gains a small bell | | 💡 |
 | **Glow** | own | lift | Shipped in #169: a music box, picked by the user over humming and glass bowls. The lights that counted sing goodnight slower and slower, and it rests on two notes. Perfect: a short rocking line down to C. Proved: three notes onto a soft chord | No fanfare at all. It's bedtime. **No sound for how dark the board is:** darker isn't closer. On 150 boards of each size, 56 to 72% of the best presses made it darker, and 75 to 96% of boards had a darker press that was worse. The old climbing chime is gone | ✅ #169 |
 | **Hex** | run, own | keep | Keep everything. S2 for the heartbeat | A user favourite | 💡 |
-| **Keys** | half (`tada`) | lift | Metal: keys jingle, a lock drops open. Perfect: a heavy door swings wide | A key that's right for later must not sound special | 💡 |
+| **Keys** | own | done | Shipped in #174: wood and metal: keys click in, a bolt thuds back with a note that climbs lock by lock, a wrong pair rattles. The door creaks and light comes out as a chord. Perfect: three higher notes answer it | A key that's right for later must not sound special | ✅ #174 |
 | **Liars** | half (`tada`) | lift | Whispers and a bell for honest. Perfect: the whole room says "ahh" | Only sound what's been proved | 💡 |
 | **Loop** | half | lift | The rope zips round. Perfect: the zip goes round twice | Never hint at a loose end | 💡 |
 | **Make 24** | shared | lift | Numbers squash together with a thump. 24 rings a bell | **No "closer" sound** (see rule 3) | 💡 |
