@@ -416,7 +416,7 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Digit span
 
-**Status:** 🔨 `claude/digit-train` · **Wave:** 4 · **Today:** 3 of 12 · **Route:** A, the road camera, or D · **Size:** M
+**Status:** 🧪 `claude/digit-train`, [lab](../../src/lab/digit-train.proto.tsx) · **Wave:** 4 · **Today:** 3 of 12 · **Route:** A, the road camera, or D · **Size:** M
 
 The page is `Memory.tsx`.
 
@@ -440,6 +440,18 @@ The page is `Memory.tsx`.
 **It's a memory test, so the test can't change.** Each digit is on screen for exactly as long as today, still, at the centre, at the same size. The train moves *between* digits. No digit on a wagon that's still in view when the next one shows.
 
 **Files.** `MemoryPieces.tsx`, `Memory.tsx`. `src/lib/memory.ts` untouched.
+
+**The time, pinned.** `src/lib/memoryTime.ts` says when each digit can be read, and its test holds that to the timers the page had: forwards and backwards 0.8 s each, one a second. A board has a blind that is up for exactly that long, and the train only rolls while every blind is down.
+
+*Chunks* already kept a digit up until its three were full (3 s, 2 s, 1 s), which "no digit still in view when the next one shows" would cut to 0.8 s and make harder. So its times stay as they were, three wagons stand still together, and the rule holds between one three and the next. The old tile flew off while the next digit was already up; a train can't, so each new three comes 0.2 s later.
+
+**Two traps.** A flag with the best span on it put one more digit next to the ones to remember, so it has a star. A wagon called back moves, sounds and looks the same right or wrong, and its note is its place in the row, never its digit.
+
+**Looks in the lab.** One train, three places. All show the digits the same way; they differ from when you start typing.
+
+- **Toy table:** the whole track on a table, both ends of the tunnel in view, so in order and reversed explain themselves with no cut. Costs: digits typed back are the smallest (37 px at 4, 27 px at 9, on a 390 px phone; 48 px today).
+- **Station:** from the platform, bigger digits (53 to 29 px). In order, the view has to travel along the hill to the far end.
+- **Mountain line:** the station, and every right answer climbs one stop on a map. Gives the run a journey, but covers the train driving off, and the climb could go with either of the others.
 
 **Done when.** The time each digit can be read is the same as before, checked in a test.
 
