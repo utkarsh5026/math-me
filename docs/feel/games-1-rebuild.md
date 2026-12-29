@@ -222,7 +222,7 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 ## The Drill scene
 
-**Status:** 💡 · **Wave:** 2 · **Today:** Sprint 5, Survival 4, Adaptive 3, Tricks 1 · **Route:** D · **Size:** M for the first, S for each after
+**Status:** 🔨 `claude/kind-cannon-4iesso`: the plain strip (on Tricks' practice) and Sprint's race are built and wait for the user's look. Survival, Adaptive, Daily Mix and Review are still 💡 · **Wave:** 2 · **Today:** Sprint 5, Survival 4, Adaptive 3, Tricks 1 · **Route:** D · **Size:** M for the first, S for each after
 
 One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mix, Review** and the practice part of **Tricks**.
 
@@ -246,7 +246,11 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 **Files.** New `src/components/DrillScene.tsx` with the plain strip and the events. A `scene` prop on `Drill`. One small file per mode's strip. Build the plain strip and Sprint's race first, show the user, then the rest one by one.
 
-**Done when.** Answers per minute don't fall: play ten Sprints each way before and after. No layout moves when a strip appears.
+**As built.** `runStrip.ts` is the plain strip and the base class, `sprintStrip.ts` the race, `DrillScene.tsx` the canvas with the chips over its sky. A mode's strip is a `MakeScene` handed to `Drill` as `scene`. Pi moves by plain physics with nothing queued, so an answer in mid-air just leaps again. A right answer clears a hurdle, a miss knocks one over. In Sprint the strip stands exactly where the chips and level meter were (104 pixels) and the meter waits in the twist's empty slot, so the question didn't move at all. On `Drill` the card starts lower than without a strip, and stays there. Pi's head on the card goes while the strip is up.
+
+**Worth knowing.** The strip hides at 760 pixels and under, and a phone browser with its bars showing is often shorter than that, so many phones only show it in the installed app. In Sprint it costs no room, so it could show there on shorter screens too: the user's call.
+
+**Done when.** Answers per minute don't fall: play ten Sprints each way before and after (only the user can: a script measured the wait for the next card, not a person). No layout moves when a strip appears.
 
 ---
 

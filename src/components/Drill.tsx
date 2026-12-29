@@ -6,7 +6,10 @@ import type { Problem } from '../lib/problems'
 import type { Answer, DrillResult } from '../lib/play'
 import { comboMult, toNextMult, xpForAnswer } from '../lib/game'
 import { buzz, sfx } from '../lib/sound'
+import DrillScene from './DrillScene'
 import Mascot, { usePi } from './Mascot'
+import type { MakeScene, SceneEvents } from './runStrip'
+import { useRoomy } from './useRoomy'
 import { Icon } from './icons'
 
 export type { Answer, DrillResult }
@@ -30,6 +33,8 @@ interface Props {
   avoidRepeat?: boolean
   /** Where the X button goes. */
   quitTo?: string
+  /** The strip above the question where the answers happen (`plainStrip`, or a mode's own). Drill only tells it what was scored. */
+  scene?: MakeScene
 }
 
 const REVEAL_MS = 1400
@@ -45,7 +50,7 @@ interface Floater { id: number; text: string; color: string }
  * x4 at 10, and each answer's XP is multiplied by it. A miss (Enter on a wrong
  * value, or Skip) breaks the combo, shows the answer, and goes to the review deck.
  */
-export default function Drill({ next, seconds, count, lives, onAnswer, onDone, status, endable, avoidRepeat = true, quitTo = '/' }: Props) {
+export default function Drill({ next, seconds, count, lives, onAnswer, onDone, status, endable, avoidRepeat = true, quitTo = '/', scene }: Props) {
   const [problem, setProblem] = useState<Problem | null>(null)
   const [idx, setIdx] = useState(0)
   const [input, setInput] = useState('')
@@ -70,6 +75,9 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
   const finished = useRef(false)
   const lastText = useRef('')
   const floaterId = useRef(0)
+  const strip = useRef<SceneEvents>(null)
+  const roomy = useRoomy()
+  const make = roomy ? scene : undefined
   const props = useRef({ next, onAnswer, onDone, count, avoidRepeat })
   props.current = { next, onAnswer, onDone, count, avoidRepeat }
   const live = useRef({ run, xp, hearts })
@@ -149,6 +157,7 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
       react(ms < 1500 ? 'impressed' : 'correct')
     }
     card.start({ scale: [1, 1.04, 1], transition: { duration: 0.25 } })
+    strip.current?.leap(newRun)
     advance()
   }, [problem, advance, card, react])
 
@@ -162,12 +171,14 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
     live.current.run = 0
     setRun(0)
     setReveal({ given })
+    strip.current?.stumble()
     card.start({ x: [0, -14, 14, -10, 10, -4, 0], transition: { duration: 0.45 } })
     let dead = false
     if (lives !== undefined) {
       const h = live.current.hearts - 1
       live.current.hearts = h
       setHearts(h)
+      strip.current?.heart(h)
       dead = h <= 0
     }
     react(dead ? 'deflated' : given ? 'oops' : 'shrug')
@@ -219,6 +230,23 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
     </motion.button>
   )
 
+  const countChip = (
+    <span className={`num shrink-0 rounded-full px-3 py-1 ${low ? 'bg-coral-l text-bad' : 'bg-[light-dark(#fff3d1,#3a2d0d)] text-[light-dark(#8a5a00,#ffd36b)]'}`}>
+      {timed ? `${Math.ceil(left / 1000)}s` : count ? `${Math.min(answers.current.length + 1, count)} / ${count}` : `${answers.current.length} answered`}
+    </span>
+  )
+  const comboChip = (
+    <AnimatePresence mode="popLayout">
+      {run > 0 && (
+        <motion.span key={mult} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }}
+          className="flex items-center gap-1 rounded-full bg-[light-dark(#ffe3d1,#3d2112)] px-3 py-1 text-[light-dark(#b8460c,#ffa76b)]">
+          <Icon name="flame" size={15} />{run} in a row{mult > 1 && <span className="ml-1 rounded-full bg-[#d6702e] px-1.5 text-white">x{mult}</span>}
+        </motion.span>
+      )}
+    </AnimatePresence>
+  )
+  const statusChip = status && <span className="min-w-0 truncate rounded-full bg-card px-3 py-1 text-muted">{status}</span>
+
   return (
     <div className="mx-auto flex max-w-md flex-col select-none">
       {/* Top bar: quit, progress, hearts or XP */}
@@ -247,26 +275,24 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
         )}
       </div>
 
-      {/* Chips */}
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm font-extrabold">
-        <span className={`num rounded-full px-3 py-1 ${low ? 'bg-coral-l text-bad' : 'bg-[light-dark(#fff3d1,#3a2d0d)] text-[light-dark(#8a5a00,#ffd36b)]'}`}>
-          {timed ? `${Math.ceil(left / 1000)}s` : count ? `${Math.min(answers.current.length + 1, count)} / ${count}` : `${answers.current.length} answered`}
-        </span>
-        <AnimatePresence mode="popLayout">
-          {run > 0 && (
-            <motion.span key={mult} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }}
-              className="flex items-center gap-1 rounded-full bg-[light-dark(#ffe3d1,#3d2112)] px-3 py-1 text-[light-dark(#b8460c,#ffa76b)]">
-              <Icon name="flame" size={15} />{run} in a row{mult > 1 && <span className="ml-1 rounded-full bg-[#d6702e] px-1.5 text-white">x{mult}</span>}
-            </motion.span>
-          )}
-        </AnimatePresence>
-        {status && <span className="rounded-full bg-card px-3 py-1 text-muted">{status}</span>}
-      </div>
+      {/* The strip carries the chips. Without one, and on short screens, they have their own row. */}
+      {make ? (
+        <DrillScene make={make} ref={strip}>
+          <span className="flex min-w-0">{comboChip}</span>
+          <span className="flex min-w-0 gap-1.5">{statusChip}{countChip}</span>
+        </DrillScene>
+      ) : (
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm font-extrabold">
+          {countChip}
+          {comboChip}
+          {statusChip}
+        </div>
+      )}
       <div className="mt-1 h-4 text-center text-xs font-bold text-muted">{run > 0 && toNextMult(run) > 0 ? `${toNextMult(run)} more for x${mult + 1}` : ''}</div>
 
       {/* Problem card */}
-      <div className="relative mt-5">
-        <div className="absolute -top-8 -left-3 z-10"><Mascot {...pi} combo={mult} size={64} /></div>
+      <div className={`relative ${make ? 'mt-3' : 'mt-5'}`}>
+        {!make && <div className="absolute -top-8 -left-3 z-10"><Mascot {...pi} combo={mult} size={64} /></div>}
         <motion.div animate={card} className="relative rounded-[28px] bg-card px-5 pt-8 pb-6 text-center shadow-[0_6px_0_var(--color-side)]">
           <div className="text-xs font-extrabold tracking-widest text-lilac-d">WHAT IS</div>
           <AnimatePresence mode="popLayout" initial={false}>

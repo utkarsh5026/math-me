@@ -215,6 +215,7 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
+- 2026-12-29 · `claude/kind-cannon-4iesso` · **The Drill scene** started: the plain strip on Tricks' practice and Sprint's race against your ghost, built straight from the user's note with no lab round. Not scored again until the user has seen it. No new sounds yet.
 - 2026-12-29 · #172 · **Deck Run** at a card table with Pi dealing, in the Chip tower look with living cards, from 4 to 11 of 12 by the builder's own count.
 - 2026-12-29 · #171 · **Digit span** on a toy train (picked from three lab looks: Toy table, Station, Mountain line), from 3 to 10 of 12 by the builder's own count. How long each digit can be read is pinned by a test, since here the timing is the game.
 - 2026-12-29 · #173 · **Code** moved to a door in the owls' tree, from 6 to 10 of 12 by the builder's own count. Picked from three lab looks (Tree door, Padlock, Swing), then given more effects and depth at the user's ask. The first flat stage with a camera: layers that slide against each other round a door that never moves, so buttons laid over it stay true.
