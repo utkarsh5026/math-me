@@ -72,16 +72,16 @@ export const DECKRUN_HOWTO: DeckRunStep[] = [
   },
   {
     caption: 'Land exactly on the target, then bank',
-    sub: 'Only an exact line can be **banked**. Every card in it scores points.',
+    sub: 'Only an exact line can be **banked**. Every card in it scores, and lifts Pi towards the bell.',
     start: S2,
-    frames: script(S2).num(0).op(0).num(1).op(1).num(2).bank().rest(1900).frames,
+    frames: script(S2).num(0).op(0).num(1).op(1).num(2).bank().rest(3400).frames,
     still: { line: [{ kind: 'num', i: 0, v: 4 }, { kind: 'op', i: 0 }, { kind: 'num', i: 1, v: 5 }, { kind: 'op', i: 1 }, { kind: 'num', i: 2, v: 7 }], banked: true, pi: 'correct', hand: 'bank' },
   },
   {
-    caption: 'More and trickier cards score more',
-    sub: '**Par** is the best line in your hand. Your run is graded against it.',
+    caption: 'Ring the bell: it hangs at par',
+    sub: '**Par** is the best line in your hand. More and trickier cards score more.',
     start: S3,
-    frames: script(S3).num(2).op(2).num(0).op(1).num(1).op(0).num(3).bank('party').rest(2200).frames,
+    frames: script(S3).num(2).op(2).num(0).op(1).num(1).op(0).num(3).bank('party').rest(3400).frames,
     still: {
       line: [{ kind: 'num', i: 2, v: 3 }, { kind: 'op', i: 2 }, { kind: 'num', i: 0, v: 8 }, { kind: 'op', i: 1 }, { kind: 'num', i: 1, v: 4 }, { kind: 'op', i: 0 }, { kind: 'num', i: 3, v: 6 }],
       banked: true, pi: 'party', hand: 'bank',
