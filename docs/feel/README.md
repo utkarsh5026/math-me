@@ -67,6 +67,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Gate Runner | 2 | 2 | 2 | 1 | 2 | 2 | 11 | [keep](games-3-keep.md#gate-runner) |
 | Robots | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#robots) |
 | Checkout | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#checkout) |
+| Deck Run | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#deck-run) |
 | Roll | 2 | 2 | 2 | 2 | 2 | 0 | 10 | [done](games-1-rebuild.md#roll) |
 | Traffic | 2 | 1 | 2 | 2 | 2 | 1 | 10 | [keep](games-3-keep.md#traffic) |
 | Pattern | 1 | 1 | 2 | 2 | 2 | 2 | 10 | [keep](games-3-keep.md#pattern) |
@@ -105,7 +106,6 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Cipher | 1 | 1 | 0 | 1 | 2 | 0 | 5 | [lift](games-2-lift.md#cipher) |
 | Survival | 0 | 0 | 1 | 1 | 1 | 1 | 4 | [rebuild](games-1-rebuild.md#the-drill-scene) |
 | Cut | 1 | 0 | 1 | 1 | 0 | 1 | 4 | [rebuild](games-1-rebuild.md#cut) |
-| Deck Run | 1 | 0 | 1 | 1 | 1 | 0 | 4 | [rebuild](games-1-rebuild.md#deck-run) |
 | Chime | 0 | 0 | 0 | 2 | 1 | 1 | 4 | [lift](games-2-lift.md#chime) |
 | Slide | 1 | 0 | 1 | 1 | 1 | 0 | 4 | [lift](games-2-lift.md#slide) |
 | Word square | 1 | 0 | 0 | 1 | 2 | 0 | 4 | [lift](games-2-lift.md#word-square) |
@@ -215,6 +215,7 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
+- 2026-12-29 · #172 · **Deck Run** at a card table with Pi dealing, in the Chip tower look with living cards, from 4 to 11 of 12 by the builder's own count.
 - 2026-12-29 · #167 · **Robots** moved into a toy room on Roll's floor and camera, from 7 to 11 of 12 by the builder's own count. Built straight from the user's note, no lab round. Spots and hint squares are painted twice, on the floor and again faintly over everything, because robots hide squares as well as walls do.
 - 2026-12-29 · #163 · **Bigger?** on a seesaw with two pals (picked from three lab looks: Seesaw pals, Candy scales, Tug of war), with less obvious pairs at the user's ask.
 - 2026-12-29 · #162 · **Checkout** rebuilt round Pi's lift, in the Ride look, from 4 to 11 of 12 by the builder's own count. `Bits` now takes any flat scene, not only the table camera.

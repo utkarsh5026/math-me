@@ -343,48 +343,50 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Deck Run
 
-**Status:** 🧪 `claude/deckrun-table`, `/lab/deckrun-table` · **Wave:** 3 · **Today:** 4 of 12 · **Route:** A, the table camera, cards upright · **Size:** M
+**Status:** ✅ #172 · **Wave:** 3 · **Was:** 4 of 12, **now** 11 · **Route:** A, the table camera, cards upright · **Size:** M
 
-**Today.** Tidy candy cards (`NumCard`, `OpChip` in `DeckRunPieces.tsx`) that slide into a line. Banking bumps a number.
+**Before.** Tidy candy cards (`NumCard`, `OpChip` in `DeckRunPieces.tsx`) that slide into a line. Banking bumps a number.
 
 **What's flat.** No table, nobody across it, and the best part of any card game, watching your line score, is one number changing.
 
 **The idea: a card table with Pi as the dealer.** The table top is tilted, the cards on it stand a little toward you so they stay readable.
 
-| Moment | Before | Then |
+| Moment | Before | Now |
 |---|---|---|
-| Deal | The cards are there | Pi flicks them across. They spin, slide, turn over and stop fanned out |
+| Deal | The cards are there | Pi tosses them across and they land on their feet |
 | Play a card | It glides to the line | It snaps down with a puff, its neighbours hop, the ones on the line shuffle up |
 | The wrong kind of card | A tap sound, nothing moves | It shakes its head, and the ones that can go next put themselves forward |
 | Doesn't fit (below 0, doesn't divide) | It shakes in the hand, a line of text | It flies to the line, bumps the last card and slides back into your hand. The same line of text |
 | Wild 7 | A picker of ten values | The same picker, over the rail |
 | Undo | It glides back | It hops back |
 | On target | A sound, the button pulses | The line lifts and hums on a lit strip, the board with the target lights up |
-| **Bank** | The number bumps, everything shows at once | Each card scores in turn, 0.17 s apart and getting faster, a note higher each, its chips flying off. A perk stamps its seal on the card it fired on |
+| **Bank** | The number bumps, everything shows at once | Each card scores in turn, 0.17 s apart and getting faster, a note higher each, its chips flying under Pi, who rides them towards the bell. A perk stamps its seal on the card it fired on |
 | All in | Hidden in the total | The whole line jumps at once |
-| Par | Confetti and a card of text | The last card jumps highest and slams, a freeze, Pi loses its hat, the line dances |
-| Under par | The best line, spelled out at once | Pi slides over the line you missed, face down. A tap turns it, one card at a time |
+| Par | Confetti and a card of text | The last card jumps highest and slams, a freeze, the bell rings, Pi loses its hat, the line dances |
+| Under par | The best line, spelled out at once | Pi jumps for the bell and can't reach it, with how far short beside it, then slides over the line you missed, face down. A tap turns it, one card at a time |
 | Pass | A card of text | Your cards drop away, then Pi's line, face down |
 | Waiting | Pi blinks | Pi flips a chip, looks about, yawns |
 | A tap while it counts | Nothing | It finishes at once |
 
-**What's in the lab.** Three looks on one engine (`src/lab/deckrun-*.ts`), on today's rules.
+**What was in the lab.** Three looks on one engine (now only in the history at `45e3d65`), on the same rules. The user picked **Chip tower, living cards** on 29 December 2026.
 
 | Look | What it is | Costs |
 |---|---|---|
 | **Dealer** | The plan as written: flat cards, spins and slides, chips in piles of five in front of you | The calmest one. How close you were to par is only in words |
 | **Card folk** | The cards are alive: ten characters and four operators, no two with the same eyes. They hop and jump | The number is a little lower and smaller on the card to make room for eyes |
-| **Chip tower** | When you bank, the camera looks up, and each card's chips push Pi towards a bell that hangs at par, in that card's colour | The table is small while it counts. The round's par shows as the count starts, not after it |
+| **Chip tower** (built) | When you bank, the camera looks up, and each card's chips push Pi towards a bell that hangs at par, in that card's colour | The table is small while it counts. The round's par shows as the count starts, not after it |
 
-**Living cards** is a switch, so the tower can have them too. The builder would pick the tower with living cards: it is the only one where par is something you see.
+**Living cards** was a switch, so the tower could have the characters of Card folk. The tower is the only one where par is something you see.
 
 **One canvas instead of route C.** The plan said CSS cards on a tilted table. The deal, the chips and the tower all cross the table in the air, so it's drawn like Roll and Pancakes, with real buttons laid over the hand ([K7](kit.md#k7--taps-keys-and-screen-readers)).
 
-**Files.** `DeckRunPieces.tsx`, `DeckRun.tsx`. The How to play uses the same pieces. `src/lib/deckrun.ts` untouched.
+**Files.** `src/components/deckrunShow.ts` (the show), `deckrunArt.ts` (the cards, Pi, the table), `DeckRunStage.tsx` (the page's side), `src/lib/deckrunScore.ts` (a line's points card by card). `src/lib/deckrun.ts` is untouched. The round is settled the moment it's banked, and the show only counts it out.
+
+**Learned.** Par is a height here, so "how close was I?" needs no words. Eyes stick out over the top edge of a card, so the number stays the biggest thing on it. A single big eye shut for joy looks like a frown, so the one-eyed ones keep theirs open. The score is the builder's own; nobody has played it on a phone at the time of writing, and the sounds were written without hearing them.
 
 **Goes well with** "a bar you have to clear" (the research Doc's first pick of all): today a run can't be lost. It's a rule change, so it needs the user's yes, and it's what would make this table matter. Do the table first or both together.
 
-**Done when.** Scoring a five-card line takes under 1.2 s, and a tap finishes it at once.
+**Done when.** Scoring a five-card line takes under 1.2 s (1.12 s at most), and a tap finishes it at once. Both are tests.
 
 ---
 

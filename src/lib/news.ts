@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'deckrun-table', date: '2026-12-29', kind: 'update', to: '/deckrun', title: 'Pi deals at Deck Run',
+    text: 'The cards are alive now, and banking a line lifts Pi on your chips. Reach par and the bell rings.' },
   { id: 'robots-room', date: '2026-12-29', kind: 'update', to: '/robots', title: 'Robots moved into a toy room',
     text: 'Zip, Bop and Pip are squishy little boxes on wheels now, and they talk back. Get Zip home and the star rides on its head.' },
   { id: 'bigger-scales', date: '2026-12-29', kind: 'update', to: '/compare', title: 'Bigger is on a seesaw',

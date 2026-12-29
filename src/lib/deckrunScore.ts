@@ -1,4 +1,4 @@
-import { linePoints, OP_POINTS, type Op, type PerkId } from '../lib/deckrun'
+import { linePoints, OP_POINTS, type Op, type PerkId } from './deckrun'
 
 /** One card's share of a line: what it is worth by itself, and what each perk makes of it. */
 export interface Part { kind: 'num' | 'op'; base: number; perks: { id: PerkId; label: string; to: number }[]; points: number }

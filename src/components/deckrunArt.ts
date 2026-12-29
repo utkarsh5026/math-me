@@ -1,9 +1,9 @@
-import { ball, drawPi, INK, line, type Ctx, type Look, type Pose } from '../components/chaserArt'
-import type { Cam, Vec } from '../components/show/camera'
-import { poly } from '../components/show/solids'
+import { ball, drawPi, INK, line, type Ctx, type Look, type Pose } from './chaserArt'
+import type { Cam, Vec } from './show/camera'
+import { poly } from './show/solids'
 import { GLYPH, type Op } from '../lib/deckrun'
 
-/** Lab: the pieces of Deck Run's card table. Cards are flat things placed in space; everybody else stands up and faces you. */
+/** The pieces of Deck Run's card table. Cards are flat things placed in space, with a face, arms and legs; everybody else stands up and faces you. */
 
 const TAU = Math.PI * 2
 /** Face, side and ink, as in PALETTE. */
@@ -42,7 +42,7 @@ export function cardShadow(c: Ctx, cam: Cam, p: Place, w: number, h: number, alp
 }
 
 export interface Alive { mood: 'ok' | 'happy' | 'no' | 'wow'; look: Look; t: number; up: number; kick: number }
-export interface CardLook { alive: Alive | null; /** How brightly it is lit, 0 to 1. */ lit: number; dim: number; /** What a wild 7 is played as. */ v?: number }
+export interface CardLook { alive: Alive; /** How brightly it is lit, 0 to 1. */ lit: number; dim: number; /** What a wild 7 is played as. */ v?: number }
 
 const back = (c: Ctx, shape: (k: number) => void) => {
   c.fillStyle = '#fffaf0'; shape(0); c.fill(); c.fillStyle = '#ff6b8b'; shape(9); c.fill()
@@ -54,16 +54,16 @@ const back = (c: Ctx, shape: (k: number) => void) => {
 export function drawNum(c: Ctx, cam: Cam, p: Place, face: number, o: CardLook) {
   const f = frame(cam, p, CARD.h), W = CARD.w * 100, H = CARD.h * 100, R = CARD.r * 100, [bg, side, ink] = numCoat(face)
   const seen = cam.sees(f.mid, f.n), shape = (k: number) => { c.beginPath(); c.roundRect(-W / 2 + k, -H / 2 + k, W - k * 2, H - k * 2, R - k * 0.6) }
-  if (o.alive) onto(c, cam, f, -THICK / 2, () => limbs(c, W, H, side, o.alive!))
+  onto(c, cam, f, -THICK / 2, () => limbs(c, W, H, side, o.alive))
   for (const k of seen ? [-1, -0.66, -0.33] : [0, -0.33, -0.66]) onto(c, cam, f, THICK * k, () => { c.fillStyle = side; shape(0); c.fill() })
   if (!seen) { onto(c, cam, f, -THICK, () => { c.scale(-1, 1); back(c, shape) }); return }
   onto(c, cam, f, 0, () => {
     c.fillStyle = '#fffaf0'; shape(0); c.fill(); c.fillStyle = bg; shape(8); c.fill()
     c.fillStyle = '#ffffff40'; c.beginPath(); c.roundRect(-W / 2 + 14, -H / 2 + 14, W - 28, 26, 13); c.fill()
-    const s = `${o.v ?? face}`, a = o.alive
-    text(c, s, 0, a ? 24 : 3, s.length > 1 ? 86 : 104, ink)
+    const s = `${o.v ?? face}`
+    text(c, s, 0, 24, s.length > 1 ? 86 : 104, ink)
     if (o.v !== undefined && o.v !== face) { pill(c, W / 2 - 22, H / 2 - 22, 50, 32, 16, '#fffaf0'); text(c, '7★', W / 2 - 22, H / 2 - 22, 24, ink) }
-    if (a) faceOf(c, face, a, -H / 2 + 8, W, ink, bg)
+    faceOf(c, face, o.alive, -H / 2 + 8, W, ink, bg)
     if (o.dim > 0) { c.globalAlpha = o.dim; c.fillStyle = '#5b3a3a'; shape(0); c.fill(); c.globalAlpha = 1 }
     if (o.lit > 0) { c.globalAlpha = o.lit; c.strokeStyle = '#ffffff'; c.lineWidth = 12; shape(4); c.stroke(); c.fillStyle = '#ffffff30'; shape(0); c.fill(); c.globalAlpha = 1 }
   })
@@ -71,15 +71,15 @@ export function drawNum(c: Ctx, cam: Cam, p: Place, face: number, o: CardLook) {
 /** An operator token: a thick round chip. */
 export function drawOp(c: Ctx, cam: Cam, p: Place, op: Op, o: CardLook) {
   const f = frame(cam, p, TOKEN * 2), R = TOKEN * 100, [bg, side, ink] = OP_COAT[op], seen = cam.sees(f.mid, f.n), disc = (k: number, col: string) => ball(c, 0, 0, R - k, R - k, col)
-  if (o.alive) onto(c, cam, f, -THICK / 2, () => limbs(c, R * 1.7, R * 1.85, side, o.alive!))
+  onto(c, cam, f, -THICK / 2, () => limbs(c, R * 1.7, R * 1.85, side, o.alive))
   for (const k of seen ? [-1, -0.66, -0.33] : [0, -0.33, -0.66]) onto(c, cam, f, THICK * k, () => disc(0, side))
   onto(c, cam, f, seen ? 0 : -THICK, () => {
     disc(0, '#fffaf0')
     c.fillStyle = side; for (let i = 0; i < 8; i++) { const a = (i * TAU) / 8; c.beginPath(); c.arc(0, 0, R, a - 0.16, a + 0.16); c.arc(0, 0, R - 9, a + 0.16, a - 0.16, true); c.fill() }
     disc(9, seen ? bg : '#ff6b8b')
     if (!seen) return
-    text(c, GLYPH[op], 0, o.alive ? 8 : 1, 84, ink)
-    if (o.alive) faceOf(c, op === '-' ? 13 : op === '*' ? 14 : op === '/' ? 15 : 12, o.alive, -R + 6, R * 1.7, ink, bg)
+    text(c, GLYPH[op], 0, 8, 84, ink)
+    faceOf(c, op === '-' ? 13 : op === '*' ? 14 : op === '/' ? 15 : 12, o.alive, -R + 6, R * 1.7, ink, bg)
     if (o.dim > 0) { c.globalAlpha = o.dim; disc(0, '#5b3a3a'); c.globalAlpha = 1 }
     if (o.lit > 0) { c.globalAlpha = o.lit * 0.3; disc(0, '#ffffff'); c.globalAlpha = 1 }
   })
@@ -154,11 +154,11 @@ export function chip(c: Ctx, x: number, y: number, r: number, cos: number, h: nu
   ball(c, x, y - h, r, r * cos, col); ball(c, x, y - h, r * 0.62, r * cos * 0.62, '#fffaf0'); ball(c, x, y - h, r * 0.5, r * cos * 0.5, col)
 }
 /** A board on two legs with a number on it: the one to land on, and what your line is worth. */
-export function sign(c: Ctx, name: string, n: number, glow: number, dark: boolean, pop = 0) {
+export function sign(c: Ctx, name: string, n: number, glow: number, dark: boolean) {
   for (const d of [-1, 1]) { c.fillStyle = '#9c5230'; c.fillRect(d * 30 - 4, -26, 8, 28) }
   pill(c, 0, -62, 116, 86, 18, '#9c5230'); pill(c, 0, -66, 116, 86, 18, '#c9774a'); pill(c, 0, -66, 102, 72, 12, dark ? '#fff0dc' : '#fffaf0')
   if (glow > 0) { c.globalAlpha = glow; pill(c, 0, -66, 102, 72, 12, '#ffe08a'); c.globalAlpha = 1 }
-  text(c, name, 0, -91, 13, '#9c5230'); text(c, `${n}`, 0, -59, (n > 99 ? 42 : 50) + pop * 9, INK)
+  text(c, name, 0, -91, 13, '#9c5230'); text(c, `${n}`, 0, -59, n > 99 ? 42 : 50, INK)
 }
 /** The bell at par, seen from the front; `ring` swings it. */
 export function bell(c: Ctx, ring: number, lit: boolean) {

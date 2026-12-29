@@ -80,7 +80,7 @@ Here the clock, hearts or a rival end the round. The end matters most: **round o
 | **Bigger?** | run | rebuild | Big scales: the heavier side thumps, and close ones creak | The creak may only come after the answer | 💡 |
 | **Boss Battle** | run, own | keep | Keep everything | | 💡 |
 | **Checkout** | run | done | Shipped in #162: Pi's lift, with a thock for a dart, a bell when it stops and a breath of crowd at par. Still to try: a last-ten-seconds clock and a new best of its own (S4) | The last ten seconds use Roll's `tick`, which means something else there | ✅ #162 |
-| **Deck Run** | run | rebuild | Cards and chips. Banking at par: a stack of chips lands | | 💡 |
+| **Deck Run** | run, own | done | Cards and chips. Each card scores a five-note step higher with a clink, and a perk rings on top. At par the last card slams, the bell rings and a stack of chips lands | Not heard by anyone yet | ✅ #172 |
 | **Digit span** | run | rebuild | A train: each digit one wagon's note, so calling them back plays the tune again | **During recall, a digit's sound must not say if it's right** | 💡 |
 | **Gate Runner** | run, own | keep | Keep. One boss wall still ends on the shared tunes | | 💡 |
 | **Pop** | run | lift | Bubbles, higher as the streak grows. Out of hearts: the last bubble sinks | | 💡 |
