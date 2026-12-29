@@ -133,4 +133,5 @@ Go one game at a time. If a game's look is being built, its sound moves up with 
 
 ## Log
 
+- 2026-12-29 · #171 · Digit span got its train sounds with its new look. The digits themselves sound as they did.
 - 2026-12-28 · #164 · Written after the shared endings, from the code and the user's research plan. No game's voice has been started.

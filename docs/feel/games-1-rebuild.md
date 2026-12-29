@@ -447,11 +447,11 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Digit span
 
-**Status:** 💡 · **Wave:** 4 · **Today:** 3 of 12 · **Route:** A, the road camera, or D · **Size:** M
+**Status:** ✅ #171 (Toy table) · **Wave:** 4 · **Was:** 3 of 12, **now** 10 · **Route:** A, the road camera, or D · **Size:** M
 
 The page is `Memory.tsx`.
 
-**Today.** Digits pop up in the middle one at a time, then you type them. Chunks (`TileShow`, `TileSlots` in `MemoryPieces.tsx`) put them on tiles of three, which is a good idea in plain clothes.
+**Before.** Digits popped up in the middle one at a time, then you typed them. Chunks put them on tiles of three, which was a good idea in plain clothes.
 
 **The idea: a train.** Each digit rides past in a wagon and into a tunnel. Then the platform is empty and you call the wagons back in order. It fits this game better than any other because the train *is* the rules:
 
@@ -472,11 +472,30 @@ The page is `Memory.tsx`.
 
 **Files.** `MemoryPieces.tsx`, `Memory.tsx`. `src/lib/memory.ts` untouched.
 
+**The time, pinned.** `src/lib/memoryTime.ts` says when each digit can be read, and its test holds that to the timers the page had: forwards and backwards 0.8 s each, one a second. A board has a blind that is up for exactly that long, and the train only rolls while every blind is down.
+
+*Chunks* already kept a digit up until its three were full (3 s, 2 s, 1 s), which "no digit still in view when the next one shows" would cut to 0.8 s and make harder. So its times stay as they were, three wagons stand still together, and the rule holds between one three and the next. The old tile flew off while the next digit was already up; a train can't, so each new three comes 0.2 s later.
+
+**Two traps.** A flag with the best span on it put one more digit next to the ones to remember, so it has a star. A wagon called back moves, sounds and looks the same right or wrong, and its note is its place in the row, never its digit.
+
+**Looks tried.** One train, three places, and the user picked **Toy table** (2026-12-29): the whole track on a table with both ends of the tunnel in view, so in order and reversed explain themselves with no cut. Its cost is that digits typed back are smaller than before (37 px at 4 digits, 27 at 9, on a 390 px phone; it was 48). Not picked: **Station** (from the platform, bigger digits, but in order the view has to travel to the far end) and **Mountain line** (the station, with a map where every right answer climbs a stop; the climb would still fit this look).
+
+**Built.** `trainShow.ts` (the show), `trainArt.ts`, `TrainStage.tsx`, `MemoryHowTo.tsx`. What the build decided:
+
+- The start screen has the train on it, waiting at the end it will come out of, so Forwards and Backwards show what they mean before a run.
+- A small train at the top has a wagon for each digit and fills as they pass (it was a row of dots). After a right answer the new wagon drops onto its end.
+- There are only as many wagons as digits, so one digit too many is refused with a jerk. Forwards used to let you type past the end.
+- The last miss of a run stays up for 1.5 s before the results, as Chunks already did, so you see which wagon slipped. A tap or Enter skips it.
+- The flag flies once there is a best, and a new best hoists it again, once a run. On a first run it goes up without the words.
+- One wagon wrong is a near miss: a softer brake and SO CLOSE!
+- The pals stay quite still while digits are up. They hop while you type, nod off after 9 quiet seconds, cheer and gasp.
+
 **Done when.** The time each digit can be read is the same as before, checked in a test.
 
 ---
 
 ## Log
 
+- 2026-12-29 · #171 · Digit span built (Toy table).
 - 2026-12-29 · #162 · Checkout built (Ride).
 - 2026-12-28 · `claude/feel-roadmap` · All sections written.
