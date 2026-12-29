@@ -333,7 +333,7 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Deck Run
 
-**Status:** 💡 · **Wave:** 3 · **Today:** 4 of 12 · **Route:** C on a table, cards upright · **Size:** M
+**Status:** 🔨 `claude/deckrun-table` · **Wave:** 3 · **Today:** 4 of 12 · **Route:** C on a table, cards upright · **Size:** M
 
 **Today.** Tidy candy cards (`NumCard`, `OpChip` in `DeckRunPieces.tsx`) that slide into a line. Banking bumps a number.
 
