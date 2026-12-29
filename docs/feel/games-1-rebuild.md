@@ -114,8 +114,8 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 | A biggest one home at the bottom | Nothing | It settles onto the plate with a deep pat, and the plate rings |
 | Only the top one picked | A bump and a line of text | It flops over on the spot, looks silly, and Pi shrugs |
 | Par used up, not sorted | A line of text | Pi goes wavy-mouthed, with the same line |
-| Sorted at par | Syrup and butter | The butter drops slowly, then syrup runs down over every edge, stars and paper |
-| Sorted over par | Syrup and butter | "Yum!" and syrup, no butter |
+| Sorted at par | Syrup and butter | A party of about six seconds, skipped with a tap: a roll call from the plate up, the whole stack leaps and lands in order, the butter drops slowly, syrup, berries on the ledges, a dance, and a strawberry on top with two poppers |
+| Sorted over par | Syrup and butter | The roll call, "Yum!", syrup and a short dance. No leap, butter or fruit |
 | Waiting | Nothing | Steam, and Pi looks about, licks its lips and yawns |
 
 **What was in the lab.** Three looks on one engine (`src/lab/pancakes-*.ts`, now only in the history at `b518725`). The user picked **Big toss** on 29 December 2026.

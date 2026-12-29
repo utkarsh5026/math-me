@@ -106,3 +106,22 @@ export function steam(c: Ctx, x: number, y: number, f: number, k: number, t: num
   line(c, f * 0.07, '#ffffff', () => { for (let i = 0; i <= 8; i++) c[i ? 'lineTo' : 'moveTo'](x + Math.sin(i * 0.8 + t * 2.4) * f * 0.07 * (i / 8 + 0.3), y - (k * 0.5 + (i / 8) * 0.42) * f) })
   c.restore()
 }
+
+/** A blueberry, or a raspberry when `red`. */
+export function berry(c: Ctx, x: number, y: number, r: number, red: boolean) {
+  ball(c, x, y + r * 0.12, r * 1.08, r * 1.02, red ? '#8f1238' : '#27306f'); ball(c, x, y, r, r * 0.94, red ? '#e8375f' : '#4a5cc4')
+  if (red) for (const [a, b] of [[-0.45, 0.2], [0.05, 0.4], [0.5, 0.12], [0.1, -0.15]]) ball(c, x + a * r, y + b * r, r * 0.17, r * 0.17, '#ff8aa2')
+  else ball(c, x + r * 0.1, y - r * 0.45, r * 0.36, r * 0.2, '#27306f')
+  ball(c, x - r * 0.38, y - r * 0.4, r * 0.24, r * 0.18, '#ffffffc0')
+}
+
+/** A strawberry standing on its tip's side, leaves up; (x, y) is where it rests. */
+export function strawberry(c: Ctx, x: number, y: number, r: number) {
+  const body = (k: number, col: string) => { c.beginPath(); c.moveTo(0, k); c.bezierCurveTo(-0.75 * k, 0.75 * k, -1.25 * k, -0.75 * k, -0.5 * k, -0.85 * k); c.quadraticCurveTo(0, -k, 0.5 * k, -0.85 * k); c.bezierCurveTo(1.25 * k, -0.75 * k, 0.75 * k, 0.75 * k, 0, k); c.closePath(); c.fillStyle = col; c.fill() }
+  c.save(); c.translate(x, y - r * 0.92); c.scale(r, r)
+  body(1.1, '#a3123a'); body(1, '#f03a55')
+  for (const [a, b] of [[-0.4, -0.3], [0.05, -0.2], [0.45, -0.35], [-0.2, 0.2], [0.25, 0.25], [0.02, 0.6]]) ball(c, a, b, 0.055, 0.09, '#ffe08a')
+  ball(c, -0.52, -0.42, 0.12, 0.2, '#ffffff90')
+  for (const a of [-1.15, -0.6, 0, 0.6, 1.15]) { c.save(); c.translate(0, -0.85); c.rotate(a); ball(c, 0, -0.22, 0.17, 0.36, '#2fae63'); c.restore() }
+  c.restore()
+}

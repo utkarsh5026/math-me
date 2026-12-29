@@ -186,6 +186,10 @@ function Game({ board, level, table, kicker, quick, paused, onNext, onRestart, r
           <HintBtn step={hint} ready={flips > 0} unit="flip" onHint={nextHint} />
         </motion.div>}
       </AnimatePresence>
+      {/* The party never holds anyone up: this, a tap on the stack or Enter goes straight to the results. */}
+      {served && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} className="mt-4">
+        <Btn tone="white" depth={5} className="w-full px-3 text-base" onClick={() => setCelebrate(true)}>See my stars</Btn>
+      </motion.div>}
 
       <Strategy mode="pancakes">
         <p className="mt-2 font-semibold leading-relaxed text-body">Look at each pancake and the one under it (the plate counts as one bigger than the biggest pancake). When their sizes aren't next to each other, that's a gap. A sorted stack has no gaps.</p>
