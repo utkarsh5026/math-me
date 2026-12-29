@@ -333,7 +333,7 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Deck Run
 
-**Status:** 🔨 `claude/deckrun-table` · **Wave:** 3 · **Today:** 4 of 12 · **Route:** C on a table, cards upright · **Size:** M
+**Status:** 🧪 `claude/deckrun-table`, `/lab/deckrun-table` · **Wave:** 3 · **Today:** 4 of 12 · **Route:** A, the table camera, cards upright · **Size:** M
 
 **Today.** Tidy candy cards (`NumCard`, `OpChip` in `DeckRunPieces.tsx`) that slide into a line. Banking bumps a number.
 
@@ -341,15 +341,34 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 **The idea: a card table with Pi as the dealer.** The table top is tilted, the cards on it stand a little toward you so they stay readable.
 
-| Moment | Then |
-|---|---|
-| Deal | Pi flicks them across. They spin, slide, and stop fanned out |
-| Play a card | It snaps down, the ones on the line shuffle up |
-| Doesn't fit | It slides back off the table's edge into your hand |
-| On target | The line lifts and hums |
-| **Bank** | Each card scores in turn, 90 ms apart and getting faster, a note higher each, the number stacking up in chips. Perks fire on their card, where you can see them |
-| Par | The last card slams, Pi throws its hat |
-| Under par | Pi slides over the line you missed, face down. A tap turns it |
+| Moment | Before | Then |
+|---|---|---|
+| Deal | The cards are there | Pi flicks them across. They spin, slide, turn over and stop fanned out |
+| Play a card | It glides to the line | It snaps down with a puff, its neighbours hop, the ones on the line shuffle up |
+| The wrong kind of card | A tap sound, nothing moves | It shakes its head, and the ones that can go next put themselves forward |
+| Doesn't fit (below 0, doesn't divide) | It shakes in the hand, a line of text | It flies to the line, bumps the last card and slides back into your hand. The same line of text |
+| Wild 7 | A picker of ten values | The same picker, over the rail |
+| Undo | It glides back | It hops back |
+| On target | A sound, the button pulses | The line lifts and hums on a lit strip, the board with the target lights up |
+| **Bank** | The number bumps, everything shows at once | Each card scores in turn, 0.17 s apart and getting faster, a note higher each, its chips flying off. A perk stamps its seal on the card it fired on |
+| All in | Hidden in the total | The whole line jumps at once |
+| Par | Confetti and a card of text | The last card jumps highest and slams, a freeze, Pi loses its hat, the line dances |
+| Under par | The best line, spelled out at once | Pi slides over the line you missed, face down. A tap turns it, one card at a time |
+| Pass | A card of text | Your cards drop away, then Pi's line, face down |
+| Waiting | Pi blinks | Pi flips a chip, looks about, yawns |
+| A tap while it counts | Nothing | It finishes at once |
+
+**What's in the lab.** Three looks on one engine (`src/lab/deckrun-*.ts`), on today's rules.
+
+| Look | What it is | Costs |
+|---|---|---|
+| **Dealer** | The plan as written: flat cards, spins and slides, chips in piles of five in front of you | The calmest one. How close you were to par is only in words |
+| **Card folk** | The cards are alive: ten characters and four operators, no two with the same eyes. They hop and jump | The number is a little lower and smaller on the card to make room for eyes |
+| **Chip tower** | When you bank, the camera looks up, and each card's chips push Pi towards a bell that hangs at par, in that card's colour | The table is small while it counts. The round's par shows as the count starts, not after it |
+
+**Living cards** is a switch, so the tower can have them too. The builder would pick the tower with living cards: it is the only one where par is something you see.
+
+**One canvas instead of route C.** The plan said CSS cards on a tilted table. The deal, the chips and the tower all cross the table in the air, so it's drawn like Roll and Pancakes, with real buttons laid over the hand ([K7](kit.md#k7--taps-keys-and-screen-readers)).
 
 **Files.** `DeckRunPieces.tsx`, `DeckRun.tsx`. The How to play uses the same pieces. `src/lib/deckrun.ts` untouched.
 
