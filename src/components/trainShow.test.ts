@@ -141,6 +141,11 @@ describe('the answer', () => {
     expect(told.filter(e => e.k === 'ride')).toHaveLength(4); expect(told.filter(e => e.k === 'leave')).toHaveLength(1)
     expect(s.place(0).y).toBeLessThan(0)
   })
+  it('the pals land between their hops, however long the cheering lasts', () => {
+    const { s } = play('4729', 'forward'), { pals } = s as unknown as { pals: { z: number }[] }; for (const d of '4729') s.type(d)
+    run(s, 1); s.check()
+    for (let t = 0; t < 12; t += 1 / 60) { s.update(1 / 60); for (const p of pals) expect(p.z).toBeLessThan(0.4) }
+  })
 })
 
 it('with reduced motion the train rests once nothing happens, and wakes for a tap', () => {

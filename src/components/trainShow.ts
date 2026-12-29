@@ -235,7 +235,7 @@ export class TrainShow implements Show {
       p.v -= 14 * d; p.z += p.v * d; if (p.z < 0) { p.z = 0; p.v = 0 }
       if (this.phase === 'show' || this.o.calm) continue // Nobody fidgets while there is something to remember.
       p.next -= d
-      if (p.next < 0) { const glad = this.phase === 'right'; p.v = glad ? 3 : this.phase === 'miss' || this.dozing ? 0 : 1.4; p.next = glad ? 0.3 : 1.6 + this.dice() * 3 }
+      if (p.next < 0 && !p.z) { const glad = this.phase === 'right'; p.v = glad ? 3 : this.phase === 'miss' || this.dozing ? 0 : 1.4; p.next = glad ? 0.5 : 1.6 + this.dice() * 3 }
     }
     for (const s of this.smoke) s.t += d
     this.smoke = this.smoke.filter(s => s.t < 0.9)
