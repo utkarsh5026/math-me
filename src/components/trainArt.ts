@@ -1,11 +1,13 @@
-import { ball, INK, line, star, type Ctx } from '../components/chaserArt'
-import { drawRider } from '../components/checkoutArt'
-import { drawPi, LOOKS, type Mood as PalMood } from '../components/stampedeArt'
-import { poly } from '../components/show/solids'
+import { ball, INK, line, star, type Ctx } from './chaserArt'
+import { drawRider } from './checkoutArt'
+import { drawPi, LOOKS, type Mood as PalMood } from './stampedeArt'
+import { poly } from './show/solids'
 
 /**
- * Everything in the train looks, drawn on a canvas in real perspective. x goes
- * right, y towards you and z up; a wagon is about one unit tall. No state here.
+ * How everything on Digit span's toy table is drawn, on a canvas in real
+ * perspective: the train, the rails, the tunnel, the mountains and the pals. x
+ * goes right, y towards you and z up; a wagon is about one unit tall. No state
+ * here; what moves and when is in trainShow.ts.
  */
 type V = readonly [number, number, number]
 export interface View { x: number; y: number; z: number; /** 0 looks straight down, a quarter turn from the side. */ tilt: number; dist: number; /** Pixels to one unit at the point it looks at. */ px: number }
@@ -26,9 +28,9 @@ export class Lens {
 }
 
 export type Pair = readonly [face: string, side: string]
-/** The colours the digits had, by place in the row. */
+/** By place in the row, the colours Digit span has always given its digits. */
 export const COATS: readonly Pair[] = [['#8f79ff', '#5a3fd6'], ['#ff8fb8', '#d65a8a'], ['#35d3a2', '#138a66'], ['#ffa76b', '#d6702e'], ['#6fd3ff', '#2a9fd6'], ['#ffc83d', '#d99a00']]
-/** The colours the tiles of three have in Chunks. */
+/** Chunks: a colour for each three. */
 export const TRIOS: readonly Pair[] = [['#6fd3ff', '#2a9fd6'], ['#ffc83d', '#d99a00'], ['#ff8fb8', '#d65a8a'], ['#b8f28c', '#7cc24a'], ['#ffa76b', '#d6702e'], ['#c9b8ff', '#9a85e6']]
 const FONT = 'Fredoka, Nunito, ui-rounded, system-ui, sans-serif'
 
@@ -78,9 +80,9 @@ export const WIDE = 0.56
 /** The middle of a wagon's board, and how tall a digit on it is (its font size), in units. */
 export const BOARD_Z = 0.64
 export const DIGIT = 0.82
-/** What a wagon's board shows. `open` is how far its blind is up. */
+/** What a wagon's board shows. `open` is how far its blind is up, 0 to 1. */
 export interface Face { digit: string; open: number; ink?: string; board?: string }
-export interface Wagon { coat: Pair; face: Face | null; turn: number; /** What was typed, crossed out over the right digit. */ was?: string; rider?: { look: number; k: number; mood: PalMood } | null; glow?: number }
+export interface Wagon { coat: Pair; face: Face | null; turn: number; /** What was typed, crossed out over the right digit. */ was?: string; rider?: { look: number; k: number; mood: PalMood } | null; }
 
 export function drawWagon(c: Ctx, L: Lens, o: Place, w: Wagon) {
   const at = local(o), [face, side] = w.coat, H = LONG / 2, W = WIDE / 2
@@ -99,7 +101,6 @@ export function drawWagon(c: Ctx, L: Lens, o: Place, w: Wagon) {
       for (const x of [-21, 21]) wheel(c, x, 50, 13.5, (k === 'right' ? 1 : -1) * w.turn, '#fff3d6')
     })
   })
-  if (w.glow) { const q = L.p(...at(0, 0, 0.6)); c.save(); c.globalAlpha = w.glow; c.strokeStyle = '#fff'; c.lineWidth = q.f * 0.05; c.beginPath(); c.ellipse(q.x, q.y, q.f * 0.62, q.f * 0.7, 0, 0, 7); c.stroke(); c.restore() }
   if (w.was !== undefined) {
     const q = L.p(...at(0, 0, 1.36)), r = Math.max(11, q.f * 0.21)
     c.save(); c.translate(q.x, q.y); rr(c, -r, -r, r * 2, r * 2, r * 0.6, INK); rr(c, -r + 2, -r + 2, r * 2 - 4, r * 2 - 4, r * 0.5, '#fff')
@@ -200,19 +201,16 @@ export function rails(c: Ctx, L: Lens, path: (s: number) => { x: number; y: numb
 
 const STONE: Coat = { face: '#d8cbe8', side: '#a997c4', top: '#efe6fa' }
 const STONE_D: Coat = { face: '#8d7f9e', side: '#665a78', top: '#a396b5' }
-/** A stone gate over the rails: the dark way in and its far post first, then the near post and the beam when `near`. */
-export function portal(c: Ctx, L: Lens, o: { x: number; y: number; a: number }, near: boolean, dark: boolean, lit = 0) {
-  const at = local({ ...o, hop: 0, tip: 0 }), S = dark ? STONE_D : STONE, side = L.sees(at(0, 0, 0), [-Math.sin(o.a), Math.cos(o.a), 0]) ? 1 : -1, flat = Math.abs(Math.sin(o.a)) > 0.7
-  if (!near) {
-    const q = [at(0, -0.5, 0), at(0, -0.5, 1.1), at(0, -0.3, 1.34), at(0, 0.3, 1.34), at(0, 0.5, 1.1), at(0, 0.5, 0)].map(p => L.p(...p))
-    poly(c, q); c.fillStyle = '#2b1f3d'; c.fill()
-    if (!flat) block(c, L, at, -0.14, 0.14, side * -0.56 - 0.1, side * -0.56 + 0.1, 0, 1.3, S, 0.04)
-    return
-  }
-  if (flat) block(c, L, at, -0.12, 0.12, side * -0.6 - 0.12, side * -0.6 + 0.12, 0, 1.36, S, 0.04)
-  block(c, L, at, -0.14, 0.14, side * 0.6 - 0.12, side * 0.6 + 0.12, 0, 1.36, S, 0.04)
+/** The opening of a tunnel in a rock face at (x, y), as points on the canvas. */
+export const arch = (L: Lens, x: number, y: number) => [[-0.5, 0], [-0.5, 1.1], [-0.3, 1.34], [0.3, 1.34], [0.5, 1.1], [0.5, 0]].map(([a, z]) => L.p(x + a, y, z))
+/** The dark way in. */
+export function tunnel(c: Ctx, L: Lens, x: number, y: number) { poly(c, arch(L, x, y)); c.fillStyle = '#2b1f3d'; c.fill() }
+/** The stone gate round it, with a lamp that is lit while the train is near. */
+export function gate(c: Ctx, L: Lens, x: number, y: number, dark: boolean, lit: boolean) {
+  const at = local({ x, y, a: Math.PI / 2, hop: 0, tip: 0 }), S = dark ? STONE_D : STONE
+  for (const d of [-1, 1]) block(c, L, at, -0.13, 0.13, d * 0.6 - 0.12, d * 0.6 + 0.12, 0, 1.36, S, 0.04)
   block(c, L, at, -0.17, 0.17, -0.78, 0.78, 1.36, 1.62, S, 0.05)
-  const l = L.p(...at(-0.18, 0, 1.49)); if (flat || lit) { ball(c, l.x, l.y, l.f * 0.1, l.f * 0.1, INK); ball(c, l.x, l.y, l.f * 0.075, l.f * 0.075, lit > 0 ? '#ffe27a' : '#8f79ff') }
+  const l = L.p(x, y + 0.18, 1.49); ball(c, l.x, l.y, l.f * 0.1, l.f * 0.1, INK); ball(c, l.x, l.y, l.f * 0.075, l.f * 0.075, lit ? '#ffe27a' : '#8f79ff')
 }
 
 // ---------- scenery ----------
@@ -232,11 +230,6 @@ export function pal(c: Ctx, L: Lens, x: number, y: number, z: number, look: numb
   for (const d of [-1, 1]) ball(c, d * 11, -2, 8, 5, LOOKS[look % LOOKS.length].col[1])
   c.translate(0, -3); drawPi(c, LOOKS[look % LOOKS.length], mood); c.restore()
 }
-export function cloud(c: Ctx, x: number, y: number, r: number, col: string) { for (const [a, b, k] of [[-1, 0.15, 0.6], [0, -0.1, 0.9], [1, 0.15, 0.65], [0.1, 0.3, 0.85]]) ball(c, x + a * r, y + b * r, r * k, r * k * 0.72, col) }
-/** A ridge of hills across the whole canvas, drawn from `base` down. */
-export function ridge(c: Ctx, w: number, h: number, base: number, high: number, shift: number, wide: number, col: string) {
-  c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w + 8; x += 8) { const q = (x + shift) / wide; c.lineTo(x, base - high * (0.5 + 0.32 * Math.sin(q * 2.1) + 0.18 * Math.sin(q * 4.7 + 1))) } c.lineTo(w, h); c.closePath(); c.fillStyle = col; c.fill()
-}
 /** A range of rock with its foot on the ground at depth y, from x1 to x2: at least `cliff` tall everywhere, with peaks up to `top`, and snow on the high ones. */
 export function mountain(c: Ctx, L: Lens, x1: number, x2: number, y: number, top: number, cliff: number, col: Pair, snow: string, seed = 0) {
   const wide = x2 - x1, peaks = Math.max(1, Math.round(wide / 2.6)), pts: { x: number; y: number }[] = []
@@ -249,5 +242,19 @@ export function mountain(c: Ctx, L: Lens, x1: number, x2: number, y: number, top
   const line0 = cliff + (top - cliff) * 0.5, M = peaks * 8
   c.beginPath(); c.moveTo(a.x - 20, -999); for (let i = 0; i <= M; i++) { const p = L.p(x1 + wide * (i / M), y, line0 + (i % 2 ? -0.13 : 0.1)); c.lineTo(p.x, p.y) } c.lineTo(b.x + 20, -999); c.closePath(); c.fillStyle = snow; c.fill()
   for (let i = 1; i < peaks * 3; i++) { const p = L.p(x1 + (wide * i) / (peaks * 3), y, 0.35 + ((i * 7) % 5) * 0.2); c.globalAlpha = 0.5; c.fillStyle = col[1]; c.beginPath(); c.roundRect(p.x, p.y, p.f * 0.34, p.f * 0.07, p.f * 0.035); c.fill(); c.globalAlpha = 1 }
+  c.restore()
+}
+
+/** The train you are remembering, small, at the top: a wagon for each digit, bright once it has passed. `fresh` is the newest wagon, still landing (0 to 1). */
+export function strip(c: Ctx, w: number, coats: readonly Pair[], gaps: readonly number[], passed: number, fresh: number, dark: boolean) {
+  const n = coats.length, size = Math.min(17, (w - 60) / (n + 1.6)), step = size + 3, wide = (n + 1) * step + gaps[n - 1], x0 = (w - wide) / 2, y = 13
+  c.save(); c.fillStyle = dark ? '#2a1f5c66' : '#ffffffb8'; c.beginPath(); c.roundRect(x0 - 11, y - 6, wide + 20, size + 13, 12); c.fill()
+  const car = (x: number, up: number, face: string, side: string) => { c.fillStyle = side; c.beginPath(); c.roundRect(x, y + up, size, size, 4.5); c.fill(); c.fillStyle = face; c.beginPath(); c.roundRect(x, y + up, size, size * 0.8, 4); c.fill() }
+  car(x0, 0, '#ff6b6b', '#c93f55'); c.fillStyle = '#ffc83d'; c.fillRect(x0 + size * 0.2, y - size * 0.24, size * 0.26, size * 0.28)
+  coats.forEach(([face, side], i) => {
+    const last = i === n - 1 ? fresh : 1, up = -(1 - last) * 26 + (last > 0.75 && last < 1 ? Math.sin((last - 0.75) * 12.6) * -3 : 0)
+    c.globalAlpha = last < 0.2 ? last * 5 : 1
+    if (i < passed) car(x0 + (i + 1) * step + gaps[i], up, face, side); else car(x0 + (i + 1) * step + gaps[i], up, dark ? '#8d82b8' : '#ddd3f5', dark ? '#6a5f94' : '#bfb2e2')
+  })
   c.restore()
 }

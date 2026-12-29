@@ -56,12 +56,15 @@ Shared systems that matter most here: G3 (see [`shared.md`](shared.md)).
 
 **Decided (user, 2026-12-23).** The plateau is 3 forwards runs without a new best. Digits arrive one by one into a tile that stays until it's full. Forwards only.
 
+**Look (user, 2026-12-29): a train.** The whole game moved onto a toy train ([feel](../feel/games-1-rebuild.md#digit-span), #171), so Chunks is now wagons coupled in threes. The times each digit is up are the same; each new three comes 0.2 s later. The Snap look below is gone.
+
 **Look (user, 2026-12-23): A Snap.** Digits drop into a candy tile, which clicks shut and flies up to a row of held tiles; a miss shows the right digits and marks each tile that slipped, for 2 seconds, on the last miss too. Sounds are all reused: `plink` for each digit, `snap` when a tile fills, `trio` on the card. Not picked: Train (tiles as wagons behind Pi's engine) and Fuse (three big digits sliding into one number, no tile).
 
 ---
 
 ## Log
 
+- 2026-12-29 · #171 · Chunks rides the train; the tiles are gone.
 - 2026-12-23 · #141 · memory-1 built in the Snap look; prototype deleted.
 - 2026-12-23 · `claude/keen-lamport-sc1t91` · memory-1 answers recorded; three looks in the lab.
 - 2026-12-23 · `claude/keen-lamport-sc1t91` · memory-1 claimed and specced; three open questions for the user.

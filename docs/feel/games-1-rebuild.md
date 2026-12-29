@@ -426,11 +426,11 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Digit span
 
-**Status:** 🧪 `claude/digit-train`, [lab](../../src/lab/digit-train.proto.tsx) · **Wave:** 4 · **Today:** 3 of 12 · **Route:** A, the road camera, or D · **Size:** M
+**Status:** ✅ #171 (Toy table) · **Wave:** 4 · **Was:** 3 of 12, **now** 10 · **Route:** A, the road camera, or D · **Size:** M
 
 The page is `Memory.tsx`.
 
-**Today.** Digits pop up in the middle one at a time, then you type them. Chunks (`TileShow`, `TileSlots` in `MemoryPieces.tsx`) put them on tiles of three, which is a good idea in plain clothes.
+**Before.** Digits popped up in the middle one at a time, then you typed them. Chunks put them on tiles of three, which was a good idea in plain clothes.
 
 **The idea: a train.** Each digit rides past in a wagon and into a tunnel. Then the platform is empty and you call the wagons back in order. It fits this game better than any other because the train *is* the rules:
 
@@ -457,11 +457,17 @@ The page is `Memory.tsx`.
 
 **Two traps.** A flag with the best span on it put one more digit next to the ones to remember, so it has a star. A wagon called back moves, sounds and looks the same right or wrong, and its note is its place in the row, never its digit.
 
-**Looks in the lab.** One train, three places. All show the digits the same way; they differ from when you start typing.
+**Looks tried.** One train, three places, and the user picked **Toy table** (2026-12-29): the whole track on a table with both ends of the tunnel in view, so in order and reversed explain themselves with no cut. Its cost is that digits typed back are smaller than before (37 px at 4 digits, 27 at 9, on a 390 px phone; it was 48). Not picked: **Station** (from the platform, bigger digits, but in order the view has to travel to the far end) and **Mountain line** (the station, with a map where every right answer climbs a stop; the climb would still fit this look).
 
-- **Toy table:** the whole track on a table, both ends of the tunnel in view, so in order and reversed explain themselves with no cut. Costs: digits typed back are the smallest (37 px at 4, 27 px at 9, on a 390 px phone; 48 px today).
-- **Station:** from the platform, bigger digits (53 to 29 px). In order, the view has to travel along the hill to the far end.
-- **Mountain line:** the station, and every right answer climbs one stop on a map. Gives the run a journey, but covers the train driving off, and the climb could go with either of the others.
+**Built.** `trainShow.ts` (the show), `trainArt.ts`, `TrainStage.tsx`, `MemoryHowTo.tsx`. What the build decided:
+
+- The start screen has the train on it, waiting at the end it will come out of, so Forwards and Backwards show what they mean before a run.
+- A small train at the top has a wagon for each digit and fills as they pass (it was a row of dots). After a right answer the new wagon drops onto its end.
+- There are only as many wagons as digits, so one digit too many is refused with a jerk. Forwards used to let you type past the end.
+- The last miss of a run stays up for 1.5 s before the results, as Chunks already did, so you see which wagon slipped. A tap or Enter skips it.
+- The flag flies once there is a best, and a new best hoists it again, once a run. On a first run it goes up without the words.
+- One wagon wrong is a near miss: a softer brake and SO CLOSE!
+- The pals stay quite still while digits are up. They hop while you type, nod off after 9 quiet seconds, cheer and gasp.
 
 **Done when.** The time each digit can be read is the same as before, checked in a test.
 
@@ -469,5 +475,6 @@ The page is `Memory.tsx`.
 
 ## Log
 
+- 2026-12-29 · #171 · Digit span built (Toy table).
 - 2026-12-29 · #162 · Checkout built (Ride).
 - 2026-12-28 · `claude/feel-roadmap` · All sections written.
