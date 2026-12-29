@@ -258,10 +258,10 @@ function swingDoor(c: Ctx, cam: Pt3, eyeAt: { z: number }, R: number, T: number,
     if (q.some(p => p.f <= 0)) continue
     c.beginPath(); q.forEach((p, k) => c[k ? 'lineTo' : 'moveTo'](p.x, p.y)); c.closePath(); c.fillStyle = c.strokeStyle = i % 4 < 2 ? rim : rim2; c.lineWidth = 1; c.fill(); c.stroke()
   }
-  const showsFront = -sn * R + cs * eyeAt.z > 0, pic = showsFront ? front : rear, h = showsFront ? 0 : -T, S = 40, sw = pic.width / S
+  const showsFront = -sn * R + cs * eyeAt.z > 0, pic = showsFront ? front : rear, h = showsFront ? 0 : -T, S = 150, sw = pic.width / S
   const loop = Array.from({ length: 72 }, (_, i) => at(R + (R - 0.6) * Math.cos((i / 72) * TAU), (R - 0.6) * Math.sin((i / 72) * TAU), h))
   if (loop.some(p => p.f <= 0)) return
-  c.save(); c.beginPath(); loop.forEach((p, k) => c[k ? 'lineTo' : 'moveTo'](p.x, p.y)); c.closePath(); c.clip()
+  c.save(); c.beginPath(); loop.forEach((p, k) => c[k ? 'lineTo' : 'moveTo'](p.x, p.y)); c.closePath(); c.fillStyle = rim2; c.fill(); c.clip()
   for (let i = 0; i < S; i++) {
     const p = at((i / S) * 2 * R, 0, h), q = at(((i + 1) / S) * 2 * R, 0, h), f = (p.f + q.f) / 2
     if (p.f <= 0 || q.f <= 0) continue
