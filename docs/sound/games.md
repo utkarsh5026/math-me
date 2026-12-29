@@ -23,7 +23,7 @@ Read [`README.md`](README.md) first. **Every voice here is *proposed***: somethi
 | **Bridges** | shared | keep | Planks and the islanders' voices. Solved: they sing out as Pi walks past, as now, and end together on a home note | "Can't be done" must not sound easier or harder on some boards | 💡 |
 | **Chaser** | half | keep | Keep everything. Perfect: `chaseEscape` with one more climb | The user's favourite: change nothing else | 💡 |
 | **Chime** | half | lift | The bells are the game. Perfect: the groove once more with a high bell on top | Nothing may play over the groove | 💡 |
-| **Code** | shared | lift | Owls. Solved: a few hoots. Perfect: the whole chorus in harmony | An owl's hoot must not hint which guess is best | 💡 |
+| **Code** | own | done | Shipped in #173: two hoots for a solve, the whole parliament held in harmony for a perfect, over the common tune. Barrels click and knock, the ring clanks, the door creaks | An owl's hoot must not hint which guess is best | ✅ #173 |
 | **Compass** | shared | keep | Night sky: each buddy one soft bell. A full sky plays them as a chord | Buddies are placed from memory, so no sound before you check | 💡 |
 | **Curtain** | half (`tada`) | lift | A little stage: drumroll, cards, applause that grows with the stars | The drumroll must be the same for right and wrong | 💡 |
 | **Cut** | shared, duel | rebuild | Snips and falling candy, longer canes lower. Win: the last cane falls, a beat of quiet, then the end | Sound may say what fell, not whose move is good | 💡 |
