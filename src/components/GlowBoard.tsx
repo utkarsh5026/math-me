@@ -42,6 +42,8 @@ export interface GlowBoardProps {
   odd?: readonly number[] | null
   /** Lights to shade (a quiet pattern: the proof that a board can't be cleared), or null for none. */
   shade?: readonly number[] | null
+  /** When the good-job wave reaches each step from the top-left corner, in ms after it starts. */
+  waveAt?: (step: number) => number
   /** Changes with every new board, so its lights pop in one after another. */
   deal?: number
   /** Lets How to play's ghost hand point at a light. */
@@ -50,7 +52,7 @@ export interface GlowBoardProps {
   disabled?: boolean
 }
 
-export default function GlowBoard({ n, board, last, presses, solved, perfect = false, ring = null, ringLabel = '', band = null, odd = null, shade = null, deal = 0, lightRef, onTap, disabled }: GlowBoardProps) {
+export default function GlowBoard({ n, board, last, presses, solved, perfect = false, ring = null, ringLabel = '', band = null, odd = null, shade = null, waveAt = s => s * WAVE_MS, deal = 0, lightRef, onTap, disabled }: GlowBoardProps) {
   const [aim, setAim] = useState<number | null>(null)
   const lit = board.reduce((s, v) => s + v, 0)
   const parity = presses % 2
@@ -87,7 +89,7 @@ export default function GlowBoard({ n, board, last, presses, solved, perfect = f
             return (
               <div key={`${deal}-${n}-${pos}`} className="glow-slot" style={{ left: pct(c / n), top: pct(r / n), width: pct(1 / n), height: pct(1 / n), animationDelay: `${(r + c) * 40}ms` }}>
                 <button type="button" ref={lightRef?.(pos)} className={cls} onClick={() => onTap?.(pos)} disabled={disabled}
-                  style={{ '--d': `${-((pos * 0.37) % 1.6).toFixed(2)}s`, ...(near !== null ? { '--lx': `${(near % n - c) * 4}px`, '--ly': `${(Math.floor(near / n) - r) * 4}px` } : {}), ...(solved ? { '--wd': `${FACE_MS + (r + c) * WAVE_MS}ms`, animationDelay: `${(r + c) * 60 + LAND_MS}ms` } : {}) } as CSSProperties}
+                  style={{ '--d': `${-((pos * 0.37) % 1.6).toFixed(2)}s`, ...(near !== null ? { '--lx': `${(near % n - c) * 4}px`, '--ly': `${(Math.floor(near / n) - r) * 4}px` } : {}), ...(solved ? { '--wd': `${FACE_MS + waveAt(r + c)}ms`, animationDelay: `${(r + c) * 60 + LAND_MS}ms` } : {}) } as CSSProperties}
                   onPointerEnter={e => { if (e.pointerType === 'mouse') setAim(pos) }}
                   onFocus={() => setAim(pos)} onBlur={() => setAim(null)}
                   aria-label={`Row ${r + 1}, column ${c + 1}, ${on ? 'awake' : 'asleep'}${odd?.[pos] ? ', tapped an odd number of times' : ''}${shade?.includes(pos) ? ', shaded' : ''}${pos === ring && ringLabel ? `, ${ringLabel}` : ''}`} aria-pressed={!!on}>

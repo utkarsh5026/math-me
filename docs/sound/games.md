@@ -32,7 +32,7 @@ Read [`README.md`](README.md) first. **Every voice here is *proposed***: somethi
 | **Dots** | shared | lift | Glass and light: two of a colour cancel to a clear ping. Deck cleared: the gem rings | Don't mark cards that would finish a group | 💡 |
 | **Fold** | half (`tada`) | keep | Paper, then the pal wakes in its own voice. Perfect: the pal sings its two notes back | Mirror shapes on Hard must sound the same | 💡 |
 | **Gears** | half | keep | Clockwork: clicks that find an even beat when it runs. Perfect: the beat gains a small bell | | 💡 |
-| **Glow** | shared | lift | A lullaby. Solved: the lights' own notes, slower and slower. Perfect: one music-box line | No fanfare at all. It's bedtime | 💡 |
+| **Glow** | shared | lift | A lullaby. Solved: the lights' own notes, slower and slower. Perfect: one music-box line | No fanfare at all. It's bedtime. **Drop the chime that climbs as the board gets darker:** darker isn't closer. On 150 boards of each size, 56 to 72% of the best presses made it darker, and 75 to 96% of boards had a darker press that was worse | 🧪 `/lab/sound-glow`: Music box, Humming or Glass bowls |
 | **Hex** | run, own | keep | Keep everything. S2 for the heartbeat | A user favourite | 💡 |
 | **Keys** | half (`tada`) | lift | Metal: keys jingle, a lock drops open. Perfect: a heavy door swings wide | A key that's right for later must not sound special | 💡 |
 | **Liars** | half (`tada`) | lift | Whispers and a bell for honest. Perfect: the whole room says "ahh" | Only sound what's been proved | 💡 |
