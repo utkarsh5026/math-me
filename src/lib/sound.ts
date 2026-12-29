@@ -50,6 +50,10 @@ const SNIFFLE = [330, 196, 392, 262, 587]
 /** The notes of C major from C4 up: three in a row make the chord for a crossing undone. */
 const UNDONE = [262, 330, 392, 523, 659, 784, 1046, 1318, 1568]
 
+/** Deck Run: a chip on a chip, two tiny clicks one just after the other. */
+const clink = (at = 0, up = 0, vol = 0.05) => { const f = 2300 * 2 ** (up / 12); tone(f, at, 0.03, 'triangle', vol); tone(f * 1.5, at + 0.018, 0.03, 'triangle', vol * 0.7) }
+/** Deck Run: C major's five notes from C5 up, so a line of any length climbs like a tune. */
+const deckNote = (i: number) => 523 * 2 ** ([0, 2, 4, 7, 9][i % 5] / 12 + Math.floor(i / 5))
 /** Hex: c major pentatonic from C4 up, so any run of notes sounds right. */
 const hexNote = (k: number) => [262, 294, 330, 392, 440][k % 5] * 2 ** Math.floor(k / 5)
 /** Hex: every rival has a voice of their own, in Hz. */
@@ -961,16 +965,36 @@ export const sfx = {
   trainBump(i = 1) { if (!on()) return; tone(Math.max(220, 374 - i * 14), 0, 0.07, 'triangle', 0.1, 190); hiss(0, 0.03, 0.06, 1800, 500) },
   /** Digit span: the wrong wagons show what was on them, two soft notes falling. */
   trainTruth() { if (!on()) return; tone(392, 0.05, 0.16, 'triangle', 0.08, 370); tone(311, 0.22, 0.28, 'triangle', 0.08, 294) },
-  /** Deck Run: a number card flicked onto the line, a quick downward swish. */
-  cardFlick() { if (!on()) return; tone(1400, 0, 0.05, 'sawtooth', 0.03, 500) },
-  /** Deck Run: an operator card clicks into place, a short wood-block knock. */
-  cardKnock() { if (!on()) return; tone(320, 0, 0.06, 'triangle', 0.14, 220) },
-  /** Deck Run: a line banked, coins dropping, one ping per 10 points (3 to 8). */
-  bank(points = 30) { if (!on()) return; const n = Math.min(8, Math.max(3, Math.round(points / 10))); for (let k = 0; k < n; k++) tone(1320 + (k % 3) * 220, k * 0.055, 0.09, 'sine', 0.1) },
+  /** Deck Run: Pi tosses you a card. A short papery flick, a hair higher for each. */
+  deckDeal(i = 0) { if (!on()) return; hiss(0, 0.07, 0.06, 5200, 1500); tone(900 + i * 45, 0.03, 0.03, 'triangle', 0.03) },
+  /** Deck Run: a card leaves your hand. */
+  deckLay() { if (!on()) return; hiss(0, 0.05, 0.05, 4200, 1400) },
+  /** Deck Run: it lands on the line. A number card slaps down, an operator clicks like a chip. */
+  deckLand(num: boolean) { if (!on()) return; if (num) { tone(420, 0, 0.06, 'triangle', 0.12, 210); hiss(0, 0.045, 0.12, 2600, 500) } else clink(0, 0, 0.08) },
+  /** Deck Run: the wrong kind of card, or one that is already down. Two dull knocks, like a head shaken. */
+  deckOrder() { if (!on()) return; tone(330, 0, 0.06, 'triangle', 0.07, 280); tone(300, 0.08, 0.07, 'triangle', 0.06, 250) },
+  /** Deck Run: a card that can't go there bumps the line, 0.15 s after the tap, when it gets there. */
+  deckNo() { if (!on()) return; tone(300, 0.15, 0.1, 'triangle', 0.11, 190); hiss(0.15, 0.05, 0.08, 1600, 400) },
+  /** Deck Run: and is back in your hand. */
+  deckBack() { if (!on()) return; tone(360, 0, 0.05, 'triangle', 0.07, 240); hiss(0, 0.04, 0.05, 2200, 600) },
+  /** Deck Run: the line lands on the target. A soft C major hum. */
+  deckExact() { if (!on()) return; [523, 659, 784].forEach((f, i) => tone(f, i * 0.04, 0.32, 'sine', 0.06)) },
+  /** Deck Run: one card scores, a five-note step higher each, with its chips. A perk rings on top. */
+  deckScore(i = 0, perk = false) { if (!on()) return; const f = deckNote(i); tone(f, 0, 0.13, 'triangle', 0.13); clink(0.03, i, 0.045); if (perk) { tone(f * 2, 0.03, 0.2, 'sine', 0.07); tone(f * 3, 0.05, 0.16, 'sine', 0.035) } },
+  /** Deck Run: All in, the whole line at once. */
+  deckBonus() { if (!on()) return; [784, 988, 1175].forEach(f => tone(f, 0, 0.26, 'triangle', 0.08)) },
+  /** Deck Run: par. The last card slams, the bell rings, and a stack of chips lands under a climb to G6. */
+  deckPar() { if (!on()) return; tone(150, 0, 0.16, 'sine', 0.26, 60); tone(420, 0, 0.07, 'triangle', 0.14, 200); hiss(0, 0.1, 0.18, 2400, 300); [2093, 4186, 5600].forEach((f, i) => tone(f, 0, 0.9 - i * 0.25, 'sine', 0.09 / (i + 1))); [784, 1046, 1318, 1568].forEach((f, i) => tone(f, 0.1 + i * 0.07, i === 3 ? 0.45 : 0.16, 'triangle', 0.12)); for (let i = 0; i < 6; i++) clink(0.12 + i * 0.045, i, 0.04) },
+  /** Deck Run: Pi can't reach the bell. Two soft notes, down. */
+  deckShort() { if (!on()) return; tone(440, 0, 0.16, 'triangle', 0.08, 415); tone(349, 0.16, 0.26, 'triangle', 0.08, 330) },
+  /** Deck Run: the hand given up, cards swept off the table. */
+  deckPass() { if (!on()) return; hiss(0, 0.16, 0.07, 2600, 700) },
+  /** Deck Run: Pi slides its own line over. */
+  deckSlide() { if (!on()) return; hiss(0, 0.28, 0.07, 1500, 3800) },
+  /** Deck Run: one card of it turns over, a step higher each. */
+  deckTurn(i = 0) { if (!on()) return; hiss(0, 0.04, 0.06, 5000, 1800); tone(deckNote(i), 0.01, 0.08, 'triangle', 0.06) },
   /** Deck Run: a perk picked, a sparkly run up. */
   perk() { if (!on()) return; [880, 1108, 1318, 1760].forEach((f, i) => tone(f, i * 0.045, 0.14, 'sine', 0.1)) },
-  /** Deck Run: a round banked at par, the win jingle with a high sparkle on top. */
-  parBank() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.09, 0.22, 'triangle', 0.16)); tone(2093, 0.4, 0.3, 'sine', 0.08) },
   /** Gears: a gear clacks onto its peg, a square click and a low sine thunk, a little lower for a bigger gear (r = 1, 2, 3). */
   gearPlace(r = 1) { if (!on()) return; tone(1500 - r * 200, 0, 0.02, 'square', 0.04); tone(260 - r * 40, 0.01, 0.09, 'sine', 0.14, 140 - r * 20) },
   /** Gears: a gear lifted off its peg, a soft sine falling from 700 to 300 Hz. */

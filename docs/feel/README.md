@@ -67,6 +67,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Gate Runner | 2 | 2 | 2 | 1 | 2 | 2 | 11 | [keep](games-3-keep.md#gate-runner) |
 | Robots | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#robots) |
 | Checkout | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#checkout) |
+| Deck Run | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#deck-run) |
 | Roll | 2 | 2 | 2 | 2 | 2 | 0 | 10 | [done](games-1-rebuild.md#roll) |
 | Digit span (Memory) | 2 | 2 | 1 | 2 | 2 | 1 | 10 | [done](games-1-rebuild.md#digit-span) |
 | Code | 2 | 2 | 2 | 2 | 2 | 0 | 10 | [done](games-2-lift.md#code) |
@@ -106,7 +107,6 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Cipher | 1 | 1 | 0 | 1 | 2 | 0 | 5 | [lift](games-2-lift.md#cipher) |
 | Survival | 0 | 0 | 1 | 1 | 1 | 1 | 4 | [rebuild](games-1-rebuild.md#the-drill-scene) |
 | Cut | 1 | 0 | 1 | 1 | 0 | 1 | 4 | [rebuild](games-1-rebuild.md#cut) |
-| Deck Run | 1 | 0 | 1 | 1 | 1 | 0 | 4 | [rebuild](games-1-rebuild.md#deck-run) |
 | Chime | 0 | 0 | 0 | 2 | 1 | 1 | 4 | [lift](games-2-lift.md#chime) |
 | Slide | 1 | 0 | 1 | 1 | 1 | 0 | 4 | [lift](games-2-lift.md#slide) |
 | Word square | 1 | 0 | 0 | 1 | 2 | 0 | 4 | [lift](games-2-lift.md#word-square) |
@@ -215,6 +215,7 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
+- 2026-12-29 · #172 · **Deck Run** at a card table with Pi dealing, in the Chip tower look with living cards, from 4 to 11 of 12 by the builder's own count.
 - 2026-12-29 · #171 · **Digit span** on a toy train (picked from three lab looks: Toy table, Station, Mountain line), from 3 to 10 of 12 by the builder's own count. How long each digit can be read is pinned by a test, since here the timing is the game.
 - 2026-12-29 · #173 · **Code** moved to a door in the owls' tree, from 6 to 10 of 12 by the builder's own count. Picked from three lab looks (Tree door, Padlock, Swing), then given more effects and depth at the user's ask. The first flat stage with a camera: layers that slide against each other round a door that never moves, so buttons laid over it stay true.
 - 2026-12-29 · #167 · **Robots** moved into a toy room on Roll's floor and camera, from 7 to 11 of 12 by the builder's own count. Built straight from the user's note, no lab round. Spots and hint squares are painted twice, on the floor and again faintly over everything, because robots hide squares as well as walls do.
