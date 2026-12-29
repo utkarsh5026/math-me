@@ -353,8 +353,28 @@ export const sfx = {
     tone(f, 0, 0.07, 'triangle', 0.06, happy ? f * 1.35 : f * 0.75)
     tone(happy ? f * 1.5 : f * 0.7, 0.08, 0.08, 'triangle', 0.05)
   },
-  /** Code: a dial clicks round to its next digit, a tiny tick a little higher for bigger digits. */
-  dial(d = 1) { if (!on()) return; tone(1150 + d * 70, 0, 0.03, 'square', 0.03) },
+  /** Code: a digit goes by on a barrel, a dry click with a wooden knock under it, a little higher for a bigger digit. */
+  codeTick(d = 1) { if (!on()) return; tone(1100 + d * 70, 0, 0.025, 'square', 0.026); tone(250 + d * 14, 0, 0.05, 'sine', 0.1, 170) },
+  /** Code: a barrel drops into place. */
+  codeStop() { if (!on()) return; tone(150, 0, 0.07, 'sine', 0.13, 80); hiss(0, 0.03, 0.05, 1800, 400) },
+  /** Code: an owl's wings, two soft beats, or three for a longer way. */
+  codeFlap(far = false) { if (!on()) return; hiss(0, 0.09, 0.07, 900, 260); hiss(0.12, 0.08, 0.05, 800, 240); if (far) hiss(0.24, 0.07, 0.03, 700, 220) },
+  /** Code: an owl lands, on the branch (which creaks) or on the door. */
+  codePerch(door = false) { if (!on()) return; tone(door ? 190 : 230, 0, 0.06, 'sine', 0.12, door ? 90 : 120); if (door) hiss(0, 0.04, 0.05, 1400, 300); else tone(620, 0.03, 0.09, 'triangle', 0.018, 520) },
+  /** Code: the ring is pulled, three little ratchet clicks. */
+  codePull() { if (!on()) return; [0, 0.035, 0.07].forEach((t, i) => tone(420 + i * 60, t, 0.02, 'square', 0.03)) },
+  /** Code: a wrong try. Iron stops dead: a low knock and two notes that don't agree, cut short. */
+  codeClank() { if (!on()) return; tone(120, 0, 0.13, 'sine', 0.26, 55); tone(611, 0, 0.16, 'triangle', 0.08); tone(873, 0, 0.12, 'triangle', 0.06); hiss(0, 0.06, 0.16, 3000, 400) },
+  /** Code: the bolt slides back. */
+  codeBolt() { if (!on()) return; tone(1500, 0, 0.02, 'square', 0.05); tone(700, 0.04, 0.05, 'triangle', 0.12); tone(180, 0.04, 0.08, 'sine', 0.18, 90) },
+  /** Code: the door swings out, a creak going up. */
+  codeDoor() { if (!on()) return; tone(170, 0, 0.45, 'sawtooth', 0.02, 330); hiss(0, 0.3, 0.03, 700, 2200) },
+  /** Code: a digit goes up over the doorway, three notes of a chord one after another. */
+  codePlate(i = 0) { if (!on()) return; tone([659, 784, 988][i % 3], 0, 0.14, 'triangle', 0.09) },
+  /** Code: somebody knocks from inside. */
+  codeKnock() { if (!on()) return; tone(165, 0, 0.06, 'sine', 0.13, 95); hiss(0, 0.025, 0.04, 1000, 300) },
+  /** Code: whoever lives behind the door says hello, two quick squeaks up; `leap` is the jump at full marks. */
+  codeHello(leap = false) { if (!on()) return; if (leap) tone(420, 0, 0.3, 'sine', 0.1, 1260); else { tone(880, 0, 0.07, 'sine', 0.07, 1100); tone(1100, 0.1, 0.09, 'sine', 0.07, 1480) } },
   /** Code: an owl thinks it over, two soft blips. */
   ponder() { if (!on()) return; tone(600, 0, 0.05, 'sine', 0.05); tone(700, 0.09, 0.05, 'sine', 0.05) },
   /** Code: an owl's hoot, two notes pitched by who it is, rising for yes and falling for no. */
@@ -366,8 +386,12 @@ export const sfx = {
   },
   /** Code: an owl ruffles its feathers (dozing off, or annoyed at being asked twice). */
   ruffle() { if (!on()) return; for (let i = 0; i < 3; i++) tone(2200 - i * 300, i * 0.03, 0.03, 'sawtooth', 0.015) },
-  /** Code: the whole parliament of owls hoots together at the end, a rising chord. */
-  hootChorus() { if (!on()) return; [440, 554, 659, 880].forEach((f, i) => tone(f, i * 0.08, 0.3, 'sine', 0.08, f * 1.06)) },
+  /** Code: the owls hoot at the end. Two of them for a code cracked; with full marks the whole parliament, one after another and then held together in harmony. */
+  hootChorus(full = false) {
+    if (!on()) return
+    const all = full ? [440, 554, 659, 880] : [440, 659]
+    all.forEach((f, i) => tone(f, i * 0.08, 0.3, 'sine', 0.08, f * 1.06)); if (full) all.forEach(f => tone(f, 0.55, 0.6, 'sine', 0.05))
+  },
   /** Mines: one cell opens, a wrapper crinkle (two quick clicks) and a soft thunk. */
   minesDig() { if (!on()) return; tone(2400, 0, 0.02, 'square', 0.02); tone(1800, 0.025, 0.02, 'square', 0.02); tone(240, 0.02, 0.08, 'sine', 0.12, 140) },
   /** Mines: an empty area floods open, a rising ripple with one note per ring (up to 6). */

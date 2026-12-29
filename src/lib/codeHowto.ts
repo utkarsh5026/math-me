@@ -13,7 +13,7 @@ import { answer, codeOf, digits, FAMILIES, solver, whoSaysNo, worldsOf, type Ask
  * (principle 4).
  */
 
-/** The hand points at a dial's + button, an owl's Ask button, or the Try button. */
+/** The hand points at a dial, at an owl, or at the Try button. */
 export type CodeTarget = `dial${number}` | `ask${number}` | 'try'
 
 export type CodeDemo = {
@@ -25,9 +25,9 @@ export type CodeDemo = {
   busy: number | null
   /** The answer just given: the owl nods or shakes its head, shows its badge and says a line. */
   said: { j: number; yes: boolean } | null
-  /** After a wrong try: the owl whose rule says no puffs up and says so, the others gasp. */
+  /** After a wrong try: the owl whose rule says no lands on the ring and says so, the others gasp. */
   caught: number | null
-  /** The code is cracked: the owls flap and hop, and the stars pop in. */
+  /** The code is cracked: the door opens, and the stars pop in. */
   won: boolean
   pi: 'focus' | 'correct' | 'shrug' | 'party' | 'oops'
 }
@@ -51,7 +51,7 @@ export const CODE_DEMO_BOARD: Board = {
   codes: new Set(WORLDS.map(w => w.code)).size, par: solver({ fams: FAMS, worlds: WORLDS }).parOf(ALL),
 }
 
-const GLIDE = 650, TURN = 600, THINK = 520, SAID = 1300, SETTLE = 250, WIN = 2600, CAUGHT = 2400
+const GLIDE = 650, TURN = 600, THINK = 560, SAID = 1300, SETTLE = 250, WIN = 2600, CAUGHT = 2400
 
 const dialAt = (i: number): CodeTarget => `dial${i}`
 const askAt = (j: number): CodeTarget => `ask${j}`
@@ -60,7 +60,7 @@ const askAt = (j: number): CodeTarget => `ask${j}`
 export const fresh = (dial: readonly number[]): CodeDemo => ({ dial, asked: [], busy: null, said: null, caught: null, won: false, pi: 'focus' })
 
 /**
- * Writes a demo the way a player plays it: turn a dial up with its +, ask an
+ * Writes a demo the way a player plays it: turn a dial up with a tap, ask an
  * owl about the code on the dials, try the code. Each owl answers by its real
  * rule, and a try is judged against the secret, so a demo can't show an
  * answer the game wouldn't give. Asking an owl the same thing twice, or
@@ -72,14 +72,14 @@ export function codeScript(b: Board, start: CodeDemo) {
   const push = (f: Frame<CodeDemo, CodeTarget>) => { frames.push(f); if (f.set) d = { ...d, ...f.set } }
   const live = () => { if (d.won) throw new Error('the code is already cracked') }
   const s = {
-    /** Tap dial i's +: it turns up by one, from 5 round to 1. */
+    /** Tap dial i: it turns up by one, from 5 round to 1. */
     turn(i: number) {
       live()
       push({ hand: dialAt(i), ms: GLIDE })
       push({ tap: true, set: { dial: d.dial.map((x, k) => (k === i ? (x % 5) + 1 : x)), said: null, caught: null }, ms: TURN })
       return s
     },
-    /** Tap owl j's Ask button: it thinks, then nods or shakes its head by its real rule. */
+    /** Tap owl j: it flies down to look, then nods or shakes its head by its real rule. */
     ask(j: number) {
       live()
       const code = codeOf(d.dial)
@@ -117,7 +117,7 @@ const step3 = codeScript(B, fresh([3, 3, 4])).try().rest(600)
 
 export const CODE_HOWTO: CodeStep[] = [
   {
-    caption: 'Set the dials, then ask an owl',
+    caption: 'Set the dials, then tap an owl',
     sub: 'Each owl hides one rule and nods **yes** only if your code fits it.',
     start: step1.start, frames: step1.frames,
     still: { dial: [3, 3, 4], asked: [{ owl: 2, code: codeOf([3, 3, 4]), yes: true }, { owl: 1, code: codeOf([3, 3, 4]), yes: false }], said: { j: 1, yes: false }, pi: 'shrug', hand: askAt(1) },
@@ -131,7 +131,7 @@ export const CODE_HOWTO: CodeStep[] = [
   },
   {
     caption: 'A wrong try caps your stars at 2',
-    sub: 'The owl whose rule says **no** puffs up. **Hint 2** caps them too.',
+    sub: 'The owl whose rule says **no** tells you. **Hint 2** caps them too.',
     start: step3.start, frames: step3.frames,
     still: { caught: 1, pi: 'oops', hand: 'try' },
   },

@@ -134,7 +134,7 @@ describe("Code's How to play", () => {
     expect(() => won.turn(0)).toThrow()
     expect(() => won.ask(0)).toThrow()
     expect(() => won.try()).toThrow()
-    // + turns 5 round to 1.
+    // A tap turns 5 round to 1.
     expect(codeScript(B, fresh([5, 1, 1])).turn(0).frames.at(-1)!.set!.dial).toEqual([1, 1, 1])
   })
 })
