@@ -133,5 +133,6 @@ Go one game at a time. If a game's look is being built, its sound moves up with 
 
 ## Log
 
+- 2026-12-29 · #174 · Keys got its own sounds with its new look: heavy wood, a note that climbs with each bolt, and the light coming out as its ending. Full marks answers with three higher notes.
 - 2026-12-29 · #171 · Digit span got its train sounds with its new look. The digits themselves sound as they did.
 - 2026-12-28 · #164 · Written after the shared endings, from the code and the user's research plan. No game's voice has been started.

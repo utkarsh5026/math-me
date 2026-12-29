@@ -10,39 +10,22 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Keys
-**Status:** 🧪 `/lab/keys-vault`, on `claude/nifty-planck-idalof` · **Wave:** 4 · **Today:** 5 of 12 · **Route:** C · **Size:** M
+**Status:** ✅ #174 · **Wave:** 4 · **Today:** 10 of 12 · **Route:** C, a flat canvas with one real camera · **Size:** M
 
-**Today.** You study a row of key tags, they turn face down, and you open each lock with two keys that add up to it. `KeysPieces.tsx` has the tags that turn over in 3D (`KeyTag`), a padlock whose shackle lifts (`Lock`) and Pi's lines (`PiSays`). Clean, and "the vault" is only a word.
+**What it is now.** A torchlit hall with a round door at its end, in the *Rooms* look the user picked from three in the lab, with more depth at their ask. The locks sit on the door, each with a bolt and a torch. Open them all and the wheel spins, the door swings away from you, and you walk through, past what was inside, up to the next, still blank door. That door waits: its numbers only show once the player says go.
 
-**Idea: a vault door you can see.** The locks sit on a thick round door. Each one opened pulls a bolt back with a clunk you feel. When the last goes, the wheel spins and the door swings toward you, thick edge showing, light pouring out, with something different inside each time.
+- **Depth.** Everything is projected from one eye (`cam` in `keysShow.ts`): tiled floor, blocks in the walls, arches, a stone ring round the doorway, a plinth, dust in the air. The eye drifts, leans towards the lock you chose, and follows a tilted phone or a mouse. It turns *round the door's face*, so the locks never move under a finger. Keys fly from your hand to the door, and a wrong pair is thrown back in your face.
+- **Two right keys:** in together, half a turn, and the bolt goes at 0.52 s with a freeze and a thud. Its torch lights, and the hall gets brighter with each one.
+- **A wrong pair:** jams, rattles and is thrown back out at 0.58 s, while the lock says "11 is too low". One out, and the bolt budges. The sum says the same, so it gives nothing away.
+- **A last use** comes out bent. **An open lock or a worn key** gives a dull knock. **Stuck:** a bar slams across the door, and taking the move back lifts it. **Out of hearts:** the wheel spins backwards and every bolt slams in turn.
+- **Nobody waits.** The next key may be tapped at once; whatever still plays jumps to its end.
+- **Results** sit under the next door: stars, XP and your pairs. A new level, a badge or the daily chest still gets the full results screen.
 
-- **Two right keys:** both go in and turn together, and the bolt slides. With a wrong pair they jam, rattle and jump back out while the lock says too high or too low, as now.
-- **A key's last use:** it bends as it comes out.
-- **A vault that can't be opened any more:** a bar drops across the door. That's what the lock's rattle means today, and here you'd see it.
-- **Three wrong pairs:** the wheel spins the other way and everything bolts shut.
+**Files.** `keysShow.ts` (the show), `keysArt.ts` (keys, wheel, the door that turns, what's inside), `KeysStage.tsx`, `KeysPieces.tsx` (tags), `Keys.tsx`. The tags turn over and never do anything else: remembering where each one is *is* the game.
 
-**Files.** `KeysPieces.tsx`, `Keys.tsx`. The tags stay upright and still: remembering where each one is *is* the game, so they never move, swing or change places. Only the door has depth.
+**Must not give anything away.** Pi looks at the lock the player chose, never at a key, and nothing differs between a right and a wrong pair until both are in the lock. A test pins this.
 
-**Goes well with** a chain of vaults (the research Doc): the open door leads to the next room.
-
-**Done when.** Locks left can be read from the door, and it opens in under 1.5 s with a tap to skip.
-
-**Its moments,** and what the lab looks do with them (times from the second tap, *proposed*):
-
-| Moment | Today | In the lab |
-|---|---|---|
-| Pick a first key | The tag lifts, its picture sits in a tray | The key flies up and waits at the lock you chose, picture only |
-| Two right keys | The tray turns green, the shackle lifts at 0.95 s, taps are ignored till then | In together, half a turn, and the bolt goes at 0.52 s with a freeze and a thud. The next tap may come at once |
-| A key's last use | Its tag goes grey | It also comes out bent |
-| Wrong pair | The lock shakes, 1.5 s of waiting | The keys jam, rattle and are thrown back out at 0.58 s. The lock says "11 is too low". The next tap may come at once |
-| Tap a lock that's open, or a worn key | Nothing | A dull knock |
-| Can't be opened any more | A rattle and a line of text | A bar slams across the door at 1.07 s. It lifts when you take the move back, and that bolt goes home |
-| Out of hearts | A sad sound | The wheel spins backwards and every bolt slams shut in turn |
-| The last lock | Confetti, results after 1.9 s | The wheel spins, the door opens, light and something different inside |
-
-**The three looks:** *Big vault* (this section as written), *Muncher* (the door is somebody: the locks are his teeth, his nose is the wheel, and his tongue rolls out as a carpet) and *Rooms* (you walk through the open door, past what was inside, up to the next one, with a torch for each lock).
-
-**Must not give anything away.** Eyes and Pi look at the lock the player chose, never at a key. No face changes before the pair has been tried.
+**Ideas left.** The other two looks, *Big vault* (a steel door that swings towards you) and *Muncher* (the door is somebody, the locks are his teeth), are playable in the lab at `0973f8b`. More things to find inside. A bonus for rooms in a row, which would be a rule change.
 
 ---
 
