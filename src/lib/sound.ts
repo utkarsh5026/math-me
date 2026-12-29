@@ -11,6 +11,9 @@ import { BELL_HZ } from './chime'
 /** Something soft and wet landing, lower and longer the heavier it is (0 to 1). */
 function pat(w: number, at = 0) { boom(230 - 120 * w, at, 0.1 + 0.16 * w, 0.14 + 0.2 * w, 90 - 48 * w); hiss(at, 0.05 + 0.08 * w, 0.07 + 0.16 * w, 1500 - 700 * w, 180) }
 
+/** Digit span: wheels over a joint in the rails. */
+function clack(at = 0, k = 1) { tone(430, at, 0.045, 'triangle', 0.09 * k, 250); hiss(at, 0.025, 0.05 * k, 2600, 700) }
+
 const on = () => { try { return getData().sound && typeof window !== 'undefined' } catch { return false } }
 
 /** Gets the audio going on the first touch. Called once, when the app starts. */
@@ -292,6 +295,12 @@ export const sfx = {
   orderUp() { if (!on()) return; [0, 0.16].forEach(t => { tone(1568, t, 0.45, 'triangle', 0.13); tone(784, t, 0.3, 'sine', 0.05) }) },
   /** Robots: a robot slides, a short motor whirr that rises and lasts longer the further it goes. */
   whirr(cells = 1) { if (!on()) return; tone(150, 0, Math.min(0.09 + cells * 0.055, 0.42), 'sawtooth', 0.025, 150 + cells * 40) },
+  /** Robots: a robot slides into a bumper, a sprung wedge that twangs: a bright pluck that wobbles down. */
+  robotTwang() { if (!on()) return; tone(520, 0, 0.22, 'triangle', 0.12, 330); tone(780, 0.01, 0.16, 'sine', 0.05, 560); tone(1600, 0, 0.02, 'square', 0.03) },
+  /** Robots: a robot can't move and strains against what stops it, its wheels spinning: a fast low grind. */
+  robotStrain() { if (!on()) return; for (let i = 0; i < 6; i++) tone(i % 2 ? 120 : 150, i * 0.04, 0.035, 'sawtooth', 0.03); hiss(0, 0.2, 0.05, 1200, 300) },
+  /** Robots: a high five, two hands meeting: a quick dry clap and a bright little ding. */
+  robotFive() { if (!on()) return; hiss(0, 0.05, 0.12, 4000, 1800); tone(1320, 0.03, 0.12, 'triangle', 0.08); tone(1760, 0.07, 0.14, 'triangle', 0.06) },
   /** Robots: each robot's own voice (0 Zip chirps high, 1 Bop hums low, 2 Pip trills), lower when it's unhappy. */
   voice(robot = 0, unhappy = false) {
     if (!on()) return
@@ -323,8 +332,28 @@ export const sfx = {
     tone(f, 0, 0.07, 'triangle', 0.06, happy ? f * 1.35 : f * 0.75)
     tone(happy ? f * 1.5 : f * 0.7, 0.08, 0.08, 'triangle', 0.05)
   },
-  /** Code: a dial clicks round to its next digit, a tiny tick a little higher for bigger digits. */
-  dial(d = 1) { if (!on()) return; tone(1150 + d * 70, 0, 0.03, 'square', 0.03) },
+  /** Code: a digit goes by on a barrel, a dry click with a wooden knock under it, a little higher for a bigger digit. */
+  codeTick(d = 1) { if (!on()) return; tone(1100 + d * 70, 0, 0.025, 'square', 0.026); tone(250 + d * 14, 0, 0.05, 'sine', 0.1, 170) },
+  /** Code: a barrel drops into place. */
+  codeStop() { if (!on()) return; tone(150, 0, 0.07, 'sine', 0.13, 80); hiss(0, 0.03, 0.05, 1800, 400) },
+  /** Code: an owl's wings, two soft beats, or three for a longer way. */
+  codeFlap(far = false) { if (!on()) return; hiss(0, 0.09, 0.07, 900, 260); hiss(0.12, 0.08, 0.05, 800, 240); if (far) hiss(0.24, 0.07, 0.03, 700, 220) },
+  /** Code: an owl lands, on the branch (which creaks) or on the door. */
+  codePerch(door = false) { if (!on()) return; tone(door ? 190 : 230, 0, 0.06, 'sine', 0.12, door ? 90 : 120); if (door) hiss(0, 0.04, 0.05, 1400, 300); else tone(620, 0.03, 0.09, 'triangle', 0.018, 520) },
+  /** Code: the ring is pulled, three little ratchet clicks. */
+  codePull() { if (!on()) return; [0, 0.035, 0.07].forEach((t, i) => tone(420 + i * 60, t, 0.02, 'square', 0.03)) },
+  /** Code: a wrong try. Iron stops dead: a low knock and two notes that don't agree, cut short. */
+  codeClank() { if (!on()) return; tone(120, 0, 0.13, 'sine', 0.26, 55); tone(611, 0, 0.16, 'triangle', 0.08); tone(873, 0, 0.12, 'triangle', 0.06); hiss(0, 0.06, 0.16, 3000, 400) },
+  /** Code: the bolt slides back. */
+  codeBolt() { if (!on()) return; tone(1500, 0, 0.02, 'square', 0.05); tone(700, 0.04, 0.05, 'triangle', 0.12); tone(180, 0.04, 0.08, 'sine', 0.18, 90) },
+  /** Code: the door swings out, a creak going up. */
+  codeDoor() { if (!on()) return; tone(170, 0, 0.45, 'sawtooth', 0.02, 330); hiss(0, 0.3, 0.03, 700, 2200) },
+  /** Code: a digit goes up over the doorway, three notes of a chord one after another. */
+  codePlate(i = 0) { if (!on()) return; tone([659, 784, 988][i % 3], 0, 0.14, 'triangle', 0.09) },
+  /** Code: somebody knocks from inside. */
+  codeKnock() { if (!on()) return; tone(165, 0, 0.06, 'sine', 0.13, 95); hiss(0, 0.025, 0.04, 1000, 300) },
+  /** Code: whoever lives behind the door says hello, two quick squeaks up; `leap` is the jump at full marks. */
+  codeHello(leap = false) { if (!on()) return; if (leap) tone(420, 0, 0.3, 'sine', 0.1, 1260); else { tone(880, 0, 0.07, 'sine', 0.07, 1100); tone(1100, 0.1, 0.09, 'sine', 0.07, 1480) } },
   /** Code: an owl thinks it over, two soft blips. */
   ponder() { if (!on()) return; tone(600, 0, 0.05, 'sine', 0.05); tone(700, 0.09, 0.05, 'sine', 0.05) },
   /** Code: an owl's hoot, two notes pitched by who it is, rising for yes and falling for no. */
@@ -336,8 +365,12 @@ export const sfx = {
   },
   /** Code: an owl ruffles its feathers (dozing off, or annoyed at being asked twice). */
   ruffle() { if (!on()) return; for (let i = 0; i < 3; i++) tone(2200 - i * 300, i * 0.03, 0.03, 'sawtooth', 0.015) },
-  /** Code: the whole parliament of owls hoots together at the end, a rising chord. */
-  hootChorus() { if (!on()) return; [440, 554, 659, 880].forEach((f, i) => tone(f, i * 0.08, 0.3, 'sine', 0.08, f * 1.06)) },
+  /** Code: the owls hoot at the end. Two of them for a code cracked; with full marks the whole parliament, one after another and then held together in harmony. */
+  hootChorus(full = false) {
+    if (!on()) return
+    const all = full ? [440, 554, 659, 880] : [440, 659]
+    all.forEach((f, i) => tone(f, i * 0.08, 0.3, 'sine', 0.08, f * 1.06)); if (full) all.forEach(f => tone(f, 0.55, 0.6, 'sine', 0.05))
+  },
   /** Mines: one cell opens, a wrapper crinkle (two quick clicks) and a soft thunk. */
   minesDig() { if (!on()) return; tone(2400, 0, 0.02, 'square', 0.02); tone(1800, 0.025, 0.02, 'square', 0.02); tone(240, 0.02, 0.08, 'sine', 0.12, 140) },
   /** Mines: an empty area floods open, a rising ripple with one note per ring (up to 6). */
@@ -887,6 +920,35 @@ export const sfx = {
   achooGasp(who = 0) { if (!on()) return; const f = SNIFFLE[who % SNIFFLE.length]; tone(f, 0, 0.11, 'triangle', 0.08, f * 1.25); tone(f * 1.2, 0.14, 0.14, 'triangle', 0.1, f * 1.7) },
   /** Achoo: "CHOO!", a fast fall in the same voice over a low thump. */
   achoo(who = 0) { if (!on()) return; const f = SNIFFLE[who % SNIFFLE.length]; tone(f * 3, 0, 0.16, 'sawtooth', 0.045, f * 0.8); tone(f * 1.6, 0, 0.12, 'triangle', 0.12, f * 0.7); tone(130, 0, 0.1, 'sine', 0.18, 60) },
+  /** Digit span: the train comes in, four soft chuffs slowing down. */
+  trainArrive() { if (!on()) return; [0, 0.2, 0.37, 0.52].forEach((t, i) => hiss(t, 0.11, 0.063 - i * 0.012, 1500, 380)) },
+  /** Digit span: wheels over a joint in the rails, clack-clack. The same for every wagon, whatever digit is on it. */
+  trainJoint() { if (!on()) return; clack(0.03); clack(0.1, 0.8) },
+  /** Digit span: the last wagon is in the tunnel, a low hollow whoosh. */
+  trainTunnel() { if (!on()) return; hiss(0, 0.3, 0.05, 900, 240); tone(330, 0, 0.25, 'sine', 0.04, 190) },
+  /** Digit span: the no-th wagon called back, a clack and the note of its place in the row. Never of its digit, or of right and wrong. */
+  trainRoll(no = 1) { if (!on()) return; clack(0, 0.9); tone(hexNote(no - 1) * 2, 0.02, 0.16, 'triangle', 0.09) },
+  /** Digit span: a wagon sent away again, a clack and a small fall. */
+  trainBack() { if (!on()) return; clack(0, 0.6); tone(440, 0, 0.08, 'sine', 0.05, 330) },
+  /** Digit span: no wagon left to call, two flat toots. */
+  trainNone() { if (!on()) return; tone(233, 0, 0.09, 'triangle', 0.08, 220); tone(233, 0.12, 0.12, 'triangle', 0.08, 196) },
+  /** Digit span: all right, a toot-toooot on a three-voiced whistle, a little higher and longer with every wagon (4 up). A new best adds a leap up. */
+  trainRight(n = 4, best = false) {
+    if (!on()) return
+    const up = 2 ** (Math.min(8, Math.max(0, n - 4)) / 12), long = 0.26 + Math.min(0.2, n * 0.02)
+    for (const [at, dur] of [[0.02, 0.12], [0.18, long]]) { for (const f of [698, 880, 1047]) tone(f * up * 0.97, at, dur, 'triangle', 0.065, f * up); hiss(at, dur * 0.7, 0.03, 4200, 2200) }
+    if (best) { tone(784, 0.42, 0.12, 'triangle', 0.12); tone(1568, 0.53, 0.4, 'triangle', 0.12) }
+  },
+  /** Digit span: somebody pops up in the i-th wagon. */
+  trainRide(i = 0) { if (!on()) return; const f = 520 + Math.min(i, 10) * 60; tone(f, 0, 0.06, 'sine', 0.045, f * 1.45) },
+  /** Digit span: the train pulls away, chuffs that come faster and faster. */
+  trainLeave() { if (!on()) return; [0, 0.13, 0.24, 0.33, 0.41, 0.48].forEach((t, i) => hiss(t, 0.11, 0.07 - i * 0.008, 1500, 380)) },
+  /** Digit span: the first wrong wagon stops dead, a short squeal and a knock. Softer when only one was wrong. */
+  trainBrake(close = false) { if (!on()) return; tone(1500, 0, 0.16, 'sawtooth', close ? 0.009 : 0.018, 900); tone(330, 0, 0.12, 'triangle', 0.13, 170); hiss(0, 0.08, close ? 0.06 : 0.1, 1400, 300) },
+  /** Digit span: the i-th wagon behind it runs into the one in front. */
+  trainBump(i = 1) { if (!on()) return; tone(Math.max(220, 374 - i * 14), 0, 0.07, 'triangle', 0.1, 190); hiss(0, 0.03, 0.06, 1800, 500) },
+  /** Digit span: the wrong wagons show what was on them, two soft notes falling. */
+  trainTruth() { if (!on()) return; tone(392, 0.05, 0.16, 'triangle', 0.08, 370); tone(311, 0.22, 0.28, 'triangle', 0.08, 294) },
   /** Deck Run: a number card flicked onto the line, a quick downward swish. */
   cardFlick() { if (!on()) return; tone(1400, 0, 0.05, 'sawtooth', 0.03, 500) },
   /** Deck Run: an operator card clicks into place, a short wood-block knock. */

@@ -69,19 +69,39 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Code
-**Status:** 💡 · **Wave:** 4 · **Today:** 6 of 12 · **Route:** C · **Size:** S
+**Status:** ✅ #173 · **Wave:** 4 · **Today:** 10 of 12 · **Route:** A, a flat stage in layers under a camera that moves · **Size:** M
 
-**Today.** The owls (`Owl`, `OwlCard` in `CodePieces.tsx`) are charming, with ten moods, voices and their own lines. The lock they guard is three flat dials.
+**What it is.** The code opens a door in the owls' own tree. The dials are barrels in its lock, the owls sit on one branch above it, and somebody lives behind it.
 
-**Idea: a real tumbler lock under a branch of owls.** Each `Dial` becomes a barrel that rolls in 3D, digits curving away at the top and bottom, a click for each. The owls sit together on one branch above it, so when one hops, the branch dips and the others hold on.
+| Moment | Before | Now |
+|---|---|---|
+| A new code | The cards are there | The owls drop onto the branch one after another, and it bounces |
+| Turn a dial | The digit slides, tap or − and + only | The barrel rolls with a click for each digit, and cogs under the plate turn with it. Swipe it, throw it, tap it or use the arrow keys. It always stops on a digit |
+| A dial moves | The owls glance up | They look down at that barrel, and that is all they do |
+| **Ask** | The card's owl leans, 0.52 s, other owls blocked | It flies out towards you and down onto the door, the barrels its topic is about light up, it looks along them, and nods or shakes at 0.56 s. Then it flies home, and its name plate keeps the ✓ or ✗ while that code is on |
+| Ask while one is answering | Nothing | It waits its turn and hurries the one before |
+| The same question twice | Rolls its eyes | The same, from the branch, with no flight |
+| **A wrong try** | The dials shake | The ring stops dead with a clank and a freeze, the whole tree shakes, leaves fall and the toadstools jump. Everyone gasps, and the owl whose rule says no lands on the ring, puffed up |
+| A hint names an owl | It waves | It waves, and its name plate and its row turn gold |
+| **Open** | Six owls flap on their cards | The barrels light up in turn, the bolt goes, the door swings out past you and the camera moves in. The code goes up over the doorway, whoever lives there comes up out of the nest, and the owls fly once round the tree, small behind it and big in front |
+| **Full marks** | The same | It jumps for joy with a spin, two poppers go off, and a wave runs along the branch and back. 4.3 s, and a tap goes straight to the stars |
+| Waiting | Blinks, and one dozes after 12 s | They glance at each other, tilt, shuffle, stretch, yawn, turn a head all the way round, and one dozes. Now and then somebody knocks from inside, and two eyes look out of the slot |
 
-- **Ask:** the owl you asked flies down to the lock, looks closely at the digits it cares about, then nods or shakes its head.
-- **A wrong try:** the handle stops dead with a clank. The owl whose rule says no lands on it, as offended as it is now.
-- **Open:** the shackle springs, the branch jumps, they all take off and land again.
+**What an owl may never give away.** The show isn't told the secret or the real rules, only one answer at a time. Each of these has a test in `owlShow.test.ts`:
 
-**Careful.** An owl answers only when it's asked, and that's the count you're scored on. Turning a dial may make them look, never react.
+- Where an owl looks comes from its public topic (`cares`).
+- A yes and a no are the same picture, frame by frame, until the nod.
+- Turning a dial, right code or not, moves nothing but eyes.
+- On a wrong try, only the owl that `whoSaysNo` names gives itself away.
+- Who lives there isn't picked until the door opens, and the eyes in the slot are the same for everyone.
 
-**Files.** `CodePieces.tsx` (`Dial`), `Code.tsx`. **Done when** a dial can be spun by swipe, arrows and tap, and stops exactly on a digit.
+**Where the depth comes from,** asked for by the user after the lab ("How can we make it more 3d"): five layers that slide against each other as the camera leans (the wood, the leaves and grass, the trunk, the branch, leaves right in front of you), owls that grow as they come nearer, one light with a shadow on the tree for each owl, a trunk that is round, a plate that stands out, and a room whose back wall is really farther off. **The door is where the camera turns, so the barrels never move under a finger**, and the digits always face you.
+
+**Tilt.** The user tried each part of the depth in the lab (`/lab/code-depth`, at `fb89d80`: off, as it is, extra) and picked the depth as it is, plus the phone's tilt. Tilting looks round the tree (`useTilt` in `show/tilt.ts`, the sums in `src/lib/tilt.ts`). It starts on where nobody has to be asked, and an iPhone asks after a tap on **Tilt to look round**. A tap turns it off, and that is remembered. With reduced motion there is none.
+
+**Files.** `owlArt.ts` (the owls and everything drawn), `owlShow.ts` with tests, `CodeStage.tsx` (the buttons over it and the sounds), `CodePieces.tsx` (one row for each owl). The How to play runs the same show. `src/lib/code.ts` untouched.
+
+**Left as ideas.** Two other locks from the lab (at `1024b6d`): **Padlock**, hanging on the branch by its bow and dropping off, and **Swing**, a long lock on two ropes that all the owls ride. A book of who you've met behind the door.
 
 ---
 

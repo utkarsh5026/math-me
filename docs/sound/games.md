@@ -23,7 +23,7 @@ Read [`README.md`](README.md) first. **Every voice here is *proposed***: somethi
 | **Bridges** | shared | keep | Planks and the islanders' voices. Solved: they sing out as Pi walks past, as now, and end together on a home note | "Can't be done" must not sound easier or harder on some boards | 💡 |
 | **Chaser** | half | keep | Keep everything. Perfect: `chaseEscape` with one more climb | The user's favourite: change nothing else | 💡 |
 | **Chime** | half | lift | The bells are the game. Perfect: the groove once more with a high bell on top | Nothing may play over the groove | 💡 |
-| **Code** | shared | lift | Owls. Solved: a few hoots. Perfect: the whole chorus in harmony | An owl's hoot must not hint which guess is best | 💡 |
+| **Code** | own | done | Shipped in #173: two hoots for a solve, the whole parliament held in harmony for a perfect, over the common tune. Barrels click and knock, the ring clanks, the door creaks | An owl's hoot must not hint which guess is best | ✅ #173 |
 | **Compass** | shared | keep | Night sky: each buddy one soft bell. A full sky plays them as a chord | Buddies are placed from memory, so no sound before you check | 💡 |
 | **Curtain** | half (`tada`) | lift | A little stage: drumroll, cards, applause that grows with the stars | The drumroll must be the same for right and wrong | 💡 |
 | **Cut** | shared, duel | rebuild | Snips and falling candy, longer canes lower. Win: the last cane falls, a beat of quiet, then the end | Sound may say what fell, not whose move is good | 💡 |
@@ -81,7 +81,7 @@ Here the clock, hearts or a rival end the round. The end matters most: **round o
 | **Boss Battle** | run, own | keep | Keep everything | | 💡 |
 | **Checkout** | run | done | Shipped in #162: Pi's lift, with a thock for a dart, a bell when it stops and a breath of crowd at par. Still to try: a last-ten-seconds clock and a new best of its own (S4) | The last ten seconds use Roll's `tick`, which means something else there | ✅ #162 |
 | **Deck Run** | run | rebuild | Cards and chips. Banking at par: a stack of chips lands | | 💡 |
-| **Digit span** | run | rebuild | A train: each digit one wagon's note, so calling them back plays the tune again | **During recall, a digit's sound must not say if it's right** | 💡 |
+| **Digit span** | run | done | Shipped in #171: a toy train. Wheels clack between digits, a wagon called back plays the note of its place in the row, and all right is a whistle that climbs with every wagon | **During recall, a digit's sound must not say if it's right**, and no sound may depend on which digit it is: that would be a second way to remember it | ✅ #171, not yet heard by the user |
 | **Gate Runner** | run, own | keep | Keep. One boss wall still ends on the shared tunes | | 💡 |
 | **Pop** | run | lift | Bubbles, higher as the streak grows. Out of hearts: the last bubble sinks | | 💡 |
 | **Shopkeeper** | run | keep | A shop: till, bell, coins. Shift over: the shutter rolls down | #147 is open on this game | 💡 |

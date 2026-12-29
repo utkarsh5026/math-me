@@ -133,5 +133,6 @@ Go one game at a time. If a game's look is being built, its sound moves up with 
 
 ## Log
 
+- 2026-12-29 · #171 · Digit span got its train sounds with its new look. The digits themselves sound as they did.
 - 2026-12-28 · `claude/quirky-maxwell-bs8z3m` · Wave 0 (S1 to S3), the bench (S7) and three voices for Dominoes. Every sound was rendered offline in Chromium, before and after. Eighteen big sounds at once peaked at about 6 to 7 times full scale and now peak under 0.8. Quiet sounds kept their loudness (median 1.00). Hex's heartbeat has nearly three times as much above 300 Hz. **Nobody has listened yet.** Untangle's Free play and Pattern's Band keep their own audio, which has its own compressor. Waiting on the user: which Dominoes voice. S4 comes with that build.
 - 2026-12-28 · #164 · Written after the shared endings, from the code and the user's research plan. No game's voice has been started.

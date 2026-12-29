@@ -1,6 +1,6 @@
 # Code
 
-> Mode `code` · Page `src/pages/Code.tsx` · Logic `src/lib/code.ts` · How to play: none yet
+> Mode `code` · Page `src/pages/Code.tsx` · Logic `src/lib/code.ts` · How to play `src/lib/codeHowto.ts`
 
 ## The fun
 
@@ -79,4 +79,5 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ## Log
 
+- 2026-12-29 · #173 · The code now opens a door in the owls' tree (`docs/feel/`), and one of five animals lives behind it. A book of who you've met would fit "nothing builds across them".
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.

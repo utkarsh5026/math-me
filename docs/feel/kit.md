@@ -126,7 +126,7 @@ The rule that keeps it honest: **ask the rules first, then stage the answer.** `
 
 **A table in front of you** (Chaser). `lens(n, w, h)` fits an n × n board to the canvas, `see(n, S, X, Y, z)` turns a point on the board into a point on the screen with its size, and `cellAt(px, py)` goes backwards for taps. `squareSpot` gives a square's place in percent for the How to play hand. Make the tilt an argument: Dominoes needs to rise to straight above, and Pancakes looks almost from the side.
 
-**A road going away** (Gate Runner). `at(x, z, y)` in `stampedeShow.ts`. For Beat Tables and Digit span's train.
+**A road going away** (Gate Runner). `at(x, z, y)` in `stampedeShow.ts`. For Beat Tables. (Digit span's train needed a camera that flies from one wagon out to the whole table, so it has its own small `Lens` in `trainArt.ts`: look at a point, tilt, distance, pixels to a unit.)
 
 Test each by going there and back: `cellAt(see(cell))` is `cell` for every square, at every tilt used, which `chaserShow.test.ts` does for Chaser.
 
@@ -199,6 +199,9 @@ The voice proposed for each game, and the rules every sound follows, are in [`do
 
 ## Log
 
+- 2026-12-29 · #171 · Digit span uses the loop, the clock and the bits (which now say when they're `busy`). New in `trainArt.ts`: `Lens`, a camera you can move and zoom, and `block`, a box that can head any way, for things that run along a path. When a timing must be exact, give the show the real clock (`now`), because the loop caps a slow frame at 50 ms.
+- 2026-12-29 · #173 · Code used the loop, clock, bits and words on a flat scene, with its own eye for `Bits` (a unit is 34 pixels). Depth comes from layers painted once with some room to spare and copied at whole pixels, only the parts that have something on them: that halved the painting time against copying whole layers. New in the kit: `useTilt` (`show/tilt.ts`) hands a show where the player looks from as the phone tilts, with the switch and the iPhone's question taken care of.
+- 2026-12-29 · #167 · Robots used the loop, clock, table camera, bits and `slab` as they are, and added `prism` (any footprint, its faces see-through by direction) in `robotArt.ts`. The second game on the table camera; it leans further back than Roll's (0.9) and a robot's face is laid on its front with `lay` and `upright`. Its queue of waiting moves stays in the show too, as in Roll.
 - 2026-12-29 · #161 · Pancakes added `disc`, `oval` and `CIRCLE` to `solids.ts`, and a `top` for `drawWords` so words stay in view when a scene is drawn smaller. Its flips don't use the queue in K2: a new one throws whatever is in the air again from where it is, each pancake with its own flight, so there is nothing to wait for.
 - 2026-12-28 · #160 · Built inside Roll: the loop, the clock, the table camera, boxes and slabs, bits and words, each with tests in `show/show.test.ts`. The queue of waiting moves stays in the show (`go` in `rollShow.ts`), because each game decides what a waiting move is. `resting` works: with reduced motion a still board isn't repainted.
 - 2026-12-28 · `claude/feel-roadmap` · Written from Chaser, Gate Runner, Hex, Boss Battle and Fold as they stand at `4b24a9d`.
