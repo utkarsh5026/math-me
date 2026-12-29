@@ -19,6 +19,11 @@ const on = () => { try { return getData().sound && typeof window !== 'undefined'
 /** Dominoes: wood on a wooden table. A dry click, the block's own note, and a short breath of table. */
 function block(f: number, vol = 1, at = 0) { hiss(at, 0.03, 0.12 * vol, 5200, 900); tone(f, at, 0.07, 'triangle', 0.13 * vol, f * 0.86); tone(f * 2.76, at, 0.03, 'sine', 0.05 * vol) }
 
+/** Glow: a steel tine of a music box, a clear note with a tiny bright pluck. */
+function tine(f: number, at = 0, vol = 1, dur = 0.7) { tone(f, at, dur, 'sine', 0.11 * vol); tone(f * 2, at, dur * 0.4, 'sine', 0.03 * vol); tone(f * 5.4, at, 0.04, 'sine', 0.018 * vol) }
+/** Glow: every light's own note, from C5 up. */
+const glowHz = (r: number, c: number, n: number) => 523 * 2 ** (pentatonic(r, c, n) / 12)
+
 /** Gets the audio going on the first touch. Called once, when the app starts. */
 export const startSound = () => wakeOnTouch(on)
 
@@ -548,12 +553,23 @@ export const sfx = {
   bossCollect() { if (!on()) return; tone(784, 0, 0.35, 'sine', 0.05); [1318, 1568, 2093].forEach((f, i) => tone(f, 0.04 + i * 0.05, 0.12, 'sine', 0.07)) },
   /** Pattern: the note of one pad. Pentatonic, rising to the right and up the grid, so every pattern plays as a short tune. */
   patternNote(r: number, c: number, n: number) { if (!on()) return; tone(220 * Math.pow(2, pentatonic(r, c, n) / 12), 0, 0.26, 'triangle', 0.11) },
-  /** Glow: the bulb you tap plays its own note, Pattern's layout from C4 (so a 5×5 board runs up to G5), under the chime. */
-  glowNote(r: number, c: number, n: number) { if (!on()) return; tone(262 * Math.pow(2, pentatonic(r, c, n) / 12), 0, 0.26, 'triangle', 0.11) },
-  /** Glow: the chime as the sparks land, `correct`'s climb with the darkness at half its volume, so the bulb's note reads first. */
-  glowChime(level = 0) { if (!on()) return; const base = 520 * Math.pow(2, Math.min(level, 12) / 12); tone(base, 0, 0.12, 'triangle', 0.09); tone(base * 1.5, 0.06, 0.14, 'triangle', 0.06) },
-  /** Glow, after a solve: the bulbs that counted sing their notes again, each `gap` seconds per step of the good-job wave (see `encore` in glow.ts). */
-  glowEncore(cells: readonly { pos: number; step: number }[], n: number, gap = 0.07) { if (!on()) return; cells.forEach(({ pos, step }) => tone(262 * Math.pow(2, pentatonic(Math.floor(pos / n), pos % n, n) / 12), step * gap, 0.26, 'triangle', 0.13)) },
+  /** Glow: a light tapped, on a music box: its own note (Pattern's layout, from C5), then a small one above it if it wakes, or below if it falls asleep. */
+  glowTap(r: number, c: number, n: number, wakes: boolean) { if (!on()) return; const f = glowHz(r, c, n); tine(f, 0, 0.8, 0.45); tine(f * (wakes ? 1.5 : 0.75), 0.07, 0.35, 0.3) },
+  /** Glow: the sparks land, a tiny tick. The same however dark the board is: darker isn't closer, so nothing here may climb with it. */
+  glowLand() { if (!on()) return; tone(2093, 0, 0.03, 'sine', 0.012) },
+  /** Glow: round in a circle, this board has been here before: a step down and back up to the same note. */
+  glowCircle() { if (!on()) return; tine(659, 0, 0.6, 0.3); tine(587, 0.13, 0.6, 0.3); tine(659, 0.26, 0.6, 0.4) },
+  /** Glow, after a solve: a light that counted sings goodnight, softer as the music box winds down (`left` goes 1 to 0, see `goodnight` in glow.ts). */
+  glowNight(r: number, c: number, n: number, left = 0) { if (!on()) return; tine(glowHz(r, c, n), 0, 0.7 + 0.3 * left, 0.9) },
+  /** Glow: the goodnight comes to rest, two notes down to C. With full marks the music box plays a line instead, rocking down to C over three low notes. */
+  glowRest(full = false) {
+    if (!on()) return
+    if (!full) { tine(784, 0, 0.7, 0.9); tine(523, 0.42, 0.9, 1.6); return }
+    const line = [[1568, 0], [2093, 0.24], [1760, 0.48], [1568, 0.74], [1318, 1], [1175, 1.3], [1046, 1.72]]
+    line.forEach(([f, at], i) => tine(f, at, 0.8, i === 6 ? 1.6 : 0.8)); [[392, 0], [392, 0.74], [523, 1.72]].forEach(([f, at]) => tine(f, at, 0.7, at > 1 ? 1.8 : 1))
+  },
+  /** Glow: "Can't be done", and right: three notes down onto a soft open chord. */
+  glowProved() { if (!on()) return; tine(1175, 0, 0.7); tine(1046, 0.2, 0.7); tine(784, 0.4, 0.8, 1); tine(523, 0.4, 0.7, 1.2) },
   /** Pattern: the pads go dark, a soft falling breath. */
   patternHush() { if (!on()) return; tone(700, 0, 0.22, 'sine', 0.05, 330) },
   /** Pattern: a cleared pattern, a bright arpeggio a semitone higher each round, so a long run climbs. */
