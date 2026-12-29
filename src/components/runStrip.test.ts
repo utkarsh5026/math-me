@@ -55,6 +55,29 @@ describe('the plain strip', () => {
     expect(s.v).toBeCloseTo(v[0], 0)
   })
 
+  it('always lands on its feet, whatever trick it was in', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const rnd = seeded(seed), s = make()
+      for (let i = 0; i < 25; i++) {
+        if (rnd() < 0.2) s.stumble(); else s.leap(1 + Math.floor(rnd() * 14))
+        for (let f = Math.floor(rnd() * 80); f > 0; f--) {
+          s.update(DT)
+          // On the ground and not rolling, Pi is upright.
+          if (s.z === 0 && s.trip === 0) expect(s.pi.spin).toBe(0)
+          expect(Math.abs(s.pi.bend)).toBeLessThan(0.33)
+          for (const v of s.pi.limbs) expect(Math.abs(v)).toBeLessThan(90)
+        }
+      }
+      go(s, 3)
+      expect([s.z, s.trip, s.pi.spin, s.pi.stance]).toEqual([0, 0, 0, 'run'])
+    }
+  })
+
+  it('does a bigger trick at every multiplier: no turn, then one, then two', () => {
+    const turns = (combo: number) => { const s = make(); let most = 0; s.leap(combo); do { s.update(DT); most = Math.max(most, s.pi.spin) } while (s.z > 0); return Math.round(most / (Math.PI * 2)) }
+    expect([1, 3, 6, 10].map(turns)).toEqual([0, 0, 1, 2])
+  })
+
   it('a stumble in the air brings Pi down, and is over before the next question', () => {
     const s = make()
     s.leap(4); go(s, 0.2); s.stumble(); go(s, 0.3)

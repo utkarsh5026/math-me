@@ -37,7 +37,7 @@ export interface NewsItem {
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
   { id: 'sprint-race', date: '2026-12-29', kind: 'update', to: '/sprint', title: 'Race yourself in Sprint',
-    text: 'Pi leaps a hurdle for every right answer, and your best run is a see-through Pi in the next lane. Get past it.' },
+    text: 'Every right answer is a leap, and a hot streak turns it into flips and a rainbow. Your best run is a see-through Pi in the next lane. Get past it.' },
   { id: 'deckrun-table', date: '2026-12-29', kind: 'update', to: '/deckrun', title: 'Pi deals at Deck Run',
     text: 'The cards are alive now, and banking a line lifts Pi on your chips. Reach par and the bell rings.' },
   { id: 'memory-train', date: '2026-12-29', kind: 'update', to: '/memory', title: 'Digit span rides a train',
