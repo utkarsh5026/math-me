@@ -232,16 +232,16 @@ export function paintMid(c: Ctx, P: Paint, W: number, H: number) {
   c.fillStyle = P.ground; c.beginPath(); c.moveTo(-SPARE, H + SPARE); for (let x = -SPARE; x <= W + SPARE; x += 6) c.lineTo(x, H - 38 + Math.sin(x * 0.02) * 11); c.lineTo(W + SPARE, H + SPARE); c.fill()
   for (const x of [-10, 18, 40, 322, 344, 372]) line(c, 2.4, P.leaf2, () => { for (const a of [-0.6, -0.2, 0.2, 0.6]) { c.moveTo(x, H + 4); c.quadraticCurveTo(x + a * 10, H - 22, x + a * 30, H - 34 + Math.abs(a) * 12) } })
 }
-/** The trunk the door is in: round, so it turns away from the light at both sides. */
-export function paintTrunk(c: Ctx, P: Paint, H: number) {
+/** The trunk the door is in: round, so it turns away from the light at both sides. `thick` is 0 for a flat one, 1 for round, more for rounder. */
+export function paintTrunk(c: Ctx, P: Paint, H: number, thick = 1) {
   const F = H + SPARE, body = () => { c.beginPath(); c.moveTo(66, 92); c.bezierCurveTo(48, 170, 44, 250, 6, F); c.lineTo(354, F); c.bezierCurveTo(316, 250, 312, 170, 294, 92); c.quadraticCurveTo(180, 74, 66, 92) }
   c.fillStyle = '#00000022'; c.beginPath(); c.ellipse(190, H - 14, 190, 16, 0, 0, TAU); c.fill()
   body(); c.fillStyle = P.bark; c.fill(); c.save(); c.clip()
   // Bark that runs round it: the lines crowd together towards the sides.
-  for (let k = -7; k <= 7; k++) { const x = 180 + Math.sin((k / 7.6) * 1.5) * 122; line(c, 2.2, P.barkDark, () => { c.moveTo(x, 80 + (Math.abs(k * 5) % 3) * 22); c.bezierCurveTo(x + k, 170, x + k * 2, 250, x + k * 5, F) }) }
+  for (let k = -7; k <= 7; k++) { const round = Math.min(1, thick), x = 180 + Math.sin((k / 7.6) * 1.5) * 122 * round + k * 16 * (1 - round); line(c, 2.2, P.barkDark, () => { c.moveTo(x, 80 + (Math.abs(k * 5) % 3) * 22); c.bezierCurveTo(x + k, 170, x + k * 2, 250, x + k * 5, F) }) }
   const g = c.createLinearGradient(40, 0, 320, 0)
   for (const [at, col] of [[0, '#20100899'], [0.16, '#20100844'], [0.34, '#fff0d833'], [0.5, '#fff0d80d'], [0.74, '#20100833'], [1, '#201008b3']] as const) g.addColorStop(at, col)
-  c.fillStyle = g; c.fillRect(0, 60, 360, F); c.restore()
+  c.fillStyle = g; for (let left = thick; left > 0.01; left--) { c.globalAlpha = Math.min(1, left); c.fillRect(0, 60, 360, F) } c.restore()
 }
 /** Big leaves and grass right in front of you, at the corners only, where they cover nothing. */
 export function paintNear(c: Ctx, P: Paint, W: number, H: number) {
@@ -258,8 +258,8 @@ export function drawToadstool(c: Ctx, x: number, y: number, up: number, sq: numb
   c.fillStyle = '#fff3e0'; c.fillRect(-3, -8, 6, 14); c.fillStyle = '#ff7d6b'; c.beginPath(); c.ellipse(0, -8, 11, 8, 0, Math.PI, 0); c.fill(); ball(c, -4, -12, 1.8, 1.6, '#ffffff'); ball(c, 4, -11, 1.5, 1.3, '#ffffff'); c.restore()
 }
 /** Sunlight falling through the leaves. */
-export function drawBeams(c: Ctx, t: number, H: number) {
-  for (const [x, w, a] of [[26, 34, 0], [306, 46, 2]] as const) { c.globalAlpha = 0.2 + 0.08 * Math.sin(t * 0.7 + a); c.fillStyle = '#fffbe0'; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + w * 0.5, 0); c.lineTo(x + w + 14, H); c.lineTo(x - 26, H); c.fill() }
+export function drawBeams(c: Ctx, t: number, H: number, light = 1) {
+  for (const [x, w, a] of [[26, 34, 0], [306, 46, 2]] as const) { c.globalAlpha = (0.2 + 0.08 * Math.sin(t * 0.7 + a)) * light; c.fillStyle = '#fffbe0'; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + w * 0.5, 0); c.lineTo(x + w + 14, H); c.lineTo(x - 26, H); c.fill() }
   c.globalAlpha = 1
 }
 /** Specks in the air: pollen by day, fireflies in the evening. */
@@ -301,7 +301,7 @@ function cog(c: Ctx, x: number, y: number, r: number, a: number) {
  * them, a slot at the bottom that somebody may look out of (`peek`, 0 to 1),
  * and a ring to pull.
  */
-export function drawDoor(c: Ctx, dark: boolean, pull: number, hit: number, turn: readonly number[], peek: number, t: number, lean = 0) {
+export function drawDoor(c: Ctx, dark: boolean, pull: number, hit: number, turn: readonly number[], peek: number, t: number, lean = 0, thick = 1) {
   const { x, y, w, h } = DOOR
   c.fillStyle = '#8d3f2f'; arch(c, x, y, w, h, 40); c.fill(); c.save(); c.clip(); c.fillStyle = dark ? '#c25a44' : '#e0705a'; c.fillRect(x, y, w, h)
   line(c, 2, '#8d3f2f', () => { for (let k = 1; k < 6; k++) { c.moveTo(x + (k * w) / 6, y); c.lineTo(x + (k * w) / 6, y + h) } }); c.fillStyle = '#ffffff24'; for (let k = 0; k < 6; k++) c.fillRect(x + (k * w) / 6 + 2, y, 3, h)
@@ -312,7 +312,7 @@ export function drawDoor(c: Ctx, dark: boolean, pull: number, hit: number, turn:
   if (peek > 0.02) { c.save(); c.beginPath(); c.roundRect(141, 317, 44, 12, 6); c.clip(); const look = Math.sin(t * 2.6) * 2.4, shut = Math.sin(t * 3.1) > 0.94; for (const s of [-1, 1]) { const ey = 323 + (1 - peek) * 12; if (shut) line(c, 1.6, '#ffffff', () => { c.moveTo(163 + s * 8 - 4, ey); c.lineTo(163 + s * 8 + 4, ey) }); else { ball(c, 163 + s * 8, ey, 5, 5, '#ffffff'); ball(c, 163 + s * 8 + look, ey, 2.7, 2.7, INK) } } c.restore() }
   for (const [k, cx] of [130, 196].entries()) cog(c, cx, 306, 12, (k ? 1 : -1) * (turn[k] + turn[k + 1]) * 0.8)
   // The plate stands out from the wood: its shadow, its edge, which shows more on the side you look from, and its face.
-  pill(c, 64, 202, 212, 119, 20, '#3a141433'); for (const k of [1, 0.66, 0.33]) pill(c, 58 - lean * 4 * k, 188 + 6 * k, 210, 118, 20, k === 1 ? BRASS.deep : BRASS.side)
+  if (thick > 0) pill(c, 58 + 6 * thick, 196 + 6 * thick, 212, 119, 20, '#3a141433'); if (thick > 0) for (const k of [1, 0.8, 0.6, 0.4, 0.2]) pill(c, 58 - lean * 4 * k * thick, 188 + 6 * k * thick, 210, 118, 20, k === 1 ? BRASS.deep : BRASS.side)
   pill(c, 58, 188, 210, 118, 20, BRASS.face); pill(c, 72, 192, 150, 4, 2, BRASS.lit); pill(c, 62, 206, 3.5, 74, 2, '#ffffff55')
   const [rx, ry] = LOCK.ring
   c.save(); c.translate(rx + 5, ry - 5); c.rotate(pull * -1.5 + hit); line(c, 7, '#3a141433', () => c.arc(0, 15, 13, 0, TAU)); c.restore()
@@ -323,17 +323,20 @@ export function drawDoor(c: Ctx, dark: boolean, pull: number, hit: number, turn:
  * The doorway: a frame in the bark, and once the door has moved, the room
  * behind it. The room is really behind: its back wall is smaller and slides
  * the other way as the camera moves (`lean`), with walls joining the two.
+ * With no `thick` it is a flat picture of a room.
  */
-export function drawDoorway(c: Ctx, P: Paint, open: boolean, t: number, glow: number, lean: number) {
+export function drawDoorway(c: Ctx, P: Paint, open: boolean, t: number, glow: number, lean: number, thick = 1) {
   const { x, y, w, h } = DOOR
   c.fillStyle = '#20100855'; arch(c, x - 13, y - 12, w + 28, h + 24, 50); c.fill(); c.fillStyle = P.barkDark; arch(c, x - 9, y - 7, w + 18, h + 20, 46); c.fill(); c.fillStyle = P.barkLit; arch(c, x - 8, y - 7, w + 14, h + 20, 45); c.fill()
   // The cut edge of the bark, seen from inside the frame.
-  c.fillStyle = P.barkDark; arch(c, x - 3 + lean * 1.5, y - 3, w + 6, h + 20, 42); c.fill()
+  if (thick > 0) { c.fillStyle = P.barkDark; arch(c, x - 3 + lean * 1.5 * thick, y - 3, w + 6, h + 20, 42); c.fill() }
   if (!open) return
   c.save(); arch(c, x, y, w, h, 40); c.clip(); c.fillStyle = '#b8612c'; c.fillRect(x, y, w, h)
-  const s = lean * 9; c.fillStyle = '#d67f3c'; c.beginPath(); c.moveTo(x, H1); c.lineTo(x + 26 + s, H1 - 34); c.lineTo(x + w - 26 + s, H1 - 34); c.lineTo(x + w, H1); c.fill()
-  c.translate(s, 0); c.save(); arch(c, x + 24, y + 18, w - 48, H1 - 34 - y - 18, 30); c.fillStyle = '#ffb35c'; c.fill(); c.clip()
+  const s = lean * 9 * thick, side = 24 * thick; c.fillStyle = '#d67f3c'; c.beginPath(); c.moveTo(x, H1); c.lineTo(x + side + 2 + s, H1 - 34 * thick); c.lineTo(x + w - side - 2 + s, H1 - 34 * thick); c.lineTo(x + w, H1); c.fill()
+  c.translate(s, 0); c.save(); arch(c, x + side, y + 18 * thick, w - side * 2, H1 - 34 * thick - y - 18 * thick, 30); c.fillStyle = '#ffb35c'; c.fill(); c.clip()
   if (glow > 0) { c.fillStyle = '#fff1b8'; c.globalAlpha = 0.5 * glow; for (let k = 0; k < 10; k++) { const a = (k / 10) * TAU + t * 0.45; c.beginPath(); c.moveTo(180, 262); c.lineTo(180 + Math.cos(a - 0.15) * 260, 262 + Math.sin(a - 0.15) * 260); c.lineTo(180 + Math.cos(a + 0.15) * 260, 262 + Math.sin(a + 0.15) * 260); c.fill() } c.globalAlpha = 1 }
+  // The farther back the wall is, the smaller everything on it.
+  const back = Math.min(1, (w - side * 2) / (w - 48)); c.translate(180, 262); c.scale(back, back); c.translate(-180, -262)
   ball(c, 180, 262, 84, 70, '#ffd27a'); ball(c, 180, 268, 62, 52, '#ffe9ae')
   for (const [bx, bh, col] of [[84, 34, '#ff6b6b'], [94, 40, '#7b61ff'], [105, 30, '#22c493'], [114, 37, '#ffffff'], [240, 38, '#6fd3ff'], [251, 31, '#ff8fb8'], [261, 36, '#7b61ff']] as const) { pill(c, bx + 2, 240 - bh, 9, bh, 2, '#8a3f1c55'); pill(c, bx, 238 - bh, 9, bh, 2, col); pill(c, bx + 1.2, 240 - bh, 2, bh - 5, 1, '#ffffff66') }
   pill(c, 78, 241, 52, 6, 2, '#8a4f2c'); pill(c, 78, 238, 52, 5, 2, '#c08152'); pill(c, 234, 241, 46, 6, 2, '#8a4f2c'); pill(c, 234, 238, 46, 5, 2, '#c08152')
