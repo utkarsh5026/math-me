@@ -9,7 +9,7 @@ import { makeCanvas } from './show/stage'
  */
 
 // ---------- limbs ----------
-export type Stance = 'run' | 'leap' | 'star' | 'tuck' | 'sit' | 'stand'
+export type Stance = 'run' | 'leap' | 'star' | 'tuck' | 'sit' | 'stand' | 'flail'
 /** Near foot, far foot, near hand, far hand: x and y of each. */
 export type Limbs = number[]
 
@@ -26,6 +26,8 @@ export function limbs(s: Stance, beat: number, gait: number): Limbs {
     case 'tuck': return [6, -13, 17, -13, 6, -17, 26, -19]
     case 'sit': return [25, -1, 33, -3, -29, -10, 33, -20]
     case 'stand': return [-7, 0, 12, 0, -26, -24, 36, -26]
+    // Arms like windmills, legs kicking at nothing.
+    case 'flail': { const a = beat * 2; return [-15 + Math.cos(a) * 8, -6 + Math.sin(a) * 5, 18 - Math.cos(a) * 8, -6 - Math.sin(a) * 5, -32 + Math.cos(a) * 9, -62 + Math.sin(a) * 15, 42 - Math.cos(a) * 9, -62 - Math.sin(a) * 15] }
   }
 }
 
@@ -149,7 +151,7 @@ export function fan(c: Ctx, kind: number, face: Cheer, x: number, y: number, hop
 }
 
 // ---------- beside the track ----------
-export type Prop = 'tree' | 'palm' | 'lolly' | 'cactus' | 'shroom'
+export type Prop = 'tree' | 'palm' | 'lolly' | 'cactus' | 'shroom' | 'pine' | 'crystal' | 'flame' | 'star'
 /** One of them with its foot at (0, 0), about 26 pixels tall, swaying by `sway`. */
 export function prop(c: Ctx, what: Prop, col: string, dark: string, sway: number, i: number) {
   c.transform(1, 0, -sway, 1, 0, 0)
@@ -163,6 +165,10 @@ export function prop(c: Ctx, what: Prop, col: string, dark: string, sway: number
       line(c, 2, '#ffffffcc', () => { for (let k = 0; k <= 18; k++) { const a = k * 0.6 + i, r = k * 0.36; c[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, -18 + Math.sin(a) * r) } }); break
     }
     case 'cactus': line(c, 6.5, dark, () => { c.moveTo(0, 0); c.lineTo(0, -19) }); line(c, 4.5, dark, () => { c.moveTo(0, -8); c.lineTo(-7, -9); c.lineTo(-7, -14); c.moveTo(0, -6); c.lineTo(7, -7); c.lineTo(7, -16) }); ball(c, 0, -23, 2.6, 2.4, '#ff8fb8'); break
+    case 'pine': line(c, 3, '#a5714a', () => { c.moveTo(0, 0); c.lineTo(0, -6) }); for (const [y, r] of [[-4, 9], [-11, 7], [-17, 5]]) { c.fillStyle = dark; c.beginPath(); c.moveTo(-r, y); c.lineTo(0, y - 11); c.lineTo(r, y); c.closePath(); c.fill(); line(c, 2, '#ffffffdd', () => { c.moveTo(-r * 0.45, y - 6); c.lineTo(0, y - 11); c.lineTo(r * 0.45, y - 6) }) } break
+    case 'crystal': for (const [x, h, r] of [[-6, 13, -0.25], [6, 11, 0.3], [0, 22, 0]]) { c.save(); c.translate(x, 0); c.rotate(r); c.fillStyle = dark; c.beginPath(); c.moveTo(-4, 0); c.lineTo(-4, -h + 5); c.lineTo(0, -h); c.lineTo(4, -h + 5); c.lineTo(4, 0); c.closePath(); c.fill(); c.fillStyle = '#ffffff77'; c.beginPath(); c.moveTo(-4, 0); c.lineTo(-4, -h + 5); c.lineTo(0, -h); c.lineTo(-1, 0); c.closePath(); c.fill(); c.restore() } break
+    case 'flame': for (const [s, f] of [[1, dark], [0.6, '#ffd36b']] as const) { c.fillStyle = f; c.beginPath(); c.moveTo(-7 * s, -1); c.bezierCurveTo(-10 * s, -10 * s, -2 * s, -12 * s, sway * 30, -22 * s); c.bezierCurveTo(4 * s, -13 * s, 10 * s, -10 * s, 7 * s, -1); c.closePath(); c.fill() } break
+    case 'star': line(c, 2, '#ffffffaa', () => { c.moveTo(0, 0); c.lineTo(0, -12) }); c.save(); c.translate(0, -18); c.rotate(sway * 3); star(c, 9, dark); c.restore(); break
     case 'shroom': line(c, 5, '#fff6e8', () => { c.moveTo(0, -1); c.lineTo(0, -10) }); c.fillStyle = dark; c.beginPath(); c.ellipse(0, -10, 11, 10, 0, Math.PI, 0); c.fill(); ball(c, -4, -14, 2, 1.7, '#ffffffcc'); ball(c, 3, -16, 1.7, 1.4, '#ffffffcc'); ball(c, 6, -12, 1.4, 1.2, '#ffffffcc')
   }
 }
@@ -204,4 +210,31 @@ export function ribbon(c: Ctx, pts: readonly (readonly [number, number])[], heat
     cols.forEach((col, i) => { c.strokeStyle = col; c.beginPath(); part.forEach(([x, y], j) => c[j ? 'lineTo' : 'moveTo'](x, y + (i - (cols.length - 1) / 2) * 3.6)); c.stroke() })
   }
   c.restore()
+}
+
+/** Between two colours written as #rrggbb. */
+export const mix = (a: string, b: string, k: number) => `#${[1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`
+
+// ---------- the climb ----------
+/** A heart on a string, its middle at (x, y), tied at (tx, ty). */
+export function balloon(c: Ctx, x: number, y: number, tx: number, ty: number, col: string, side: string, tilt: number) {
+  line(c, 1.3, '#a994ea', () => { c.moveTo(tx, ty); c.quadraticCurveTo((x + tx) / 2 - 3, (y + ty) / 2 + 6, x, y + 9) })
+  c.save(); c.translate(x, y); c.rotate(tilt)
+  const heart = (s: number) => { c.beginPath(); c.moveTo(0, 9 * s); c.bezierCurveTo(-15 * s, -1 * s, -8 * s, -12 * s, 0, -5 * s); c.bezierCurveTo(8 * s, -12 * s, 15 * s, -1 * s, 0, 9 * s); c.fill() }
+  c.fillStyle = side; heart(1.08); c.translate(-0.5, -0.8); c.fillStyle = col; heart(0.96); ball(c, -4.4, -3.8, 2.2, 1.5, '#ffffffcc'); c.restore()
+}
+/** A parachute over a runner whose hands are at (x, y), `k` 0 to 1 open. */
+export function chute(c: Ctx, x: number, y: number, k: number) {
+  const w = 27 * k, top = y - 24
+  line(c, 1.3, '#a994ea', () => { for (const d of [-1, -0.35, 0.35, 1]) { c.moveTo(x + d * 5, y); c.lineTo(x + d * w, top) } })
+  c.save(); c.translate(x, top); c.beginPath(); c.ellipse(0, 0, w, 17 * k, 0, Math.PI, 0); c.closePath(); c.fillStyle = '#ffffff'; c.fill(); c.clip()
+  c.fillStyle = '#ff6b8b'; for (const d of [-0.8, 0, 0.8]) c.fillRect(d * w - w * 0.2, -18, w * 0.4, 20)
+  c.restore()
+}
+/** A level's flag, `k` 0 to 1 up its pole, blowing up the slope, away from who stands beside it. */
+export function flag(c: Ctx, x: number, y: number, n: number, k: number, t: number) {
+  line(c, 2.6, '#ffffff', () => { c.moveTo(x, y); c.lineTo(x, y - 27 * Math.min(1, k * 1.6)) })
+  const fy = y - 4 - 22 * k, wave = Math.sin(t * 5) * 1.6
+  c.fillStyle = '#7b61ff'; c.beginPath(); c.moveTo(x, fy - 7); c.quadraticCurveTo(x + 10, fy - 10 + wave, x + 21, fy - 7 - wave); c.lineTo(x + 21, fy + 6 - wave); c.quadraticCurveTo(x + 10, fy + 3 + wave, x, fy + 6); c.closePath(); c.fill()
+  c.fillStyle = '#fff'; c.font = '700 11px Fredoka, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(n), x + 10.5, fy - 0.8 + wave * 0.3)
 }

@@ -1,5 +1,5 @@
 import { word, type Ctx, type Mood } from './chaserArt'
-import { archFar, archNear, rays } from './runArt'
+import { archFar, archNear, mix, rays } from './runArt'
 import { DAY, GROUND, NIGHT, PI_SIZE, Runner, RunStrip, type Look, type MakeScene, type Palette } from './runStrip'
 import { clamp } from './show/clock'
 import { makeCanvas } from './show/stage'
@@ -30,10 +30,6 @@ const PLACES: readonly { day: Palette; night: Palette }[] = [
   { day: { sky: '#e9e4ff', far: '#cfc3ff', near: '#b6a5fa', grass: '#a08cf0', track: '#a8e6d3', edge: '#76c9b1', prop: 'shroom', leaf: '#ff7f8f' }, night: { sky: '#3b2350', far: '#4a3a78', near: '#5c4a90', grass: '#6a56a2', track: '#2f7566', edge: '#22594d', prop: 'shroom', leaf: '#b04a6a' } },
 ]
 const placeOf = (level: number) => PLACES[clamp(Math.floor((level - 1) / 2), 0, PLACES.length - 1)]
-const mix = (a: string, b: string, k: number) => {
-  const n = (s: string, i: number) => parseInt(s.slice(i, i + 2), 16)
-  return `rgb(${[1, 3, 5].map(i => Math.round(n(a, i) + (n(b, i) - n(a, i)) * k)).join(',')})`
-}
 
 export type Tell = 'passed' | 'overtaken'
 

@@ -35,6 +35,8 @@ interface Props {
   quitTo?: string
   /** The strip above the question where the answers happen (`plainStrip`, or a mode's own). Drill only tells it what was scored. */
   scene?: MakeScene
+  /** The whole level you're on, for a strip that shows it. */
+  level?: number
 }
 
 const REVEAL_MS = 1400
@@ -50,7 +52,7 @@ interface Floater { id: number; text: string; color: string }
  * x4 at 10, and each answer's XP is multiplied by it. A miss (Enter on a wrong
  * value, or Skip) breaks the combo, shows the answer, and goes to the review deck.
  */
-export default function Drill({ next, seconds, count, lives, onAnswer, onDone, status, endable, avoidRepeat = true, quitTo = '/', scene }: Props) {
+export default function Drill({ next, seconds, count, lives, onAnswer, onDone, status, endable, avoidRepeat = true, quitTo = '/', scene, level }: Props) {
   const [problem, setProblem] = useState<Problem | null>(null)
   const [idx, setIdx] = useState(0)
   const [input, setInput] = useState('')
@@ -78,6 +80,7 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
   const strip = useRef<SceneEvents>(null)
   const roomy = useRoomy()
   const make = roomy ? scene : undefined
+  useEffect(() => { if (level !== undefined) strip.current?.level(level) }, [level, make])
   const props = useRef({ next, onAnswer, onDone, count, avoidRepeat })
   props.current = { next, onAnswer, onDone, count, avoidRepeat }
   const live = useRef({ run, xp, hearts })

@@ -39,7 +39,7 @@ export const GROUND = 86
 /** Pi is 100 units tall as drawn. */
 export const PI_SIZE = 0.4
 export const HURDLE = 11
-const GRAVITY = 900
+export const GRAVITY = 900
 /** Running speed and take-off speed, by combo multiplier: x1 to x4. */
 const SPEED = [95, 130, 165, 200] as const
 const JUMP = [210, 235, 255, 270] as const
@@ -50,7 +50,8 @@ const CARRY = 1.25
 /** How long a stumble lasts. Shorter than the miss sheet, so Pi is up again before the next question. */
 export const TRIP = 1.15
 /** The part of it spent rolling, and the part getting up. Sitting there dizzy is what's between. */
-const ROLL = 0.42, RISE = 0.2
+const ROLL = 0.42
+export const RISE = 0.2
 /** With reduced motion a right answer slides the ground this far, this fast. */
 const SLIDE = 44, SLIDE_V = 180
 const STEP = 1 / 60
@@ -63,7 +64,8 @@ export interface Palette { sky: string; far: string; near: string; grass: string
 export const DAY: Palette = { sky: '#dff4ff', far: '#c3ecd2', near: '#9fe0b6', grass: '#86d6a2', track: '#ffb48f', edge: '#ee9268', prop: 'tree', leaf: '#5cc587' }
 export const NIGHT: Palette = { sky: '#3c2849', far: '#4a3b57', near: '#38554f', grass: '#2f6b55', track: '#99583f', edge: '#74402f', prop: 'tree', leaf: '#3f8a6a' }
 
-const rand = (i: number) => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s) }
+/** A fixed roll of the dice for the i-th thing, 0 to 1. */
+export const rand = (i: number) => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s) }
 
 /** Somebody running: where its hands and feet are now, on the way to where they belong. */
 export class Runner {
@@ -95,6 +97,17 @@ export class Runner {
     this.lift += (clamp(vz / 260, -1.2, 1.2) - this.lift) * (1 - Math.exp(-d * 12))
   }
   still(stance: Stance) { this.stance = stance; this.limbs = limbs(stance, 0, 0); this.spin = this.spinV = this.bend = this.bendV = this.lift = 0 }
+}
+
+/** A runner with its feet at (x, y). It turns about its middle, not its feet. `go` is how hard it runs, 0 to 1. */
+export function paintRunner(c: Ctx, r: Runner, x: number, y: number, size: number, p: { mood: Mood; look: { x: number; y: number }; heat: number; go: number; t: number; beat: number; calm: boolean }) {
+  const { go, calm, t } = p, run = !calm && r.stance === 'run', bob = run ? Math.abs(Math.sin(p.beat)) * 3 * go : 0, sat = r.stance === 'sit' || r.stance === 'tuck' ? 1 : 0
+  // Leans into the run, and more the faster it goes.
+  const lean = run ? 0.07 + 0.05 * go * p.heat : r.stance === 'leap' ? 0.16 : 0, mid = r.stance === 'tuck' ? 38 : 48
+  c.save(); c.translate(x, y - bob); c.scale(size * (1 - r.bend * 0.7), size * (1 + r.bend))
+  c.translate(0, -mid); c.rotate(r.spin + lean); c.translate(0, mid)
+  drawRunner(c, { limbs: r.limbs, mood: p.mood, look: { ...p.look, shut: !calm && t % 3.1 < 0.12 }, t, heat: p.heat, wind: calm ? 0.2 : 0.15 + 0.85 * go, lift: r.lift, sat })
+  c.restore()
 }
 
 export class RunStrip implements Scene {
@@ -257,15 +270,8 @@ export class RunStrip implements Scene {
   protected behind(_c: Ctx, _w: number, _hx: number) {}
   protected front(_c: Ctx, _w: number, _hx: number) {}
 
-  /** A runner with its feet at (x, y). It turns about its middle, not its feet. */
   protected runner(c: Ctx, r: Runner, x: number, y: number, size: number, mood: Mood, look: { x: number; y: number }, heat: number, go = clamp(this.v / 90, 0, 1)) {
-    const run = !this.calm && r.stance === 'run', bob = run ? Math.abs(Math.sin(this.stride)) * 3 * go : 0, sat = r.stance === 'sit' || r.stance === 'tuck' ? 1 : 0
-    // Leans into the run, and more the faster it goes.
-    const lean = run ? 0.07 + 0.05 * go * heat : r.stance === 'leap' ? 0.16 : 0, mid = r.stance === 'tuck' ? 38 : 48
-    c.save(); c.translate(x, y - bob); c.scale(size * (1 - r.bend * 0.7), size * (1 + r.bend))
-    c.translate(0, -mid); c.rotate(r.spin + lean); c.translate(0, mid)
-    drawRunner(c, { limbs: r.limbs, mood, look: { ...look, shut: !this.calm && this.t % 3.1 < 0.12 }, t: this.t, heat, wind: this.calm ? 0.2 : 0.15 + 0.85 * go, lift: r.lift, sat })
-    c.restore()
+    paintRunner(c, r, x, y, size, { mood, look, heat, go, t: this.t, beat: this.stride, calm: this.calm })
   }
 
   private hurdle(c: Ctx, x: number, o: Hurdle) {

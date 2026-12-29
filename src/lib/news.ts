@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'survival-climb', date: '2026-12-29', kind: 'update', to: '/survival', title: 'Survival is a climb',
+    text: 'Three balloons and a cliff. Every right answer takes Pi up a ledge, every miss bursts a balloon. How many kinds of rock can you reach?' },
   { id: 'sprint-race', date: '2026-12-29', kind: 'update', to: '/sprint', title: 'Race yourself in Sprint',
     text: 'Every right answer is a leap, and a hot streak turns it into flips and a rainbow. Your best run is a see-through Pi in the next lane. Get past it.' },
   { id: 'deckrun-table', date: '2026-12-29', kind: 'update', to: '/deckrun', title: 'Pi deals at Deck Run',
