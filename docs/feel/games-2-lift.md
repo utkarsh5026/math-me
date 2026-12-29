@@ -69,7 +69,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Code
-**Status:** 💡 · **Wave:** 4 · **Today:** 6 of 12 · **Route:** C · **Size:** S
+**Status:** 🔨 `claude/code-owls` · **Wave:** 4 · **Today:** 6 of 12 · **Route:** C · **Size:** S
 
 **Today.** The owls (`Owl`, `OwlCard` in `CodePieces.tsx`) are charming, with ten moods, voices and their own lines. The lock they guard is three flat dials.
 
