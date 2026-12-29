@@ -416,7 +416,7 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Digit span
 
-**Status:** 💡 · **Wave:** 4 · **Today:** 3 of 12 · **Route:** A, the road camera, or D · **Size:** M
+**Status:** 🔨 `claude/digit-train` · **Wave:** 4 · **Today:** 3 of 12 · **Route:** A, the road camera, or D · **Size:** M
 
 The page is `Memory.tsx`.
 
