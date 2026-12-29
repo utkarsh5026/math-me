@@ -16,6 +16,9 @@ function clack(at = 0, k = 1) { tone(430, at, 0.045, 'triangle', 0.09 * k, 250);
 
 const on = () => { try { return getData().sound && typeof window !== 'undefined' } catch { return false } }
 
+/** Dominoes: wood on a wooden table. A dry click, the block's own note, and a short breath of table. */
+function block(f: number, vol = 1, at = 0) { hiss(at, 0.03, 0.12 * vol, 5200, 900); tone(f, at, 0.07, 'triangle', 0.13 * vol, f * 0.86); tone(f * 2.76, at, 0.03, 'sine', 0.05 * vol) }
+
 /** Gets the audio going on the first touch. Called once, when the app starts. */
 export const startSound = () => wakeOnTouch(on)
 
@@ -811,20 +814,29 @@ export const sfx = {
   cutSnip(pi = false) { if (!on()) return; const k = pi ? 2 / 3 : 1; tone(2400 * k, 0, 0.025, 'triangle', 0.09); tone(1700 * k, 0.045, 0.04, 'triangle', 0.08, 1300 * k) },
   /** Cut: canes clatter down off the cake, one knock per cane (up to six), each lower. */
   cutTumble(n = 2) { if (!on()) return; for (let k = 0; k < Math.min(n, 6); k++) tone(520 - k * 55, 0.08 + k * 0.07, 0.09, 'triangle', 0.08, 260 - k * 20) },
-  /** Dominoes: a domino lands, a wooden click and a low knock, a little higher as the board fills. */
-  dominoPlace(filled = 0) { if (!on()) return; const p = Math.pow(2, Math.min(filled, 12) / 24); tone(1900 * p, 0, 0.018, 'square', 0.035); tone(260 * p, 0.008, 0.08, 'sine', 0.15, 170 * p) },
-  /** Dominoes: a domino lifted off, a soft upward slide. */
-  dominoLift() { if (!on()) return; tone(420, 0, 0.09, 'sine', 0.08, 760) },
-  /** Dominoes: a square is left with no partner, two falling notes. */
-  dominoStuck() { if (!on()) return; tone(392, 0, 0.1, 'triangle', 0.08); tone(311, 0.1, 0.16, 'triangle', 0.08) },
+  /** Dominoes: a domino lands, wood on a wooden table, a little higher as the board fills. */
+  dominoPlace(filled = 0) { if (!on()) return; block(480 * 2 ** (Math.min(filled, 12) / 36)) },
+  /** Dominoes: a domino lifted off, a scrape and a small note up. */
+  dominoLift() { if (!on()) return; hiss(0, 0.06, 0.05, 1600, 4200); tone(520, 0.02, 0.05, 'triangle', 0.05, 640) },
+  /** Dominoes: a square is left with no partner, two hollow knocks, the second lower. */
+  dominoStuck() { if (!on()) return; block(360, 0.7); block(310, 0.7, 0.13) },
   /** Dominoes: a square marked for a proof, a short tick a step higher for each one. */
   dominoMark(n = 0) { if (!on()) return; tone(660 * Math.pow(2, (Math.min(n, 12) * 2) / 12) / 2, 0, 0.04, 'triangle', 0.06) },
   /** Dominoes: the chessboard colours wash in, a quick rising shimmer. */
   dominoPaint() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.05, 0.12, 'sine', 0.06)) },
   /** Dominoes: a partner square linked to its own square in a proof, a soft two-note click rising with each link. */
   dominoPair(k = 0) { if (!on()) return; const f = 440 * Math.pow(2, (Math.min(k, 12) * 2) / 12); tone(f, 0, 0.05, 'triangle', 0.07); tone(f * 1.5, 0.04, 0.07, 'sine', 0.06) },
-  /** Dominoes: one wave of the win's domino chain knocking over, a wooden tick climbing with each wave. */
-  dominoTip(k = 0) { if (!on()) return; const p = Math.pow(2, Math.min(k, 14) / 12); tone(2200 * p, 0, 0.015, 'square', 0.03); tone(330 * p, 0.005, 0.05, 'sine', 0.1, 220 * p) },
+  /** Dominoes: knock `k` of `of` in the win's chain, each a little higher and louder. On the run `back` they come down again. */
+  dominoTip(k = 0, of = 1, back = false) { if (!on()) return; block(420 * 2 ** ((back ? of - k : k) / 24), 0.65 + 0.35 * (k / Math.max(1, of))) },
+  /** Dominoes: the last one falls and the chain comes home, a thud, a knock and C. With full marks a whole C chord rings over it. */
+  dominoHome(full = false) {
+    if (!on()) return
+    boom(130, 0, full ? 0.24 : 0.2, full ? 0.3 : 0.26, 60); block(523, 1.2)
+    if (full) { [523, 659, 784, 1046].forEach(f => tone(f, 0.03, 0.8, 'triangle', 0.075)); tone(2093, 0.12, 0.6, 'sine', 0.04) }
+    else { tone(523, 0.03, 0.5, 'triangle', 0.12); tone(784, 0.03, 0.35, 'sine', 0.05) }
+  },
+  /** Dominoes: a new best time, on the results screen. Three knocks leaping up, the last two ringing. */
+  dominoBest() { if (!on()) return; block(523); block(1046, 1, 0.14); tone(1046, 0.14, 0.2, 'triangle', 0.1); block(1568, 1, 0.3); tone(1568, 0.3, 0.7, 'triangle', 0.1) },
   /** Dominoes: one square of a proof counted; past the partners it can have, a thud. */
   dominoCount(i = 0, over = false) { if (!on()) return; if (over) tone(170, 0, 0.14, 'sine', 0.16, 90); else tone(523 * Math.pow(2, (Math.min(i, 14) * 2) / 12), 0, 0.07, 'triangle', 0.08) },
   /** Cipher: a letter is written in, a tiny square tick then a soft triangle note sliding down, like a rubber stamp. */
