@@ -8,6 +8,9 @@ export type Look = 'padlock' | 'door' | 'swing'
 export const text = (c: Ctx, s: string, x: number, y: number, px: number, col: string, align: CanvasTextAlign = 'center') => { c.font = `700 ${px}px Fredoka, Nunito, sans-serif`; c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(s, x, y + px * 0.05) }
 export const pill = (c: Ctx, x: number, y: number, w: number, h: number, r: number, col: string) => { c.fillStyle = col; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill() }
 
+/** ✓ or ✗ as strokes, so it never depends on what a phone's font has. */
+export const tick = (c: Ctx, yes: boolean, x: number, y: number, r: number, col: string) => line(c, r * 0.5, col, () => { if (yes) { c.moveTo(x - r * 0.9, y); c.lineTo(x - r * 0.2, y + r * 0.7); c.lineTo(x + r, y - r * 0.8) } else { c.moveTo(x - r * 0.75, y - r * 0.75); c.lineTo(x + r * 0.75, y + r * 0.75); c.moveTo(x + r * 0.75, y - r * 0.75); c.lineTo(x - r * 0.75, y + r * 0.75) } })
+
 // ---------- the owls ----------
 
 /** How each owl is built, so no two share a face. In the units of the owls on the cards today: about 60 wide, feet at 0. */

@@ -4,7 +4,7 @@ import { Bits } from '../components/show/bits'
 import { clamp, Clock, ease, lerp, out } from '../components/show/clock'
 import { FAMILIES } from '../lib/code'
 import { seeded } from '../lib/rng'
-import { backdrop, BAR, barrelLight, barrelSkin, CELL, DOOR, drawAir, drawBarrel, drawBow, drawBranch, drawCord, drawDoor, drawHollow, drawOwl, drawPadlock, drawTrunk, drawTube, paintOf, pill, PLACE, sign, SLOT, STILL, tall, text, type Look, type Paint, type Pose } from './code-art'
+import { backdrop, BAR, barrelLight, barrelSkin, CELL, DOOR, drawAir, drawBarrel, drawBow, drawBranch, drawCord, drawDoor, drawHollow, drawOwl, drawPadlock, drawTrunk, drawTube, paintOf, pill, PLACE, sign, SLOT, STILL, tall, text, tick, type Look, type Paint, type Pose } from './code-art'
 
 /**
  * Lab: Code's owls on a branch over a real lock, three ways on one engine.
@@ -445,7 +445,7 @@ export class OwlShow {
       pill(c, x - w / 2, y - 6, w, 16, 6, '#00000030'); pill(c, x - w / 2, y - 7.5, w, 16, 6, lit ? '#ffc83d' : P.tag)
       ball(c, x - w / 2 + 1.5, y - 6, 2.6, 2.6, OWLS[b.j].col)
       text(c, n, x - (mark === null ? 0 : 6), y + 0.5, 11, P.tagInk)
-      if (mark !== null) text(c, mark ? '✓' : '✗', x + w / 2 - 8.5, y + 0.5, 12, mark ? '#138a66' : '#d64545')
+      if (mark !== null) tick(c, mark, x + w / 2 - 9, y + 0.5, 4.2, mark ? '#138a66' : '#d64545')
     }
   }
   private drawBird(c: Ctx, b: Bird, P: Paint, t: number) {
@@ -467,7 +467,7 @@ export class OwlShow {
     const x = clamp(low ? b.p.x + side * (w / 2 + 23) : b.p.x, w / 2 + 4, W - w / 2 - 4), y = low ? Math.max(14, b.p.y - tall(b.j) * 0.62) : Math.max(13, over)
     c.save(); c.globalAlpha = fade; c.translate(x, y); c.scale(0.6 + 0.4 * pop, 0.6 + 0.4 * pop)
     pill(c, -w / 2, -h / 2 + 2.5, w, h, 11, '#2a1f5c30'); pill(c, -w / 2, -h / 2, w, h, 11, '#ffffff')
-    if (mark) { pill(c, -w / 2 + 3, -h / 2 + 3, h - 6, h - 6, 9, q.yes ? '#22c493' : '#ff6b6b'); text(c, q.yes ? '✓' : '✗', -w / 2 + 3 + (h - 6) / 2, 0, 12, '#ffffff') }
+    if (mark) { pill(c, -w / 2 + 3, -h / 2 + 3, h - 6, h - 6, 9, q.yes ? '#22c493' : '#ff6b6b'); tick(c, !!q.yes, -w / 2 + 3 + (h - 6) / 2, 0, 4.4, '#ffffff') }
     text(c, q.s, mark / 2, 0, px, '#2a1f5c'); c.restore()
   }
 }
