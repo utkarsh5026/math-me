@@ -3,13 +3,13 @@ import { useReducedMotion } from 'motion/react'
 import { type Board } from '../lib/robots'
 import { useTheme } from '../lib/theme'
 import { CAST } from './RobotsPieces'
-import { TOP, type Mood } from './robotArt'
+import type { Mood } from './robotArt'
 import { RobotShow, showHeight, spotAt, type Aids, type Tell } from './robotShow'
 import { makeCanvas, useShow } from './show/stage'
 
 /**
  * Robots on a page: the canvas the toy room runs on, taps turned into picks
- * and slides, the robots' speech bubbles placed over their heads, and a real
+ * and slides, the robots' lines for a screen reader, and a real
  * (invisible until focused) button on every spot, so a keyboard and a screen
  * reader can play too. The page keeps the feelings and the lines and hands
  * them to the show; the show tells it each moment as it happens.
@@ -70,12 +70,9 @@ export default function RobotStage({ show, board, pos, sel, spots, held, aids, m
           className="pointer-events-none absolute size-11 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 outline-none focus-visible:opacity-100 focus-visible:outline-3 focus-visible:outline-ink"
           style={{ left: `${p.left}%`, top: `${p.top}%` }} />
       })}
-      <div aria-live="polite" className="pointer-events-none absolute inset-0 z-[8]">
-        {bubbles.map(bb => {
-          const p = spotAt(n, pos[bb.i] ?? 0, TOP + 0.3), low = p.top < 14
-          return <span key={bb.id} className={`absolute whitespace-nowrap rounded-xl bg-card px-2 py-1 font-display text-[13px] font-semibold text-ink shadow-[0_3px_0_var(--color-side)] -translate-x-1/2 ${low ? '' : '-translate-y-full'}`}
-            style={{ left: `${Math.min(88, Math.max(12, p.left))}%`, top: `${low ? spotAt(n, pos[bb.i] ?? 0).top + 4 : p.top}%` }}><span className="sr-only">{CAST[bb.i].name}: </span>{bb.text}</span>
-        })}
+      {/* The show draws the speech bubbles; a screen reader hears them here. */}
+      <div aria-live="polite" className="sr-only">
+        {bubbles.map(bb => <span key={bb.id}>{CAST[bb.i].name}: {bb.text}</span>)}
       </div>
     </div>
   )

@@ -333,9 +333,10 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 - Robots hide the squares behind them too, not only walls. So the spots, the trails' ends and the hint squares are painted on the floor and again, faintly, over everything.
 - The camera leans back 0.9 (Roll's is 0.86), so a box shows its front and its top about equally.
-- Faces sit on each box's front. A robot drives facing the way it goes, then turns back to face you. The one that was hit turns to face whoever hit it for about a second.
+- Faces sit on each box's front, and the robots always face you (the user asked for more emotion, and a robot turned away hides its face). So the one that was hit winces and jumps instead of turning round.
+- After the user's first look ("in the right direction"), the slide became one smooth run along its path, the robots squash and stretch like jelly (soft springs that wobble two or three times), they pull faces for a moment (bracing, a wince, gritted teeth, blushing at a high five), and their lines are speech bubbles drawn in the room that ride along with them.
 - "Whoever helped" is every robot but Zip that moved on the board.
-- Speech bubbles stay HTML over the canvas, so a screen reader hears them.
+- A screen reader hears every line from a hidden live region beside the canvas.
 - With reduced motion: short plain slides, no freeze, shake, skids or flying bits, and a resting room isn't repainted.
 
 ---

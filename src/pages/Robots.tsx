@@ -188,10 +188,12 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, retry, onHelp, pause
     setMoods(a => a.map((x, j) => (j === i ? m : x)))
     if (ms) moodTimers.current[i] = window.setTimeout(() => setMoods(a => a.map((x, j) => (j === i ? null : x))), ms)
   }, [])
+  /** A robot says a line: the show draws it in a bubble over its head, and a screen reader hears it. */
   const bubble = useCallback((i: number, text: string, delay = 0) => later(() => {
     const id = ++ids.current
+    show.current?.say(i, text)
     setBubbles(a => [...a, { id, i, text }])
-    later(() => setBubbles(a => a.filter(x => x.id !== id)), 1300)
+    later(() => setBubbles(a => a.filter(x => x.id !== id)), 1500)
   }, delay), [later])
 
   // Between moves: Bop dozes off and says so. (Blinks and Pip's fidgets are the show's.)
@@ -233,7 +235,7 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, retry, onHelp, pause
         const H = CAST[e.hit]
         if (e.i === 0 && H.help) { mood(e.hit, 'happy', 1100); bubble(e.hit, H.help, 120); sfx.voice(e.hit) }
         else { mood(e.hit, 'cross', 900); if (H.hit) bubble(e.hit, H.hit, 60); sfx.voice(e.hit, true) }
-      } else if (e.on !== 'pad') sfx.thud()
+      } else if (e.on !== 'pad') { sfx.thud(); if (e.cells >= 3 && Math.random() < 0.6) bubble(e.i, line(CAST[e.i].bonk), 80) }
       if (!(e.i === 0 && s.state === 'home')) mood(e.i, e.cells >= 4 ? 'dizzy' : null, e.cells >= 4 ? 700 : undefined)
     } else if (e.k === 'strain') {
       if (e.shut) sfx.thud(); else sfx.robotStrain()
@@ -247,9 +249,11 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, retry, onHelp, pause
       const full = starsFor(s.hist.length, b.par, gaveMove(hint)) === 3
       sfx.solved(full); react(full ? 'party' : 'proud')
       mood(0, 'happy'); bubble(0, CAST[0].win)
-      for (let j = 1; j < s.pos.length; j++) { mood(j, 'happy'); bubble(j, CAST[j].win, 400 + 300 * j) }
+      // Those who helped speak at their high five; the rest cheer.
+      const helped = s.helpers()
+      for (let j = 1; j < s.pos.length; j++) { mood(j, 'happy'); if (!helped.includes(j)) bubble(j, CAST[j].win, 500 + 300 * j) }
       later(() => setCelebrate(true), reduce ? 700 : 2400)
-    } else if (e.k === 'five') { sfx.robotFive(); buzz(15) }
+    } else if (e.k === 'five') { sfx.robotFive(); buzz(15); bubble(e.i, CAST[e.i].five) }
     else if (e.k === 'undo') { sfx.tap(); setPos([...s.pos]); setMoves(s.hist.length); setMsg('') }
   }
 

@@ -37,7 +37,7 @@ export interface NewsItem {
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
   { id: 'robots-room', date: '2026-12-29', kind: 'update', to: '/robots', title: 'Robots moved into a toy room',
-    text: 'Zip, Bop and Pip are little boxes on wheels now, with brick walls that shake. Get Zip home and the star rides on its head.' },
+    text: 'Zip, Bop and Pip are squishy little boxes on wheels now, and they talk back. Get Zip home and the star rides on its head.' },
   { id: 'bigger-scales', date: '2026-12-29', kind: 'update', to: '/compare', title: 'Bigger is on a seesaw',
     text: 'Two pals hold up the sums. Tap the heavier side and watch the seesaw: a slam means it was clear, a creep means it was close. Powers now take on products.' },
   { id: 'checkout-lift', date: '2026-12-29', kind: 'update', to: '/checkout', title: 'Pi is stuck in a lift',

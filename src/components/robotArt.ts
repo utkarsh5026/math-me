@@ -16,6 +16,8 @@ import { hull, lay, poly, slab, upright, CIRCLE } from './show/solids'
 /** Face and side colours: Zip red, Bop blue, Pip green. */
 export const COLORS = [['#ff6b6b', '#d64545'], ['#6fd3ff', '#2a9fd6'], ['#22c493', '#138a66']] as const
 export type Mood = 'idle' | 'sleepy' | 'wow' | 'happy' | 'cross' | 'dizzy'
+/** The page's moods, and three more only the show uses for a moment: bracing for a crash, the bump itself, and pushing hard. */
+export type Face = Mood | 'scared' | 'ouch' | 'strain'
 export const HATS = ['antenna', 'cap', 'tuft'] as const
 
 /** Half a robot's width and depth, where its body starts above the floor, and how tall the body is. */
@@ -46,15 +48,17 @@ export interface Pose {
   pitch: number
   /** Rocking to its own right (positive) or left. */
   roll: number
-  /** Nose pushed flat against something (positive), or stretched. */
-  nose: number
-  /** Squashed from above (positive), or stretched tall. */
-  squish: number
+  /** How much it is stretched across (x), towards you (y) and up (z): 1 is its own shape. Squashing keeps the side it leads with where it is. */
+  sx: number; sy: number; sz: number
+  /** The way it last moved, so a squash flattens against what it hit. */
+  lx: number; ly: number
   /** How big it is: 1, or smaller while a portal swallows it. */
   size: number
   /** How far its wheels have turned. */
   spin: number
-  mood: Mood
+  mood: Face
+  /** Rosy cheeks, 0 to 1. */
+  blush: number
   /** Where it looks, in squares across and towards you. */
   look: readonly [number, number]
   /** 0 open, 1 shut. */
@@ -68,8 +72,8 @@ export interface Pose {
 }
 
 export const restPose = (i: number, cell: number, n: number): Pose => ({
-  i, x: (cell % n) + 0.5, y: Math.floor(cell / n) + 0.5, z: 0, yaw: 0, pitch: 0, roll: 0, nose: 0, squish: 0, size: 1, spin: 0,
-  mood: 'idle', look: [0, 1], lid: 0, arm: 0, armSide: 1, hero: i === 0, t: 0,
+  i, x: (cell % n) + 0.5, y: Math.floor(cell / n) + 0.5, z: 0, yaw: 0, pitch: 0, roll: 0, sx: 1, sy: 1, sz: 1, lx: 0, ly: 0, size: 1, spin: 0,
+  mood: 'idle', blush: 0, look: [0, 1], lid: 0, arm: 0, armSide: 1, hero: i === 0, t: 0,
 })
 
 /** The robot's frame turned into the room: its right, its front and its up, and a function that puts a point of it in the room. */
@@ -82,11 +86,10 @@ export function frame(p: Pose) {
   const turn = (v: Vec): Vec => [R[0] * v[0] + F[0] * v[1], R[1] * v[0] + F[1] * v[1], v[2]]
   /** Leaning back pivots on the back wheels, leaning forward on the front ones. */
   const pivot = p.pitch > 0 ? -HW : HW
-  const k = p.size, nose = p.nose, sq = p.squish
+  const k = p.size
   const put = (v: Vec): Vec => {
-    // Squash first: the nose flattens towards the front, a squish towards the floor.
-    let x = v[0] * (1 + nose * 0.5 + sq * 0.45), y = HW - (HW - v[1]) * (1 - nose), z = v[2] * (1 + nose * 0.3 - sq)
-    y = y * (1 + sq * 0.45)
+    // Squash and stretch first, keeping the side it leads with in place, then size.
+    let x = v[0] * p.sx + p.lx * HW * (1 - p.sx), y = v[1] * p.sy + p.ly * HW * (1 - p.sy), z = v[2] * p.sz
     x *= k; y *= k; z *= k
     const a = lean([x, y - pivot * k, z]), b = rock([a[0], a[1] + pivot * k, a[2]]), w = turn(b)
     return [p.x + w[0], p.y + w[1], Math.max(p.z + w[2], p.z < 0 ? -9 : 0) ] as Vec
@@ -163,34 +166,61 @@ export function drawRobot(c: Ctx, cam: Cam, p: Pose, calm: boolean) {
   if (back) { const q = [f.put([-0.13, -HW, z0 + 0.2]), f.put([0.13, -HW, z0 + 0.2]), f.put([0.13, -HW, z0 + 0.28]), f.put([-0.13, -HW, z0 + 0.28])].map(v => cam.p(...v)); poly(c, q); c.fillStyle = side; c.fill() }
   before.forEach(wheel)
   if (front) {
-    const n = f.F, at = f.put([0, HW, z0 + 0.03 + TALL * 0.5]), { right, down } = upright(cam.up, n), k = (HW * 2 * p.size) / 40
-    lay(c, cam, cam.world(...at), right, down, () => { c.scale(k, k); c.translate(-20, -20); face(c, p.mood, p.look, p.lid, col) })
+    const n = f.F, at = f.put([0, HW, z0 + 0.03 + TALL * 0.52]), { right, down } = upright(cam.up, n), k = (HW * 2 * p.size) / 40
+    lay(c, cam, cam.world(...at), right, down, () => { c.scale(k * p.sx, k * p.sz); c.translate(-20, -20); face(c, p.mood, p.look, p.lid, col, p.blush) })
   }
   hat(c, cam, p, f, calm)
   if (p.arm > 0.02) arm(c, cam, p, f)
 }
 
-/** A robot's face, in a 40 × 40 box: eyes follow `look`, the mood swaps eyes and mouth, `lid` closes the eyes. */
-export function face(c: Ctx, mood: Mood, look: readonly [number, number], lid: number, color: string) {
+/** A robot's face, in a 40 × 40 box: eyes follow `look`, the mood swaps eyes, brows and mouth, `lid` closes the eyes, `blush` pinks the cheeks. */
+export function face(c: Ctx, mood: Face, look: readonly [number, number], lid: number, color: string, blush = 0) {
   const len = Math.hypot(look[0], look[1]) || 1, px = (look[0] / len) * 2.4, py = (look[1] / len) * 1.8 - 0.3
   const shut = Math.max(lid, mood === 'sleepy' ? 0.55 : 0)
-  const ink = (go: () => void) => line(c, 2.3, INK, go)
-  if (mood === 'happy') ink(() => { c.moveTo(9, 18); c.quadraticCurveTo(13, 13, 17, 18); c.moveTo(23, 18); c.quadraticCurveTo(27, 13, 31, 18) })
+  const ink = (go: () => void, w = 2.3) => line(c, w, INK, go)
+  if (blush > 0.02 || mood === 'happy') { c.globalAlpha = Math.max(blush, mood === 'happy' ? 0.55 : 0) * 0.8; ball(c, 8, 24.5, 4, 2.4, '#ff8fb8'); ball(c, 32, 24.5, 4, 2.4, '#ff8fb8'); c.globalAlpha = 1 }
+  if (mood === 'happy') ink(() => { c.moveTo(9, 18); c.quadraticCurveTo(13, 12, 17, 18); c.moveTo(23, 18); c.quadraticCurveTo(27, 12, 31, 18) }, 2.6)
   else if (mood === 'dizzy') ink(() => { for (const x of [10, 24]) { c.moveTo(x, 14); c.lineTo(x + 6, 20); c.moveTo(x + 6, 14); c.lineTo(x, 20) } })
+  else if (mood === 'ouch') ink(() => { c.moveTo(9, 13); c.lineTo(16, 17); c.lineTo(9, 21); c.moveTo(31, 13); c.lineTo(24, 17); c.lineTo(31, 21) }, 2.6)
+  else if (mood === 'strain') ink(() => { c.moveTo(9, 18); c.quadraticCurveTo(13, 21, 17, 17); c.moveTo(23, 17); c.quadraticCurveTo(27, 21, 31, 18) }, 2.6)
   else for (const x of [13, 27]) {
-    const s = mood === 'wow' ? 1.15 : 1
-    ball(c, x, 17, 5.6 * s, 5.6 * s, '#ffffff'); ball(c, x + px, 17 + py, 2.7 * s, 2.7 * s, INK)
+    const s = mood === 'wow' ? 1.15 : mood === 'scared' ? 1.25 : 1, pupil = mood === 'scared' ? 1.7 : 2.7
+    ball(c, x, 17, 5.6 * s, 5.6 * s, '#ffffff'); ball(c, x + px * (mood === 'scared' ? 0.5 : 1), 17 + py, pupil * s, pupil * s, INK)
+    if (mood !== 'scared') ball(c, x + px - 0.9, 16 + py - 0.9, 0.9, 0.9, '#ffffff')
     if (shut > 0.01) { c.fillStyle = color; c.fillRect(x - 6.3 * s, 11 - 0.6 * s, 12.6 * s, 12 * s * shut + 0.6) }
   }
-  if (mood === 'cross') ink(() => { c.moveTo(8, 10); c.lineTo(17, 13); c.moveTo(32, 10); c.lineTo(23, 13) })
+  // Brows say most of it.
+  if (mood === 'cross' || mood === 'strain') ink(() => { c.moveTo(8, 9); c.lineTo(17, 12.5); c.moveTo(32, 9); c.lineTo(23, 12.5) }, 2.6)
+  else if (mood === 'scared') ink(() => { c.moveTo(8, 9.5); c.lineTo(16, 7); c.moveTo(32, 9.5); c.lineTo(24, 7) })
+  else if (mood === 'wow') ink(() => { c.moveTo(9, 7.5); c.quadraticCurveTo(13, 5, 17, 7.5); c.moveTo(23, 7.5); c.quadraticCurveTo(27, 5, 31, 7.5) })
+  if (mood === 'scared') { c.beginPath(); c.moveTo(34, 5); c.quadraticCurveTo(37.5, 10, 34, 11.5); c.quadraticCurveTo(30.5, 10, 34, 5); c.fillStyle = '#9fe3ff'; c.fill() }
   if (mood === 'wow') ball(c, 20, 28.5, 3, 3.6, INK)
-  else if (mood === 'happy') { c.beginPath(); c.moveTo(13, 25.5); c.lineTo(27, 25.5); c.quadraticCurveTo(26, 32.5, 20, 32.5); c.quadraticCurveTo(14, 32.5, 13, 25.5); c.fillStyle = INK; c.fill() }
+  else if (mood === 'ouch') { ball(c, 20, 29, 4.6, 3.6, INK); ball(c, 20, 30.4, 2.6, 1.6, '#ff8f9a') }
+  else if (mood === 'happy') { c.beginPath(); c.moveTo(12.5, 25); c.lineTo(27.5, 25); c.quadraticCurveTo(26.5, 33, 20, 33); c.quadraticCurveTo(13.5, 33, 12.5, 25); c.fillStyle = INK; c.fill(); ball(c, 20, 31, 3.4, 1.6, '#ff8f9a') }
+  else if (mood === 'strain') { c.fillStyle = '#ffffff'; c.fillRect(13, 25.5, 14, 5); ink(() => { c.rect(13, 25.5, 14, 5); c.moveTo(13, 28); c.lineTo(27, 28); for (const x of [17.5, 22.5]) { c.moveTo(x, 25.5); c.lineTo(x, 30.5) } }, 1.6) }
   else ink(() => {
     if (mood === 'sleepy') { c.moveTo(16, 28); c.lineTo(24, 28) }
     else if (mood === 'cross') { c.moveTo(15, 30); c.quadraticCurveTo(20, 26, 25, 30) }
+    else if (mood === 'scared') { c.moveTo(14, 29); c.quadraticCurveTo(15.5, 27, 17, 29); c.quadraticCurveTo(18.5, 31, 20, 29); c.quadraticCurveTo(21.5, 27, 23, 29); c.quadraticCurveTo(24.5, 31, 26, 29) }
     else if (mood === 'dizzy') { c.moveTo(13, 28); c.quadraticCurveTo(15, 26, 17, 28); c.quadraticCurveTo(19, 30, 21, 28); c.quadraticCurveTo(23, 26, 25, 28); c.quadraticCurveTo(27, 30, 29, 28) }
     else { c.moveTo(15, 27); c.quadraticCurveTo(20, 31, 25, 27) }
   })
+}
+
+/** A speech bubble with its tail pointing down at (x, y), popped to `pop` (1 is full size, over 1 while it springs in). */
+export function bubble(c: Ctx, x: number, y: number, text: string, px: number, pop: number, alpha: number, dark: boolean, edge: string, w: number) {
+  c.save(); c.font = `700 ${px}px Fredoka, "Nunito", sans-serif`
+  const tw = c.measureText(text).width, bw = tw + px * 1.1, bh = px * 1.75, half = bw / 2, cx = Math.min(w - half - 4, Math.max(half + 4, x))
+  c.globalAlpha = alpha; c.translate(x, y); c.scale(pop, pop); c.translate(cx - x, 0)
+  const top = -bh - px * 0.55, r = px * 0.6, fill = dark ? '#3b2943' : '#ffffff', tail = Math.max(-half + r, Math.min(half - r, x - cx))
+  const shape = () => {
+    c.beginPath(); c.moveTo(-half + r, top); c.lineTo(half - r, top); c.quadraticCurveTo(half, top, half, top + r); c.lineTo(half, top + bh - r); c.quadraticCurveTo(half, top + bh, half - r, top + bh)
+    c.lineTo(tail + px * 0.35, top + bh); c.lineTo(tail, 0); c.lineTo(tail - px * 0.35, top + bh); c.lineTo(-half + r, top + bh); c.quadraticCurveTo(-half, top + bh, -half, top + bh - r); c.lineTo(-half, top + r); c.quadraticCurveTo(-half, top, -half + r, top); c.closePath()
+  }
+  c.translate(0, px * 0.16); shape(); c.fillStyle = dark ? '#1a0e1e' : '#d9cdea'; c.fill(); c.translate(0, -px * 0.16)
+  shape(); c.fillStyle = fill; c.fill(); c.lineWidth = px * 0.14; c.strokeStyle = edge; c.lineJoin = 'round'; c.stroke()
+  c.fillStyle = dark ? '#ffffff' : INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 0, top + bh / 2 + px * 0.05)
+  c.restore()
 }
 
 /** Zip's glowing antenna, Bop's cap, Pip's tuft. */

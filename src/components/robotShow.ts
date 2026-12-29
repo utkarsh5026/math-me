@@ -1,7 +1,7 @@
 import { seeded } from '../lib/rng'
 import { DIRS, innerWalls, stops, trace, type Board, type Step } from '../lib/robots'
 import type { Ctx } from './chaserArt'
-import { BRICK, BRICK_SIDE, COLORS, drawBrick, drawBumper, drawDoor, drawPad, drawPortal, drawRobot, drawStar, doorArrow, DUST, outline, restPose, shade0, spotRing, THICK, tint, TOP, WALL, type Mood, type Pose } from './robotArt'
+import { BRICK, BRICK_SIDE, COLORS, drawBrick, drawBumper, drawDoor, drawPad, drawPortal, drawRobot, drawStar, doorArrow, DUST, outline, restPose, shade0, spotRing, THICK, tint, TOP, WALL, type Face, type Mood, type Pose, bubble } from './robotArt'
 import { Bits } from './show/bits'
 import { Cam } from './show/camera'
 import { clamp, Clock, ease, lerp, out } from './show/clock'
@@ -62,8 +62,8 @@ export interface Aids {
 
 /** How far the camera leans back from straight down, and how far away it is. Steeper than Roll's, so low walls hide less. */
 const TILT = 0.9, FAR = 2.4
-/** Seconds: the lean back before a slide, each square of a slide, a portal's swallow and spit. */
-const WIND = 0.07, CELL = 0.05, WARP = 0.12
+/** Seconds: the lean back before a slide. */
+const WIND = 0.08
 const TILES = { day: ['#fff4e4', '#f3dfc2'], night: ['#5a4152', '#4a3344'] }, SKY = { day: ['#ffe4d1', '#f7b9a0'], night: ['#4a2440', '#24122a'] }
 const BASE = { day: { top: '#d8a57a', side: '#a8714a' }, night: { top: '#6b4058', side: '#45283a' } }
 const PAPER = ['#7b61ff', '#22c493', '#ffc83d', '#6fd3ff', '#ff6b6b', '#ffa76b']
@@ -82,13 +82,11 @@ export function spotAt(n: number, cell: number, z = 0) {
   const w = 1000, h = showHeight(w), q = camera(n, w, h).p((cell % n) + 0.5, Math.floor(cell / n) + 0.5, z)
   return { left: (q.x / w) * 100, top: (q.y / h) * 100 }
 }
-/** The way a robot faces when it moves in direction d. */
-const yawOf = (d: number) => Math.atan2(DIRS[d].dc, DIRS[d].dr)
-/** The short way round from one heading to another. */
-const turnTo = (from: number, to: number) => from + (((to - from + Math.PI * 3) % (Math.PI * 2)) - Math.PI)
+/** How long a speech bubble stays up, in seconds. */
+const SAY = 1.5
 
-/** A robot as the show moves it: its pose, the springs that wobble it, and where it wants to face. */
-interface Bot extends Pose { pv: number; rv: number; nv: number; sv: number; face: number | null; faceFor: number; spinV: number; blinkIn: number; hop: number; hopT: number }
+/** A robot as the show moves it: its pose, the springs that wobble it, a face it pulls for a moment, and what it is saying. */
+interface Bot extends Pose { pv: number; rv: number; vx: number; vy: number; vz: number; spinV: number; blinkIn: number; hop: number; hopT: number; moving: boolean; expr: Face | null; exprFor: number; say: { text: string; t: number } | null }
 /** A run of bricks along one edge, and how it shakes. */
 interface Wall { x1: number; y1: number; x2: number; y2: number; h: number; along: 'x' | 'y'; dx: number; dy: number; v: number; d: number; key: string }
 interface Skid { x1: number; y1: number; x2: number; y2: number; t: number }
@@ -114,7 +112,7 @@ export class RobotShow {
   private skids: Skid[] = []
   private star = { z: 0.3, up: 0, spin: 0, on: -1 }
   private spots = 1
-  /** The robot a scene is steering, which doesn't turn back by itself. */
+  /** The robot a scene is turning (Zip's spin at home), which doesn't turn back by itself. */
   private driving = -1
   private awake = 1
   private quiet = 0
@@ -126,7 +124,7 @@ export class RobotShow {
     const b = o.board, n = b.n
     this.pos = [...(o.at ?? b.robots)]; this.sel = o.sel ?? 0
     this.cam = camera(n, 1, 1); this.bits = new Bits(this.dice)
-    this.bots = this.pos.map((c, i) => ({ ...restPose(i, c, n), pv: 0, rv: 0, nv: 0, sv: 0, face: null, faceFor: 0, spinV: 0, blinkIn: 1 + i * 0.7, hop: 0, hopT: 0 }))
+    this.bots = this.pos.map((c, i) => ({ ...restPose(i, c, n), pv: 0, rv: 0, vx: 0, vy: 0, vz: 0, spinV: 0, blinkIn: 1 + i * 0.7, hop: 0, hopT: 0, moving: false, expr: null, exprFor: 0, say: null }))
     this.fx = b.pieces.map(() => ({ a: 0, v: 0, b: 0, sx: 1, sy: 1 }))
     this.build()
     this.setLook(!!o.dark, !!o.calm)
@@ -206,7 +204,24 @@ export class RobotShow {
     if (this.state === 'play') { this.star.up = 0; this.star.on = -1 }
   }
   private place() {
-    this.bots.forEach((b, i) => { const [x, y] = this.xy(this.pos[i]); Object.assign(b, { x, y, z: 0, pitch: 0, roll: 0, nose: 0, squish: 0, size: 1, pv: 0, rv: 0, nv: 0, sv: 0, hop: 0, hopT: 0, arm: 0, spinV: 0, face: null }); b.yaw = turnTo(b.yaw, 0) })
+    this.bots.forEach((b, i) => { const [x, y] = this.xy(this.pos[i]); Object.assign(b, { x, y, z: 0, yaw: 0, pitch: 0, roll: 0, sx: 1, sy: 1, sz: 1, size: 1, pv: 0, rv: 0, vx: 0, vy: 0, vz: 0, hop: 0, hopT: 0, arm: 0, spinV: 0, moving: false, expr: null, exprFor: 0 }) })
+  }
+
+  /** A robot says something: a bubble that springs up over its head and rides along with it. */
+  say(i: number, text: string) {
+    const b = this.bots[i]
+    if (!b) return
+    b.say = { text, t: 0 }; this.awake = 1
+  }
+
+  /** A face for a moment, over whatever the page has chosen. */
+  private pull(b: Bot, f: Face, s: number) { b.expr = f; b.exprFor = s }
+  /** A squash along the way it is going (dc, dr): flatter that way, fatter the others. `k` above 0 squashes, below 0 stretches. */
+  private squash(b: Bot, dc: number, dr: number, k: number) {
+    const fat = 1 + k * 0.55
+    b.lx = dc; b.ly = dr
+    if (dc) { b.sx = 1 - k; b.sy = fat; b.sz = fat } else if (dr) { b.sy = 1 - k; b.sx = fat; b.sz = fat } else { b.sz = 1 - k; b.sx = b.sy = fat }
+    b.vx = b.vy = b.vz = 0
   }
 
   // ---------- the scenes ----------
@@ -238,51 +253,48 @@ export class RobotShow {
       })
       return
     }
-    // Lean back, wheels spinning, then off it goes.
-    const y0 = bot.yaw, y1 = turnTo(y0, yawOf(d))
-    bot.face = null; bot.spinV = 40; this.driving = i
-    this.clock.act(0, WIND, k => { bot.pitch = 0.32 * ease(k); bot.yaw = lerp(y0, y1, ease(k)) })
+    // It leans back into the start, a little squashed, wheels already spinning.
+    const D0 = DIRS[d]
+    bot.spinV = 45; bot.moving = true; bot.lx = D0.dc; bot.ly = D0.dr; bot.expr = null
+    this.clock.act(0, WIND, k => { const e = ease(k); bot.pitch = 0.2 * D0.dr * e; bot.roll = -0.2 * D0.dc * e; this.squash(bot, D0.dc, D0.dr, 0.12 * e) })
     this.skid(bot.x, bot.y, d)
-    // The slide, square by square, with each piece reacting as it is reached.
-    const steps = t.path, times = [0]
-    for (let k = 1; k < steps.length; k++) times.push(times[k - 1] + (steps[k].event === 'warp-out' ? WARP : CELL * (k < 3 ? 1.4 - k * 0.15 : 1)))
-    const T = times[times.length - 1]
+    // The slide is one smooth run along the path: it speeds up over the first quarter, then keeps going. A portal is a stretch of path spent shrinking into one hole and popping out of the other.
+    const steps = t.path, at = [0]
+    for (let k = 1; k < steps.length; k++) at.push(at[k - 1] + (steps[k].event === 'warp-out' ? 1.6 : 1))
+    const L = at[at.length - 1], T = 0.1 + 0.05 * L
+    const share = (k: number) => (k < 0.25 ? (2 * k * k) / 0.875 : (k - 0.125) / 0.875), when = (s: number) => { const u = s / L; return T * (u < 0.125 / 0.875 ? Math.sqrt((u * 0.875) / 2) : u * 0.875 + 0.125) }
+    const wall = on === 'wall' || on === 'door'
     this.clock.act(WIND, T, k => {
-      const s = k * T, j = Math.min(steps.length - 1, times.findIndex(v => v >= s - 1e-9) || 1), a = times[j - 1] ?? 0, u = clamp((s - a) / Math.max(1e-6, times[j] - a), 0, 1)
-      const st = steps[j], prev = steps[j - 1]
-      if (st.event === 'warp-out') { const [x, y] = this.xy(st.cell); bot.x = x; bot.y = y; bot.size = 0.15 + 0.85 * out(u); bot.z = Math.sin(u * Math.PI) * 0.25 }
-      else {
-        const [x0, y0b] = this.xy(prev.cell), [x1, y1b] = this.xy(st.cell)
-        bot.x = lerp(x0, x1, u); bot.y = lerp(y0b, y1b, u)
-        bot.size = st.event === 'warp-in' ? 1 - 0.85 * clamp((u - 0.4) / 0.6, 0, 1) : bot.size < 1 && prev.event !== 'warp-in' ? 1 : bot.size
-        bot.z = st.event === 'warp-in' ? -0.25 * clamp((u - 0.4) / 0.6, 0, 1) : 0
+      const s = share(k) * L, j = Math.max(1, at.findIndex(v => v >= s - 1e-9)), u = clamp((s - at[j - 1]) / (at[j] - at[j - 1]), 0, 1)
+      const st = steps[j], prev = steps[j - 1], speed = clamp(k / 0.25, 0, 1)
+      if (st.event === 'warp-out') {
+        const inn = u < 0.5, c = inn ? prev.cell : st.cell, [x, y] = this.xy(c), q = inn ? 1 - u * 2 : u * 2 - 1
+        bot.x = x; bot.y = y; bot.size = 0.1 + 0.9 * (inn ? ease(q) : out(q)); bot.z = inn ? -0.25 * (1 - q) : Math.sin(q * Math.PI) * 0.3
+      } else {
+        const [x0, y0] = this.xy(prev.cell), [x1, y1] = this.xy(st.cell), dc = Math.sign(x1 - x0), dr = Math.sign(y1 - y0)
+        bot.x = lerp(x0, x1, u); bot.y = lerp(y0, y1, u); bot.size = 1; bot.z = 0
+        // Stretched the way it goes, the more so the faster; leaning back less as it gets going.
+        this.squash(bot, dc, dr, -0.2 * speed); bot.pitch = 0.2 * dr * (1 - speed) - 0.05 * dr * speed; bot.roll = -0.2 * dc * (1 - speed) + 0.05 * dc * speed
       }
-      bot.pitch = 0.32 * (1 - clamp(s / 0.12, 0, 1))
+      // A long run into a wall: it sees it coming.
+      if (wall && cells >= 3 && k > 0.6) this.pull(bot, 'scared', 0.2)
     })
     steps.forEach((st, k) => {
-      const at = WIND + times[k], p = st.piece != null ? b.pieces[st.piece] : null
-      if (st.door != null && !st.shut) this.clock.at(at + CELL * 0.4, () => { this.fx[st.door!].v += 9; this.tell({ k: 'piece', how: 'door' }) })
+      const tt = WIND + when(at[k]), p = st.piece != null ? b.pieces[st.piece] : null
+      if (st.door != null && !st.shut) this.clock.at(tt + 0.02, () => { this.fx[st.door!].v += 9; this.tell({ k: 'piece', how: 'door' }) })
       if (!p) return
-      if (st.event === 'bump') this.clock.at(at, () => {
+      if (st.event === 'bump') this.clock.at(tt, () => {
         this.fx[st.piece!].v += 14; this.tell({ k: 'piece', how: 'bump' })
         const [x, y] = this.xy(st.cell); this.bits.ring(x, y, 0.12, 0.5, '#ffc83d', 0.3)
-        // It turns the new way at once.
-        const nd = this.dirAfter(steps, k); if (nd != null) bot.yaw = turnTo(bot.yaw, yawOf(nd))
+        bot.rv += 3; this.pull(bot, 'wow', 0.3)
       })
-      if (st.event === 'warp-in') this.clock.at(at, () => { this.fx[st.piece!].b = 1; this.tell({ k: 'piece', how: 'warp' }) })
-      if (st.event === 'warp-out') this.clock.at(at - WARP * 0.5, () => { this.fx[st.piece!].b = 1 })
-      if (st.event === 'pad') this.clock.at(at, () => { const f = this.fx[st.piece!]; f.sx = 1 + Math.abs(D.dc) * 0.35; f.sy = 1 + Math.abs(D.dr) * 0.35; this.tell({ k: 'piece', how: 'pad' }) })
+      if (st.event === 'warp-in') this.clock.at(tt, () => { this.fx[st.piece!].b = 1; this.tell({ k: 'piece', how: 'warp' }); this.pull(bot, 'wow', 0.4) })
+      if (st.event === 'warp-out') this.clock.at(tt - 0.05, () => { this.fx[st.piece!].b = 1 })
+      if (st.event === 'pad') this.clock.at(tt, () => { const f = this.fx[st.piece!]; f.sx = 1 + Math.abs(D.dc) * 0.35; f.sy = 1 + Math.abs(D.dr) * 0.35; this.tell({ k: 'piece', how: 'pad' }) })
     })
     this.clock.at(WIND + T, () => { this.land(i, t.dir, on, hit, cells, end); if (home) this.home() })
   }
 
-  /** Which way a slide goes after step k (a bumper turns it). */
-  private dirAfter(steps: Step[], k: number) {
-    const a = steps[k], b = steps[k + 1]
-    if (!b) return null
-    const dc = (b.cell % this.n) - (a.cell % this.n), dr = Math.floor(b.cell / this.n) - Math.floor(a.cell / this.n)
-    return DIRS.findIndex(D => D.dc === Math.sign(dc) && D.dr === Math.sign(dr))
-  }
   /** A point along a path, `s` steps in. */
   private along(path: Step[], s: number) {
     const k = Math.min(path.length - 1, Math.floor(s)), u = s - k, a = this.xy(path[k].cell), b = this.xy(path[Math.min(path.length - 1, k + 1)].cell)
@@ -301,25 +313,28 @@ export class RobotShow {
   /** The slide is over: what it ran into feels it. */
   private land(i: number, d: number, on: Stop, hit: number, cells: number, end: Step) {
     const bot = this.bots[i], D = DIRS[d], [x, y] = this.xy(this.pos[i])
-    bot.x = x; bot.y = y; bot.z = 0; bot.size = 1; bot.pitch = 0; bot.spinV = 0; this.driving = -1
-    bot.face = bot.yaw; bot.faceFor = 0.3
+    bot.x = x; bot.y = y; bot.z = 0; bot.size = 1; bot.spinV = 0; bot.moving = false
     this.tell({ k: 'stop', i, on, hit, cells })
     if (this.o.calm) return
     const big = clamp(0.5 + cells * 0.15, 0.6, 1.3)
-    if (on === 'pad') { bot.sv = 5; return }
-    // Nose flat on whatever stopped it, a short freeze, and it rocks back.
-    bot.nose = 0.22 * big; bot.nv = 0; bot.pv = -2.2 * big
+    // It keeps going in its top half for a moment: the lean forward springs back past upright.
+    bot.pitch = 0; bot.roll = 0; bot.pv = -3.2 * big * D.dr; bot.rv = 3.2 * big * D.dc
+    if (on === 'pad') { this.squash(bot, 0, 0, 0.28); return }
+    // Flat against whatever stopped it, a short freeze, then it wobbles back like jelly.
+    this.squash(bot, D.dc, D.dr, 0.3 * big)
     this.clock.freeze(0.06)
     if (on === 'robot') {
       const o = this.bots[hit]
-      // Both rock; the one that was hit turns round to complain.
-      o.rv += D.dc ? 3 * D.dc : 0; o.pv += D.dr ? -3 * D.dr : 0
-      o.face = yawOf((d + 2) % 4); o.faceFor = 1.1
-      this.bits.spray('star', 4, x + D.dc * 0.5, y + D.dr * 0.5, 0.35, 1.1, ['#ffc83d', '#ffffff'], 0.06, 0.4)
+      // Both rock and squash; the one that was hit jumps and winces.
+      this.squash(o, D.dc, D.dr, 0.22 * big); o.rv += 3.5 * D.dc * big; o.pv -= 3.5 * D.dr * big; o.hopT = 0.24
+      this.pull(o, 'ouch', 0.35); this.pull(bot, 'ouch', 0.3)
+      this.bits.spray('star', 5, x + D.dc * 0.5, y + D.dr * 0.5, 0.4, 1.2, ['#ffc83d', '#ffffff'], 0.07, 0.45)
+      this.bits.ring(x + D.dc * 0.5, y + D.dr * 0.5, 0.35, 0.35, '#ffffff', 0.25)
       return
     }
     if (on === 'door' && end.door != null) { this.fx[end.door].b = 1; this.fx[end.door].a = 0.12 }
     else this.jolt(this.pos[i], d, big)
+    if (cells >= 2) this.pull(bot, 'ouch', 0.35)
     const X = x + D.dc * 0.5, Y = y + D.dr * 0.5
     this.bits.spray('puff', Math.round(3 + 3 * big), X, Y, 0.12, 0.8 * big, [DUST, '#ffffff'], 0.08, 0.45, 0.2)
     this.bits.spray('chip', Math.round(2 + 2 * big), X, Y, 0.15, 1.2 * big, [BRICK, BRICK_SIDE], 0.045, 0.5)
@@ -335,18 +350,19 @@ export class RobotShow {
     this.clock.jolt(0.12 * big)
   }
 
-  /** It can't move: it strains at what stops it, wheels spinning. */
+  /** It can't move: it pushes at what stops it, face screwed up, wheels spinning. */
   private strain(i: number, d: number, shut: boolean, door?: number) {
-    const bot = this.bots[i], D = DIRS[d], y0 = bot.yaw, y1 = turnTo(y0, yawOf(d))
+    const bot = this.bots[i], D = DIRS[d]
     this.tell({ k: 'strain', i, dir: d, shut })
     if (this.o.calm) return
-    bot.face = null; bot.spinV = 55; this.driving = i
+    bot.spinV = 60; this.pull(bot, 'strain', 0.5)
     if (shut && door != null) { this.fx[door].b = 1; this.fx[door].a = 0.12 }
-    this.clock.act(0, 0.1, k => { bot.yaw = lerp(y0, y1, ease(k)); bot.pitch = -0.12 * ease(k) })
-    this.clock.act(0.1, 0.3, k => { bot.roll = Math.sin(k * Math.PI * 10) * 0.05; bot.nose = 0.08 * Math.sin(k * Math.PI) }, () => {
-      this.bits.spray('puff', 4, bot.x - D.dc * 0.35, bot.y - D.dr * 0.35, 0.05, 0.6, ['#ffffff', DUST], 0.06, 0.35, 0.12)
-    })
-    this.clock.at(0.4, () => { bot.roll = 0; bot.nose = 0; bot.pitch = 0; bot.pv = 1.5; bot.spinV = 0; this.driving = -1; bot.face = bot.yaw; bot.faceFor = 0.3 })
+    this.clock.act(0, 0.36, k => {
+      const push = Math.sin(Math.min(1, k * 3) * Math.PI * 0.5) * (1 - Math.max(0, k - 0.75) * 4)
+      bot.pitch = -0.14 * D.dr * push + Math.sin(k * 70) * 0.012; bot.roll = 0.14 * D.dc * push + Math.sin(k * 63) * 0.012
+      this.squash(bot, D.dc, D.dr, 0.1 * push)
+    }, () => { this.bits.spray('puff', 4, bot.x - D.dc * 0.35, bot.y - D.dr * 0.35, 0.05, 0.6, ['#ffffff', DUST], 0.06, 0.35, 0.12) })
+    this.clock.at(0.36, () => { bot.roll = 0; bot.pitch = 0; bot.pv = 1.6 * D.dr; bot.rv = -1.6 * D.dc; bot.spinV = 0; bot.vx = bot.vy = bot.vz = 0 })
   }
 
   /** Zip on the star: it jumps, the star goes up with it, and whoever helped gets a high five. */
@@ -355,28 +371,35 @@ export class RobotShow {
     this.star.on = 0
     if (this.o.calm) { this.tell({ k: 'home' }); helpers.forEach(i => this.tell({ k: 'five', i })); return }
     this.driving = 0
-    this.clock.act(0.12, 0.08, k => { z.squish = 0.18 * Math.sin(k * Math.PI * 0.5); z.sv = 0 })
-    this.clock.act(0.2, 0.62, k => { z.z = 1.05 * 4 * k * (1 - k); z.yaw = Math.PI * 2 * ease(k); this.star.up = z.z }, () => { this.tell({ k: 'home' }); z.squish = -0.12 })
-    this.clock.at(0.48, () => {
+    // Down into a crouch, up stretched tall, a full turn in the air, and down into a jelly squash.
+    this.clock.act(0.12, 0.1, k => { this.squash(z, 0, 0, 0.25 * ease(k)) }, () => { this.pull(z, 'happy', 9) })
+    this.clock.act(0.22, 0.62, k => {
+      z.z = 1.05 * 4 * k * (1 - k); z.yaw = Math.PI * 2 * ease(k); this.star.up = z.z
+      this.squash(z, 0, 0, k < 0.5 ? -0.18 * (1 - k * 2) : 0)
+    }, () => this.tell({ k: 'home' }))
+    this.clock.at(0.5, () => {
       const [x, y] = this.xy(this.pos[0])
       this.bits.ring(x, y, 1.1, 0.9, '#ffc83d', 0.5); this.bits.spray('star', 12, x, y, 1.2, 2, ['#ffc83d', '#fff2b8', '#ffffff'], 0.09, 0.9)
       this.bits.shout('Home!', x, y, 1.9, 30, '#ffc83d', 1.4)
     })
-    this.clock.at(0.82, () => { z.z = 0; z.yaw = 0; this.driving = -1; z.face = 0; z.faceFor = 9; this.star.up = 0; z.sv = -7; this.clock.freeze(0.06) })
+    this.clock.at(0.84, () => { z.z = 0; z.yaw = 0; this.driving = -1; this.star.up = 0; this.squash(z, 0, 0, 0.32); this.clock.freeze(0.06); this.land0(z) })
     helpers.forEach((h, k) => {
-      const o = this.bots[h], at = 1 + k * 0.45, [zx] = this.xy(this.pos[0]), [hx] = this.xy(this.pos[h]), side = hx < zx ? 1 : -1
-      this.clock.act(at, 0.4, q => {
-        o.hop = Math.sin(q * Math.PI) * 0.3; o.arm = Math.sin(Math.min(1, q * 1.6) * Math.PI * 0.5); o.armSide = side
-        z.arm = o.arm; z.armSide = -side
-      }, () => { o.face = 0; o.faceFor = 9 })
-      this.clock.at(at + 0.2, () => {
+      const o = this.bots[h], at = 1.05 + k * 0.45, [zx] = this.xy(this.pos[0]), [hx] = this.xy(this.pos[h]), side = hx < zx ? 1 : -1
+      this.clock.act(at, 0.42, q => {
+        o.hop = Math.sin(q * Math.PI) * 0.32; o.arm = Math.sin(Math.min(1, q * 1.6) * Math.PI * 0.5); o.armSide = side; o.blush = Math.sin(q * Math.PI)
+        z.arm = o.arm; z.armSide = -side; z.blush = o.blush
+        this.squash(o, 0, 0, q < 0.5 ? -0.15 : 0)
+      }, () => this.pull(o, 'happy', 9))
+      this.clock.at(at + 0.21, () => {
         const [x, y] = this.xy(this.pos[h]); this.bits.spray('star', 7, x + side * 0.3, y, 0.95, 1.4, ['#ffc83d', '#ffffff'], 0.07, 0.6); this.bits.ring(x + side * 0.3, y, 0.9, 0.35, '#ffffff', 0.3)
         this.bits.shout('High five!', x, y, 1.6, 20, COLORS[h][0], 1); this.tell({ k: 'five', i: h })
       })
-      this.clock.at(at + 0.4, () => { o.hop = 0; o.arm = 0; z.arm = 0; o.sv = -4 })
+      this.clock.at(at + 0.42, () => { o.hop = 0; o.arm = 0; z.arm = 0; o.blush = z.blush = 0; this.squash(o, 0, 0, 0.25); this.land0(o) })
     })
-    this.clock.at(1 + helpers.length * 0.45, () => { this.bits.spray('paper', 26, this.bots[0].x, this.bots[0].y, 0.8, 2.4, PAPER, 0.1, 1.6) })
+    this.clock.at(1.05 + helpers.length * 0.45, () => { this.bits.spray('paper', 26, this.bots[0].x, this.bots[0].y, 0.8, 2.4, PAPER, 0.1, 1.6) })
   }
+  /** A puff where something lands from a hop. */
+  private land0(b: Bot) { this.bits.spray('puff', 4, b.x, b.y + 0.2, 0.03, 0.6, ['#ffffff'], 0.07, 0.35, 0.3) }
 
   /** Every robot but Zip that moved on this board. */
   helpers() {
@@ -391,16 +414,18 @@ export class RobotShow {
     if (!this.clock.busy) { const q = this.queue.shift(); this.clock.hurry = this.queue.length > 0; if (q && this.state === 'play') this.play(q.i, q.d) }
     for (let left = d; left > 0; left -= 0.012) this.springs(Math.min(left, 0.012))
     this.bits.update(d); this.live(dt, d)
-    this.awake = this.busy ? 1.5 : this.awake - dt
+    this.awake = this.busy || this.bots.some(b => b.say) ? 1.5 : this.awake - dt
   }
 
   private springs(d: number) {
     const sp = (x: number, v: number, k: number, c: number) => v + (-x * k - v * c) * d
     for (const b of this.bots) {
-      b.pv = sp(b.pitch, b.pv, 300, 13); b.pitch += b.pv * d
-      b.rv = sp(b.roll, b.rv, 300, 12); b.roll += b.rv * d
-      b.nv = sp(b.nose, b.nv, 340, 13); b.nose = clamp(b.nose + b.nv * d, -0.2, 0.35)
-      b.sv = sp(b.squish, b.sv, 360, 14); b.squish = clamp(b.squish + b.sv * d, -0.25, 0.3)
+      b.pv = sp(b.pitch, b.pv, 300, 11); b.pitch = clamp(b.pitch + b.pv * d, -0.45, 0.45)
+      b.rv = sp(b.roll, b.rv, 300, 11); b.roll = clamp(b.roll + b.rv * d, -0.45, 0.45)
+      // Jelly: soft and springy, so a squash wobbles two or three times before it settles.
+      b.vx = sp(b.sx - 1, b.vx, 420, 9); b.sx = clamp(b.sx + b.vx * d, 0.55, 1.5)
+      b.vy = sp(b.sy - 1, b.vy, 420, 9); b.sy = clamp(b.sy + b.vy * d, 0.55, 1.5)
+      b.vz = sp(b.sz - 1, b.vz, 420, 9); b.sz = clamp(b.sz + b.vz * d, 0.55, 1.5)
       b.spin += b.spinV * d
     }
     for (const f of this.fx) { f.v = sp(f.a, f.v, 260, 6); f.a += f.v * d; f.b = Math.max(0, f.b - d * 3); f.sx += (1 - f.sx) * Math.min(1, d * 5); f.sy += (1 - f.sy) * Math.min(1, d * 5) }
@@ -411,26 +436,26 @@ export class RobotShow {
     }
   }
 
-  /** Blinks, turning back to face you, fidgets while you think, and the skid marks fading. */
+  /** Blinks, faces, eyes, fidgets while you think, speech bubbles, and the skid marks fading. */
   private live(dt: number, d: number) {
     const calm = !!this.o.calm, rest = !this.busy && this.state === 'play'
     this.quiet = rest ? this.quiet + dt : 0
-    this.spots += ((rest ? 1 : 0) - this.spots) * (calm ? 1 : Math.min(1, dt * 10))
+    this.spots += ((rest ? 1 : 0) - this.spots) * (calm ? 1 : Math.min(1, dt * 14))
     this.star.spin += calm ? 0 : dt * 1.6
     this.bots.forEach((b, i) => {
       b.t += dt
-      if (b.hopT > 0) { b.hopT = Math.max(0, b.hopT - dt); b.hop = Math.sin((1 - b.hopT / 0.24) * Math.PI) * 0.12; if (!b.hopT) { b.hop = 0; b.sv = -2 } }
+      if (b.hopT > 0) { b.hopT = Math.max(0, b.hopT - dt); const q = 1 - b.hopT / 0.24; b.hop = Math.sin(q * Math.PI) * 0.12; if (!b.hopT) { b.hop = 0; if (!calm) this.squash(b, 0, 0, 0.16) } }
       b.blinkIn -= dt; b.lid = b.blinkIn < 0 && !calm ? 1 : 0; if (b.blinkIn < -0.12) b.blinkIn = 1.6 + this.dice() * 3
-      b.mood = this.moods[i] ?? (this.state === 'home' ? 'happy' : 'idle')
-      // Eyes: Zip on the star, the others on the picked robot, or on Zip.
+      if (b.exprFor > 0) { b.exprFor -= d; if (b.exprFor <= 0) b.expr = null }
+      b.mood = b.expr ?? this.moods[i] ?? (this.state === 'home' ? 'happy' : 'idle')
+      // Eyes: where it is going while it moves; otherwise Zip on the star, the others on the picked robot, or on Zip.
       const [x, y] = this.xy(this.pos[i]), to = this.state === 'home' ? [x, y + 1] : i === 0 && this.o.board.target >= 0 ? this.xy(this.o.board.target) : this.xy(this.pos[this.sel !== i ? this.sel : 0])
-      b.look = this.state === 'home' ? [0, 1] : [to[0] - x, to[1] - y]
-      // After a moment, each robot turns back to face you (it may face the way it went, or whoever it is complaining at, for a while first).
-      if (b.faceFor > 0) { b.faceFor -= d; if (b.faceFor <= 0) b.face = null }
-      if (this.driving !== i) b.yaw += (turnTo(b.yaw, b.face ?? 0) - b.yaw) * (calm ? 1 : Math.min(1, d * 9))
-      if (this.driving !== i) b.spinV *= Math.max(0, 1 - dt * 6)
-      // Pip fidgets; Bop dozes.
-      if (!calm && rest && i === 2 && this.dice() < dt * 0.25) b.rv += 2.5
+      b.look = b.moving ? [b.lx, b.ly] : this.state === 'home' ? [0, 1] : [to[0] - x, to[1] - y]
+      if (this.driving !== i) b.yaw += (0 - b.yaw) * (calm ? 1 : Math.min(1, d * 10))
+      if (!b.moving) b.spinV *= Math.max(0, 1 - dt * 6)
+      if (b.say) { b.say.t += dt; if (b.say.t > SAY) b.say = null }
+      // Pip fidgets with a wobble; Bop sways as it dozes.
+      if (!calm && rest && i === 2 && this.dice() < dt * 0.3) { b.vx += 2.2; b.vz -= 1.6 }
       if (!calm && rest && b.mood === 'sleepy') b.roll = Math.sin(b.t * 1.4) * 0.05
     })
     this.skids.forEach(s => { s.t += d }); this.skids = this.skids.filter(s => s.t < 1.4)
@@ -479,13 +504,29 @@ export class RobotShow {
       if (p.kind === 'bumper') jobs.push({ y: Math.floor(p.cell / n) + 0.5, go: () => drawBumper(c, cam, p.cell, n, p.slant, this.fx[k].a) })
       if (p.kind === 'door') { const D = DIRS[p.dir], y = Math.floor(p.cell / n) + 0.5 + D.dr * 0.5; jobs.push({ y: y + 0.01, go: () => drawDoor(c, cam, p.cell, n, p.dir, this.fx[k].a, this.fx[k].b * Math.sin(t * 60), 0.9) }) }
     })
-    this.bots.forEach((bt, i) => jobs.push({ y: bt.y + 0.02, go: () => { drawRobot(c, cam, { ...bt, z: bt.z + bt.hop }, calm); if (this.state === 'home' && i === 0) this.starAt(c) } }))
+    this.bots.forEach((bt, i) => jobs.push({ y: bt.y + 0.02, go: () => {
+      // A slow breath, so nobody is ever quite still.
+      const breath = calm || bt.moving ? 0 : Math.sin(bt.t * 2.2 + i * 2) * 0.018
+      drawRobot(c, cam, { ...bt, z: bt.z + bt.hop, sz: bt.sz * (1 + breath), sx: bt.sx * (1 - breath * 0.5) }, calm); if (this.state === 'home' && i === 0) this.starAt(c)
+    } }))
     if (star) jobs.push({ y: sy + 0.01, go: () => drawStar(c, cam, sx, sy, this.star.z + (calm ? 0 : Math.sin(t * 2.2) * 0.03), this.star.spin) })
     jobs.sort((a, e) => a.y - e.y).forEach(j => j.go())
     // The spots and hints again, on top, faint: what stands in front never hides where a robot can go.
     this.marks(c, true)
     this.bits.draw(c, cam); this.bits.drawWords(c, cam, w, h)
+    this.bubbles(c, w)
     c.restore()
+  }
+
+  /** What the robots are saying, over their heads, springing in and fading out. */
+  private bubbles(c: Ctx, w: number) {
+    const calm = !!this.o.calm, px = clamp((w / 358) * 13, 10, 16)
+    for (const [i, b] of this.bots.entries()) {
+      if (!b.say) continue
+      const t = b.say.t, q = this.cam.p(b.x, b.y, (TOP + 0.24) * b.size * b.sz + b.z + b.hop + (this.state === 'home' && i === 0 ? 0.45 : 0))
+      const pop = calm ? 1 : t < 0.5 ? 1 - Math.exp(-t * 11) * Math.cos(t * 26) : 1, fade = clamp((SAY - t) / 0.25, 0, 1)
+      bubble(c, q.x, q.y, b.say.text, px, Math.max(0.05, pop), fade, !!this.o.dark, COLORS[i][1], w)
+    }
   }
 
   private brick(c: Ctx, wl: Wall) { drawBrick(c, this.cam, wl.x1 + wl.dx, wl.y1 + wl.dy, wl.x2 + wl.dx, wl.y2 + wl.dy, wl.h, wl.y1 > this.n ? 0.4 : 0.55) }
