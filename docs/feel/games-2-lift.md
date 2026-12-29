@@ -69,19 +69,49 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Code
-**Status:** 🔨 `claude/code-owls` · **Wave:** 4 · **Today:** 6 of 12 · **Route:** C · **Size:** S
+**Status:** 🧪 `claude/code-owls`, `/lab/code-lock` · **Wave:** 4 · **Today:** 6 of 12 · **Route:** A, a flat stage with barrels that turn · **Size:** M
 
 **Today.** The owls (`Owl`, `OwlCard` in `CodePieces.tsx`) are charming, with ten moods, voices and their own lines. The lock they guard is three flat dials.
 
 **Idea: a real tumbler lock under a branch of owls.** Each `Dial` becomes a barrel that rolls in 3D, digits curving away at the top and bottom, a click for each. The owls sit together on one branch above it, so when one hops, the branch dips and the others hold on.
 
-- **Ask:** the owl you asked flies down to the lock, looks closely at the digits it cares about, then nods or shakes its head.
-- **A wrong try:** the handle stops dead with a clank. The owl whose rule says no lands on it, as offended as it is now.
-- **Open:** the shackle springs, the branch jumps, they all take off and land again.
+| Moment | Before | Then |
+|---|---|---|
+| A new code | The cards are there | The owls drop onto the branch one after another, and it bounces |
+| Turn a dial | The digit slides, tap or − and + only | The barrel rolls with a click for each digit. Swipe it, throw it, tap it or use the arrow keys. It always stops on a digit |
+| A dial moves | The owls glance up | They look down at that barrel, and that is all they do |
+| **Ask** | The card's owl leans, 0.52 s, other owls blocked | It flies down, the barrels its topic is about light up, it looks along them, and nods or shakes at 0.56 s. Then it flies home, and its name plate keeps the ✓ or ✗ while that code is on |
+| Ask while one is answering | Nothing | It waits its turn and hurries the one before. Five at once take 3.4 s |
+| The same question twice | Rolls its eyes | The same, from the branch, with no flight |
+| **A wrong try** | The dials shake | The handle stops dead with a clank and a freeze, everyone gasps, and the owl whose rule says no lands on the handle, puffed up |
+| A hint names an owl | It waves | It waves, and its name plate turns gold |
+| **Open** | Six owls flap on their cards | The lock opens (each look its own way), the branch jumps, they all fly round once and land again |
+| Waiting | Blinks, and one dozes after 12 s | They glance at each other, tilt, shuffle, stretch, yawn, turn a head all the way round, and one dozes |
+
+**What an owl may never give away.** The show isn't told the secret or the real rules, only one answer at a time. So:
+
+- Where an owl looks comes from its public topic (`cares`).
+- A yes and a no are the same picture, frame by frame, until the nod.
+- Turning a dial, right code or not, moves nothing but eyes.
+- On a wrong try, only the owl that `whoSaysNo` names gives itself away, as today.
+
+**What's in the lab.** Three looks on one engine (`src/lab/code-*.ts`), on the real boards and rules. No two owls are built the same now (size, ears, eyes, chest), in the colours and extras they had.
+
+| Look | What it is | Costs |
+|---|---|---|
+| **Padlock** | The plan as written: a brass lock hanging on their branch by its bow. Open, the bow springs, swings round and the lock drops off | The bow takes the middle of the branch, so the owls sit closer together |
+| **Tree door** | The lock is on a door in the owls' tree. Open, the door swings out and a newly hatched owlet looks up from its nest | The lock itself doesn't sway. The code is out of sight once the door is open |
+| **Swing** | A long lock on two ropes. It sways when an owl lands. Open, its ends come away and all of them ride it | The barrels tilt a little while it sways |
+
+The builder would pick the **Tree door**: it's the only one that gives you something to find, and its barrels never move under your finger.
+
+**One canvas instead of route C.** The plan said CSS barrels. An owl crosses from the branch to the lock, the branch bends under all of them, and the lock hangs from it, so it's one drawing with real buttons laid over it ([K7](kit.md#k7--taps-keys-and-screen-readers)). A barrel is its unrolled skin, painted once and laid round a cylinder in 30 strips.
+
+**Where the rules go.** One row for each owl under the stage: name, rule chips, Ask. Five rows take less room than today's five cards, and tapping an owl asks it too.
 
 **Careful.** An owl answers only when it's asked, and that's the count you're scored on. Turning a dial may make them look, never react.
 
-**Files.** `CodePieces.tsx` (`Dial`), `Code.tsx`. **Done when** a dial can be spun by swipe, arrows and tap, and stops exactly on a digit.
+**Files.** `CodePieces.tsx` (`Dial`, `OwlCard`), `Code.tsx`, `CodeHowTo.tsx`. `src/lib/code.ts` untouched. **Done when** a dial can be spun by swipe, arrows and tap, and stops exactly on a digit.
 
 ---
 
