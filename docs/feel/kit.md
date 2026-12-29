@@ -199,6 +199,7 @@ The voice proposed for each game, and the rules every sound follows, are in [`do
 
 ## Log
 
+- 2026-12-29 · #167 · Robots used the loop, clock, table camera, bits and `slab` as they are, and added `prism` (any footprint, its faces see-through by direction) in `robotArt.ts`. The second game on the table camera; it leans further back than Roll's (0.9) and a robot's face is laid on its front with `lay` and `upright`. Its queue of waiting moves stays in the show too, as in Roll.
 - 2026-12-29 · #161 · Pancakes added `disc`, `oval` and `CIRCLE` to `solids.ts`, and a `top` for `drawWords` so words stay in view when a scene is drawn smaller. Its flips don't use the queue in K2: a new one throws whatever is in the air again from where it is, each pancake with its own flight, so there is nothing to wait for.
 - 2026-12-28 · #160 · Built inside Roll: the loop, the clock, the table camera, boxes and slabs, bits and words, each with tests in `show/show.test.ts`. The queue of waiting moves stays in the show (`go` in `rollShow.ts`), because each game decides what a waiting move is. `resting` works: with reduced motion a still board isn't repainted.
 - 2026-12-28 · `claude/feel-roadmap` · Written from Chaser, Gate Runner, Hex, Boss Battle and Fold as they stand at `4b24a9d`.

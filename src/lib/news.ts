@@ -38,6 +38,8 @@ export interface NewsItem {
 export const NEWS: readonly NewsItem[] = [
   { id: 'shop-late', date: '2026-12-29', kind: 'update', to: '/shop', title: 'Shopkeeper: Open late',
     text: 'The coins run out, the whole queue is watching, and you have three hearts. How many days can you keep the shop open?' },
+  { id: 'robots-room', date: '2026-12-29', kind: 'update', to: '/robots', title: 'Robots moved into a toy room',
+    text: 'Zip, Bop and Pip are squishy little boxes on wheels now, and they talk back. Get Zip home and the star rides on its head.' },
   { id: 'bigger-scales', date: '2026-12-29', kind: 'update', to: '/compare', title: 'Bigger is on a seesaw',
     text: 'Two pals hold up the sums. Tap the heavier side and watch the seesaw: a slam means it was clear, a creep means it was close. Powers now take on products.' },
   { id: 'checkout-lift', date: '2026-12-29', kind: 'update', to: '/checkout', title: 'Pi is stuck in a lift',

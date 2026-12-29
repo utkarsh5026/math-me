@@ -296,12 +296,28 @@ export const sfx = {
   pancakeButter() { if (!on()) return; pat(0.45); [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.08 + i * 0.075, i === 4 ? 0.5 : 0.16, 'triangle', 0.13)) },
   /** Pancakes: syrup runs down, a slow slide with four glugs. */
   pancakeSyrup() { if (!on()) return; tone(210, 0, 0.9, 'sine', 0.07, 95); for (let i = 0; i < 4; i++) tone(300 - i * 25, 0.12 + i * 0.17, 0.09, 'sine', 0.05, 200 - i * 15) },
+  /** Pancakes: the roll call at the end, a note up the major scale for each pancake from the plate up. */
+  pancakeCount(nth = 0) { if (!on()) return; const f = 392 * 2 ** ([0, 2, 4, 5, 7, 9, 11, 12, 14][Math.min(nth, 8)] / 12); tone(f, 0, 0.13, 'triangle', 0.12); tone(f * 2, 0, 0.05, 'sine', 0.04) },
+  /** Pancakes: the whole stack jumps for joy, a big whoop up with air under it. */
+  pancakeLeap() { if (!on()) return; hiss(0.1, 0.4, 0.14, 700, 2600); tone(260, 0.1, 0.45, 'triangle', 0.09, 1046) },
+  /** Pancakes: they land again from the plate up, soft pats with a bouncing tune on top. */
+  pancakeBop(nth = 0) { if (!on()) return; pat(0.4 - nth * 0.03); tone([523, 659, 784][nth % 3] * (nth > 5 ? 2 : 1), 0, 0.09, 'triangle', 0.09) },
+  /** Pancakes: a berry drops into the syrup, a small round plip. */
+  pancakeBerry(nth = 0) { if (!on()) return; const f = 784 * 2 ** ([0, 2, 4, 7, 9][nth % 5] / 12); tone(f * 0.7, 0, 0.07, 'sine', 0.1, f) },
+  /** Pancakes: the strawberry lands on the very top: "ta-da!", two poppers and a high sparkle. */
+  pancakeCherry() { if (!on()) return; pat(0.3); hiss(0, 0.12, 0.16, 5000, 900); hiss(0.09, 0.12, 0.12, 5000, 900); tone(784, 0, 0.11, 'triangle', 0.13); [1046, 1318, 1568].forEach(f => tone(f, 0.13, 0.7, 'triangle', 0.09)); [2093, 2637, 3136].forEach((f, i) => tone(f, 0.3 + i * 0.07, 0.25, 'sine', 0.035)) },
   /** Pancakes Orders: a customer's ticket arrives, a quick paper "tick-tick". */
   ticketIn() { if (!on()) return; tone(2093, 0, 0.03, 'square', 0.03); tone(2637, 0.06, 0.03, 'square', 0.03) },
   /** Pancakes Orders: the stack matches the ticket, a desk bell struck twice ("order up!"). */
   orderUp() { if (!on()) return; [0, 0.16].forEach(t => { tone(1568, t, 0.45, 'triangle', 0.13); tone(784, t, 0.3, 'sine', 0.05) }) },
   /** Robots: a robot slides, a short motor whirr that rises and lasts longer the further it goes. */
   whirr(cells = 1) { if (!on()) return; tone(150, 0, Math.min(0.09 + cells * 0.055, 0.42), 'sawtooth', 0.025, 150 + cells * 40) },
+  /** Robots: a robot slides into a bumper, a sprung wedge that twangs: a bright pluck that wobbles down. */
+  robotTwang() { if (!on()) return; tone(520, 0, 0.22, 'triangle', 0.12, 330); tone(780, 0.01, 0.16, 'sine', 0.05, 560); tone(1600, 0, 0.02, 'square', 0.03) },
+  /** Robots: a robot can't move and strains against what stops it, its wheels spinning: a fast low grind. */
+  robotStrain() { if (!on()) return; for (let i = 0; i < 6; i++) tone(i % 2 ? 120 : 150, i * 0.04, 0.035, 'sawtooth', 0.03); hiss(0, 0.2, 0.05, 1200, 300) },
+  /** Robots: a high five, two hands meeting: a quick dry clap and a bright little ding. */
+  robotFive() { if (!on()) return; hiss(0, 0.05, 0.12, 4000, 1800); tone(1320, 0.03, 0.12, 'triangle', 0.08); tone(1760, 0.07, 0.14, 'triangle', 0.06) },
   /** Robots: each robot's own voice (0 Zip chirps high, 1 Bop hums low, 2 Pip trills), lower when it's unhappy. */
   voice(robot = 0, unhappy = false) {
     if (!on()) return

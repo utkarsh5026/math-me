@@ -50,7 +50,7 @@ function script() {
       )
       return b
     },
-    serve() { frames.push({ hand: null, set: { served: true, last: null }, ms: 3200 }); return b },
+    serve() { frames.push({ hand: null, set: { served: true, last: null }, ms: 6200 }); return b },
     rest(ms: number) { frames.push({ hand: null, ms }); return b },
     frames,
   }

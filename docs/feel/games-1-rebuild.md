@@ -114,8 +114,8 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 | A biggest one home at the bottom | Nothing | It settles onto the plate with a deep pat, and the plate rings |
 | Only the top one picked | A bump and a line of text | It flops over on the spot, looks silly, and Pi shrugs |
 | Par used up, not sorted | A line of text | Pi goes wavy-mouthed, with the same line |
-| Sorted at par | Syrup and butter | The butter drops slowly, then syrup runs down over every edge, stars and paper |
-| Sorted over par | Syrup and butter | "Yum!" and syrup, no butter |
+| Sorted at par | Syrup and butter | A party of about six seconds, skipped with a tap: a roll call from the plate up, the whole stack leaps and lands in order, the butter drops slowly, syrup, berries on the ledges, a dance, and a strawberry on top with two poppers |
+| Sorted over par | Syrup and butter | The roll call, "Yum!", syrup and a short dance. No leap, butter or fruit |
 | Waiting | Nothing | Steam, and Pi looks about, licks its lips and yawns |
 
 **What was in the lab.** Three looks on one engine (`src/lab/pancakes-*.ts`, now only in the history at `b518725`). The user picked **Big toss** on 29 December 2026.
@@ -304,7 +304,7 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Robots
 
-**Status:** 💡 · **Wave:** 3, after Roll · **Today:** 7 of 12 · **Route:** A, the table camera · **Size:** L
+**Status:** ✅ #167 · **Wave:** 3, after Roll · **Was:** 7 of 12, **now** 11 · **Route:** A, the table camera · **Size:** L
 
 **Today.** The cast is already excellent: Zip, Bop and Pip (`CAST` in `RobotsPieces.tsx`) with moods, blinking, voices, lines, eyes that follow, and reactions to being hit. A robot hitting bricks already jolts them and raises dust. It all happens on a flat chequered square seen from straight above.
 
@@ -328,6 +328,16 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 **Goes well with** "one room, five stars" from the research Doc: robots stay where they stopped and a new star appears. A room worth looking at is worth staying in.
 
 **Done when.** On the biggest board every wall and every reachable spot is clear at 390 pixels, in both themes.
+
+**Built.** Straight from the user's note, with no lab round. `robotShow.ts` (the show), `robotArt.ts` (robots, bricks, pieces, star), `RobotStage.tsx` (canvas, bubbles placed by the camera, a real button on every spot). How to play is played by the same show. What the build decided:
+
+- Robots hide the squares behind them too, not only walls. So the spots, the trails' ends and the hint squares are painted on the floor and again, faintly, over everything.
+- The camera leans back 0.9 (Roll's is 0.86), so a box shows its front and its top about equally.
+- Faces sit on each box's front, and the robots always face you (the user asked for more emotion, and a robot turned away hides its face). So the one that was hit winces and jumps instead of turning round.
+- After the user's first look ("in the right direction"), the slide became one smooth run along its path, the robots squash and stretch like jelly (soft springs that wobble two or three times), they pull faces for a moment (bracing, a wince, gritted teeth, blushing at a high five), and their lines are speech bubbles drawn in the room that ride along with them.
+- "Whoever helped" is every robot but Zip that moved on the board.
+- A screen reader hears every line from a hidden live region beside the canvas.
+- With reduced motion: short plain slides, no freeze, shake, skids or flying bits, and a resting room isn't repainted.
 
 ---
 
