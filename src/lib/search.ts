@@ -73,7 +73,7 @@ export const EXTRA: Readonly<Record<string, Extra>> = {
   '/boss': { ways: ['Endless tower'], about: 'fight, monster, battle, sums' },
   '/deckrun': { about: 'deck, cards, daily, perks' },
   '/compare': { about: 'fractions, percentages, estimate, greater, quick' },
-  '/memory': { ways: ['Digit span', 'Backwards'], about: 'numbers, digits, remember' },
+  '/memory': { ways: ['Digit span', 'Backwards'], about: 'numbers, digits, remember, train' },
   '/tricks': { about: 'learn, shortcuts, multiply, squares, mental maths' },
   '/daily': { about: 'today, everyone, challenge, sums' },
   '/review': { about: 'mistakes, practice, weak spots, repeat' },

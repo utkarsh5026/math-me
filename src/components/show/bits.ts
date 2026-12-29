@@ -17,6 +17,8 @@ export class Bits {
   private words: Word[] = []
   private readonly dice: () => number
   constructor(dice: () => number) { this.dice = dice }
+  /** Something still flies or is still said. */
+  get busy() { return this.bits.length + this.words.length > 0 }
   clear() { this.words = [] }
   spray(k: BitKind, count: number, x: number, y: number, z: number, speed: number, cols: readonly string[], r = 0.06, life = 0.7, wide = 0) {
     if (this.calm) return
