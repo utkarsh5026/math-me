@@ -144,6 +144,7 @@ Newest first. One line per change to this folder: date, who/branch, what.
 - 2026-12-27 · `claude/hex-alive` · Hex file created: hex-1 (Rivals) picked from three lab versions and built (#156); hex-2 (Crossing) and hex-3 (Last Gap) kept as ideas. Suggested order unchanged.
 - 2026-12-26 · #154 · pattern-5 (The Band) picked and built; pattern-6 and pattern-7 kept as ideas. Suggested order unchanged.
 - 2026-12-26 · `claude/pattern-alive` · Pattern: pattern-5 (The Band), pattern-6 (The River) and pattern-7 (Wings) specced and in the lab. Suggested order unchanged.
+- 2026-12-25 · #147 · shop-2 (Open late) respecified and built. Suggested order unchanged.
 - 2026-12-25 · #150 · gates-3 (Stampede) specced and built, with gates-1. Suggested order unchanged.
 - 2026-12-24 · #144 · Shopkeeper file created: shop-1 (customers with wishes) and shop-8 (more customers and big orders) built, shop-2 to shop-7 added as ideas. Suggested order unchanged.
 - 2026-12-24 · #146 · Bridges (Islands) file created with six ideas; bridges-1 (Someone lives here) and bridges-2 (Boards that need a thought) built. Suggested order unchanged.

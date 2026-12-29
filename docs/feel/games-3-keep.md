@@ -66,11 +66,11 @@ The five monsters along the trail are the model for new characters too: each has
 
 ## Shopkeeper
 
-**Status:** ✅ #144 · 9 of 12 · **Open late is waiting (#147)**
+**Status:** ✅ #144, Open late #147 · 9 of 12
 
 **Protect.** Customers with wishes, coins you actually put down, the user's "much better now".
 
-**One small thing.** After #147: coins with weight. They should clink on what's already on the counter, and a big one should land harder.
+**One small thing.** Coins with weight. They should clink on what's already on the counter, and a big one should land harder.
 
 ## Untangle
 

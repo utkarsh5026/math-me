@@ -84,5 +84,5 @@ Here the clock, hearts or a rival end the round. The end matters most: **round o
 | **Digit span** | run | done | Shipped in #171: a toy train. Wheels clack between digits, a wagon called back plays the note of its place in the row, and all right is a whistle that climbs with every wagon | **During recall, a digit's sound must not say if it's right**, and no sound may depend on which digit it is: that would be a second way to remember it | ✅ #171, not yet heard by the user |
 | **Gate Runner** | run, own | keep | Keep. One boss wall still ends on the shared tunes | | 💡 |
 | **Pop** | run | lift | Bubbles, higher as the streak grows. Out of hearts: the last bubble sinks | | 💡 |
-| **Shopkeeper** | run | keep | A shop: till, bell, coins. Shift over: the shutter rolls down | #147 is open on this game | 💡 |
+| **Shopkeeper** | run | keep | A shop: till, bell, coins. Shift over: the shutter rolls down | Open late (#147) uses the shared endings: perfect after a day with everyone served, new best or round over at the end of a run | 💡 |
 | **Sprint, Survival, Adaptive, Daily Mix, Review, Tricks** | run | rebuild (the Drill scene) | Pi running: footsteps that quicken with the streak. A broken streak of 3 or more trips. Answers under 1.5 s get a small spark | The keypad ticks on every digit: make it much quieter, so the answer is what you hear | 💡 |
