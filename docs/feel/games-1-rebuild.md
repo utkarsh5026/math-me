@@ -447,27 +447,32 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Cut
 
-**Status:** 💡 · **Wave:** 3 · **Today:** 4 of 12 · **Route:** D, with moving parts from [K2](kit.md#k2--the-timeline) · **Size:** M
+**Status:** ✅ #178 (Building site) · **Wave:** 3 · **Was:** 4 of 12, **now** 10 · **Route:** D, with the clock from [K2](kit.md#k2--the-timeline) · **Size:** M
 
-**Today.** Candy canes on a cake (`CutBoard` in `CutPieces.tsx`). Hovering lifts what would fall. A cut makes everything that comes off drop as *one stiff piece* (`Tumble`), off the bottom of the screen in 0.85 s.
+**Before.** Candy canes on a cake. A cut made everything that came off drop as one stiff piece, off the bottom of the screen in 0.85 s. Falling is the reward in this game, and it was one shape leaving.
 
-**What's flat.** Falling is the reward in this game, and it's one shape leaving.
-
-**The idea: it's a tower, so let it fall like one.** The drawing stays flat to look at, because what's joined to what is the whole puzzle. Everything gets weight instead.
+**The idea: it's a tower, so let it fall like one.** The drawing stays flat to look at, because what's joined to what is the whole puzzle. Everything gets weight instead. #166 built that with canes; #170 tried three other places for it, and the user picked the building site.
 
 | Moment | Then |
 |---|---|
-| Standing | The canes sway a hair, longer ones more |
-| Your finger on one | It bends. What hangs from it trembles, in the colour of its owner |
-| **Snip** | Scissors close, 60 ms freeze, a crack |
-| It comes down | Each cane drops on its own with its own turn, hits the frosting, bounces, and some stick in the cake upside down |
-| You bring down Pi's canes | Pi watches them all the way down, then looks at you |
-| Pi's turn | Pi walks along the cake to its cane with its own scissors |
-| Someone can't cut | They snap their scissors at nothing, twice |
+| A new site | Beams swing in from the ground up, under half a second each. A tap needn't wait |
+| Standing | The frame sways a hair, taller towers more |
+| You think | Pi looks round, hops its hard hat or naps, by chance alone |
+| Your finger on a beam | It bows. What hangs from it trembles in yellow, and the line says what it costs |
+| Pi's beam tapped | It knocks twice and Pi says whose it is |
+| **The cut** | Two strokes of the saw, 60 ms freeze, a crack |
+| It comes down | Each beam on its own with its own turn. It hits, bounces, raises dust and shakes the site by how hard it hit; some stand on their end |
+| Four beams, or two of Pi's | A moment of slow motion and TIMBER! |
+| You bring down Pi's beams | Pi watches them all the way down, then looks at you |
+| Pi's turn | Pi walks to its beam with its own saw and marks it in chalk. A tap makes it run |
+| Someone can't cut | They saw at nothing, twice. Then the winner's beams left are counted, one note each, and "nothing to spare" is said out loud |
+| You win without coaching | The crane's hook comes down and carries Pi off |
 
-**Files.** `CutPieces.tsx`: `Tumble` becomes a small simulation (gravity, floor, a bounce), kept to 60 pieces or fewer. New scissors art. `src/lib/cut.ts` untouched.
+**Where.** `CutPieces.tsx` and `cut.css` (the board), `src/lib/cutFall.ts` (the falls, tested), `Cut.tsx` (Pi's beats, on the kit's `Clock`). `src/lib/cut.ts` is untouched.
 
-**Done when.** No two falls look alike, and a fallen cane never covers a standing one you need to see.
+**Different from the checklist, on purpose.** A tap while Pi moves hurries Pi but is not kept as your next cut: the frame changes on Pi's turn and there's no undo, so a double tap would cost a beam.
+
+**Done when.** No two falls look alike, and a fallen beam never covers a standing one you need to see. Both are tests in `cutFall.test.ts`.
 
 ---
 
