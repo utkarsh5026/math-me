@@ -19,7 +19,7 @@ Read [`README.md`](README.md) first. **Every voice here is *proposed***: somethi
 |---|---|---|---|---|---|
 | **Achoo** | shared | keep | The five creatures' own noses. Solved: a sigh of relief down the row. Perfect: they hum one chord | Sneezes are loud already, so keep the end soft | 💡 |
 | **Alibi** | half | new game | Its two "met" notes. Perfect: the snap, then every suspect's note in order | A wrong suspect must not sound different before you accuse | 💡 |
-| **Balance** | shared, duel | rebuild | Wood and coins: a creak, a thump in the grass, coins rattling. Win: the fake coin rings dull after the real ones ring clear | **Every coin must sound the same until it's caught** | 💡 |
+| **Balance** | its own | rebuild | Coins on tin trays: a clink as they land, a rattle that climbs in the tremble, a thump with a tinny ring, coins raining back. Win: three coins ring clear, then the fake rings dull (lead or hollow) and it comes home to C, with a whole chord for a win without coaching | **Every coin sounds the same until it's caught** | ✅ with its look. Written without hearing it |
 | **Bridges** | shared | keep | Planks and the islanders' voices. Solved: they sing out as Pi walks past, as now, and end together on a home note | "Can't be done" must not sound easier or harder on some boards | 💡 |
 | **Chaser** | half | keep | Keep everything. Perfect: `chaseEscape` with one more climb | The user's favourite: change nothing else | 💡 |
 | **Chime** | half | lift | The bells are the game. Perfect: the groove once more with a high bell on top | Nothing may play over the groove | 💡 |

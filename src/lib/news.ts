@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'balance-scales', date: '2026-12-30', kind: 'update', to: '/balance', title: 'Pi is the scales now',
+    text: 'In Balance, Pi holds a tray in each hand and decides which one drops. Load up the coins, hold your breath, and catch the fake before it tiptoes off.' },
   { id: 'keys-rooms', date: '2026-12-29', kind: 'update', to: '/keys', title: 'What’s behind the round door?',
     text: 'Keys is a row of rooms now. Turn two keys at once, watch the bolts fly back, then walk through to see what’s inside. Tilt your phone to look round the hall.' },
   { id: 'deckrun-table', date: '2026-12-29', kind: 'update', to: '/deckrun', title: 'Pi deals at Deck Run',

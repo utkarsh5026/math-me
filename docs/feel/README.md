@@ -96,7 +96,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Pi cheats | 1 | 0 | 2 | 1 | 2 | 0 | 6 | [lift](games-2-lift.md#pi-cheats) |
 | Ladder | 1 | 1 | 1 | 1 | 1 | 1 | 6 | [lift](games-2-lift.md#ladder) |
 | Pop | 1 | 0 | 1 | 1 | 1 | 2 | 6 | [lift](games-2-lift.md#pop) |
-| Balance | 1 | 0 | 1 | 1 | 1 | 1 | 5 | [rebuild](games-1-rebuild.md#balance) |
+| Balance | 2 | 1 | 2 | 2 | 1 | 2 | 10 | [done](games-1-rebuild.md#balance) |
 | Nim | 1 | 1 | 1 | 1 | 0 | 1 | 5 | [rebuild](games-1-rebuild.md#nim) |
 | Sprint | 0 | 0 | 1 | 1 | 1 | 2 | 5 | [rebuild](games-1-rebuild.md#the-drill-scene) |
 | Keys ✅ | 2 | 2 | 1 | 2 | 1 | 2 | 10 | [lift](games-2-lift.md#keys) |
@@ -215,6 +215,7 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
+- 2026-12-30 · `claude/wonderful-rubin-nj5hot` · **Balance**: Pi is the scales, a tray in each hand (picked from three lab looks: Playground, Pi is the scales, Splash), from 5 to 10 of 12 by the builder's own count. Tests hold the show to giving nothing away: the hush is the same frame for frame whichever way it will go.
 - 2026-12-29 · #174 · **Keys** became rooms you walk through, one round door after another (picked from three lab looks: Big vault, Muncher, Rooms), from 5 to 10 of 12 by the builder's own count. Given more depth at the user's ask: one real camera that leans round the door's face, so the locks stay put under a finger.
 - 2026-12-29 · #172 · **Deck Run** at a card table with Pi dealing, in the Chip tower look with living cards, from 4 to 11 of 12 by the builder's own count.
 - 2026-12-29 · #171 · **Digit span** on a toy train (picked from three lab looks: Toy table, Station, Mountain line), from 3 to 10 of 12 by the builder's own count. How long each digit can be read is pinned by a test, since here the timing is the game.
