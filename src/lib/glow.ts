@@ -205,6 +205,19 @@ export function chasePlan(b: readonly number[], n: number): { steps: ChaseStep[]
 export const encore = (odd: readonly number[], n: number): { pos: number; step: number }[] =>
   odd.flatMap((v, pos) => (v ? [{ pos, step: Math.floor(pos / n) + (pos % n) }] : [])).sort((a, b) => a.step - b.step || a.pos - b.pos)
 
+/** When the good-job wave reaches each step from the top-left corner, in ms after it starts. It winds down like a music box: every step takes a fifth longer than the one before. */
+export function windDown(step: number): number {
+  let ms = 0
+  for (let k = 0; k < step; k++) ms += 90 * 1.2 ** k
+  return ms
+}
+
+/** The encore with its times: `ms` after the wave starts, `left` how far it still is from the end (1 to 0), and `rest`, when the last note has died down enough for the ending. */
+export function goodnight(odd: readonly number[], n: number): { notes: { pos: number; ms: number; left: number }[]; rest: number } {
+  const lights = encore(odd, n), end = lights.length ? lights[lights.length - 1].step : 0
+  return { notes: lights.map(({ pos, step }) => ({ pos, ms: windDown(step), left: 1 - step / Math.max(1, end) })), rest: windDown(end + 1) + 120 }
+}
+
 /**
  * Quiet patterns: the sets of presses that change nothing at all. Press every
  * cell of one and each light gets flipped an even number of times. Found by
