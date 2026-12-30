@@ -458,7 +458,7 @@ How the light works: the backdrop is painted twice, by moonlight and by lampligh
 
 **What counting showed.**
 
-- **Darker isn't closer.** On 300 boards of each size, 36 to 39% of the best taps woke more lights than they put to sleep, and how many are awake says almost nothing about how many taps are left (correlation -0.06 to 0.18). A board that rewards the dark would teach the wrong thing. So as a pool closes, moonlight comes up in its place: in Lanterns at dusk the picture loses 13 points of lightness out of 100 from all awake to all asleep, where a board that really darkens loses 26. The lab has a switch to compare.
+- **Darker isn't closer.** On 300 boards of each size, 36 to 39% of the best taps woke more lights than they put to sleep, and how many are awake says almost nothing about how many taps are left (correlation -0.06 to 0.18). A board that rewards the dark would teach the wrong thing. So as a pool closes, moonlight comes up in its place: in Lanterns at dusk the picture loses 13 points of lightness out of 100 from all awake to all asleep, where a board that really darkens loses 25. The lab has a switch to compare.
 - **One left awake isn't nearly done.** On 3×3 it is 4 or 5 taps from the end, on 5×5 only 5 of the 25 such boards can be cleared at all, in 11 or more, and on 4×4 none can. The last tap always puts 3 to 5 lights to sleep together. So that moment is about company, never "almost there", and it plays the same whatever comes next.
 
 **Without colour, with the pools off:** a simple matcher told awake from asleep on 450 of 450 drawings (3 looks, 3 nights, 25 characters each way), in grey and with the brightness evened out. The shapes do it: eyes, nightcap, blind, open or shut petals.
