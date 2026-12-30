@@ -51,6 +51,7 @@ So the shared endings are the base, not the goal.
 3. **Never give anything away.** A sound may only say what the player can already see. Traps we've already found:
    - *Pancakes, a rising note for each pancake in its right place.* On 400 Hard boards only 43% of the best flips raised that count, and nearly every board also offered a worse flip that did. It would teach the wrong moves.
    - *Glow, a chime that climbs as the board gets darker.* It was in the game until #169, and it did the same: see its row in `games.md`.
+   - *Dollar Game, a cheer for getting out of debt and a sad slide for going in.* It's in the game today. Half the cheers are for taps that don't help, and up to a third of the best taps get the sad one.
    - *Make 24, a sound for getting closer to 24.* 8 ÷ (3 − 8 ÷ 3) goes through 1/3 on the way. Closer isn't better.
 4. **Once per ending.** `endingFor` in `src/lib/ending.ts` decides what the results screen plays. See [K9](../feel/kit.md#k9--sounds) for `rang`, `perfect`, `best` and `over`.
 5. **Quiet while they think.** No loops and no idle noise, unless the music *is* the game (Pattern, Chime, Untangle's Free play).
@@ -134,6 +135,7 @@ Go one game at a time. If a game's look is being built, its sound moves up with 
 
 ## Log
 
+- 2026-12-30 · `claude/quirky-maxwell-bs8z3m` · Three voices for the Dollar Game in the lab. Counting showed that its good and bad sounds for debt mislead, so the new ones treat both alike.
 - 2026-12-29 · #169 · Glow became a music box, picked from three in the lab. Counting showed that its climbing chime was a trap, so it's gone.
 - 2026-12-29 · #174 · Keys got its own sounds with its new look: heavy wood, a note that climbs with each bolt, and the light coming out as its ending. Full marks answers with three higher notes.
 - 2026-12-29 · #171 · Digit span got its train sounds with its new look. The digits themselves sound as they did.
