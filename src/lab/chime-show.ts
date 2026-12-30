@@ -38,7 +38,7 @@ export function swingAt(strikes: readonly Strike[], b: number, T: number, calm =
     // Reduced motion: it leans over on the note, stays a moment, and goes back.
     if (!last || last.kind === 'early' || last.kind === 'late') return 0
     const t = T - last.at
-    return t < 0.42 ? OVER * 0.8 * Math.min(1, 0.45 + t / 0.06, (0.42 - t) / 0.14) : 0
+    return t < 0.25 ? OVER * 0.8 * Math.min(1, 0.45 + t / 0.06, (0.25 - t) / 0.07) : 0
   }
   let phi = 0
   if (last) {
