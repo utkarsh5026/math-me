@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'adaptive-garden', date: '2026-12-30', kind: 'update', to: '/zen', title: 'Grow a garden in Adaptive',
+    text: 'Every operation is a plant. Right answers water it, new levels bring butterflies, and a miss never harms it. How tall can yours get?' },
   { id: 'survival-climb', date: '2026-12-29', kind: 'update', to: '/survival', title: 'Survival is a climb',
     text: 'Three balloons and a cliff. Every right answer takes Pi up a ledge, every miss bursts a balloon. How many kinds of rock can you reach?' },
   { id: 'sprint-race', date: '2026-12-29', kind: 'update', to: '/sprint', title: 'Race yourself in Sprint',

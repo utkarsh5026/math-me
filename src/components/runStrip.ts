@@ -100,13 +100,14 @@ export class Runner {
 }
 
 /** A runner with its feet at (x, y). It turns about its middle, not its feet. `go` is how hard it runs, 0 to 1. */
-export function paintRunner(c: Ctx, r: Runner, x: number, y: number, size: number, p: { mood: Mood; look: { x: number; y: number }; heat: number; go: number; t: number; beat: number; calm: boolean }) {
+export function paintRunner(c: Ctx, r: Runner, x: number, y: number, size: number, p: { mood: Mood; look: { x: number; y: number }; heat: number; go: number; t: number; beat: number; calm: boolean; /** What it wears or holds, drawn on top in its own units. */ gear?: (c: Ctx) => void }) {
   const { go, calm, t } = p, run = !calm && r.stance === 'run', bob = run ? Math.abs(Math.sin(p.beat)) * 3 * go : 0, sat = r.stance === 'sit' || r.stance === 'tuck' ? 1 : 0
   // Leans into the run, and more the faster it goes.
   const lean = run ? 0.07 + 0.05 * go * p.heat : r.stance === 'leap' ? 0.16 : 0, mid = r.stance === 'tuck' ? 38 : 48
   c.save(); c.translate(x, y - bob); c.scale(size * (1 - r.bend * 0.7), size * (1 + r.bend))
   c.translate(0, -mid); c.rotate(r.spin + lean); c.translate(0, mid)
   drawRunner(c, { limbs: r.limbs, mood: p.mood, look: { ...p.look, shut: !calm && t % 3.1 < 0.12 }, t, heat: p.heat, wind: calm ? 0.2 : 0.15 + 0.85 * go, lift: r.lift, sat })
+  p.gear?.(c)
   c.restore()
 }
 
