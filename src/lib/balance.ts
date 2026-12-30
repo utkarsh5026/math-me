@@ -1,8 +1,8 @@
 /**
- * Balance: find Pi's fake coin with a few weighings on a seesaw.
+ * Balance: find Pi's fake coin with a few weighings. Pi is the scales, a tray in each hand.
  *
  * One coin is fake: heavier, or (on harder levels) heavier or lighter. You put
- * the same number of coins on each end of the seesaw and weigh. Each weighing
+ * the same number of coins on each tray and weigh. Each weighing
  * has three results (left down, even, right down), so w weighings can tell
  * apart at most 3^w cases. When the weighings run out, name the fake and say
  * whether it is heavy or light.
@@ -20,15 +20,15 @@ import type { Rng } from './rng'
 
 /** One way the fake could be: coin c, heavier (d = 1) or lighter (d = -1). */
 export interface Hyp { c: number; d: 1 | -1 }
-/** 1: the left end goes down. -1: the right end goes down. 0: even. */
+/** 1: the left tray goes down. -1: the right tray goes down. 0: even. */
 export type Out = -1 | 0 | 1
 export type Side = 'L' | 'R'
-/** Where each coin is: on the left end, the right end, or in the tray (null). */
+/** Where each coin is: on the left tray, the right tray, or waiting in line (null). */
 export type Place = readonly (Side | null)[]
 
 export const OUTS: readonly Out[] = [1, 0, -1]
-/** What Pi says the seesaw did. */
-export const OUT_TEXT: Record<Out, string> = { 1: 'The left end went down.', 0: 'It stayed even.', [-1]: 'The right end went down.' } as Record<Out, string>
+/** What Pi says the trays did. */
+export const OUT_TEXT: Record<Out, string> = { 1: 'The left tray went down.', 0: 'It stayed even.', [-1]: 'The right tray went down.' } as Record<Out, string>
 
 export const LEVELS = ['Easy', 'Medium', 'Hard'] as const
 export type Level = (typeof LEVELS)[number]
@@ -56,7 +56,7 @@ export function startHyps(level: Level): Hyp[] {
   return Array.from({ length: suspects }, (_, c) => (either ? [{ c, d: 1 as const }, { c, d: -1 as const }] : [{ c, d: 1 as const }])).flat()
 }
 
-/** Which way the seesaw goes if this case is the truth. */
+/** Which way the trays go if this case is the truth. */
 export const outOf = (h: Hyp, place: Place): Out => (place[h.c] === 'L' ? h.d : place[h.c] === 'R' ? (-h.d as Out) : 0)
 
 /** The cases split by the result they would give. */
@@ -72,7 +72,7 @@ export const sides = (place: Place) => ({
   R: place.flatMap((s, c) => (s === 'R' ? [c] : [])),
 })
 
-/** A weighing needs the same number of coins on each end, at least one. */
+/** A weighing needs the same number of coins on each tray, at least one. */
 export function canWeigh(place: Place) {
   const { L, R } = sides(place)
   return L.length > 0 && L.length === R.length
@@ -229,7 +229,7 @@ export const bestKey = (level: Level) => `balance:${level}`
 // After each weighing Pi says a line about the result it chose, so the
 // adversary feels like a schemer. Lines are picked by the result only; they
 // never change what Pi picks or what the player learns. A line only says what
-// the seesaw did (or, for an even result, that the fake is off the seesaw,
+// the trays did (or, for an even result, that the fake is off the trays,
 // which is always true), never which coin is fake.
 // ---------------------------------------------------------------------------
 
@@ -242,7 +242,7 @@ export const PI_LINES: Record<Out, readonly PiLine[]> = {
   1: [
     { text: 'Ha! Down goes the left.', mood: 'giggle' },
     { text: 'Thunk! I pick the left.', mood: 'smug' },
-    { text: 'Left end sinks. Surprised?', mood: 'giggle' },
+    { text: 'Left tray sinks. Surprised?', mood: 'giggle' },
     { text: 'Down on the left. Sneaky me.', mood: 'smug' },
     { text: 'The left dips. All part of my plan.', mood: 'cheer' },
     { text: 'Whoops, the left got heavy. Hee hee.', mood: 'giggle' },
@@ -250,18 +250,18 @@ export const PI_LINES: Record<Out, readonly PiLine[]> = {
   [-1]: [
     { text: 'Ha! Down goes the right.', mood: 'giggle' },
     { text: 'Thunk! I pick the right.', mood: 'smug' },
-    { text: 'Right end sinks. Surprised?', mood: 'giggle' },
+    { text: 'Right tray sinks. Surprised?', mood: 'giggle' },
     { text: 'Down on the right. Sneaky me.', mood: 'smug' },
     { text: 'The right dips. All part of my plan.', mood: 'cheer' },
     { text: 'Whoops, the right got heavy. Hee hee.', mood: 'giggle' },
   ],
   0: [
-    { text: 'Perfectly even. It was never on the seesaw!', mood: 'giggle' },
+    { text: 'Perfectly even. It was never on my trays!', mood: 'giggle' },
     { text: 'Balanced! Every coin up there was real.', mood: 'smug' },
     { text: 'No tilt for you. Ha!', mood: 'giggle' },
-    { text: 'Level as a table. The fake is off the seesaw.', mood: 'smug' },
+    { text: 'Level as a table. The fake is off the trays.', mood: 'smug' },
     { text: 'Even! Did you really think it was up there?', mood: 'cheer' },
-    { text: 'Not a wobble. I hid it in the tray.', mood: 'giggle' },
+    { text: 'Not a wobble. It never got on!', mood: 'giggle' },
   ],
 } as Record<Out, readonly PiLine[]>
 

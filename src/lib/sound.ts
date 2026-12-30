@@ -17,6 +17,9 @@ function clack(at = 0, k = 1) { tone(430, at, 0.045, 'triangle', 0.09 * k, 250);
 /** Keys: heavy wood against wood. */
 function oak(at: number, v: number) { tone(330, at, 0.09, 'triangle', v, 120); tone(130, at, 0.2, 'sine', v * 1.4, 48); hiss(at, 0.09, v * 0.8, 1600, 200) }
 
+/** Balance: a coin's ring. The same for every coin. */
+const coinRing = (at = 0, v = 1) => { tone(1900, at, 0.09, 'triangle', 0.05 * v); tone(2860, at, 0.16, 'sine', 0.028 * v) }
+
 const on = () => { try { return getData().sound && typeof window !== 'undefined' } catch { return false } }
 
 /** Dominoes: wood on a wooden table. A dry click, the block's own note, and a short breath of table. */
@@ -201,12 +204,47 @@ export const sfx = {
   hexHello(who: string) { if (!on()) return; const f = HEX_VOICE[who] ?? 400; [1, 1.2, 0.95, 1.35].forEach((m, i) => tone(f * m, 0.09 * i, 0.08, 'square', 0.035, f * m * 1.12)) },
   hexHeartLost() { if (!on()) return; tone(330, 0, 0.1, 'square', 0.07, 200); tone(180, 0.12, 0.25, 'triangle', 0.13, 90) },
   hexNo() { if (!on()) return; tone(200, 0, 0.12, 'triangle', 0.12, 150) },
-  /** Balance: a coin hops onto the seesaw or back to the tray, a bright metal clink. */
+  /** A coin lands in Balance's plan tree, a bright metal clink. */
   clink() { if (!on()) return; tone(1900, 0, 0.07, 'triangle', 0.06); tone(2600, 0.02, 0.09, 'sine', 0.04) },
-  /** Balance: the seesaw wobbles while Pi decides, a low wooden creak. */
-  creak() { if (!on()) return; tone(140, 0, 0.5, 'sawtooth', 0.025, 95) },
-  /** Balance: the seesaw settles, a soft clunk, or a lighter tick when it stays even. */
-  clunk(even = false) { if (!on()) return; if (even) tone(700, 0, 0.08, 'triangle', 0.07); else tone(170, 0, 0.16, 'sine', 0.14, 85) },
+  /**
+   * Balance, coins on tin trays. Every coin makes the same sound until the
+   * fake is caught, and nothing here is told which one that could be.
+   */
+  /** Balance: a coin picked up, a small blip up. */
+  balancePick() { if (!on()) return; tone(620, 0, 0.05, 'triangle', 0.07, 820) },
+  /** Balance: a coin hops, a soft swoop. */
+  balanceHop() { if (!on()) return; tone(420, 0, 0.12, 'sine', 0.05, 760) },
+  /** Balance: a coin lands, on a tray (with a tinny ring) or back in line. The entrance is a quieter line of them. */
+  balanceLand(tray = false, vol = 1) { if (!on()) return; coinRing(0, vol); if (tray) { tone(1180, 0, 0.1, 'triangle', 0.035, 1120); tone(420, 0, 0.05, 'triangle', 0.07, 260) } },
+  /** Balance: the ends don't match yet, two low knocks. */
+  balanceNo() { if (!on()) return; for (const t of [0, 0.13]) tone(330, t, 0.08, 'triangle', 0.12, 220) },
+  /** Balance: Pi weighs it up and everyone breathes in. */
+  balanceHush() { if (!on()) return; hiss(0, 0.32, 0.035, 600, 2400); tone(330, 0, 0.35, 'sine', 0.045, 520) },
+  /** Balance: the trays tremble, a rattle that climbs for 0.2 s and stops dead. */
+  balanceShiver() { if (!on()) return; for (let i = 0; i < 6; i++) tone(700 + i * 40, i * 0.032, 0.028, 'triangle', 0.035 + i * 0.008, 560) },
+  /** Balance: one tray hits the floor, heavier with more coins on it, and the other flings its coins up. */
+  balanceTip(load = 1) { if (!on()) return; const w = Math.min(load, 6) / 6; boom(140 - 30 * w, 0, 0.2 + 0.08 * w, 0.2 + 0.1 * w, 48); tone(880, 0, 0.16, 'triangle', 0.07, 820); tone(1310, 0.02, 0.12, 'triangle', 0.04, 1240); hiss(0, 0.12, 0.12, 1800, 250); tone(300, 0.05, 0.28, 'sine', 0.05, 900) },
+  /** Balance: it stays even, two notes rocking to a stop and a breath out. */
+  balanceEven() { if (!on()) return; tone(440, 0, 0.28, 'triangle', 0.07); tone(392, 0.28, 0.4, 'triangle', 0.06); hiss(0.1, 0.5, 0.04, 1800, 300) },
+  /** Balance: flung coins rattle back down, coin `i` of the heap. */
+  balanceHeap(i = 0) { if (on()) coinRing((i % 3) * 0.02, 0.7) },
+  /** Balance: a cleared coin sighs. The first few only. */
+  balanceFree(i = 0) { if (!on() || i > 3) return; tone(720, 0, 0.16, 'sine', 0.03, 480) },
+  /** Balance: the fake tiptoes off. */
+  balanceSneak() { if (!on()) return; for (let i = 0; i < 6; i++) tone(i % 2 ? 392 : 349, i * 0.12, 0.05, 'triangle', 0.07) },
+  /** Balance: caught! Two bright notes up. */
+  balanceCaught() { if (!on()) return; tone(988, 0, 0.09, 'triangle', 0.13); tone(1319, 0.08, 0.2, 'triangle', 0.13) },
+  /** Balance: the coins ring one after another, all clear. */
+  balanceRings() { if (!on()) return; for (const t of [0, 0.15, 0.3]) coinRing(t, 1.2) },
+  /** Balance, solved: the fake rings dull, lead with a thud or hollow with a knock, and the tune comes home to C. Without coaching a whole chord rings over it. */
+  balanceSolved(heavy: boolean, full = false) {
+    if (!on()) return
+    if (heavy) { boom(110, 0, 0.26, 0.3, 45); tone(330, 0, 0.12, 'triangle', 0.14, 300) } else { tone(392, 0, 0.09, 'triangle', 0.18, 370); tone(784, 0, 0.05, 'triangle', 0.08, 700) }
+    if (full) { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.24 + i * 0.05, 0.9 - i * 0.05, 'triangle', 0.075)); coinRing(0.5, 1.3); coinRing(0.62, 1.3) }
+    else { tone(392, 0.24, 0.16, 'triangle', 0.09); tone(523, 0.4, 0.5, 'triangle', 0.11) }
+  },
+  /** Balance, lost: another coin pipes up "me!", then two notes fall. */
+  balanceMe() { if (!on()) return; tone(660, 0, 0.12, 'triangle', 0.12, 880); tone(440, 0.36, 0.16, 'triangle', 0.1); tone(330, 0.54, 0.34, 'triangle', 0.1, 300) },
   /**
    * Bigger: the seesaw tips. `tip` (0 to 1) is how far apart the sides were and `land` when the heavy end comes down, in seconds.
    * A wooden creak on the way down, a bump that deepens and grows with the streak (`run`), and on a clear right answer (`fling`) a springy boing as the light pal flies.
@@ -219,7 +257,7 @@ export const sfx = {
     if (tip > 0.5) hiss(land, 0.1, 0.06 + 0.12 * tip, 900, 140)
     if (fling) tone(300, land, 0.3, 'sine', 0.08, 900)
   },
-  /** Balance: the coins on the high end bounce up. */
+  /** A springy hop: Achoo's sneezed friends, and your coin in Balance's plan tree. */
   boing() { if (!on()) return; tone(300, 0, 0.22, 'sine', 0.07, 900) },
   /** Dots: two of a colour cancel, a bright pop falling an octave, pitched by the colour's slot so a double cancel is a chord. */
   cancel(colour = 0) { if (!on()) return; const p = Math.pow(2, colour / 12); tone(1320 * p, 0, 0.07, 'sine', 0.09, 660 * p); tone(2640 * p, 0, 0.03, 'triangle', 0.03) },
@@ -853,10 +891,33 @@ export const sfx = {
   beatMiss() { if (!on()) return; tone(160, 0, 0.12, 'square', 0.05); tone(120, 0.07, 0.16, 'square', 0.05) },
   /** Beat Tables: the track speeds up, a short rising whoosh and a bright tick as it lands. */
   faster() { if (!on()) return; tone(300, 0, 0.35, 'sawtooth', 0.03, 1200); tone(1200, 0.3, 0.1, 'triangle', 0.06) },
-  /** Cut: a snip, two quick bright clicks like scissor blades closing; Pi's is the same a fifth lower. */
-  cutSnip(pi = false) { if (!on()) return; const k = pi ? 2 / 3 : 1; tone(2400 * k, 0, 0.025, 'triangle', 0.09); tone(1700 * k, 0.045, 0.04, 'triangle', 0.08, 1300 * k) },
-  /** Cut: canes clatter down off the cake, one knock per cane (up to six), each lower. */
-  cutTumble(n = 2) { if (!on()) return; for (let k = 0; k < Math.min(n, 6); k++) tone(520 - k * 55, 0.08 + k * 0.07, 0.09, 'triangle', 0.08, 260 - k * 20) },
+  /** Cut: two quick strokes of a saw through wood, the second lower; Pi's is a bigger, slower saw. */
+  cutSaw(pi = false) {
+    if (!on()) return
+    const k = pi ? 0.7 : 1
+    hiss(0, 0.07, 0.2, 5200 * k, 1500 * k); tone(420 * k, 0, 0.07, 'sawtooth', 0.025, 610 * k)
+    hiss(0.09, 0.08, 0.2, 4200 * k, 1000 * k); tone(520 * k, 0.09, 0.08, 'sawtooth', 0.025, 330 * k)
+  },
+  /** Cut: the wood gives way after the saw's freeze, a dry crack and a low knock. */
+  cutCrack(pi = false) { if (!on()) return; hiss(0, 0.05, 0.25, 7000, 1400); boom(pi ? 80 : 105, 0, 0.09, 0.1, 45) },
+  /** Cut: one beam hits the dirt. A wooden knock over a low thud: lower for a long beam, louder and deeper for a hard landing. */
+  cutLand(hard = 0.5, len = 60) {
+    if (!on()) return
+    const f = Math.max(170, Math.min(420, 520 - len * 3.2))
+    tone(f, 0, 0.06, 'triangle', 0.03 + 0.06 * hard, f * 0.6); boom(120 - 40 * hard, 0, 0.17, 0.05 + 0.22 * hard, 46); hiss(0, 0.1, 0.03 + 0.13 * hard, 800, 130)
+  },
+  /** Cut: a beam lands on its end and stands in the dirt, one deep thock. */
+  cutStick() { if (!on()) return; boom(200, 0, 0.14, 0.2, 85); hiss(0, 0.09, 0.12, 900, 160) },
+  /** Cut: a saw with nothing to cut, a thin wobble of the blade; Pi's a fifth lower. */
+  cutAir(pi = false) { if (!on()) return; const k = pi ? 2 / 3 : 1; tone(880 * k, 0, 0.09, 'sine', 0.07, 1240 * k); tone(1240 * k, 0.09, 0.1, 'sine', 0.05, 820 * k) },
+  /** Cut: a beam that isn't yours to saw, two dull knocks on solid wood. */
+  cutKnock() { if (!on()) return; tone(210, 0, 0.05, 'triangle', 0.12, 150); tone(180, 0.09, 0.06, 'triangle', 0.1, 130) },
+  /** Cut: beams left over when the duel ends, counted one by one, each a step higher; Pi's an octave down. */
+  cutSpare(k = 0, pi = false) { if (!on()) return; const f = 392 * 2 ** (([0, 2, 4, 7, 9][k % 5] + 12 * Math.floor(k / 5)) / 12) * (pi ? 0.5 : 1); tone(f, 0, 0.14, 'triangle', 0.11); tone(f * 2, 0, 0.05, 'sine', 0.04) },
+  /** Cut: the crane winds Pi off the site, a hook's clink and a winch climbing. */
+  cutCrane() { if (!on()) return; tone(1700, 0, 0.05, 'triangle', 0.07); for (let k = 0; k < 8; k++) tone(130 + k * 16, 0.08 + k * 0.08, 0.07, 'sawtooth', 0.025) },
+  /** Cut: a new frame goes up, five taps of a hammer. */
+  cutBuild() { if (!on()) return; for (let k = 0; k < 5; k++) { tone(330 + k * 45, k * 0.1, 0.05, 'triangle', 0.07, 210 + k * 30); hiss(k * 0.1, 0.02, 0.04, 3000, 900) } },
   /** Dominoes: a domino lands, wood on a wooden table, a little higher as the board fills. */
   dominoPlace(filled = 0) { if (!on()) return; block(480 * 2 ** (Math.min(filled, 12) / 36)) },
   /** Dominoes: a domino lifted off, a scrape and a small note up. */

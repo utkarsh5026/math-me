@@ -271,7 +271,7 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Balance
 
-**Status:** 💡 · **Wave:** 3 · **Today:** 5 of 12 · **Route:** A almost from the side, or D · **Size:** M
+**Status:** ✅ #179 · **Wave:** 3 · **Was:** 5 of 12, **now** 10 · **Route:** A almost from the side, or D · **Size:** M
 
 **Today.** `Seesaw` in `BalancePieces.tsx` is a thin bar that turns on a spring, with `Critter` coins in dashed boxes at each end. The coins have two dots for eyes and no feelings. Pi has good lines while it decides.
 
@@ -279,15 +279,30 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 **The idea: a real plank in a playground.** A thick board on a log, coins with weight and faces who climb on, sit in a row and hold tight.
 
-| Moment | Then |
-|---|---|
-| A coin gets on | It hops up and the plank gives. As today, it leans toward the end with *more coins*, so you can match the numbers, and Pi keeps a hand on it: this isn't the weighing yet |
-| **Weigh** | With equal numbers it sits level. Pi lets go. It trembles for 200 ms. This is the whole game in a fifth of a second |
-| It tips | The low end thumps into the grass. The high end flings its coins a little into the air, and they land in a heap on each other |
-| Even | It sways, both ways, and stops. Everyone breathes out |
-| Coins that are cleared | They sigh, wave, and go and sit on the bench |
-| The right coin named | It tries to walk off. Pi's trick is up, and it spins to show it's hollow, or lead |
-| Named too early | Another coin raises a hand: it could have been that one too |
+| Moment | Today | Then |
+|---|---|---|
+| A new round | It is all there at once | The coins hop into line one after another; a tap cuts it short |
+| A coin is picked up | A ring, 6 pixels up | It stands on tiptoe and looks at the seesaw |
+| A coin gets on | It slides there, a clink | It hops up and the plank gives. As today, it leans toward the end with *more coins*, so you can match the numbers, and Pi keeps a hand on it: this isn't the weighing yet |
+| Weigh with ends that don't match, or nobody on | The button is dead | Pi shakes its head and the plank knocks twice toward the fuller end |
+| **Weigh** | Pi's face, and a wobble of 0.8 s | With equal numbers it sits level. Pi lets go and everyone holds their breath. It trembles for the last 200 ms. This is the whole game in a fifth of a second. Still 0.8 s in all, and a tap hurries it |
+| It tips | The bar swings on a spring, the high coins hop | The low end thumps into the grass. The high end flings its coins a little into the air, and they land in a heap on each other |
+| Even | The same, without the hop | It sways, both ways, and stops. Everyone breathes out |
+| Coins that are cleared | They fade | They sigh, wave, and sit down on their own spot. They can still be put on the seesaw, as coins known to be real |
+| Naming: a coin is tapped | A ring | It steps forward |
+| The right coin named | A line of text, then the results | It tries to walk off. Pi's trick is up, and it spins to show it's hollow, or lead |
+| Named too early | A coral ring on another coin | That coin raises a hand: it could have been that one too |
+| Waiting | Nothing | They blink, look about and fidget, all alike |
+
+**Found while reading the game.** On a 390 × 844 phone the page is about 1,300 pixels tall and Weigh is below the fold, so the seesaw and the tray have to become one picture. A How to play already exists (`BalanceHowTo.tsx`, `balanceHowto.ts`), and it uses the same pieces, so it moves over with them. A separate bench would have to hold up to 13 cleared coins at a size you can still tap, and would move coins away from where you last saw them. So each sits down on its own spot instead.
+
+**Was in the lab.** Three looks on one engine, on the real rules, with a button for each big moment and slow motion. The seesaw and the tray are one picture, with real buttons laid over the coins.
+
+| Look | What it is | Costs |
+|---|---|---|
+| **Playground** | The plan as written: a plank on a log. Pi holds it still from behind, then lets go | Pi is half hidden by the plank, so its face does less |
+| **Pi is the scales** (picked) | Pi holds a tray in each hand, screws up its face, and one arm drops. The picture says the rule: Pi decides which way it goes | It isn't a seesaw any more, and the word is in the game's text and How to play. Trays move up and down, so less swing. The two trays reach the edges of a phone |
+| **Splash** | A plank over a pond, Pi riding the middle. The low end goes under | The water covers the count on the low end after a weighing. The most to paint each frame |
 
 **It must not give anything away.** Pi hasn't chosen a fake until the end (see the top of `src/lib/balance.ts`). A nervous coin would be a lie. All coins still in question feel the same.
 
@@ -296,6 +311,17 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 **Goes well with** [`balance-1` How far can you push it?](../hooks/balance.md).
 
 **Done when.** The tremble before it tips makes you hold your breath. A test shows no mood depends on which coin Pi might pick.
+
+**Built** (#179), as **Pi is the scales**. The show is `balanceShow.ts`, drawn by `balanceArt.ts` and put on the page by `BalanceStage.tsx`, with a real button over every coin. The rules, the levels and Pi's choice didn't change; only words did (trays, not ends; coins wait in line, not in a tray). What was settled on the way:
+
+- The show is never told which coins Pi could still pick, only which are cleared. Tests hold it to that: every frame of the hush is the same whichever way it will go, and coins still in question in the same place always wear the same face.
+- A move made while Pi decides hurries the drop, is kept, and is played after it.
+- A win is saved the moment the fake is named, so leaving during the ending keeps it. A tap skips to the results. The ending is bigger without coaching.
+- On 390 × 844 it all fits once play starts and the tab bar slides away. On 360 × 640 the paths and buttons are a short scroll below the trays.
+
+**Given more depth at the user's ask.** The tent is seen through a small pinhole camera that turns about the trays, so they stay put while the wall, poles, flags, ring and coins slide by their depth (`see` in `balanceArt.ts`). It leans with the phone or a mouse, drifts a little by itself, and creeps closer in the hush. The trays became dishes you see into, more from above as they drop, each with a shadow that closes in. Coins are thick: they turn to look and tumble end over end when flung. A test holds the lean small enough that a coin never leaves its button.
+
+**Not checked.** The sounds were written without being heard, and neither the tilt nor the game has been on a real phone. Whether the tremble makes you hold your breath is for a player to say.
 
 ---
 
@@ -440,27 +466,32 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Cut
 
-**Status:** 💡 · **Wave:** 3 · **Today:** 4 of 12 · **Route:** D, with moving parts from [K2](kit.md#k2--the-timeline) · **Size:** M
+**Status:** ✅ #178 (Building site) · **Wave:** 3 · **Was:** 4 of 12, **now** 10 · **Route:** D, with the clock from [K2](kit.md#k2--the-timeline) · **Size:** M
 
-**Today.** Candy canes on a cake (`CutBoard` in `CutPieces.tsx`). Hovering lifts what would fall. A cut makes everything that comes off drop as *one stiff piece* (`Tumble`), off the bottom of the screen in 0.85 s.
+**Before.** Candy canes on a cake. A cut made everything that came off drop as one stiff piece, off the bottom of the screen in 0.85 s. Falling is the reward in this game, and it was one shape leaving.
 
-**What's flat.** Falling is the reward in this game, and it's one shape leaving.
-
-**The idea: it's a tower, so let it fall like one.** The drawing stays flat to look at, because what's joined to what is the whole puzzle. Everything gets weight instead.
+**The idea: it's a tower, so let it fall like one.** The drawing stays flat to look at, because what's joined to what is the whole puzzle. Everything gets weight instead. #166 built that with canes; #170 tried three other places for it, and the user picked the building site.
 
 | Moment | Then |
 |---|---|
-| Standing | The canes sway a hair, longer ones more |
-| Your finger on one | It bends. What hangs from it trembles, in the colour of its owner |
-| **Snip** | Scissors close, 60 ms freeze, a crack |
-| It comes down | Each cane drops on its own with its own turn, hits the frosting, bounces, and some stick in the cake upside down |
-| You bring down Pi's canes | Pi watches them all the way down, then looks at you |
-| Pi's turn | Pi walks along the cake to its cane with its own scissors |
-| Someone can't cut | They snap their scissors at nothing, twice |
+| A new site | Beams swing in from the ground up, under half a second each. A tap needn't wait |
+| Standing | The frame sways a hair, taller towers more |
+| You think | Pi looks round, hops its hard hat or naps, by chance alone |
+| Your finger on a beam | It bows. What hangs from it trembles in yellow, and the line says what it costs |
+| Pi's beam tapped | It knocks twice and Pi says whose it is |
+| **The cut** | Two strokes of the saw, 60 ms freeze, a crack |
+| It comes down | Each beam on its own with its own turn. It hits, bounces, raises dust and shakes the site by how hard it hit; some stand on their end |
+| Four beams, or two of Pi's | A moment of slow motion and TIMBER! |
+| You bring down Pi's beams | Pi watches them all the way down, then looks at you |
+| Pi's turn | Pi walks to its beam with its own saw and marks it in chalk. A tap makes it run |
+| Someone can't cut | They saw at nothing, twice. Then the winner's beams left are counted, one note each, and "nothing to spare" is said out loud |
+| You win without coaching | The crane's hook comes down and carries Pi off |
 
-**Files.** `CutPieces.tsx`: `Tumble` becomes a small simulation (gravity, floor, a bounce), kept to 60 pieces or fewer. New scissors art. `src/lib/cut.ts` untouched.
+**Where.** `CutPieces.tsx` and `cut.css` (the board), `src/lib/cutFall.ts` (the falls, tested), `Cut.tsx` (Pi's beats, on the kit's `Clock`). `src/lib/cut.ts` is untouched.
 
-**Done when.** No two falls look alike, and a fallen cane never covers a standing one you need to see.
+**Different from the checklist, on purpose.** A tap while Pi moves hurries Pi but is not kept as your next cut: the frame changes on Pi's turn and there's no undo, so a double tap would cost a beam.
+
+**Done when.** No two falls look alike, and a fallen beam never covers a standing one you need to see. Both are tests in `cutFall.test.ts`.
 
 ---
 
