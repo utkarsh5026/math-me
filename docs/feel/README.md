@@ -92,7 +92,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Liars | 1 | 0 | 2 | 2 | 2 | 0 | 7 | [lift](games-2-lift.md#liars) |
 | Mines | 1 | 0 | 1 | 2 | 2 | 1 | 7 | [lift](games-2-lift.md#mines) |
 | Sum Trail | 1 | 0 | 1 | 2 | 2 | 1 | 7 | [lift](games-2-lift.md#sum-trail) |
-| Dominoes | 1 | 0 | 1 | 2 | 2 | 0 | 6 | [rebuild](games-1-rebuild.md#dominoes) |
+| Dominoes | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#dominoes) |
 | Wrap | 1 | 0 | 2 | 2 | 1 | 0 | 6 | [lift](games-2-lift.md#wrap) |
 | Loop | 1 | 0 | 1 | 2 | 2 | 0 | 6 | [lift](games-2-lift.md#loop) |
 | Pi cheats | 1 | 0 | 2 | 1 | 2 | 0 | 6 | [lift](games-2-lift.md#pi-cheats) |
@@ -217,6 +217,7 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
+- 2026-12-30 · #175 · **Dominoes** became real dominoes on a table that stand up and fall in one long run (Big run, picked from three lab looks), from 6 to 11 of 12 by the builder's own count.
 - 2026-12-30 · #177 · **Kitchen**, a new game, built straight onto the table camera: 11 of 12 by the builder's own count. The user picked cooking as you go and the hungry kitchen from the lab round.
 - 2026-12-30 · #176 · **Borders**, a new game, built straight onto a 3D cake: 11 of 12 by the builder's own count. The lab round picked how to play (trading squares) and the cake; at the user's ask the flat version was skipped and the lift done with the build.
 - 2026-12-29 · #174 · **Keys** became rooms you walk through, one round door after another (picked from three lab looks: Big vault, Muncher, Rooms), from 5 to 10 of 12 by the builder's own count. Given more depth at the user's ask: one real camera that leans round the door's face, so the locks stay put under a finger.

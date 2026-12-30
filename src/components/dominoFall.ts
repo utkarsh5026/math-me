@@ -1,5 +1,5 @@
 /**
- * Lab: a row of standing dominoes that really knock each other over. Nothing
+ * Dominoes: a row of standing dominoes that really knock each other over. Nothing
  * here knows a time: a domino moves only when something touches it, so with
  * one taken out the chain stops there. Angles are radians from upright.
  */

@@ -1,11 +1,11 @@
-import { ball, line, type Ctx } from '../components/chaserArt'
-import { mix } from '../components/rollArt'
-import { dot, type Vec } from '../components/show/camera'
-import { lerp } from '../components/show/clock'
-import { hull, poly } from '../components/show/solids'
+import { ball, line, type Ctx } from './chaserArt'
+import { mix } from './rollArt'
+import { dot, type Vec } from './show/camera'
+import { lerp } from './show/clock'
+import { hull, poly } from './show/solids'
 import { L, T, W } from './dominoFall'
 
-/** Lab: a camera that can rise and ride along, and a domino with two faces, any way up. x goes right, y towards you, z up; a square is one unit. */
+/** Dominoes: a camera that can rise and ride along, and a domino with two faces, any way up. x goes right, y towards you, z up; a square is one unit. */
 
 export interface View { x: number; y: number; z: number; /** 0 looks straight down. */ tilt: number; dist: number; px: number; /** Where on the canvas it looks, from the middle. */ ox: number; oy: number }
 export const between = (a: View, b: View, k: number): View => ({ x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), z: lerp(a.z, b.z, k), tilt: lerp(a.tilt, b.tilt, k), dist: lerp(a.dist, b.dist, k), px: lerp(a.px, b.px, k), ox: lerp(a.ox, b.ox, k), oy: lerp(a.oy, b.oy, k) })

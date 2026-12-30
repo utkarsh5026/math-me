@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'dominoes-run', date: '2026-12-30', kind: 'update', to: '/dominoes', title: 'Knock them all down',
+    text: 'Dominoes stand up on a real table now. Cover the tray and they line up and topple, with every one you laid today, all the way to the bell.' },
   { id: 'kitchen', date: '2026-12-30', kind: 'game', to: '/kitchen', title: 'Kitchen',
     text: 'A dinner party in real 3D. Throw food at the knife, the pan and the oven, and find the order that has it all ready by 7:00.' },
   { id: 'borders', date: '2026-12-30', kind: 'game', to: '/borders', title: 'Borders',
