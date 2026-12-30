@@ -38,6 +38,8 @@ export interface NewsItem {
 export const NEWS: readonly NewsItem[] = [
   { id: 'cut-site', date: '2026-12-30', kind: 'update', to: '/cut', title: 'Timber! Cut is a building site',
     text: 'Saw a beam and everything it held up crashes down, dust and all. Win without coaching and a crane comes for Pi.' },
+  { id: 'balance-scales', date: '2026-12-30', kind: 'update', to: '/balance', title: 'Pi is the scales now',
+    text: 'Pi holds a dish in each hand and decides which one drops. Load up the coins, hold your breath, and tilt your phone to look round the tent.' },
   { id: 'kitchen', date: '2026-12-30', kind: 'game', to: '/kitchen', title: 'Kitchen',
     text: 'A dinner party in real 3D. Throw food at the knife, the pan and the oven, and find the order that has it all ready by 7:00.' },
   { id: 'borders', date: '2026-12-30', kind: 'game', to: '/borders', title: 'Borders',
