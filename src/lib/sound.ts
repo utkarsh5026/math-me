@@ -937,6 +937,20 @@ export const sfx = {
   dominoPlace(filled = 0) { if (!on()) return; block(480 * 2 ** (Math.min(filled, 12) / 36)) },
   /** Dominoes: a domino lifted off, a scrape and a small note up. */
   dominoLift() { if (!on()) return; hiss(0, 0.06, 0.05, 1600, 4200); tone(520, 0.02, 0.05, 'triangle', 0.05, 640) },
+  /** Dominoes: one stands up on its end under the finger, a light tap of wood. */
+  dominoStand() { if (!on()) return; block(700, 0.45) },
+  /** Dominoes: it swings to lean the way the finger goes, a small breath up. */
+  dominoSwing() { if (!on()) return; tone(420, 0, 0.07, 'sine', 0.05, 560) },
+  /** Dominoes: it can't fall that way, wood nudging wood twice. */
+  dominoBlock() { if (!on()) return; block(250, 0.6); block(220, 0.45, 0.09) },
+  /** Dominoes: a tap on a hole, a hollow drop. */
+  dominoHole() { if (!on()) return; tone(240, 0, 0.16, 'sine', 0.1, 110) },
+  /** Dominoes: the board is covered and they all wake up, three quick notes up. */
+  dominoWake() { if (!on()) return; [523, 659, 784].forEach((f, i) => tone(f, i * 0.05, 0.12, 'triangle', 0.08)) },
+  /** Dominoes: number `n` lands in the line, a tiny tap a little higher each time. */
+  dominoUp(n = 0) { if (!on()) return; block(560 * 2 ** (Math.min(n, 24) / 24), 0.4) },
+  /** Dominoes: the last one falls on the little bell. Played over dominoHome. */
+  dominoBell(full = false) { if (!on()) return; tone(1568, 0, full ? 1.2 : 0.7, 'sine', 0.07); tone(3136, 0, 0.5, 'sine', 0.03) },
   /** Dominoes: a square is left with no partner, two hollow knocks, the second lower. */
   dominoStuck() { if (!on()) return; block(360, 0.7); block(310, 0.7, 0.13) },
   /** Dominoes: a square marked for a proof, a short tick a step higher for each one. */
@@ -945,8 +959,8 @@ export const sfx = {
   dominoPaint() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.05, 0.12, 'sine', 0.06)) },
   /** Dominoes: a partner square linked to its own square in a proof, a soft two-note click rising with each link. */
   dominoPair(k = 0) { if (!on()) return; const f = 440 * Math.pow(2, (Math.min(k, 12) * 2) / 12); tone(f, 0, 0.05, 'triangle', 0.07); tone(f * 1.5, 0.04, 0.07, 'sine', 0.06) },
-  /** Dominoes: knock `k` of `of` in the win's chain, each a little higher and louder. On the run `back` they come down again. */
-  dominoTip(k = 0, of = 1, back = false) { if (!on()) return; block(420 * 2 ** ((back ? of - k : k) / 24), 0.65 + 0.35 * (k / Math.max(1, of))) },
+  /** Dominoes: knock `k` of `of` in the win's chain, each a little higher and louder. */
+  dominoTip(k = 0, of = 1) { if (!on()) return; block(420 * 2 ** (k / 24), 0.65 + 0.35 * (k / Math.max(1, of))) },
   /** Dominoes: the last one falls and the chain comes home, a thud, a knock and C. With full marks a whole C chord rings over it. */
   dominoHome(full = false) {
     if (!on()) return
