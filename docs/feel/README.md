@@ -98,7 +98,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Pi cheats | 1 | 0 | 2 | 1 | 2 | 0 | 6 | [lift](games-2-lift.md#pi-cheats) |
 | Ladder | 1 | 1 | 1 | 1 | 1 | 1 | 6 | [lift](games-2-lift.md#ladder) |
 | Pop | 1 | 0 | 1 | 1 | 1 | 2 | 6 | [lift](games-2-lift.md#pop) |
-| Balance | 1 | 0 | 1 | 1 | 1 | 1 | 5 | [rebuild](games-1-rebuild.md#balance) |
+| Balance | 2 | 1 | 2 | 2 | 1 | 2 | 10 | [done](games-1-rebuild.md#balance) |
 | Nim | 1 | 1 | 1 | 1 | 0 | 1 | 5 | [rebuild](games-1-rebuild.md#nim) |
 | Sprint | 0 | 0 | 1 | 1 | 1 | 2 | 5 | [rebuild](games-1-rebuild.md#the-drill-scene) |
 | Keys ✅ | 2 | 2 | 1 | 2 | 1 | 2 | 10 | [lift](games-2-lift.md#keys) |
@@ -217,6 +217,7 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
+- 2026-12-30 · #179 · **Balance**: Pi is the scales, a tray in each hand (picked from three lab looks: Playground, Pi is the scales, Splash), from 5 to 10 of 12 by the builder's own count. Tests hold the show to giving nothing away: the hush is the same frame for frame whichever way it will go. Then given more depth at the user's ask: a leaning camera, dishes, thick coins that tumble.
 - 2026-12-30 · #177 · **Kitchen**, a new game, built straight onto the table camera: 11 of 12 by the builder's own count. The user picked cooking as you go and the hungry kitchen from the lab round.
 - 2026-12-30 · #176 · **Borders**, a new game, built straight onto a 3D cake: 11 of 12 by the builder's own count. The lab round picked how to play (trading squares) and the cake; at the user's ask the flat version was skipped and the lift done with the build.
 - 2026-12-29 · #174 · **Keys** became rooms you walk through, one round door after another (picked from three lab looks: Big vault, Muncher, Rooms), from 5 to 10 of 12 by the builder's own count. Given more depth at the user's ask: one real camera that leans round the door's face, so the locks stay put under a finger.
