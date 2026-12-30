@@ -114,7 +114,7 @@ The five monsters along the trail are the model for new characters too: each has
 
 ## Pour
 
-**Status:** ✅ #84, #85 · 9 of 12
+**Status:** 🔨 `claude/pour-water` · 9 of 12 as it was (#84, #85)
 
 **Protect.** Ten moods for a jug, the café, the golf course. Levels must be exact to read.
 
