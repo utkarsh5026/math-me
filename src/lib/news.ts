@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'dominoes-run', date: '2026-12-30', kind: 'update', to: '/dominoes', title: 'Knock them all down',
+    text: 'Dominoes stand up on a real table now. Cover the tray and they line up and topple, with every one you laid today, all the way to the bell.' },
   { id: 'cut-site', date: '2026-12-30', kind: 'update', to: '/cut', title: 'Timber! Cut is a building site',
     text: 'Saw a beam and everything it held up crashes down, dust and all. Win without coaching and a crane comes for Pi.' },
   { id: 'balance-scales', date: '2026-12-30', kind: 'update', to: '/balance', title: 'Pi is the scales now',

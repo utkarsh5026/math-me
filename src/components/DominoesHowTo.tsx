@@ -1,34 +1,40 @@
+import { useEffect, useRef } from 'react'
 import HowTo, { type Aim } from './HowTo'
-import Mascot from './Mascot'
 import { Btn } from './ui'
 import { CantBtn } from './PuzzleKit'
-import { DominoBoard, Tally, TONES, type Piece } from './DominoesPieces'
+import { DominoStill, Tally } from './DominoesPieces'
+import { DominoShow, showHeight } from './dominoShow'
+import { useShow } from './show/stage'
 import { judge } from '../lib/dominoes'
 import type { Shot } from '../lib/howto'
+import { useTheme } from '../lib/theme'
 import { DOMINOES_HOWTO, fromRows, type DominoesDemo, type DominoesStep, type DominoesTarget } from '../lib/dominoesHowto'
 
-/** Dominoes' How to play: the steps in src/lib/dominoesHowto.ts, drawn with the game's own tray and dominoes. */
+/** Dominoes' How to play: the steps in src/lib/dominoesHowto.ts, played by the real tray on small boards. */
 export default function DominoesHowTo({ onClose }: { onClose: () => void }) {
   return <HowTo<DominoesDemo, DominoesTarget, DominoesStep> title="Dominoes" steps={DOMINOES_HOWTO} board={Board} onClose={onClose} />
 }
 
+/** The tray, playing: whatever the hand does is done to a real show, which stages the rest itself. */
+function Moving({ step, demo }: { step: DominoesStep; demo: DominoesDemo }) {
+  const show = useRef<DominoShow | null>(null), was = useRef<DominoesDemo | null>(null), cv = useShow(show), dark = useTheme() === 'dark'
+  useEffect(() => {
+    // A loop starting over puts out an empty tray.
+    if (!show.current || demo === step.start) { show.current = new DominoShow({ board: fromRows(step.rows), dark }); was.current = step.start }
+    show.current.follow(was.current ?? step.start, demo)
+    was.current = demo
+  }, [step, demo, dark])
+  useEffect(() => { show.current?.setLook(dark, false) }, [dark])
+  return <canvas ref={cv} className="block size-full" />
+}
+
 function Board(step: DominoesStep, { demo }: Shot<DominoesDemo, DominoesTarget>, aim: Aim<DominoesTarget>, still: boolean) {
-  const b = fromRows(step.rows)
-  // A domino keeps its colour and key by its squares, so lifting one and laying another animates each on its own.
-  const pieces: Piece[] = demo.placed.map(([a, c]) => ({ a, b: c, id: a * 100 + c, tone: TONES[(a + c) % TONES.length] }))
-  const v = demo.colours && demo.marked.length ? judge(b, demo.marked) : null
-  const left = b.hole.filter(x => !x).length - demo.placed.length * 2
+  const b = fromRows(step.rows), v = demo.colours && demo.marked.length ? judge(b, demo.marked) : null
   return (
-    <div style={{ minHeight: 340 }}>
-      <div className="mb-2 flex min-h-11 items-center justify-between">
-        <Mascot mood={demo.pi} size={44} />
-        <span className="text-sm font-extrabold text-muted">Left <b className={`num font-display text-lg ${left ? 'text-ink' : 'text-mint-d'}`}>{left}</b></span>
-      </div>
-      <div className="mx-auto w-[min(100%,12rem)] rounded-3xl bg-card p-2 shadow-[0_4px_0_var(--color-side)]">
-        <DominoBoard board={b} pieces={pieces} pending={demo.pending} colours={demo.colours} won={demo.won} still={still}
-          marked={demo.marked.length && !v ? new Set(demo.marked) : null}
-          lit={v ? { many: new Set(v.many), few: new Set(v.few) } : null}
-          square={i => aim(`s${i}`)} />
+    <div style={{ minHeight: 310 }}>
+      <div className="relative mx-auto w-full max-w-[220px] overflow-hidden rounded-3xl" style={{ aspectRatio: `1000 / ${showHeight(1000, b)}` }} role="img" aria-label={`${step.caption}. ${step.sub.replace(/[*_]/g, '')}`}>
+        {still ? <DominoStill board={b} pose={{ laid: demo.placed, painted: demo.won, proof: v }} label="" /> : <Moving step={step} demo={demo} />}
+        {b.hole.map((_, i) => <span key={i} ref={aim(`s${i}`)} className="absolute" style={DominoShow.spot(b, i, false)} />)}
       </div>
       {step.cant && <div className="mt-3">
         {v
