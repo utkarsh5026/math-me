@@ -11,11 +11,11 @@ import { useShow } from './show/stage'
  * It always takes the same room, so nothing below it ever moves. The screen
  * leaves it out when it's short (`useRoomy`), where the keypad needs the room.
  */
-export default function DrillScene({ make, ref, children }: { make: MakeScene; ref: Ref<SceneEvents>; /** Chips that lie over the sky. */ children?: ReactNode }) {
+export default function DrillScene({ make, ref, quiet, children }: { make: MakeScene; /** The run is over: the chips fade, so the finish can be seen. */ quiet?: boolean; ref: Ref<SceneEvents>; /** Chips that lie over the sky. */ children?: ReactNode }) {
   return (
     <div className="relative mt-2 overflow-hidden rounded-3xl" style={{ height: HEIGHT }} data-testid="scene">
       <Strip make={make} ref={ref} />
-      <div className="pointer-events-none absolute inset-x-2 top-2 flex h-6 items-center justify-between gap-2 text-xs font-extrabold whitespace-nowrap">{children}</div>
+      <div className={`pointer-events-none absolute inset-x-2 top-2 flex h-6 items-center justify-between gap-2 text-xs font-extrabold whitespace-nowrap transition-opacity duration-300 ${quiet ? 'opacity-0' : ''}`}>{children}</div>
     </div>
   )
 }

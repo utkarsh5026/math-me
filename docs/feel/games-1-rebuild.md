@@ -222,7 +222,7 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 ## The Drill scene
 
-**Status:** 🔨 `claude/kind-cannon-4iesso`: the plain strip (on Tricks' practice) and Sprint's race are built, and so are Survival's climb, Adaptive's garden and Daily Mix's path. Review is still 💡 · **Wave:** 2 · **Today:** Sprint 5, Survival 4, Adaptive 3, Tricks 1 · **Route:** D · **Size:** M for the first, S for each after
+**Status:** 🔨 `claude/kind-cannon-4iesso`: all six are built: the plain strip on Tricks' practice, Sprint's race, Survival's climb, Adaptive's garden, Daily Mix's path and Review's box. Left: sounds, and the check under Done when · **Wave:** 2 · **Today:** Sprint 5, Survival 4, Adaptive 3, Tricks 1 · **Route:** D · **Size:** M for the first, S for each after
 
 One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mix, Review** and the practice part of **Tricks**.
 
@@ -253,6 +253,8 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 **Adaptive, as built** (`gardenStrip.ts`, `gardenArt.ts`). A plant for each operation the player picked, one to six, since squares and percentages can be picked too: a sunflower, bluebells, a cherry tree, peas, a cactus of squares and a flower like a pie. Pi jumps to the plant whose question is up, and a right answer waters it. A plant is as tall as the best level since the run began, so a miss never harms it; the ladybird on its stem sits at the level now, so the drop is still shown honestly. A new whole level gives a badge with its number, confetti and a butterfly that stays. The page hands the strip a way to read the levels (`Garden`), so no new event was needed.
 
 **Daily Mix, as built** (`pathStrip.ts`, `pathArt.ts`). The set is twenty stepping stones over a lake, from dawn to sunset, one for each answer. A right one lights the stone in its operation's colour, a miss leaves it grey and cracked with a fish on Pi's head. A stone shows its operation only once it's answered, so the strip never says what's next. After the last stone Pi hops ashore, the flag goes up and the view draws back over the whole path, with a rainbow if nothing was missed. `Drill` got an `outro` prop for that: the clock and the score stop at the last answer as before, only the results wait 2.4 seconds, and a tap or key skips it. A strip that turns up in the middle of a run (a window made taller) reads the answers so far.
+
+**Review, as built** (`boxStrip.ts`, `boxArt.ts`). A pile of cards on a stool, Pi with the one that's up, and a box with a face. A solved card flies into the box; a card that clears box 5 of the deck flies in gold. The strip follows the page's queue (`Deck`): a first miss puts the card back on the pile, where it's asked again, a second one leaves it on the floor for another day. When none is left Pi hops on to the lid, a heart snaps shut and Pi nods off. End game skips that, since the pile isn't empty.
 
 **Worth knowing.** The strip hides at 760 pixels and under, and a phone browser with its bars showing is often shorter than that, so many phones only show it in the installed app. In Sprint it costs no room, so it could show there on shorter screens too: the user's call.
 

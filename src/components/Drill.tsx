@@ -37,7 +37,7 @@ interface Props {
   scene?: MakeScene
   /** The whole level you're on, for a strip that shows it. */
   level?: number
-  /** Milliseconds a strip keeps the screen after the last answer, for its finish. The clock has stopped by then, and a tap or a key skips it. */
+  /** Milliseconds a strip keeps the screen after the last answer, for its finish. Only a run that came to its own end has one, not one stopped by hand. The clock has stopped by then, and a tap or a key skips it. */
   outro?: number
 }
 
@@ -91,7 +91,7 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
   const live = useRef({ run, xp, hearts })
   live.current = { run, xp, hearts }
 
-  const finish = useCallback(() => {
+  const finish = useCallback((complete = false) => {
     if (finished.current) return
     finished.current = true
     setDone(true)
@@ -101,7 +101,7 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
     }
     const leave = () => { if (ending.current) { ending.current = null; props.current.onDone(result) } }
     ending.current = leave
-    if (props.current.wait) setTimeout(leave, props.current.wait)
+    if (complete && props.current.wait) setTimeout(leave, props.current.wait)
     else leave()
   }, [lives])
   const ending = useRef<(() => void) | null>(null)
@@ -117,10 +117,10 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
 
   const advance = useCallback(() => {
     const { count, next, avoidRepeat } = props.current
-    if (count !== undefined && answers.current.length >= count) return finish()
+    if (count !== undefined && answers.current.length >= count) return finish(true)
     let p = next()
     for (let tries = 0; avoidRepeat && p && p.text === lastText.current && tries < 8; tries++) p = next()
-    if (!p) return finish()
+    if (!p) return finish(true)
     lastText.current = p.text
     setProblem(p)
     setIdx(i => i + 1)
@@ -299,7 +299,7 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
 
       {/* The strip carries the chips. Without one, and on short screens, they have their own row. */}
       {make ? (
-        <DrillScene make={make} ref={strip}>
+        <DrillScene quiet={done} make={make} ref={strip}>
           <span className="flex min-w-0">{comboChip}</span>
           <span className="flex min-w-0 gap-1.5">{statusChip}{countChip}</span>
         </DrillScene>
@@ -359,7 +359,7 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
         {key('del', <Icon name="del" size={26} className="mx-auto text-muted" />, () => type(input.slice(0, -1)), 'Delete')}
       </div>
       <p className="mt-3 hidden text-center text-xs font-bold text-muted sm:block">Type on your keyboard · correct answers score instantly · Enter checks · Esc skips</p>
-      {endable && <button onClick={finish} className="mx-auto mt-2 rounded-xl px-3 py-2 font-extrabold text-muted hover:text-ink">End game</button>}
+      {endable && <button onClick={() => finish()} className="mx-auto mt-2 rounded-xl px-3 py-2 font-extrabold text-muted hover:text-ink">End game</button>}
 
       {/* Miss sheet */}
       <AnimatePresence>
