@@ -31,7 +31,7 @@ export interface Group {
 
 export const GROUPS: readonly Group[] = [
   { k: 'plan', title: 'Plan ahead', pitch: 'Find the shortest way. Every board has a best answer.', ask: 'Plan clever moves',
-    modes: ['pour', 'slide', 'robots', 'glow', 'roll', 'pancakes', 'traffic', 'wrap', 'dollar', 'gears', 'chaser', 'pastme', 'achoo'] },
+    modes: ['pour', 'slide', 'robots', 'glow', 'roll', 'pancakes', 'traffic', 'wrap', 'dollar', 'gears', 'chaser', 'pastme', 'achoo', 'borders', 'kitchen'] },
   { k: 'detective', title: 'Detective', pitch: 'Every clue counts. Work it out, never guess.', ask: 'Solve a mystery',
     modes: ['mines', 'liars', 'alibi', 'code', 'rule', 'onelie', 'balance', 'loop', 'bridges', 'dominoes', 'dots'] },
   { k: 'pi', title: 'Beat Pi', pitch: 'Two-player games. Pi plays well, so find its weak spot.', ask: 'Out-think Pi',
@@ -53,6 +53,8 @@ export const WHY: Partial<Record<PuzzleMode, string>> = {
   robots: 'Zip only stops at walls. Bounce it onto the star.',
   chaser: 'Reach the door before you’re caught. Every monster moves its own way.',
   pastme: 'Hold a door, rewind, and walk through it with your earlier self.',
+  kitchen: 'One knife, one pan, one oven. Who goes first decides when you eat.',
+  borders: 'There are fewer berries. Move the lines, and they win anyway.',
   achoo: 'Everyone sneezes in turn. Nudge them so the cakes stay dry.',
   glow: 'Every tap flips its neighbours too. Switch them all off.',
   roll: 'Tip the die across the board so it lands the right way up.',
