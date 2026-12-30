@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { seeded, type Rng } from './rng'
 import {
-  bestKey, carefulFinish, pairUp, waveIndex, colourGap, deal, fits, isDark, judge, levelKey, LEVELS, matching, missWords, nbrs, proof, proofWords, RULES, squares,
+  bestKey, carefulFinish, lineOn, pairUp, waveIndex, colourGap, deal, fits, isDark, judge, levelKey, LEVELS, matching, missWords, nbrs, proof, proofWords, RULES, squares,
   starsForBoard, stuck, tiling, wallBoard, xpForBoard, type Board, type Domino,
 } from './dominoes'
 
@@ -167,6 +167,12 @@ describe('dominoes rules', () => {
   it('orders squares in a wave from the top-left corner', () => {
     const b = board(['...', '...'])
     expect([0, 1, 2, 3, 4, 5].map(i => waveIndex(b, i))).toEqual([0, 1, 2, 1, 2, 3])
+  })
+
+  it('lines up the dominoes of the boards covered that day, and no others', () => {
+    const s = (x: object) => ({ mode: 'dominoes', day: '2026-12-30', score: 7, ...x })
+    expect(lineOn([], '2026-12-30')).toBe(0)
+    expect(lineOn([s({}), s({ score: 12 }), s({ score: 5, proved: true }), s({ day: '2026-12-29' }), s({ mode: 'sprint' })], '2026-12-30')).toBe(19)
   })
 
   it('finds squares left with no partner', () => {

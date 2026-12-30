@@ -14,7 +14,7 @@ Clearing the queue feels like a chore with no payoff.
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| review-1 | All caught up | closure | 🔨 | `claude/kind-cannon-4iesso` |
+| review-1 | All caught up | closure | 🔨 | #186 |
 
 Shared systems that matter most here: G6 (see [`shared.md`](shared.md)).
 

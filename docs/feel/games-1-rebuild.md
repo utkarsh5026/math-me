@@ -64,9 +64,9 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 ## Dominoes
 
-**Status:** 💡 · **Wave:** 1 · **Today:** 6 of 12 · **Route:** A, the table camera, rising to straight above · **Size:** L
+**Status:** ✅ #175, the **Big run** look, picked by the user from three in the lab · **Wave:** 1 · **Was:** 6 of 12, **now:** 11 · **Route:** A, the table camera, rising to straight above · **Size:** L
 
-**Today.** `DominoBoard` in `DominoesPieces.tsx`: candy tiles spring onto a flat grid with a puff of dust, uncoverable squares show a `!`, and a win tips each domino by 16 degrees in a wave and back (`waveIndex`, `TOPPLE_GAP`). The proof is the best part: chessboard colours wash in and every square finds a partner.
+**Before.** `DominoBoard` in `DominoesPieces.tsx`: candy tiles spring onto a flat grid with a puff of dust, uncoverable squares show a `!`, and a win tips each domino by 16 degrees in a wave and back (`waveIndex`, `TOPPLE_GAP`). The proof is the best part: chessboard colours wash in and every square finds a partner.
 
 **What's flat.** The word "domino" promises one thing, standing them up and knocking them over. The win hints at it: the tiles lean where they lie and spring back.
 
@@ -83,9 +83,28 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 **Why the camera moves.** Laying is hands, so a table is right. The proof is counting, so it must be seen from above. One smooth rise (0.5 s, cut short by a tap) says "now we count".
 
-**Other looks for the lab.** Keep the board flat and do only the standing topple at the end. That's the cheap version, and worth seeing next to the full one.
+**The chain needs a line.** Dominoes stood up where they lay can't all knock each other: they face across one another and holes leave gaps wider than a domino is tall. So each one stands up and hops to a place in a line of its own first, and then the falling is real: `dominoFall.ts` moves a domino only when another touches it. Take one out and the chain stops there.
 
-**Files.** New `dominoShow.ts`, `dominoArt.ts`, `DominoStage.tsx`. `Tally` stays. `src/pages/Dominoes.tsx` keeps its phases. `src/lib/dominoes.ts` (`waveIndex`, `stuck`, `pairs`) is untouched. Real buttons over the canvas for every square ([K7](kit.md#k7--taps-keys-and-screen-readers)), with today's names. Sounds: `dominoPlace`, `dominoTip`, `dominoStuck`, `dominoCount` are all there.
+**Every moment.**
+
+| Moment | Before | Now |
+|---|---|---|
+| Press a free square | Its neighbours glow | A domino stands there, wide awake, and the neighbours glow |
+| Drag towards a free one | Nothing until you cross over | It leans after your finger, casting its shadow where it will lie |
+| Drag towards a hole, the edge or a domino | Nothing | It rocks and knocks, and the domino in the way opens its eyes, cross |
+| Tap a hole | Nothing | A hollow note and a puff |
+| Lay | Squash, clack, dust | It falls flat, clack, dust, the ones beside it hop and peek |
+| Lift | Tips and fades | It peels up off the tray |
+| Waiting | Nothing moves | One opens an eye, looks about, dozes off. Pi blinks and watches your last move |
+| A square nothing can cover | `!`, two sad notes | It shivers, and the dominoes round it and Pi look worried. No more is given away than the `!` says today |
+| Covered (the best) | Tiles lean 16 degrees and back | A breath, they wake, line up, fall one onto the next, and the last rings the bell. Then home, and the colours |
+| A wrong area (the worst) | Buzz, a line of text | The same, and the dominoes drop back into the tray |
+| "Can't be done" | Dominoes fade to a quarter | The camera rises, the dominoes leave, and today's proof plays |
+| Two moves at once, or a tap in a scene | Fine; the end can't be skipped | Every domino has its own movement, and a tap goes to the end of any scene |
+
+**The looks.** **Table**: the plan above. **Flat, then fall**: laying is seen from straight above, and only the end uses the table. **Big run** (built): Table, and your dominoes join a line behind the tray that grows with every board covered that day, with the camera riding along behind the fall.
+
+**As built.** `dominoShow.ts` (the tray, the run and the proof), `dominoArt.ts` (a solid domino with two faces, painted back to front by planes that part them), `dominoFall.ts` (the falling, which knows no time), `DominoStage.tsx` (the canvas, fingers, sounds, and a real button on every square). The line is read from today's sessions (`lineOn` in `src/lib/dominoes.ts`), so nothing new is saved; it stops at 48, which keeps the longest run near 3 seconds, and it changes no stars or XP. Full marks end on PERFECT!, rings and paper; fewer stars on a smaller DING. The result is saved the moment the board is covered, so leaving in the middle of the run loses nothing. The timed chain from #169 (`chain`, `fallAt`) is gone, but its sounds are kept and played by the knocks. A big tray is seen from more nearly above, so on Hard the smallest square is still 42 pixels tall on a phone 390 wide; Pi has no room behind it there and speaks from the message line.
 
 **Goes well with** **Last Domino** (from the research Doc, no hook file yet): you and Pi take turns, and whoever lays the last one wins. Pi sits across the table and taps while it thinks. Build it second, on this stage. It's a new way to play, so its rules need the user's yes.
 
@@ -222,7 +241,7 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 ## The Drill scene
 
-**Status:** 🔨 `claude/kind-cannon-4iesso`: all six are built: the plain strip on Tricks' practice, Sprint's race, Survival's climb, Adaptive's garden, Daily Mix's path and Review's box. Left: sounds, and the check under Done when · **Wave:** 2 · **Today:** Sprint 5, Survival 4, Adaptive 3, Tricks 1 · **Route:** D · **Size:** M for the first, S for each after
+**Status:** 🔨 #186: all six are built: the plain strip on Tricks' practice, Sprint's race, Survival's climb, Adaptive's garden, Daily Mix's path and Review's box. Left: sounds, and the check under Done when · **Wave:** 2 · **Today:** Sprint 5, Survival 4, Adaptive 3, Tricks 1 · **Route:** D · **Size:** M for the first, S for each after
 
 One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mix, Review** and the practice part of **Tricks**.
 
@@ -264,7 +283,7 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Balance
 
-**Status:** 💡 · **Wave:** 3 · **Today:** 5 of 12 · **Route:** A almost from the side, or D · **Size:** M
+**Status:** ✅ #179 · **Wave:** 3 · **Was:** 5 of 12, **now** 10 · **Route:** A almost from the side, or D · **Size:** M
 
 **Today.** `Seesaw` in `BalancePieces.tsx` is a thin bar that turns on a spring, with `Critter` coins in dashed boxes at each end. The coins have two dots for eyes and no feelings. Pi has good lines while it decides.
 
@@ -272,15 +291,30 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 **The idea: a real plank in a playground.** A thick board on a log, coins with weight and faces who climb on, sit in a row and hold tight.
 
-| Moment | Then |
-|---|---|
-| A coin gets on | It hops up and the plank gives. As today, it leans toward the end with *more coins*, so you can match the numbers, and Pi keeps a hand on it: this isn't the weighing yet |
-| **Weigh** | With equal numbers it sits level. Pi lets go. It trembles for 200 ms. This is the whole game in a fifth of a second |
-| It tips | The low end thumps into the grass. The high end flings its coins a little into the air, and they land in a heap on each other |
-| Even | It sways, both ways, and stops. Everyone breathes out |
-| Coins that are cleared | They sigh, wave, and go and sit on the bench |
-| The right coin named | It tries to walk off. Pi's trick is up, and it spins to show it's hollow, or lead |
-| Named too early | Another coin raises a hand: it could have been that one too |
+| Moment | Today | Then |
+|---|---|---|
+| A new round | It is all there at once | The coins hop into line one after another; a tap cuts it short |
+| A coin is picked up | A ring, 6 pixels up | It stands on tiptoe and looks at the seesaw |
+| A coin gets on | It slides there, a clink | It hops up and the plank gives. As today, it leans toward the end with *more coins*, so you can match the numbers, and Pi keeps a hand on it: this isn't the weighing yet |
+| Weigh with ends that don't match, or nobody on | The button is dead | Pi shakes its head and the plank knocks twice toward the fuller end |
+| **Weigh** | Pi's face, and a wobble of 0.8 s | With equal numbers it sits level. Pi lets go and everyone holds their breath. It trembles for the last 200 ms. This is the whole game in a fifth of a second. Still 0.8 s in all, and a tap hurries it |
+| It tips | The bar swings on a spring, the high coins hop | The low end thumps into the grass. The high end flings its coins a little into the air, and they land in a heap on each other |
+| Even | The same, without the hop | It sways, both ways, and stops. Everyone breathes out |
+| Coins that are cleared | They fade | They sigh, wave, and sit down on their own spot. They can still be put on the seesaw, as coins known to be real |
+| Naming: a coin is tapped | A ring | It steps forward |
+| The right coin named | A line of text, then the results | It tries to walk off. Pi's trick is up, and it spins to show it's hollow, or lead |
+| Named too early | A coral ring on another coin | That coin raises a hand: it could have been that one too |
+| Waiting | Nothing | They blink, look about and fidget, all alike |
+
+**Found while reading the game.** On a 390 × 844 phone the page is about 1,300 pixels tall and Weigh is below the fold, so the seesaw and the tray have to become one picture. A How to play already exists (`BalanceHowTo.tsx`, `balanceHowto.ts`), and it uses the same pieces, so it moves over with them. A separate bench would have to hold up to 13 cleared coins at a size you can still tap, and would move coins away from where you last saw them. So each sits down on its own spot instead.
+
+**Was in the lab.** Three looks on one engine, on the real rules, with a button for each big moment and slow motion. The seesaw and the tray are one picture, with real buttons laid over the coins.
+
+| Look | What it is | Costs |
+|---|---|---|
+| **Playground** | The plan as written: a plank on a log. Pi holds it still from behind, then lets go | Pi is half hidden by the plank, so its face does less |
+| **Pi is the scales** (picked) | Pi holds a tray in each hand, screws up its face, and one arm drops. The picture says the rule: Pi decides which way it goes | It isn't a seesaw any more, and the word is in the game's text and How to play. Trays move up and down, so less swing. The two trays reach the edges of a phone |
+| **Splash** | A plank over a pond, Pi riding the middle. The low end goes under | The water covers the count on the low end after a weighing. The most to paint each frame |
 
 **It must not give anything away.** Pi hasn't chosen a fake until the end (see the top of `src/lib/balance.ts`). A nervous coin would be a lie. All coins still in question feel the same.
 
@@ -289,6 +323,17 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 **Goes well with** [`balance-1` How far can you push it?](../hooks/balance.md).
 
 **Done when.** The tremble before it tips makes you hold your breath. A test shows no mood depends on which coin Pi might pick.
+
+**Built** (#179), as **Pi is the scales**. The show is `balanceShow.ts`, drawn by `balanceArt.ts` and put on the page by `BalanceStage.tsx`, with a real button over every coin. The rules, the levels and Pi's choice didn't change; only words did (trays, not ends; coins wait in line, not in a tray). What was settled on the way:
+
+- The show is never told which coins Pi could still pick, only which are cleared. Tests hold it to that: every frame of the hush is the same whichever way it will go, and coins still in question in the same place always wear the same face.
+- A move made while Pi decides hurries the drop, is kept, and is played after it.
+- A win is saved the moment the fake is named, so leaving during the ending keeps it. A tap skips to the results. The ending is bigger without coaching.
+- On 390 × 844 it all fits once play starts and the tab bar slides away. On 360 × 640 the paths and buttons are a short scroll below the trays.
+
+**Given more depth at the user's ask.** The tent is seen through a small pinhole camera that turns about the trays, so they stay put while the wall, poles, flags, ring and coins slide by their depth (`see` in `balanceArt.ts`). It leans with the phone or a mouse, drifts a little by itself, and creeps closer in the hush. The trays became dishes you see into, more from above as they drop, each with a shadow that closes in. Coins are thick: they turn to look and tumble end over end when flung. A test holds the lean small enough that a coin never leaves its button.
+
+**Not checked.** The sounds were written without being heard, and neither the tilt nor the game has been on a real phone. Whether the tremble makes you hold your breath is for a player to say.
 
 ---
 
@@ -433,27 +478,32 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Cut
 
-**Status:** 💡 · **Wave:** 3 · **Today:** 4 of 12 · **Route:** D, with moving parts from [K2](kit.md#k2--the-timeline) · **Size:** M
+**Status:** ✅ #178 (Building site) · **Wave:** 3 · **Was:** 4 of 12, **now** 10 · **Route:** D, with the clock from [K2](kit.md#k2--the-timeline) · **Size:** M
 
-**Today.** Candy canes on a cake (`CutBoard` in `CutPieces.tsx`). Hovering lifts what would fall. A cut makes everything that comes off drop as *one stiff piece* (`Tumble`), off the bottom of the screen in 0.85 s.
+**Before.** Candy canes on a cake. A cut made everything that came off drop as one stiff piece, off the bottom of the screen in 0.85 s. Falling is the reward in this game, and it was one shape leaving.
 
-**What's flat.** Falling is the reward in this game, and it's one shape leaving.
-
-**The idea: it's a tower, so let it fall like one.** The drawing stays flat to look at, because what's joined to what is the whole puzzle. Everything gets weight instead.
+**The idea: it's a tower, so let it fall like one.** The drawing stays flat to look at, because what's joined to what is the whole puzzle. Everything gets weight instead. #166 built that with canes; #170 tried three other places for it, and the user picked the building site.
 
 | Moment | Then |
 |---|---|
-| Standing | The canes sway a hair, longer ones more |
-| Your finger on one | It bends. What hangs from it trembles, in the colour of its owner |
-| **Snip** | Scissors close, 60 ms freeze, a crack |
-| It comes down | Each cane drops on its own with its own turn, hits the frosting, bounces, and some stick in the cake upside down |
-| You bring down Pi's canes | Pi watches them all the way down, then looks at you |
-| Pi's turn | Pi walks along the cake to its cane with its own scissors |
-| Someone can't cut | They snap their scissors at nothing, twice |
+| A new site | Beams swing in from the ground up, under half a second each. A tap needn't wait |
+| Standing | The frame sways a hair, taller towers more |
+| You think | Pi looks round, hops its hard hat or naps, by chance alone |
+| Your finger on a beam | It bows. What hangs from it trembles in yellow, and the line says what it costs |
+| Pi's beam tapped | It knocks twice and Pi says whose it is |
+| **The cut** | Two strokes of the saw, 60 ms freeze, a crack |
+| It comes down | Each beam on its own with its own turn. It hits, bounces, raises dust and shakes the site by how hard it hit; some stand on their end |
+| Four beams, or two of Pi's | A moment of slow motion and TIMBER! |
+| You bring down Pi's beams | Pi watches them all the way down, then looks at you |
+| Pi's turn | Pi walks to its beam with its own saw and marks it in chalk. A tap makes it run |
+| Someone can't cut | They saw at nothing, twice. Then the winner's beams left are counted, one note each, and "nothing to spare" is said out loud |
+| You win without coaching | The crane's hook comes down and carries Pi off |
 
-**Files.** `CutPieces.tsx`: `Tumble` becomes a small simulation (gravity, floor, a bounce), kept to 60 pieces or fewer. New scissors art. `src/lib/cut.ts` untouched.
+**Where.** `CutPieces.tsx` and `cut.css` (the board), `src/lib/cutFall.ts` (the falls, tested), `Cut.tsx` (Pi's beats, on the kit's `Clock`). `src/lib/cut.ts` is untouched.
 
-**Done when.** No two falls look alike, and a fallen cane never covers a standing one you need to see.
+**Different from the checklist, on purpose.** A tap while Pi moves hurries Pi but is not kept as your next cut: the frame changes on Pi's turn and there's no undo, so a double tap would cost a beam.
+
+**Done when.** No two falls look alike, and a fallen beam never covers a standing one you need to see. Both are tests in `cutFall.test.ts`.
 
 ---
 
@@ -506,8 +556,104 @@ The page is `Memory.tsx`.
 
 ---
 
+## Borders
+
+**Status:** ✅ #176 · **Was:** new, **now** 11 of 12 · **Route:** A, the table camera · **Size:** L
+
+**The idea: a layer cake you want to pick up.** Areas are blocks of cake with a real cut between them, on a stand that turns.
+
+| Moment | Then |
+|---|---|
+| A new cake | Its areas fall onto the stand one by one, each a note higher, while the stand swings round to face you |
+| Pick up a square | It lifts with its fruit, which gets a fright. Everyone looks at it, and gold pearls show where it can go |
+| Trade | Two squares cut out, fly past each other and turn over once. Their fruit hop out of the way. A short freeze, crumbs, and the squares next door feel it |
+| An area changes hands | New icing runs out from the cut, and the fruit that now win jump as it reaches them |
+| Not allowed | Both squares strain and drop back, and the ones that would come loose shake inside a red ring |
+| A win | The light goes down, each area won stands up with a candle, then the whole cake turns once under "10 beat 15!" |
+| Can't be done | The icing goes plain and berries hop into threes. The last three is one short |
+| You think | Fruit blink and glance about, and now and then one can't sit still |
+
+**What the build decided.**
+
+- Colour says who wins an area, so it can't also say which area is which. The cuts do that: a real gap, and a rope of cream piped inside every edge.
+- Most squares have no legal trade at a given moment, so a small pearl marks those that do. Without it, picking felt like guessing. Which trade is good is still yours to find.
+- Fruit only feel what anyone can see: glad in an area they win, hopeful when one short, sad otherwise. They never know whether the cake can be done.
+- The candle stands on a blueberry's square, so it never hides a berry.
+- Swipe beside the cake to turn the stand. It swings back, so the board is always where you left it.
+- With reduced motion: squares change places at once, no turn, shake, freeze or flying bits, and a resting cake isn't repainted.
+- About 1 ms a frame (median, desktop browser with no graphics card).
+
+---
+
+## Kitchen
+
+**Status:** ✅ #177, in real 3D (the dinner party), 12 of 12 by the builder's own count; not yet played on a phone · **Size:** L
+
+**The idea: a kitchen that is hungry.** The knife, the pan and the oven are characters. They love to work and fall asleep when they have nothing to do, so an idle station, the thing the puzzle is about, is something you see.
+
+| Moment | Then |
+|---|---|
+| A new kitchen | The dishes drop onto their plates one by one |
+| Send a dish | It hops to its station, which wakes up. The oven gulps it down |
+| The clock runs | The cleaver hops along the dish, the pan tosses it over flames, the oven munches. A ring round each counts its minutes down |
+| A step is done | The dish hops back changed: sliced, browned, baked. The counter bell rings, a note higher each time |
+| Its station is busy | The dish shakes its head, the station frowns, and Pi says for how long |
+| Nothing to do | The station nods off, with z's |
+| Served | Everyone grins and the dishes jump. At par it's PERFECT! and a shower of stars |
+| Late | The stations look worried |
+| After | One strip per station, with the chain that decided the finish outlined |
+
+**What the build decided.**
+
+- Time stands still while there is a choice. The puzzle is the order, never how fast you tap.
+- When nothing can be sent the clock runs by itself, so Wait is only ever a real decision.
+- A tap while the clock runs is kept and hurries it, so a fast player never waits for the show.
+- Par is hidden on Medium and Hard, because a missing par would give away a kitchen that can't be done.
+- The strips after dinner outline a chain, not "the bottleneck": sometimes the finish is decided by several stations handing over to each other.
+- With reduced motion: no tossing, chopping or z's; dishes slide instead of hop, and a resting kitchen isn't repainted.
+
+### Second lift: real 3D
+
+The user, 30 December 2026: "Cam we uplift it add 3d and make it much more fun than we have". The first version has a camera, but every character and dish is a flat drawing standing in it, and all you do is tap.
+
+**What makes it 3D.** `src/components/show/solid3d.ts` is a small WebGL 2 painter written by hand, about 200 lines and no new package: round solids, one sun, real shadows, a camera you can turn. The rules, boards, par and stars don't change, and the timing, waiting taps and undo still come from `kitchenShow.ts`.
+
+| Moment | First version | In both looks |
+|---|---|---|
+| Send a dish | Tap, and it hops | Tap, or **grab it and throw it** at a cook. It tumbles through the air |
+| The wrong cook | Can't happen | It spits the dish straight back |
+| A cook is busy | A shake of the head | It turns red and shakes its whole head |
+| Cooking | Chips and puffs | Real slices with an inside. The cooks are the band: the knife ticks, the pan shakes, the oven plays bass, and all three at once get a tune. Overlapping work is the point of the puzzle, and now you hear it |
+| You think | They sleep | They sleep, look at your finger, and jump when you poke them. Drag to look round |
+| Time passes | A clock on the wall | The sun goes down, and touches the edge of the island at 7:00 exactly |
+| Perfect | A word and stars | Fire or a party, the camera swings round, paper everywhere |
+| Late | Worried faces | It gets dark |
+| Can't be done | Numbers on a card | The busiest cook gets every dish that needs it, one on top of the other, counting up past dinner |
+
+**The two looks.**
+
+- **Three-headed dragon.** Each head is a cook: one chops with its teeth, one breathes fire, one swallows a dish whole and spits it out baked. A mouth holds one dish, so the picture *is* the rule.
+- **Dinner party.** The knife, pan and oven from the first version made solid, and a guest for every dish: a bear, a cat, a frog, a bunny. Each watches its own dinner, eats it when it's ready, and bangs the table when it's late.
+
+**The pick: the dinner party** (the user, 30 December 2026). The builder had recommended the dragon.
+
+**What the build decided.**
+
+- `kitchenShow.ts` still runs the clock, the waiting taps and undo. `kitchenScene.ts` stages it, so nothing about the puzzle was written twice.
+- Without WebGL 2 the first version is drawn instead, from the same show.
+- Guests watch their own dish and nothing else, so a face never hints at a good move.
+- A throw is only another way to tap. On the wrong cook it changes nothing and costs nothing.
+- A finger that starts on a dish picks it up; anywhere else it still scrolls the page.
+- The proof adds up at the busiest cook only after "Can't be done" is claimed and right.
+- With reduced motion: no tumbling, confetti, shaking, camera swing or snoring, and a resting kitchen isn't repainted.
+
+---
+
 ## Log
 
+- 2026-12-30 · #177 · Kitchen added, built on the table camera from the start.
+- 2026-12-30 · #176 · Borders added, built as a 3D cake from the start.
 - 2026-12-29 · #171 · Digit span built (Toy table).
 - 2026-12-29 · #162 · Checkout built (Ride).
 - 2026-12-28 · `claude/feel-roadmap` · All sections written.
+- 2026-12-30 · #177 · Kitchen rebuilt in real 3D as a dinner party, picked by the user over a three-headed dragon.

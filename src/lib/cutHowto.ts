@@ -34,7 +34,7 @@ const demo = (mask: number, extra: Partial<CutDemo> = {}): CutDemo => ({ mask, g
 
 export const CUT_HOWTO: CutStep[] = [
   {
-    caption: 'Cut one of your yellow sticks',
+    caption: 'Saw one of your yellow beams',
     sub: "You're **yellow**, Pi is **purple**, and each of you cuts only your own. You take turns.",
     start: demo(FULL),
     frames: [
@@ -45,8 +45,8 @@ export const CUT_HOWTO: CutStep[] = [
     still: { mask: FULL & ~bit(1), gone: bit(1), hand: 's1' },
   },
   {
-    caption: 'Whatever loses the ground falls off',
-    sub: "Cut low and everything above goes, **Pi's sticks too**.",
+    caption: 'Whatever loses the ground falls',
+    sub: "Cut low and everything above goes, **Pi's beams too**.",
     start: demo(FULL & ~bit(1)),
     frames: [
       { hand: 's2', ms: 800 }, { tap: true, set: { mask: bit(0, 5), gone: bit(2, 3, 4), mood: 'oops' }, ms: 900 },
@@ -57,7 +57,7 @@ export const CUT_HOWTO: CutStep[] = [
   },
   {
     caption: "Can't cut on your turn? You lose",
-    sub: 'Pi runs out of **purple** sticks first here, so Pi loses. Keep spare sticks of your own.',
+    sub: 'Pi runs out of **purple** beams first here, so Pi loses. Keep spare beams of your own.',
     start: demo(bit(0, 2, 5)),
     frames: [
       { hand: 's2', ms: 700 }, { tap: true, set: { mask: bit(0, 5), gone: bit(2) }, ms: 600 },

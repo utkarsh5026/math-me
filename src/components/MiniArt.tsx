@@ -65,16 +65,17 @@ const Nim = () => (
   </span>
 )
 
-/** Three candy canes on a strip of pink frosting: yellow ones and a purple one on top. */
+/** Three frames of bolted beams on a strip of dirt: yellow ones, and purple ones on top. */
 const Cut = () => (
   <svg viewBox="0 0 54 40" width={54} height={40} className="shrink-0" aria-hidden>
-    <rect x={2} y={33} width={50} height={5} rx={2.5} fill={PALETTE.pink[0]} />
-    {([[10, 33, 10, 19, 'sun'], [10, 19, 10, 7, 'violet'], [27, 33, 27, 15, 'sun'], [27, 15, 19, 6, 'violet'], [27, 15, 35, 6, 'sun'], [44, 33, 44, 18, 'violet']] as const).map(([x1, y1, x2, y2, t], k) => (
+    <rect x={2} y={33} width={50} height={5} rx={1.5} fill="#a86d3a" />
+    {([[10, 33, 10, 19, 'sun'], [10, 19, 10, 6, 'violet'], [27, 33, 27, 17, 'sun'], [27, 17, 18, 7, 'violet'], [27, 17, 36, 7, 'sun'], [44, 33, 44, 17, 'violet']] as const).map(([x1, y1, x2, y2, t], k) => (
       <g key={k}>
-        <path d={`M${x1} ${y1}L${x2} ${y2}`} stroke={PALETTE[t][0]} strokeWidth={5} strokeLinecap="round" />
-        <path d={`M${x1} ${y1}L${x2} ${y2}`} stroke="#fff" strokeOpacity={0.7} strokeWidth={5} strokeDasharray="2 3" />
+        <path d={`M${x1} ${y1 + 1}L${x2} ${y2 + 1}`} stroke={PALETTE[t][1]} strokeWidth={5.5} />
+        <path d={`M${x1} ${y1}L${x2} ${y2}`} stroke={PALETTE[t][0]} strokeWidth={5} />
       </g>
     ))}
+    {[[10, 19], [10, 6], [27, 17], [18, 7], [36, 7], [44, 17]].map(([x, y]) => <circle key={`${x},${y}`} cx={x} cy={y} r={2.8} fill="#eef1f6" stroke="#7d8592" strokeWidth={1.2} />)}
   </svg>
 )
 
@@ -431,6 +432,28 @@ const Alibi = () => (
   </span>
 )
 
+/** Kitchen: the hungry oven with something in its mouth, and the sleeping pan. */
+const Kitchen = () => (
+  <svg width={54} height={46} viewBox="0 0 54 46" aria-hidden>
+    <rect x={24} y={3} width={28} height={40} rx={6} fill="#ff8fb8" stroke="#d65a8a" strokeWidth={1.5} /><circle cx={32} cy={13} r={2.4} fill="#2a1f5c" /><circle cx={44} cy={13} r={2.4} fill="#2a1f5c" />
+    <rect x={28} y={20} width={20} height={18} rx={5} fill="#ff9a3d" stroke="#b03a6a" strokeWidth={1.5} /><circle cx={38} cy={30} r={6} fill="#ffd84d" stroke="#a8621c" strokeWidth={1.2} /><circle cx={36} cy={29} r={1.4} fill="#c23a2b" /><circle cx={40} cy={32} r={1.4} fill="#c23a2b" />
+    <path d="M31 20h4v3h-4zM41 20h4v3h-4z" fill="#fff" />
+    <rect x={2} y={29} width={20} height={14} rx={4} fill="#fff1dc" stroke="#d6a05c" strokeWidth={1.5} /><path d="M7 36q2 2 4 0M14 36q2 2 4 0" fill="none" stroke="#2a1f5c" strokeWidth={1.4} strokeLinecap="round" />
+    <path d="M3 23h17v2q0 4-4 4H7q-4 0-4-4zM20 23l5-3" fill="#4a3d70" stroke="#4a3d70" strokeWidth={2} strokeLinecap="round" />
+  </svg>
+)
+
+/** Borders: a cake cut into pink and blue areas, with a berry and a blueberry on it. */
+const Borders = () => (
+  <svg width={52} height={42} viewBox="0 0 52 42" aria-hidden>
+    <path d="M4 14h44v18q0 4-4 4H8q-4 0-4-4z" fill="#dda45c" /><path d="M4 24h44v4H4z" fill="#fffaf0" />
+    <path d="M8 6h14v12h8v8H4V10q0-4 4-4z" fill="#ffb4ce" stroke="#ff82ae" strokeWidth={1.5} /><path d="M24 6h20q4 0 4 4v16H32V16h-8z" fill="#aedcff" stroke="#6cb7f4" strokeWidth={1.5} />
+    <path d="M13 22c-5-1-8-8-7-11q7-4 14 0c1 3-2 10-7 11z" fill="#ff5277" stroke="#c92b52" strokeWidth={1.2} /><path d="M13 7l-5 3h10z" fill="#4fbf5f" />
+    <circle cx={38} cy={14} r={7} fill="#5b86f0" stroke="#3558b8" strokeWidth={1.2} />
+    <g fill="#2a1f5c"><circle cx={11} cy={14} r={1.2} /><circle cx={15} cy={14} r={1.2} /><circle cx={36} cy={14} r={1.2} /><circle cx={40} cy={14} r={1.2} /></g>
+  </svg>
+)
+
 /** Cryptic: the signal chip over the letters it works on. */
 const Cryptic = () => (
   <span className="flex flex-col items-center gap-[3px]">
@@ -513,7 +536,7 @@ const Achoo = () => (
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/cut': Cut, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code, '/rule': Rule,
-  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/alibi': Alibi, '/loop': Loop, '/bridges': Bridges, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/pastme': PastMe, '/achoo': Achoo, '/gears': Gears, '/target': Target,
+  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/alibi': Alibi, '/loop': Loop, '/bridges': Bridges, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/pastme': PastMe, '/achoo': Achoo, '/borders': Borders, '/kitchen': Kitchen, '/gears': Gears, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/cryptic': Cryptic, '/picheats': PiCheats, '/onelie': OneLie, '/groups': Groups,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/shop': MiniShop, '/boss': MiniBoss, '/deckrun': MiniDeckRun, '/memory': MiniMemory, '/tricks': MiniTricks,
 }

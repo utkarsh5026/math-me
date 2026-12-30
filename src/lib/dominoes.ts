@@ -166,6 +166,10 @@ export function pairUp(b: Board, many: readonly number[], few: readonly number[]
 /** The order squares are reached by a wave from the top-left corner: row + column. */
 export const waveIndex = (b: Board, i: number) => Math.floor(i / b.w) + (i % b.w)
 
+/** How many dominoes were laid on covered boards on `day`: they stand in a line behind the next tray. */
+export const lineOn = (sessions: readonly { mode: string; day: string; score: number; proved?: boolean }[], day: string): number =>
+  sessions.reduce((n, s) => n + (s.mode === 'dominoes' && s.day === day && !s.proved ? s.score : 0), 0)
+
 /** Open squares with no open neighbour: nothing can ever cover them now. */
 export const stuck = (b: Board, open: Open): number[] => [...Array(b.w * b.h).keys()].filter(i => open(i) && nbrs(b, i, open).length === 0)
 

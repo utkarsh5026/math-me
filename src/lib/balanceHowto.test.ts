@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { replay, stepProblems, stillShot, STEP_RANGE, type Shot } from './howto'
 import { accuse, canWeigh, isSafe, kindsOf, LEVEL, OUT_TEXT, OUTS, sides, solvable, splitOf, suspectsOf, type Out } from './balance'
-import { after, ASK, BALANCE_HOWTO, heavies, HELLO, THINK, type BalanceDemo, type BalanceTarget } from './balanceHowto'
+import { after, ASK, BALANCE_HOWTO, heavies, HELLO, resultOf, THINK, type BalanceDemo, type BalanceTarget } from './balanceHowto'
 
 // The demos must never show a weighing or a catch the real game wouldn't:
 // every coin move, weighing and accusation is replayed against Balance's own rules.
@@ -31,7 +31,7 @@ describe("Balance's How to play", () => {
     }
   })
 
-  it('every coin is moved by tapping it, then tapping the end it goes on', () => {
+  it('every coin is moved by tapping it, then tapping the tray it goes on', () => {
     for (const st of BALANCE_HOWTO) {
       const shots = replay(st)
       for (let k = 1; k < shots.length; k++) {
@@ -43,7 +43,7 @@ describe("Balance's How to play", () => {
           expect(a.demo.phase).toBe('weigh')
         }
         if (same(a.demo.place, b.demo.place)) continue
-        // The placement changed: exactly the picked-up coin went to the end the hand tapped.
+        // The placement changed: exactly the picked-up coin went to the tray the hand tapped.
         const c = a.demo.sel
         expect(c, st.caption).not.toBeNull()
         expect(b.taps).toBe(a.taps + 1)
@@ -55,14 +55,14 @@ describe("Balance's How to play", () => {
     }
   })
 
-  it('every weighing is pressed on a matched seesaw and shows a result Pi may pick, leaving exactly the real cases', () => {
+  it('every weighing is pressed with matched trays and shows a result Pi may pick, leaving exactly the real cases', () => {
     let weighings = 0
     for (const st of BALANCE_HOWTO) {
       const shots = replay(st)
       for (let k = 1; k < shots.length; k++) {
         const a = shots[k - 1], b = shots[k]
         if (b.demo.deciding && !a.demo.deciding) {
-          // Pressing Weigh: a tap on the button, with the same number of coins on each end.
+          // Pressing Weigh: a tap on the button, with the same number of coins on each tray.
           expect(b.taps).toBe(a.taps + 1)
           expect(b.hand).toBe('weigh')
           expect(a.demo.phase).toBe('weigh')
@@ -93,7 +93,7 @@ describe("Balance's How to play", () => {
     expect(weighings).toBe(2)
   })
 
-  it('the seesaw only shows a result after a weighing, and the cases only change by weighing', () => {
+  it('the trays only show a result after a weighing, and the cases only change by weighing', () => {
     for (const st of BALANCE_HOWTO) {
       const shots = replay(st)
       for (let k = 1; k < shots.length; k++) {
@@ -135,13 +135,13 @@ describe("Balance's How to play", () => {
     expect(named).toBe(2)
   })
 
-  it('the first step shows both ends filled and the heavier end going down', () => {
+  it('the first step shows both trays filled and the heavier one going down', () => {
     const [first] = BALANCE_HOWTO
     const hands = new Set(replay(first).map(x => x.hand))
     for (const t of ['L', 'R', 'weigh'] as const) expect(hands.has(t)).toBe(true)
     const end = replay(first).at(-1)!.demo
     expect(end.tilt).not.toBe(0)
-    // The fake is on the end that went down.
+    // The fake is on the tray that went down.
     const { L, R } = sides(end.place)
     expect(end.hyps).toEqual([{ c: (end.tilt === 1 ? L : R)[0], d: 1 }])
     expect(first.start.say).toBe(HELLO(first.weighs))
@@ -173,6 +173,13 @@ describe("Balance's How to play", () => {
     expect(end.phase).toBe('lost')
     expect(end.reveal).not.toBe(end.picked)
     expect(result.hyps.some(h => h.c === end.reveal)).toBe(true)
+  })
+
+  it('says ahead what each weighing will show, for the show to stage', () => {
+    for (const st of BALANCE_HOWTO) {
+      const shots = replay(st), k = shots.findIndex(x => x.demo.deciding)
+      expect(resultOf(st)).toEqual(k < 0 ? null : { tilt: shots[k + 1].demo.tilt, hyps: shots[k + 1].demo.hyps })
+    }
   })
 
   it('each still frame is a moment its own demo reaches', () => {

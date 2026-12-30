@@ -7,8 +7,8 @@ const P: Record<string, string> = {
   hex: 'M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9zM12 7.5v9',
   /** Bridges: three islands, two bridges across and one down. */
   bridges: 'M5 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM19 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM5 16a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM8 4.8h8M8 7.2h8M5 9v7',
-  /** Cut: a pair of scissors. */
-  scissors: 'M6 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM6 15a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM8.2 7.8L20 19M8.2 16.2L20 5M13.5 12l1.5 1.5',
+  /** Cut: a hand saw. */
+  saw: 'M3 7.5h4.5v7H3zM7.5 8L21.5 10v3.5l-2 1.5-1.7-1.6-2 1.6-2-1.6-2 1.6-2-1.6-2.3 1.6',
   heart: 'M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z',
   bolt: 'M13 2L4 14h7l-1 8 9-12h-7z',
   star: 'M12 2l3 6.5 7 .8-5.2 4.8 1.4 7-6.2-3.6-6.2 3.6 1.4-7L2 9.3l7-.8z',
@@ -103,6 +103,10 @@ const P: Record<string, string> = {
   chaser: 'M3 3h18v18H3zM10 3v8h6M8 16a2 2 0 1 0 0 .01M16 15.5h.01M19 15.5h.01',
   /** Achoo: a head mid-sneeze, with three lines of puff. */
   sneeze: 'M12.5 5.5a7 7 0 1 0 0 13M6 10l3 1.5L6 13M12.5 9.5l2.5 2.5-2.5 2.5M17 8l4-2M18 12h4M17 16l4 2',
+  /** Kitchen: a frying pan with steam over it. */
+  pan: 'M3 12h12v2a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM15 13l6-1.5M6 8V5M9 7V4M12 8V5',
+  /** Borders: a square cut into three areas by a crooked line. */
+  borders: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM12 4v6h-4v5H4M12 10h3v4h5',
   /** Past Me: a strip of film with its holes. */
   film: 'M4 4h16v16H4zM8 4v16M16 4v16M8 12h8M4 8h4M4 12h4M4 16h4M16 8h4M16 12h4M16 16h4',
   /** Cryptic: a word tile with a magnifier over its corner. */

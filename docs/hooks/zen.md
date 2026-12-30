@@ -14,7 +14,7 @@ The levels move invisibly, so progress isn't felt.
 
 | ID | Item | Pull | Status | Branch / PR |
 |---|---|---|---|---|
-| zen-1 | Visible levels | progress | 🔨 | `claude/kind-cannon-4iesso` |
+| zen-1 | Visible levels | progress | 🔨 | #186 |
 
 Shared systems that matter most here: G3 (see [`shared.md`](shared.md)).
 

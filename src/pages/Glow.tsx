@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
 import Strategy from '../components/Strategy'
 import { CantBtn, HoldBtn, parResult, useRetry } from '../components/PuzzleKit'
@@ -8,7 +8,7 @@ import { HowToBtn, useHowTo } from '../components/HowTo'
 import { AnimatePresence, motion } from 'motion/react'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import { Icon } from '../components/icons'
-import { bestKey, canBeUnclearable, chasePlan, deal, encore, hint as hintFrom, isDark, litCount, loopBack, par, press, proof, SIZES, starsFor, xpForBoard, type ChaseStep, type Size } from '../lib/glow'
+import { bestKey, canBeUnclearable, chasePlan, deal, goodnight, hint as hintFrom, isDark, litCount, loopBack, par, press, proof, SIZES, starsFor, xpForBoard, type ChaseStep, type Size } from '../lib/glow'
 import Mascot from '../components/Mascot'
 import { markTried, setBest, useData } from '../lib/storage'
 import { loadPref, savePref } from '../lib/onboarding'
@@ -16,7 +16,7 @@ import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
 import { buzz, sfx } from '../lib/sound'
-import GlowBoard, { FACE_MS, LAND_MS, WAVE_MS } from '../components/GlowBoard'
+import GlowBoard, { FACE_MS, LAND_MS } from '../components/GlowBoard'
 
 /** `seen` is every board of this attempt (the start first), to spot a player going round in circles; `odd` marks the bulbs pressed an odd number of times. `par` is null on a board that can't be cleared (4×4 and 5×5 deal some). */
 interface Game { n: Size; start: number[]; board: number[]; par: number | null; presses: number; startedAt: number | null; last: number | null; seen: number[][]; odd: number[]; deal: number }
@@ -26,6 +26,9 @@ const newGame = (n: Size): Game => {
   const board = deal(Math.random, n)
   return { n, start: board, board, par: par(board, n), presses: 0, startedAt: null, last: null, seen: [board], odd: Array(n * n).fill(0), deal: ++deals }
 }
+
+/** Full marks after a proof, in the music box's own voice. */
+const VOICE = { perfect: () => sfx.glowRest(true) }
 
 /** Pi's solve: one press every DEMO_MS, after a longer first pause to read how it chose the top row. */
 const DEMO_MS = 950, DEMO_FIRST_MS = 1800
@@ -49,6 +52,10 @@ export default function Glow() {
   const [claimMsg, setClaimMsg] = useState('')
   const [celebrate, setCelebrate] = useState(false)
   const solved = won !== null || proved !== null
+  // The ending is a few seconds long, so leaving the page stops it.
+  const timers = useRef<number[]>([])
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   useImmersive(g.startedAt !== null && !celebrate)
 
   // Starting over on a board you've pressed is a try, so the strategy card opens.
@@ -73,7 +80,7 @@ export default function Glow() {
     setDemo({ ...plan, i: 0, playing: plan.steps.length > 0, from: g })
   }
   const backToMine = () => { if (!demo) return; sfx.tap(); setG(demo.from); setDemo(null) }
-  // Pi's presses: the same sparks and chimes as yours, but no score, clock or loop check.
+  // Pi's presses: the same sparks and notes as yours, but no score, clock or loop check.
   const demoStep = () => {
     if (!demo || demo.i >= demo.steps.length) return
     const pos = demo.steps[demo.i].pos, board = press(g.board, g.n, pos)!
@@ -81,9 +88,8 @@ export default function Glow() {
     setG({ ...g, board, presses: g.presses + 1, last: pos, odd })
     const done = demo.i + 1 === demo.steps.length
     setDemo({ ...demo, i: demo.i + 1, playing: demo.playing && !done })
-    sfx.glowNote(Math.floor(pos / g.n), pos % g.n, g.n)
-    const level = Math.max(0, 12 - Math.round((litCount(board) / board.length) * 12))
-    window.setTimeout(() => sfx.glowChime(level), LAND_MS)
+    sfx.glowTap(Math.floor(pos / g.n), pos % g.n, g.n, board[pos] === 1)
+    window.setTimeout(() => sfx.glowLand(), LAND_MS)
   }
   useEffect(() => {
     if (!demo?.playing || demo.i >= demo.steps.length) return
@@ -104,7 +110,7 @@ export default function Glow() {
       const stars = starsFor(0, null, capped)
       const reward = completeOther('glow', { correct: 1, attempted: 1, durationMs: ms, score: g.presses, xp: xpForBoard(g.n, stars), paid: retry.paid, tag: `${g.n}`, stars, proved: true, helped: hintLevel > 0 || capped })
       setProved(p); setWon({ ms, reward, newBest: false, stars }); setLoop(null)
-      sfx.correct(); buzz(30)
+      sfx.glowProved(); buzz(30)
     } else {
       sfx.wrong(); buzz(60); setWrongClaim(true); setLoop(null)
       setClaimMsg(wrongClaimMsg(par(g.board, g.n), 'press'))
@@ -127,21 +133,22 @@ export default function Glow() {
     const next: Game = { ...g, board, presses: g.presses + 1, startedAt: g.startedAt ?? t, last: pos, seen: [...g.seen, board], odd }
     setG(next); setNow(t)
     setLoop(back === null ? null : { back, key: next.presses })
-    if (back !== null) window.setTimeout(() => sfx.retract(), LAND_MS)
-    // The bulb's own note now (glow-2), then a soft chime as the sparks land, pitched higher the darker the board gets.
-    sfx.glowNote(Math.floor(pos / g.n), pos % g.n, g.n); buzz(15)
-    const level = Math.max(0, 12 - Math.round((litCount(board) / board.length) * 12))
-    window.setTimeout(() => sfx.glowChime(level), LAND_MS)
+    if (back !== null) window.setTimeout(() => sfx.glowCircle(), LAND_MS)
+    // The bulb's own note now (glow-2), up if it wakes and down if it falls asleep, then a tick as the sparks land.
+    sfx.glowTap(Math.floor(pos / g.n), pos % g.n, g.n, board[pos] === 1); buzz(15)
+    window.setTimeout(() => sfx.glowLand(), LAND_MS)
     if (isDark(board) && g.par !== null) {
       const ms = t - (next.startedAt ?? t)
       const stars = starsFor(next.presses, g.par, capped)
       const atPar = next.presses <= g.par && !capped
       const newBest = !capped && setBest(bestKey(g.n), next.presses, true)
       const reward = completeOther('glow', { correct: 1, attempted: 1, durationMs: ms, score: next.presses, xp: xpForBoard(g.n, stars), paid: retry.paid, tag: `${g.n}`, stars, par: atPar, helped: hintLevel > 0 || capped })
-      // Everyone nods off, then the faces wink "good job" in a wave, and the bulbs that counted sing their notes again as it reaches them (the encore), then the results.
-      setWon({ ms, reward, newBest, stars }); window.setTimeout(() => sfx.solved(stars === 3), LAND_MS + 150)
-      window.setTimeout(() => { sfx.glowEncore(encore(next.odd, g.n), g.n, WAVE_MS / 1000); buzz(40) }, FACE_MS); window.setTimeout(() => { sfx.clink(); buzz(20) }, FACE_MS + 550)
-      window.setTimeout(() => setCelebrate(true), FACE_MS + 2000)
+      // Everyone nods off, then the faces wink "good job" in a wave, and the bulbs that counted sing their notes again as it reaches them (the encore), slower and slower like a music box winding down. It comes to rest, then the results.
+      setWon({ ms, reward, newBest, stars })
+      const { notes, rest } = goodnight(next.odd, g.n), full = stars === 3
+      notes.forEach(x => later(() => sfx.glowNight(Math.floor(x.pos / g.n), x.pos % g.n, g.n, x.left), FACE_MS + x.ms))
+      later(() => buzz(40), FACE_MS); later(() => { sfx.glowRest(full); buzz(20) }, FACE_MS + rest)
+      later(() => setCelebrate(true), FACE_MS + rest + (full ? 2000 : 1500))
     }
   }
 
@@ -149,7 +156,7 @@ export default function Glow() {
   const atPar = g.par !== null && g.presses <= g.par
   const perfect = atPar && !capped
   if (won && celebrate && proved) return (
-    <Celebrate perfect={won.stars === 3} reward={won.reward} mood={won.stars === 3 ? 'party' : 'proud'} party kicker={`${g.n}×${g.n} GLOW · PROVED`} headline="Can't be done!"
+    <Celebrate rang perfect={won.stars === 3} voice={VOICE} reward={won.reward} mood={won.stars === 3 ? 'party' : 'proud'} party kicker={`${g.n}×${g.n} GLOW · PROVED`} headline="Can't be done!"
       sub={`Every press flips an even number of the ${proved.cells.length} shaded lights, so how many of them are awake only ever changes by 2 or 0. It started odd (${proved.awake}), so it can never reach 0.`}
       onAgain={() => fresh()} againLabel="Next board"
       tiles={<>
