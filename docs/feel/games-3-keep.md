@@ -114,11 +114,29 @@ The five monsters along the trail are the model for new characters too: each has
 
 ## Pour
 
-**Status:** 🔨 `claude/pour-water` · 9 of 12 as it was (#84, #85)
+**Status:** 🧪 `claude/pour-water`, `/lab/pour-water` · 9 of 12 as it was (#84, #85)
 
 **Protect.** Ten moods for a jug, the café, the golf course. Levels must be exact to read.
 
 **One small thing.** The pour itself. A jug tips and the levels change, but no water is seen falling between them. A stream, a splash, and a rising note as it fills.
+
+**In the lab.** The user asked how to make Pour more fun and asked to see three ideas. All of them play by the rules in `src/lib/pour.ts`, on the same water (`src/lab/pour-show.ts`, a canvas show):
+
+- **Real water:** a jug tips exactly as far as its water needs (`tipFor` in `pour-body.ts`), the stream falls into the other jug, and the water stays level while the glass moves. Jugs can be carried with a finger as well as tapped.
+- **Flood run** ([`pour-5`](../hooks/pour.md)): every move drips into Pi's bucket; once it is full, every move floods the cellar a step.
+- **Pi's garden** ([`pour-6`](../hooks/pour.md)): the jug that solved a board waters a sprout.
+
+| Moment | Today | In the lab |
+|---|---|---|
+| Pick a jug up | It rises | It hops up, the water sloshes, the others look at it |
+| Fill, pour, empty | The levels change | The tap slides over, or the jug tips; a stream, a splash, bubbles; the plate counts along |
+| A full jug | A tiny ding | The jug swells and blushes too |
+| A move it can't make | A wince | A wince and a wobble |
+| Six taps at once | Every level jumps | Every move is taken at once. The pours catch up by themselves, faster, never more than three behind |
+| Solved | A glow | Fountains, as big as the stars; a rainbow only at par |
+| Thinking | Faces blink | They yawn, rock and look round |
+
+**What the note may say.** It rises as a jug fills, like air in a bottle, and follows only how full the jug is, which is printed under it. The show is never told the target before the board is over, so no jug can sound right.
 
 ## One Lie
 

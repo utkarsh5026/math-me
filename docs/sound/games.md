@@ -46,7 +46,7 @@ Read [`README.md`](README.md) first. **Every voice here is *proposed***: somethi
 | **Pancakes** | own | done | Shipped in #161: butter for a perfect, a plain "yum" for a solve | S2 may help the thuds. No "in the right place" notes (rule 3) | ✅ #161 |
 | **Past Me** | half | lift | A tape: rewind, clapperboard, all of you in step. Perfect: every you lands on one chord | | 💡 |
 | **Pattern** | run, own | keep | Keep: the song is the game | | 💡 |
-| **Pour** | shared | keep | Water and glass. Solved: a finger round the rim. Perfect: every jug rings its own level | Jugs are unmarked, so a jug must not ring its level during play | 💡 |
+| **Pour** | shared | keep | Water and glass. Solved: a finger round the rim. Perfect: every jug rings its own level | Jugs are unmarked, so a jug must not ring its level during play. In `/lab/pour-water` the rising note follows only how full a jug is, which is printed under it | 🧪 |
 | **Robots** | shared | rebuild | Beeps and little motors. Solved: Zip chirps home. Perfect: all of them answer in harmony | | 💡 |
 | **Roll** | own | done | Leave it. S2 for the thuds | | ✅ #160 |
 | **Rule** | shared | keep | A club door: knock, bouncer, music through the door. Perfect: the door opens and you hear the party | The bouncer's voice must only say yes or no | 💡 |

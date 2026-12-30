@@ -18,6 +18,8 @@ Once the gcd idea lands, every board feels like the same puzzle with new numbers
 | pour-2 | Pour golf | goal, habit | ✅ | #85 |
 | pour-3 | Jug shelf | collection | 💡 | |
 | pour-4 | Fixed water | unlock | 💡 | (already in ROADMAP Phase 3) |
+| pour-5 | Flood run | stakes, session | 🧪 | `claude/pour-water` |
+| pour-6 | Pi's garden | collection | 🧪 | `claude/pour-water` |
 
 Shared systems that matter most here: G1, G2, G4. Pour has the most data to build the kit on; build G1 here first.
 
@@ -92,9 +94,33 @@ Every jug pair solved at par adds that pair to a shelf on the Pour page. Trio tr
 
 **Status:** 💡 · Already designed in ROADMAP Phase 3 (no tap or sink, a fixed total). Its impossible boards aren't all explained by a gcd, so it needs a visible reveal (the billiard diagram) before it can offer "Can't be done".
 
+## pour-5 · Flood run
+
+**Status:** 🧪 `/lab/pour-water` · **Pull:** stakes, session
+
+**What the player sees.** The cellar under the jugs, with Pi in it. Every move drips into a bucket. When it is full, every further move floods the cellar a step. A board done without a spill lets a step out. The run ends when the water is at Pi's nose: Pi blows up a rubber ring and floats out. The score is boards cleared.
+
+**Rules (proposed, in `src/lab/pour-flood.ts`):** the bucket holds par. Eight steps to the nose. Boards 1 and 2 Learn, 3 to 5 Easy, 6 to 9 Medium, then Trio and Hard in turn. A wrong "Can't be done" lets in two steps and the board goes on; a right one counts as cleared. The move that finishes a board can't be the one that ends the run.
+
+**Fairness.** Par is hidden on levels where some boards can't be done, and a bucket would give it away. So every board has a bucket: one that can't be done gets the par of a board of the same level with the same jugs, or else the same biggest jug, and always the same one. Checked over every board: guessing "can't be done" from the bucket and the biggest jug together is right at most 1 point more often than from the biggest jug alone (Easy 90.1 against 90.0%, Medium 82.1 against 81.3%, Hard 76.7 against 76.3%, Trio no better).
+
+**How long a run lasts, by simulation, not by players.** Somebody who finds the best move 7 times in 10 clears about 3 boards, 9 in 10 about 6 to 10. Somebody who never slips is never flooded.
+
+**Open questions.** Should perfect play end too, for instance by a rising tide after board 12? Should there be a hint, and what should it cost?
+
+## pour-6 · Pi's garden
+
+**Status:** 🧪 `/lab/pour-water` · **Pull:** collection
+
+**What the player sees.** A bed under the jugs with a thirsty sprout that asks for the board's amount. The jug that has it waters it. Three stars bring full bloom, two or one a smaller plant to come back for. The level sets the kind (daisy, tulip, sunflower, tree, bells) and the board its colour. A board that can't be done turns out to be a garden gnome. A bee, a snail, a bluebird and a frog move in at 2, 5, 9 and 14 in bloom. Nothing ever withers.
+
+**Open questions.** What to do with a garden of more than two dozen plants, and whether boards solved before should be in it from the start (`best` has their stars).
+
 ---
 
 ## Log
+
+- 2026-12-31 · `claude/pour-water` · pour-5 and pour-6 written and put in the lab with real water, at the user's ask ("Show me all three").
 
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
 - 2026-12-18 · `claude/pour-cafe` · pour-1 claimed; lab prototype at `/lab/pour-cafe` with two looks (Counter, Tickets). Found while checking shifts: planning ahead only ever beat serving one order at a time when some order was a jug's own size (every 3-order shift with jugs up to 11 L), so shifts keep those orders in.
