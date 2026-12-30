@@ -7,8 +7,8 @@ const P: Record<string, string> = {
   hex: 'M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9zM12 7.5v9',
   /** Bridges: three islands, two bridges across and one down. */
   bridges: 'M5 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM19 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM5 16a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM8 4.8h8M8 7.2h8M5 9v7',
-  /** Cut: a pair of scissors. */
-  scissors: 'M6 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM6 15a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM8.2 7.8L20 19M8.2 16.2L20 5M13.5 12l1.5 1.5',
+  /** Cut: a hand saw. */
+  saw: 'M3 7.5h4.5v7H3zM7.5 8L21.5 10v3.5l-2 1.5-1.7-1.6-2 1.6-2-1.6-2 1.6-2-1.6-2.3 1.6',
   heart: 'M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z',
   bolt: 'M13 2L4 14h7l-1 8 9-12h-7z',
   star: 'M12 2l3 6.5 7 .8-5.2 4.8 1.4 7-6.2-3.6-6.2 3.6 1.4-7L2 9.3l7-.8z',
