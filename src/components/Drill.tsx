@@ -37,6 +37,8 @@ interface Props {
   scene?: MakeScene
   /** The whole level you're on, for a strip that shows it. */
   level?: number
+  /** Milliseconds a strip keeps the screen after the last answer, for its finish. The clock has stopped by then, and a tap or a key skips it. */
+  outro?: number
 }
 
 const REVEAL_MS = 1400
@@ -52,7 +54,7 @@ interface Floater { id: number; text: string; color: string }
  * x4 at 10, and each answer's XP is multiplied by it. A miss (Enter on a wrong
  * value, or Skip) breaks the combo, shows the answer, and goes to the review deck.
  */
-export default function Drill({ next, seconds, count, lives, onAnswer, onDone, status, endable, avoidRepeat = true, quitTo = '/', scene, level }: Props) {
+export default function Drill({ next, seconds, count, lives, onAnswer, onDone, status, endable, avoidRepeat = true, quitTo = '/', scene, level, outro = 0 }: Props) {
   const [problem, setProblem] = useState<Problem | null>(null)
   const [idx, setIdx] = useState(0)
   const [input, setInput] = useState('')
@@ -81,8 +83,11 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
   const roomy = useRoomy()
   const make = roomy ? scene : undefined
   useEffect(() => { if (level !== undefined) strip.current?.level(level) }, [level, make])
-  const props = useRef({ next, onAnswer, onDone, count, avoidRepeat })
-  props.current = { next, onAnswer, onDone, count, avoidRepeat }
+  // A strip that turns up in the middle of a run hears how many hearts are left.
+  useEffect(() => { if (lives !== undefined) strip.current?.heart(live.current.hearts) }, [lives, make])
+  const wait = make ? outro : 0
+  const props = useRef({ next, onAnswer, onDone, count, avoidRepeat, wait })
+  props.current = { next, onAnswer, onDone, count, avoidRepeat, wait }
   const live = useRef({ run, xp, hearts })
   live.current = { run, xp, hearts }
 
@@ -90,11 +95,25 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
     if (finished.current) return
     finished.current = true
     setDone(true)
-    props.current.onDone({
+    const result: DrillResult = {
       answers: answers.current, durationMs: performance.now() - startedAt.current,
       bestCombo: bestCombo.current, xp: live.current.xp, livesLeft: lives === undefined ? undefined : live.current.hearts,
-    })
+    }
+    const leave = () => { if (ending.current) { ending.current = null; props.current.onDone(result) } }
+    ending.current = leave
+    if (props.current.wait) setTimeout(leave, props.current.wait)
+    else leave()
   }, [lives])
+  const ending = useRef<(() => void) | null>(null)
+  // Leaving early still counts the run.
+  useEffect(() => () => ending.current?.(), [])
+  useEffect(() => {
+    if (!done || !props.current.wait) return
+    const skip = () => ending.current?.()
+    // Not the tap that gave the last answer.
+    const id = setTimeout(() => { window.addEventListener('pointerdown', skip); window.addEventListener('keydown', skip) }, 350)
+    return () => { clearTimeout(id); window.removeEventListener('pointerdown', skip); window.removeEventListener('keydown', skip) }
+  }, [done])
 
   const advance = useCallback(() => {
     const { count, next, avoidRepeat } = props.current
@@ -214,7 +233,7 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
     return () => window.removeEventListener('keydown', onKey)
   }, [input, type, miss])
 
-  if (done) return null
+  if (done && !wait) return null
 
   const timed = !!seconds
   const progress = timed ? left / (seconds! * 1000) : count ? answers.current.length / count : 0
