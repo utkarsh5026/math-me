@@ -30,7 +30,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Chime
-**Status:** 💡 · **Wave:** 4 · **Today:** 4 of 12 · **Route:** D · **Size:** M
+**Status:** 🔨 `claude/chime-bell-tower` · **Wave:** 4 · **Today:** 4 of 12 · **Route:** D · **Size:** M
 
 **Today.** Pi plays a short groove and you tap it back on the beat. `ChimeWheel` in `ChimePieces.tsx` is a dark blue dial with a gold hand going round, and `BellRow` is a row of plain bells. The sound is the game and it's good. The picture is a chart of it.
 
