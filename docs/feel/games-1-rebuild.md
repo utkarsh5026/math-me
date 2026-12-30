@@ -252,7 +252,7 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Balance
 
-**Status:** ✅ `claude/wonderful-rubin-nj5hot` · **Wave:** 3 · **Was:** 5 of 12, **now** 10 · **Route:** A almost from the side, or D · **Size:** M
+**Status:** ✅ #179 · **Wave:** 3 · **Was:** 5 of 12, **now** 10 · **Route:** A almost from the side, or D · **Size:** M
 
 **Today.** `Seesaw` in `BalancePieces.tsx` is a thin bar that turns on a spring, with `Critter` coins in dashed boxes at each end. The coins have two dots for eyes and no feelings. Pi has good lines while it decides.
 
@@ -293,7 +293,7 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 **Done when.** The tremble before it tips makes you hold your breath. A test shows no mood depends on which coin Pi might pick.
 
-**Built** (`claude/wonderful-rubin-nj5hot`), as **Pi is the scales**. The show is `balanceShow.ts`, drawn by `balanceArt.ts` and put on the page by `BalanceStage.tsx`, with a real button over every coin. The rules, the levels and Pi's choice didn't change; only words did (trays, not ends; coins wait in line, not in a tray). What was settled on the way:
+**Built** (#179), as **Pi is the scales**. The show is `balanceShow.ts`, drawn by `balanceArt.ts` and put on the page by `BalanceStage.tsx`, with a real button over every coin. The rules, the levels and Pi's choice didn't change; only words did (trays, not ends; coins wait in line, not in a tray). What was settled on the way:
 
 - The show is never told which coins Pi could still pick, only which are cleared. Tests hold it to that: every frame of the hush is the same whichever way it will go, and coins still in question in the same place always wear the same face.
 - A move made while Pi decides hurries the drop, is kept, and is played after it.
