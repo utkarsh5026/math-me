@@ -106,7 +106,7 @@
 
 /*
  * Good job: a z drifts up from everyone in a wave, then (from --wd: 800ms plus
- * 70ms a step from the top-left corner, FACE_MS in GlowBoard.tsx) each sleepy
+ * `windDown` of its steps from the top-left corner, see GlowBoard.tsx) each sleepy
  * face opens one eye, winks the other as a ^, grins, glows and hops, with a
  * little sparkle. A "Good job!" bubble pops up over the board.
  */

@@ -1,7 +1,7 @@
 import type { PointerEventHandler, Ref } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Card, PALETTE, type Tone } from './ui'
-import { isDark, nbrs, waveIndex, type Board } from '../lib/dominoes'
+import { fallAt, isDark, nbrs, waveIndex, type Board } from '../lib/dominoes'
 
 /**
  * Dominoes' pieces, shared by the page and its How to play: the tray of
@@ -18,7 +18,11 @@ const DARK = 'color-mix(in srgb, var(--color-violet) 42%, transparent)'
 const LIGHT = 'color-mix(in srgb, var(--color-sun) 28%, transparent)'
 const pct = (x: number, of: number) => `${(x / of) * 100}%`
 
-export function DominoBoard({ board, pieces, pending = null, pressed = null, colours = false, lit = null, marked = null, stuck, won = false, faded = false, still = false, maxCell = 58,
+/** The last domino is still landing when the chain starts, so its landing doesn't wait for its turn in the chain. */
+const landing = { type: 'spring', stiffness: 700, damping: 18, delay: 0 } as const
+const LANDING = { opacity: landing, scaleX: landing, scaleY: landing }
+
+export function DominoBoard({ board, pieces, pending = null, pressed = null, colours = false, lit = null, marked = null, stuck, won = false, faded = false, still = false, maxCell = 58, topple = fallAt,
   pairs = [], left, square, onKey, onPointerDown, onPointerMove, onPointerUp, boardRef }: {
   board: Board; pieces: readonly Piece[]; pending?: number | null
   /** The square under a finger right now: its free neighbours glow, showing where the domino can go. */
@@ -27,6 +31,8 @@ export function DominoBoard({ board, pieces, pending = null, pressed = null, col
   pairs?: readonly (readonly [number, number])[]; left?: ReadonlySet<number>
   colours?: boolean; lit?: Lit | null; marked?: ReadonlySet<number> | null
   stuck?: ReadonlySet<number>; won?: boolean; faded?: boolean; still?: boolean; maxCell?: number
+  /** With `won`: when each wave of the domino chain tips, in seconds (see `chain` in dominoes.ts). Null stands them all up. */
+  topple?: ((wave: number) => number) | null
   /** Marks a square for the How to play hand. */
   square?: (i: number) => (el: HTMLElement | null) => void
   onKey?: (i: number) => void
@@ -100,9 +106,9 @@ export function DominoBoard({ board, pieces, pending = null, pressed = null, col
             <motion.div key={p.id} className="pointer-events-none absolute p-[3px]"
               style={{ left: pct(c, w), top: pct(r, h), width: pct(across ? 2 : 1, w), height: pct(across ? 1 : 2, h) }}
               initial={reduce ? false : { scaleX: 1.25, scaleY: 0.7, opacity: 0, y: -10 }}
-              animate={won && !reduce
+              animate={won && topple && !reduce
                 // The win: they knock over one after another like a domino chain, then spring back up.
-                ? { scaleX: 1, scaleY: 1, opacity: 1, y: [0, 2, -6, 0], rotate: [0, across ? -16 : 16, across ? 9 : -9, 0], transition: { delay: waveIndex(board, a) * TOPPLE_GAP, duration: 0.5 } }
+                ? { scaleX: 1, scaleY: 1, opacity: 1, y: [0, 2, -6, 0], rotate: [0, across ? -16 : 16, across ? 9 : -9, 0], transition: { delay: topple(waveIndex(board, a)), duration: 0.5, ...LANDING } }
                 : { scaleX: 1, scaleY: 1, opacity: faded ? 0.25 : 1, y: 0 }}
               exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { rotate: across ? -25 : 25, scale: 0.75, opacity: 0, y: -18, transition: { duration: 0.22 } }}
               transition={{ type: 'spring', stiffness: 700, damping: 18 }}>
@@ -124,9 +130,6 @@ export function DominoBoard({ board, pieces, pending = null, pressed = null, col
     </div>
   )
 }
-
-/** Seconds between each wave of the win's domino chain (the page times its clicks to this). */
-export const TOPPLE_GAP = 0.07
 
 /** A puff of dust at each end of a domino as it lands. */
 function Dust({ across }: { across: boolean }) {

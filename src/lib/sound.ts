@@ -1,40 +1,15 @@
+import { ac, awake, boom, hiss, out, tone, wakeOnTouch } from './audio'
 import { getData } from './storage'
 import { pentatonic } from './pattern'
 import { BELL_HZ } from './chime'
 
 /**
  * Tiny synthesized sound effects (Web Audio), so there are no audio files to load.
- * A sound is a few oscillator "notes" with a quick volume envelope.
+ * A sound is a few of the notes and puffs in audio.ts, with a quick volume envelope.
  */
-let ctx: AudioContext | null = null
-const ac = () => (ctx ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)())
-
-/** One note. With `to`, the pitch glides from `freq` to `to` over the note. */
-function tone(freq: number, start: number, dur: number, type: OscillatorType = 'sine', vol = 0.18, to?: number) {
-  const c = ac()
-  const o = c.createOscillator(), g = c.createGain()
-  o.type = type
-  o.frequency.setValueAtTime(freq, c.currentTime + start)
-  if (to) o.frequency.exponentialRampToValueAtTime(to, c.currentTime + start + dur)
-  g.gain.setValueAtTime(0.0001, c.currentTime + start)
-  g.gain.exponentialRampToValueAtTime(vol, c.currentTime + start + 0.01)
-  g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + start + dur)
-  o.connect(g).connect(c.destination)
-  o.start(c.currentTime + start)
-  o.stop(c.currentTime + start + dur + 0.02)
-}
-
-/** A puff of noise through a closing filter, for thuds, splats and slams. */
-function hiss(start: number, dur: number, vol: number, from: number, to: number) {
-  const c = ac(), n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0), t = c.currentTime + start
-  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n)
-  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain()
-  s.buffer = b; f.type = 'lowpass'; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur); g.gain.setValueAtTime(vol, t)
-  s.connect(f).connect(g).connect(c.destination); s.start(t)
-}
 
 /** Something soft and wet landing, lower and longer the heavier it is (0 to 1). */
-function pat(w: number, at = 0) { tone(230 - 120 * w, at, 0.1 + 0.16 * w, 'sine', 0.14 + 0.2 * w, 90 - 48 * w); hiss(at, 0.05 + 0.08 * w, 0.07 + 0.16 * w, 1500 - 700 * w, 180) }
+function pat(w: number, at = 0) { boom(230 - 120 * w, at, 0.1 + 0.16 * w, 0.14 + 0.2 * w, 90 - 48 * w); hiss(at, 0.05 + 0.08 * w, 0.07 + 0.16 * w, 1500 - 700 * w, 180) }
 
 /** Digit span: wheels over a joint in the rails. */
 function clack(at = 0, k = 1) { tone(430, at, 0.045, 'triangle', 0.09 * k, 250); hiss(at, 0.025, 0.05 * k, 2600, 700) }
@@ -43,6 +18,17 @@ function clack(at = 0, k = 1) { tone(430, at, 0.045, 'triangle', 0.09 * k, 250);
 function oak(at: number, v: number) { tone(330, at, 0.09, 'triangle', v, 120); tone(130, at, 0.2, 'sine', v * 1.4, 48); hiss(at, 0.09, v * 0.8, 1600, 200) }
 
 const on = () => { try { return getData().sound && typeof window !== 'undefined' } catch { return false } }
+
+/** Dominoes: wood on a wooden table. A dry click, the block's own note, and a short breath of table. */
+function block(f: number, vol = 1, at = 0) { hiss(at, 0.03, 0.12 * vol, 5200, 900); tone(f, at, 0.07, 'triangle', 0.13 * vol, f * 0.86); tone(f * 2.76, at, 0.03, 'sine', 0.05 * vol) }
+
+/** Glow: a steel tine of a music box, a clear note with a tiny bright pluck. */
+function tine(f: number, at = 0, vol = 1, dur = 0.7) { tone(f, at, dur, 'sine', 0.11 * vol); tone(f * 2, at, dur * 0.4, 'sine', 0.03 * vol); tone(f * 5.4, at, 0.04, 'sine', 0.018 * vol) }
+/** Glow: every light's own note, from C5 up. */
+const glowHz = (r: number, c: number, n: number) => 523 * 2 ** (pentatonic(r, c, n) / 12)
+
+/** Gets the audio going on the first touch. Called once, when the app starts. */
+export const startSound = () => wakeOnTouch(on)
 
 /** Traffic: the cars' notes, C5 D5 E5 F5 G5. */
 const CAR_NOTES = [523, 587, 659, 698, 784]
@@ -84,8 +70,10 @@ const HEX_VOICE: Record<string, number> = { pip: 620, dash: 520, swipe: 440, twi
 export const sfx = {
   /** Rising pitch with the combo, so a streak literally sounds like it is building. */
   correct(run = 0) { if (!on()) return; const base = 520 * Math.pow(2, Math.min(run, 12) / 12); tone(base, 0, 0.12, 'triangle'); tone(base * 1.5, 0.06, 0.14, 'triangle', 0.12) },
-  wrong() { if (!on()) return; tone(180, 0, 0.18, 'square', 0.08); tone(140, 0.09, 0.22, 'square', 0.08) },
-  tap() { if (!on()) return; tone(880, 0, 0.04, 'sine', 0.05) },
+  /** Not right: two soft triangle notes, each sagging a little, E4 then B3. It falls, but it isn't a buzzer. */
+  wrong() { if (!on()) return; tone(330, 0, 0.15, 'triangle', 0.12, 311); tone(247, 0.11, 0.26, 'triangle', 0.13, 208) },
+  /** Any button. Up to 2.5% higher or lower each time, so a hundred of them don't sound like a machine. */
+  tap() { if (!on()) return; tone(880 * (0.975 + Math.random() * 0.05), 0, 0.04, 'sine', 0.05) },
   /** Word card: a word turns over to show its meaning. A quick sine swish up an octave (E5 to E6), then a soft triangle tick at G6. */
   cardOpen() { if (!on()) return; tone(659, 0, 0.08, 'sine', 0.08, 1318); tone(1568, 0.07, 0.05, 'triangle', 0.06) },
   /** Word card: the card closes. The same swish, falling. */
@@ -198,7 +186,7 @@ export const sfx = {
   /** Hex: you block them one step from home. */
   hexSaved() { if (!on()) return; tone(120, 0, 0.16, 'sine', 0.28, 50); [7, 9, 11].forEach((k, i) => tone(hexNote(k), 0.08 + 0.07 * i, 0.22, 'triangle', 0.13)) },
   /** Hex: one step from losing: two heartbeats. */
-  hexHeartbeat() { if (!on()) return; [0, 0.18, 0.75, 0.93].forEach((t, i) => tone(i % 2 ? 62 : 78, t, 0.13, 'sine', 0.3, 45)) },
+  hexHeartbeat() { if (!on()) return; [0, 0.18, 0.75, 0.93].forEach((t, i) => boom(i % 2 ? 62 : 78, t, 0.13, 0.3, 45)) },
   /** Hex: one step from winning. */
   hexShimmer() { if (!on()) return; [9, 11, 12, 14].forEach((k, i) => tone(hexNote(k), 0.06 * i, 0.2, 'sine', 0.06)) },
   hexBridge() { if (!on()) return; tone(hexNote(5), 0, 0.14, 'triangle', 0.1); tone(hexNote(8), 0.07, 0.2, 'triangle', 0.1) },
@@ -244,7 +232,7 @@ export const sfx = {
   /** Roll: the die is tossed up into the box, a sine whistle climbing from D4 to A5. */
   rollToss() { if (!on()) return; tone(300, 0, 0.4, 'sine', 0.06, 900) },
   /** Roll: it comes down in the box, a deep thud with a puff of dust. */
-  rollThud() { if (!on()) return; tone(130, 0, 0.22, 'sine', 0.3, 45); hiss(0, 0.12, 0.18, 900, 150) },
+  rollThud() { if (!on()) return; boom(130, 0, 0.22, 0.3, 45); hiss(0, 0.12, 0.18, 900, 150) },
   /** Roll: the sweet puts its weight on the die, a small questioning note. */
   rollLean() { if (!on()) return; tone(330, 0, 0.09, 'triangle', 0.04, 390) },
   /** Roll: a leaning die is let go and drops back flat. */
@@ -252,7 +240,7 @@ export const sfx = {
   /** Roll: up onto its edge, five dry creaks, each a little higher. */
   rollTip() { if (!on()) return; for (let i = 0; i < 5; i++) tone(150 + i * 14, i * 0.035, 0.03, 'sawtooth', 0.025) },
   /** Roll: the die falls onto its next face, a heavy wooden thump with a click on top. */
-  rollLand() { if (!on()) return; tone(105, 0, 0.26, 'sine', 0.36, 36); hiss(0, 0.13, 0.2, 800, 130); tone(420, 0, 0.04, 'triangle', 0.08) },
+  rollLand() { if (!on()) return; boom(105, 0, 0.26, 0.36, 36); hiss(0, 0.13, 0.2, 800, 130); tone(420, 0, 0.04, 'triangle', 0.08) },
   /** Roll: it tips against a block or the side of the box and falls back: a knock, then a softer one. */
   rollBlocked() { if (!on()) return; tone(170, 0.08, 0.1, 'sine', 0.2, 90); tone(560, 0.08, 0.05, 'square', 0.04, 380); tone(190, 0.24, 0.08, 'sine', 0.12, 110) },
   /** Roll: on gold the wrong way up, it rattles on the socket and won't drop in. */
@@ -262,7 +250,7 @@ export const sfx = {
   /** Roll: the die drops into its gold socket: a deep slam, then two notes for one star, three for two and five for three. */
   rollHome(stars: number) {
     if (!on()) return
-    tone(90, 0, 0.32, 'sine', 0.42, 34); hiss(0, 0.12, 0.3, 2600, 200); tone(1500, 0, 0.05, 'square', 0.05, 900)
+    boom(90, 0, 0.32, 0.42, 34); hiss(0, 0.12, 0.3, 2600, 200); tone(1500, 0, 0.05, 'square', 0.05, 900)
     const notes = stars >= 3 ? [523, 659, 784, 1046, 1318] : stars === 2 ? [523, 659, 784] : [392, 523]
     notes.forEach((f, i) => tone(f, 0.12 + i * 0.075, i === notes.length - 1 ? 0.5 : 0.16, 'triangle', 0.13))
   },
@@ -273,7 +261,7 @@ export const sfx = {
   /** Roll: one quarter turn counted in the proof, a whole tone higher each time from A4. */
   rollTurn(nth: number) { if (!on()) return; tone(440 * 2 ** (nth / 6), 0, 0.12, 'triangle', 0.12) },
   /** Roll: the proof is done, the die lands with a thud and three bright notes. */
-  rollProved() { if (!on()) return; tone(110, 0, 0.24, 'sine', 0.3, 45); [523, 659, 880].forEach((f, i) => tone(f, 0.08 + i * 0.08, 0.26, 'triangle', 0.11)) },
+  rollProved() { if (!on()) return; boom(110, 0, 0.24, 0.3, 45); [523, 659, 880].forEach((f, i) => tone(f, 0.08 + i * 0.08, 0.26, 'triangle', 0.11)) },
   /** Roll: one roll back, a short glide down. */
   rollUndo() { if (!on()) return; tone(420, 0, 0.14, 'sine', 0.08, 240) },
   /** Roll: nobody has moved for a while and the sweet yawns, very quietly. */
@@ -289,11 +277,11 @@ export const sfx = {
   /** Pancakes: a throw, short and high for a flick, long and low for the whole stack (`load` is 0 to 1). */
   pancakeThrow(load = 0) { if (!on()) return; hiss(0.05, 0.2 + 0.3 * load, 0.1 + 0.1 * load, 2600 - 1700 * load, 500); tone(420 - 240 * load, 0.05, 0.22 + 0.2 * load, 'sine', 0.06, 900 - 380 * load) },
   /** Pancakes: the lot lands, a wet pat that gets lower and longer with its weight, with a boom under the biggest. */
-  pancakeSlam(load = 0) { if (!on()) return; pat(0.35 + 0.65 * load); if (load > 0.5) tone(70, 0, 0.3, 'sine', 0.3, 32) },
+  pancakeSlam(load = 0) { if (!on()) return; pat(0.35 + 0.65 * load); if (load > 0.5) boom(70, 0, 0.3, 0.3, 32) },
   /** Pancakes: Pi lands on top, a pat and a small rising squeak. */
   pancakePlop(load = 0) { if (!on()) return; pat(0.3 + 0.4 * load); tone(520, 0.03, 0.08, 'sine', 0.07, 780) },
   /** Pancakes: the biggest one is home on the plate, a deep pat and the plate ringing. */
-  pancakeHome() { if (!on()) return; tone(82, 0, 0.36, 'sine', 0.36, 34); tone(1180, 0.02, 0.2, 'sine', 0.05); tone(1760, 0.02, 0.12, 'sine', 0.025) },
+  pancakeHome() { if (!on()) return; boom(82, 0, 0.36, 0.36, 34); tone(1180, 0.02, 0.2, 'sine', 0.05); tone(1760, 0.02, 0.12, 'sine', 0.025) },
   /** Pancakes: only the top one, which changes nothing: a hopeful glide up, a flop, and two notes of "oh". */
   pancakeSilly() { if (!on()) return; tone(280, 0, 0.3, 'sine', 0.08, 620); pat(0.1, 0.42); tone(240, 0.55, 0.12, 'triangle', 0.06, 200); tone(200, 0.7, 0.18, 'triangle', 0.06, 150) },
   /** Pancakes: par is used up and it isn't right yet, two worried notes. */
@@ -568,12 +556,23 @@ export const sfx = {
   bossCollect() { if (!on()) return; tone(784, 0, 0.35, 'sine', 0.05); [1318, 1568, 2093].forEach((f, i) => tone(f, 0.04 + i * 0.05, 0.12, 'sine', 0.07)) },
   /** Pattern: the note of one pad. Pentatonic, rising to the right and up the grid, so every pattern plays as a short tune. */
   patternNote(r: number, c: number, n: number) { if (!on()) return; tone(220 * Math.pow(2, pentatonic(r, c, n) / 12), 0, 0.26, 'triangle', 0.11) },
-  /** Glow: the bulb you tap plays its own note, Pattern's layout from C4 (so a 5×5 board runs up to G5), under the chime. */
-  glowNote(r: number, c: number, n: number) { if (!on()) return; tone(262 * Math.pow(2, pentatonic(r, c, n) / 12), 0, 0.26, 'triangle', 0.11) },
-  /** Glow: the chime as the sparks land, `correct`'s climb with the darkness at half its volume, so the bulb's note reads first. */
-  glowChime(level = 0) { if (!on()) return; const base = 520 * Math.pow(2, Math.min(level, 12) / 12); tone(base, 0, 0.12, 'triangle', 0.09); tone(base * 1.5, 0.06, 0.14, 'triangle', 0.06) },
-  /** Glow, after a solve: the bulbs that counted sing their notes again, each `gap` seconds per step of the good-job wave (see `encore` in glow.ts). */
-  glowEncore(cells: readonly { pos: number; step: number }[], n: number, gap = 0.07) { if (!on()) return; cells.forEach(({ pos, step }) => tone(262 * Math.pow(2, pentatonic(Math.floor(pos / n), pos % n, n) / 12), step * gap, 0.26, 'triangle', 0.13)) },
+  /** Glow: a light tapped, on a music box: its own note (Pattern's layout, from C5), then a small one above it if it wakes, or below if it falls asleep. */
+  glowTap(r: number, c: number, n: number, wakes: boolean) { if (!on()) return; const f = glowHz(r, c, n); tine(f, 0, 0.8, 0.45); tine(f * (wakes ? 1.5 : 0.75), 0.07, 0.35, 0.3) },
+  /** Glow: the sparks land, a tiny tick. The same however dark the board is: darker isn't closer, so nothing here may climb with it. */
+  glowLand() { if (!on()) return; tone(2093, 0, 0.03, 'sine', 0.012) },
+  /** Glow: round in a circle, this board has been here before: a step down and back up to the same note. */
+  glowCircle() { if (!on()) return; tine(659, 0, 0.6, 0.3); tine(587, 0.13, 0.6, 0.3); tine(659, 0.26, 0.6, 0.4) },
+  /** Glow, after a solve: a light that counted sings goodnight, softer as the music box winds down (`left` goes 1 to 0, see `goodnight` in glow.ts). */
+  glowNight(r: number, c: number, n: number, left = 0) { if (!on()) return; tine(glowHz(r, c, n), 0, 0.7 + 0.3 * left, 0.9) },
+  /** Glow: the goodnight comes to rest, two notes down to C. With full marks the music box plays a line instead, rocking down to C over three low notes. */
+  glowRest(full = false) {
+    if (!on()) return
+    if (!full) { tine(784, 0, 0.7, 0.9); tine(523, 0.42, 0.9, 1.6); return }
+    const line = [[1568, 0], [2093, 0.24], [1760, 0.48], [1568, 0.74], [1318, 1], [1175, 1.3], [1046, 1.72]]
+    line.forEach(([f, at], i) => tine(f, at, 0.8, i === 6 ? 1.6 : 0.8)); [[392, 0], [392, 0.74], [523, 1.72]].forEach(([f, at]) => tine(f, at, 0.7, at > 1 ? 1.8 : 1))
+  },
+  /** Glow: "Can't be done", and right: three notes down onto a soft open chord. */
+  glowProved() { if (!on()) return; tine(1175, 0, 0.7); tine(1046, 0.2, 0.7); tine(784, 0.4, 0.8, 1); tine(523, 0.4, 0.7, 1.2) },
   /** Pattern: the pads go dark, a soft falling breath. */
   patternHush() { if (!on()) return; tone(700, 0, 0.22, 'sine', 0.05, 330) },
   /** Pattern: a cleared pattern, a bright arpeggio a semitone higher each round, so a long run climbs. */
@@ -610,13 +609,13 @@ export const sfx = {
    * tenth of a second after the last move, so a dot held still is silent.
    */
   untangleSing(hz: number, loud = 1) {
-    if (!on()) return hushBand()
+    if (!on() || !awake()) return hushBand()
     const c = ac(), t = c.currentTime
     if (!band) {
       const o = c.createOscillator(), soft = c.createBiquadFilter(), g = c.createGain()
       o.type = 'triangle'; soft.type = 'lowpass'; soft.frequency.value = 1400
       o.frequency.value = hz; g.gain.value = 0.0001
-      o.connect(soft).connect(g).connect(c.destination)
+      o.connect(soft).connect(g).connect(out())
       o.start(t)
       const mine = { o, g }
       o.onended = () => { if (band === mine) band = null }
@@ -858,20 +857,29 @@ export const sfx = {
   cutSnip(pi = false) { if (!on()) return; const k = pi ? 2 / 3 : 1; tone(2400 * k, 0, 0.025, 'triangle', 0.09); tone(1700 * k, 0.045, 0.04, 'triangle', 0.08, 1300 * k) },
   /** Cut: canes clatter down off the cake, one knock per cane (up to six), each lower. */
   cutTumble(n = 2) { if (!on()) return; for (let k = 0; k < Math.min(n, 6); k++) tone(520 - k * 55, 0.08 + k * 0.07, 0.09, 'triangle', 0.08, 260 - k * 20) },
-  /** Dominoes: a domino lands, a wooden click and a low knock, a little higher as the board fills. */
-  dominoPlace(filled = 0) { if (!on()) return; const p = Math.pow(2, Math.min(filled, 12) / 24); tone(1900 * p, 0, 0.018, 'square', 0.035); tone(260 * p, 0.008, 0.08, 'sine', 0.15, 170 * p) },
-  /** Dominoes: a domino lifted off, a soft upward slide. */
-  dominoLift() { if (!on()) return; tone(420, 0, 0.09, 'sine', 0.08, 760) },
-  /** Dominoes: a square is left with no partner, two falling notes. */
-  dominoStuck() { if (!on()) return; tone(392, 0, 0.1, 'triangle', 0.08); tone(311, 0.1, 0.16, 'triangle', 0.08) },
+  /** Dominoes: a domino lands, wood on a wooden table, a little higher as the board fills. */
+  dominoPlace(filled = 0) { if (!on()) return; block(480 * 2 ** (Math.min(filled, 12) / 36)) },
+  /** Dominoes: a domino lifted off, a scrape and a small note up. */
+  dominoLift() { if (!on()) return; hiss(0, 0.06, 0.05, 1600, 4200); tone(520, 0.02, 0.05, 'triangle', 0.05, 640) },
+  /** Dominoes: a square is left with no partner, two hollow knocks, the second lower. */
+  dominoStuck() { if (!on()) return; block(360, 0.7); block(310, 0.7, 0.13) },
   /** Dominoes: a square marked for a proof, a short tick a step higher for each one. */
   dominoMark(n = 0) { if (!on()) return; tone(660 * Math.pow(2, (Math.min(n, 12) * 2) / 12) / 2, 0, 0.04, 'triangle', 0.06) },
   /** Dominoes: the chessboard colours wash in, a quick rising shimmer. */
   dominoPaint() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.05, 0.12, 'sine', 0.06)) },
   /** Dominoes: a partner square linked to its own square in a proof, a soft two-note click rising with each link. */
   dominoPair(k = 0) { if (!on()) return; const f = 440 * Math.pow(2, (Math.min(k, 12) * 2) / 12); tone(f, 0, 0.05, 'triangle', 0.07); tone(f * 1.5, 0.04, 0.07, 'sine', 0.06) },
-  /** Dominoes: one wave of the win's domino chain knocking over, a wooden tick climbing with each wave. */
-  dominoTip(k = 0) { if (!on()) return; const p = Math.pow(2, Math.min(k, 14) / 12); tone(2200 * p, 0, 0.015, 'square', 0.03); tone(330 * p, 0.005, 0.05, 'sine', 0.1, 220 * p) },
+  /** Dominoes: knock `k` of `of` in the win's chain, each a little higher and louder. On the run `back` they come down again. */
+  dominoTip(k = 0, of = 1, back = false) { if (!on()) return; block(420 * 2 ** ((back ? of - k : k) / 24), 0.65 + 0.35 * (k / Math.max(1, of))) },
+  /** Dominoes: the last one falls and the chain comes home, a thud, a knock and C. With full marks a whole C chord rings over it. */
+  dominoHome(full = false) {
+    if (!on()) return
+    boom(130, 0, full ? 0.24 : 0.2, full ? 0.3 : 0.26, 60); block(523, 1.2)
+    if (full) { [523, 659, 784, 1046].forEach(f => tone(f, 0.03, 0.8, 'triangle', 0.075)); tone(2093, 0.12, 0.6, 'sine', 0.04) }
+    else { tone(523, 0.03, 0.5, 'triangle', 0.12); tone(784, 0.03, 0.35, 'sine', 0.05) }
+  },
+  /** Dominoes: a new best time, on the results screen. Three knocks leaping up, the last two ringing. */
+  dominoBest() { if (!on()) return; block(523); block(1046, 1, 0.14); tone(1046, 0.14, 0.2, 'triangle', 0.1); block(1568, 1, 0.3); tone(1568, 0.3, 0.7, 'triangle', 0.1) },
   /** Dominoes: one square of a proof counted; past the partners it can have, a thud. */
   dominoCount(i = 0, over = false) { if (!on()) return; if (over) tone(170, 0, 0.14, 'sine', 0.16, 90); else tone(523 * Math.pow(2, (Math.min(i, 14) * 2) / 12), 0, 0.07, 'triangle', 0.08) },
   /** Cipher: a letter is written in, a tiny square tick then a soft triangle note sliding down, like a rubber stamp. */
@@ -884,6 +892,77 @@ export const sfx = {
   crypticClank(k = 0) { if (!on()) return; tone(180 + k * 40, 0, 0.08, 'square', 0.05, 120); tone(1200 + k * 200, 0.02, 0.06, 'triangle', 0.06) },
   /** Cryptic: the machine runs the wordplay, a sawtooth whirr rising for half a second, then a ding. */
   crypticRun() { if (!on()) return; tone(140, 0, 0.45, 'sawtooth', 0.025, 520); tone(1568, 0.48, 0.5, 'sine', 0.09); tone(2349, 0.48, 0.3, 'sine', 0.04) },
+  /** Borders: a square is picked up, a fork on a plate (triangle and sine, 50 ms). */
+  bordersPick() { if (!on()) return; tone(1240, 0, 0.05, 'triangle', 0.07); tone(3100, 0, 0.03, 'sine', 0.02) },
+  /** Borders: two squares fly past each other, one note falling as the other rises, over a soft whoosh. */
+  bordersTrade() { if (!on()) return; tone(520, 0, 0.13, 'sine', 0.12, 290); tone(290, 0.05, 0.13, 'sine', 0.12, 520); hiss(0.14, 0.05, 0.05, 1500, 300) },
+  /** Borders: both squares land, a soft thump into sponge (sine 170 to 90 Hz, 90 ms). */
+  bordersLand() { if (!on()) return; tone(170, 0, 0.09, 'sine', 0.16, 90); hiss(0, 0.05, 0.05, 700, 200) },
+  /** Borders: berries take an area, two notes up (E5, B5). */
+  bordersOurs() { if (!on()) return; tone(659, 0, 0.09, 'triangle', 0.09, 740); tone(988, 0.08, 0.17, 'triangle', 0.1) },
+  /** Borders: blueberries take one back, two notes down (B4, E4). */
+  bordersTheirs() { if (!on()) return; tone(494, 0, 0.09, 'triangle', 0.08, 440); tone(330, 0.08, 0.17, 'triangle', 0.08) },
+  /** Borders: a trade that would cut an area in two, a dry crumble and a low bump. */
+  bordersCrumble() { if (!on()) return; hiss(0, 0.07, 0.09, 1100, 200); tone(190, 0, 0.09, 'sine', 0.12, 120); hiss(0.09, 0.05, 0.05, 800, 200) },
+  /** Borders: the i-th block of cake drops onto the stand, a thump a little higher each time. */
+  bordersDrop(i = 0) { if (!on()) return; tone(120 + i * 14, 0, 0.11, 'sine', 0.18, 70); tone(1900 + i * 160, 0.01, 0.06, 'sine', 0.018) },
+  /** Borders: the k-th area berries won stands up, a boom under the next note of a C chord. */
+  bordersStand(k = 0) { if (!on()) return; const f = [523, 659, 784][k] ?? 1047; boom(150 + 30 * k, 0, 0.12, 0.14, 80); tone(f, 0.03, 0.28, 'triangle', 0.13); tone(f * 2, 0.03, 0.2, 'sine', 0.04) },
+  /** Borders: berries line up in a group, a C chord a note at a time; one berry short stops before the last note and sags. */
+  bordersGroup(full = true) { if (!on()) return; [523, 659, 784].slice(0, full ? 3 : 2).forEach((f, i) => tone(f, i * 0.09, 0.13, 'triangle', 0.1)); if (!full) tone(311, 0.34, 0.3, 'sine', 0.08, 262) },
+  /** Kitchen: the cooks are the band, on the n-th eighth note. The knife ticks, the pan shakes, the oven is the bass, and all three at once get a tune. */
+  kitchenBeat(n = 0, cut = false, fry = false, bake = false) {
+    if (!on()) return
+    const s = n % 8
+    if (cut && s % 3 !== 1) { tone(1900, 0, 0.03, 'triangle', 0.035); boom(330, 0, 0.05, 0.05, 210) }
+    if (fry) hiss(0, 0.06, s % 2 ? 0.04 : 0.02, 6500, 3800)
+    if (bake && s % 3 === 0) boom(s ? 98 : 131, 0, 0.13, 0.13, s ? 82 : 110)
+    if (cut && fry && bake) tone([523, 587, 659, 784, 880, 1047, 1175, 1319][(n * 3) % 8], 0, 0.12, 'triangle', 0.05)
+  },
+  /** Kitchen: a dish is picked up. */
+  kitchenGrab() { if (!on()) return; tone(440, 0, 0.07, 'sine', 0.08, 620) },
+  /** Kitchen: a dish flies off, a rising whoosh. */
+  kitchenFly() { if (!on()) return; tone(330, 0, 0.2, 'sine', 0.06, 880); hiss(0, 0.18, 0.03, 900, 3200) },
+  /** Kitchen: a dish let go of drops back on its plate. */
+  kitchenDrop() { if (!on()) return; boom(200, 0, 0.09, 0.1, 120) },
+  /** Kitchen: thrown at the wrong cook, it's spat straight back. */
+  kitchenSpit() { if (!on()) return; boom(420, 0, 0.07, 0.12, 140); hiss(0, 0.07, 0.06, 2600, 700) },
+  /** Kitchen: a cook is poked, a rubbery up and down. */
+  kitchenPoke() { if (!on()) return; tone(300, 0, 0.09, 'sine', 0.1, 560); tone(560, 0.09, 0.12, 'sine', 0.08, 320) },
+  /** Kitchen: a sleeper's bubble bursts. */
+  kitchenPop() { if (!on()) return; tone(700, 0, 0.05, 'sine', 0.08, 1500) },
+  /** Kitchen: the n-th dish lands on a cook who can't take them all, a thump under a rising note. */
+  kitchenStack(n = 1) { if (!on()) return; boom(170, 0, 0.12, 0.15, 90); tone(784 * 2 ** (n / 6), 0.02, 0.18, 'triangle', 0.09) },
+  /** Kitchen: hungry guests bang the table. */
+  kitchenBang() { if (!on()) return; boom(120, 0, 0.13, 0.18, 55); hiss(0, 0.05, 0.05, 1400, 400) },
+  /** Kitchen: one stroke of the knife, a tick and a knock of wood. Heard all the time, so it is tiny. */
+  kitchenChop() { if (!on()) return; tone(1900, 0, 0.03, 'triangle', 0.035); boom(330, 0, 0.05, 0.05, 210) },
+  /** Kitchen: a station gets a dish. 0 the knife is drawn, 1 the pan sizzles, 2 the oven gulps. */
+  kitchenOn(m = 0) {
+    if (!on()) return
+    if (m === 0) { hiss(0, 0.09, 0.05, 2600, 5200); tone(1500, 0.04, 0.09, 'triangle', 0.06, 2300) }
+    else if (m === 1) { boom(420, 0, 0.08, 0.1, 260); hiss(0.03, 0.55, 0.06, 5200, 3000) }
+    else { boom(260, 0, 0.16, 0.16, 130); hiss(0.05, 0.3, 0.04, 700, 1500) }
+  },
+  /** Kitchen: a step is finished, the bell on the counter, one note higher each time (C major pentatonic from C5); a finished dish adds two notes. */
+  kitchenDing(n = 1, ready = false) {
+    if (!on()) return
+    const f = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760][Math.max(0, Math.min(n - 1, 9))]
+    tone(f, 0, 0.3, 'sine', 0.13); tone(f * 2.01, 0, 0.16, 'sine', 0.05)
+    if (ready) { tone(784, 0.05, 0.14, 'triangle', 0.1); tone(1175, 0.14, 0.26, 'triangle', 0.1) }
+  },
+  /** Kitchen: that station is busy, two soft knocks going down. */
+  kitchenNo() { if (!on()) return; boom(300, 0, 0.09, 0.12, 190); boom(240, 0.1, 0.12, 0.1, 150) },
+  /** Kitchen: a move is taken back, the clock spun round. */
+  kitchenRewind() { if (!on()) return; tone(700, 0, 0.14, 'triangle', 0.07, 380); hiss(0, 0.12, 0.03, 2500, 900) },
+  /** Kitchen: dinner is ready by 7:00, a C chord; at par it runs on up and rings. */
+  kitchenServed(best = false) {
+    if (!on()) return
+    ;(best ? [523, 659, 784, 1047, 1319] : [523, 659, 784]).forEach((f, i) => { tone(f, i * 0.09, 0.45, 'triangle', 0.1); tone(f * 2, i * 0.09, 0.2, 'sine', 0.04) })
+    if (best) { hiss(0.45, 0.5, 0.04, 5000, 9000); [1047, 1319, 1568].forEach(f => tone(f, 0.5, 0.8, 'sine', 0.07)) }
+  },
+  /** Kitchen: dinner is late, two notes down. */
+  kitchenLate() { if (!on()) return; tone(494, 0, 0.22, 'triangle', 0.1); tone(392, 0.2, 0.4, 'triangle', 0.1) },
   /** Alibi: a bar moves half an hour, a soft wooden tick (triangle, 50 ms) a little higher later in the evening. */
   alibiStep(slot = 0) { if (!on()) return; tone(520 * Math.pow(2, Math.min(slot, 12) / 24), 0, 0.05, 'triangle', 0.06) },
   /** Alibi: two guests' bars meet as their stories say, a little two-note hello (G5 then C6). */
@@ -920,11 +999,11 @@ export const sfx = {
   /** Chaser: Pi leaps for you, two notes climbing for as long as it's in the air. */
   chaseLeap() { if (!on()) return; tone(180, 0, 0.42, 'sawtooth', 0.045, 760); tone(360, 0, 0.42, 'sine', 0.06, 1200) },
   /** Chaser: caught, a splat, then four sawtooth notes going wah-wah down. */
-  chaseCaught() { if (!on()) return; tone(110, 0, 0.34, 'sine', 0.4, 32); hiss(0, 0.2, 0.32, 2400, 160); tone(900, 0.02, 0.12, 'triangle', 0.08, 200); [392, 370, 349, 311].forEach((f, i) => tone(f, 0.42 + i * 0.13, i === 3 ? 0.4 : 0.12, 'sawtooth', 0.045, i === 3 ? 262 : f)) },
+  chaseCaught() { if (!on()) return; boom(110, 0, 0.34, 0.4, 32); hiss(0, 0.2, 0.32, 2400, 160); tone(900, 0.02, 0.12, 'triangle', 0.08, 200); [392, 370, 349, 311].forEach((f, i) => tone(f, 0.42 + i * 0.13, i === 3 ? 0.4 : 0.12, 'sawtooth', 0.045, i === 3 ? 262 : f)) },
   /** Chaser: the door swings open and you jump, a sine swinging up and two bright notes. */
   chaseDoor() { if (!on()) return; tone(400, 0, 0.18, 'sine', 0.1, 1100); [784, 988].forEach((f, i) => tone(f, 0.08 + i * 0.07, 0.14, 'triangle', 0.09)); tone(500, 0.2, 0.36, 'sine', 0.06, 1500) },
   /** Chaser: the door slams on Pi, a crack of noise over a deep thump, then Pi sliding down it. */
-  chaseSlam() { if (!on()) return; tone(95, 0, 0.3, 'sine', 0.42, 34); hiss(0, 0.14, 0.4, 4200, 250); tone(210, 0, 0.07, 'square', 0.09); tone(620, 0.12, 0.45, 'sine', 0.05, 180) },
+  chaseSlam() { if (!on()) return; boom(95, 0, 0.3, 0.42, 34); hiss(0, 0.14, 0.4, 4200, 250); tone(210, 0, 0.07, 'square', 0.09); tone(620, 0.12, 0.45, 'sine', 0.05, 180) },
   /** Chaser: out, five triangle notes up C major and a soft high chord. */
   chaseEscape() { if (!on()) return; [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, i * 0.075, i === 4 ? 0.5 : 0.18, 'triangle', 0.14)); [1046, 1318, 1568].forEach(f => tone(f, 0.42, 0.5, 'sine', 0.05)) },
   /** Chaser: undo, everyone whisked backwards. */

@@ -2,14 +2,14 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
 import { CantBtn, LevelBar } from '../components/PuzzleKit'
-import { DominoBoard, Tally, TONES, TOPPLE_GAP, type Lit, type Piece } from '../components/DominoesPieces'
+import { DominoBoard, Tally, TONES, type Lit, type Piece } from '../components/DominoesPieces'
 import DominoesHowTo from '../components/DominoesHowTo'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import Strategy from '../components/Strategy'
 import Celebrate, { blast, PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import {
-  bestKey, deal, fits, judge, pairUp, waveIndex, levelKey, LEVELS, missWords, proofWords, RULES, squares, starsForBoard, stuck, xpForBoard,
+  bestKey, chain, deal, fallAt, fits, judge, pairUp, levelKey, LEVELS, missWords, proofWords, RULES, squares, starsForBoard, stuck, xpForBoard,
   type Deal, type Level, type Open, type Verdict,
 } from '../lib/dominoes'
 import { loadPref, savePref } from '../lib/onboarding'
@@ -26,6 +26,9 @@ import { buzz, sfx } from '../lib/sound'
  * rules live in src/lib/dominoes.ts; the tray and pieces in
  * src/components/DominoesPieces.tsx.
  */
+
+/** The new best has a sound of its own; the chain has already said the rest. */
+const VOICE = { best: sfx.dominoBest }
 
 /** A first visit opens on Learn; after that, the last level picked. */
 const LEVEL_KEY = 'mathme:dominoes:level'
@@ -68,6 +71,8 @@ function Game({ d, level, kicker, onNext, onHelp, picker }: { d: Deal; level: Le
   const [lit, setLit] = useState<Lit | null>(null)
   const [count, setCount] = useState(0)
   const [painted, setPainted] = useState(false)
+  /** When each wave of the win's chain tips; null stands them up again. */
+  const [topple, setTopple] = useState<((wave: number) => number) | null>(() => fallAt)
   const [note, setNote] = useState<string | null>(null)
   const [won, setWon] = useState<Won | null>(null)
   const [celebrate, setCelebrate] = useState(false)
@@ -161,18 +166,21 @@ function Game({ d, level, kicker, onNext, onHelp, picker }: { d: Deal; level: Le
   const win = (all: Piece[]) => {
     const ms = Math.round(elapsed())
     setPhase('won'); setNow(ms); setPending(null)
-    sfx.win(); react('party'); buzz(40)
-    // The domino chain: one click for each wave of dominoes knocking over, then the colours wash in.
-    if (!reduce) [...new Set(all.map(p => waveIndex(board, Math.min(p.a, p.b))))].sort((x, y) => x - y)
-      .forEach((wv, k) => later(() => sfx.dominoTip(k), wv * TOPPLE_GAP * 1000 + 60))
-    const chainMs = reduce ? 0 : (board.w + board.h) * TOPPLE_GAP * 1000 + 300
-    later(() => { setPainted(true); sfx.dominoPaint() }, chainMs)
-    later(() => blast(0.8), chainMs + 450)
-    const stars = starsForBoard(misses)
+    react('party')
+    const stars = starsForBoard(misses), full = stars === 3
+    // The domino chain knocks over, and with full marks runs all the way back. The last one brings it home and the colours wash in.
+    const { knocks, turn, last, home } = chain(board, all.map(p => [p.a, p.b]), full)
+    if (!reduce) {
+      knocks.forEach(({ ms, k, of, back }) => later(() => sfx.dominoTip(k, of, back), ms))
+      if (turn !== null) { later(() => setTopple(null), turn - 40); later(() => setTopple(() => (w: number) => fallAt(last - w)), turn) }
+    }
+    const homeMs = reduce ? 0 : home
+    later(() => { setPainted(true); sfx.dominoHome(full); buzz(40) }, homeMs)
+    later(() => blast(full ? 1 : 0.7), homeMs + 150)
     const record = setBest(bestKey(level), ms, true)
     const reward = completeOther('dominoes', { correct: 1, attempted: 1, durationMs: ms, score: total / 2, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: misses > 0 })
     setWon({ reward, stars, ms, best, record })
-    later(() => setCelebrate(true), reduce ? 900 : chainMs + 2200)
+    later(() => setCelebrate(true), homeMs + (reduce ? 900 : 1700))
   }
 
   const claim = () => { begin(); setPhase('mark'); setPending(null); setMarked(new Set()); setNote(null); react('aha') }
@@ -227,7 +235,7 @@ function Game({ d, level, kicker, onNext, onHelp, picker }: { d: Deal; level: Le
       </Celebrate>
     )
     return (
-      <Celebrate rang best={won.record && won.best !== undefined} perfect={won.stars === 3} reward={won.reward} kicker={kicker} headline="Covered!"
+      <Celebrate rang best={won.record && won.best !== undefined} voice={VOICE} reward={won.reward} kicker={kicker} headline="Covered!"
         sub={won.record && won.best !== undefined ? `New best time on ${level}!` : won.best !== undefined ? `Best on ${level}: ${formatMs(won.best)}` : misses ? `Max ${won.stars} stars after a wrong area.` : `First ${level} board done!`}
         onAgain={onNext} againLabel="Next board"
         tiles={<>
@@ -266,7 +274,7 @@ function Game({ d, level, kicker, onNext, onHelp, picker }: { d: Deal; level: Le
       </div>
 
       <div className="mt-3 rounded-3xl bg-card p-3 shadow-[0_5px_0_var(--color-side)]">
-        <DominoBoard board={board} pieces={pieces} pending={pending} pressed={phase === 'play' ? pressed : null} pairs={linked.pairs} left={linked.left} colours={painted} lit={lit} won={phase === 'won'}
+        <DominoBoard board={board} pieces={pieces} pending={pending} pressed={phase === 'play' ? pressed : null} pairs={linked.pairs} left={linked.left} colours={painted} lit={lit} won={phase === 'won'} topple={topple}
           marked={showMarked ? marked : null} stuck={phase === 'play' ? lonely : undefined} faded={phase === 'mark' || phase === 'proving' || phase === 'proved'}
           boardRef={boardRef} onKey={tap} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} />
       </div>

@@ -21,6 +21,10 @@ export class Cam {
   readonly up: Vec
   readonly eye: Vec
   readonly n: number
+  /** Turns the table round its middle, in radians: a cake stand, or a lean to look past something. */
+  yaw = 0
+  /** Draws everything this many times as big, round the middle of the canvas. */
+  zoom = 1
   constructor(n: number, tilt: number, far = 2.3) {
     this.n = n; this.D = n * far; this.sin = Math.sin(tilt); this.cos = Math.cos(tilt)
     this.up = [0, -this.cos, this.sin]; this.eye = [0, this.D * this.sin, this.D * this.cos]
@@ -33,18 +37,26 @@ export class Cam {
   }
   /** A spot on the table, measured from the middle of the board. */
   world(x: number, y: number, z: number): Vec { return [x - this.n / 2, y - this.n / 2, z] }
+  private turned(v: Vec, a = this.yaw): Vec { if (!a) return v; const s = Math.sin(a), c = Math.cos(a); return [v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2]] }
+  /** How near the camera a spot on the table is, for drawing from the back to the front. */
+  near(x: number, y: number) { return this.turned(this.world(x, y, 0))[1] }
   /** From space to the canvas; f is how many pixels one unit is there. */
-  px(v: Vec): Pt {
-    const f = (this.D / Math.max(0.5, this.D - (v[1] * this.sin + v[2] * this.cos))) * this.S
+  px(at: Vec): Pt {
+    const v = this.turned(at), f = this.zoom * (this.D / Math.max(0.5, this.D - (v[1] * this.sin + v[2] * this.cos))) * this.S
     return { x: this.cx + v[0] * f, y: this.cy + (v[1] * this.cos - v[2] * this.sin) * f, f }
   }
   p(x: number, y: number, z = 0) { return this.px(this.world(x, y, z)) }
   /** Whether a face at `at` pointing along `n` (both in space) can be seen. */
-  sees(at: Vec, n: Vec) { return dot(n, [this.eye[0] - at[0], this.eye[1] - at[1], this.eye[2] - at[2]]) > 0 }
+  sees(where: Vec, way: Vec) { const at = this.turned(where), n = this.turned(way); return dot(n, [this.eye[0] - at[0], this.eye[1] - at[1], this.eye[2] - at[2]]) > 0 }
+  /** The spot on the table (z = 0) under a point of the canvas. */
+  floorAt(px: number, py: number) {
+    const u = (px - this.cx) / this.S / this.zoom, v = (py - this.cy) / this.S / this.zoom
+    const Y = v / (this.cos + (v * this.sin) / this.D), X = u * (1 - (Y * this.sin) / this.D), [x, y] = this.turned([X, Y, 0], -this.yaw)
+    return { x: x + this.n / 2, y: y + this.n / 2 }
+  }
   /** The square under a point of the canvas, or -1. A tap means the floor, not what stands on it. */
   cellAt(px: number, py: number) {
-    const u = (px - this.cx) / this.S, v = (py - this.cy) / this.S
-    const Y = v / (this.cos + (v * this.sin) / this.D), X = u * (1 - (Y * this.sin) / this.D), x = Math.floor(X + this.n / 2), y = Math.floor(Y + this.n / 2)
+    const at = this.floorAt(px, py), x = Math.floor(at.x), y = Math.floor(at.y)
     return x < 0 || y < 0 || x >= this.n || y >= this.n ? -1 : y * this.n + x
   }
 }

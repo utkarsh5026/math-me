@@ -39,6 +39,8 @@ const CAST: Readonly<Record<string, readonly [Pal['body'], Pal['top'], Pal['eyes
   '/chaser': ['egg', 'bunny', 'side', 'oh', 'hop'],
   '/pastme': ['bean', 'phones', 'odd', 'smirk', 'nod'],
   '/achoo': ['cloud', 'none', 'dots', 'wobble', 'squash'],
+  '/borders': ['gumdrop', 'cat', 'dots', 'grin', 'wiggle'],
+  '/kitchen': ['bean', 'cap', 'brave', 'tongue', 'hop'],
   '/mines': ['ball', 'fuse', 'brave', 'tooth', 'hop'],
   '/liars': ['egg', 'horns', 'side', 'smirk', 'wiggle'],
   '/alibi': ['gumdrop', 'cap', 'specs', 'flat', 'nod'],

@@ -6,7 +6,7 @@ import { Btn, BtnLink, CountUp } from './ui'
 import { Icon, type IconName } from './icons'
 import { SharedContext } from './shared'
 import { chestAvailable, levelInfo, openChest, titleLine, type Badge, type Reward } from '../lib/game'
-import { endingFor, type EndingFacts } from '../lib/ending'
+import { endingFor, type Ending, type EndingFacts } from '../lib/ending'
 import { sfx } from '../lib/sound'
 import { useData } from '../lib/storage'
 
@@ -112,7 +112,7 @@ export function Chest() {
   )
 }
 
-/** What each ending sounds like. */
+/** What each ending sounds like, unless the game has a voice of its own for it. */
 const ENDINGS = { best: sfx.newBest, perfect: sfx.perfect, solved: sfx.win, over: sfx.roundOver }
 
 export interface CelebrateProps extends Omit<EndingFacts, 'party'> {
@@ -125,6 +125,8 @@ export interface CelebrateProps extends Omit<EndingFacts, 'party'> {
   onRetry?: () => void; retryLabel?: string
   /** Par matched on a retry: a bigger party than a first solve. */
   nailed?: boolean
+  /** The game's own sounds for some of the endings, in place of the shared ones. */
+  voice?: Partial<Record<Ending, () => void>>
 }
 
 /**
@@ -133,7 +135,7 @@ export interface CelebrateProps extends Omit<EndingFacts, 'party'> {
  * shared board (the Daily Puzzle or a challenge) the score sits on its stamped
  * calendar page, with the challenge card under it.
  */
-export default function Celebrate({ reward, mood = 'party', party = mood === 'party' || mood === 'starstruck' || mood === 'cheer', kicker, headline, sub, tiles, children, onAgain, againLabel = 'Play again', onRetry, retryLabel = 'Retry this board', nailed = false, best, perfect, rang, over, home = '/' }: CelebrateProps) {
+export default function Celebrate({ reward, mood = 'party', party = mood === 'party' || mood === 'starstruck' || mood === 'cheer', kicker, headline, sub, tiles, children, onAgain, againLabel = 'Play again', onRetry, retryLabel = 'Retry this board', nailed = false, best, perfect, rang, over, voice, home = '/' }: CelebrateProps) {
   const shared = useContext(SharedContext)
   const [levelUp, setLevelUp] = useState(false)
   const shownLevel = useRef(false)
@@ -145,8 +147,8 @@ export default function Celebrate({ reward, mood = 'party', party = mood === 'pa
   useEffect(() => {
     if (played.current) return
     played.current = true
-    if (ending) ENDINGS[ending]()
-  }, [ending])
+    if (ending) (voice?.[ending] ?? ENDINGS[ending])()
+  }, [ending, voice])
   // The keys as they are now, in a ref: a page that re-renders behind this screen must not restart the wait below.
   const keys = useRef({ onAgain, onRetry, levelUp })
   keys.current = { onAgain, onRetry, levelUp }

@@ -515,8 +515,104 @@ The page is `Memory.tsx`.
 
 ---
 
+## Borders
+
+**Status:** ✅ #176 · **Was:** new, **now** 11 of 12 · **Route:** A, the table camera · **Size:** L
+
+**The idea: a layer cake you want to pick up.** Areas are blocks of cake with a real cut between them, on a stand that turns.
+
+| Moment | Then |
+|---|---|
+| A new cake | Its areas fall onto the stand one by one, each a note higher, while the stand swings round to face you |
+| Pick up a square | It lifts with its fruit, which gets a fright. Everyone looks at it, and gold pearls show where it can go |
+| Trade | Two squares cut out, fly past each other and turn over once. Their fruit hop out of the way. A short freeze, crumbs, and the squares next door feel it |
+| An area changes hands | New icing runs out from the cut, and the fruit that now win jump as it reaches them |
+| Not allowed | Both squares strain and drop back, and the ones that would come loose shake inside a red ring |
+| A win | The light goes down, each area won stands up with a candle, then the whole cake turns once under "10 beat 15!" |
+| Can't be done | The icing goes plain and berries hop into threes. The last three is one short |
+| You think | Fruit blink and glance about, and now and then one can't sit still |
+
+**What the build decided.**
+
+- Colour says who wins an area, so it can't also say which area is which. The cuts do that: a real gap, and a rope of cream piped inside every edge.
+- Most squares have no legal trade at a given moment, so a small pearl marks those that do. Without it, picking felt like guessing. Which trade is good is still yours to find.
+- Fruit only feel what anyone can see: glad in an area they win, hopeful when one short, sad otherwise. They never know whether the cake can be done.
+- The candle stands on a blueberry's square, so it never hides a berry.
+- Swipe beside the cake to turn the stand. It swings back, so the board is always where you left it.
+- With reduced motion: squares change places at once, no turn, shake, freeze or flying bits, and a resting cake isn't repainted.
+- About 1 ms a frame (median, desktop browser with no graphics card).
+
+---
+
+## Kitchen
+
+**Status:** ✅ #177, in real 3D (the dinner party), 12 of 12 by the builder's own count; not yet played on a phone · **Size:** L
+
+**The idea: a kitchen that is hungry.** The knife, the pan and the oven are characters. They love to work and fall asleep when they have nothing to do, so an idle station, the thing the puzzle is about, is something you see.
+
+| Moment | Then |
+|---|---|
+| A new kitchen | The dishes drop onto their plates one by one |
+| Send a dish | It hops to its station, which wakes up. The oven gulps it down |
+| The clock runs | The cleaver hops along the dish, the pan tosses it over flames, the oven munches. A ring round each counts its minutes down |
+| A step is done | The dish hops back changed: sliced, browned, baked. The counter bell rings, a note higher each time |
+| Its station is busy | The dish shakes its head, the station frowns, and Pi says for how long |
+| Nothing to do | The station nods off, with z's |
+| Served | Everyone grins and the dishes jump. At par it's PERFECT! and a shower of stars |
+| Late | The stations look worried |
+| After | One strip per station, with the chain that decided the finish outlined |
+
+**What the build decided.**
+
+- Time stands still while there is a choice. The puzzle is the order, never how fast you tap.
+- When nothing can be sent the clock runs by itself, so Wait is only ever a real decision.
+- A tap while the clock runs is kept and hurries it, so a fast player never waits for the show.
+- Par is hidden on Medium and Hard, because a missing par would give away a kitchen that can't be done.
+- The strips after dinner outline a chain, not "the bottleneck": sometimes the finish is decided by several stations handing over to each other.
+- With reduced motion: no tossing, chopping or z's; dishes slide instead of hop, and a resting kitchen isn't repainted.
+
+### Second lift: real 3D
+
+The user, 30 December 2026: "Cam we uplift it add 3d and make it much more fun than we have". The first version has a camera, but every character and dish is a flat drawing standing in it, and all you do is tap.
+
+**What makes it 3D.** `src/components/show/solid3d.ts` is a small WebGL 2 painter written by hand, about 200 lines and no new package: round solids, one sun, real shadows, a camera you can turn. The rules, boards, par and stars don't change, and the timing, waiting taps and undo still come from `kitchenShow.ts`.
+
+| Moment | First version | In both looks |
+|---|---|---|
+| Send a dish | Tap, and it hops | Tap, or **grab it and throw it** at a cook. It tumbles through the air |
+| The wrong cook | Can't happen | It spits the dish straight back |
+| A cook is busy | A shake of the head | It turns red and shakes its whole head |
+| Cooking | Chips and puffs | Real slices with an inside. The cooks are the band: the knife ticks, the pan shakes, the oven plays bass, and all three at once get a tune. Overlapping work is the point of the puzzle, and now you hear it |
+| You think | They sleep | They sleep, look at your finger, and jump when you poke them. Drag to look round |
+| Time passes | A clock on the wall | The sun goes down, and touches the edge of the island at 7:00 exactly |
+| Perfect | A word and stars | Fire or a party, the camera swings round, paper everywhere |
+| Late | Worried faces | It gets dark |
+| Can't be done | Numbers on a card | The busiest cook gets every dish that needs it, one on top of the other, counting up past dinner |
+
+**The two looks.**
+
+- **Three-headed dragon.** Each head is a cook: one chops with its teeth, one breathes fire, one swallows a dish whole and spits it out baked. A mouth holds one dish, so the picture *is* the rule.
+- **Dinner party.** The knife, pan and oven from the first version made solid, and a guest for every dish: a bear, a cat, a frog, a bunny. Each watches its own dinner, eats it when it's ready, and bangs the table when it's late.
+
+**The pick: the dinner party** (the user, 30 December 2026). The builder had recommended the dragon.
+
+**What the build decided.**
+
+- `kitchenShow.ts` still runs the clock, the waiting taps and undo. `kitchenScene.ts` stages it, so nothing about the puzzle was written twice.
+- Without WebGL 2 the first version is drawn instead, from the same show.
+- Guests watch their own dish and nothing else, so a face never hints at a good move.
+- A throw is only another way to tap. On the wrong cook it changes nothing and costs nothing.
+- A finger that starts on a dish picks it up; anywhere else it still scrolls the page.
+- The proof adds up at the busiest cook only after "Can't be done" is claimed and right.
+- With reduced motion: no tumbling, confetti, shaking, camera swing or snoring, and a resting kitchen isn't repainted.
+
+---
+
 ## Log
 
+- 2026-12-30 · #177 · Kitchen added, built on the table camera from the start.
+- 2026-12-30 · #176 · Borders added, built as a 3D cake from the start.
 - 2026-12-29 · #171 · Digit span built (Toy table).
 - 2026-12-29 · #162 · Checkout built (Ride).
 - 2026-12-28 · `claude/feel-roadmap` · All sections written.
+- 2026-12-30 · #177 · Kitchen rebuilt in real 3D as a dinner party, picked by the user over a three-headed dragon.

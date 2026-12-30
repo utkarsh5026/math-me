@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { seeded, type Rng } from './rng'
 import {
-  bestKey, carefulFinish, pairUp, waveIndex, colourGap, deal, fits, isDark, judge, levelKey, LEVELS, matching, missWords, nbrs, proof, proofWords, RULES, squares,
+  bestKey, carefulFinish, chain, fallAt, pairUp, waveIndex, colourGap, deal, fits, isDark, judge, levelKey, LEVELS, matching, missWords, nbrs, proof, proofWords, RULES, squares,
   starsForBoard, stuck, tiling, wallBoard, xpForBoard, type Board, type Domino,
 } from './dominoes'
 
@@ -167,6 +167,35 @@ describe('dominoes rules', () => {
   it('orders squares in a wave from the top-left corner', () => {
     const b = board(['...', '...'])
     expect([0, 1, 2, 3, 4, 5].map(i => waveIndex(b, i))).toEqual([0, 1, 2, 1, 2, 3])
+  })
+
+  it('speeds the chain up, but keeps every knock 45 ms from the next', () => {
+    const gaps = Array.from({ length: 20 }, (_, w) => fallAt(w + 1) - fallAt(w))
+    expect(fallAt(0)).toBe(0)
+    gaps.forEach((g, i) => { expect(g).toBeGreaterThanOrEqual(0.045 - 1e-9); if (i) expect(g).toBeLessThanOrEqual(gaps[i - 1] + 1e-9) })
+    expect(gaps[0]).toBeCloseTo(0.13)
+  })
+
+  it('knocks once for each wave, then comes home on the last domino', () => {
+    const b = board(['....', '....'])
+    // Waves 0, 1, 2 and 3: two dominoes across the top, two along the bottom.
+    const c = chain(b, [[0, 1], [2, 3], [5, 4], [6, 7]], false)
+    expect(c.knocks.map(k => [k.k, k.of, k.back])).toEqual([[0, 3, false], [1, 3, false], [2, 3, false]])
+    expect(c.home).toBeCloseTo(fallAt(3) * 1000 + 60)
+    expect([c.turn, c.last]).toEqual([null, 3])
+  })
+
+  it('runs the chain back again for full marks, on any board it deals', () => {
+    for (let s = 0; s < 60; s++) for (const l of LEVELS) {
+      const d = deal(l, seeded(s))
+      if (!d.tiling) continue
+      const once = chain(d.board, d.tiling, false), c = chain(d.board, d.tiling, true), of = once.knocks.length
+      expect(c.knocks).toHaveLength(2 * of + 1)
+      expect(c.knocks.filter(k => k.back)).toHaveLength(of)
+      const at = [...c.knocks.map(k => k.ms), c.home]
+      at.slice(1).forEach((ms, i) => expect(ms - at[i]).toBeGreaterThanOrEqual(45 - 1e-6))
+      expect(c.turn!).toBeGreaterThan(once.home)
+    }
   })
 
   it('finds squares left with no partner', () => {
