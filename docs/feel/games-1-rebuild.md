@@ -421,7 +421,7 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Cut
 
-**Status:** ✅ `claude/wizardly-ramanujan-2kn218` (Building site) · **Wave:** 3 · **Was:** 4 of 12, **now** 10 · **Route:** D, with the clock from [K2](kit.md#k2--the-timeline) · **Size:** M
+**Status:** ✅ #178 (Building site) · **Wave:** 3 · **Was:** 4 of 12, **now** 10 · **Route:** D, with the clock from [K2](kit.md#k2--the-timeline) · **Size:** M
 
 **Before.** Candy canes on a cake. A cut made everything that came off drop as one stiff piece, off the bottom of the screen in 0.85 s. Falling is the reward in this game, and it was one shape leaving.
 

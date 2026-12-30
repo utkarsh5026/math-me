@@ -215,7 +215,7 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
-- 2026-12-30 · `claude/wizardly-ramanujan-2kn218` · **Cut** moved to a building site (picked from three lab looks in #170: Building site, Balloons, Icicles; the falls come from #166), from 4 to 10 of 12 by the builder's own count. A flat SVG board whose duel runs on the kit's `Clock`, so a tap hurries Pi. The tap is never kept as a move: in a duel with no undo, a double tap would throw a beam away.
+- 2026-12-30 · #178 · **Cut** moved to a building site (picked from three lab looks in #170: Building site, Balloons, Icicles; the falls come from #166), from 4 to 10 of 12 by the builder's own count. A flat SVG board whose duel runs on the kit's `Clock`, so a tap hurries Pi. The tap is never kept as a move: in a duel with no undo, a double tap would throw a beam away.
 - 2026-12-29 · #174 · **Keys** became rooms you walk through, one round door after another (picked from three lab looks: Big vault, Muncher, Rooms), from 5 to 10 of 12 by the builder's own count. Given more depth at the user's ask: one real camera that leans round the door's face, so the locks stay put under a finger.
 - 2026-12-29 · #172 · **Deck Run** at a card table with Pi dealing, in the Chip tower look with living cards, from 4 to 11 of 12 by the builder's own count.
 - 2026-12-29 · #171 · **Digit span** on a toy train (picked from three lab looks: Toy table, Station, Mountain line), from 3 to 10 of 12 by the builder's own count. How long each digit can be read is pinned by a test, since here the timing is the game.
