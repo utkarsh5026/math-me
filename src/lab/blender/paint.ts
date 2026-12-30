@@ -40,7 +40,7 @@ void main(){
   vec3 N=normalize(n), c=C*v.rgb, V=normalize(E-w);
   if(!gl_FrontFacing){ if(U.w>.5){ c=IN; N=normalize(vec3(.35,.45,.8)); } else N=-N; }
   vec3 s=l.xyz/l.w*.5+.5; float sh=0.; for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++) sh+=texture(D,vec3(s.xy+vec2(i,j)*.0011,s.z-.0012)); sh/=9.; if(s.x<0.||s.x>1.||s.y<0.||s.y>1.||s.z>1.) sh=1.;
-  float d=dot(N,L), lit=smoothstep(-.12,.75,d)*mix(.12,1.,sh), ao=mix(.3,1.,v.a);
+  float d=dot(N,L), lit=smoothstep(-.12,.75,d)*mix(.25,1.,sh), ao=mix(.5,1.,v.a);
   c=c*c*(c*.3+.7);
   // Light that finds its way into a crease has bounced off warm things first.
   vec3 soft=vec3(pow(ao,.8),pow(ao,1.15),pow(ao,1.05)), r=c*(mix(FLOOR,SKY,N.y*.5+.5)*soft+SUN*lit*mix(.55,1.,ao));
