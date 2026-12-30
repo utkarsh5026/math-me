@@ -525,7 +525,7 @@ The page is `Memory.tsx`.
 
 ## Kitchen
 
-**Status:** 🧪 second lift to real 3D, two looks at `/lab/kitchen-lift`, `claude/peaceful-newton-jy2u0p` · **First version:** ✅ #177, 11 of 12 by the builder's own count · **Size:** L
+**Status:** ✅ #177, in real 3D (the dinner party), 12 of 12 by the builder's own count; not yet played on a phone · **Size:** L
 
 **The idea: a kitchen that is hungry.** The knife, the pan and the oven are characters. They love to work and fall asleep when they have nothing to do, so an idle station, the thing the puzzle is about, is something you see.
 
@@ -554,7 +554,7 @@ The page is `Memory.tsx`.
 
 The user, 30 December 2026: "Cam we uplift it add 3d and make it much more fun than we have". The first version has a camera, but every character and dish is a flat drawing standing in it, and all you do is tap.
 
-**What makes it 3D.** `src/lab/solid3d.ts` is a small WebGL 2 painter written by hand, about 200 lines and no new package: round solids, one sun, real shadows, a camera you can turn. The rules, boards, par and stars don't change, and the timing, waiting taps and undo still come from `kitchenShow.ts`.
+**What makes it 3D.** `src/components/show/solid3d.ts` is a small WebGL 2 painter written by hand, about 200 lines and no new package: round solids, one sun, real shadows, a camera you can turn. The rules, boards, par and stars don't change, and the timing, waiting taps and undo still come from `kitchenShow.ts`.
 
 | Moment | First version | In both looks |
 |---|---|---|
@@ -573,9 +573,17 @@ The user, 30 December 2026: "Cam we uplift it add 3d and make it much more fun t
 - **Three-headed dragon.** Each head is a cook: one chops with its teeth, one breathes fire, one swallows a dish whole and spits it out baked. A mouth holds one dish, so the picture *is* the rule.
 - **Dinner party.** The knife, pan and oven from the first version made solid, and a guest for every dish: a bear, a cat, a frog, a bunny. Each watches its own dinner, eats it when it's ready, and bangs the table when it's late.
 
-**What each costs.** The dragon needs new words and icons for the stations (bite, fire, belly) on the tickets, in How to play and in hints. The party keeps them all, but draws more and is fuller on a small phone.
+**The pick: the dinner party** (the user, 30 December 2026). The builder had recommended the dragon.
 
-**Still to settle when one is built.** Without WebGL 2 the game falls back to today's kitchen. How to play uses the real stage. The painter moves to `show/` with tests, and the kit gets it as a fifth route. It hasn't been measured on a real phone.
+**What the build decided.**
+
+- `kitchenShow.ts` still runs the clock, the waiting taps and undo. `kitchenScene.ts` stages it, so nothing about the puzzle was written twice.
+- Without WebGL 2 the first version is drawn instead, from the same show.
+- Guests watch their own dish and nothing else, so a face never hints at a good move.
+- A throw is only another way to tap. On the wrong cook it changes nothing and costs nothing.
+- A finger that starts on a dish picks it up; anywhere else it still scrolls the page.
+- The proof adds up at the busiest cook only after "Can't be done" is claimed and right.
+- With reduced motion: no tumbling, confetti, shaking, camera swing or snoring, and a resting kitchen isn't repainted.
 
 ---
 
@@ -586,3 +594,4 @@ The user, 30 December 2026: "Cam we uplift it add 3d and make it much more fun t
 - 2026-12-29 · #171 · Digit span built (Toy table).
 - 2026-12-29 · #162 · Checkout built (Ride).
 - 2026-12-28 · `claude/feel-roadmap` · All sections written.
+- 2026-12-30 · #177 · Kitchen rebuilt in real 3D as a dinner party, picked by the user over a three-headed dragon.

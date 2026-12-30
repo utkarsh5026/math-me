@@ -910,6 +910,31 @@ export const sfx = {
   bordersStand(k = 0) { if (!on()) return; const f = [523, 659, 784][k] ?? 1047; boom(150 + 30 * k, 0, 0.12, 0.14, 80); tone(f, 0.03, 0.28, 'triangle', 0.13); tone(f * 2, 0.03, 0.2, 'sine', 0.04) },
   /** Borders: berries line up in a group, a C chord a note at a time; one berry short stops before the last note and sags. */
   bordersGroup(full = true) { if (!on()) return; [523, 659, 784].slice(0, full ? 3 : 2).forEach((f, i) => tone(f, i * 0.09, 0.13, 'triangle', 0.1)); if (!full) tone(311, 0.34, 0.3, 'sine', 0.08, 262) },
+  /** Kitchen: the cooks are the band, on the n-th eighth note. The knife ticks, the pan shakes, the oven is the bass, and all three at once get a tune. */
+  kitchenBeat(n = 0, cut = false, fry = false, bake = false) {
+    if (!on()) return
+    const s = n % 8
+    if (cut && s % 3 !== 1) { tone(1900, 0, 0.03, 'triangle', 0.035); boom(330, 0, 0.05, 0.05, 210) }
+    if (fry) hiss(0, 0.06, s % 2 ? 0.04 : 0.02, 6500, 3800)
+    if (bake && s % 3 === 0) boom(s ? 98 : 131, 0, 0.13, 0.13, s ? 82 : 110)
+    if (cut && fry && bake) tone([523, 587, 659, 784, 880, 1047, 1175, 1319][(n * 3) % 8], 0, 0.12, 'triangle', 0.05)
+  },
+  /** Kitchen: a dish is picked up. */
+  kitchenGrab() { if (!on()) return; tone(440, 0, 0.07, 'sine', 0.08, 620) },
+  /** Kitchen: a dish flies off, a rising whoosh. */
+  kitchenFly() { if (!on()) return; tone(330, 0, 0.2, 'sine', 0.06, 880); hiss(0, 0.18, 0.03, 900, 3200) },
+  /** Kitchen: a dish let go of drops back on its plate. */
+  kitchenDrop() { if (!on()) return; boom(200, 0, 0.09, 0.1, 120) },
+  /** Kitchen: thrown at the wrong cook, it's spat straight back. */
+  kitchenSpit() { if (!on()) return; boom(420, 0, 0.07, 0.12, 140); hiss(0, 0.07, 0.06, 2600, 700) },
+  /** Kitchen: a cook is poked, a rubbery up and down. */
+  kitchenPoke() { if (!on()) return; tone(300, 0, 0.09, 'sine', 0.1, 560); tone(560, 0.09, 0.12, 'sine', 0.08, 320) },
+  /** Kitchen: a sleeper's bubble bursts. */
+  kitchenPop() { if (!on()) return; tone(700, 0, 0.05, 'sine', 0.08, 1500) },
+  /** Kitchen: the n-th dish lands on a cook who can't take them all, a thump under a rising note. */
+  kitchenStack(n = 1) { if (!on()) return; boom(170, 0, 0.12, 0.15, 90); tone(784 * 2 ** (n / 6), 0.02, 0.18, 'triangle', 0.09) },
+  /** Kitchen: hungry guests bang the table. */
+  kitchenBang() { if (!on()) return; boom(120, 0, 0.13, 0.18, 55); hiss(0, 0.05, 0.05, 1400, 400) },
   /** Kitchen: one stroke of the knife, a tick and a knock of wood. Heard all the time, so it is tiny. */
   kitchenChop() { if (!on()) return; tone(1900, 0, 0.03, 'triangle', 0.035); boom(330, 0, 0.05, 0.05, 210) },
   /** Kitchen: a station gets a dish. 0 the knife is drawn, 1 the pan sizzles, 2 the oven gulps. */

@@ -67,7 +67,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Gate Runner | 2 | 2 | 2 | 1 | 2 | 2 | 11 | [keep](games-3-keep.md#gate-runner) |
 | Robots | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#robots) |
 | Borders | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#borders) |
-| Kitchen | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#kitchen) |
+| Kitchen | 2 | 2 | 2 | 2 | 2 | 2 | 12 | [done](games-1-rebuild.md#kitchen) |
 | Checkout | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#checkout) |
 | Deck Run | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#deck-run) |
 | Roll | 2 | 2 | 2 | 2 | 2 | 0 | 10 | [done](games-1-rebuild.md#roll) |
@@ -229,3 +229,4 @@ Newest first: date, branch or PR, what changed.
 - 2026-12-29 · #161 · **Pancakes** shipped with the Big toss look, from 5 to 9 of 12 by the builder's own count. The kit gained a thick round thing that can bend (`disc` in `show/solids.ts`).
 - 2026-12-28 · #160 · **Roll** shipped with the Friend die on the Mirror tray, from 3 to 10 of 12 by the builder's own count. The kit's loop, clock, table camera, boxes and bits are in `src/components/show/`.
 - 2026-12-28 · `claude/feel-roadmap` · Folder created: the level, all 57 games scored, the kit, a section for every game, the order.
+- 2026-12-30 · #177 · **Kitchen** again, the first game in real 3D (route E in the kit): 12 of 12 by the builder's own count. The user picked the dinner party over a three-headed dragon.

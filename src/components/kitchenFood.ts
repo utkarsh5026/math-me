@@ -1,7 +1,7 @@
 import type { Food } from '../lib/kitchen'
-import { box, cut, mul, put, rgb, spun, type Finish, type Mat, type Painter, type Solid } from './solid3d'
+import { box, cut, mul, put, rgb, spun, I, type Brush, type Finish, type Mat, type Solid } from './show/solid3d'
 
-/** Every dish as solids, before and after the knife, the pan and the oven. Lab only. */
+/** Kitchen's dishes as solids, before and after the knife, the pan and the oven. Nothing here knows the rules; kitchenScene.ts decides. */
 export type Did = readonly [boolean, boolean, boolean]
 const APPLE = spun('apple', [[0, -0.36], [0.12, -0.39], [0.28, -0.33], [0.4, -0.14], [0.44, 0.08], [0.38, 0.27], [0.24, 0.36], [0.1, 0.34], [0, 0.26]])
 const ROOT = spun('root', [[0, -0.62], [0.06, -0.58], [0.13, -0.35], [0.2, 0], [0.26, 0.26], [0.25, 0.38], [0.16, 0.45], [0, 0.46]])
@@ -11,8 +11,8 @@ const TAIL = cut('tail', [[0.02, 0.06], [0.34, 0.27], [0.27, 0], [0.34, -0.27], 
 const INSIDE: Record<Food, string> = { pizza: '#ffd98a', carrot: '#ffb765', pie: '#fff3cf', bread: '#fff1d0', steak: '#e8778a', potato: '#ffe9ad', fish: '#ffd2c2' }
 
 /** Draws a dish standing at `m`. `gap` pulls its slices apart (0 is whole). */
-export function food(P: Painter, m: Mat, kind: Food, [chopped, fried, baked]: Did, gap = chopped ? 1 : 0) {
-  const parts: [Solid, Mat, string, Finish?][] = [], O = put(ID, 0, 0, 0)
+export function food(P: Brush, m: Mat, kind: Food, [chopped, fried, baked]: Did, gap = chopped ? 1 : 0) {
+  const parts: [Solid, Mat, string, Finish?][] = [], O = I
   const add = (s: Solid, l: Mat, c: string, f?: Finish) => parts.push([s, l, c, f])
   if (kind === 'pizza') {
     const T = put(O, 0, 0.34, 0, 0.95)
@@ -57,4 +57,3 @@ export function food(P: Painter, m: Mat, kind: Food, [chopped, fried, baked]: Di
     for (const [s, l, c, f] of parts) P.draw(s, mul(at, l), c, whole ? f : { ...f, slice: { by: [l[0], l[4], l[8], l[12]], from: i < 0 ? -9 : i ? 0.15 : -0.15, to: i > 0 ? 9 : i ? -0.15 : 0.15, inside: rgb(INSIDE[kind]) } })
   }
 }
-const ID = put(new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), 0, 0, 0)

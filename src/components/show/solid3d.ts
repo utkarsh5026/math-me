@@ -1,7 +1,12 @@
 /**
- * Real 3D with nothing installed (lab only): solids with a true camera, one
- * sun, real shadows and depth, on WebGL 2. x goes right, y up, z towards you.
- * A scene calls draw() for every solid each frame and then flush().
+ * Real 3D with nothing installed (route E in docs/feel/kit.md): solids, one
+ * sun, real shadows and a true camera, on WebGL 2. x goes right, y up, z
+ * towards you. A scene draws every solid each frame through a Brush; the
+ * Painter keeps the list and paints it all at once.
+ *
+ * One painter serves the whole app. It paints out of sight and the picture is
+ * copied to the canvas on the page, so any number of stages share one graphics
+ * context, and words and rings can be drawn on top as usual.
  */
 export type V3 = readonly [number, number, number]
 export type Mat = Float32Array
@@ -124,20 +129,44 @@ export interface Finish { /** 0 matt to 1 wet. */ shine?: number; /** 0 lit by t
 interface Item extends Finish { s: Solid; m: Mat; c: V3 }
 export interface Mood { sun: V3; sky: V3; floor: V3; top: V3; low: V3; light: V3 }
 
-export class Painter {
+/** The camera: where a point of the scene is on the picture, and back again for a finger. */
+export class Lens {
+  vp: Mat = I
+  private inv = { eye: [0, 0, 0] as V3, right: [1, 0, 0] as V3, up: [0, 1, 0] as V3, way: [0, 0, -1] as V3, k: 1, aspect: 1 }
+  get eye() { return this.inv.eye }
+  /** Looks at a point from a distance, turned by yaw and raised by pitch. */
+  look(at: V3, yaw: number, pitch: number, far: number, fov: number, aspect: number, roll = 0) {
+    const back: V3 = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)], eye: V3 = [at[0] + back[0] * far, at[1] + back[1] * far, at[2] + back[2] * far]
+    const r0 = unit(cross([0, 1, 0], back)), u0 = cross(back, r0), c = Math.cos(roll), s = Math.sin(roll), right = r0.map((x, i) => x * c + u0[i] * s) as unknown as V3, up = u0.map((x, i) => x * c - r0[i] * s) as unknown as V3
+    const k = 1 / Math.tan(fov / 2), n = 1, f = 60, view = new Float32Array([right[0], up[0], back[0], 0, right[1], up[1], back[1], 0, right[2], up[2], back[2], 0, -dot(right, eye), -dot(up, eye), -dot(back, eye), 1])
+    this.vp = mul(new Float32Array([k / aspect, 0, 0, 0, 0, k, 0, 0, 0, 0, -(f + n) / (f - n), -1, 0, 0, (-2 * f * n) / (f - n), 0]), view)
+    this.inv = { eye, right, up, way: [-back[0], -back[1], -back[2]], k, aspect }
+  }
+  /** Where a point of the scene is on the canvas, from 0 to 1, and how big one unit is there as a share of its height. */
+  see(p: V3) { const m = this.vp, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return { x: ((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w) * 0.5 + 0.5, y: 0.5 - ((m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w) * 0.5, s: this.inv.k / w / 2 } }
+  /** The point under a finger, on the plane through `p` that faces the camera. */
+  under(x: number, y: number, p: V3): V3 {
+    const { eye, right, up, way, k, aspect } = this.inv, a = ((x * 2 - 1) * aspect) / k, b = (1 - y * 2) / k, t = dot(sub(p, eye), way)
+    return [0, 1, 2].map(i => eye[i] + (way[i] + right[i] * a + up[i] * b) * t) as unknown as V3
+  }
+}
+
+/** What a scene draws with. The Painter is one; a test can be another. */
+export interface Brush { draw(s: Solid, m: Mat, c: V3 | string, f?: Finish): void }
+
+export class Painter implements Brush {
+  readonly cv: HTMLCanvasElement
   private readonly gl: WebGL2RenderingContext
   private readonly main: WebGLProgram; private readonly dark: WebGLProgram; private readonly sky: WebGLProgram
   private readonly fb: WebGLFramebuffer; private readonly tex: WebGLTexture
   private readonly meshes = new Map<Solid, { a: WebGLVertexArrayObject; n: number }>()
   private readonly locs = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>()
   private list: Item[] = []
-  private vp: Mat = I
-  private inv = { eye: [0, 0, 0] as V3, right: [1, 0, 0] as V3, up: [0, 1, 0] as V3, way: [0, 0, -1] as V3, k: 1, aspect: 1 }
   private readonly SIZE = 1536
   constructor(cv: HTMLCanvasElement) {
     const gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'low-power' })
     if (!gl) throw new Error('no WebGL 2')
-    this.gl = gl
+    this.gl = gl; this.cv = cv
     const prog = (v: string, f: string) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]] as const) { const h = gl.createShader(t)!; gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(h) ?? 'shader'); gl.attachShader(p, h) } gl.linkProgram(p); this.locs.set(p, new Map()); return p }
     this.main = prog(VS, FS); this.dark = prog(SV, SF); this.sky = prog(BV, BF)
     this.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, this.SIZE, this.SIZE)
@@ -155,23 +184,11 @@ export class Painter {
     }
     return m
   }
-  /** Looks at a point from a distance, turned by yaw and raised by pitch. */
-  look(at: V3, yaw: number, pitch: number, far: number, fov: number, aspect: number, roll = 0) {
-    const back: V3 = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)], eye: V3 = [at[0] + back[0] * far, at[1] + back[1] * far, at[2] + back[2] * far]
-    const r0 = unit(cross([0, 1, 0], back)), u0 = cross(back, r0), c = Math.cos(roll), s = Math.sin(roll), right = r0.map((x, i) => x * c + u0[i] * s) as unknown as V3, up = u0.map((x, i) => x * c - r0[i] * s) as unknown as V3
-    const k = 1 / Math.tan(fov / 2), n = 1, f = 60, view = new Float32Array([right[0], up[0], back[0], 0, right[1], up[1], back[1], 0, right[2], up[2], back[2], 0, -dot(right, eye), -dot(up, eye), -dot(back, eye), 1])
-    this.vp = mul(new Float32Array([k / aspect, 0, 0, 0, 0, k, 0, 0, 0, 0, -(f + n) / (f - n), -1, 0, 0, (-2 * f * n) / (f - n), 0]), view)
-    this.inv = { eye, right, up, way: [-back[0], -back[1], -back[2]], k, aspect }
-  }
-  /** Where a point of the scene is on the canvas, from 0 to 1, and how big one unit is there as a share of its height. */
-  see(p: V3) { const m = this.vp, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return { x: ((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w) * 0.5 + 0.5, y: 0.5 - ((m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w) * 0.5, s: this.inv.k / w / 2 } }
-  /** The point under a finger, on the plane through `p` that faces the camera. */
-  under(x: number, y: number, p: V3): V3 {
-    const { eye, right, up, way, k, aspect } = this.inv, a = ((x * 2 - 1) * aspect) / k, b = (1 - y * 2) / k, t = dot(sub(p, eye), way)
-    return [0, 1, 2].map(i => eye[i] + (way[i] + right[i] * a + up[i] * b) * t) as unknown as V3
-  }
   draw(s: Solid, m: Mat, c: V3 | string, f?: Finish) { this.list.push({ s, m, c: typeof c === 'string' ? rgb(c) : c, ...f }) }
-  flush(w: number, h: number, mood: Mood) {
+  flush(lens: Lens, w: number, h: number, mood: Mood) {
+    // The picture only ever grows: two stages of different sizes would otherwise make a new one every frame.
+    if (this.cv.width < w) this.cv.width = w
+    if (this.cv.height < h) this.cv.height = h
     const gl = this.gl, L = unit(mood.light), r = unit(cross([0, 1, 0], L)), up = cross(L, r), S = 1 / 6.4, Z = 1 / 14, c: V3 = [0, 0.8, -0.6]
     const LP = new Float32Array([r[0] * S, up[0] * S, -L[0] * Z, 0, r[1] * S, up[1] * S, -L[1] * Z, 0, r[2] * S, up[2] * S, -L[2] * Z, 0, -dot(r, c) * S, -dot(up, c) * S, dot(L, c) * Z, 1])
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND)
@@ -181,14 +198,29 @@ export class Painter {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT)
     gl.useProgram(this.sky); gl.depthMask(false); gl.uniform3fv(this.u(this.sky, 'A'), mood.top); gl.uniform3fv(this.u(this.sky, 'B'), mood.low); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true)
     const p = this.main
-    gl.useProgram(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(this.u(p, 'D'), 0); gl.uniformMatrix4fv(this.u(p, 'VP'), false, this.vp); gl.uniformMatrix4fv(this.u(p, 'LP'), false, LP)
-    for (const [k, v] of [['E', this.inv.eye], ['L', L], ['SUN', mood.sun], ['SKY', mood.sky], ['FLOOR', mood.floor], ['FOG', mood.low]] as const) gl.uniform3fv(this.u(p, k), v)
+    gl.useProgram(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(this.u(p, 'D'), 0); gl.uniformMatrix4fv(this.u(p, 'VP'), false, lens.vp); gl.uniformMatrix4fv(this.u(p, 'LP'), false, LP)
+    for (const [k, v] of [['E', lens.eye], ['L', L], ['SUN', mood.sun], ['SKY', mood.sky], ['FLOOR', mood.floor], ['FOG', mood.low]] as const) gl.uniform3fv(this.u(p, k), v)
     const paint = (i: Item) => { gl.uniform3fv(this.u(p, 'C'), i.c); gl.uniform4f(this.u(p, 'U'), i.shine ?? 0.35, i.glow ?? 0, i.alpha ?? 1, i.slice ? 1 : 0); gl.uniform3fv(this.u(p, 'IN'), i.slice?.inside ?? i.c); gl.drawElements(gl.TRIANGLES, one(p, i), gl.UNSIGNED_SHORT, 0) }
     for (const i of this.list) if (i.alpha === undefined) paint(i)
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false)
     for (const i of this.list) if (i.alpha !== undefined) paint(i)
     gl.depthMask(true); this.list = []
   }
-  get count() { return this.list.length }
-  free() { this.gl.getExtension('WEBGL_lose_context')?.loseContext() }
 }
+
+let one: Painter | null | undefined
+/** The app's painter, or null where there is no WebGL 2. Made on first use, and again if the graphics card dropped it. */
+export function painter(): Painter | null {
+  if (one !== undefined) return one
+  if (typeof document === 'undefined') return null
+  try {
+    const cv = document.createElement('canvas')
+    one = new Painter(cv)
+    cv.addEventListener('webglcontextlost', () => { one = undefined }, { once: true })
+  } catch { one = null }
+  return one
+}
+/** Copies what was just painted onto a canvas on the page. */
+export function copyTo(c: CanvasRenderingContext2D, P: Painter, W: number, H: number, w: number, h: number) { c.drawImage(P.cv, 0, P.cv.height - H, W, H, 0, 0, w, h) }
+/** The triangles of a solid, for tests: six numbers a corner (place, then the way out). */
+export const shapeOf = (s: Solid) => made.get(s)?.()

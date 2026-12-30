@@ -9,9 +9,10 @@ import { HowToBtn, useHowTo } from '../components/HowTo'
 import KitchenHowTo from '../components/KitchenHowTo'
 import KitchenStage from '../components/KitchenStage'
 import { Clocks, Count, Ticket, Why } from '../components/KitchenPieces'
-import type { KitchenShow, Tell } from '../components/kitchenShow'
+import type { KitchenScene, Tell } from '../components/kitchenScene'
+import { painter } from '../components/show/solid3d'
 import {
-  busiest, busyAt, canSend, clock, FOOD, generate, LEVELS, levelKey, RULES, sendable, solve, START, starsFor, STATION_NAME, wait, xpForBoard, type Board, type Level, type State, type Station,
+  busiest, busyAt, canSend, clock, FOOD, generate, LEVELS, levelKey, nextOf, RULES, sendable, solve, START, starsFor, STATION_NAME, wait, xpForBoard, type Board, type Level, type State, type Station,
 } from '../lib/kitchen'
 import { CAPPED_STARS, gaveMove, HINT_STEPS } from '../lib/puzzle'
 import { loadPref, savePref } from '../lib/onboarding'
@@ -25,7 +26,7 @@ import { buzz, sfx } from '../lib/sound'
  * Kitchen: several dishes, one knife, one pan, one oven. Send each dish to its
  * next station and have dinner ready as early as it can be. The rules, par and
  * the dealer are in src/lib/kitchen.ts; the kitchen itself is
- * src/components/kitchenShow.ts.
+ * src/components/kitchenScene.ts.
  */
 
 /** A first visit opens on Learn; after that, the last level picked. */
@@ -55,8 +56,11 @@ export default function Kitchen() {
 
 interface End { t: number | null; stars: number; reward: Reward }
 
+/** Whether this browser shows the solid kitchen: only that one can be thrown in and turned. */
+const isSolid = () => !!painter()
+
 function Game({ board: b, kicker, paused, onHelp, onNext, retry, picker }: { board: Board; kicker: string; paused: boolean; onHelp: () => void; onNext: () => void; retry: Retry; picker: ReactNode }) {
-  const show = useRef<KitchenShow | null>(null)
+  const show = useRef<KitchenScene | null>(null), [solid] = useState(isSolid)
   // The page's copy of what the show knows, taken each time the show says something has changed.
   const [st, setSt] = useState<{ state: State; moves: number }>({ state: START, moves: 0 }), [now, setNow] = useState(0), [moving, setMoving] = useState(false)
   const [phase, setPhase] = useState<'play' | 'served' | 'cant'>('play')
@@ -74,6 +78,8 @@ function Game({ board: b, kicker, paused, onHelp, onNext, retry, picker }: { boa
   const head = useRef<HTMLDivElement>(null), foot = useRef<HTMLDivElement>(null), busy = (tried || !live) && !celebrate
   useImmersive(busy)
   useEffect(() => { if (busy && (foot.current?.getBoundingClientRect().bottom ?? 0) > window.innerHeight) head.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }) }, [busy])
+  // The proof is on the table, so the table has to be in view.
+  useEffect(() => { if (phase === 'cant') head.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }) }, [phase])
 
   const finish = useCallback((t: number | null) => {
     const ms = begun.current === null ? 0 : performance.now() - begun.current, stars = starsFor(b, t, capped)
@@ -94,6 +100,8 @@ function Game({ board: b, kicker, paused, onHelp, onNext, retry, picker }: { boa
         setSaid(e.k === 'send' ? `${name} to the ${STATION_NAME[e.m]}.` : 'Waiting.'); break
       case 'undo': setSt({ state: s.state, moves: s.hist.length }); setMoving(false); setMsg(''); setGlow(null); setPoint(null); setSaid(`Taken back. It is ${clock(b, s.state.t)}.`); break
       case 'busy': setMsg(`The ${STATION_NAME[e.m]} is busy for ${min(e.left)} more.`); break
+      case 'wrong': { const m = nextOf(b, s.state.log, e.d); if (m !== undefined) setMsg(`Not the ${STATION_NAME[e.m]} yet: the ${STATION_NAME[m]} is next. Its ticket goes left to right.`); break }
+      case 'poke': onStation(e.m); break
       case 'cooking': setMsg(`${name}: ${min(e.left)} left at the ${STATION_NAME[e.m]}.`); break
       case 'ready': setMsg(`${name}: all done.`); break
       case 'minute': setNow(e.t); break
@@ -102,14 +110,14 @@ function Game({ board: b, kicker, paused, onHelp, onNext, retry, picker }: { boa
       case 'done': setCelebrate(true); break
     }
   }
-  const onStation = (m: Station) => { const j = busyAt(state.log, m, state.t); sfx.tap(); setMsg(j ? `The ${STATION_NAME[m]} has the ${FOOD[b.dishes[j.d]].name.toLowerCase()} for ${min(j.to - state.t)} more.` : `The ${STATION_NAME[m]} is free. Tap a dish to send it.`) }
+  const onStation = (m: Station) => { const j = busyAt(state.log, m, state.t); if (!live) return; setMsg(j ? `The ${STATION_NAME[m]} has the ${FOOD[b.dishes[j.d]].name.toLowerCase()} for ${min(j.to - state.t)} more.` : `The ${STATION_NAME[m]} is free. Tap a dish to send it.`) }
   const undo = () => { if (live) show.current?.undo() }
   const letRun = () => { if (live) show.current?.wait() }
 
   const claimCant = () => {
     if (!live || moving) return
     markTried('kitchen'); setPoint(null)
-    if (b.par === null) { setPhase('cant'); setMsg(''); setGlow(top); sfx.kitchenServed(true); buzz(60); return }
+    if (b.par === null) { setPhase('cant'); setMsg(''); setGlow(show.current?.flat ? top : null); show.current?.proof(); sfx.kitchenServed(true); buzz(60); return }
     sfx.wrong(); buzz(80); setWrongClaim(true); setGlow(null)
     const best = solve(b, state).end
     setMsg(best <= b.time ? `It can be done: from here, by ${clock(b, best)}. Max ${CAPPED_STARS} stars now.` : `It can be done from the start. Undo a few steps and look again. Max ${CAPPED_STARS} stars now.`)
@@ -159,7 +167,7 @@ function Game({ board: b, kicker, paused, onHelp, onNext, retry, picker }: { boa
     )
   }
 
-  const next = live && !moving ? wait(b, state) : null, line = moving ? 'Cooking…' : !state.log.length ? 'Tap a dish to send it to its first station.' : 'Who goes next?'
+  const next = live && !moving ? wait(b, state) : null, line = moving ? 'Cooking…' : !state.log.length ? `Tap a dish${solid ? ', or throw it at' : ' to send it to'} its first station.` : 'Who goes next?'
   return (
     <div className="mx-auto max-w-xl">
       <PageTitle title="Kitchen" sub="Have every dish ready by 7:00." action={<HowToBtn onClick={onHelp} />} />
@@ -195,7 +203,7 @@ function Game({ board: b, kicker, paused, onHelp, onNext, retry, picker }: { boa
       </div>}
       {capped && live && <p className="mt-2 text-center text-sm font-semibold text-muted">Up to {CAPPED_STARS} stars in this kitchen now.</p>}
       <div ref={foot} />
-      <p className="mt-4 text-center text-sm font-semibold text-muted">Tap a dish or its ticket. The clock only runs when nothing can go, or when you tap Wait. Tap the kitchen to hurry it.</p>
+      <p className="mt-4 text-center text-sm font-semibold text-muted">Tap a dish or its ticket{solid && ', or grab the dish and throw it. Drag sideways to look round'}. The clock only runs when nothing can go, or when you tap Wait. Tap the kitchen to hurry it.</p>
 
       <Strategy mode="kitchen">
         <p className="mt-2 font-semibold leading-relaxed text-body">Start by adding up each station. If the knife has 18 minutes of work, dinner takes at least 18 minutes, because it can only chop one dish at a time. The station with the biggest sum is the <b>bottleneck</b>.</p>
