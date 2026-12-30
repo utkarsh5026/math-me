@@ -494,8 +494,38 @@ The page is `Memory.tsx`.
 
 ---
 
+## Borders
+
+**Status:** ✅ #176 · **Was:** new, **now** 11 of 12 · **Route:** A, the table camera · **Size:** L
+
+**The idea: a layer cake you want to pick up.** Areas are blocks of cake with a real cut between them, on a stand that turns.
+
+| Moment | Then |
+|---|---|
+| A new cake | Its areas fall onto the stand one by one, each a note higher, while the stand swings round to face you |
+| Pick up a square | It lifts with its fruit, which gets a fright. Everyone looks at it, and gold pearls show where it can go |
+| Trade | Two squares cut out, fly past each other and turn over once. Their fruit hop out of the way. A short freeze, crumbs, and the squares next door feel it |
+| An area changes hands | New icing runs out from the cut, and the fruit that now win jump as it reaches them |
+| Not allowed | Both squares strain and drop back, and the ones that would come loose shake inside a red ring |
+| A win | The light goes down, each area won stands up with a candle, then the whole cake turns once under "10 beat 15!" |
+| Can't be done | The icing goes plain and berries hop into threes. The last three is one short |
+| You think | Fruit blink and glance about, and now and then one can't sit still |
+
+**What the build decided.**
+
+- Colour says who wins an area, so it can't also say which area is which. The cuts do that: a real gap, and a rope of cream piped inside every edge.
+- Most squares have no legal trade at a given moment, so a small pearl marks those that do. Without it, picking felt like guessing. Which trade is good is still yours to find.
+- Fruit only feel what anyone can see: glad in an area they win, hopeful when one short, sad otherwise. They never know whether the cake can be done.
+- The candle stands on a blueberry's square, so it never hides a berry.
+- Swipe beside the cake to turn the stand. It swings back, so the board is always where you left it.
+- With reduced motion: squares change places at once, no turn, shake, freeze or flying bits, and a resting cake isn't repainted.
+- About 1 ms a frame (median, desktop browser with no graphics card).
+
+---
+
 ## Log
 
+- 2026-12-30 · #176 · Borders added, built as a 3D cake from the start.
 - 2026-12-29 · #171 · Digit span built (Toy table).
 - 2026-12-29 · #162 · Checkout built (Ride).
 - 2026-12-28 · `claude/feel-roadmap` · All sections written.

@@ -431,6 +431,17 @@ const Alibi = () => (
   </span>
 )
 
+/** Borders: a cake cut into pink and blue areas, with a berry and a blueberry on it. */
+const Borders = () => (
+  <svg width={52} height={42} viewBox="0 0 52 42" aria-hidden>
+    <path d="M4 14h44v18q0 4-4 4H8q-4 0-4-4z" fill="#dda45c" /><path d="M4 24h44v4H4z" fill="#fffaf0" />
+    <path d="M8 6h14v12h8v8H4V10q0-4 4-4z" fill="#ffb4ce" stroke="#ff82ae" strokeWidth={1.5} /><path d="M24 6h20q4 0 4 4v16H32V16h-8z" fill="#aedcff" stroke="#6cb7f4" strokeWidth={1.5} />
+    <path d="M13 22c-5-1-8-8-7-11q7-4 14 0c1 3-2 10-7 11z" fill="#ff5277" stroke="#c92b52" strokeWidth={1.2} /><path d="M13 7l-5 3h10z" fill="#4fbf5f" />
+    <circle cx={38} cy={14} r={7} fill="#5b86f0" stroke="#3558b8" strokeWidth={1.2} />
+    <g fill="#2a1f5c"><circle cx={11} cy={14} r={1.2} /><circle cx={15} cy={14} r={1.2} /><circle cx={36} cy={14} r={1.2} /><circle cx={40} cy={14} r={1.2} /></g>
+  </svg>
+)
+
 /** Cryptic: the signal chip over the letters it works on. */
 const Cryptic = () => (
   <span className="flex flex-col items-center gap-[3px]">
@@ -513,7 +524,7 @@ const Achoo = () => (
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/cut': Cut, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code, '/rule': Rule,
-  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/alibi': Alibi, '/loop': Loop, '/bridges': Bridges, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/pastme': PastMe, '/achoo': Achoo, '/gears': Gears, '/target': Target,
+  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/alibi': Alibi, '/loop': Loop, '/bridges': Bridges, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/pastme': PastMe, '/achoo': Achoo, '/borders': Borders, '/gears': Gears, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/cryptic': Cryptic, '/picheats': PiCheats, '/onelie': OneLie, '/groups': Groups,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/shop': MiniShop, '/boss': MiniBoss, '/deckrun': MiniDeckRun, '/memory': MiniMemory, '/tricks': MiniTricks,
 }

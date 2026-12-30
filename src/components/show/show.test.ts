@@ -35,6 +35,17 @@ describe('the clock', () => {
 })
 
 describe('the camera', () => {
+  it('finds the square under a finger when the table is turned and zoomed, and knows what is nearer', () => {
+    const cam = new Cam(5, 0.8, 2.4)
+    cam.fit(358, 320, [[0, 0, 0], [5, 0, 0], [0, 5, 0], [5, 5, 0]])
+    expect(cam.near(2, 4)).toBeGreaterThan(cam.near(2, 1))
+    for (const yaw of [-0.2, 0.7, Math.PI]) for (const zoom of [0.7, 1]) {
+      cam.yaw = yaw; cam.zoom = zoom
+      for (let i = 0; i < 25; i++) { const p = cam.p((i % 5) + 0.5, Math.floor(i / 5) + 0.5); expect(cam.cellAt(p.x, p.y)).toBe(i) }
+    }
+    // Half a turn: what was in front is at the back, and its front face looks away.
+    expect(cam.near(2, 4)).toBeLessThan(cam.near(2, 1)); expect(cam.sees([0, 2, 0], [0, 1, 0])).toBe(false); expect(cam.sees([0, 2, 0], [0, -1, 0])).toBe(true)
+  })
   it('finds the square under a finger at every size and tilt', () => {
     for (const n of [3, 4, 5, 8]) for (const tilt of [0, 0.4, 0.86, 1.1]) for (const far of [1.6, 2.3, 5]) {
       const cam = new Cam(n, tilt, far)
