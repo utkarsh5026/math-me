@@ -525,7 +525,7 @@ The page is `Memory.tsx`.
 
 ## Kitchen
 
-**Status:** ✅ #177 · **Was:** new, **now** 11 of 12 · **Route:** A, the table camera · **Size:** L
+**Status:** 🔨 second lift to real 3D, `claude/peaceful-newton-jy2u0p` · **First version:** ✅ #177, 11 of 12 by the builder's own count · **Size:** L
 
 **The idea: a kitchen that is hungry.** The knife, the pan and the oven are characters. They love to work and fall asleep when they have nothing to do, so an idle station, the thing the puzzle is about, is something you see.
 
