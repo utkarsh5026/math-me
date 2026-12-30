@@ -122,7 +122,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Pop
-**Status:** 💡 · **Wave:** 4 · **Today:** 6 of 12 · **Route:** A, no camera needed, or D · **Size:** M
+**Status:** 🧪 `claude/pop-creatures` · **Wave:** 4 · **Today:** 6 of 12 · **Route:** A, no camera needed, or D · **Size:** M
 
 **Today.** Pi holds up a rule ("Multiples of 7") and bubbles with numbers rise in a tank (`Face`, `Sticker` in `PopPieces.tsx`). You pop the ones that fit. The pace is well worked out. The bubbles are discs.
 
@@ -134,6 +134,21 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **A right one gets away:** only once it's gone, it presses its face to the top from outside.
 
 **Careful.** Every bubble has to behave alike until it's popped or gone. If only the right ones look worried near the top, that's the answer. And scenery bubbles in the distance must never carry a number.
+
+**In the lab** (`/lab/pop-creatures`): three tanks on the real rules. **Lagoon**, a flat sunny tank with a shoal that swims over the sand. **Balloons**, no glass: everyone is puffed up with the number on their tummy, and whizzes off when popped. **Big tank**, one you look into, where the shoal swims a ring through a stone arch and past your nose, with phone tilt.
+
+| Moment | Now | In the lab |
+|---|---|---|
+| A bubble comes up | A disc springs in | A creature in a wobbling bubble holds the number on a cream plate. Same path, speed and sway |
+| Waiting | It sways | They blink, glance, wave and turn, whoever they are. When one bubble pops, all the others look |
+| **A right one** | It swells and fades, six dots | A ring and drops, a happy turn, and off to the shoal, which grows through the run |
+| **A wrong one** | It dims, with the reason under it | A dull thud. It sulks and holds the reason up on a sign, then leaves in a huff |
+| A right one gets away | A chip at the top | Once it is out, it presses its face to the top from outside, with the reason |
+| A clean wave | A chip | The shoal goes once round the tank |
+| Out of hearts | The rest shrink | The light goes, and the last bubbles sink |
+| A tap on nothing | Nothing | Nothing yet: to do in the build |
+
+**What nobody in a bubble may give away.** The tank is never told which bubbles fit (`Riser` in the lab's `pop-run.ts` has no such field), and who is in a bubble comes from the tank's own dice. Whatever isn't a bubble you can still pop is drawn behind them, so no number that matters is ever covered.
 
 **Files.** `PopPieces.tsx`, `Pop.tsx`. **Done when** ten bubbles at once stay smooth in the frame budget and the number is as easy to read as now.
 
