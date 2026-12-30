@@ -252,7 +252,7 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Balance
 
-**Status:** 💡 · **Wave:** 3 · **Today:** 5 of 12 · **Route:** A almost from the side, or D · **Size:** M
+**Status:** 🔨 `claude/wonderful-rubin-nj5hot` · **Wave:** 3 · **Today:** 5 of 12 · **Route:** A almost from the side, or D · **Size:** M
 
 **Today.** `Seesaw` in `BalancePieces.tsx` is a thin bar that turns on a spring, with `Critter` coins in dashed boxes at each end. The coins have two dots for eyes and no feelings. Pi has good lines while it decides.
 
