@@ -198,8 +198,9 @@ export class PathStrip implements Scene {
     this.dirty = false
     // The view draws back until the whole path fits.
     const k = this.end < 0 ? 0 : this.calm ? (this.end > BACK[0] ? 1 : 0) : ease(clamp((this.end - BACK[0]) / (BACK[1] - BACK[0]), 0, 1))
-    const s = lerp(1, (w - 62) / (this.far * GAP), k), big = lerp(1, 0.62, k), mid = lerp(this.view, this.far / 2, k), cx = lerp(w * 0.42, w / 2 - 6, k)
-    const X = (u: number) => cx + (u - mid) * GAP * s
+    const s = lerp(1, (w - 78) / (this.far * GAP), k), big = lerp(1, 0.62, k), mid = lerp(this.view, this.far / 2, k), cx = lerp(w * 0.42, w / 2 - 14, k)
+    // Seen from afar the shore stands clear of the last stone, so that one shows too.
+    const X = (u: number) => cx + (u - mid) * GAP * s + clamp(u - this.last, 0, 1) * 16 * k
     const [sky, hill, sea] = hour(this.hour, this.dark)
     c.save()
     this.backdrop(c, w, h, sky, hill, sea)
