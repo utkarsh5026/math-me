@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'kitchen', date: '2026-12-30', kind: 'game', to: '/kitchen', title: 'Kitchen',
+    text: 'Four dishes, one hungry oven, dinner at 7:00. Tap to chop, fry and bake, and find the order that wastes no time.' },
   { id: 'borders', date: '2026-12-30', kind: 'game', to: '/borders', title: 'Borders',
     text: 'Ten berries, fifteen blueberries, one cake. Trade squares to move the lines, and let the small team win. Swipe the stand to spin it.' },
   { id: 'keys-rooms', date: '2026-12-29', kind: 'update', to: '/keys', title: 'What’s behind the round door?',

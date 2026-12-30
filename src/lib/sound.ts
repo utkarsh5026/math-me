@@ -910,6 +910,34 @@ export const sfx = {
   bordersStand(k = 0) { if (!on()) return; const f = [523, 659, 784][k] ?? 1047; boom(150 + 30 * k, 0, 0.12, 0.14, 80); tone(f, 0.03, 0.28, 'triangle', 0.13); tone(f * 2, 0.03, 0.2, 'sine', 0.04) },
   /** Borders: berries line up in a group, a C chord a note at a time; one berry short stops before the last note and sags. */
   bordersGroup(full = true) { if (!on()) return; [523, 659, 784].slice(0, full ? 3 : 2).forEach((f, i) => tone(f, i * 0.09, 0.13, 'triangle', 0.1)); if (!full) tone(311, 0.34, 0.3, 'sine', 0.08, 262) },
+  /** Kitchen: one stroke of the knife, a tick and a knock of wood. Heard all the time, so it is tiny. */
+  kitchenChop() { if (!on()) return; tone(1900, 0, 0.03, 'triangle', 0.035); boom(330, 0, 0.05, 0.05, 210) },
+  /** Kitchen: a station gets a dish. 0 the knife is drawn, 1 the pan sizzles, 2 the oven gulps. */
+  kitchenOn(m = 0) {
+    if (!on()) return
+    if (m === 0) { hiss(0, 0.09, 0.05, 2600, 5200); tone(1500, 0.04, 0.09, 'triangle', 0.06, 2300) }
+    else if (m === 1) { boom(420, 0, 0.08, 0.1, 260); hiss(0.03, 0.55, 0.06, 5200, 3000) }
+    else { boom(260, 0, 0.16, 0.16, 130); hiss(0.05, 0.3, 0.04, 700, 1500) }
+  },
+  /** Kitchen: a step is finished, the bell on the counter, one note higher each time (C major pentatonic from C5); a finished dish adds two notes. */
+  kitchenDing(n = 1, ready = false) {
+    if (!on()) return
+    const f = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760][Math.max(0, Math.min(n - 1, 9))]
+    tone(f, 0, 0.3, 'sine', 0.13); tone(f * 2.01, 0, 0.16, 'sine', 0.05)
+    if (ready) { tone(784, 0.05, 0.14, 'triangle', 0.1); tone(1175, 0.14, 0.26, 'triangle', 0.1) }
+  },
+  /** Kitchen: that station is busy, two soft knocks going down. */
+  kitchenNo() { if (!on()) return; boom(300, 0, 0.09, 0.12, 190); boom(240, 0.1, 0.12, 0.1, 150) },
+  /** Kitchen: a move is taken back, the clock spun round. */
+  kitchenRewind() { if (!on()) return; tone(700, 0, 0.14, 'triangle', 0.07, 380); hiss(0, 0.12, 0.03, 2500, 900) },
+  /** Kitchen: dinner is ready by 7:00, a C chord; at par it runs on up and rings. */
+  kitchenServed(best = false) {
+    if (!on()) return
+    ;(best ? [523, 659, 784, 1047, 1319] : [523, 659, 784]).forEach((f, i) => { tone(f, i * 0.09, 0.45, 'triangle', 0.1); tone(f * 2, i * 0.09, 0.2, 'sine', 0.04) })
+    if (best) { hiss(0.45, 0.5, 0.04, 5000, 9000); [1047, 1319, 1568].forEach(f => tone(f, 0.5, 0.8, 'sine', 0.07)) }
+  },
+  /** Kitchen: dinner is late, two notes down. */
+  kitchenLate() { if (!on()) return; tone(494, 0, 0.22, 'triangle', 0.1); tone(392, 0.2, 0.4, 'triangle', 0.1) },
   /** Alibi: a bar moves half an hour, a soft wooden tick (triangle, 50 ms) a little higher later in the evening. */
   alibiStep(slot = 0) { if (!on()) return; tone(520 * Math.pow(2, Math.min(slot, 12) / 24), 0, 0.05, 'triangle', 0.06) },
   /** Alibi: two guests' bars meet as their stories say, a little two-note hello (G5 then C6). */
