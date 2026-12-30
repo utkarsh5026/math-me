@@ -525,7 +525,7 @@ The page is `Memory.tsx`.
 
 ## Kitchen
 
-**Status:** 🔨 second lift to real 3D, `claude/peaceful-newton-jy2u0p` · **First version:** ✅ #177, 11 of 12 by the builder's own count · **Size:** L
+**Status:** 🧪 second lift to real 3D, two looks at `/lab/kitchen-lift`, `claude/peaceful-newton-jy2u0p` · **First version:** ✅ #177, 11 of 12 by the builder's own count · **Size:** L
 
 **The idea: a kitchen that is hungry.** The knife, the pan and the oven are characters. They love to work and fall asleep when they have nothing to do, so an idle station, the thing the puzzle is about, is something you see.
 
@@ -549,6 +549,33 @@ The page is `Memory.tsx`.
 - Par is hidden on Medium and Hard, because a missing par would give away a kitchen that can't be done.
 - The strips after dinner outline a chain, not "the bottleneck": sometimes the finish is decided by several stations handing over to each other.
 - With reduced motion: no tossing, chopping or z's; dishes slide instead of hop, and a resting kitchen isn't repainted.
+
+### Second lift: real 3D
+
+The user, 30 December 2026: "Cam we uplift it add 3d and make it much more fun than we have". The first version has a camera, but every character and dish is a flat drawing standing in it, and all you do is tap.
+
+**What makes it 3D.** `src/lab/solid3d.ts` is a small WebGL 2 painter written by hand, about 200 lines and no new package: round solids, one sun, real shadows, a camera you can turn. The rules, boards, par and stars don't change, and the timing, waiting taps and undo still come from `kitchenShow.ts`.
+
+| Moment | First version | In both looks |
+|---|---|---|
+| Send a dish | Tap, and it hops | Tap, or **grab it and throw it** at a cook. It tumbles through the air |
+| The wrong cook | Can't happen | It spits the dish straight back |
+| A cook is busy | A shake of the head | It turns red and shakes its whole head |
+| Cooking | Chips and puffs | Real slices with an inside. The cooks are the band: the knife ticks, the pan shakes, the oven plays bass, and all three at once get a tune. Overlapping work is the point of the puzzle, and now you hear it |
+| You think | They sleep | They sleep, look at your finger, and jump when you poke them. Drag to look round |
+| Time passes | A clock on the wall | The sun goes down, and touches the edge of the island at 7:00 exactly |
+| Perfect | A word and stars | Fire or a party, the camera swings round, paper everywhere |
+| Late | Worried faces | It gets dark |
+| Can't be done | Numbers on a card | The busiest cook gets every dish that needs it, one on top of the other, counting up past dinner |
+
+**The two looks.**
+
+- **Three-headed dragon.** Each head is a cook: one chops with its teeth, one breathes fire, one swallows a dish whole and spits it out baked. A mouth holds one dish, so the picture *is* the rule.
+- **Dinner party.** The knife, pan and oven from the first version made solid, and a guest for every dish: a bear, a cat, a frog, a bunny. Each watches its own dinner, eats it when it's ready, and bangs the table when it's late.
+
+**What each costs.** The dragon needs new words and icons for the stations (bite, fire, belly) on the tickets, in How to play and in hints. The party keeps them all, but draws more and is fuller on a small phone.
+
+**Still to settle when one is built.** Without WebGL 2 the game falls back to today's kitchen. How to play uses the real stage. The painter moves to `show/` with tests, and the kit gets it as a fifth route. It hasn't been measured on a real phone.
 
 ---
 
