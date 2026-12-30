@@ -599,3 +599,19 @@ describe('Borders stats', () => {
     expect(stat('borders')).toMatchObject({ solves: 3, proved: 1, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Medium' }] })
   })
 })
+
+describe('Kitchen stats', () => {
+  beforeEach(() => resetAll())
+  it('counts dinners served and proved, par over the ones served, and the hardest level', () => {
+    expect(stat('kitchen')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, proved: 0, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('kitchen', { tag: 'kitchen:Easy', par: true }),
+        s('kitchen', { tag: 'kitchen:Medium', par: false }),
+        s('kitchen', { tag: 'kitchen:Medium', proved: true }),
+        s('kitchen', { tag: 'kitchen:Hard', correct: 0 }),
+      ]
+    })
+    expect(stat('kitchen')).toMatchObject({ solves: 3, proved: 1, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Medium' }] })
+  })
+})

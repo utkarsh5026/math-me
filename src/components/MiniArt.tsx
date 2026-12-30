@@ -431,6 +431,17 @@ const Alibi = () => (
   </span>
 )
 
+/** Kitchen: the hungry oven with something in its mouth, and the sleeping pan. */
+const Kitchen = () => (
+  <svg width={54} height={46} viewBox="0 0 54 46" aria-hidden>
+    <rect x={24} y={3} width={28} height={40} rx={6} fill="#ff8fb8" stroke="#d65a8a" strokeWidth={1.5} /><circle cx={32} cy={13} r={2.4} fill="#2a1f5c" /><circle cx={44} cy={13} r={2.4} fill="#2a1f5c" />
+    <rect x={28} y={20} width={20} height={18} rx={5} fill="#ff9a3d" stroke="#b03a6a" strokeWidth={1.5} /><circle cx={38} cy={30} r={6} fill="#ffd84d" stroke="#a8621c" strokeWidth={1.2} /><circle cx={36} cy={29} r={1.4} fill="#c23a2b" /><circle cx={40} cy={32} r={1.4} fill="#c23a2b" />
+    <path d="M31 20h4v3h-4zM41 20h4v3h-4z" fill="#fff" />
+    <rect x={2} y={29} width={20} height={14} rx={4} fill="#fff1dc" stroke="#d6a05c" strokeWidth={1.5} /><path d="M7 36q2 2 4 0M14 36q2 2 4 0" fill="none" stroke="#2a1f5c" strokeWidth={1.4} strokeLinecap="round" />
+    <path d="M3 23h17v2q0 4-4 4H7q-4 0-4-4zM20 23l5-3" fill="#4a3d70" stroke="#4a3d70" strokeWidth={2} strokeLinecap="round" />
+  </svg>
+)
+
 /** Borders: a cake cut into pink and blue areas, with a berry and a blueberry on it. */
 const Borders = () => (
   <svg width={52} height={42} viewBox="0 0 52 42" aria-hidden>
@@ -524,7 +535,7 @@ const Achoo = () => (
 const ART: Record<string, () => React.ReactNode> = {
   '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/cut': Cut, '/balance': Balance,
   '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code, '/rule': Rule,
-  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/alibi': Alibi, '/loop': Loop, '/bridges': Bridges, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/pastme': PastMe, '/achoo': Achoo, '/borders': Borders, '/gears': Gears, '/target': Target,
+  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/alibi': Alibi, '/loop': Loop, '/bridges': Bridges, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/pastme': PastMe, '/achoo': Achoo, '/borders': Borders, '/kitchen': Kitchen, '/gears': Gears, '/target': Target,
   '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/cryptic': Cryptic, '/picheats': PiCheats, '/onelie': OneLie, '/groups': Groups,
   '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/shop': MiniShop, '/boss': MiniBoss, '/deckrun': MiniDeckRun, '/memory': MiniMemory, '/tricks': MiniTricks,
 }
