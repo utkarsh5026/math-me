@@ -47,6 +47,8 @@ const fade = (c: Ctx, x0: number, y0: number, x1: number, y1: number, cols: read
 const CIRC = Array.from({ length: 32 }, (_, i) => [Math.cos((i / 32) * TAU), Math.sin((i / 32) * TAU)] as const)
 /** Something round lying on a level: `rx` across, `rz` deep. */
 export function lying(c: Ctx, e: Eye, x: number, y: number, z: number, rx: number, rz: number, col: string) { poly(c, CIRC.map(([a, b]) => e.p(x + a * rx, y, z + b * rz))); c.fillStyle = col; c.fill() }
+/** A drop far off: one dab is enough. */
+export const speck = (c: Ctx, x: number, y: number, r: number) => ball(c, x, y, r * 0.85, r * 1.2, '#7fdcf4')
 const quad = (c: Ctx, e: Eye, pts: readonly (readonly [number, number, number])[], col: string | CanvasGradient) => { poly(c, pts.map(p => e.p(...p))); c.fillStyle = col; c.fill() }
 
 // ---------- a jug ----------
@@ -221,7 +223,7 @@ const ROOM = {
 const look = (s: Scene, dark: boolean) => ROOM[s][dark ? 'night' : 'day']
 const BRASS = ['#f2c14e', '#b57f18', '#ffe9ad'] as const
 /** The window in the back wall, on the wall's own plane. */
-const pane = (l: Lay) => ({ x: 180, y: l.floor - 107, r: Math.min(54, l.tall * 0.42) })
+const pane = (l: Lay) => ({ x: 180, y: l.floor - (l.tall < 100 ? 80 : 107), r: Math.min(54, l.tall * 0.42) })
 /** The part of the back wall that is painted once: how far it reaches past the picture. */
 export const WALL = { x: -70, y: -30, w: 500 }
 /** The back wall, painted once. The window is a hole in it. */
@@ -274,11 +276,13 @@ function outside(c: Ctx, e: Eye, l: Lay, s: Scene, dark: boolean, t: number, sto
 /** The whole room behind the jugs: weather, wall, sides and table. `wall` is the picture made by `paintWall`. */
 export function room(c: Ctx, e: Eye, l: Lay, s: Scene, dark: boolean, t: number, storm: number, wall: { img: HTMLCanvasElement; px: number } | null) {
   const r = look(s, dark), F = l.floor
-  outside(c, e, l, s, dark, t, storm)
+  // Only what the window lets you see is worth painting.
+  const hole = pane(l), k = e.d / (e.d - BACK), wx = e.x + (hole.x - e.x) * k, wy = e.y + (hole.y - e.y) * k, wr = hole.r * k + 2
+  c.save(); if (s !== 'golf') { c.beginPath(); c.rect(wx - wr, wy - wr, wr * 2, wr * 2); c.clip(); c.translate(0, (hole.y - l.floor + 107) * k) } outside(c, e, l, s, dark, t, storm); c.restore()
   if (s !== 'golf') {
     if (wall) e.at(c, BACK, () => c.drawImage(wall.img, WALL.x, WALL.y, wall.img.width / wall.px, wall.img.height / wall.px))
     // The glass bars stand in front of the view.
-    const g = pane(l); e.at(c, BACK, () => { line(c, 4, r.frame, () => { c.moveTo(g.x, g.y - g.r + 2); c.lineTo(g.x, g.y + g.r - 2); c.moveTo(g.x - g.r + 2, g.y); c.lineTo(g.x + g.r - 2, g.y) }) })
+    e.at(c, BACK, () => { line(c, 4, r.frame, () => { c.moveTo(hole.x, hole.y - hole.r + 2); c.lineTo(hole.x, hole.y + hole.r - 2); c.moveTo(hole.x - hole.r + 2, hole.y); c.lineTo(hole.x + hole.r - 2, hole.y) }) })
     for (const [x, col] of [[0, r.left], [W, r.right]] as const) {
       quad(c, e, [[x, -200, BACK], [x, -200, 90], [x, F, 90], [x, F, BACK]], col)
       line(c, 1.6, r.shade, () => { for (let y = F - 27; y > -30; y -= 27) { const a = e.p(x, y, BACK), b = e.p(x, y, 90); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y) } const a = e.p(x, -100, BACK), b = e.p(x, F, BACK); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y) })

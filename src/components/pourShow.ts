@@ -5,7 +5,7 @@ import { clamp, Clock, ease, lerp, out } from './show/clock'
 import { into, jugMood, type Move } from '../lib/pour'
 import type { Stars } from '../lib/puzzle'
 import { mostLean, tipFor, type P } from '../lib/pourBody'
-import { BUCKET, bucket, cellarEye, cellarPi, cellarRoom, CRATE, cup, drain, drop, eyeFor, flood, FLOATERS, GROUND, jugBack, jugFront, jugShadow, jugWater, lantern, LAYS, level, NOZZLE, paintBricks, paintWall, pipe, PI_X, plate, props, ribbon, room, ruler, soap, tap, TOP, UNDER, W, WALL, waterY, type Eye, type Feel, type JugPose, type Lay, type Scene } from './pourArt'
+import { BUCKET, bucket, cellarEye, cellarPi, cellarRoom, CRATE, cup, drain, drop, eyeFor, flood, FLOATERS, GROUND, jugBack, jugFront, jugShadow, jugWater, lantern, LAYS, level, NOZZLE, paintBricks, paintWall, pipe, PI_X, plate, props, ribbon, room, ruler, soap, speck, tap, TOP, UNDER, W, WALL, waterY, type Eye, type Feel, type JugPose, type Lay, type Scene } from './pourArt'
 
 /**
  * Pour with real water, on a canvas (docs/feel/games-3-keep.md#pour). The page
@@ -418,8 +418,8 @@ export class PourShow {
     // Fountains out of the table, some nearer and some further: a row of them for full marks, one small one otherwise.
     if (!this.calm && e.t < 1.25 && !e.cant) {
       const at = e.stars === 3 ? [[14, 20], [96, -95], [180, 26], [264, -95], [346, 20]] : [[180, 20]], power = (e.stars === 3 ? 1.7 : e.stars === 2 ? 1.2 : 0.8) * Math.sqrt(F / 272)
-      for (const [x, z] of at) if (this.dice() < 0.7) this.spray.push({ x, y: F, vx: (this.dice() - 0.5) * 110, vy: -(330 + this.dice() * 120) * power, r: 2 + this.dice() * 3.4, floor: F + 2, z, vz: (this.dice() - 0.5) * 40 })
-      if (this.spray.length > 130) this.spray.splice(0, this.spray.length - 130)
+      for (const [x, z] of at) if (this.dice() < 0.55) this.spray.push({ x, y: F, vx: (this.dice() - 0.5) * 110, vy: -(330 + this.dice() * 120) * power, r: 2 + this.dice() * 3.4, floor: F + 2, z, vz: (this.dice() - 0.5) * 40 })
+      if (this.spray.length > 90) this.spray.splice(0, this.spray.length - 90)
     }
   }
   private below(dt: number) {
@@ -469,7 +469,7 @@ export class PourShow {
     this.bits.draw(c, flat); this.bits.drawWords(c, flat, W, this.H)
     c.restore()
   }
-  private drip(c: Ctx, p: Spray) { if (p.y > this.lay.H) { drop(c, p.x, p.y, p.r, p.vx, p.vy); return } const q = this.eye.p(p.x, p.y, p.z); drop(c, q.x, q.y, p.r * q.f, p.vx, p.vy) }
+  private drip(c: Ctx, p: Spray) { if (p.y > this.lay.H) { drop(c, p.x, p.y, p.r, p.vx, p.vy); return } const q = this.eye.p(p.x, p.y, p.z); if (p.z < -30) speck(c, q.x, q.y, p.r * q.f); else drop(c, q.x, q.y, p.r * q.f, p.vx, p.vy) }
   private bubble(c: Ctx, far: boolean) { if (this.scene === 'golf' || this.calm) return; for (const b of this.foam) if (b.z < -20 === far) { const p = this.eye.p(b.x, b.y, b.z); soap(c, p.x, p.y, b.r * p.f, this.t + b.ph) } }
   private drawJugs(c: Ctx) {
     const q = this.jobs[0], order = this.jugs.map((_, i) => i), F = this.floor, e = this.eye, hint = this.sel === null ? this.hints : null
