@@ -425,7 +425,7 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Glow
-**Status:** 💡 · **Wave:** 5 · **Today:** 7 of 12 · **Route:** D, as it is · **Size:** S
+**Status:** 🧪 `claude/glow-night`, three looks at `/lab/glow-night` · **Wave:** 5 · **Today:** 7 of 12 · **Route:** in the lab, A: one flat canvas with real buttons over it · **Size:** S
 
 **Today.** Bedtime for the lights: tap one and it and its neighbours swap between awake and asleep, until the whole board sleeps (`GlowBoard.tsx`). Faces, sparks along the threads, a note for every light, and a wave of good jobs at the end. It's gentle on purpose, and should stay so.
 
@@ -436,6 +436,34 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 - **All asleep:** the last pool closes, stars come out behind, and what was a plain sky turns out to be a place: a roof, a wood, a harbour. A different one gives a reason to finish the next.
 
 **Ask about the night board,** as with Chime. **Goes well with** [`glow-1`](../hooks/glow.md), pictures to light. **Files.** `GlowBoard.tsx`. **Done when** awake and asleep can be told apart without colour and with the pools switched off.
+
+**In the lab** (30 December 2026, waiting for the user's pick). Three boards, each in three nights: *Dusk* (rose and plum), *Woods* (green) and today's blue.
+
+| Look | What it is | At the end it turns out to be |
+|---|---|---|
+| **Neighbours** (the builder's pick) | Every light is a bedroom window with somebody in it. Their lamp shines out on the wall, and the blind comes down when it goes off | a house in the old town, a hollow tree, a ship |
+| **Lanterns** | The note as written: lamps on strings, and their light falls on the clouds. Asleep, they hang their heads under a nightcap | strings between two chimneys, two firs, two masts |
+| **Pond** | Water lilies from above. Open ones light the water and what swims in it. Asleep, they shut | a garden, a clearing, a sleeping turtle's back |
+
+How the light works: the backdrop is painted twice, by moonlight and by lamplight, and each lamp has a round piece of the second one. So a pool shows what is there instead of laying yellow over it.
+
+| Moment | Today | In the lab |
+|---|---|---|
+| A tap | A squash and a note | The cord is pulled and clicks at once, then the change runs along the threads and lands at 0.17 s, as today |
+| Taps in a hurry | Fine | Nothing waits: changes overlap, and the last to arrive goes by the board itself |
+| Waiting | Bobbing, blinking | Glances at each other, stretches, turning over in their sleep, a moth or fish that only shows in the light |
+| One left awake | Nothing | It looks round at everyone, and they turn over, nearest first. They stay asleep |
+| All asleep | The faces wink in a wave | The same wave, in time with the music box, while the camera pulls back to the place. At par the moon wears a nightcap and a star falls |
+| A tap after that | Nothing | A sleepy *shh* |
+
+**What counting showed.**
+
+- **Darker isn't closer.** On 300 boards of each size, 36 to 39% of the best taps woke more lights than they put to sleep, and how many are awake says almost nothing about how many taps are left (correlation -0.06 to 0.18). A board that rewards the dark would teach the wrong thing. So as a pool closes, moonlight comes up in its place: in Lanterns at dusk the picture loses 13 points of lightness out of 100 from all awake to all asleep, where a board that really darkens loses 26. The lab has a switch to compare.
+- **One left awake isn't nearly done.** On 3×3 it is 4 or 5 taps from the end, on 5×5 only 5 of the 25 such boards can be cleared at all, in 11 or more, and on 4×4 none can. The last tap always puts 3 to 5 lights to sleep together. So that moment is about company, never "almost there", and it plays the same whatever comes next.
+
+**Without colour, with the pools off:** a simple matcher told awake from asleep on 450 of 450 drawings (3 looks, 3 nights, 25 characters each way), in grey and with the brightness evened out. The shapes do it: eyes, nightcap, blind, open or shut petals.
+
+**Drawing** takes about 7 ms a frame at 540 pixels on a server, a little over the guide's 6.
 
 ---
 
