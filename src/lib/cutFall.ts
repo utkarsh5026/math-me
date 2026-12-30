@@ -1,51 +1,53 @@
 /**
- * Cut's falls: what happens to the canes a cut brings down. This only stages
- * what src/lib/cut.ts already decided (which canes come off); it never
+ * Cut's falls: what happens to the beams a cut brings down. This only stages
+ * what src/lib/cut.ts already decided (which beams come off); it never
  * decides anything.
  *
- * Each cane is its own stiff rod with its own push and its own spin. Gravity
- * pulls it, it hits the frosting, bounces, and slides to a stop, and then it
- * sinks into the frosting and is gone. Some canes come down end first, steep
- * and fast, and stick in the cake upside down for a moment, but only where no
- * standing cane is near, so a fallen cane never sits on one you need to see
- * (the board also draws every fallen cane behind the standing ones).
+ * Each beam is its own stiff rod with its own push and its own spin. Gravity
+ * pulls it, it hits the dirt, bounces, and slides to a stop, and then it
+ * sinks into the dirt and is gone. Some beams come down end first, steep
+ * and fast, and stick in the dirt upside down for a moment, but only where no
+ * standing beam is near, so a fallen beam never sits on one you need to see
+ * (the board also draws every fallen beam behind the standing ones).
  *
  * Every fall gets its own seed, so no two falls look alike, even the same cut
- * made twice. A fall holds at most MAX_BITS pieces (canes and crumbs of
- * frosting), and everything has left the board by LIFE seconds.
+ * made twice. A fall holds at most MAX_BITS pieces (beams, clods of
+ * dirt and puffs of dust), and everything has left the board by LIFE seconds.
  */
-import { GROUND, has, type Drawing } from './cut'
+import { GROUND, has, W, type Drawing } from './cut'
 import { seeded, type Rng } from './rng'
 
-/** Seconds the scissors take to close, then the freeze before the canes let go (the hit). */
-export const SNIP = 0.11
+/** Seconds the saw's two strokes take, then the freeze before the beams let go (the hit). */
+export const SAW = 0.18
 export const FREEZE = 0.06
-/** When the canes let go, after the snip and the freeze. */
-export const LETGO = SNIP + FREEZE
-/** Seconds from the snip until every piece of the fall has left the board. */
+/** When the beams let go, after the cut and the freeze. */
+export const LETGO = SAW + FREEZE
+/** Seconds from the cut until every piece of the fall has left the board. */
 export const LIFE = 2.2
-/** The most pieces one fall draws: canes plus crumbs. */
+/** The most pieces one fall draws: beams plus clods and dust. */
 export const MAX_BITS = 60
-/** The top of the frosting, where canes land. A cane is RADIUS thick each side of its middle line. */
-export const FLOOR = GROUND - 4
+/** The most clouds of dust in the air at once, for one fall. */
+export const MAX_DUST = 8
+/** The top of the dirt, where beams land. A beam is RADIUS thick each side of its middle line. */
+export const FLOOR = GROUND
 export const RADIUS = 7
-/** A stuck cane may not come closer than this to a standing cane (middle line to middle line). */
+/** A stuck beam may not come closer than this to a standing beam (middle line to middle line). */
 export const CLEAR = 30
 
 const G = 1500
 const STEP = 1 / 120
-const BOUNCE = 0.38
+const BOUNCE = 0.28
 const FRICTION = 0.55
-/** How long a stuck cane stays up, then how long it takes to sink. */
+/** How long a stuck beam stays up, then how long it takes to sink. */
 const HOLD = 0.75
 const SINK = 0.4
-/** How long a cane lies on the frosting before it sinks away, and the latest it may start sinking. */
+/** How long a beam lies on the dirt before it sinks away, and the latest it may start sinking. */
 const REST = 0.35
 const LAST_SINK = LIFE - SINK - 0.05
 
-export type CanePhase = 'wait' | 'fly' | 'stuck' | 'sink' | 'gone'
+export type BeamPhase = 'wait' | 'fly' | 'stuck' | 'sink' | 'gone'
 
-export type Cane = {
+export type Beam = {
   /** The stick it was in the drawing. */
   i: number
   len: number
@@ -57,40 +59,44 @@ export type Cane = {
   vy: number
   /** Spin, radians a second. */
   w: number
-  /** Seconds after LETGO before this cane moves: the cut one first, then the rest. */
+  /** Seconds after LETGO before this beam moves: the cut one first, then the rest. */
   delay: number
-  phase: CanePhase
-  /** How far into the frosting it has sunk, 0 to 1, and how see-through it is (1 is solid). */
+  phase: BeamPhase
+  /** How far into the dirt it has sunk, 0 to 1, and how see-through it is (1 is solid). */
   sunk: number
   alpha: number
-  /** Times it has hit the frosting. */
+  /** Times it has hit the dirt. */
   hits: number
-  /** When it came to rest or stuck, in seconds since the snip. */
+  /** When it came to rest or stuck, in seconds since the cut. */
   since: number
-  /** A stuck cane rocks on its buried end: the swing left, in radians. */
+  /** A stuck beam rocks on its buried end: the swing left, in radians. */
   rock: number
-  /** Where this cane's underside meets the frosting: the frosting top, or lower for a cane that started in it. */
+  /** Where this beam's underside meets the dirt: the dirt top, or lower for a beam that started in it. */
   floor: number
 }
 
-export type Crumb = { x: number; y: number; vx: number; vy: number; life: number; age: number; tone: number }
+export type Clod = { x: number; y: number; vx: number; vy: number; life: number; age: number; tone: number }
 
-/** Something to hear: a cane landing (how hard, 0 to 1, and how long it is) or sticking in the cake. */
+/** A cloud where a beam came down: `size` is how wide it grows, by how hard the beam hit. */
+export type Dust = { x: number; size: number; life: number; age: number }
+
+/** Something to hear: a beam landing (how hard, 0 to 1, and how long it is) or sticking in the dirt. */
 export type FallEvent = { kind: 'land' | 'stick'; i: number; hard: number; len: number }
 
 export type Fall = {
-  canes: Cane[]
-  crumbs: Crumb[]
-  /** Seconds since the snip. */
+  beams: Beam[]
+  clods: Clod[]
+  dust: Dust[]
+  /** Seconds since the cut. */
   t: number
-  /** Where the standing canes are, as segments, so none is ever covered by a stuck one. */
+  /** Where the standing beams are, as segments, so none is ever covered by a stuck one. */
   standing: Seg[]
   rng: Rng
 }
 
 type Seg = { ax: number; ay: number; bx: number; by: number }
 
-const ends = (c: Pick<Cane, 'x' | 'y' | 'a' | 'len'>) => {
+const ends = (c: Pick<Beam, 'x' | 'y' | 'a' | 'len'>) => {
   const dx = (Math.cos(c.a) * c.len) / 2, dy = (Math.sin(c.a) * c.len) / 2
   return [{ x: c.x - dx, y: c.y - dy }, { x: c.x + dx, y: c.y + dy }]
 }
@@ -111,8 +117,8 @@ export function segGap(p: Seg, q: Seg): number {
   return Math.min(toSeg(p.ax, p.ay, q), toSeg(p.bx, p.by, q), toSeg(q.ax, q.ay, p), toSeg(q.bx, q.by, p))
 }
 
-/** A cane's middle line as a segment. */
-export const segOf = (c: Pick<Cane, 'x' | 'y' | 'a' | 'len'>): Seg => {
+/** A beam's middle line as a segment. */
+export const segOf = (c: Pick<Beam, 'x' | 'y' | 'a' | 'len'>): Seg => {
   const [p, q] = ends(c)
   return { ax: p.x, ay: p.y, bx: q.x, by: q.y }
 }
@@ -120,7 +126,7 @@ export const segOf = (c: Pick<Cane, 'x' | 'y' | 'a' | 'len'>): Seg => {
 /**
  * Start a fall: `gone` is what the cut brought down (src/lib/cut.ts `drop`),
  * `left` what still stands, `at` the stick that was cut and `seed` this
- * fall's own seed. Each cane starts exactly where it was drawn.
+ * fall's own seed. Each beam starts exactly where it was drawn.
  */
 export function startFall(d: Drawing, gone: number, left: number, at: number, seed: number): Fall {
   const rng = seeded(seed)
@@ -131,12 +137,12 @@ export function startFall(d: Drawing, gone: number, left: number, at: number, se
   })
   const cutAt = d.sticks[at] ? d.nodes[d.sticks[at].a] : { x: 0, y: GROUND }
   const idx = d.sticks.flatMap((_, i) => (has(gone, i) ? [i] : [])).slice(0, MAX_BITS)
-  // One spin size for each cane, shuffled, so no two canes in a fall turn alike.
+  // One spin size for each beam, shuffled, so no two beams in a fall turn alike.
   const spins = idx.map((_, k) => (2.2 + (k * 4.2) / Math.max(1, idx.length - 1)) * (rng() < 0.5 ? -1 : 1))
   for (let k = spins.length - 1; k > 0; k--) { const j = Math.floor(rng() * (k + 1)); [spins[k], spins[j]] = [spins[j], spins[k]] }
-  if (!idx.length) return { canes: [], crumbs: [], t: 0, standing, rng }
+  if (!idx.length) return { beams: [], clods: [], dust: [], t: 0, standing, rng }
   const lowest = Math.max(...idx.map(i => Math.max(d.nodes[d.sticks[i].a].y, d.nodes[d.sticks[i].b].y)))
-  const canes = idx.map((i, k): Cane => {
+  const beams = idx.map((i, k): Beam => {
     const s = d.sticks[i], p = d.nodes[s.a], q = d.nodes[s.b]
     const x = (p.x + q.x) / 2, y = (p.y + q.y) / 2
     const away = Math.sign(x - cutAt.x) || (rng() < 0.5 ? -1 : 1)
@@ -145,14 +151,14 @@ export function startFall(d: Drawing, gone: number, left: number, at: number, se
       vx: away * (20 + rng() * 70) + (rng() - 0.5) * 60,
       vy: -(40 + rng() * 140),
       w: spins[k],
-      // The canes lowest down let go first, so a tower comes down from the cut up.
+      // The beams lowest down let go first, so a tower comes down from the cut up.
       delay: i === at ? 0 : Math.min(0.12, ((lowest - Math.max(p.y, q.y)) / 250) * 0.12 + rng() * 0.03),
       phase: 'wait', sunk: 0, alpha: 1, hits: 0, since: 0, rock: 0,
-      // A cane standing on the ground starts with its foot in the frosting; let it stay that deep.
+      // A beam standing on the ground starts with its foot in the dirt; let it stay that deep.
       floor: Math.max(FLOOR, Math.max(p.y, q.y) + RADIUS),
     }
   })
-  return { canes, crumbs: [], t: 0, standing, rng }
+  return { beams, clods: [], dust: [], t: 0, standing, rng }
 }
 
 /** Run a fall on by `dt` seconds, in small steps. Returns what happened, to be heard. */
@@ -168,11 +174,11 @@ export function stepFall(f: Fall, dt: number): FallEvent[] {
 }
 
 /** Whether nothing of the fall is left to draw. */
-export const fallDone = (f: Fall) => f.canes.every(c => c.phase === 'gone') && f.crumbs.length === 0
+export const fallDone = (f: Fall) => f.beams.every(c => c.phase === 'gone') && f.clods.length === 0 && f.dust.length === 0
 
 function tick(f: Fall, h: number, out: FallEvent[]) {
   f.t += h
-  for (const c of f.canes) {
+  for (const c of f.beams) {
     if (c.phase === 'gone') continue
     if (c.phase === 'wait') {
       if (f.t >= LETGO + c.delay) c.phase = 'fly'
@@ -193,11 +199,13 @@ function tick(f: Fall, h: number, out: FallEvent[]) {
     }
     fly(f, c, h, out)
   }
-  for (const k of f.crumbs) { k.age += h; k.vy += G * h; k.x += k.vx * h; k.y += k.vy * h }
-  f.crumbs = f.crumbs.filter(k => k.age < k.life)
+  for (const k of f.clods) { k.age += h; k.vy += G * h; k.x += k.vx * h; k.y += k.vy * h }
+  f.clods = f.clods.filter(k => k.age < k.life)
+  for (const p of f.dust) p.age += h
+  f.dust = f.dust.filter(p => p.age < p.life)
 }
 
-function fly(f: Fall, c: Cane, h: number, out: FallEvent[]) {
+function fly(f: Fall, c: Beam, h: number, out: FallEvent[]) {
   c.vy += G * h
   c.x += c.vx * h; c.y += c.vy * h; c.a += c.w * h
   // A rod's turning weight: len² / 12 per unit of mass.
@@ -220,7 +228,7 @@ function fly(f: Fall, c: Cane, h: number, out: FallEvent[]) {
       if (vn > 120 || c.hits === 0) {
         c.hits++
         out.push({ kind: 'land', i: c.i, hard: Math.min(1, vn / 900), len: c.len })
-        puff(f, e.x, Math.min(5, 1 + Math.floor(vn / 220)))
+        puff(f, e.x, Math.min(5, 1 + Math.floor(vn / 220)), Math.min(1, vn / 900))
       }
     }
     c.y -= pen
@@ -235,13 +243,13 @@ function fly(f: Fall, c: Cane, h: number, out: FallEvent[]) {
   if (f.t >= LAST_SINK || c.y > 900 || Math.abs(c.x) > 2000) { c.phase = 'sink'; c.since = f.t }
 }
 
-/** Whether a cane stuck in the cake at x would stand clear of every standing cane. */
+/** Whether a beam stuck in the dirt at x would stand clear of every standing beam. */
 function clearOf(f: Fall, x: number): boolean {
   return f.standing.every(s => Math.min(Math.abs(s.ax - x), Math.abs(s.bx - x)) > CLEAR && toSeg(x, FLOOR, s) > CLEAR)
 }
 
-function plant(f: Fall, c: Cane, e: { x: number; y: number }, pen: number, vn: number, out: FallEvent[]): boolean {
-  // Bury the tip a little and keep the lean it came in with, unless that would put it on a standing cane.
+function plant(f: Fall, c: Beam, e: { x: number; y: number }, pen: number, vn: number, out: FallEvent[]): boolean {
+  // Bury the tip a little and keep the lean it came in with, unless that would put it on a standing beam.
   const tip = 9
   if (f.standing.some(s => segGap(segOf({ ...c, y: c.y - pen + tip }), s) <= CLEAR)) return false
   c.y -= pen - tip
@@ -249,13 +257,31 @@ function plant(f: Fall, c: Cane, e: { x: number; y: number }, pen: number, vn: n
   c.phase = 'stuck'; c.since = f.t; c.hits++; c.alpha = 0.9
   c.rock = 0.07 * (f.rng() < 0.5 ? -1 : 1)
   out.push({ kind: 'stick', i: c.i, hard: Math.min(1, vn / 900), len: c.len })
-  puff(f, e.x, 4)
+  puff(f, e.x, 4, 0.7)
   return true
 }
 
-function puff(f: Fall, x: number, n: number) {
-  const room = MAX_BITS - f.canes.length - f.crumbs.length
-  for (let k = 0; k < Math.min(n, room); k++) {
-    f.crumbs.push({ x: x + (f.rng() - 0.5) * 10, y: FLOOR - 2, vx: (f.rng() - 0.5) * 160, vy: -(120 + f.rng() * 180), life: 0.28 + f.rng() * 0.12, age: 0, tone: k % 3 })
+/** Room for one more loose bit in this fall. */
+const room = (f: Fall) => MAX_BITS - f.beams.length - f.clods.length - f.dust.length
+
+function puff(f: Fall, x: number, n: number, hard: number) {
+  // A soft touch raises no cloud, so the dust says how hard it hit.
+  if (hard > 0.25 && f.dust.length < MAX_DUST && room(f) > 0) f.dust.push({ x, size: 10 + 22 * hard, life: Math.min(0.6, LIFE - f.t), age: 0 })
+  const free = Math.min(n, room(f))
+  for (let k = 0; k < free; k++) {
+    f.clods.push({ x: x + (f.rng() - 0.5) * 10, y: FLOOR - 2, vx: (f.rng() - 0.5) * 160, vy: -(120 + f.rng() * 180), life: 0.28 + f.rng() * 0.12, age: 0, tone: k % 3 })
   }
 }
+
+/** Where Pi stands to saw stick i: under its lower end, with room for its saw at the right edge. */
+export function standAt(d: Drawing, i: number): number {
+  const s = d.sticks[i], a = d.nodes[s.a], b = d.nodes[s.b]
+  return Math.max(30, Math.min(W - 50, (a.y > b.y ? a : b).x))
+}
+
+/**
+ * Whether a fall is big enough to shout about: four beams or more, or two of
+ * Pi's by your saw. It says how much came down, never whether the cut was
+ * good: a big fall can be a bad move, and that is the player's to work out.
+ */
+export const timber = (fell: number, ofPi: number) => fell >= 4 || ofPi >= 2

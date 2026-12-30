@@ -26,7 +26,7 @@ Read [`README.md`](README.md) first. **Every voice here is *proposed***: somethi
 | **Code** | own | done | Shipped in #173: two hoots for a solve, the whole parliament held in harmony for a perfect, over the common tune. Barrels click and knock, the ring clanks, the door creaks | An owl's hoot must not hint which guess is best | ✅ #173 |
 | **Compass** | shared | keep | Night sky: each buddy one soft bell. A full sky plays them as a chord | Buddies are placed from memory, so no sound before you check | 💡 |
 | **Curtain** | half (`tada`) | lift | A little stage: drumroll, cards, applause that grows with the stars | The drumroll must be the same for right and wrong | 💡 |
-| **Cut** | shared, duel | rebuild | Snips and falling candy, longer canes lower. Win: the last cane falls, a beat of quiet, then the end | Sound may say what fell, not whose move is good | 💡 |
+| **Cut** | own, duel | done | A building site: two strokes of a saw, a crack, beams thudding down, longer ones lower and harder ones deeper. A saw with nothing to cut wobbles. The winner's beams left are counted up a scale, then the shared ending, and a winch when the crane takes Pi | Sound says what fell, not whose move is good | ✅ |
 | **Dollar Game** | shared | lift | Coins and villagers. Solved: the village cheers. Perfect: every villager in turn, then one chord | A richer clink must not mark the right house | 💡 |
 | **Dominoes** | shared | rebuild | Clacks on a table. Solved: the chain speeds up into the last note. Perfect: the chain runs back again | Keep the counting sounds of the proof, they explain it | 💡 |
 | **Dots** | shared | lift | Glass and light: two of a colour cancel to a clear ping. Deck cleared: the gem rings | Don't mark cards that would finish a group | 💡 |

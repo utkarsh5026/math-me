@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'cut-site', date: '2026-12-30', kind: 'update', to: '/cut', title: 'Timber! Cut is a building site',
+    text: 'Saw a beam and everything it held up crashes down, dust and all. Win without coaching and a crane comes for Pi.' },
   { id: 'keys-rooms', date: '2026-12-29', kind: 'update', to: '/keys', title: 'What’s behind the round door?',
     text: 'Keys is a row of rooms now. Turn two keys at once, watch the bolts fly back, then walk through to see what’s inside. Tilt your phone to look round the hall.' },
   { id: 'deckrun-table', date: '2026-12-29', kind: 'update', to: '/deckrun', title: 'Pi deals at Deck Run',
@@ -109,7 +111,7 @@ export const NEWS: readonly NewsItem[] = [
   { id: 'deckrun', date: '2026-12-22', kind: 'game', to: '/deckrun', title: 'Deck Run',
     text: 'Lay number and operator cards to land exactly on the target, and pick perks between rounds. Today\'s run is the same for everyone: how close to par can you get?' },
   { id: 'cut', date: '2026-12-22', kind: 'game', to: '/cut', title: 'Cut',
-    text: 'Snip your candy canes off a cake, one at a time, against Pi. Whatever loses the cake falls off, and whoever runs out of cuts loses.' },
+    text: 'Cut your own beams, one at a time, against Pi. Whatever loses the ground falls, and whoever runs out of cuts loses.' },
   { id: 'onelie-two-lies', date: '2026-12-22', kind: 'update', to: '/onelie', title: 'Two lies, and Runs only',
     text: 'Let Pi lie twice, or ask only about runs of neighbours. Then see the road Pi took to dodge you.' },
   { id: 'onelie', date: '2026-12-22', kind: 'game', to: '/onelie', title: 'One Lie',

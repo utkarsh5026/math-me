@@ -23,7 +23,7 @@ export const EXTRA: Readonly<Record<string, Extra>> = {
   '/pour': { ways: ['Golf', 'Café', 'Trio'], about: 'water, litres, drinks, cups, customers' },
   '/nim': { about: 'sweets, heaps, duel, versus, two player' },
   '/hex': { about: 'hexagons, duel, versus, two player, connect, rivals, pond, friends, holding hands, tricks, pip, dash, swipe, tic and toc, hoot' },
-  '/cut': { about: 'cake, sweets, duel, versus, two player, scissors' },
+  '/cut': { about: 'building site, beams, wood, saw, crane, timber, duel, versus, two player' },
   '/onelie': { ways: ['Two lies', 'Runs only'], about: 'questions, guess, liar' },
   '/balance': { about: 'coins, money, weigh, scales, seesaw, weight' },
   '/dots': { about: 'cards, colours, colors, prism, light' },

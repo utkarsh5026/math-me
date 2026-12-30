@@ -854,20 +854,33 @@ export const sfx = {
   beatMiss() { if (!on()) return; tone(160, 0, 0.12, 'square', 0.05); tone(120, 0.07, 0.16, 'square', 0.05) },
   /** Beat Tables: the track speeds up, a short rising whoosh and a bright tick as it lands. */
   faster() { if (!on()) return; tone(300, 0, 0.35, 'sawtooth', 0.03, 1200); tone(1200, 0.3, 0.1, 'triangle', 0.06) },
-  /** Cut: a snip, two quick bright clicks like scissor blades closing; Pi's is the same a fifth lower. */
-  cutSnip(pi = false) { if (!on()) return; const k = pi ? 2 / 3 : 1; tone(2400 * k, 0, 0.025, 'triangle', 0.09); tone(1700 * k, 0.045, 0.04, 'triangle', 0.08, 1300 * k) },
-  /** Cut: the crack after the snip's freeze, a dry burst of noise and a low knock. */
-  cutCrack(pi = false) { if (!on()) return; hiss(0, 0.05, 0.22, 7000, 1400); tone(pi ? 70 : 95, 0, 0.08, 'square', 0.05, 45) },
-  /** Cut: one cane hits the frosting, a wooden knock, higher for a short cane, louder for a hard landing. */
+  /** Cut: two quick strokes of a saw through wood, the second lower; Pi's is a bigger, slower saw. */
+  cutSaw(pi = false) {
+    if (!on()) return
+    const k = pi ? 0.7 : 1
+    hiss(0, 0.07, 0.2, 5200 * k, 1500 * k); tone(420 * k, 0, 0.07, 'sawtooth', 0.025, 610 * k)
+    hiss(0.09, 0.08, 0.2, 4200 * k, 1000 * k); tone(520 * k, 0.09, 0.08, 'sawtooth', 0.025, 330 * k)
+  },
+  /** Cut: the wood gives way after the saw's freeze, a dry crack and a low knock. */
+  cutCrack(pi = false) { if (!on()) return; hiss(0, 0.05, 0.25, 7000, 1400); tone(pi ? 70 : 95, 0, 0.09, 'square', 0.05, 45) },
+  /** Cut: one beam hits the dirt. A wooden knock over a low thud: lower for a long beam, louder and deeper for a hard landing. */
   cutLand(hard = 0.5, len = 60) {
     if (!on()) return
-    const f = Math.max(260, Math.min(760, 900 - len * 4.5))
-    tone(f, 0, 0.07, 'triangle', 0.03 + 0.07 * hard, f * 0.62); hiss(0, 0.05, 0.03 + 0.07 * hard, 1500, 300)
+    const f = Math.max(170, Math.min(420, 520 - len * 3.2))
+    tone(f, 0, 0.06, 'triangle', 0.03 + 0.06 * hard, f * 0.6); tone(120 - 40 * hard, 0, 0.17, 'sine', 0.05 + 0.22 * hard, 46); hiss(0, 0.1, 0.03 + 0.13 * hard, 800, 130)
   },
-  /** Cut: a cane sticks in the cake, a soft deep thock into frosting. */
-  cutStick() { if (!on()) return; tone(230, 0, 0.13, 'sine', 0.15, 105); hiss(0, 0.08, 0.1, 900, 180) },
-  /** Cut: scissors snap at nothing, one thin click; Pi's a fifth lower. */
-  cutAir(pi = false) { if (!on()) return; const k = pi ? 2 / 3 : 1; tone(1900 * k, 0, 0.018, 'triangle', 0.06); tone(1500 * k, 0.03, 0.025, 'triangle', 0.045) },
+  /** Cut: a beam lands on its end and stands in the dirt, one deep thock. */
+  cutStick() { if (!on()) return; tone(200, 0, 0.14, 'sine', 0.2, 85); hiss(0, 0.09, 0.12, 900, 160) },
+  /** Cut: a saw with nothing to cut, a thin wobble of the blade; Pi's a fifth lower. */
+  cutAir(pi = false) { if (!on()) return; const k = pi ? 2 / 3 : 1; tone(880 * k, 0, 0.09, 'sine', 0.07, 1240 * k); tone(1240 * k, 0.09, 0.1, 'sine', 0.05, 820 * k) },
+  /** Cut: a beam that isn't yours to saw, two dull knocks on solid wood. */
+  cutKnock() { if (!on()) return; tone(210, 0, 0.05, 'triangle', 0.12, 150); tone(180, 0.09, 0.06, 'triangle', 0.1, 130) },
+  /** Cut: beams left over when the duel ends, counted one by one, each a step higher; Pi's an octave down. */
+  cutSpare(k = 0, pi = false) { if (!on()) return; const f = 392 * 2 ** (([0, 2, 4, 7, 9][k % 5] + 12 * Math.floor(k / 5)) / 12) * (pi ? 0.5 : 1); tone(f, 0, 0.14, 'triangle', 0.11); tone(f * 2, 0, 0.05, 'sine', 0.04) },
+  /** Cut: the crane winds Pi off the site, a hook's clink and a winch climbing. */
+  cutCrane() { if (!on()) return; tone(1700, 0, 0.05, 'triangle', 0.07); for (let k = 0; k < 8; k++) tone(130 + k * 16, 0.08 + k * 0.08, 0.07, 'sawtooth', 0.025) },
+  /** Cut: a new frame goes up, five taps of a hammer. */
+  cutBuild() { if (!on()) return; for (let k = 0; k < 5; k++) { tone(330 + k * 45, k * 0.1, 0.05, 'triangle', 0.07, 210 + k * 30); hiss(k * 0.1, 0.02, 0.04, 3000, 900) } },
   /** Dominoes: a domino lands, a wooden click and a low knock, a little higher as the board fills. */
   dominoPlace(filled = 0) { if (!on()) return; const p = Math.pow(2, Math.min(filled, 12) / 24); tone(1900 * p, 0, 0.018, 'square', 0.035); tone(260 * p, 0.008, 0.08, 'sine', 0.15, 170 * p) },
   /** Dominoes: a domino lifted off, a soft upward slide. */
