@@ -395,7 +395,7 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Loop
-**Status:** 🔨 `claude/loop-rope` · **Wave:** 5 · **Today:** 6 of 12 · **Route:** D, as it is · **Size:** S
+**Status:** 🧪 `claude/loop-rope` · **Wave:** 5 · **Today:** 6 of 12 · **Route:** D, on one canvas in the lab · **Size:** S
 
 **Today.** Strawberry rope from gumdrop to gumdrop, sweets that cheer when their count is met and pucker when it's over (`Rope`, `Gumdrop`, `Sweet` in `LoopPieces.tsx`). It works. Tilting it would make counting sides harder.
 
@@ -405,6 +405,28 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 - **It closes on a wrong count:** it pulls tight, turns sour from that point outward, and the sweets that aren't happy spit.
 
 **Files.** `LoopPieces.tsx`. **Don't** let a loose end point anywhere: that would be a hint. **Done when** closing it is the best moment in the game.
+
+**In the lab** (`/lab/loop-rope`, `src/lab/loop-show.ts`). Three looks on the real rules, waiting for the user's pick. The rope is the same in all three: beads that pull on each other (`loop-rope.ts`), so a tug runs along it, round corners and through gumdrops. The board stays flat and faces you.
+
+| Look | While you draw | It closes, right | It closes on a wrong count | Costs |
+|---|---|---|---|---|
+| **Big scoop** (suggested) | Strawberry rope | The loop and its piece of tray come up off the board, throw the sweets in the air and catch them as candies | Sour runs out both ways from where it closed | For half a second the raised piece covers some sweets outside it, when nothing is left to count |
+| **Drawstring** | Strawberry rope | It ties itself in a bow, and the sweets bounce | The bow goes limp | The smallest step up from today |
+| **Gummy worm** | The rope is somebody: its head follows the finger | It bites its own tail, and the gulp goes round | It sticks its tongue out and goes green | A face on every loose end, beside the numbers |
+
+| Moment | Before | In the lab |
+|---|---|---|
+| A new piece | It grows across and springs fat | Across in 0.09 s as before, slack, then it snaps tight. The twist slides along the rope it joins, later and less the further away |
+| A piece comes up | It disappears | What held it springs back and the slack runs away from the gap |
+| A loose end, waiting | Nothing | An S runs along its last piece for a second in every three. The end itself stays in its gumdrop |
+| Closed, right | A gumball rolls round, then candies | The pull runs all the way round, once, or twice for three stars. A beat of stillness, the scoop, then candies ring by ring, each with its own face |
+| Closed, wrong | All of it turns lime at once | It pulls tight, sour spreads from that point both ways, and every sweet that isn't happy puffs up and spits |
+| Opened again | Pink at once | The same, and whatever was still playing stops |
+| After the end | Nothing | The candies blink, look about, and a hop runs through them. A tap makes one jump |
+
+**No hints.** `Rope` is only told which gaps have rope in them, never the numbers, the ✕s or the answer. By script: the same rope on different boards is drawn the same on 99,000 frames, worms' heads, looks and blinks included. The wriggle is the same size in all 120 places of a 5×5 board and leans to neither side on average.
+
+**Counting sides.** At rest every piece is exactly the straight line it was. In 14,400 random moves the rope never strayed more than 4.1 units from it, of the 11 that lie between a rope and a sweet. **Never in the way:** the board is up to date before anything moves, and loops drawn at one piece a frame lose nothing. The ending takes 2.2 to 2.6 s, and about 1 s if you tap.
 
 ---
 
