@@ -114,29 +114,30 @@ The five monsters along the trail are the model for new characters too: each has
 
 ## Pour
 
-**Status:** 🧪 `claude/pour-water`, `/lab/pour-water` · 9 of 12 as it was (#84, #85)
+**Status:** ✅ #185 · 12 of 12 by the builder's own count (9 before, #84 and #85)
 
 **Protect.** Ten moods for a jug, the café, the golf course. Levels must be exact to read.
 
-**One small thing.** The pour itself. A jug tips and the levels change, but no water is seen falling between them. A stream, a splash, and a rising note as it fills.
+**What it was.** A jug tipped and the levels changed, but no water was seen falling between them.
 
-**In the lab.** The user asked how to make Pour more fun and asked to see three ideas. All of them play by the rules in `src/lib/pour.ts`, on the same water (`src/lab/pour-show.ts`, a canvas show):
+**The setting.** Round glass jugs on a table in a wash-house you look into: a window with weather, a brass tap on a rail, soap bubbles near and far. The Café has its own counter, where a jug pours into the customer's cup, and Golf stands outdoors in front of the green. In the Flood run ([`pour-5`](../hooks/pour.md)) the cellar is under the table, with Pi in it. Picked by the user from three lab looks, then given more animation and depth at their ask.
 
-- **Real water:** a jug tips exactly as far as its water needs (`tipFor` in `pour-body.ts`), the stream falls into the other jug, and the water stays level while the glass moves. Jugs can be carried with a finger as well as tapped.
-- **Flood run** ([`pour-5`](../hooks/pour.md)): every move drips into Pi's bucket; once it is full, every move floods the cellar a step.
-- **Pi's garden** ([`pour-6`](../hooks/pour.md)): the jug that solved a board waters a sprout.
+| Moment | What happens |
+|---|---|
+| A new board | The jugs drop in, turning, and land one after another |
+| Pick a jug up | It hops up, the water sloshes, the others look at it and a ring shows where it can pour |
+| Fill, pour, empty | The tap slides over, or the jug swings its handle out of the way and tips exactly as far as its water needs (`tipFor` in `src/lib/pourBody.ts`); a stream, a splash, bubbles; the plate counts along |
+| A full jug | It swells and blushes, with a tiny ding |
+| A move it can't make | A wince, a wobble and a dull knock |
+| Six taps at once | Every move is taken at once. The pours catch up by themselves, faster, never more than three behind |
+| Solved | The jugs hop and turn right round, the view swings about them, and fountains rise near and far, as many as the stars |
+| Thinking | They yawn, hop, rock and turn on the spot; a drop hangs from the tap |
+| The bucket is full | It spills over both sides, the cellar rises a step and Pi's face follows |
+| The run ends | Pi blows up a rubber ring and floats out by the round door |
 
-| Moment | Today | In the lab |
-|---|---|---|
-| Pick a jug up | It rises | It hops up, the water sloshes, the others look at it |
-| Fill, pour, empty | The levels change | The tap slides over, or the jug tips; a stream, a splash, bubbles; the plate counts along |
-| A full jug | A tiny ding | The jug swells and blushes too |
-| A move it can't make | A wince | A wince and a wobble |
-| Six taps at once | Every level jumps | Every move is taken at once. The pours catch up by themselves, faster, never more than three behind |
-| Solved | A glow | Fountains, as big as the stars; a rainbow only at par |
-| Thinking | Faces blink | They yawn, rock and look round |
+**What the note may say.** It rises as a jug fills, like air in a bottle, and follows only how full the jug is, which is printed under it. The show is never told the target before the board is over, so no jug can sound or look right too soon. (In the Café a jug that matches the order does glow, as it did.)
 
-**What the note may say.** It rises as a jug fills, like air in a bottle, and follows only how full the jug is, which is printed under it. The show is never told the target before the board is over, so no jug can sound right.
+**Not known.** Nobody has seen it on a phone or heard it. Painting takes about 9 to 15 ms a frame at 540 px without a graphics chip, the cellar the most.
 
 ## One Lie
 
