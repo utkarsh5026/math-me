@@ -40,6 +40,8 @@ export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'chaser', to: '/chaser', title: 'Chaser', sub: 'Outsmart five hungry monsters', icon: 'chaser', tone: 'orange' },
   { mode: 'pastme', to: '/pastme', title: 'Past Me', sub: 'Hold the door for yourself', icon: 'film', tone: 'orange' },
   { mode: 'achoo', to: '/achoo', title: 'Achoo', sub: 'Keep the cakes dry', icon: 'sneeze', tone: 'coral' },
+  { mode: 'borders', to: '/borders', title: 'Borders', sub: 'Fewer berries, more cake', icon: 'borders', tone: 'pink' },
+  { mode: 'kitchen', to: '/kitchen', title: 'Kitchen', sub: 'One oven, four dishes, dinner at 7', icon: 'pan', tone: 'orange' },
   { mode: 'traffic', to: '/traffic', title: 'Traffic', sub: 'Slide the cars until yours drives out', icon: 'car', tone: 'orange' },
   { mode: 'gears', to: '/gears', title: 'Gears', sub: 'Unjam the machine so everyone spins', icon: 'gear', tone: 'orange' },
   { mode: 'target', to: '/target', title: 'Make 24', sub: 'Four numbers, one target', icon: 'plus', tone: 'pink' },

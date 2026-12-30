@@ -8,7 +8,7 @@ Shared parts for the games in this folder. Read [`README.md`](README.md) first.
 
 ## Which kind of 3D
 
-The app has no 3D library, and shouldn't get one. Everything the user loves is drawn by hand from flat shapes, which is also why it looks like one app. There are four ways to get depth, all in the repo today.
+The app has no 3D library, and shouldn't get one. Everything the user loves is drawn by hand from flat shapes, which is also why it looks like one app. There are five ways to get depth, all in the repo today.
 
 ### First, what makes something look 3D
 
@@ -23,7 +23,7 @@ A screen is flat, so depth is a set of clues. In order of how much they do for h
 
 Chaser uses all six. Hex and Boss Battle use the first three and are just as loved. **Start with 1 to 3 and only go further when the game has a reason:** a floor people walk on, or a solid that turns.
 
-### The four routes
+### The five routes
 
 | Route | What it is | Use it for | Costs | Learn from |
 |---|---|---|---|---|
@@ -31,8 +31,9 @@ Chaser uses all six. Hex and Boss Battle use the first three and are just as lov
 | **B. Folded sheets** | Flat SVG shapes placed by a 3D turn worked out in code | A few solids made of flat faces that turn and must stay sharp and tappable | No perspective unless you add it. You sort the faces yourself | `src/lib/foldPaper.ts` (`hinge`, `sheets`, `spring`, `mm`), `BoxStage` in `FoldPieces.tsx` |
 | **C. CSS 3D** | `perspective` and `preserve-3d` on ordinary elements | One thing that turns over or spins: a card, a tile, a dial | Shadows and light are faked by hand. Nested 3D breaks if a parent has `overflow` or `filter` | `FlipTile` in `CipherPieces.tsx`, `KeyTag` in `KeysPieces.tsx`, `Dome` in `CompassPieces.tsx` |
 | **D. Thick 2D** | SVG or HTML with sides, shadows, squash and arcs. No camera | Boards that must be read or tapped precisely, and characters | None. It's what the app already does | `HexPond.tsx`, `BossPieces.tsx`, `TrafficPieces.tsx` |
+| **E. Solid 3D** | WebGL 2 through `show/solid3d.ts`: solids, one sun, real shadows, a camera that turns | A small scene you look round in, with things to grab and throw | Needs a fallback without WebGL 2. The most work for a phone. No free buttons, like A | `kitchenScene.ts`, `kitchenFood.ts` |
 
-If two would do, take the later letter: it's simpler and stays accessible for free.
+If two of A to D would do, take the later letter: it's simpler and stays accessible for free. E is for a game whose idea needs it.
 
 ---
 
@@ -199,6 +200,8 @@ The voice proposed for each game, and the rules every sound follows, are in [`do
 
 ## Log
 
+- 2026-12-30 · #177 · Kitchen used the loop, table camera, boxes, ovals, bits and words as they are. It has no scenes to queue: everything on screen follows from the list of started steps and the minute shown, so undo is just another minute. The three stations are drawn by hand in `kitchenShow.ts`.
+- 2026-12-30 · #176 · Borders used the loop, clock, table camera, bits, words and `useTilt`. The camera gained `yaw` (turn the table), `zoom`, `near` (sort from back to front when it is turned) and `floorAt` (the spot under a finger). New in `bordersArt.ts`: `outline` and `drawBlock`, squares of layered cake that join into one piece where they belong together. It has no queue: a move made during a scene plays the rest of that scene out at once (`rush`), which is simpler when every scene ends in a known place.
 - 2026-12-29 · #174 · Keys used the loop, clock, bits, words and `useTilt`. Its room is a small pinhole camera (`cam` in `keysShow.ts`): moving the eye by `lean` and the pivot by the same amount keeps one plane, the door's face, exactly still, so buttons laid over it stay true while the rest slides. A mouse feeds the same `tilt` as a phone.
 - 2026-12-29 · #171 · Digit span uses the loop, the clock and the bits (which now say when they're `busy`). New in `trainArt.ts`: `Lens`, a camera you can move and zoom, and `block`, a box that can head any way, for things that run along a path. When a timing must be exact, give the show the real clock (`now`), because the loop caps a slow frame at 50 ms.
 - 2026-12-29 · #173 · Code used the loop, clock, bits and words on a flat scene, with its own eye for `Bits` (a unit is 34 pixels). Depth comes from layers painted once with some room to spare and copied at whole pixels, only the parts that have something on them: that halved the painting time against copying whole layers. New in the kit: `useTilt` (`show/tilt.ts`) hands a show where the player looks from as the phone tilts, with the switch and the iPhone's question taken care of.
@@ -206,3 +209,4 @@ The voice proposed for each game, and the rules every sound follows, are in [`do
 - 2026-12-29 · #161 · Pancakes added `disc`, `oval` and `CIRCLE` to `solids.ts`, and a `top` for `drawWords` so words stay in view when a scene is drawn smaller. Its flips don't use the queue in K2: a new one throws whatever is in the air again from where it is, each pancake with its own flight, so there is nothing to wait for.
 - 2026-12-28 · #160 · Built inside Roll: the loop, the clock, the table camera, boxes and slabs, bits and words, each with tests in `show/show.test.ts`. The queue of waiting moves stays in the show (`go` in `rollShow.ts`), because each game decides what a waiting move is. `resting` works: with reduced motion a still board isn't repainted.
 - 2026-12-28 · `claude/feel-roadmap` · Written from Chaser, Gate Runner, Hex, Boss Battle and Fold as they stand at `4b24a9d`.
+- 2026-12-30 · #177 · Route E, solid 3D, built inside Kitchen and kept in `show/solid3d.ts`. One painter serves the whole app and its picture is copied to each canvas, so `useShow`, words and rings work as before.

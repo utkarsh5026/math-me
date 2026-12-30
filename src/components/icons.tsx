@@ -103,6 +103,10 @@ const P: Record<string, string> = {
   chaser: 'M3 3h18v18H3zM10 3v8h6M8 16a2 2 0 1 0 0 .01M16 15.5h.01M19 15.5h.01',
   /** Achoo: a head mid-sneeze, with three lines of puff. */
   sneeze: 'M12.5 5.5a7 7 0 1 0 0 13M6 10l3 1.5L6 13M12.5 9.5l2.5 2.5-2.5 2.5M17 8l4-2M18 12h4M17 16l4 2',
+  /** Kitchen: a frying pan with steam over it. */
+  pan: 'M3 12h12v2a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM15 13l6-1.5M6 8V5M9 7V4M12 8V5',
+  /** Borders: a square cut into three areas by a crooked line. */
+  borders: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM12 4v6h-4v5H4M12 10h3v4h5',
   /** Past Me: a strip of film with its holes. */
   film: 'M4 4h16v16H4zM8 4v16M16 4v16M8 12h8M4 8h4M4 12h4M4 16h4M16 8h4M16 12h4M16 16h4',
   /** Cryptic: a word tile with a magnifier over its corner. */

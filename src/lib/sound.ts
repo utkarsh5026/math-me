@@ -915,6 +915,77 @@ export const sfx = {
   crypticClank(k = 0) { if (!on()) return; tone(180 + k * 40, 0, 0.08, 'square', 0.05, 120); tone(1200 + k * 200, 0.02, 0.06, 'triangle', 0.06) },
   /** Cryptic: the machine runs the wordplay, a sawtooth whirr rising for half a second, then a ding. */
   crypticRun() { if (!on()) return; tone(140, 0, 0.45, 'sawtooth', 0.025, 520); tone(1568, 0.48, 0.5, 'sine', 0.09); tone(2349, 0.48, 0.3, 'sine', 0.04) },
+  /** Borders: a square is picked up, a fork on a plate (triangle and sine, 50 ms). */
+  bordersPick() { if (!on()) return; tone(1240, 0, 0.05, 'triangle', 0.07); tone(3100, 0, 0.03, 'sine', 0.02) },
+  /** Borders: two squares fly past each other, one note falling as the other rises, over a soft whoosh. */
+  bordersTrade() { if (!on()) return; tone(520, 0, 0.13, 'sine', 0.12, 290); tone(290, 0.05, 0.13, 'sine', 0.12, 520); hiss(0.14, 0.05, 0.05, 1500, 300) },
+  /** Borders: both squares land, a soft thump into sponge (sine 170 to 90 Hz, 90 ms). */
+  bordersLand() { if (!on()) return; tone(170, 0, 0.09, 'sine', 0.16, 90); hiss(0, 0.05, 0.05, 700, 200) },
+  /** Borders: berries take an area, two notes up (E5, B5). */
+  bordersOurs() { if (!on()) return; tone(659, 0, 0.09, 'triangle', 0.09, 740); tone(988, 0.08, 0.17, 'triangle', 0.1) },
+  /** Borders: blueberries take one back, two notes down (B4, E4). */
+  bordersTheirs() { if (!on()) return; tone(494, 0, 0.09, 'triangle', 0.08, 440); tone(330, 0.08, 0.17, 'triangle', 0.08) },
+  /** Borders: a trade that would cut an area in two, a dry crumble and a low bump. */
+  bordersCrumble() { if (!on()) return; hiss(0, 0.07, 0.09, 1100, 200); tone(190, 0, 0.09, 'sine', 0.12, 120); hiss(0.09, 0.05, 0.05, 800, 200) },
+  /** Borders: the i-th block of cake drops onto the stand, a thump a little higher each time. */
+  bordersDrop(i = 0) { if (!on()) return; tone(120 + i * 14, 0, 0.11, 'sine', 0.18, 70); tone(1900 + i * 160, 0.01, 0.06, 'sine', 0.018) },
+  /** Borders: the k-th area berries won stands up, a boom under the next note of a C chord. */
+  bordersStand(k = 0) { if (!on()) return; const f = [523, 659, 784][k] ?? 1047; boom(150 + 30 * k, 0, 0.12, 0.14, 80); tone(f, 0.03, 0.28, 'triangle', 0.13); tone(f * 2, 0.03, 0.2, 'sine', 0.04) },
+  /** Borders: berries line up in a group, a C chord a note at a time; one berry short stops before the last note and sags. */
+  bordersGroup(full = true) { if (!on()) return; [523, 659, 784].slice(0, full ? 3 : 2).forEach((f, i) => tone(f, i * 0.09, 0.13, 'triangle', 0.1)); if (!full) tone(311, 0.34, 0.3, 'sine', 0.08, 262) },
+  /** Kitchen: the cooks are the band, on the n-th eighth note. The knife ticks, the pan shakes, the oven is the bass, and all three at once get a tune. */
+  kitchenBeat(n = 0, cut = false, fry = false, bake = false) {
+    if (!on()) return
+    const s = n % 8
+    if (cut && s % 3 !== 1) { tone(1900, 0, 0.03, 'triangle', 0.035); boom(330, 0, 0.05, 0.05, 210) }
+    if (fry) hiss(0, 0.06, s % 2 ? 0.04 : 0.02, 6500, 3800)
+    if (bake && s % 3 === 0) boom(s ? 98 : 131, 0, 0.13, 0.13, s ? 82 : 110)
+    if (cut && fry && bake) tone([523, 587, 659, 784, 880, 1047, 1175, 1319][(n * 3) % 8], 0, 0.12, 'triangle', 0.05)
+  },
+  /** Kitchen: a dish is picked up. */
+  kitchenGrab() { if (!on()) return; tone(440, 0, 0.07, 'sine', 0.08, 620) },
+  /** Kitchen: a dish flies off, a rising whoosh. */
+  kitchenFly() { if (!on()) return; tone(330, 0, 0.2, 'sine', 0.06, 880); hiss(0, 0.18, 0.03, 900, 3200) },
+  /** Kitchen: a dish let go of drops back on its plate. */
+  kitchenDrop() { if (!on()) return; boom(200, 0, 0.09, 0.1, 120) },
+  /** Kitchen: thrown at the wrong cook, it's spat straight back. */
+  kitchenSpit() { if (!on()) return; boom(420, 0, 0.07, 0.12, 140); hiss(0, 0.07, 0.06, 2600, 700) },
+  /** Kitchen: a cook is poked, a rubbery up and down. */
+  kitchenPoke() { if (!on()) return; tone(300, 0, 0.09, 'sine', 0.1, 560); tone(560, 0.09, 0.12, 'sine', 0.08, 320) },
+  /** Kitchen: a sleeper's bubble bursts. */
+  kitchenPop() { if (!on()) return; tone(700, 0, 0.05, 'sine', 0.08, 1500) },
+  /** Kitchen: the n-th dish lands on a cook who can't take them all, a thump under a rising note. */
+  kitchenStack(n = 1) { if (!on()) return; boom(170, 0, 0.12, 0.15, 90); tone(784 * 2 ** (n / 6), 0.02, 0.18, 'triangle', 0.09) },
+  /** Kitchen: hungry guests bang the table. */
+  kitchenBang() { if (!on()) return; boom(120, 0, 0.13, 0.18, 55); hiss(0, 0.05, 0.05, 1400, 400) },
+  /** Kitchen: one stroke of the knife, a tick and a knock of wood. Heard all the time, so it is tiny. */
+  kitchenChop() { if (!on()) return; tone(1900, 0, 0.03, 'triangle', 0.035); boom(330, 0, 0.05, 0.05, 210) },
+  /** Kitchen: a station gets a dish. 0 the knife is drawn, 1 the pan sizzles, 2 the oven gulps. */
+  kitchenOn(m = 0) {
+    if (!on()) return
+    if (m === 0) { hiss(0, 0.09, 0.05, 2600, 5200); tone(1500, 0.04, 0.09, 'triangle', 0.06, 2300) }
+    else if (m === 1) { boom(420, 0, 0.08, 0.1, 260); hiss(0.03, 0.55, 0.06, 5200, 3000) }
+    else { boom(260, 0, 0.16, 0.16, 130); hiss(0.05, 0.3, 0.04, 700, 1500) }
+  },
+  /** Kitchen: a step is finished, the bell on the counter, one note higher each time (C major pentatonic from C5); a finished dish adds two notes. */
+  kitchenDing(n = 1, ready = false) {
+    if (!on()) return
+    const f = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760][Math.max(0, Math.min(n - 1, 9))]
+    tone(f, 0, 0.3, 'sine', 0.13); tone(f * 2.01, 0, 0.16, 'sine', 0.05)
+    if (ready) { tone(784, 0.05, 0.14, 'triangle', 0.1); tone(1175, 0.14, 0.26, 'triangle', 0.1) }
+  },
+  /** Kitchen: that station is busy, two soft knocks going down. */
+  kitchenNo() { if (!on()) return; boom(300, 0, 0.09, 0.12, 190); boom(240, 0.1, 0.12, 0.1, 150) },
+  /** Kitchen: a move is taken back, the clock spun round. */
+  kitchenRewind() { if (!on()) return; tone(700, 0, 0.14, 'triangle', 0.07, 380); hiss(0, 0.12, 0.03, 2500, 900) },
+  /** Kitchen: dinner is ready by 7:00, a C chord; at par it runs on up and rings. */
+  kitchenServed(best = false) {
+    if (!on()) return
+    ;(best ? [523, 659, 784, 1047, 1319] : [523, 659, 784]).forEach((f, i) => { tone(f, i * 0.09, 0.45, 'triangle', 0.1); tone(f * 2, i * 0.09, 0.2, 'sine', 0.04) })
+    if (best) { hiss(0.45, 0.5, 0.04, 5000, 9000); [1047, 1319, 1568].forEach(f => tone(f, 0.5, 0.8, 'sine', 0.07)) }
+  },
+  /** Kitchen: dinner is late, two notes down. */
+  kitchenLate() { if (!on()) return; tone(494, 0, 0.22, 'triangle', 0.1); tone(392, 0.2, 0.4, 'triangle', 0.1) },
   /** Alibi: a bar moves half an hour, a soft wooden tick (triangle, 50 ms) a little higher later in the evening. */
   alibiStep(slot = 0) { if (!on()) return; tone(520 * Math.pow(2, Math.min(slot, 12) / 24), 0, 0.05, 'triangle', 0.06) },
   /** Alibi: two guests' bars meet as their stories say, a little two-note hello (G5 then C6). */
