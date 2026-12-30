@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'loop-scoop', date: '2026-12-30', kind: 'update', to: '/loop', title: 'Loop: the big scoop',
+    text: 'The strawberry rope snaps and wriggles now. Close it right and the whole loop flies up, tosses its sweets and catches them as candies.' },
   { id: 'cut-site', date: '2026-12-30', kind: 'update', to: '/cut', title: 'Timber! Cut is a building site',
     text: 'Saw a beam and everything it held up crashes down, dust and all. Win without coaching and a crane comes for Pi.' },
   { id: 'balance-scales', date: '2026-12-30', kind: 'update', to: '/balance', title: 'Pi is the scales now',

@@ -1,15 +1,15 @@
-import type { Ctx } from '../components/chaserArt'
-import { ball } from '../components/chaserArt'
-import { Bits, type Eye } from '../components/show/bits'
-import { clamp, Clock, ease, lerp, out } from '../components/show/clock'
-import type { Show } from '../components/show/stage'
-import { PALETTE } from '../components/ui'
 import { CROSS, crossings, rings, type Check } from '../lib/loop'
-import { drawBow, drawCandy, drawCross, drawDrop, drawHead, drawRope, drawSweet, heart, LIME, paper, PINK, R, RAINBOW, type Face, type LookName, type Lump, type Trio } from './loop-art'
-import { K, P, Rope, S, SHOOT } from './loop-rope'
+import { ball, line, type Ctx } from './chaserArt'
+import { drawCandy, drawCross, drawDrop, drawRope, drawSweet, LIME, paper, PINK, R, RAINBOW, type Lump, type Trio } from './loopArt'
+import { K, P, Rope, S, SHOOT } from './loopRope'
+import { Bits, type Eye } from './show/bits'
+import { clamp, Clock, ease, lerp, out } from './show/clock'
+import type { Show } from './show/stage'
+import { PALETTE } from './ui'
 
 /**
- * Lab: the show for Loop's rope, in three looks (docs/feel, Loop).
+ * The show for Loop: the rope, its sweets, and the scoop when it closes
+ * (docs/feel/games-2-lift.md, Loop).
  *
  * The page asks the rules, then hands over the board as it now stands
  * (`sync`). The show stages what changed. It is given the numbers the player
@@ -18,20 +18,21 @@ import { K, P, Rope, S, SHOOT } from './loop-rope'
  */
 export type Tell =
   | { k: 'lay'; n: number } | { k: 'up' } | { k: 'cross' } | { k: 'met'; streak: number } | { k: 'over' }
-  | { k: 'zip'; lap: number; dur: number } | { k: 'chomp' } | { k: 'hit'; stars: number } | { k: 'thud'; stars: number } | { k: 'ring'; i: number } | { k: 'done'; stars: number }
-  | { k: 'sour' } | { k: 'spit'; i: number } | { k: 'candy' }
+  | { k: 'zip'; lap: number; dur: number } | { k: 'hit'; stars: number } | { k: 'thud'; stars: number } | { k: 'ring'; i: number } | { k: 'done'; stars: number }
+  | { k: 'sour' } | { k: 'spit'; i: number }
 
-export interface Opts { w: number; h: number; clues: readonly (number | null)[]; look: LookName; dark?: boolean; calm?: boolean; dice?: () => number; tell?: (t: Tell) => void }
+export interface Opts { w: number; h: number; clues: readonly (number | null)[]; dark?: boolean; calm?: boolean; dice?: () => number; tell?: (t: Tell) => void }
 
 /** Room round the board for things that fly, in board units: left and right, above, below. */
 export const SIDE = 12, ABOVE = 76, BELOW = 14
 const G = 1050
+/** The raised piece of tray: how much bigger it gets, and how far it leans. */
+const GROW = 0.085, TILT = -0.045
 const PAPERS = RAINBOW.map(c => c[0])
 
 interface Sweet { i: number; x: number; y: number; v: number; state: 'open' | 'met' | 'over'; z: number; vz: number; q: number; vq: number; puff: number; wob: number; spun: number }
 /** A square of a closed loop: the sweet that was there, or an empty one, and the candy it turns into. */
-interface Cell { i: number; x: number; y: number; v: number | null; ring: number; candy: boolean; show: number; z: number; vz: number; q: number; vq: number; turn: number; spin: number; landed: boolean }
-interface Head { dot: number; piece: number; kind: number }
+interface Cell { i: number; x: number; y: number; v: number | null; ring: number; candy: boolean; show: number; z: number; vz: number; q: number; vq: number; turn: number; spin: number; landed: boolean; /** How far from its square the scoop has carried it. */ ox: number; oy: number }
 
 export class LoopShow implements Show {
   readonly w: number
@@ -48,10 +49,8 @@ export class LoopShow implements Show {
   private readonly crossAt: Float32Array
   private readonly dropQ: Float32Array
   private readonly dropV: Float32Array
-  private heads: Head[] = []
   private was: { closed: boolean; deg: number[] } = { closed: false, deg: [] }
   private streak = 0
-  private glad = 0
   private t = 0
 
   /** The closed rope, from the dot where it closed, and what's inside. */
@@ -64,14 +63,14 @@ export class LoopShow implements Show {
   private run = 0
   private lift = 0
   private warm = 0
-  private bow = { k: 0, v: 0, on: false, limp: 0 }
   private squeeze = { k: 0, v: 0 }
   private readonly puffs: { d: number; at: number }[] = []
   private readonly drips: { x: number; y: number; tx: number; ty: number; t: number }[] = []
   private readonly splats: { x: number; y: number; t: number; r: number }[] = []
-  private readonly loves: { x: number; y: number; t: number; r: number; col: string }[] = []
   /** Where the finger is, on the board, or null. */
   finger: { x: number; y: number } | null = null
+  /** Where the keyboard is, if it's in use: on a gumdrop, with the rope in hand (`holds`) or a ✕ (`cross`). */
+  cursor: { dot: number; holds: boolean; cross: boolean } | null = null
 
   constructor(o: Opts) {
     this.o = o; this.w = o.w; this.h = o.h; this.dice = o.dice ?? Math.random
@@ -80,12 +79,28 @@ export class LoopShow implements Show {
     o.clues.forEach((v, i) => { if (v !== null) this.sweets.push({ i, x: P + (i % o.w) * S + S / 2, y: P + Math.floor(i / o.w) * S + S / 2, v, state: v === 0 ? 'met' : 'open', z: 0, vz: 0, q: 0, vq: 0, puff: 0, wob: 0, spun: 0 }) })
     this.setLook(!!o.dark, !!o.calm)
   }
-  setLook(dark: boolean, calm: boolean) { this.p = paper(dark); this.setCalm(calm) }
+  setLook(dark: boolean, calm: boolean) { this.p = paper(dark); this.setCalm(calm); this.settled = false; this.quiet = this.t + 0.1 }
   private get calm() { return this.clock.calm }
   private say(t: Tell) { if (!this.mute) this.o.tell?.(t) }
   get candies() { return this.cells.length }
-  /** Only with reduced motion is there ever nothing to paint. */
-  get resting() { return this.calm && !this.clock.busy && !this.bits.busy && this.rope.still && this.t > this.quiet }
+  /** Nothing has moved since the last picture: only blinks, looks and wriggles do while you think, so most frames needn't be painted. */
+  get resting() { return this.settled && this.pose() === this.painted }
+  private settled = false
+  private painted = ''
+  /** What still changes on a quiet board. */
+  private pose() {
+    let out = `${this.finger ? `${Math.round(this.finger.x / 6)},${Math.round(this.finger.y / 6)}` : this.calm ? '' : Math.floor(this.t / 1.1)}|${this.cursor ? `${this.cursor.dot}${this.cursor.holds}${this.cursor.cross}` : ''}|`
+    if (!this.calm) for (const s of this.sweets) if (this.blink(s.i)) out += `${s.i},`
+    return out
+  }
+  /** Works out whether everything but the blinks has come to rest. */
+  private settle() {
+    const small = (v: number) => Math.abs(v) < 0.004, r = this.rope
+    if (this.over && !this.calm || this.t < this.quiet || this.clock.busy || this.clock.shake > 0 || this.bits.busy || !r.still || this.puffs.length || this.drips.length || this.splats.length) return false
+    for (let d = 0; d < r.D; d++) if (!small(this.dropQ[d]) || !small(this.dropV[d] / 20) || (r.deg[d] > 2 && !this.calm)) return false
+    for (let e = 0; e < r.E; e++) if (r.on[e] && (r.grown[e] < 1 || (r.wriggle(e) !== 0 && r.dotsOf(e).some(d => r.deg[d] === 1)))) return false
+    return this.sweets.every(s => s.z === 0 && s.vz <= 0 && small(s.q) && small(s.vq / 20) && s.wob === 0 && s.spun === 0)
+  }
   private quiet = 0.5
 
   // ---------- the board changes ----------
@@ -94,7 +109,7 @@ export class LoopShow implements Show {
   begin(marks: ArrayLike<number>, from: ArrayLike<number> | undefined, info: Check) {
     const calm = this.calm
     this.mute = true; this.setCalm(true); this.sync(marks, from, info); this.setCalm(calm); this.mute = false
-    this.dropV.fill(0); this.crossAt.fill(-9); this.streak = 0; this.glad = 0
+    this.dropV.fill(0); this.crossAt.fill(-9); this.streak = 0
     for (const s of this.sweets) { s.vz = s.vq = s.wob = s.spun = 0 }
   }
   private mute = false
@@ -104,14 +119,14 @@ export class LoopShow implements Show {
   sync(marks: ArrayLike<number>, from: ArrayLike<number> | undefined, info: Check, stars = 3) {
     const { laid, gone } = this.rope.set(marks, from), r = this.rope
     this.quiet = this.t + 0.6
-    let crossed = 0
-    for (let e = 0; e < r.E; e++) { const x = marks[e] === CROSS; if (x && !this.crossed[e]) { this.crossed[e] = 1; this.crossAt[e] = this.t; crossed++ } else if (!x) this.crossed[e] = 0 }
+    let crossed = 0, rubbed = 0
+    for (let e = 0; e < r.E; e++) { const x = marks[e] === CROSS; if (x && !this.crossed[e]) { this.crossed[e] = 1; this.crossAt[e] = this.t; crossed++ } else if (!x && this.crossed[e]) { this.crossed[e] = 0; rubbed++ } }
     if (this.state !== 'play' && !info.closed) this.loosen()
     for (const e of [...laid, ...gone]) for (const d of r.dotsOf(e)) this.dropV[d] += laid.length > 8 ? 2 : 6
     if (laid.length === 1) { const e = laid[0], [a, z] = r.dotsOf(e), to = r.start[e] === a ? z : a; this.puffs.push({ d: to, at: this.t + SHOOT }) }
     if (laid.length) this.say({ k: 'lay', n: r.on.reduce((s, v) => s + v, 0) })
-    else if (gone.length) this.say({ k: 'up' })
     else if (crossed) this.say({ k: 'cross' })
+    else if (gone.length || rubbed) this.say({ k: 'up' })
 
     let met = 0, over = false
     for (const s of this.sweets) {
@@ -123,24 +138,10 @@ export class LoopShow implements Show {
     }
     const crowd = info.deg.some((x, i) => x > 2 && (this.was.deg[i] ?? 0) <= 2), shut = info.closed && !this.was.closed
     this.was = { closed: info.closed, deg: info.deg }
-    this.heads = this.findHeads()
     if (shut && info.solved) { this.close(marks); this.win(stars); return }
     if (shut) { this.close(marks); this.turnSour(); this.streak = 0; return }
     if (over || crowd) { this.streak = 0; this.say({ k: 'over' }) }
-    else if (met) { this.streak += met; this.glad = 0.7; this.say({ k: 'met', streak: this.streak }) }
-  }
-
-  /** On every loose worm, the head is the end nearest its newest piece. A worm keeps its face for as long as its oldest piece lies there. */
-  private findHeads(): Head[] {
-    if (this.o.look !== 'worm') return []
-    const { rope: r } = this, out: Head[] = []
-    for (const t of r.trails) {
-      const n = t.pieces.length, i = t.pieces.reduce((b, e, k) => (r.born[e] > r.born[t.pieces[b]] ? k : b), 0), kind = Math.min(...t.pieces.map(e => r.born[e]))
-      const a = t.dots[0], z = t.dots[n], first = r.start[t.pieces[i]] === t.dots[i + 1]
-      const ends = (i < n - 1 - i || (i === n - 1 - i && first) ? [a, z] : [z, a]).filter(d => t.ring || r.deg[d] === 1)
-      if (ends.length) out.push({ dot: ends[0], piece: ends[0] === a ? t.pieces[0] : t.pieces[n - 1], kind })
-    }
-    return out
+    else if (met) { this.streak += met; this.say({ k: 'met', streak: this.streak }) }
   }
 
   /** The rope has closed: find the way round from where it closed, and what's inside. */
@@ -154,12 +155,11 @@ export class LoopShow implements Show {
     const inside = Array.from({ length: w * h }, (_, i) => crossings(w, h, marks, Math.floor(i / w), i % w).length % 2 === 1)
     this.loop = { beads, dirs, dots, inside, at }
     r.face((y, x) => y >= 0 && y < h && x >= 0 && x < w && inside[y * w + x])
-    this.heads = this.o.look === 'worm' ? [{ dot: at, piece: last, kind: Math.min(...r.trails.flatMap(t => t.pieces.map(e => r.born[e]))) }] : []
   }
   /** The rope is open again: whatever the last closing was doing stops at once. */
   private loosen() {
     this.clock.clear(); this.state = 'play'; this.over = false; this.loop = null; this.cells = []; this.lump = null; this.rope.hug = 0; this.squeeze = { k: 0, v: 0 }; this.lift = 0; this.warm = 0
-    this.rope.sour.fill(0); this.bow = { k: 0, v: 0, on: false, limp: 0 }
+    this.rope.sour.fill(0)
     for (const s of this.sweets) s.puff = 0
   }
   /** A tap while the ending plays hurries it along. */
@@ -168,9 +168,9 @@ export class LoopShow implements Show {
   // ---------- it closes, and every number is right ----------
 
   private win(stars: number) {
-    const L = this.loop!, r = this.rope, c = this.clock, look = this.o.look, full = stars >= 3, N = L.beads.length, ring = rings(this.w, this.h, L.inside)
+    const L = this.loop!, r = this.rope, c = this.clock, full = stars >= 3, N = L.beads.length, ring = rings(this.w, this.h, L.inside)
     this.state = 'won'; this.over = false
-    this.cells = L.inside.flatMap((v, i) => (v ? [{ i, x: P + (i % this.w) * S + S / 2, y: P + Math.floor(i / this.w) * S + S / 2, v: this.o.clues[i], ring: ring[i], candy: false, show: this.o.clues[i] === null ? 0 : 1, z: 0, vz: 0, q: 0, vq: 0, turn: 0, spin: 0, landed: false }] : []))
+    this.cells = L.inside.flatMap((v, i) => (v ? [{ i, x: P + (i % this.w) * S + S / 2, y: P + Math.floor(i / this.w) * S + S / 2, v: this.o.clues[i], ring: ring[i], candy: false, show: this.o.clues[i] === null ? 0 : 1, z: 0, vz: 0, q: 0, vq: 0, turn: 0, spin: 0, landed: false, ox: 0, oy: 0 }] : []))
     const deep = Math.max(...this.cells.map(x => x.ring))
     const fill = (at: number) => { for (let q = 0; q <= deep; q++) c.at(at + q * 0.09, () => { this.say({ k: 'ring', i: q }); for (const x of this.cells) if (x.ring === q && !x.candy && x.v === null) this.pop(x) }); c.at(at + deep * 0.09 + 0.35, () => { this.over = true; this.clock.hurry = false; this.say({ k: 'done', stars }) }) }
     if (this.calm) {
@@ -182,7 +182,6 @@ export class LoopShow implements Show {
     // It lies slack for a moment, then the pull runs all the way round. With full marks it runs round twice.
     const lap = clamp(0.3 + N / K * 0.01, 0.34, 0.62), laps = full ? [lap, lap * 0.6] : [lap]
     let at = SHOOT + 0.01
-    if (look === 'worm') { c.at(at, () => { this.say({ k: 'chomp' }); c.freeze(0.05); this.dropV[L.at] += 8; this.bits.spray('puff', 6, r.hx[L.at] / S, r.hy[L.at] / S, 0, 0.7, ['#ffd6e6'], 0.12, 0.4) }); at += 0.06 }
     c.act(at, 0.12, k => { this.squeeze.k = -2.4 * out(k) }); at += 0.12
     r.tight.fill(0)
     laps.forEach((dur, q) => {
@@ -190,7 +189,7 @@ export class LoopShow implements Show {
       c.act(at, dur, k => {
         const to = Math.floor(k * N)
         for (; seen < to; seen++) { const i = L.beads[seen]; r.tight[i] = 1; r.tug(i, q ? 46 : 30); if (seen % K === 0) this.dropV[i] += 4 }
-        this.lump = { beads: L.beads, at: k * N, fat: look === 'worm' ? 5.5 : 2.4, long: look === 'worm' ? 5 : 8 }
+        this.lump = { beads: L.beads, at: k * N, fat: 2.4, long: 8 }
         this.run = q * 240 + k * 240
         this.warm = Math.max(this.warm, q ? 1 : k)
       }, () => { this.squeeze = { k: 3.2, v: 0 }; this.say({ k: 'zip', lap: q, dur }) })
@@ -202,16 +201,11 @@ export class LoopShow implements Show {
       this.lump = null; this.squeeze.v = 90; c.freeze(full ? 0.085 : 0.05); c.jolt([0, 0.15, 0.25, 0.45][stars]); this.say({ k: 'hit', stars })
       for (const i of L.beads) r.tug(i, 60)
       for (const d of L.dots) this.dropV[d] += 7
-      if (look === 'bag') this.bow.on = true
-      if (look !== 'scoop') for (const x of this.cells) if (x.v !== null) up(x, v * (look === 'worm' ? 0.8 : 1), full ? 3 : 1)
-      if (look === 'worm') { const far = [...L.dots]; for (let i = 0; i < (full ? 9 : 4); i++) { const d = far[Math.floor(this.dice() * far.length)]; this.loves.push({ x: r.hx[d], y: r.hy[d], t: -this.dice() * 0.5, r: 6 + this.dice() * 4, col: i % 2 ? PALETTE.coral[0] : PINK[0] }) } }
-      if (look !== 'scoop') this.cheer(stars)
     })
-    if (look !== 'scoop') { fill(at + (2 * v) / G * 0.75); return }
     // The scoop: the whole piece of tray comes up, tips its sweets into the air and drops back under them.
     c.act(at + 0.02, 0.3, k => { this.lift = out(k) * (0.55 + stars * 0.15) })
     const tip = at + 0.32
-    c.at(tip, () => { for (const x of this.cells) if (x.v !== null) { x.z = this.lift * 26; up(x, v * 1.25, full ? 3 : 1) } })
+    c.at(tip, () => { for (const x of this.cells) if (x.v !== null) { const [px, py] = this.carried(x.x, x.y); x.z = this.lift * 24; x.ox = px - x.x; x.oy = py - x.y + x.z; up(x, v * 1.25, full ? 3 : 1) } })
     let from = 0
     c.act(tip, 0.16, k => { this.lift = lerp(from, 0, k * k) }, () => { from = this.lift })
     c.at(tip + 0.16, () => {
@@ -226,28 +220,28 @@ export class LoopShow implements Show {
   private cheer(stars: number) {
     const x = this.cells.reduce((s, q) => s + q.x, 0) / this.cells.length / S, y = this.cells.reduce((s, q) => s + q.y, 0) / this.cells.length / S
     this.bits.spray('paper', [0, 0, 20, 64][stars], x, y, 0, stars >= 3 ? 3.4 : 2, PAPERS, 0.12, 1.5, 0.5)
-    if (stars >= 3) this.bits.shout({ bag: 'All tied up!', worm: 'Gulp!', scoop: 'Scoop!' }[this.o.look], x, y - 0.2, 0, 34, PALETTE.sun[0], 1)
+    if (stars >= 3) this.bits.shout('Scoop!', x, y - 0.2, 0, 34, PALETTE.sun[0], 1)
   }
   private pop(x: Cell) { x.candy = true; x.show = Math.max(x.show, 0.01); x.vq += 7; if (this.calm) x.show = 1 }
 
   // ---------- it closes on a wrong count ----------
 
   private turnSour() {
-    const L = this.loop!, r = this.rope, c = this.clock, N = L.beads.length, look = this.o.look
+    const L = this.loop!, r = this.rope, c = this.clock, N = L.beads.length
     this.state = 'sour'; this.say({ k: 'sour' })
     const cross = this.sweets.filter(s => s.state !== 'met')
     if (this.calm) { for (const i of L.beads) r.sour[i] = 1; for (const s of cross) s.puff = 0.9; c.at(1.4, () => { for (const s of cross) s.puff = 0 }); this.quiet = this.t + 1.8; return }
     r.tight.fill(1)
     const x = r.hx[L.at] / S, y = r.hy[L.at] / S
-    c.act(SHOOT, 0.1, k => { this.squeeze.k = 4 * out(k) }, () => { if (look === 'bag') this.bow.on = true; if (look === 'worm') this.dropV[L.at] += 8 })
+    c.act(SHOOT, 0.1, k => { this.squeeze.k = 4 * out(k) })
     // Sour runs out from where it closed, both ways, and meets on the far side.
     let seen = 0
     c.act(SHOOT + 0.14, 0.42, k => {
       const to = Math.round((ease(k) * N) / 2)
       for (; seen <= to; seen++) for (const i of [L.beads[seen % N], L.beads[(N - seen) % N]]) { r.sour[i] = 1; r.tug(i, seen % 2 ? 30 : -30); if (seen % K === 0) this.dropV[i] += 4 }
       this.squeeze.k = 4 * (1 - k)
-    }, () => { this.bits.shout(look === 'worm' ? 'Bleh!' : 'Sour!', x, y - 0.25, 0, 26, LIME[0], 0.9); this.bits.spray('chip', 9, x, y, 0, 1.5, LIME, 0.09, 0.5) })
-    c.at(SHOOT + 0.56, () => { c.jolt(0.25); if (look === 'bag') c.act(0, 0.35, k => { this.bow.limp = out(k) }) })
+    }, () => { this.bits.shout('Sour!', x, y - 0.25, 0, 26, LIME[0], 0.9); this.bits.spray('chip', 9, x, y, 0, 1.5, LIME, 0.09, 0.5) })
+    c.at(SHOOT + 0.56, () => { c.jolt(0.25) })
     const gap = Math.min(0.09, 0.6 / Math.max(1, cross.length))
     cross.forEach((s, i) => {
       const at = SHOOT + 0.5 + i * gap
@@ -263,12 +257,12 @@ export class LoopShow implements Show {
   // ---------- time ----------
 
   /** A tap on a candy after the ending. */
-  tap(r: number, c: number) { const x = this.cells.find(q => q.i === r * this.w + c); if (!x || !this.over) return; x.vz = 170; x.vq += 5; this.say({ k: 'candy' }) }
+  tap(r: number, c: number) { const x = this.cells.find(q => q.i === r * this.w + c); if (!x || !this.over) return; x.vz = 170; x.vq += 5 }
 
   update(dt: number) {
     const d = this.clock.tick(dt), r = this.rope
-    this.t += dt; this.glad = Math.max(0, this.glad - dt)
-    if (d <= 0) return
+    this.t += dt
+    if (d <= 0) { this.settled = false; return }
     r.hug = this.squeeze.k
     r.update(d); this.bits.update(d)
     if (this.state !== 'play' && !this.lump) { const q = this.squeeze, rest = this.state === 'won' ? 1.6 : 0; if (this.state === 'won') { q.v += (-(q.k - rest) * 420 - q.v * 13) * d; q.k += q.v * d } }
@@ -286,14 +280,12 @@ export class LoopShow implements Show {
       for (const s of this.sweets) { fall(s); wobble(s); s.wob = Math.max(0, s.wob - d * 2.4); s.spun = Math.max(0, s.spun - d * 2.4) }
       for (const x of this.cells) {
         if (x.show > 0 && x.show < 1) x.show = Math.min(1, x.show + d * 7)
-        x.turn += x.spin * d
+        x.turn += x.spin * d; if (x.z > 0) { const q = Math.exp(-d * 7); x.ox *= q; x.oy *= q } else x.ox = x.oy = 0
         if (fall(x) && !x.landed) { x.landed = true; x.spin = x.turn = 0; if (!x.candy && x.v !== null) this.pop(x); this.dust(x.x, x.y) }
         wobble(x)
       }
       // The candies keep busy: every few seconds a hop runs through them.
       if (this.over) { const k = this.t % 4.2; for (const x of this.cells) { const at = ((x.i % this.w) + Math.floor(x.i / this.w)) * 0.07; if (x.z === 0 && k >= at && k - d < at) x.vz = 95 } }
-      const b = this.bow
-      if (b.on) { b.v += (-(b.k - 1) * 420 - b.v * 12) * d; b.k += b.v * d }
     }
     for (; this.puffs.length && this.puffs[0].at <= this.t;) { const { d: to } = this.puffs.shift()!; this.bits.spray('chip', 5, r.hx[to] / S, r.hy[to] / S, 0, 0.9, PAPERS, 0.07, 0.4) }
     for (const q of this.drips) q.t += d / 0.3
@@ -301,8 +293,7 @@ export class LoopShow implements Show {
     this.drips.splice(0, this.drips.length, ...this.drips.filter(q => q.t < 1))
     for (const q of this.splats) q.t += d
     this.splats.splice(0, this.splats.length, ...this.splats.filter(q => q.t < 1.6))
-    for (const q of this.loves) q.t += d
-    this.loves.splice(0, this.loves.length, ...this.loves.filter(q => q.t < 1.3))
+    this.settled = this.settle()
   }
   private dust(x: number, y: number) { this.bits.spray('chip', 4, x / S, y / S + 0.15, 0, 0.8, PAPERS, 0.06, 0.35, 0.15) }
 
@@ -320,13 +311,13 @@ export class LoopShow implements Show {
 
   /** Draws the board and `SIDE`, `ABOVE` and `BELOW` round it. */
   draw(c: Ctx, w: number, h: number) {
+    this.painted = this.pose()
     const VW = this.w * S + 2 * P, VH = this.h * S + 2 * P, k = w / (VW + 2 * SIDE)
     c.clearRect(0, 0, w, h); c.save(); c.scale(k, k); c.translate(SIDE, ABOVE)
     const j = this.clock.shake ** 2 * 7
     c.translate(Math.sin(this.t * 71) * j, Math.cos(this.t * 83) * j)
     this.scene(c)
     this.bits.draw(c, this.eye)
-    for (const q of this.loves) if (q.t > 0) { c.save(); c.translate(q.x + Math.sin(q.t * 6 + q.r) * 5, q.y - q.t * 38); c.globalAlpha = q.t > 0.9 ? (1.3 - q.t) / 0.4 : 1; const s = Math.min(1, q.t * 8); c.scale(s, s); heart(c, q.r, q.col); c.restore() }
     this.bits.drawWords(c, this.eye, VW, VH, -ABOVE)
     c.restore()
   }
@@ -339,12 +330,11 @@ export class LoopShow implements Show {
     if (won) for (const s of this.sweets) if (!L.inside[s.i]) this.sweet(c, s)
     c.save()
     if (L) this.mat(c, L)
-    drawRope(c, r, this.o.look, this.lump ? [this.lump] : [], this.run, L?.dirs)
+    drawRope(c, r, this.lump ? [this.lump] : [], this.run, L?.dirs)
     for (let d = 0; d < r.D; d++) if (!won || !lone(d)) this.drop(c, d)
-    if (this.bow.on && this.loop) { const i = this.loop.at; c.save(); c.translate(r.x[i], r.y[i] - 1); c.rotate(this.calm ? 0 : Math.sin(this.t * 2.2) * 0.05); drawBow(c, Math.max(0, this.bow.k), this.bow.limp, r.sour[i] > 0.5 ? LIME : PINK); c.restore() }
-    if (this.o.look === 'worm') for (const q of this.heads) this.head(c, q)
     c.restore()
     if (!won) for (const s of this.sweets) this.sweet(c, s)
+    if (this.cursor && !won) { const q = this.cursor; line(c, 3.5, q.holds ? PINK[1] : q.cross ? PALETTE.lilac[1] : PALETTE.violet[0], () => c.ellipse(r.x[q.dot], r.y[q.dot], q.holds ? 11 : 13, q.holds ? 11 : 13, 0, 0, Math.PI * 2)) }
     for (const x of [...this.cells].sort((a, b) => a.z - b.z)) this.cell(c, x)
     for (const q of this.drips) { const x = lerp(q.x, q.tx, q.t), y = lerp(q.y, q.ty, q.t) - Math.sin(q.t * Math.PI) * 13; ball(c, x, y + 1.4, 3.4, 3.4, LIME[1]); ball(c, x, y, 3.2, 3.2, LIME[0]) }
   }
@@ -354,11 +344,16 @@ export class LoopShow implements Show {
     const shape = (dx: number, dy: number, col: string) => { c.fillStyle = col; c.beginPath(); for (let i = 0; i < L.beads.length; i++) { const b = L.beads[i]; c[i ? 'lineTo' : 'moveTo'](r.x[b] + dx, r.y[b] + dy) } c.closePath(); c.fill() }
     if (z > 0.001) {
       shape(z * 5, 9 + z * 15, this.p.dark ? 'rgba(0,0,0,.45)' : 'rgba(92,15,48,.2)')
-      const [x, y] = this.middle(); c.translate(x, y); c.scale(1 + z * 0.085, 1 + z * 0.085); c.translate(-x, -y - z * 24)
+      const [x, y] = this.middle(); c.translate(x, y - z * 24); c.rotate(z * TILT); c.scale(1 + z * GROW, 1 + z * GROW); c.translate(-x, -y)
       for (let q = 5; q > 0; q--) shape(0, q * z * 3.6, this.p.trayEdge)
       shape(0, 0, this.p.trayTop)
     }
     c.save(); c.globalAlpha = this.warm; shape(0, 0, this.p.dark ? 'rgba(255,143,184,.13)' : 'rgba(255,143,184,.16)'); c.restore()
+  }
+  /** Where a point of the raised piece is: it grows as it comes towards you, and leans a little. */
+  private carried(x: number, y: number): [number, number] {
+    const z = this.lift, [mx, my] = this.middle(), a = z * TILT, dx = (x - mx) * (1 + z * GROW), dy = (y - my) * (1 + z * GROW)
+    return [mx + dx * Math.cos(a) - dy * Math.sin(a), my + dx * Math.sin(a) + dy * Math.cos(a) - z * 24]
   }
   private middle(): [number, number] { let x = 0, y = 0; for (const q of this.cells) { x += q.x; y += q.y } const n = this.cells.length || 1; return [x / n, y / n] }
 
@@ -368,29 +363,20 @@ export class LoopShow implements Show {
     if (deg === 1) for (let e = 0; e < r.E; e++) if (r.on[e] && (r.dotsOf(e)[0] === d || r.dotsOf(e)[1] === d)) rock = r.wriggle(e) * 0.3
     drawDrop(c, r.x[d], r.y[d], col, this.dropQ[d] + (bad && !this.calm ? Math.sin(this.t * 10) * 0.14 : 0), rock)
   }
-  private head(c: Ctx, q: Head) {
-    const r = this.rope, n = q.kind, g = r.grown[q.piece], from = r.start[q.piece], s = this.state
-    let x = r.x[q.dot], y = r.y[q.dot]
-    if (g < 1 && from !== q.dot) { x = lerp(r.x[from], x, g); y = lerp(r.y[from], y, g) }
-    const sway = s === 'play' && r.deg[q.dot] === 1 ? r.wriggle(q.piece) : 0, [lx, ly] = this.gaze(x, y, n)
-    const f: Face = s === 'sour' ? 'bleh' : s === 'won' ? (this.lump && this.lump.at < this.lump.beads.length * 0.4 ? 'puff' : 'glad') : this.glad > 0 ? 'glad' : this.t % 23 > 20 && !this.finger ? 'sleepy' : 'calm'
-    c.save(); c.translate(x, y - 1); c.rotate(sway * 0.22); if (s === 'won' && !this.calm) { const b = 1 + Math.sin(this.t * 7) * 0.05; c.scale(b, b) }
-    drawHead(c, f, r.sour[q.dot], { kind: n, lx, ly, shut: this.blink(n), q: this.dropQ[q.dot] * 0.7 }); c.restore()
-  }
   private shade(c: Ctx, x: number, y: number, z: number) { if (z > 1) { const k = 1 / (1 + z / 40); ball(c, x, y + 5, R * (0.6 + 0.4 * k), R * 0.7 * (0.6 + 0.4 * k), this.p.dark ? `rgba(0,0,0,${0.4 * k + 0.08})` : `rgba(92,15,48,${0.18 * k + 0.05})`) } }
   private sweet(c: Ctx, s: Sweet) {
     this.shade(c, s.x, s.y, s.z)
     c.save(); c.translate(s.x + (this.calm ? 0 : Math.sin(s.wob * 26) * s.wob * 5), s.y - 1.5 - s.z); c.rotate(Math.sin(s.spun * 12) * s.spun * 0.16); c.scale((1 + s.q) * (1 + s.z / 160), (1 - s.q) * (1 + s.z / 160))
-    drawSweet(c, this.p, s.v, s.state, { puff: s.puff, shut: this.blink(s.i), lx: this.gaze(s.x, s.y, s.i)[0], kind: s.i, dash: true }); c.restore()
+    drawSweet(c, this.p, s.v, s.state, { puff: s.puff, shut: this.blink(s.i), lx: this.gaze(s.x, s.y, s.i)[0] }); c.restore()
   }
   private cell(c: Ctx, x: Cell) {
     if (x.show <= 0) return
     this.shade(c, x.x, x.y, x.z)
-    const up = x.z === 0 ? this.lift : 0, [mx, my] = this.middle(), px = mx + (x.x - mx) * (1 + up * 0.085), py = my + (x.y - my) * (1 + up * 0.085) - up * 24, s = (1 + x.z / 130) * (x.show < 1 ? x.show * (1.8 - 0.8 * x.show) : 1), flip = Math.cos(x.turn), candy = x.candy || flip < 0
-    c.save(); c.translate(px, py - 1.5 - x.z); c.scale((1 + x.q) * s * Math.max(0.12, Math.abs(flip)), (1 - x.q) * s)
+    const held = x.z === 0 && this.lift > 0, [px, py] = held ? this.carried(x.x, x.y) : [x.x + x.ox, x.y + x.oy], s = (1 + x.z / 130) * (x.show < 1 ? x.show * (1.8 - 0.8 * x.show) : 1), flip = Math.cos(x.turn), candy = x.candy || flip < 0
+    c.save(); c.translate(px, py - 1.5 - x.z); if (held) { c.rotate(this.lift * TILT); c.scale(1 + this.lift * GROW, 1 + this.lift * GROW) } c.scale((1 + x.q) * s * Math.max(0.12, Math.abs(flip)), (1 - x.q) * s)
     const [lx, ly] = this.lump ? this.toLump(x) : this.gaze(x.x, x.y, x.i)
     if (candy) drawCandy(c, RAINBOW[(Math.floor(x.i / this.w) + (x.i % this.w) * 2) % RAINBOW.length], x.i * 5 + 2, x.z > 14 ? 'wow' : this.over && (this.t * 0.4 + x.i * 0.37) % 1 < 0.5 ? 'calm' : 'glad', { lx, ly, shut: this.blink(x.i) })
-    else drawSweet(c, this.p, x.v!, 'met', { puff: 0, shut: this.blink(x.i), lx, kind: x.i, dash: false })
+    else drawSweet(c, this.p, x.v!, 'met', { puff: 0, shut: this.blink(x.i), lx })
     c.restore()
   }
   /** While the pull runs round, everybody inside watches it. */

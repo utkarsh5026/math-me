@@ -1,7 +1,7 @@
 import { dotEdges, edgeCount, edgeEnds, LINE } from '../lib/loop'
 
 /**
- * Lab: Loop's rope with some pull in it (docs/feel, Loop).
+ * Loop's rope, with some pull in it (docs/feel/games-2-lift.md, Loop).
  *
  * Every piece of rope is a short string of beads, and beads next to each other
  * pull on each other. So one tug runs along the rope by itself, round corners
@@ -14,7 +14,7 @@ import { dotEdges, edgeCount, edgeEnds, LINE } from '../lib/loop'
  * either: the same pieces laid in the same order always move the same way.
  */
 
-/** Square size and padding, as on the real board (LoopPieces.tsx). */
+/** Square size, and the tray round the outer gumdrops, in the board's own units. */
 export const S = 60, P = 26
 /** Stretches of rope in one piece. */
 export const K = 6
