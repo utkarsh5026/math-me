@@ -82,7 +82,6 @@ export class LoopShow implements Show {
   setLook(dark: boolean, calm: boolean) { this.p = paper(dark); this.setCalm(calm); this.settled = false; this.quiet = this.t + 0.1 }
   private get calm() { return this.clock.calm }
   private say(t: Tell) { if (!this.mute) this.o.tell?.(t) }
-  get candies() { return this.cells.length }
   /** Nothing has moved since the last picture: only blinks, looks and wriggles do while you think, so most frames needn't be painted. */
   get resting() { return this.settled && this.pose() === this.painted }
   private settled = false
