@@ -134,6 +134,7 @@ Go one game at a time. If a game's look is being built, its sound moves up with 
 
 ## Log
 
+- 2026-12-30 · `claude/sleepy-sagan-e5zqab` · Nim got its own sounds with its new table: glassy ticks into the bowls (yours higher than Pi's), a wrapper and three crunches for the last sweet, then Pi's groan and the tune, with two more notes for a win without coaching.
 - 2026-12-29 · #169 · Glow became a music box, picked from three in the lab. Counting showed that its climbing chime was a trap, so it's gone.
 - 2026-12-29 · #174 · Keys got its own sounds with its new look: heavy wood, a note that climbs with each bolt, and the light coming out as its ending. Full marks answers with three higher notes.
 - 2026-12-29 · #171 · Digit span got its train sounds with its new look. The digits themselves sound as they did.

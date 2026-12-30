@@ -392,9 +392,9 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Nim
 
-**Status:** 🧪 `/lab/nim-table`, on `claude/sleepy-sagan-e5zqab` · **Wave:** 3 · **Today:** 5 of 12 · **Route:** D · **Size:** M
+**Status:** ✅ `claude/sleepy-sagan-e5zqab` (Same table) · **Wave:** 3 · **Was:** 5 of 12, **now** 10 · **Route:** D · **Size:** M
 
-**Today.** Sweets heaped on plates (`Mound` in `NimPieces.tsx`). What you'd take lifts together, then flies to your bowl. Pi's gulp when you leave it a losing position is a fine touch, and also the only one.
+**Before.** Sweets heaped on plates (`Mound` in `NimPieces.tsx`). What you'd take lifts together, then flies to your bowl. Pi's gulp when you leave it a losing position is a fine touch, and also the only one.
 
 **What's flat.** It's a duel with nobody across from you, and the last sweet goes like every other.
 
@@ -411,21 +411,21 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 **Be honest with it.** Whatever Pi's face says must be true: `isCold` in `src/lib/nim.ts` already knows. Today's worried mood uses it.
 
-**Files.** `NimPieces.tsx`, `Nim.tsx`, with a small `NimTable.tsx` for Pi and the paw. Every sweet stays a real button.
+**Files.** `nimShow.ts` (the table, on the kit's clock and bits), `nimArt.ts`, `NimTable.tsx` (a real button over every sweet), `NimHowTo.tsx`, `Nim.tsx`. `NimPieces.tsx` is gone. The page's text on what Pi is doing is gone too: the light, Pi and the bowls say it, and a screen reader still hears every move.
 
 **Goes well with** [`nim-1` Pi's rule book](../hooks/nim.md). The research Doc measured that one trick wins every duel. New rules need a table where Pi can hold up a card that says what tonight's rule is.
 
 **Done when.** With no text at all, you can tell whose turn it is and who took the last one.
 
-**Its moments,** and what the lab looks do with them (times *proposed*):
+**Its moments,** and what the table does with them:
 
-| Moment | Today | In the lab |
+| Moment | Before | Now |
 |---|---|---|
 | A new duel | The heaps are there | They drop in and settle, 0.5 s. A tap may come at once |
 | Your finger on a sweet | What you'd take lifts | It also squeals, holds hands and gets a yellow edge |
 | You take | One arc to a bowl | Off the top one after another, 60 ms apart, each lands and stays |
 | Tap an empty plate | Nothing | The plate rattles |
-| Tap while Pi thinks | Nothing | A wagging paw (or claw): not yet |
+| Tap while Pi thinks | Nothing | A wagging paw: not yet |
 | Tap while Pi's paw is out | Nothing | Kept, and everything runs 2.6 times as fast. If Pi took that sweet, the plate rattles |
 | Pi thinks | A thinking face, 0.7 s | It looks along every heap in turn, always the same way, 0.7 s |
 | Pi picks | Its pick lights up, 0.52 s | The paw reaches over, 0.28 s, and stays above it for 0.5 s |
@@ -434,9 +434,9 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 | You take the last | Like any other, results after 1.3 s | Slow motion: it comes up to you, out of its wrapper, gone in three bites. About 2.3 s, a tap hurries it |
 | Pi takes the last | A smug face | It goes into Pi's mouth. Pi chews, your hand drops, a crown lands |
 
-**The three looks:** *Same table* (this section as written), *Claw machine* (a claw each, which can only lift off the top, so the picture explains the rule) and *Two teams* (nobody is eaten: the sweets run over to your side and the last one is thrown in the air).
+**The three lab looks:** *Same table* (this section as written, and the one picked), *Claw machine* (a claw each, which can only lift off the top, so the picture explains the rule) and *Two teams* (nobody is eaten: the sweets run over to your side and the last one is thrown in the air).
 
-**Must not give anything away.** Pi never reacts to where your finger is, and a squeal sounds the same for every sweet: either would say whether a move is good before you make it. Before it picks, Pi looks at every heap. Pi's worried face after its own move is today's, no more and no less.
+**Must not give anything away.** Pi never reacts to where your finger is, and a squeal sounds the same for every sweet: either would say whether a move is good before you make it. Before it picks, Pi looks at every heap. Pi's worried face after its own move is today's, no more and no less. `nimShow.test.ts` holds all of this.
 
 ---
 

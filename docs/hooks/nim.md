@@ -1,6 +1,6 @@
 # Nim
 
-> Mode `nim` · Page `src/pages/Nim.tsx` · Logic `src/lib/nim.ts` · How to play: none yet
+> Mode `nim` · Page `src/pages/Nim.tsx` · Logic `src/lib/nim.ts` · How to play `src/lib/nimHowto.ts`
 
 ## The fun
 
@@ -82,4 +82,5 @@ Every candy you take in a winning game drops into a jar on the Nim page that fil
 
 ## Log
 
+- 2026-12-30 · `claude/sleepy-sagan-e5zqab` · The game moved to a table with Pi across from you (`docs/feel`). A rule card for nim-1 can go in Pi's paw.
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.

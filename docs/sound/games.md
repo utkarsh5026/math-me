@@ -41,7 +41,7 @@ Read [`README.md`](README.md) first. **Every voice here is *proposed***: somethi
 | **Loop** | half | lift | The rope zips round. Perfect: the zip goes round twice | Never hint at a loose end | 💡 |
 | **Make 24** | shared | lift | Numbers squash together with a thump. 24 rings a bell | **No "closer" sound** (see rule 3) | 💡 |
 | **Mines** | shared, plus candy notes | lift | Candy shop: wrappers, a jar filling up. Perfect: the jar's lid pops | A dig must sound the same whether or not it was a guess | 💡 |
-| **Nim** | shared, duel | rebuild | Sweets rattling into bowls. Win: the last sweet lands alone, a beat, then Pi's groan | Pi's gulp already tells you it's losing. No more than that | 🧪 `/lab/nim-table` |
+| **Nim** | shared, duel | rebuild | Sweets rattling into bowls. Win: the last sweet lands alone, a beat, then Pi's groan | Pi's gulp already tells you it's losing. No more than that | ✅ `claude/sleepy-sagan-e5zqab`, not yet heard by ear |
 | **One Lie** | half | keep | Shells and Pi's nerves. Cornered: the card turns, then the nose grows | **Pi must never sound guilty before it's caught** | 💡 |
 | **Pancakes** | own | done | Shipped in #161: butter for a perfect, a plain "yum" for a solve | S2 may help the thuds. No "in the right place" notes (rule 3) | ✅ #161 |
 | **Past Me** | half | lift | A tape: rewind, clapperboard, all of you in step. Perfect: every you lands on one chord | | 💡 |

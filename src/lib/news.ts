@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'nim-table', date: '2026-12-30', kind: 'update', to: '/nim', title: 'Pi sat down across from you',
+    text: 'Nim is at a real table now. Your candies rattle into your bowl, Pi’s paw comes over for its own, and whoever takes the last one eats it.' },
   { id: 'kitchen', date: '2026-12-30', kind: 'game', to: '/kitchen', title: 'Kitchen',
     text: 'A dinner party in real 3D. Throw food at the knife, the pan and the oven, and find the order that has it all ready by 7:00.' },
   { id: 'borders', date: '2026-12-30', kind: 'game', to: '/borders', title: 'Borders',

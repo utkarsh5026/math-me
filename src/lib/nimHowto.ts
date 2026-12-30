@@ -8,7 +8,8 @@ import { heapOf, isCold, isEmpty, piMove } from './nim'
  * is good: the 8-4-2-1 idea belongs to the locked "How to think about it"
  * card. Plain data, so nimHowto.test.ts can replay every demo against the
  * real rules in src/lib/nim.ts. The board that draws it is
- * src/components/NimHowTo.tsx.
+ * src/components/NimHowTo.tsx, where the real table plays each tap and gives
+ * Pi's answer itself; the times below leave it room, which nimShow.test.ts checks.
  */
 
 /** The hand points at a candy: h1c2 is heap 1's candy 2, counted from the bottom. */
@@ -35,7 +36,9 @@ export type NimDemo = {
 
 export type NimStep = HowToStep<NimDemo, NimTarget>
 
-const GLIDE = 650, LIFT = 380, LAND = 900, THINK = 700, AIM = 600
+const GLIDE = 650, LIFT = 380, LAND = 900, THINK = 550, AIM = 550
+/** Pi freezes and thinks for longer in front of heaps it can't win. */
+const STUCK = 1900
 
 /** The candies a take moves: heap `heap` from candy `from` to the top. */
 export const takenIds = (heap: number, from: number, size: number) => Array.from({ length: size - from }, (_, k) => `${heap}-${from + k}`)
@@ -74,7 +77,7 @@ export function nimScript(start: NimDemo) {
       const to = d.turn === 'pi' && !d.won ? piMove(d.heaps, 0) : null
       if (!to) throw new Error("it isn't Pi's turn")
       const heap = heapOf(d.heaps, to), from = to[heap], n = d.heaps[heap] - from
-      push({ set: { pi: 'think', said: 'Pi is thinking…' }, ms: THINK })
+      push({ set: { pi: 'think', said: 'Pi is thinking…' }, ms: isCold(d.heaps) ? STUCK : THINK })
       push({ set: { taking: { heap, from, who: 'pi' }, said: `Pi takes ${n} from heap ${heap + 1}.` }, ms: AIM })
       const gone = takenIds(heap, from, d.heaps[heap])
       push({
@@ -101,7 +104,7 @@ const step1 = nimScript(duel(MOVE_START, 'Your move.')).you(1, 2).pi().rest(1400
 
 /** Step 2: one candy per heap. You take one, Pi takes one, and you take the last. */
 export const LAST_START = [1, 1, 1] as const
-const step2 = nimScript(duel(LAST_START, 'Your move.')).you(0, 0).pi().you(2, 0).rest(2200)
+const step2 = nimScript(duel(LAST_START, 'Your move.')).you(0, 0).pi().you(2, 0).rest(2600)
 
 export const NIM_HOWTO: NimStep[] = [
   {

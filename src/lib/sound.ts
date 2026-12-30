@@ -160,8 +160,6 @@ export const sfx = {
   found() { if (!on()) return; [523, 784, 1046].forEach((f, i) => tone(f, i * 0.08, 0.16, 'triangle', 0.13)); tone(1568, 0.26, 0.4, 'sine', 0.08) },
   /** Robots: a robot stops against a brick wall, a dull low thud with a gritty knock. */
   thud() { if (!on()) return; tone(150, 0, 0.12, 'sine', 0.16, 90); tone(260, 0.02, 0.05, 'square', 0.03) },
-  /** Nim: candies taken, a short wooden clack for each one (up to 4). */
-  take(n = 1) { if (!on()) return; for (let i = 0; i < Math.min(n, 4); i++) { tone(240, i * 0.045, 0.03, 'square', 0.05); tone(720, i * 0.045, 0.05, 'triangle', 0.08) } },
   /** Nim: Pi wins, a soft, slightly cheeky falling three-note tune (gentler than `wrong`). */
   piWins() { if (!on()) return; [659, 523, 392].forEach((f, i) => tone(f, i * 0.12, 0.16, 'triangle', 0.12)) },
   /** Nim: you left Pi with every column even, a tiny worried wobble from Pi. */
@@ -170,6 +168,28 @@ export const sfx = {
   swish(up = false) { if (!on()) return; tone(up ? 500 : 900, 0, 0.18, 'sine', 0.06, up ? 1100 : 380) },
   /** Nim: Pi lights up the candies it is about to take, a tiny "hmm" blip. */
   aim() { if (!on()) return; tone(660, 0, 0.06, 'triangle', 0.06); tone(880, 0.08, 0.06, 'triangle', 0.06) },
+  /** Nim: the sweets under your finger squeal. The same for every sweet: it must not say whether the move is good. */
+  nimHug() { if (!on()) return; tone(1250, 0, 0.07, 'sine', 0.03, 1700) },
+  /** Nim: one sweet lands in a bowl, a glassy tick; yours higher than Pi's, so you can hear whose they are. */
+  nimLand(mine: boolean, i = 0) { if (!on()) return; hiss(0, 0.02, 0.1, 6000, 2000); tone((mine ? 1500 : 1050) * (1 + (i % 5) * 0.05), 0, 0.05, 'triangle', 0.09) },
+  /** Nim: Pi's paw starts across the table. */
+  nimReach() { if (!on()) return; tone(420, 0, 0.16, 'sine', 0.05, 560) },
+  /** Nim: a tap while Pi is still thinking, two soft knocks: not yet. */
+  nimWait() { if (!on()) return; tone(392, 0, 0.07, 'triangle', 0.08); tone(330, 0.1, 0.09, 'triangle', 0.08) },
+  /** Nim: an empty plate rattles. */
+  nimBump() { if (!on()) return; tone(420, 0, 0.05, 'triangle', 0.08, 300); tone(400, 0.07, 0.05, 'triangle', 0.05, 300) },
+  /** Nim: one heap left, and the room goes quiet. */
+  nimQuiet() { if (!on()) return; tone(440, 0, 0.7, 'sine', 0.05, 330) },
+  /** Nim: the last sweet leaves the table, one long note on its own. */
+  nimLast() { if (!on()) return; tone(784, 0, 0.5, 'triangle', 0.08) },
+  /** Nim: its wrapper comes off. */
+  nimPop() { if (!on()) return; hiss(0, 0.09, 0.14, 7000, 2500); tone(700, 0.02, 0.07, 'sine', 0.1, 1300) },
+  /** Nim: a crunch. */
+  nimBite() { if (!on()) return; hiss(0, 0.08, 0.26, 3200, 500); tone(330, 0, 0.06, 'triangle', 0.12, 170) },
+  /** Nim: your hand drops on the table. */
+  nimFlop() { if (!on()) return; tone(320, 0, 0.16, 'triangle', 0.12, 130); hiss(0, 0.07, 0.08, 1400, 300) },
+  /** Nim: you win. Pi groans, then C E G C; without coaching two higher notes answer. */
+  nimWin(clean: boolean) { if (!on()) return; tone(370, 0, 0.32, 'triangle', 0.11, 262); [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.34 + i * 0.08, i === 3 ? 0.5 : 0.2, 'triangle', 0.12)); if (clean) [1318, 1568].forEach((f, i) => tone(f, 0.72 + i * 0.1, 0.45, 'triangle', 0.09)) },
   /** Hex: your hex lands, a short wooden clack falling 420 to 260 Hz with a bright tick on top. */
   hexPlace() { if (!on()) return; tone(420, 0, 0.07, 'sine', 0.14, 260); tone(1320, 0, 0.03, 'triangle', 0.04) },
   /** Hex: pi's hex lands, the same clack a fifth lower, so you can hear whose move it was without looking. */
