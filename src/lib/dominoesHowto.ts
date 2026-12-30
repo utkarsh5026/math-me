@@ -38,6 +38,8 @@ export type DominoesStep = HowToStep<DominoesDemo, DominoesTarget> & {
 export const fromRows = (rows: readonly string[]): Board => ({ w: rows[0].length, h: rows.length, hole: rows.join('').split('').map(ch => ch === '#') })
 
 const GLIDE = 600
+/** One square of a proof counted, at the pace of the tray itself (see `prove` in src/components/dominoShow.ts). */
+const COUNT = 160
 
 export const blank = (extra: Partial<DominoesDemo> = {}): DominoesDemo => ({
   placed: [], pending: null, marking: false, marked: [], colours: false, tally: 0, won: false, proved: false, pi: 'think', ...extra,
@@ -62,7 +64,7 @@ function script() {
       frames.push({ hand: `s${a}`, ms: GLIDE }, { tap: true, set: { placed }, ms: 520 })
       return b
     },
-    win() { frames.push({ hand: null, set: { won: true, pi: 'party' }, ms: 2200 }); return b },
+    win() { frames.push({ hand: null, set: { won: true, pi: 'party' }, ms: 5600 }); return b },
     /** "Can't be done", the whole board marked, Check, then the count up to `count`. */
     claim(all: number[], count: number) {
       frames.push(
@@ -71,8 +73,8 @@ function script() {
         { hand: 'check', ms: GLIDE }, { tap: true, set: { marking: false, colours: true }, ms: 700 },
         { hand: null, ms: 200 },
       )
-      for (let k = 1; k <= count; k++) frames.push({ set: { tally: k }, ms: 420 })
-      frames.push({ set: { proved: true, pi: 'proud' }, ms: 2600 })
+      for (let k = 1; k <= count; k++) frames.push({ set: { tally: k }, ms: COUNT })
+      frames.push({ set: { proved: true, pi: 'proud' }, ms: 3400 })
       return b
     },
     rest(ms: number) { frames.push({ hand: null, ms }); return b },

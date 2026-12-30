@@ -93,7 +93,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Liars | 1 | 0 | 2 | 2 | 2 | 0 | 7 | [lift](games-2-lift.md#liars) |
 | Mines | 1 | 0 | 1 | 2 | 2 | 1 | 7 | [lift](games-2-lift.md#mines) |
 | Sum Trail | 1 | 0 | 1 | 2 | 2 | 1 | 7 | [lift](games-2-lift.md#sum-trail) |
-| Dominoes | 1 | 0 | 1 | 2 | 2 | 0 | 6 | [rebuild](games-1-rebuild.md#dominoes) |
+| Dominoes | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#dominoes) |
 | Wrap | 1 | 0 | 2 | 2 | 1 | 0 | 6 | [lift](games-2-lift.md#wrap) |
 | Loop | 1 | 0 | 1 | 2 | 2 | 0 | 6 | [lift](games-2-lift.md#loop) |
 | Pi cheats | 1 | 0 | 2 | 1 | 2 | 0 | 6 | [lift](games-2-lift.md#pi-cheats) |
@@ -217,6 +217,7 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
+- 2026-12-30 · #175 · **Dominoes** became real dominoes on a table that stand up and fall in one long run (Big run, picked from three lab looks), from 6 to 11 of 12 by the builder's own count.
 - 2026-12-30 · #178 · **Cut** moved to a building site (picked from three lab looks in #170: Building site, Balloons, Icicles; the falls come from #166), from 4 to 10 of 12 by the builder's own count. A flat SVG board whose duel runs on the kit's `Clock`, so a tap hurries Pi. The tap is never kept as a move: in a duel with no undo, a double tap would throw a beam away.
 - 2026-12-30 · #179 · **Balance**: Pi is the scales, a tray in each hand (picked from three lab looks: Playground, Pi is the scales, Splash), from 5 to 10 of 12 by the builder's own count. Tests hold the show to giving nothing away: the hush is the same frame for frame whichever way it will go. Then given more depth at the user's ask: a leaning camera, dishes, thick coins that tumble.
 - 2026-12-30 · #177 · **Kitchen**, a new game, built straight onto the table camera: 11 of 12 by the builder's own count. The user picked cooking as you go and the hungry kitchen from the lab round.
