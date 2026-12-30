@@ -64,7 +64,7 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 ## Dominoes
 
-**Status:** 🔨 `claude/practical-mccarthy-h8dxpp` · **Wave:** 1 · **Today:** 6 of 12 · **Route:** A, the table camera, rising to straight above · **Size:** L
+**Status:** 🧪 `claude/practical-mccarthy-h8dxpp`, three looks at `/lab/dominoes-table` · **Wave:** 1 · **Today:** 6 of 12 · **Route:** A, the table camera, rising to straight above · **Size:** L
 
 **Today.** `DominoBoard` in `DominoesPieces.tsx`: candy tiles spring onto a flat grid with a puff of dust, uncoverable squares show a `!`, and a win tips each domino by 16 degrees in a wave and back (`waveIndex`, `TOPPLE_GAP`). The proof is the best part: chessboard colours wash in and every square finds a partner.
 
@@ -83,7 +83,26 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 **Why the camera moves.** Laying is hands, so a table is right. The proof is counting, so it must be seen from above. One smooth rise (0.5 s, cut short by a tap) says "now we count".
 
-**Other looks for the lab.** Keep the board flat and do only the standing topple at the end. That's the cheap version, and worth seeing next to the full one.
+**The chain needs a line.** Dominoes stood up where they lay can't all knock each other: they face across one another and holes leave gaps wider than a domino is tall. So each one stands up and hops to a place in a line of its own first, and then the falling is real: `dominoFall.ts` moves a domino only when another touches it. Take one out and the chain stops there.
+
+**Every moment.** What the live game does, and what the lab does.
+
+| Moment | Today | In the lab |
+|---|---|---|
+| Press a free square | Its neighbours glow | A domino stands there, wide awake, and the neighbours glow |
+| Drag towards a free one | Nothing until you cross over | It leans after your finger, casting its shadow where it will lie |
+| Drag towards a hole, the edge or a domino | Nothing | It rocks and knocks, and the domino in the way opens its eyes, cross |
+| Tap a hole | Nothing | A hollow note and a puff |
+| Lay | Squash, clack, dust | It falls flat, clack, dust, the ones beside it hop and peek |
+| Lift | Tips and fades | It peels up off the tray |
+| Waiting | Nothing moves | One opens an eye, looks about, dozes off. Pi blinks and watches your last move |
+| A square nothing can cover | `!`, two sad notes | It shivers, and the dominoes round it and Pi look worried. No more is given away than the `!` says today |
+| Covered (the best) | Tiles lean 16 degrees and back | A breath, they wake, line up, fall one onto the next, and the last rings the bell. Then home, and the colours |
+| A wrong area (the worst) | Buzz, a line of text | The same, and the dominoes drop back into the tray |
+| "Can't be done" | Dominoes fade to a quarter | The camera rises, the dominoes leave, and today's proof plays |
+| Two moves at once, or a tap in a scene | Fine; the end can't be skipped | Every domino has its own movement, and a tap goes to the end of any scene |
+
+**The looks.** **Table**: the plan above. **Flat, then fall**: laying is seen from straight above as today, and only the end uses the table. **Big run**: Table, and your dominoes join a line that grows with every board covered, with the camera riding along behind the fall (Stakes, 0 today).
 
 **Files.** New `dominoShow.ts`, `dominoArt.ts`, `DominoStage.tsx`. `Tally` stays. `src/pages/Dominoes.tsx` keeps its phases. `src/lib/dominoes.ts` (`waveIndex`, `stuck`, `pairs`) is untouched. Real buttons over the canvas for every square ([K7](kit.md#k7--taps-keys-and-screen-readers)), with today's names. Sounds: `dominoPlace`, `dominoTip`, `dominoStuck`, `dominoCount` are all there.
 
