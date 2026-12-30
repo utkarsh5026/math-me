@@ -1,6 +1,6 @@
 # Sound: one language, a voice for every game
 
-The plan for giving each of MathMe's games its own sounds, written so an agent can pick one game and build it without asking what was meant. Started 28 December 2026. **Nothing here is built yet unless its status says so.**
+The plan for giving each of MathMe's games its own sounds, written so an agent can pick one game and build it without asking what was meant. Started 28 December 2026. **Nothing here is built yet unless its status says so.** Wave 0, Dominoes and Glow are built.
 
 **Start here if you're an agent:** read this page, then your game's row in [`games.md`](games.md). `CLAUDE.md` always wins.
 
@@ -50,6 +50,7 @@ So the shared endings are the base, not the goal.
 2. **Never a win for something that isn't one.** Not for time running out, not for watching Pi's solution.
 3. **Never give anything away.** A sound may only say what the player can already see. Traps we've already found:
    - *Pancakes, a rising note for each pancake in its right place.* On 400 Hard boards only 43% of the best flips raised that count, and nearly every board also offered a worse flip that did. It would teach the wrong moves.
+   - *Glow, a chime that climbs as the board gets darker.* It was in the game until #169, and it did the same: see its row in `games.md`.
    - *Make 24, a sound for getting closer to 24.* 8 ÷ (3 − 8 ÷ 3) goes through 1/3 on the way. Closer isn't better.
 4. **Once per ending.** `endingFor` in `src/lib/ending.ts` decides what the results screen plays. See [K9](../feel/kit.md#k9--sounds) for `rang`, `perfect`, `best` and `over`.
 5. **Quiet while they think.** No loops and no idle noise, unless the music *is* the game (Pattern, Chime, Untangle's Free play).
@@ -57,7 +58,7 @@ So the shared endings are the base, not the goal.
 7. **Every sound works on a phone.** Phone speakers barely play anything under about 250 Hz. A deep thud needs a part between 300 Hz and 2 kHz on top.
 8. **Frequent means small.** The more often it plays, the shorter and quieter. Think of the hundredth time.
 9. **Never the only channel.** The game must be clear with the sound off.
-10. **No audio files, no new packages.** Everything is made from `tone` and `hiss` in `src/lib/sound.ts`. Don't copy a tune from another game or song.
+10. **No audio files, no new packages.** Everything is made from `tone`, `hiss` and `boom` in `src/lib/audio.ts`. Use `boom` for anything deep (rule 7). Don't copy a tune from another game or song.
 11. **Honest claims.** Never say a sound "releases dopamine" or trains the brain. Nobody has measured that for game sounds.
 
 ---
@@ -68,14 +69,14 @@ Build a part inside the first game that needs it, as the [kit](../feel/kit.md) s
 
 | ID | Part | Why | Status |
 |---|---|---|---|
-| S0 | **Honest endings.** Four shared endings and `endingFor` | Win tunes for lost rounds, and the same tune twice | 🔨 #164 |
-| S1 | **A safe output.** One gain and a compressor (both built into Web Audio) between every sound and the speaker, a 3 to 5 ms fade-in for `hiss`, and a wake-up on the first touch | Sounds pile up with no cap, `hiss` starts at full volume and may click, and early sounds may be lost on phones | 💡 |
-| S2 | **Lows that phones can play.** An upper part for the deep sounds: Hex's heartbeat (45 to 78 Hz), `rollLand` and `rollHome`, `chaseSlam` and `chaseCaught`, the pancake thuds | These are the heaviest moments, and probably the faintest on a phone | 💡 |
-| S3 | **Everyday sounds.** A softer `wrong` (it's two harsh square waves today, called from about 40 places) and a `tap` that varies by 2 or 3% | They're the ones heard most | 💡 |
-| S4 | **Endings in the game's own voice.** Let a page hand `Celebrate` its own sounds for perfect, new best and round over, falling back to the shared ones | Today those are the same in nearly every game. **Needed by the first game that wants them** | 💡 |
+| S0 | **Honest endings.** Four shared endings and `endingFor` | Win tunes for lost rounds, and the same tune twice | ✅ #164 |
+| S1 | **A safe output.** One gain and a compressor (both built into Web Audio) between every sound and the speaker, a 3 to 5 ms fade-in for `hiss`, and a wake-up on the first touch | Sounds pile up with no cap, `hiss` starts at full volume and may click, and early sounds may be lost on phones | ✅ in `audio.ts`: `out`, `wakeOnTouch`. The compressor's own boost is cancelled, so a sound alone is as loud as before |
+| S2 | **Lows that phones can play.** An upper part for the deep sounds: Hex's heartbeat (45 to 78 Hz), `rollLand` and `rollHome`, `chaseSlam` and `chaseCaught`, the pancake thuds | These are the heaviest moments, and probably the faintest on a phone | ✅ `boom`. Still faint above 300 Hz: `thud`, `clunk`, `crumble`, `curtainLights`, `gearJam`. Fix each with its game |
+| S3 | **Everyday sounds.** A softer `wrong` (it's two harsh square waves today, called from about 40 places) and a `tap` that varies by 2 or 3% | They're the ones heard most | ✅ Listen in `/lab/sound-shared` |
+| S4 | **Endings in the game's own voice.** Let a page hand `Celebrate` its own sounds for perfect, new best and round over, falling back to the shared ones | Today those are the same in nearly every game. **Needed by the first game that wants them** | ✅ #169: `voice` on `Celebrate`, as in `Dominoes.tsx` |
 | S5 | **A vibration switch** of its own, shown only where the device can vibrate | Turning sound off leaves vibration on, with no way to stop it | 💡 |
 | S6 | **Climbs that sound like music.** `plink`, `pluck` and `ripple` go up in whole tones, which never arrive home. Try five-note steps, like `hexJoin` | Long runs sound aimless. Check every game that uses them first | 💡 |
-| S7 | **A sound bench in the lab.** Buttons for each moment, a ×100 button at real playing speed, and the "can you tell them apart?" quiz from `src/lab/sound-endings.proto.tsx` | Every game below needs the same page | 💡 |
+| S7 | **A sound bench in the lab.** Buttons for each moment, a ×100 button at real playing speed, and the "can you tell them apart?" quiz | Every game below needs the same page | ✅ `src/lab/SoundBench.tsx` (`useCues`, `Hundred`, `Quiz`). The Dominoes page in #169's history (`sound-dominoes.proto.tsx`) shows a whole game on it |
 
 ---
 
@@ -83,9 +84,9 @@ Build a part inside the first game that needs it, as the [kit](../feel/kit.md) s
 
 | Wave | What | Why now |
 |---|---|---|
-| **0** | Merge #164, then S1 to S3 | Everything after is judged by ear, so the output has to be right first |
-| **1** | **Dominoes** (with S4 and S7) | The user loves it, and it still ends on the plain win tune. Checkout and Pancakes already got their own sounds with their new looks |
-| **2** | **Code**, **Robots**, **Glow**, **Dollar Game**, **Wrap** | A strong cast or mood already on screen, and still the plain win tune at the end |
+| **0** ✅ | Merge #164, then S1 to S3 | Everything after is judged by ear, so the output has to be right first |
+| **1** ✅ | **Dominoes** (with S4 and S7) | The user loves it, and it still ends on the plain win tune. Checkout and Pancakes already got their own sounds with their new looks |
+| **2** | **Robots**, **Glow** ✅, **Dollar Game**, **Wrap** | A strong cast or mood already on screen, and still the plain win tune at the end. Code got its own in #173 |
 | **3** | **The Drill scene**, **Bigger?**, **Digit span**, **Make 24** | The plainest sounds in the app, heard the most often |
 | **4** | The other games marked **shared** in [`games.md`](games.md) | One clear voice each |
 | **5** | The games marked **half** | They have a solve sound. They need a perfect that belongs to it |
@@ -133,6 +134,8 @@ Go one game at a time. If a game's look is being built, its sound moves up with 
 
 ## Log
 
+- 2026-12-29 · #169 · Glow became a music box, picked from three in the lab. Counting showed that its climbing chime was a trap, so it's gone.
 - 2026-12-29 · #174 · Keys got its own sounds with its new look: heavy wood, a note that climbs with each bolt, and the light coming out as its ending. Full marks answers with three higher notes.
 - 2026-12-29 · #171 · Digit span got its train sounds with its new look. The digits themselves sound as they did.
+- 2026-12-28 · #169 · Wave 0 (S1 to S3), the bench (S7) and three voices for Dominoes. Every sound was rendered offline in Chromium, before and after. Eighteen big sounds at once peaked at about 6 to 7 times full scale and now peak under 0.8. Quiet sounds kept their loudness (median 1.00). Hex's heartbeat has nearly three times as much above 300 Hz. **Nobody has listened yet.** Untangle's Free play and Pattern's Band keep their own audio, which has its own compressor. The user picked Wood for Dominoes, now in the game with S4.
 - 2026-12-28 · #164 · Written after the shared endings, from the code and the user's research plan. No game's voice has been started.

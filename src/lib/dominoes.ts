@@ -166,6 +166,40 @@ export function pairUp(b: Board, many: readonly number[], few: readonly number[]
 /** The order squares are reached by a wave from the top-left corner: row + column. */
 export const waveIndex = (b: Board, i: number) => Math.floor(i / b.w) + (i % b.w)
 
+/** Seconds from the start of the win's domino chain until wave `w` tips: a slow start, then quicker and quicker, but never closer than the ear can part (45 ms). */
+export function fallAt(w: number): number {
+  let at = 0
+  for (let k = 0; k < w; k++) at += Math.max(0.045, 0.13 * 0.88 ** k)
+  return at
+}
+
+/** A domino tips, then knocks the next this long after, in ms. */
+const KNOCK = 60
+/** The rest between the chain and its run back, in ms. */
+const TURN = 620
+/** Knock `k` of the `of` before the last, `ms` from the start; `back` on the way back. */
+export type Knock = { ms: number; k: number; of: number; back: boolean }
+export type Chain = {
+  knocks: Knock[]
+  /** When the run back starts, for full marks. */
+  turn: number | null
+  /** The highest wave, where the run back begins. */
+  last: number
+  /** When the last domino falls, which is when the chain comes home. */
+  home: number
+}
+
+/** The win's domino chain, for the page to play: one knock for each wave with a domino in it, and with full marks the whole way back again. */
+export function chain(b: Board, dominoes: readonly Domino[], full: boolean): Chain {
+  const waves = [...new Set(dominoes.map(([x, y]) => waveIndex(b, Math.min(x, y))))].sort((x, y) => x - y)
+  const of = waves.length - 1, last = waves[of]
+  const there = waves.map((w, k): Knock => ({ ms: fallAt(w) * 1000 + KNOCK, k, of, back: false }))
+  if (!full) return { knocks: there.slice(0, -1), turn: null, last, home: there[of].ms }
+  const turn = there[of].ms + TURN
+  const back = [...waves].reverse().map((w, k): Knock => ({ ms: turn + fallAt(last - w) * 1000 + KNOCK, k, of, back: true }))
+  return { knocks: [...there, ...back.slice(0, -1)], turn, last, home: back[of].ms }
+}
+
 /** Open squares with no open neighbour: nothing can ever cover them now. */
 export const stuck = (b: Board, open: Open): number[] => [...Array(b.w * b.h).keys()].filter(i => open(i) && nbrs(b, i, open).length === 0)
 
