@@ -421,7 +421,9 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Cut
 
-**Status:** 💡 · **Wave:** 3 · **Today:** 4 of 12 · **Route:** D, with moving parts from [K2](kit.md#k2--the-timeline) · **Size:** M
+**Status:** ✅ #166 · **Wave:** 3 · **Today:** 7 of 12 (was 4) · **Route:** D, with moving parts from [K2](kit.md#k2--the-timeline) · **Size:** M
+
+**Built (#166).** The falls are `src/lib/cutFall.ts`, a small tested simulation with its own seed for every fall. Fallen canes are drawn behind standing ones, stick in the cake only away from them, and are gone by 2.2 s. Pi stands on the front of the cake (the board grew 20 px at the bottom for it). Still flat: tapping one of Pi's canes does nothing, and the win itself is the shared results screen.
 
 **Today.** Candy canes on a cake (`CutBoard` in `CutPieces.tsx`). Hovering lifts what would fall. A cut makes everything that comes off drop as *one stiff piece* (`Tumble`), off the bottom of the screen in 0.85 s.
 

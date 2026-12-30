@@ -17,7 +17,7 @@ function Board(_: CutStep, { demo: d }: Shot<CutDemo, CutTarget>, aim: Aim<CutTa
         {d.won && <span className="rounded-xl bg-sun px-2 py-0.5 font-display font-bold text-deep">Pi can't cut. You win!</span>}
       </div>
       <CutBoard d={HOWTO_DRAWING} mask={d.mask} falling={d.gone && !still ? [{ key: d.gone * 64 + d.mask, mask: d.gone }] : []}
-        aiming={d.aiming} litWho="pi" lit={d.aiming === null ? 0 : 1 << d.aiming} still={still} anchor={i => aim(`s${i}`)} />
+        aiming={d.aiming} bend={d.aiming} litWho="pi" lit={d.aiming === null ? 0 : 1 << d.aiming} still={still} anchor={i => aim(`s${i}`)} />
     </div>
   )
 }

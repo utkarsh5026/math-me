@@ -856,8 +856,18 @@ export const sfx = {
   faster() { if (!on()) return; tone(300, 0, 0.35, 'sawtooth', 0.03, 1200); tone(1200, 0.3, 0.1, 'triangle', 0.06) },
   /** Cut: a snip, two quick bright clicks like scissor blades closing; Pi's is the same a fifth lower. */
   cutSnip(pi = false) { if (!on()) return; const k = pi ? 2 / 3 : 1; tone(2400 * k, 0, 0.025, 'triangle', 0.09); tone(1700 * k, 0.045, 0.04, 'triangle', 0.08, 1300 * k) },
-  /** Cut: canes clatter down off the cake, one knock per cane (up to six), each lower. */
-  cutTumble(n = 2) { if (!on()) return; for (let k = 0; k < Math.min(n, 6); k++) tone(520 - k * 55, 0.08 + k * 0.07, 0.09, 'triangle', 0.08, 260 - k * 20) },
+  /** Cut: the crack after the snip's freeze, a dry burst of noise and a low knock. */
+  cutCrack(pi = false) { if (!on()) return; hiss(0, 0.05, 0.22, 7000, 1400); tone(pi ? 70 : 95, 0, 0.08, 'square', 0.05, 45) },
+  /** Cut: one cane hits the frosting, a wooden knock, higher for a short cane, louder for a hard landing. */
+  cutLand(hard = 0.5, len = 60) {
+    if (!on()) return
+    const f = Math.max(260, Math.min(760, 900 - len * 4.5))
+    tone(f, 0, 0.07, 'triangle', 0.03 + 0.07 * hard, f * 0.62); hiss(0, 0.05, 0.03 + 0.07 * hard, 1500, 300)
+  },
+  /** Cut: a cane sticks in the cake, a soft deep thock into frosting. */
+  cutStick() { if (!on()) return; tone(230, 0, 0.13, 'sine', 0.15, 105); hiss(0, 0.08, 0.1, 900, 180) },
+  /** Cut: scissors snap at nothing, one thin click; Pi's a fifth lower. */
+  cutAir(pi = false) { if (!on()) return; const k = pi ? 2 / 3 : 1; tone(1900 * k, 0, 0.018, 'triangle', 0.06); tone(1500 * k, 0.03, 0.025, 'triangle', 0.045) },
   /** Dominoes: a domino lands, a wooden click and a low knock, a little higher as the board fills. */
   dominoPlace(filled = 0) { if (!on()) return; const p = Math.pow(2, Math.min(filled, 12) / 24); tone(1900 * p, 0, 0.018, 'square', 0.035); tone(260 * p, 0.008, 0.08, 'sine', 0.15, 170 * p) },
   /** Dominoes: a domino lifted off, a soft upward slide. */
