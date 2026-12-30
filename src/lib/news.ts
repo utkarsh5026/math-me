@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'balance-scales', date: '2026-12-30', kind: 'update', to: '/balance', title: 'Pi is the scales now',
+    text: 'Pi holds a dish in each hand and decides which one drops. Load up the coins, hold your breath, and tilt your phone to look round the tent.' },
   { id: 'kitchen', date: '2026-12-30', kind: 'game', to: '/kitchen', title: 'Kitchen',
     text: 'A dinner party in real 3D. Throw food at the knife, the pan and the oven, and find the order that has it all ready by 7:00.' },
   { id: 'borders', date: '2026-12-30', kind: 'game', to: '/borders', title: 'Borders',

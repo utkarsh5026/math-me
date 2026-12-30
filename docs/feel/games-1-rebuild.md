@@ -252,7 +252,7 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Balance
 
-**Status:** 💡 · **Wave:** 3 · **Today:** 5 of 12 · **Route:** A almost from the side, or D · **Size:** M
+**Status:** ✅ #179 · **Wave:** 3 · **Was:** 5 of 12, **now** 10 · **Route:** A almost from the side, or D · **Size:** M
 
 **Today.** `Seesaw` in `BalancePieces.tsx` is a thin bar that turns on a spring, with `Critter` coins in dashed boxes at each end. The coins have two dots for eyes and no feelings. Pi has good lines while it decides.
 
@@ -260,15 +260,30 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 **The idea: a real plank in a playground.** A thick board on a log, coins with weight and faces who climb on, sit in a row and hold tight.
 
-| Moment | Then |
-|---|---|
-| A coin gets on | It hops up and the plank gives. As today, it leans toward the end with *more coins*, so you can match the numbers, and Pi keeps a hand on it: this isn't the weighing yet |
-| **Weigh** | With equal numbers it sits level. Pi lets go. It trembles for 200 ms. This is the whole game in a fifth of a second |
-| It tips | The low end thumps into the grass. The high end flings its coins a little into the air, and they land in a heap on each other |
-| Even | It sways, both ways, and stops. Everyone breathes out |
-| Coins that are cleared | They sigh, wave, and go and sit on the bench |
-| The right coin named | It tries to walk off. Pi's trick is up, and it spins to show it's hollow, or lead |
-| Named too early | Another coin raises a hand: it could have been that one too |
+| Moment | Today | Then |
+|---|---|---|
+| A new round | It is all there at once | The coins hop into line one after another; a tap cuts it short |
+| A coin is picked up | A ring, 6 pixels up | It stands on tiptoe and looks at the seesaw |
+| A coin gets on | It slides there, a clink | It hops up and the plank gives. As today, it leans toward the end with *more coins*, so you can match the numbers, and Pi keeps a hand on it: this isn't the weighing yet |
+| Weigh with ends that don't match, or nobody on | The button is dead | Pi shakes its head and the plank knocks twice toward the fuller end |
+| **Weigh** | Pi's face, and a wobble of 0.8 s | With equal numbers it sits level. Pi lets go and everyone holds their breath. It trembles for the last 200 ms. This is the whole game in a fifth of a second. Still 0.8 s in all, and a tap hurries it |
+| It tips | The bar swings on a spring, the high coins hop | The low end thumps into the grass. The high end flings its coins a little into the air, and they land in a heap on each other |
+| Even | The same, without the hop | It sways, both ways, and stops. Everyone breathes out |
+| Coins that are cleared | They fade | They sigh, wave, and sit down on their own spot. They can still be put on the seesaw, as coins known to be real |
+| Naming: a coin is tapped | A ring | It steps forward |
+| The right coin named | A line of text, then the results | It tries to walk off. Pi's trick is up, and it spins to show it's hollow, or lead |
+| Named too early | A coral ring on another coin | That coin raises a hand: it could have been that one too |
+| Waiting | Nothing | They blink, look about and fidget, all alike |
+
+**Found while reading the game.** On a 390 × 844 phone the page is about 1,300 pixels tall and Weigh is below the fold, so the seesaw and the tray have to become one picture. A How to play already exists (`BalanceHowTo.tsx`, `balanceHowto.ts`), and it uses the same pieces, so it moves over with them. A separate bench would have to hold up to 13 cleared coins at a size you can still tap, and would move coins away from where you last saw them. So each sits down on its own spot instead.
+
+**Was in the lab.** Three looks on one engine, on the real rules, with a button for each big moment and slow motion. The seesaw and the tray are one picture, with real buttons laid over the coins.
+
+| Look | What it is | Costs |
+|---|---|---|
+| **Playground** | The plan as written: a plank on a log. Pi holds it still from behind, then lets go | Pi is half hidden by the plank, so its face does less |
+| **Pi is the scales** (picked) | Pi holds a tray in each hand, screws up its face, and one arm drops. The picture says the rule: Pi decides which way it goes | It isn't a seesaw any more, and the word is in the game's text and How to play. Trays move up and down, so less swing. The two trays reach the edges of a phone |
+| **Splash** | A plank over a pond, Pi riding the middle. The low end goes under | The water covers the count on the low end after a weighing. The most to paint each frame |
 
 **It must not give anything away.** Pi hasn't chosen a fake until the end (see the top of `src/lib/balance.ts`). A nervous coin would be a lie. All coins still in question feel the same.
 
@@ -277,6 +292,17 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 **Goes well with** [`balance-1` How far can you push it?](../hooks/balance.md).
 
 **Done when.** The tremble before it tips makes you hold your breath. A test shows no mood depends on which coin Pi might pick.
+
+**Built** (#179), as **Pi is the scales**. The show is `balanceShow.ts`, drawn by `balanceArt.ts` and put on the page by `BalanceStage.tsx`, with a real button over every coin. The rules, the levels and Pi's choice didn't change; only words did (trays, not ends; coins wait in line, not in a tray). What was settled on the way:
+
+- The show is never told which coins Pi could still pick, only which are cleared. Tests hold it to that: every frame of the hush is the same whichever way it will go, and coins still in question in the same place always wear the same face.
+- A move made while Pi decides hurries the drop, is kept, and is played after it.
+- A win is saved the moment the fake is named, so leaving during the ending keeps it. A tap skips to the results. The ending is bigger without coaching.
+- On 390 × 844 it all fits once play starts and the tab bar slides away. On 360 × 640 the paths and buttons are a short scroll below the trays.
+
+**Given more depth at the user's ask.** The tent is seen through a small pinhole camera that turns about the trays, so they stay put while the wall, poles, flags, ring and coins slide by their depth (`see` in `balanceArt.ts`). It leans with the phone or a mouse, drifts a little by itself, and creeps closer in the hush. The trays became dishes you see into, more from above as they drop, each with a shadow that closes in. Coins are thick: they turn to look and tumble end over end when flung. A test holds the lean small enough that a coin never leaves its button.
+
+**Not checked.** The sounds were written without being heard, and neither the tilt nor the game has been on a real phone. Whether the tremble makes you hold your breath is for a player to say.
 
 ---
 
