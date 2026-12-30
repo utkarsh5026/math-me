@@ -188,6 +188,20 @@ describe('Balance: the show', () => {
     } finally { globalThis.Path2D = Old }
   })
 
+  it('leaning to look round never slides a coin out from under its button, and reduced motion keeps still', () => {
+    for (const calm of [false, true]) for (const x of [-1, 1]) for (const y of [-1, 1]) for (const out of [1, -1] as const) {
+      const s = show(SIX, { calm }); s.weigh(out, [], () => {}); s.tilting = { x: x * 3, y: y * 3 }; run(s, 3)
+      let most = 0
+      SIX.forEach((p, c) => {
+        const q = s.slide(c); most = Math.max(most, Math.hypot(q.x, q.y))
+        expect(Math.abs(q.x)).toBeLessThan(8); expect(Math.abs(q.y)).toBeLessThan(6)
+        // The trays are where the eye turns about.
+        if (p) expect(Math.hypot(q.x, q.y)).toBeLessThan(0.01)
+      })
+      if (calm) expect(most).toBe(0); else expect(most).toBeGreaterThan(2)
+    }
+  })
+
   it('How to play ends where its script says', () => {
     for (const step of BALANCE_HOWTO) {
       const shots = replay(step).map(x => x.demo), s = demoShow(shots[0])

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import { useReducedMotion } from 'motion/react'
 import { BalanceShow, H, spotsOf, W, type Tell } from './balanceShow'
+import { useTilt } from './show/tilt'
 import { makeCanvas, mayPlay, useShow } from './show/stage'
 import { OUT_TEXT, type Out, type Place, type Side } from '../lib/balance'
 import { buzz, sfx } from '../lib/sound'
@@ -60,6 +61,7 @@ export default function BalanceStage({ show, place, spare, tilt, sel, picked, mo
   const hold = useRef(held)
   useEffect(() => { hold.current = held })
   const cv = useShow(show, hold)
+  const lean = useTilt(at => { if (show.current) show.current.tilting = at }, calm)
   useEffect(() => {
     // The theme and the motion setting are handed over below, so changing one never restarts a round.
     const s = new BalanceShow({ ...first, make: makeCanvas, tell: play })
@@ -98,7 +100,11 @@ export default function BalanceStage({ show, place, spare, tilt, sel, picked, mo
   const n = { L: place.filter(s => s === 'L').length, R: place.filter(s => s === 'R').length }
   const target = sel !== null && moving
   return (
+    <div className="relative">
     <div ref={box} className="relative mx-auto w-full max-w-[min(430px,46svh)] touch-none select-none overflow-hidden rounded-3xl shadow-[0_6px_0_var(--color-side)]" style={{ aspectRatio: `${W} / ${H}` }}
+      // A mouse leans the view as a tilted phone does.
+      onPointerMove={e => { if (e.pointerType !== 'mouse' || calm || !show.current) return; const b = e.currentTarget.getBoundingClientRect(); show.current.tilting = { x: ((e.clientX - b.left) / b.width) * 2 - 1, y: ((e.clientY - b.top) / b.height) * 2 - 1 } }}
+      onPointerLeave={e => { if (e.pointerType === 'mouse' && show.current) show.current.tilting = null }}
       onPointerDown={() => show.current?.hurry()} onClick={() => { if (over) onDone() }}>
       <canvas ref={cv} className="absolute inset-0 size-full" role="img"
         aria-label={`Pi holds two trays: ${n.L} ${n.L === 1 ? 'coin' : 'coins'} on the left, ${n.R} on the right.${tilt === null ? '' : ` ${OUT_TEXT[tilt]}`}`} />
@@ -115,10 +121,16 @@ export default function BalanceStage({ show, place, spare, tilt, sel, picked, mo
       {spotsOf(place, tilt).map((q, c) => (
         <button key={c} type="button" disabled={over} aria-pressed={sel === c || picked === c} aria-label={`Coin ${tag(c)}${place[c] ? `, on the ${place[c] === 'L' ? 'left' : 'right'} tray` : ''}${note(c)}`}
           className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full outline-offset-0 focus-visible:outline-4 focus-visible:outline-violet disabled:pointer-events-none ${moving ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
-          style={{ left: `${(q.x / W) * 100}%`, top: `${((q.y - 21) / H) * 100}%`, width: `${((place[c] ? 33 : 48) / W) * 100}%`, height: `${((place[c] ? 34 : 52) / H) * 100}%` }}
+          style={{ left: `${(q.x / W) * 100}%`, top: `${((q.y - (place[c] ? 21 : 23)) / H) * 100}%`, width: `${((place[c] ? 33 : 48) / W) * 100}%`, height: `${((place[c] ? 34 : 52) / H) * 100}%` }}
           onPointerDown={down} onPointerMove={e => move(c, e)} onPointerUp={e => up(c, e)} onPointerCancel={() => { if (press.current?.moved) show.current?.drop(c); press.current = null }}
           onClick={() => { if (dragged.current) { dragged.current = false; return } onTap(c) }} onKeyDown={e => key(c, e)} />
       ))}
+    </div>
+      {/* In the corner, clear of every coin, and gone while the two halves are drop zones. */}
+      {lean.can && !target && <button type="button" aria-pressed={lean.on} aria-label="Tilt the phone to look round" onClick={() => { sfx.tap(); void lean.toggle() }}
+        className={`absolute -left-1 -top-2 min-h-9 rounded-full border-2 border-line px-3 font-display text-sm font-bold shadow-[0_3px_0_var(--color-side)] ${lean.on ? 'bg-violet text-white' : 'bg-card text-ink'}`}>
+        <span role="status">{lean.refused ? 'Your phone said no' : 'Tilt'}</span>
+      </button>}
     </div>
   )
 }

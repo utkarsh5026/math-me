@@ -300,7 +300,9 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 - A win is saved the moment the fake is named, so leaving during the ending keeps it. A tap skips to the results. The ending is bigger without coaching.
 - On 390 × 844 it all fits once play starts and the tab bar slides away. On 360 × 640 the paths and buttons are a short scroll below the trays.
 
-**Not checked.** The sounds were written without being heard, and it hasn't been on a real phone. Whether the tremble makes you hold your breath is for a player to say.
+**Given more depth at the user's ask.** The tent is seen through a small pinhole camera that turns about the trays, so they stay put while the wall, poles, flags, ring and coins slide by their depth (`see` in `balanceArt.ts`). It leans with the phone or a mouse, drifts a little by itself, and creeps closer in the hush. The trays became dishes you see into, more from above as they drop, each with a shadow that closes in. Coins are thick: they turn to look and tumble end over end when flung. A test holds the lean small enough that a coin never leaves its button.
+
+**Not checked.** The sounds were written without being heard, and neither the tilt nor the game has been on a real phone. Whether the tremble makes you hold your breath is for a player to say.
 
 ---
 

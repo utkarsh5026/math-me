@@ -237,7 +237,7 @@ function Round({ level, streak, best, paused, onResult, onNext }: {
           onTap={tap} onPut={put} onDone={() => { if (won) setCelebrate(true) }} />
         {phase === 'weigh' && tilt === null && sel === null && (
           <span className={`pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 whitespace-nowrap rounded-full px-3 py-1 text-xs font-extrabold ${on === 0 ? 'bg-card text-muted' : diff ? 'bg-orange text-[#5c2400]' : 'bg-mint text-[#06392b]'}`}>
-            {on === 0 ? 'Drag coins onto my trays, or tap one' : diff ? `${diff > 0 ? 'Left' : 'Right'} has ${Math.abs(diff)} more` : `${L.length} v ${R.length}: ready to weigh`}
+            {on === 0 ? 'Tap or drag a coin' : diff ? `${diff > 0 ? 'Left' : 'Right'} has ${Math.abs(diff)} more` : `${L.length} v ${R.length}: ready to weigh`}
           </span>
         )}
       </div>

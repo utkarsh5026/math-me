@@ -1,6 +1,6 @@
 import type { Out, Place, Side } from '../lib/balance'
-import type { Ctx } from './chaserArt'
-import { ARM_X, drawCoin, drawScales, drawTent, drawTub, GROUND, H, MID, PITCH, seatAt, TUB, W, type Face, type PiPose } from './balanceArt'
+import { ball, type Ctx } from './chaserArt'
+import { ARM_X, DISC, drawCoin, drawFace, drawFront, drawLips, drawRing, drawScales, drawTent, drawTub, EYE, GROUND, H, MID, nearAt, PITCH, seatAt, TUB, W, WALL_SLIDE, type Face, type PiPose } from './balanceArt'
 import { Bits, type Eye } from './show/bits'
 import { clamp, Clock, ease, lerp } from './show/clock'
 
@@ -23,6 +23,8 @@ export type Tell =
 /** From Weigh to the tip, and how long of that the trays tremble, in seconds. */
 export const HOLD = 0.8, SHIVER = 0.2
 const CALM_HOLD = 0.4, DROP = 0.15, U = 30
+/** How far the eye can lean, each way. Small enough that a coin never slides out from under its button. */
+const LEAN = { x: 13, y: 8 }
 
 /** Each coin's own spot in line, two rows that never move (one for the few coins of How to play). */
 export const homeAt = (c: number, n: number) => {
@@ -51,8 +53,12 @@ export function spotsOf(place: Place, tilt: Out | null) {
 
 interface Body {
   x: number; y: number; rot: number
+  /** Head over heels, in radians, while it is flung. */
+  flip: number
+  /** How much nearer than the trays it stands: it is seen bigger and slides more as the eye leans. */
+  near: number
   /** A jump from here to wherever its place is by then. */
-  jump: { x: number; y: number; r: number; t: number; dur: number; h: number; spin: number; k: Tell['k']; i: number } | null
+  jump: { x: number; y: number; r: number; near: number; t: number; dur: number; h: number; spin: number; k: Tell['k']; i: number } | null
   u: number; v: number
   sq: number; sv: number
   /** Lying in a heap: how far out of place, dying away. */
@@ -73,6 +79,12 @@ export interface Options {
 }
 
 export class BalanceShow {
+  /** Where the player looks from, -1 to 1 each way (a tilted phone or a mouse), or null when nobody says. */
+  tilting: { x: number; y: number } | null = null
+  private readonly lean = { x: 0, y: 0 }
+  private zoom = 1
+  /** Canvas pixels to a unit of the scene. */
+  private px = 2
   private readonly clock = new Clock()
   private readonly bits: Bits
   private tilt: number
@@ -100,6 +112,7 @@ export class BalanceShow {
   private stale = true
   private bg: HTMLCanvasElement | null = null
   private bgKey = ''
+  private readonly discs = new Map<string, HTMLCanvasElement>()
   private dark: boolean
   private readonly n: number
   private readonly labels: readonly string[]
@@ -115,8 +128,8 @@ export class BalanceShow {
     this.seat = seats(o.place); this.tilt = leanOf(o.place)
     this.dealing = !o.quick && !o.calm
     this.body = o.place.map((_, c) => {
-      const q = this.goal(c), b: Body = { ...q, jump: null, u: this.seat[c]?.u ?? 0, v: this.seat[c]?.v ?? 0, sq: 0, sv: 0, mess: null, face: null, until: 0, up: 0, look: 0, blink: this.dice() * 4 }
-      if (this.dealing) { b.x = q.x < MID ? -40 : W + 40; b.jump = { x: b.x, y: b.y, r: 0, t: -0.05 * c, dur: 0.42, h: 70, spin: 0, k: 'deal', i: c } }
+      const q = this.goal(c), b: Body = { ...q, flip: 0, near: this.depth(c), jump: null, u: this.seat[c]?.u ?? 0, v: this.seat[c]?.v ?? 0, sq: 0, sv: 0, mess: null, face: null, until: 0, up: 0, look: 0, blink: this.dice() * 4 }
+      if (this.dealing) { b.x = q.x < MID ? -40 : W + 40; b.jump = { x: b.x, y: b.y, r: 0, near: b.near, t: -0.05 * c, dur: 0.42, h: 70, spin: 0, k: 'deal', i: c } }
       return b
     })
   }
@@ -127,6 +140,8 @@ export class BalanceShow {
   get busy() { return this.clock.busy || this.bits.busy || this.body.some(b => b.jump || b.mess) || (this.mode !== 'fall' && (Math.abs(this.tilt - this.want()) > 0.002 || Math.abs(this.vel) > 0.02)) }
   get resting() { return this.clock.calm && !this.stale && !this.busy && this.clock.t > this.pi.until && !this.body.some(b => b.face && b.until < Infinity) }
   at(c: number) { const { x, y } = this.body[c]; return { x, y } }
+  /** How far from there it is seen, as the eye leans. */
+  slide(c: number) { const n = this.body[c].near; return { x: -this.lean.x * n, y: -this.lean.y * n } }
   /** 1 with the left tray right down, -1 with the right one. */
   get angle() { return this.tilt }
   faceOf(c: number): Face {
@@ -197,7 +212,7 @@ export class BalanceShow {
     this.mode = 'down'; this.vel = 0; this.tilt = out; this.clock.hurry = false
     this.clock.freeze(0.085); this.clock.jolt(0.8); this.wearPi('happy', 1.5); this.piHop = calm ? 0 : 1
     this.tell({ k: 'tip', out, load: onTray(this.place, low) })
-    this.bits.spray('puff', 18, x, 0, 0, 2.6, ['#ffe2b0', '#e9b978'], 0.16, 0.8, 1.2); this.bits.ring(x, 0, 0, 1.8, '#ffffff', 0.45)
+    this.bits.spray('puff', 18, x, 2.4, 0, 2.6, ['#ffe2b0', '#e9b978'], 0.16, 0.8, 1.2); this.bits.ring(x, 2.4, 0, 2.7, '#ffffff', 0.45)
     let k = 0
     this.place.forEach((s, c) => {
       const b = this.body[c]
@@ -206,7 +221,7 @@ export class BalanceShow {
         this.wear(c, 'whee', 0.95)
         if (!calm) {
           // Up as high as the tent allows, over once, and down in a heap.
-          this.hop(c, 'heap', Math.min(48 + (k % 3) * 13, Math.max(18, b.y - 52 - (k % 3) * 6)), 0.56 + (k % 4) * 0.05, (k % 2 ? 1 : -1) * Math.PI * 2, 0, k)
+          this.hop(c, 'heap', Math.min(48 + (k % 3) * 13, Math.max(18, b.y - 64 - (k % 3) * 6)), 0.56 + (k % 4) * 0.05, (k % 2 ? 1 : -1) * Math.PI * 2, 0, k)
           b.mess = { x: (((k * 7) % 5) - 2) * 4.5, r: (((k * 5) % 7) - 3) * 0.2, t: -0.62 - (k % 4) * 0.05 }
         }
         k++
@@ -223,15 +238,15 @@ export class BalanceShow {
 
   /** The right coin: it tiptoes off, freezes, and spins round to show what it is made of. `full` (no coaching) gets the big ending. */
   catchIt(c: number, d: 1 | -1, full: boolean, done: () => void) {
-    const { clock } = this, { calm } = clock, b = this.body[c], from = { x: b.x, y: b.y }, way = b.x < MID ? 1 : -1, walk = calm ? 0 : 0.75, spin = calm ? 0.1 : 0.9
+    const { clock } = this, { calm } = clock, b = this.body[c], from = { x: b.x, y: b.y, near: b.near }, way = b.x < MID ? 1 : -1, walk = calm ? 0 : 0.75, spin = calm ? 0.1 : 0.9
     const act: NonNullable<BalanceShow['act']> = { c, d, spin: null, seen: false }
     this.act = act
-    this.sel = this.named = this.drag = null; b.jump = b.mess = null; clock.hurry = false; this.stale = true
+    this.sel = this.named = this.drag = null; b.jump = b.mess = null; b.flip = 0; clock.hurry = false; this.stale = true
     this.tell({ k: 'sneak' })
     if (!calm) clock.act(0, walk, k => { b.x = from.x + way * 46 * k; b.y = from.y - Math.abs(Math.sin(k * 16)) * 3; b.rot = Math.sin(k * 16) * 0.12 })
     clock.at(walk, () => { act.seen = true; this.wearPi('shock', Infinity); clock.freeze(0.12); this.tell({ k: 'caught' }); this.bits.shout('GOTCHA!', MID / U, 0, 5.2, 34, '#ffc83d', 1.3) })
     const mid = from.x + (calm ? 0 : way * 46)
-    clock.act(walk + 0.12, 0.35, k => { b.x = lerp(mid, MID, ease(k)); b.y = lerp(from.y, 226, ease(k)) - Math.sin(k * Math.PI) * (calm ? 0 : 50); b.rot = 0 })
+    clock.act(walk + 0.12, 0.35, k => { b.x = lerp(mid, MID, ease(k)); b.y = lerp(from.y, 226, ease(k)) - Math.sin(k * Math.PI) * (calm ? 0 : 50); b.near = lerp(from.near, 0, ease(k)); b.rot = 0 })
     clock.at(walk + 0.5, () => { this.tell({ k: 'spin' }); this.body.forEach((q, o) => { if (o === c) return; this.wear(o, 'cheer', Infinity); if (!calm && full) { q.up = 1; this.hop(o, 'pick', 16, 0.3, 0, (o % 5) * 0.07) } }) })
     clock.act(walk + 0.5, spin, k => { act.spin = k })
     clock.at(walk + 0.5 + spin, () => {
@@ -258,7 +273,9 @@ export class BalanceShow {
     const h = homeAt(c, this.n)
     return { x: h.x, y: h.y - (this.cleared.has(c) ? TUB : 0), rot: 0 }
   }
-  private hop(c: number, k: Tell['k'], h: number, dur: number, spin = 0, delay = 0, i = c) { const b = this.body[c], calm = this.clock.calm; b.jump = { x: b.x, y: b.y, r: b.rot, t: -delay, dur: calm ? 0.14 : dur, h: calm ? 0 : h, spin: calm ? 0 : spin, k, i } }
+  /** How much nearer than the trays a coin's own place is. */
+  private depth(c: number) { return this.seat[c] ? 0 : nearAt(homeAt(c, this.n).y) }
+  private hop(c: number, k: Tell['k'], h: number, dur: number, spin = 0, delay = 0, i = c) { const b = this.body[c], calm = this.clock.calm; b.flip = 0; b.jump = { x: b.x, y: b.y, r: b.rot, near: b.near, t: -delay, dur: calm ? 0.14 : dur, h: calm ? 0 : h, spin: calm ? 0 : spin, k, i } }
   private wear(c: number, face: Face, s: number) { const b = this.body[c]; b.face = face; b.until = this.clock.t + s }
   private wearPi(mood: PiPose['mood'], s: number) { this.pi = { mood, until: this.clock.t + s } }
 
@@ -268,9 +285,18 @@ export class BalanceShow {
     if (d <= 0) return
     this.bits.update(d); this.piHop = Math.max(0, this.piHop - d * 2.4); this.piNo = Math.max(0, this.piNo - d)
     if (this.mode !== 'fall') this.sway(d)
+    this.look(d)
     if (this.dealing && !this.body.some(b => b.jump?.k === 'deal')) { this.dealing = false; this.clock.hurry = false }
     if (!calm) this.fidget(d)
     this.body.forEach((b, c) => this.move(b, c, d, t))
+  }
+  /** The eye follows the phone or the mouse, or drifts a little by itself, and dips toward the tray that is down. In the hush it creeps closer. */
+  private look(d: number) {
+    const { t, calm } = this.clock, at = this.tilting
+    if (calm) { this.lean.x = this.lean.y = 0; this.zoom = 1; return }
+    const x = at ? clamp(at.x, -1, 1) * 10 : Math.sin(t * 0.6) * 5, y = at ? clamp(at.y, -1, 1) * LEAN.y : Math.sin(t * 0.43) * 2.5, k = Math.min(1, d * 7)
+    this.lean.x = clamp(lerp(this.lean.x, x - this.tilt * 5, k), -LEAN.x, LEAN.x); this.lean.y = lerp(this.lean.y, y, k)
+    this.zoom = this.mode === 'hold' ? 1 + 0.04 * ease(clamp(this.held / HOLD, 0, 1)) : lerp(this.zoom, 1, Math.min(1, d * 9))
   }
   /** The trays on their spring. An even result sways for a while; anything else settles fast. */
   private sway(d: number) {
@@ -299,12 +325,13 @@ export class BalanceShow {
     const g = this.goal(c), j = b.jump
     if (b.mess && (b.mess.t += d) > 0.62) b.mess = null
     const m = b.mess, left = !m ? 0 : m.t < 0.18 ? 1 : 1 - ease((m.t - 0.18) / 0.44), x = g.x + (m?.x ?? 0) * left, rot = g.rot + (m?.r ?? 0) * left
-    if (!j) { b.x = x; b.y = g.y; b.rot = rot; return }
+    const near = this.depth(c)
+    if (!j) { b.x = x; b.y = g.y; b.rot = rot; b.near = lerp(b.near, near, calm ? 1 : Math.min(1, d * 14)); return }
     j.t += d
     const k = clamp(j.t / j.dur, 0, 1)
-    b.x = lerp(j.x, x, k); b.y = lerp(j.y, g.y, k) - Math.sin(k * Math.PI) * j.h; b.rot = lerp(j.r, rot, k) + j.spin * k
+    b.x = lerp(j.x, x, k); b.y = lerp(j.y, g.y, k) - Math.sin(k * Math.PI) * j.h; b.rot = lerp(j.r, rot, k); b.flip = j.spin * k; b.near = lerp(j.near, near, k)
     if (k < 1) return
-    b.jump = null; b.rot = rot
+    b.jump = null; b.rot = rot; b.flip = 0
     if (!calm) { b.sv = 6; if (j.k === 'land' && this.mode === 'set') this.vel += s?.side === 'L' ? 2.2 : -2.2 }
     if (j.k === 'deal' || j.k === 'heap') this.tell({ k: j.k, i: j.i }); else if (j.k === 'land' || j.k === 'back') this.tell({ k: j.k })
   }
@@ -323,40 +350,60 @@ export class BalanceShow {
   }
   draw(c: Ctx, w: number, h: number) {
     const k = w / W, { t, calm, shake } = this.clock, px = c.getTransform().a
-    this.stale = false
+    this.stale = false; this.px = k * px
     c.save()
-    if (shake > 0) c.translate(Math.sin(t * 71) * shake * 4, Math.cos(t * 83) * shake * 4)
+    if (shake > 0) c.translate(Math.round(Math.sin(t * 71) * shake * 4 * px) / px, Math.round(Math.cos(t * 83) * shake * 4 * px) / px)
+    // The far wall hardly grows as the eye creeps closer, so it stays out of the zoom.
     this.backdrop(c, w, h, px)
+    if (this.zoom !== 1) { c.translate(w / 2, h * 0.52); c.scale(this.zoom, this.zoom); c.translate(-w / 2, -h * 0.52) }
+    const e = { x: EYE.x + this.lean.x, y: EYE.y + this.lean.y }, still = calm ? 0 : t
     c.scale(k, k)
+    drawRing(c, e, this.dark, still)
     const hold = this.mode === 'hold', left = (calm ? CALM_HOLD : HOLD) - this.held
     // The tremble grows until it goes.
     const shiver = hold && !calm && left < SHIVER ? Math.sin(t * 95) * (0.02 + 0.075 * (1 - left / SHIVER)) : 0, a = this.tilt + shiver
     const riding = (s: Side) => onTray(this.place, s) - (this.act && this.place[this.act.c] === s ? 1 : 0)
-    drawScales(c, a, this.piPose(shiver, left), { L: riding('L'), R: riding('R') })
+    drawScales(c, a, this.piPose(shiver, left), e)
 
     const top = this.drag?.c ?? this.act?.c ?? this.other ?? undefined, all = this.body.map((_, i) => i).filter(i => i !== top), air = (i: number) => !!this.body[i].jump
     // On the trays, the upper rows first so that those below stand in front.
     all.filter(i => this.seat[i] && !air(i)).sort((p, q) => this.seat[q]!.v - this.seat[p]!.v).forEach(i => this.coin(c, i, a, shiver))
+    drawLips(c, a, { L: riding('L'), R: riding('R') }, e)
     all.filter(i => this.seat[i] && air(i)).forEach(i => this.coin(c, i, a, 0))
     this.body.forEach((_, i) => this.spot(c, i))
     all.filter(i => !this.seat[i] && !air(i)).forEach(i => this.coin(c, i, a, 0))
     all.filter(i => !this.seat[i] && air(i)).forEach(i => this.coin(c, i, a, 0))
     if (top !== undefined) this.coin(c, top, a, 0)
+    drawFront(c, e, still)
     c.restore()
     const eye: Eye = { cos: 0.28, p: (x, y, z = 0) => ({ x: x * U * k, y: (GROUND + y * U * 0.28 - z * U) * k, f: U * k }) }
     this.bits.draw(c, eye); this.bits.drawWords(c, eye, w, h)
   }
-  /** The tent, painted once with a little room round it for the shake. */
+  /** The tent's wall and floor, painted once with room round it for the lean and the shake. */
   private backdrop(c: Ctx, w: number, h: number, px: number) {
-    const m = 8, key = `${w}:${h}:${px}:${this.dark}`, paint = (b: Ctx) => { b.scale((w + 2 * m) / W, (h + 2 * m) / H); drawTent(b, this.dark) }
-    if (!this.make) { c.save(); c.translate(-m, -m); paint(c); c.restore(); return }
-    if (this.bgKey !== key) { this.bgKey = key; this.bg = this.make(Math.ceil((w + 2 * m) * px), Math.ceil((h + 2 * m) * px)); const b = this.bg.getContext('2d')!; b.scale(px, px); paint(b) }
-    c.drawImage(this.bg!, -m, -m, w + 2 * m, h + 2 * m)
+    const m = 16, u = w / W, x = this.lean.x * WALL_SLIDE * u - m * u, y = this.lean.y * WALL_SLIDE * u - m * u, key = `${w}:${h}:${px}:${this.dark}`
+    const paint = (b: Ctx) => { b.scale(u, u); b.translate(m, m); drawTent(b, this.dark, m) }
+    if (!this.make) { c.save(); c.translate(x, y); paint(c); c.restore(); return }
+    const bw = w + 2 * m * u, bh = h + 2 * m * u
+    if (this.bgKey !== key) { this.bgKey = key; this.bg = this.make(Math.ceil(bw * px), Math.ceil(bh * px)); const b = this.bg.getContext('2d')!; b.scale(px, px); paint(b) }
+    // At whole pixels, which copies much faster.
+    c.drawImage(this.bg!, Math.round(x * px) / px, Math.round(y * px) / px, this.bg!.width / px, this.bg!.height / px)
+  }
+  /** A coin's numbered side, painted once for each number and size. Until the page's font is in, nothing is kept. */
+  private disc(label: string, silver: boolean, pale: boolean, px: number) {
+    if (!this.make || !document.fonts?.check('700 17px Fredoka')) return undefined
+    const size = Math.ceil(DISC * px * 1.3), key = `${label}:${pale}:${size}`, had = this.discs.get(key)
+    if (had) return had
+    if (this.discs.size > 60) this.discs.clear()
+    const cv = this.make(size, size), b = cv.getContext('2d')!
+    b.scale(size / DISC, size / DISC); b.translate(DISC / 2, DISC / 2); drawFace(b, label, silver, pale)
+    this.discs.set(key, cv)
+    return cv
   }
   /** A coin's own spot in line: a tub once it is cleared, and its number while it is away. */
   private spot(c: Ctx, i: number) {
-    const g = homeAt(i, this.n), tub = this.cleared.has(i)
-    if (tub) { c.save(); c.translate(g.x, g.y); drawTub(c); c.restore() }
+    const h = homeAt(i, this.n), near = nearAt(h.y), g = { x: h.x - this.lean.x * near, y: h.y - this.lean.y * near }, tub = this.cleared.has(i)
+    if (tub) { c.save(); c.translate(g.x, g.y); c.scale(1 + near * 0.4, 1); drawTub(c); c.restore() }
     if (!this.seat[i]) return
     if (!tub) { c.fillStyle = '#0000001c'; c.beginPath(); c.ellipse(g.x, g.y - 2, 15, 6, 0, 0, 7); c.fill() }
     c.fillStyle = this.dark && !tub ? '#ffffff99' : '#00000080'; c.font = '700 11px Fredoka, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(this.labels[i], g.x, g.y - 2 - (tub ? TUB - 2 : 0))
@@ -366,18 +413,25 @@ export class BalanceShow {
     const picked = this.sel === i || this.named === i, puff = hold && !calm ? Math.min(0.08, this.held * 0.2) : 0
     let { x, y } = b
     if (s && shiver) { const q = seatAt(s.side, b.u, b.v, a); x = q.x + Math.sin(t * 80 + i) * 0.7; y = q.y }
-    if (!s && !act && !cleared) { const g = homeAt(i, this.n), up = 1 - clamp((g.y - y) / 60, 0, 1); c.globalAlpha = 0.18 * up; c.fillStyle = '#000'; c.beginPath(); c.ellipse(x, g.y, 7 + 7 * up, 2.2 + 2.2 * up, 0, 0, 7); c.fill(); c.globalAlpha = 1 }
-    const big = this.drag?.c === i ? 1.2 : act?.spin != null ? 1 + Math.min(1, act.spin * 3) * 0.9 : this.other === i ? 1.2 : 1
+    const off = this.slide(i), size = 1 + b.near * 0.4
+    x += off.x; y += off.y
+    if (s && !b.jump && !act && this.drag?.c !== i && this.seat[i]!.v === 0) ball(c, x + 2, y - 1, 14, 4.4, '#0d3a5740')
+    if (!s && !act && !cleared) { const floor = homeAt(i, this.n).y + off.y, up = 1 - clamp((floor - y) / 60, 0, 1); c.globalAlpha = 0.26 * up; c.fillStyle = '#3a1400'; c.beginPath(); c.ellipse(x + 3, floor, 9 + 10 * up, 2.8 + 3 * up, 0, 0, 7); c.fill(); c.globalAlpha = 1 }
+    // What is thrown up comes toward you, some more than others.
+    const j = b.jump, toss = j && j.h ? Math.sin(clamp(j.t / j.dur, 0, 1) * Math.PI) * (j.spin ? 0.14 + (i % 3) * 0.1 : 0.07) : 0
+    const big = (1 + toss) * size * (this.drag?.c === i ? 1.2 : act?.spin != null ? 1 + Math.min(1, act.spin * 3) * 0.9 : this.other === i ? 1.2 : 1)
     const chase = this.act && !act ? clamp((this.body[this.act.c].x - x) / 60, -1, 1) : null
     c.save(); c.translate(x, y - (picked && !b.jump ? 7 + (calm ? 0 : Math.sin(t * 7) * 1.5) : 0))
-    // A flip in the air is about the middle, a lean about the feet.
-    if (b.jump?.spin) { c.translate(0, -20); c.rotate(b.rot); c.translate(0, 20) } else c.rotate(b.rot)
+    c.rotate(b.rot)
     c.scale(big * (1 + b.sq * 0.6 + puff), big * (1 - b.sq + puff * 0.4))
+    const lx = hold ? 0 : chase ?? (s ? b.look * 0.8 : b.look * 0.5 + clamp((MID - x) / 200, -0.5, 0.5))
+    const silver = i >= this.n - this.spare, pale = cleared && !act
     drawCoin(c, {
-      id: i, label: this.labels[i], silver: i >= this.n - this.spare, face: this.faceOf(i), t: calm ? 0 : t, up: b.up, pale: cleared && !act, shut: b.blink < 0 && !hold,
-      lx: hold ? 0 : chase ?? (s ? b.look * 0.8 : b.look * 0.5 + clamp((MID - x) / 200, -0.5, 0.5)), ly: hold ? 0 : s ? 0.2 : -0.6,
+      disc: act || this.drag?.c === i ? undefined : this.disc(this.labels[i], silver, pale, this.px),
+      id: i, label: this.labels[i], silver, face: this.faceOf(i), t: calm ? 0 : t, up: b.up, pale, shut: b.blink < 0 && !hold,
+      lx, ly: hold ? 0 : s ? 0.2 : -0.6,
       ring: picked ? '#7b61ff' : this.other === i ? '#ff6b6b' : undefined, mark: s || act ? undefined : this.marks[i] ?? undefined,
-      spin: act?.spin != null ? act.spin * Math.PI * (calm ? 1 : 5) : 0, trick: act ? (act.d === 1 ? 'lead' : 'hollow') : null, step: act && !act.seen && !calm ? t : 0,
+      spin: act?.spin != null ? act.spin * Math.PI * (calm ? 1 : 5) : lx * 0.55 - this.lean.x * 0.02, flip: b.flip, trick: act ? (act.d === 1 ? 'lead' : 'hollow') : null, step: act && !act.seen && !calm ? t : 0,
     })
     c.restore()
   }
