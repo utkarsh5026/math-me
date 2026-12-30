@@ -30,7 +30,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Chime
-**Status:** 🔨 `claude/chime-bell-tower` · **Wave:** 4 · **Today:** 4 of 12 · **Route:** D · **Size:** M
+**Status:** 🧪 `/lab/chime-tower`, branch `claude/chime-bell-tower` · **Wave:** 4 · **Today:** 4 of 12 · **Route:** D · **Size:** M
 
 **Today.** Pi plays a short groove and you tap it back on the beat. `ChimeWheel` in `ChimePieces.tsx` is a dark blue dial with a gold hand going round, and `BellRow` is a row of plain bells. The sound is the game and it's good. The picture is a chart of it.
 
@@ -45,6 +45,29 @@ These games have a board that works. Most need one clear thing, not a new stage,
 **Files.** `ChimePieces.tsx`, `Chime.tsx`. The swing comes from the audio clock (`beatClock` in `sound.ts`), not from a CSS timer, or it drifts away from what you hear. **Keep the wheel:** it's what shows where in the bar a note falls.
 
 **Done when.** With the sound off you can still follow the groove by eye while Pi plays it.
+
+**In the lab.** Three looks, each in a warm evening, a light day and today's dark blue, on the real rules:
+
+- *Bell tower:* the idea above. The wheel is the tower's clock.
+- *Music machine:* the wheel turns and the hand stands still. A locked note is a peg on it, and a peg that passes the arm pulls its bell's rope.
+- *Bell ringers:* Chaser's sweets on the ropes, lifted off the floor by their bells. The bells have no faces here, and the wheel is a round window.
+
+| Moment | Today | In the lab |
+|---|---|---|
+| Before you start | Bells sit still | Bells asleep, snoring; birds on the roof |
+| A big beat, a small beat | A tick you hear | The birds hop to it, and the wheel's mark lights |
+| Pi's note | A button dips | The bell leans back 0.27 s ahead, is right over on the note, and rings go out from its mouth |
+| Your tap | A button dips | The bell is over in 45 ms |
+| A note locks | A pop and a ring | A spark flies to its place on the wheel, the bell nods, and swings there by itself from then on |
+| Too early | Coral shake, "Early" | Tips left, eyes wide, teeth together. On the wheel an orange arrow runs forward from where you tapped to the mark |
+| Too late | The same shake, "Late" | Sags right, yawning. A blue arrow runs back to the mark |
+| No note there, wrong bell | The same shake | A dead clunk and a shy face; a shake of the head and "not me!" |
+| Last note in | Chord, one more lap | The tower rocks through the lap, birds leave, a last chord on all the bells |
+| Out of loops | Three notes down | They drop off to sleep, and the missed notes show pale on the wheel |
+
+**Must not give anything away.** The show never holds the groove. It is told about a note only while Pi plays it or once you have locked it, so while you play, two grooves with the same locked notes are the same picture.
+
+**The clock.** `chime-beat.ts` books sounds ahead on the audio clock and tells the picture what is being heard now, with the speaker's own delay taken off. Taps are judged on that same time. If the audio stops, time goes on. Today's game plays each sound when a frame happens to come round. A right first tap that lands just before your turn begins now locks; today it only rings.
 
 ---
 
