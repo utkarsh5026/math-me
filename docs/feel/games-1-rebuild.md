@@ -392,7 +392,7 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Nim
 
-**Status:** 💡 · **Wave:** 3 · **Today:** 5 of 12 · **Route:** D · **Size:** M
+**Status:** 🔨 `claude/sleepy-sagan-e5zqab` · **Wave:** 3 · **Today:** 5 of 12 · **Route:** D · **Size:** M
 
 **Today.** Sweets heaped on plates (`Mound` in `NimPieces.tsx`). What you'd take lifts together, then flies to your bowl. Pi's gulp when you leave it a losing position is a fine touch, and also the only one.
 
