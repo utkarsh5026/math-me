@@ -101,7 +101,7 @@ export default function PourStage({ show, caps, s, sel, off, scene = 'wash', lay
     // The cellar makes the picture tall, so there it also has to fit the height of the phone.
     <div className="relative mx-auto w-full" style={{ maxWidth: cellar ? 'clamp(290px, 38dvh, 430px)' : 430 }}>
       <div ref={box} onPointerMove={look} onPointerLeave={() => { if (show.current) show.current.gaze = null }}
-        className="relative w-full touch-none select-none overflow-hidden rounded-3xl shadow-[0_6px_0_var(--color-side)]" style={{ aspectRatio: `${W} / ${H}` }}>
+        className="relative w-full touch-pan-y select-none overflow-hidden rounded-3xl shadow-[0_6px_0_var(--color-side)]" style={{ aspectRatio: `${W} / ${H}` }}>
         <canvas ref={cv} className="absolute inset-0 size-full" role="img" aria-label={`${caps.map((c, i) => `${c} litre jug holding ${s[i]}`).join(', ')}.${label ? ` ${label}` : ''}`} />
         {(['fill', 'empty'] as const).map(k => (
           <button key={k} type="button" disabled={off} aria-label={k === 'fill' ? 'Tap: fill the jug you picked up' : 'Drain: empty the jug you picked up'} onClick={() => onStation(k)}
