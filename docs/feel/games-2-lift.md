@@ -395,7 +395,7 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Loop
-**Status:** 💡 · **Wave:** 5 · **Today:** 6 of 12 · **Route:** D, as it is · **Size:** S
+**Status:** 🔨 `claude/loop-rope` · **Wave:** 5 · **Today:** 6 of 12 · **Route:** D, as it is · **Size:** S
 
 **Today.** Strawberry rope from gumdrop to gumdrop, sweets that cheer when their count is met and pucker when it's over (`Rope`, `Gumdrop`, `Sweet` in `LoopPieces.tsx`). It works. Tilting it would make counting sides harder.
 
