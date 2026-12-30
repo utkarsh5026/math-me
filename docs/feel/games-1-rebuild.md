@@ -64,7 +64,7 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 ## Dominoes
 
-**Status:** 💡 · **Wave:** 1 · **Today:** 6 of 12 · **Route:** A, the table camera, rising to straight above · **Size:** L
+**Status:** 🔨 `claude/practical-mccarthy-h8dxpp` · **Wave:** 1 · **Today:** 6 of 12 · **Route:** A, the table camera, rising to straight above · **Size:** L
 
 **Today.** `DominoBoard` in `DominoesPieces.tsx`: candy tiles spring onto a flat grid with a puff of dust, uncoverable squares show a `!`, and a win tips each domino by 16 degrees in a wave and back (`waveIndex`, `TOPPLE_GAP`). The proof is the best part: chessboard colours wash in and every square finds a partner.
 
