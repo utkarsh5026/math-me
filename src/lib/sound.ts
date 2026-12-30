@@ -892,6 +892,24 @@ export const sfx = {
   crypticClank(k = 0) { if (!on()) return; tone(180 + k * 40, 0, 0.08, 'square', 0.05, 120); tone(1200 + k * 200, 0.02, 0.06, 'triangle', 0.06) },
   /** Cryptic: the machine runs the wordplay, a sawtooth whirr rising for half a second, then a ding. */
   crypticRun() { if (!on()) return; tone(140, 0, 0.45, 'sawtooth', 0.025, 520); tone(1568, 0.48, 0.5, 'sine', 0.09); tone(2349, 0.48, 0.3, 'sine', 0.04) },
+  /** Borders: a square is picked up, a fork on a plate (triangle and sine, 50 ms). */
+  bordersPick() { if (!on()) return; tone(1240, 0, 0.05, 'triangle', 0.07); tone(3100, 0, 0.03, 'sine', 0.02) },
+  /** Borders: two squares fly past each other, one note falling as the other rises, over a soft whoosh. */
+  bordersTrade() { if (!on()) return; tone(520, 0, 0.13, 'sine', 0.12, 290); tone(290, 0.05, 0.13, 'sine', 0.12, 520); hiss(0.14, 0.05, 0.05, 1500, 300) },
+  /** Borders: both squares land, a soft thump into sponge (sine 170 to 90 Hz, 90 ms). */
+  bordersLand() { if (!on()) return; tone(170, 0, 0.09, 'sine', 0.16, 90); hiss(0, 0.05, 0.05, 700, 200) },
+  /** Borders: berries take an area, two notes up (E5, B5). */
+  bordersOurs() { if (!on()) return; tone(659, 0, 0.09, 'triangle', 0.09, 740); tone(988, 0.08, 0.17, 'triangle', 0.1) },
+  /** Borders: blueberries take one back, two notes down (B4, E4). */
+  bordersTheirs() { if (!on()) return; tone(494, 0, 0.09, 'triangle', 0.08, 440); tone(330, 0.08, 0.17, 'triangle', 0.08) },
+  /** Borders: a trade that would cut an area in two, a dry crumble and a low bump. */
+  bordersCrumble() { if (!on()) return; hiss(0, 0.07, 0.09, 1100, 200); tone(190, 0, 0.09, 'sine', 0.12, 120); hiss(0.09, 0.05, 0.05, 800, 200) },
+  /** Borders: the i-th block of cake drops onto the stand, a thump a little higher each time. */
+  bordersDrop(i = 0) { if (!on()) return; tone(120 + i * 14, 0, 0.11, 'sine', 0.18, 70); tone(1900 + i * 160, 0.01, 0.06, 'sine', 0.018) },
+  /** Borders: the k-th area berries won stands up, a boom under the next note of a C chord. */
+  bordersStand(k = 0) { if (!on()) return; const f = [523, 659, 784][k] ?? 1047; boom(150 + 30 * k, 0, 0.12, 0.14, 80); tone(f, 0.03, 0.28, 'triangle', 0.13); tone(f * 2, 0.03, 0.2, 'sine', 0.04) },
+  /** Borders: berries line up in a group, a C chord a note at a time; one berry short stops before the last note and sags. */
+  bordersGroup(full = true) { if (!on()) return; [523, 659, 784].slice(0, full ? 3 : 2).forEach((f, i) => tone(f, i * 0.09, 0.13, 'triangle', 0.1)); if (!full) tone(311, 0.34, 0.3, 'sine', 0.08, 262) },
   /** Alibi: a bar moves half an hour, a soft wooden tick (triangle, 50 ms) a little higher later in the evening. */
   alibiStep(slot = 0) { if (!on()) return; tone(520 * Math.pow(2, Math.min(slot, 12) / 24), 0, 0.05, 'triangle', 0.06) },
   /** Alibi: two guests' bars meet as their stories say, a little two-note hello (G5 then C6). */

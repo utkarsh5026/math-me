@@ -49,6 +49,7 @@ export const EXTRA: Readonly<Record<string, Extra>> = {
   '/fold': { about: 'cube, paper, origami, box, 3d, net, animals, stickers, cat, robot' },
   '/chaser': { about: 'chase, maze, escape, catch, run, monster' },
   '/pastme': { about: 'time travel, rewind, clone, ghost' },
+  '/borders': { about: 'vote, map, gerrymander, election, cake, strawberry, blueberry, fruit, area' },
   '/achoo': { about: 'sneeze, animals, cake, birthday, picnic' },
   '/traffic': { ways: ['Rush hour', 'Park it'], about: 'cars, trucks, vehicles, driving, parking, road, jam' },
   '/gears': { about: 'cogs, machine, wheels, engine, unjam, stuck' },
