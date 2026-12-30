@@ -106,7 +106,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Dots
-**Status:** 💡 · **Wave:** 4 · **Today:** 5 of 12 · **Route:** C · **Size:** M
+**Status:** 🧪 `claude/dots-gem` · **Route:** A in the lab · **Wave:** 4 · **Today:** 5 of 12 · **Size:** M
 
 **Today.** You pick cards so every colour turns up an even number of times. Cards are thick prism tiles (`DotsBoard`, `Stack` in `DotsPieces.tsx`), picked ones stack onto a big prism (`Prism.tsx`), a colour lights while it's odd, and two of a colour cancel with a pop. It spins when a group clears. Handsome and empty.
 
@@ -119,6 +119,29 @@ These games have a board that works. Most need one clear thing, not a new stage,
 
 **Files.** `DotsPieces.tsx`, `Prism.tsx`. Cards stay flat to you and don't move until they're used, because players scan them for colours against a clock. **Done when** the colours still odd can be read at a glance, and by shape or place as well as colour.
 
+
+**In the lab** (`/lab/dots-gem`, `src/lab/dotsGem.ts`). Three looks on the real rules, waiting for the user's pick. One canvas holds the gem, the lights and the cards, with real buttons over the cards.
+
+| Look | What hangs there | A colour that is odd | Two of a colour | Groups in a row |
+|---|---|---|---|---|
+| **Cut gem** | A brilliant cut in real perspective, turning towards the finger | Its wedge lights up, from the middle to the rim | Splinters of light | A crystal on the rim for each |
+| **With a face** | A gem who holds on to a rope, with feet | Its part of the rim lights up, and the cheeks puff | It giggles | A crystal on the rim for each |
+| **Fireflies** (suggested) | A glass lantern on a branch, one room for each colour | A firefly waits in its room | They hold hands and fly out together | A couple on the branch for each |
+
+| Moment | Before | In the lab |
+|---|---|---|
+| Pick a card | It lifts and tilts, wedges pop on | It stays where it is. Its light flies up (0.17 s) under the other cards, and a tint stays on it |
+| Two of a colour | A burst | Both go out, each colour with its own note |
+| One colour left | Nothing | It hums: rings go out from that light. Only from two cards on, and it shows only what is lit |
+| Take a card back | A shake | The light flies back down. A lost row of groups falls off |
+| A group | The prism turns flat | All light leaves white over the table, it turns right round, the used cards sink and the new ones drop in |
+| The deck runs out | A banner over the prism | The lights go down on the last group |
+| The deck is clear | A burst | Confetti, and the gem rings |
+| Waiting | Nothing | It looks about, blinks, twinkles, and leans towards the finger or the tilted phone |
+
+**Reading it without the colours.** Every colour has a shape on the cards and in the gem: red heart, orange triangle, yellow star, green square, blue drop, purple moon. It also keeps its place, the same wedge on both, and the gem never leans far enough to change that.
+
+**Checked by script** on 40,428 random taps in all looks and levels, with and without reduced motion: once the lights have landed (0.35 s at most) the gem shows exactly the odd colours, no card that can be seen is ever refused, and an unpicked card is the same picture before, during and after. With the same picks and other cards beside them the gem looks the same, frame for frame, so it can't hint. After a group the first new card can be tapped by 0.32 s and all by 0.41 s; the game today takes no tap for 0.30 s.
 ---
 
 ## Pop
