@@ -129,30 +129,41 @@ export interface Best {
  * something could be sent.
  */
 export function solve(b: Kitchen, from: State = START, patient = true): Best {
+  // Every new kitchen asks this many times, so it works on plain numbers in place and puts back what it changed.
+  const n = b.dishes.length, steps = b.dishes.map((_, d) => stepsOf(b, d)), mins = b.mins
+  const k = steps.map((_, d) => begun(from.log, d)), free = steps.map((_, d) => Math.max(from.t, cooking(from.log, d, from.t)?.to ?? 0)), open = STATIONS.map(m => busyAt(from.log, m, from.t)?.to ?? 0)
+  /** Minutes a dish still needs once `i` of its steps are begun. */
+  const rest = mins.map(x => x.map((_, i) => x.slice(i).reduce((p, q) => p + q, 0)).concat(0)), place = steps.map(x => STATIONS.map(m => x.indexOf(m)))
+  const path: Job[] = [...from.log], seen = new Map<number, number>()
   let end = Infinity, log: readonly Job[] = from.log
-  const n = b.dishes.length, seen = new Map<string, number>()
-  const go = (s: State) => {
-    const k = b.dishes.map((_, d) => begun(s.log, d)), free = b.dishes.map((_, d) => Math.max(s.t, cooking(s.log, d, s.t)?.to ?? 0))
+  const go = (t: number) => {
     // No dish can be ready before its own steps are done, and no station before all its work is.
-    const left = b.dishes.map((_, d) => b.mins[d].slice(k[d]).reduce((x, y) => x + y, 0))
-    let least = Math.max(...left.map((x, d) => free[d] + x))
+    let least = 0, key = 0, done = true
+    for (let d = 0; d < n; d++) { const f = Math.max(free[d], t); least = Math.max(least, f + rest[d][k[d]]); key = (key * 4 + k[d]) * 32 + (f - t); if (k[d] < steps[d].length) done = false }
     for (const m of STATIONS) {
       let work = 0, after = Infinity
-      for (let d = 0; d < n; d++) { const i = stepsOf(b, d).indexOf(m); if (i >= k[d]) { work += b.mins[d][i]; after = Math.min(after, b.mins[d].slice(i + 1).reduce((x, y) => x + y, 0)) } }
-      if (work) least = Math.max(least, Math.max(s.t, busyAt(s.log, m, s.t)?.to ?? 0) + work + after)
+      for (let d = 0; d < n; d++) { const i = place[d][m]; if (i >= k[d]) { work += mins[d][i]; after = Math.min(after, rest[d][i + 1]) } }
+      if (work) least = Math.max(least, Math.max(t, open[m]) + work + after)
     }
     if (least >= end) return
     // Every step has been started: this is the soonest finish so far.
-    if (k.every((x, d) => x === stepsOf(b, d).length)) { end = least; log = s.log; return }
+    if (done) { end = least; log = [...path]; return }
     // The same steps begun, with as long to go, but later: nothing new can come of it.
-    const key = `${k}|${free.map(x => x - s.t)}`, was = seen.get(key)
-    if (was !== undefined && was <= s.t) return
-    seen.set(key, s.t)
-    const can = sendable(b, s).sort((x, y) => left[y] - left[x])
-    for (const d of can) go(begin(b, s, d))
-    if (patient || !can.length) { const t = nextFinish(s); if (t < Infinity) go({ ...s, t }) }
+    const was = seen.get(key)
+    if (was !== undefined && was <= t) return
+    seen.set(key, t)
+    const can: number[] = []
+    for (let d = 0; d < n; d++) if (k[d] < steps[d].length && free[d] <= t && open[steps[d][k[d]]] <= t) can.push(d)
+    can.sort((x, y) => rest[y][k[y]] - rest[x][k[x]])
+    for (const d of can) {
+      const m = steps[d][k[d]], f = free[d], o = open[m], to = t + mins[d][k[d]]
+      path.push({ d, m, from: t, to }); k[d]++; free[d] = open[m] = to
+      go(t)
+      path.pop(); k[d]--; free[d] = f; open[m] = o
+    }
+    if (patient || !can.length) { let next = Infinity; for (const f of free) if (f > t && f < next) next = f; if (next < Infinity) go(next) }
   }
-  go(from)
+  go(from.t)
   const next = log[from.log.length]
   return { end, log, first: next ? (next.from === from.t ? next.d : 'wait') : null }
 }
@@ -165,10 +176,22 @@ function some<T>(list: readonly T[], n: number, rng: Rng): T[] {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] }
   return a.slice(0, n)
 }
-/** How often sending whatever is free, at random and never waiting, is ready by `par`. */
-export function luck(b: Kitchen, par: number, rng: Rng, tries = 250): number {
+/** How often sending whatever is free, at random and never waiting, is ready by `par`. Stops counting once it is sure to be over `most`. */
+export function luck(b: Kitchen, par: number, rng: Rng, most = 1, tries = 250): number {
+  const steps = b.dishes.map((_, d) => stepsOf(b, d)), all = steps.reduce((n, x) => n + x.length, 0)
   let hits = 0
-  for (let i = 0; i < tries; i++) { let s = START; while (!served(b, s)) s = send(b, s, pickOf(sendable(b, s), rng))!; if (s.t === par) hits++ }
+  for (let i = 0; i < tries; i++) {
+    const k = steps.map(() => 0), free = steps.map(() => 0), open = [0, 0, 0]
+    let t = 0
+    for (let left = all; left;) {
+      const can: number[] = []
+      for (let d = 0; d < steps.length; d++) if (k[d] < steps[d].length && free[d] <= t && open[steps[d][k[d]]] <= t) can.push(d)
+      if (!can.length) { t = Math.min(...free.filter(f => f > t)); continue }
+      const d = pickOf(can, rng)
+      free[d] = open[steps[d][k[d]]] = t + b.mins[d][k[d]]; k[d]++; left--
+    }
+    if (Math.max(...free) === par && ++hits > most * tries) break
+  }
   return hits / tries
 }
 
@@ -188,7 +211,7 @@ export function generate(level: Level, rng: Rng = Math.random, can?: boolean): B
     // A kitchen that can be done looks as tight as one that can't.
     if (R.impossible && loads[0] < time - 4) continue
     if (R.luck[1] === 0) { if (solve(k, START, false).end === par) continue }
-    else { const l = luck(k, par, rng); if (l < R.luck[0] || l > R.luck[1]) continue }
+    else { const l = luck(k, par, rng, R.luck[1]); if (l < R.luck[0] || l > R.luck[1]) continue }
     return { ...k, time, level, par }
   }
 }
