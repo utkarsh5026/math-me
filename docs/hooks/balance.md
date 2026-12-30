@@ -1,6 +1,6 @@
 # Balance
 
-> Mode `balance` · Page `src/pages/Balance.tsx` · Logic `src/lib/balance.ts` · How to play: none yet
+> Mode `balance` · Page `src/pages/Balance.tsx` · Logic `src/lib/balance.ts` · How to play `src/lib/balanceHowto.ts`
 
 ## The fun
 
@@ -17,7 +17,7 @@ Three levels, then nothing new. Once the 12-coin plan is learned, it's done.
 | balance-1 | How far can you push it? | unlock, proof | 📝 | |
 | balance-2 | Pi narrates the dodge | character | ✅ | #116 |
 | balance-3 | Your plan as a tree | reveal | ✅ | #118 |
-| balance-4 | A How to play sheet | onboarding | 💡 | |
+| balance-4 | A How to play sheet | onboarding | ✅ | |
 
 Shared systems that matter most here: G3, G7.
 
@@ -87,7 +87,7 @@ After a win, a tree fills in: every branch your weighings would have handled, wh
 
 ## balance-4 · A How to play sheet
 
-**Status:** 💡 · Through `/add-howto`. Balance is on the ROADMAP's "next, one at a time" list.
+**Status:** ✅ · Built: three steps in `src/lib/balanceHowto.ts`, drawn by `src/components/BalanceHowTo.tsx`.
 
 ---
 
