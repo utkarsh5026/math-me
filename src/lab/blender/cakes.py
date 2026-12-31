@@ -1,7 +1,8 @@
 """
-Pancakes' breakfast: a soft pancake, its numbers in chocolate, two spatulas,
-butter, syrup, fruit, Pi's hat, a cloth Blender let fall over a table and one
-it let fall over a picnic hill. Run by build.py; set FONT as slide.py says.
+Pancakes' picnic: a soft pancake, its numbers in chocolate, Pi's flying spatula,
+butter, syrup, fruit, Pi's hat, and a rug Blender let fall over a hill. Run by
+build.py; set FONT as slide.py says. A kitchen with a cloth over a round table,
+a window's jug and glass and a plate are in this file in #198's lab commit.
 
 A pancake is 1 across from its middle and 1 thick. The painter bends it
 (`bend`), so its faces have rings all the way in.
@@ -38,8 +39,7 @@ for d in range(1, 10):
     v = np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1); lo, hi = v.min(0), v.max(0); v = (v - (lo + hi) / 2) / (hi[1] - lo[1])
     model(f'choc{d}', hard((v, f), WHITE, 0.5, crisp=50), lit=True)
 
-# ---------- plate, stand, spatulas ----------
-model('china', hard(lathe(curve([[0, 0, 0], [1.2, 0, 0], [1.75, 0.0, 0], [2.02, 0.05, 0], [2.24, 0.13, 0], [2.29, 0.12, 0], [2.24, 0.06, 0], [1.9, -0.1, 0], [1.2, -0.16, 0], [1.15, -0.2, 0], [0, -0.2, 0]], 44)[:, :2], 72), '#fbf6ff', 0.75, [(lambda x, y, z: (np.abs(np.hypot(x, z) - 2.1) < 0.045) * (y > 0) * 1.0, '#74cdf2'), (lambda x, y, z: (np.abs(np.hypot(x, z) - 2.24) < 0.03) * 1.0, '#ffc6d9')]), lit=True)
+# ---------- the board, and the spatula ----------
 model('slate', hard(lathe(curve([[0, 0, 0], [1.6, 0, 0], [2.18, 0, 0], [2.26, -0.05, 0], [2.24, -0.16, 0], [2.1, -0.2, 0], [0, -0.2, 0]], 34)[:, :2], 64), '#f3c891', 0.35, [(lambda x, y, z: (0.5 + 0.5 * np.sin(z * 11 + np.sin(x * 2) * 1.4)) * 0.4, '#dda468')]), lit=True)
 
 
@@ -55,9 +55,7 @@ def blade(slots):
     ob = bpy.data.objects.new('b', c); bpy.context.collection.objects.link(ob); out = mesh_of(ob); bpy.data.objects.remove(ob); return out
 
 
-# The first one's handle goes off to the right; it is held by nobody you can see.
-model('turner', hard(blade((-0.62, -0.31, 0, 0.31, 0.62)), '#e4e0f5', 1, crisp=40), hard(tube([[1.05, 0, -1], [1.35, 0.02, -1], [1.62, 0.16, -1], [2.0, 0.2, -1]], 0.06, 10, 18), '#d8d2ee', 1), hard(tube([[1.95, 0.2, -1], [2.6, 0.24, -1], [4.0, 0.32, -1]], [0.1, 0.14, 0.12], 14, 12), '#7b61ff', 0.6), lit=True)
-# The second is Pi's ride: a short, broad handle with a cushion to stand on, and two little wings.
+# Pi's ride: a short, broad handle with a cushion to stand on, and two little wings.
 wing_ = [(at(ball([0.34, 0.07, 0.17], 18), 0.3, 0.02, 0), WHITE), (at(ball([0.25, 0.06, 0.13], 16), 0.24, -0.02, 0.17), WHITE), (at(ball([0.17, 0.05, 0.1], 14), 0.17, -0.05, 0.3), WHITE)]
 model('ride', hard(blade((-0.62, -0.31, 0, 0.31, 0.62)), '#e4e0f5', 1, crisp=40), hard(tube([[1.05, 0, -1], [1.35, 0.0, -1], [1.7, 0.0, -1]], [0.08, 0.1, 0.14], 12, 10), '#d8d2ee', 1), hard(at(ball([0.62, 0.13, 0.5], 28), 2.2, 0.0, -1), '#7b61ff', 0.5), hard(at(ball([0.47, 0.1, 0.38], 26), 2.2, 0.09, -1), '#ff9dbb', 0.15), lit=True)
 model('feather', melt(wing_, 0.02, 900, shine=0.15), lit=True)
@@ -85,7 +83,7 @@ model('strawberry', hard(lathe(berry_, 32), '#f5314f', 0.85, [(lambda x, y, z: s
 puff = [(at(ball([0.5, 0.36, 0.5], 20), y=0.62), WHITE)] + [(at(ball(0.27, 16), math.cos(a) * 0.32, 0.6, math.sin(a) * 0.32), WHITE) for a in np.arange(7) * 2 * math.pi / 7] + [(lathe([[0, 0], [0.42, 0], [0.4, 0.5], [0, 0.5]], 28), WHITE)]
 model('toque', melt(puff, 0.03, 1800, shine=0.1), hard(lathe([[0.42, 0.0], [0.455, 0.02], [0.45, 0.2], [0.42, 0.22]], 36), '#ff8fb0', 0.2), reach=0.5)
 
-# ---------- the table and what stands on it ----------
+# ---------- the hill and what stands on it ----------
 def drop(cloth, ground, frames, stiff=0.6, mass=0.25):
     """Lets a cloth fall on something with Blender's cloth physics, and gives back how it lies."""
     ground.modifiers.new('c', 'COLLISION'); ground.collision.thickness_outer = 0.02; ground.collision.cloth_friction = 12
@@ -100,14 +98,6 @@ def drop(cloth, ground, frames, stiff=0.6, mass=0.25):
 def grid(half, n, z): bpy.ops.mesh.primitive_grid_add(x_subdivisions=n, y_subdivisions=n, size=half * 2, location=(0, 0, z)); return bpy.context.object
 
 
-def round_table(r):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=r, depth=1.2, location=(0, 0, -0.6)); t = bpy.context.object
-    m = t.modifiers.new('b', 'BEVEL'); m.width = 0.16; m.segments = 4; m.limit_method = 'ANGLE'; bpy.ops.object.modifier_apply(modifier='b'); return t
-
-
-v, f = drop(grid(4.7, 74, 0.08), round_table(3.45), 70); v[:, 1] -= np.median(v[np.hypot(v[:, 0], v[:, 2]) < 2][:, 1]); v[:, 1] -= 0.2
-print('table cloth hangs to', v[:, 1].min().round(2)); model('drape', hard((v, f), WHITE, 0.05), reach=1.0)
-
 HILL = lambda x, y: -0.028 * (x * x + y * y) + 0.05 * np.sin(x * 1.3 + 1) * np.cos(y * 1.1)
 g = grid(5, 60, 0)
 for q in g.data.vertices: q.co.z = HILL(q.co.x, q.co.y) - 0.2
@@ -118,8 +108,6 @@ v[:, 1] += 0.35; print('rug lies from', v[:, 1].min().round(2), 'to', v[:, 1].ma
 rr = np.linspace(0, 11, 26); hv, hf = lathe([[r, 0] for r in rr], 72); hv = hv[:len(rr) * 72]; hf = [q for q in hf if max(q) < len(hv)]
 hv[:, 1] = HILL(hv[:, 0], hv[:, 2]) - 0.24; model('hill', hard((hv, hf), WHITE, 0.05, [(lambda x, y, z: 0.35 * (0.5 + 0.5 * np.sin(x * 2.1 + np.sin(z * 1.7))), '#dcf5c8')]), lit=True)
 
-model('jug', hard(lathe(curve([[0, 0, 0], [0.42, 0.0, 0], [0.56, 0.28, 0], [0.48, 0.7, 0], [0.34, 1.0, 0], [0.42, 1.28, 0], [0.37, 1.25, 0], [0.29, 1.0, 0], [0, 0.95, 0]], 40)[:, :2], 34), '#a9e0ff', 0.8, [(lambda x, y, z: (np.abs(y - 0.36) < 0.05) * 1.0, WHITE)]), hard(tube([[0.38, 1.1, 0], [0.76, 0.98, 0], [0.76, 0.58, 0], [0.52, 0.42, 0]], 0.065, 9, 18), WHITE, 0.8), lit=True)
-model('glass', hard(lathe(curve([[0, 0, 0], [0.24, 0, 0], [0.28, 0.05, 0], [0.33, 0.8, 0], [0.31, 0.82, 0], [0.28, 0.72, 0], [0, 0.72, 0]], 26)[:, :2], 28), '#ffb43c', 0.9, [(lambda x, y, z: ss(0.7, 0.74, y) * (np.hypot(x, z) > 0.27), WHITE), (lambda x, y, z: ss(0.07, 0.03, y), WHITE)]), hard(tube([[0.05, 0.5, 0], [0.12, 1.0, 0], [0.16, 1.2, 0], [0.32, 1.28, 0]], 0.035, 8, 14), '#ff8fb0', 0.5), lit=True)
 # Syrup in a bottle. Its lip is at (0, 1.5), and it pours that way.
 model('bottle', hard(lathe(curve([[0, 0, 0], [0.4, 0, 0], [0.46, 0.1, 0], [0.45, 0.62, 0], [0.3, 0.96, 0], [0.14, 1.12, 0], [0.13, 1.4, 0], [0.17, 1.46, 0], [0.15, 1.5, 0], [0, 1.44, 0]], 44)[:, :2], 32), '#a84a12', 1, [(lambda x, y, z: (np.abs(y - 0.42) < 0.17) * 1.0, '#fff3da'), (lambda x, y, z: ss(1.1, 1.14, y), '#ff8fb0')]), hard(tube([[0.12, 1.3, 0], [0.36, 1.3, 0], [0.4, 1.06, 0], [0.28, 0.95, 0]], 0.05, 8, 14), '#a84a12', 1), hard(at(ball([0.11, 0.1, 0.03], 14), 0, 0.42, 0.45), '#ff6b8b', 0.4), lit=True)
 weave = lambda x, y, z: (np.sin(np.arctan2(z, x) * 18 + np.round(y * 9) * math.pi) > 0) * 0.45
@@ -146,4 +134,4 @@ def gingham(node, co):
     return node('MixRGB', [(1, ramp(node, how, [(0, (1, 1, 1)), (0.5, (0.8, 0.8, 0.8)), (1, (0.58, 0.58, 0.58))])), (2, thread)], i0=1.0, _blend_type='MULTIPLY').outputs[0]
 
 
-picture('cakes-crumb', crumb, 384, to='.'); picture('cakes-gingham', gingham, 256, to='.')
+picture('pancake-crumb', crumb, 384); picture('pancake-gingham', gingham, 256)

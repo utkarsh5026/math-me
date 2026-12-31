@@ -114,9 +114,9 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 ## Pancakes
 
-**Status:** ✅ #161 · **Wave:** 1 · **Was:** 5 of 12, **now** 9 · **Route:** A, the table camera almost from the side · **Size:** M
+**Status:** ✅ #161 · **Wave:** 1 · **Was:** 5 of 12, **now** 10 · **Route:** A, the table camera almost from the side; now real 3D · **Size:** M
 
-**In Blender:** 🔨 `claude/intelligent-faraday-7krekc`, building **Flying spatula**, picked by the user on 31 December 2026, see [below](#pancakes-in-blender-two-looks)
+**In Blender:** ✅ #198, the **Flying spatula** look, picked by the user on 31 December 2026, see [below](#pancakes-in-blender-two-looks)
 
 **Before.** `Pancake` in `PancakesPieces.tsx` is a rounded bar with a golden gradient. You press one, slide, let go, and the ones above hop over one at a time (`STEP` 55 ms apart, `HOP` 340 ms), a note higher each. A sorted stack gets syrup and butter, which is lovely.
 
@@ -173,7 +173,11 @@ Both play on today's show (`PancakeShow`), so the rules, par, hints and stars ar
 | **Breakfast** | You see the order turn round | Pi is in front of the pancakes while they turn, as today |
 | **Flying spatula** | You see *why* it turns round: the top one comes off first, so it lands lowest | Pancakes 16 to 17% smaller, to leave room for Pi. The biggest flip takes about 1.2 seconds, not 0.9. A pancake on its way down covers the stack for a moment. One soft thud more for each landing |
 
-Either one adds at most 165 KB to download (the models of both looks together, and they hardly compress) and is drawn by the same painter as Nim and Slide. Nobody has measured its speed on a phone. Not in the lab: the ticket rail, saving, rewards and How to play, which come with the build. The lab's models hold both looks; the build keeps only what the picked one needs.
+**Built:** Flying spatula. 123 KB of models and 10 KB of pictures, fetched when the game opens. Both looks can be played at the lab commit of #198.
+
+**Files.** `pancakeShow.ts` still runs everything (`seat` puts it on the spatula, `slip` and `slide` are the new flight). `pancakePicnic.ts` paints it in 3D, `pancakePlace.ts` has the camera and the places a finger can press, and `PancakeView.tsx` picks the 3D or the flat picture for the page and How to play.
+
+**Checked off.** Everything in "Done when", except: nobody has measured its speed on a phone, or listened to `pancakeTuck`, the new pat as each one lands. On 390 × 844 the Undo and Hint buttons are partly under the tab bar until the first flip hides it, and an order's bottom pancake too; on 360 × 640 you scroll to the bottom of the stack first. The picture is shorter than the old one, so all three are a little better than before.
 
 **Goes well with** Pancake Tower (from the research Doc): eight stacks with three spare flips to last them all. The tower would grow behind Pi.
 

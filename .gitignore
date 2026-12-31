@@ -156,5 +156,5 @@ vite.config.ts.timestamp-*
 .nx/workspace-data
 .nx/migrate-runs
 
-# Big, and built again by src/lab/blender/build.py cakes. The packed cakesLab.bin is kept.
+# Big, and built again by src/lab/blender/build.py cakes. The packed src/components/pancakePicnic.bin is kept.
 src/lab/blender/cakes.bin
