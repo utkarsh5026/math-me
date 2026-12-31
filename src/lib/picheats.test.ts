@@ -3,7 +3,7 @@ import data from '../data/words.json'
 import { seeded } from './rng'
 import { makeDict, parseWords, type WordData } from './words'
 import {
-  answer, CAUGHT_LINE, count, firstSlip, full, generate, holdAfter, jars, LEVELS, levelKey, lineFor, LINES, RULES, score, solver, starsFor, wordsIn, xpForBoard,
+  answer, CAUGHT_LINE, count, firstSlip, full, generate, holdAfter, jars, LEVELS, levelKey, lineFor, LINES, pawPath, RULES, score, slack, solver, starsFor, wordsIn, xpForBoard,
   type Board, type Turn,
 } from './picheats'
 
@@ -167,6 +167,44 @@ describe('firstSlip', () => {
     const late = play(b!, (mask, t) => { if (t !== 1) return s.best(mask)[0]; const w = b!.words.findIndex((_, g) => s.value(mask, g) > s.cost(mask)); return w < 0 ? s.best(mask)[0] : w })
     const slip = firstSlip(s, late.turns)
     if (slip) expect(slip.at).toBe(1)
+  })
+})
+
+describe("Pi's paw", () => {
+  it('measures a guess by the end screen\'s numbers: slack 0 exactly when the guess keeps par', () => {
+    for (const level of LEVELS) for (let i = 0; i < 6; i++) {
+      const b = generate(DICTS[RULES[level].len], level, seeded(700 + i))
+      const s = solver(b.words), all = full(b.words.length)
+      b.words.forEach((_, g) => {
+        if (jars(b.words, all, g).length === 1) return
+        const t = { g, before: all }
+        expect(slack(s, t)).toBe(s.value(all, g) - s.cost(all))
+        expect(slack(s, t)).toBeGreaterThanOrEqual(0)
+        expect(slack(s, t) === 0).toBe(firstSlip(s, [{ ...t, f: 0, kept: 0 }]) === null)
+      })
+    }
+  })
+
+  it('tries every jar after the best split, glances at one after a one-guess slip, and goes straight otherwise', () => {
+    expect(pawPath([0, 1, 2], 1, 0)).toEqual([0, 1, 2, 1])
+    expect(pawPath([0, 1, 2], 2, 0)).toEqual([0, 1, 2])
+    expect(pawPath([0, 1, 2], 1, 1)).toEqual([0, 1])
+    expect(pawPath([0, 1, 2], 0, 1)).toEqual([1, 0])
+    expect(pawPath([0, 1, 2], 2, 3)).toEqual([2])
+    expect(pawPath([1], 1, 1)).toEqual([1])
+  })
+
+  it('always ends on the jar Pi keeps, and its length depends on the slack alone', () => {
+    for (let n = 1; n <= 5; n++) {
+      const fs = [...Array(n).keys()]
+      for (const kept of fs) for (const sl of [0, 1, 2, 3]) {
+        const p = pawPath(fs, kept, sl)
+        expect(p.at(-1)).toBe(kept)
+        p.forEach(f => expect(fs).toContain(f))
+        if (sl === 0) expect(new Set(p).size).toBe(n)
+        if (sl >= 2) expect(p).toEqual([kept])
+      }
+    }
   })
 })
 
