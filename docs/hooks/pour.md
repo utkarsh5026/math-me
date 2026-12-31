@@ -18,6 +18,8 @@ Once the gcd idea lands, every board feels like the same puzzle with new numbers
 | pour-2 | Pour golf | goal, habit | ✅ | #85 |
 | pour-3 | Jug shelf | collection | 💡 | |
 | pour-4 | Fixed water | unlock | 💡 | (already in ROADMAP Phase 3) |
+| pour-5 | Flood run | stakes, session | ✅ | #185 |
+| pour-6 | Pi's garden | collection | 💡 | (shown in the lab for #185, not picked) |
 
 Shared systems that matter most here: G1, G2, G4. Pour has the most data to build the kit on; build G1 here first.
 
@@ -92,9 +94,35 @@ Every jug pair solved at par adds that pair to a shelf on the Pour page. Trio tr
 
 **Status:** 💡 · Already designed in ROADMAP Phase 3 (no tap or sink, a fixed total). Its impossible boards aren't all explained by a gcd, so it needs a visible reveal (the billiard diagram) before it can offer "Can't be done".
 
+## pour-5 · Flood run
+
+**Status:** ✅ PR #185 · **Pull:** stakes, session
+
+**What the player sees.** The cellar under the jugs, with Pi in it. Every move drips into a bucket. When it is full, every further move floods the cellar a step. A board done without a spill lets Pi bail a step out. The run ends when the water is at Pi's nose: Pi blows up a rubber ring and floats out. The score is boards cleared, and the best run is kept.
+
+**Rules (`src/lib/pourFlood.ts`).** The bucket holds par. Eight steps to the nose. Boards 1 and 2 Learn, 3 to 5 Easy, 6 to 9 Medium, then Trio and Hard in turn. A wrong "Can't be done" lets in two steps and the board goes on; a right one counts as cleared. The move that finishes a board can't be the one that ends the run. After 12 boards a storm comes, and from there nothing can be bailed out. Each board pays the XP it would pay outside a run, when the run ends or the player walks away.
+
+**Fairness.** Par is hidden on levels where some boards can't be done, and a bucket would give it away. So every board has a bucket: one that can't be done gets the par of a board of the same level with the same jugs, or else the same biggest jug, and always the same one. Checked over every board: guessing "can't be done" from the bucket and the biggest jug together is right at most 1 point more often than from the biggest jug alone (Easy 90.1 against 90.0%, Medium 82.1 against 81.3%, Hard 76.7 against 76.3%, Trio no better).
+
+**How long a run lasts, by simulation, not by players.** Somebody who finds the best move 7 times in 10 clears about 3 boards, 9 in 10 about 6 to 10. Somebody who never slips is never flooded.
+
+**Left open.** There is no hint in the run. Perfect play never ends it; the storm only makes every slip count for good.
+
+## pour-6 · Pi's garden
+
+**Status:** 💡 · **Pull:** collection
+
+Shown in the lab next to the Flood run, which was picked. Could come later as the place where solved boards go.
+
+**What the player would see.** A bed under the jugs with a thirsty sprout that asks for the board's amount. The jug that has it waters it. Three stars bring full bloom, two or one a smaller plant to come back for. The level sets the kind (daisy, tulip, sunflower, tree, bells) and the board its colour. A board that can't be done turns out to be a garden gnome. A bee, a snail, a bluebird and a frog move in at 2, 5, 9 and 14 in bloom. Nothing ever withers. The drawings are in the history of `claude/pour-water` (`src/lab/pour-art.ts` at `14fcb3c`).
+
+**Open questions.** What to do with a garden of more than two dozen plants, and whether boards solved before should be in it from the start (`best` has their stars).
+
 ---
 
 ## Log
+
+- 2026-12-31 · #185 · pour-5 built as Pour's Flood level, with real water in every level, the Café and Golf. The user picked it from three ideas in the lab ("Show me all three"); the garden (pour-6) went back to an idea. The storm after 12 boards is new since the lab.
 
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
 - 2026-12-18 · `claude/pour-cafe` · pour-1 claimed; lab prototype at `/lab/pour-cafe` with two looks (Counter, Tickets). Found while checking shifts: planning ahead only ever beat serving one order at a time when some order was a jug's own size (every 3-order shift with jugs up to 11 L), so shifts keep those orders in.

@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'pour-flood', date: '2026-12-31', kind: 'update', to: '/pour', title: 'Keep Pi\'s nose dry!',
+    text: 'Pour has real water now, and a new Flood run: every move drips into Pi\'s bucket. How many boards can you clear before the cellar fills?' },
   { id: 'daily-path', date: '2026-12-30', kind: 'update', to: '/daily', title: 'Daily Mix crosses a lake',
     text: 'Twenty stepping stones, dawn to sunset, and a flag on the far shore. Light every stone and see what appears over the water.' },
   { id: 'dominoes-run', date: '2026-12-30', kind: 'update', to: '/dominoes', title: 'Knock them all down',

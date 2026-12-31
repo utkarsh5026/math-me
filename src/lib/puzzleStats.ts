@@ -1,5 +1,6 @@
 import type { Data, Mode, Session } from './storage'
 import { FULL_MARKS, LEVELS as POUR_LEVELS, pool, threeStars } from './pour'
+import { FLOOD_KEY } from './pourFlood'
 import { needsFraction } from './target'
 import { bestKey as nimKey, LEVELS as NIM_LEVELS } from './nim'
 import { bestKey as cutKey, LEVELS as CUT_LEVELS } from './cut'
@@ -122,12 +123,14 @@ export function puzzleStats(d: Data): PuzzleStat[] {
       case 'pour': {
         // Boards are generated, so there is no fixed total of stars: count the boards finished with 3.
         const all = new Set(POUR_LEVELS.flatMap(l => [...pool(l).keys]).filter(k => (d.best[k] ?? 0) >= 3)).size
-        const hard = threeStars(d.best, 'Hard')
+        const hard = threeStars(d.best, 'Hard'), flood = d.best[FLOOD_KEY] ?? 0
         const notes = [
           ...(all ? [{ label: '3-star boards', text: `${all}` }] : []),
           ...(hard ? [{ label: 'Hard 3-star boards', text: `${Math.min(hard, FULL_MARKS)}/${FULL_MARKS}${hard > FULL_MARKS ? ` (${hard})` : ''}` }] : []),
+          ...(flood ? [{ label: 'Best Flood run', text: `${flood} board${flood > 1 ? 's' : ''}` }] : []),
         ]
-        return { mode, solves: ss.length, par: parOf(ss.filter(s => !s.proved)), proved: ss.filter(s => s.proved).length, notes }
+        // A Flood run is one session of many boards.
+        return { mode, solves: ss.reduce((a, s) => a + (s.tag === FLOOD_KEY ? s.correct : 1), 0), par: parOf(ss.filter(s => !s.proved)), proved: ss.filter(s => s.proved).length, notes }
       }
       case 'nim': {
         // Wins against Pi; the hardest level beaten and the longest win streak there.
