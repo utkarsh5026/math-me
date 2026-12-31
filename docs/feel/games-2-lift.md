@@ -178,7 +178,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Past Me
-**Status:** 💡 · **Wave:** 4 · **Today:** 8 of 12 · **Route:** A, the table camera · **Size:** M
+**Status:** ✅ #208 · **Wave:** 4 · **Today:** 11 of 12 · **Route:** A, the table camera · **Size:** M
 
 **Today.** A film set seen from above (`FilmSet`, `Actor`, `Crate`, `FilmStrips` in `PastMePieces.tsx`). A door is open only while somebody stands on its pad, so you walk to the pad, start another take, and your earlier self holds it for you in sepia. A lovely idea, well done, on a flat plan.
 
@@ -189,7 +189,29 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **A door shuts because its helper left:** it thuds, and whoever's behind it knocks.
 - **Out:** the plan plays back with everyone together, as now, from a camera that comes down and follows.
 
-**Files.** New `pastMeShow.ts` on Roll's floor. `src/lib/pastme.ts` untouched, and the film strips stay as they are. **Done when** you can always tell who is *you now*, and no crate hides a pad.
+**Files.** `pastMeGarden.ts`, `pastMePlace.ts`, `PastMeStage.tsx`, `pastmeTalk.ts`. `src/lib/pastme.ts` untouched, and the film strips stay as they are. **Done when** you can always tell who is *you now*, and no crate hides a pad.
+
+**Built:** Footprints, picked by the user over Clockwork. The past selves became proper snowmen, so you can always tell which one is you, and they talk to you. A step in the middle of a rewind counts as the new take's first.
+
+| | Footprints | Clockwork |
+|---|---|---|
+| **Place** | A snowy garden | The top of a giant clock |
+| **Light** | Pink dusk, and a lantern in every hand | Low golden sun with long shadows |
+| **Material** | Snow and ice | Brass gears and enamel |
+| **Camera** | Straight on, from high up | From high up, turned a little |
+| **Colours** | Lilac, white, lantern amber | Teal, cream, gold |
+
+| Moment | Before | Footprints and Clockwork |
+|---|---|---|
+| A step | Slides over | Walks with a small hop. Snow: footprints stay. Clock: the hand and every gear move one turn |
+| Into a wall | A bump sound | Leans into it and springs back |
+| A shut door | It rattles | It rattles and you jump back |
+| On a pad | The pad drops a little | The pad sinks and glows, and lights run to its door |
+| The door shuts | It slides up | It comes up and thuds |
+| Through a door held for you | Nothing | The one who holds it waves |
+| Next take | Stripes over the board | Everybody walks backwards. Snow falls upwards and the footprints fill in, or the hand and the gears turn back |
+| Out | A burst | The whole plan again with everyone together, then they all cheer in full colour |
+| Can't be done | Colour spreads | The same, square by square, and the stuck pad and its door are ringed |
 
 ---
 
