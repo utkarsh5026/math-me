@@ -1,4 +1,4 @@
-import { ball, INK, line, type Ctx } from '../components/chaserArt'
+import { ball, INK, line, type Ctx } from './chaserArt'
 
 /**
  * Who lives in Pop's bubbles: ten kinds of small sea creature, in eight
@@ -22,7 +22,7 @@ type Mouth = 'smile' | 'kitty' | 'tooth' | 'tongue' | 'oh' | 'smirk' | 'grin'
 type Wear = 'none' | 'bow' | 'freckles' | 'cap' | 'mask' | 'flower' | 'band'
 const EYES: readonly Eyes[] = ['round', 'big', 'odd', 'sleepy', 'lashes', 'dots', 'specs'], MOUTHS: readonly Mouth[] = ['smile', 'kitty', 'tooth', 'tongue', 'oh', 'smirk', 'grin'], WEAR: readonly Wear[] = ['none', 'bow', 'freckles', 'none', 'cap', 'flower', 'mask', 'band']
 export interface Mate { kind: Kind; tone: Tone; eyes: Eyes; mouth: Mouth; wear: Wear; crown?: boolean }
-export type Mood = 'idle' | 'glad' | 'sulk' | 'press' | 'wow' | 'yawn' | 'sad'
+export type Mood = 'idle' | 'glad' | 'sulk' | 'press' | 'sad'
 export interface Pose {
   t: number; mood: Mood
   /** Which way it faces: 0 is you, 1.57 is off to the right. */
@@ -34,8 +34,8 @@ export interface Pose {
   up: number
   /** It holds a number in front of itself, so its mouth and arms are behind that. */
   holds?: boolean
-  /** Blown up round like a balloon, 0 to 1. */
-  puff?: number
+  /** Small and far away, so what nobody would see isn't drawn. */
+  far?: boolean
 }
 
 /** Deals creatures so that no two on the screen are the same kind until all ten have been dealt. Only these dice decide who it is. */
@@ -59,36 +59,34 @@ const egg = (c: Ctx, x: number, y: number, rx: number, ry: number, a: number, co
 /** A flat part with a darker rim, given as a path. */
 const part = (c: Ctx, col: string, rim: string, go: () => void, w = 1.6) => { c.beginPath(); go(); c.fillStyle = col; c.fill(); c.strokeStyle = rim; c.lineWidth = w; c.lineJoin = 'round'; c.stroke() }
 /** A solid ball: dark rim, lit face, pale belly turned to the front, and a wet shine. */
-function body(c: Ctx, rx: number, ry: number, [face, side, pale]: Tone, sx: number, front: number) {
+function body(c: Ctx, rx: number, ry: number, [face, side, pale]: Tone, sx: number, front: number, belly: boolean) {
   ball(c, 0, 0, rx, ry, side); ball(c, -0.3, -1.3, rx - 1.6, ry - 2.1, face)
-  if (front > 0.05) { c.globalAlpha *= 0.85; ball(c, sx * rx * 0.42, ry * 0.4, rx * 0.6 * Math.min(1, front + 0.25), ry * 0.44, pale); c.globalAlpha /= 0.85 }
+  if (belly && front > 0.05) { c.globalAlpha *= 0.85; ball(c, sx * rx * 0.42, ry * 0.4, rx * 0.6 * Math.min(1, front + 0.25), ry * 0.44, pale); c.globalAlpha /= 0.85 }
 }
 const shine = (c: Ctx, rx: number, ry: number) => egg(c, -rx * 0.46, -ry * 0.56, rx * 0.24, ry * 0.12, -0.6, '#ffffffb8')
 
 function eyeAt(c: Ctx, m: Mate, p: Pose, d: number, x: number, y: number, flat: number) {
-  const s = m.eyes, big = p.mood === 'wow' || p.mood === 'press' ? 1.25 : 1, r = (s === 'big' ? 6 : s === 'odd' ? (d < 0 ? 6.2 : 4.2) : s === 'dots' ? 2.9 : 5) * big, w = r * flat
+  const s = m.eyes, big = p.mood === 'press' ? 1.25 : 1, r = (s === 'big' ? 6 : s === 'odd' ? (d < 0 ? 6.2 : 4.2) : s === 'dots' ? 2.9 : 5) * big, w = r * flat
   if (s === 'specs') { c.strokeStyle = INK; c.lineWidth = 1.5; c.fillStyle = '#ffffff66'; c.beginPath(); c.ellipse(x, y, 7.4 * flat, 7.4, 0, 0, TAU); c.fill(); c.stroke() }
   if (p.mood === 'glad') { line(c, 2.3, INK, () => { c.moveTo(x - w, y + 1.6); c.quadraticCurveTo(x, y - r * 1.1, x + w, y + 1.6) }); return }
-  if (p.shut || p.mood === 'yawn') { line(c, 2, INK, () => { c.moveTo(x - w, y); c.quadraticCurveTo(x, y + r * 0.7, x + w, y) }); return }
+  if (p.shut) { line(c, 2, INK, () => { c.moveTo(x - w, y); c.quadraticCurveTo(x, y + r * 0.7, x + w, y) }); return }
   if (s === 'dots') { egg(c, x + p.look.x, y + p.look.y, w, r, 0, INK); egg(c, x + p.look.x - 0.8, y + p.look.y - 1, 1, 1, 0, '#fff') }
   else {
     egg(c, x, y, w + 1.1, r + 1.1, 0, INK); egg(c, x, y, w, r, 0, '#fff')
     const q = r * 0.58, px = x + p.look.x * (w - q * flat) * 0.85, py = y + p.look.y * (r - q) * 0.85
-    egg(c, px, py, q * flat, q, 0, INK); egg(c, px - q * 0.3, py - q * 0.38, q * 0.34, q * 0.34, 0, '#fff')
+    egg(c, px, py, q * flat, q, 0, INK); if (!p.far) egg(c, px - q * 0.3, py - q * 0.38, q * 0.34, q * 0.34, 0, '#fff')
   }
   const lid = p.mood === 'sulk' ? 0.52 : p.mood === 'sad' ? 0.3 : s === 'sleepy' ? 0.36 : 0
   if (lid && s !== 'dots') { c.save(); c.beginPath(); c.ellipse(x, y, w + 1.2, r + 1.2, 0, 0, TAU); c.clip(); c.fillStyle = m.tone[1]; c.fillRect(x - r - 2, y - r - 2, r * 2 + 4, (r * 2 + 2) * lid); c.restore() }
   if (p.mood === 'sulk') line(c, 2.2, INK, () => { c.moveTo(x + d * r * 1.1, y - r - 2.6); c.lineTo(x - d * r * 0.9, y - r + 0.6) })
-  if (p.mood === 'sad' || p.mood === 'wow') line(c, 1.7, INK, () => { c.moveTo(x + d * r, y - r - 0.6); c.lineTo(x - d * r * 0.7, y - r - 3) })
+  if (p.mood === 'sad') line(c, 1.7, INK, () => { c.moveTo(x + d * r, y - r - 0.6); c.lineTo(x - d * r * 0.7, y - r - 3) })
   if (s === 'lashes') line(c, 1.4, INK, () => { for (const k of [0, 1]) { c.moveTo(x + d * w * (0.75 + k * 0.2), y - r * (0.75 - k * 0.45)); c.lineTo(x + d * w * (1.25 + k * 0.25), y - r * (1.35 - k * 0.6)) } })
 }
 function mouthAt(c: Ctx, m: Mate, p: Pose, x: number, y: number, k: number) {
-  const open = (w: number, h: number, tongue = true) => { c.fillStyle = '#5a1a35'; c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x, y - w * 0.15, x + w, y); c.quadraticCurveTo(x + w * 0.8, y + h, x, y + h); c.quadraticCurveTo(x - w * 0.8, y + h, x - w, y); c.fill(); if (tongue) egg(c, x, y + h * 0.72, w * 0.5, h * 0.24, 0, '#ff7d97') }
+  const open = (w: number, h: number) => { c.fillStyle = '#5a1a35'; c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x, y - w * 0.15, x + w, y); c.quadraticCurveTo(x + w * 0.8, y + h, x, y + h); c.quadraticCurveTo(x - w * 0.8, y + h, x - w, y); c.fill(); if (!p.far) egg(c, x, y + h * 0.72, w * 0.5, h * 0.24, 0, '#ff7d97') }
   const curve = (w: number, dy: number) => line(c, 1.9, INK, () => { c.moveTo(x - w, y); c.quadraticCurveTo(x, y + dy, x + w, y) })
   switch (p.mood) {
     case 'glad': open(6.4 * k, 7.4); return
-    case 'yawn': open(4.4 * k, 8, false); return
-    case 'wow': egg(c, x, y + 2, 2.8 * k, 3.6, 0, '#5a1a35'); return
     case 'sulk': curve(4.6 * k, -4.4); return
     case 'sad': curve(3.6 * k, -3); return
     case 'press': egg(c, x, y + 1, 7.4 * k, 4.4, 0, '#ff9db4'); line(c, 1.6, '#c84a70', () => { c.moveTo(x - 5 * k, y + 1); c.lineTo(x + 5 * k, y + 1) }); return
@@ -137,7 +135,7 @@ const STAR = once(() => { const p = new Path2D(), r = 23; for (let i = 0; i <= 5
 const SPIKES = once(() => { const p = new Path2D(); for (let i = 0; i < 13; i++) { const a = (i / 13) * TAU, d = 0.14; p.moveTo(Math.cos(a - d) * 0.98, Math.sin(a - d) * 0.98); p.lineTo(Math.cos(a) * 1.29, Math.sin(a) * 1.29); p.lineTo(Math.cos(a + d) * 0.98, Math.sin(a + d) * 0.98) } return p })
 
 export function drawMate(c: Ctx, m: Mate, p: Pose) {
-  const S = SHAPE[m.kind], air = p.puff ?? 0, rx = S[0] + (26 - S[0]) * air, ry = S[1] + (25 - S[1]) * air, eye = S[2] + ((m.kind === 'crab' ? -20 : -12) - S[2]) * air, gap = S[3], [face, side, pale] = m.tone, { t } = p, beat = Math.sin(t * (4 + p.swim * 10)), stiff = m.kind === 'crab' || m.kind === 'star' || m.kind === 'jelly' || m.kind === 'octopus' ? 0.5 : 1
+  const whole = !p.holds && !p.far, [rx, ry, eye, gap] = SHAPE[m.kind], [face, side, pale] = m.tone, { t } = p, beat = Math.sin(t * (4 + p.swim * 10)), stiff = m.kind === 'crab' || m.kind === 'star' || m.kind === 'jelly' || m.kind === 'octopus' ? 0.5 : 1
   const yaw = p.yaw * (Math.abs(p.yaw) > 1.7 ? 1 : stiff), sx = Math.sin(yaw), front = Math.cos(yaw)
   c.lineCap = 'round'
   // What is behind the body.
@@ -155,13 +153,13 @@ export function drawMate(c: Ctx, m: Mate, p: Pose) {
       }
       for (const d of [-1, 1]) line(c, 3.4, side, () => { c.moveTo(d * 8 + sx * 4, -9); c.lineTo(d * 8.6 + sx * 6, eye + 2) }); break
     case 'octopus':
-      for (let i = 0; i < 5; i++) { const x = (i - 2) * 8, w = Math.sin(t * (2.6 + p.swim * 6) + i * 1.3) * 3 - sx * p.swim * 9, y = 24 + p.swim * 4; const leg = () => { c.moveTo(x * 0.8, 9); c.quadraticCurveTo(x * 1.2, 20, x * 1.12 + w, y) }; line(c, 8.6, side, leg); line(c, 5.6, face, leg) } break
+      for (let i = 0; i < 5; i++) { const x = (i - 2) * 8, w = Math.sin(t * (2.6 + p.swim * 6) + i * 1.3) * 3 - sx * p.swim * 9, y = 24 + p.swim * 4; const leg = () => { c.moveTo(x * 0.8, 9); c.quadraticCurveTo(x * 1.2, 20, x * 1.12 + w, y) }; line(c, 8.6, side, leg); if (whole) line(c, 5.6, face, leg) } break
     case 'jelly': {
       for (let i = 0; i < 4; i++) line(c, 2.7, i % 2 ? pale : face, () => { const x = -13.5 + i * 9, q = -sx * p.swim * 10; c.moveTo(x, 6); for (let k = 1; k <= 4; k++) c.lineTo(x + Math.sin(t * 3 + k * 1.3 + i) * 2.6 + (q * k) / 4, 6 + k * (4.6 + p.swim)) }); break
     }
     case 'turtle': {
       for (const [d, y, k] of [[-1, -2, 1], [1, -2, 1], [-1, 14, 0.7], [1, 14, 0.7]] as const) { c.save(); c.translate(d * 17 * (0.55 + 0.45 * Math.abs(front)), y); c.rotate(d * (0.5 + (k === 1 ? -p.up * 1.2 : 0) + beat * (0.12 + p.swim * 0.4))); part(c, face, side, () => c.ellipse(d * 7 * k, 0, 10.5 * k, 5 * k, 0, 0, TAU)); c.restore() }
-      const q = -sx * 7, g = 1 + air * 0.24; c.save(); c.scale(g, g); ball(c, q, 3, 24, 21.5, '#7a4a1e'); ball(c, q, 1.6, 22.4, 19.4, '#d99a55'); c.strokeStyle = '#a86a2e'; c.lineWidth = 1.7; c.translate(q, 1.6); c.stroke(SHELL()); c.restore()
+      const q = -sx * 7; c.save(); ball(c, q, 3, 24, 21.5, '#7a4a1e'); ball(c, q, 1.6, 22.4, 19.4, '#d99a55'); c.strokeStyle = '#a86a2e'; c.lineWidth = 1.7; if (whole) { c.translate(q, 1.6); c.stroke(SHELL()) } c.restore()
       break
     }
     case 'star': {
@@ -183,22 +181,21 @@ export function drawMate(c: Ctx, m: Mate, p: Pose) {
       part(c, face, side, () => { c.moveTo(0, -17); c.quadraticCurveTo(14, -13, q, -2 + f); c.quadraticCurveTo(17, 9, 0, 17); c.quadraticCurveTo(-17, 9, -q, -2 + f); c.quadraticCurveTo(-14, -13, 0, -17); c.closePath() }, 2.2); break
     }
   }
-  // The body itself: a ball for anyone who is blown up.
-  if (air > 0.5) { body(c, rx, ry, m.tone, sx, front); shine(c, rx, ry) }
-  else if (m.kind === 'jelly') { part(c, face, side, () => { c.moveTo(-rx, 6); c.bezierCurveTo(-rx - 2, -26, rx + 2, -26, rx, 6); for (let i = 0; i < 5; i++) c.quadraticCurveTo(rx - (i + 0.5) * (rx / 2.5), 13 + Math.sin(t * 4 + i) * 1.4, rx - (i + 1) * (rx / 2.5), 6); c.closePath() }, 2); c.globalAlpha *= 0.5; ball(c, sx * 6, 1, 15, 6, pale); c.globalAlpha /= 0.5 }
+  // The body itself.
+  if (m.kind === 'jelly') { part(c, face, side, () => { c.moveTo(-rx, 6); c.bezierCurveTo(-rx - 2, -26, rx + 2, -26, rx, 6); for (let i = 0; i < 5; i++) c.quadraticCurveTo(rx - (i + 0.5) * (rx / 2.5), 13 + Math.sin(t * 4 + i) * 1.4, rx - (i + 1) * (rx / 2.5), 6); c.closePath() }, 2); c.globalAlpha *= 0.5; ball(c, sx * 6, 1, 15, 6, pale); c.globalAlpha /= 0.5 }
   else if (m.kind === 'star') { c.globalAlpha *= 0.8; for (const [x, y] of [[-8, 11], [8, 11], [0, 14], [-15, -5], [15, -5], [0, -18]]) egg(c, x, y, 1.6, 1.6, 0, pale); c.globalAlpha /= 0.8 }
-  else if (m.kind === 'turtle') { if (front > -0.2) { c.save(); c.translate(sx * 11, -8); body(c, rx, ry, m.tone, sx, front); shine(c, rx, ry); c.restore() } }
+  else if (m.kind === 'turtle') { if (front > -0.2) { c.save(); c.translate(sx * 11, -8); body(c, rx, ry, m.tone, sx, front, whole); if (!p.far) shine(c, rx, ry); c.restore() } }
   else if (m.kind === 'ray') { if (front > 0) { c.globalAlpha *= 0.85; ball(c, sx * 5, 5, 11, 7, pale); c.globalAlpha /= 0.85 } }
-  else body(c, rx, ry, m.tone, sx, front)
-  if (m.kind === 'octopus') { c.globalAlpha *= 0.6; for (const [x, y, r] of [[-11, -14, 2.2], [10, -16, 1.7], [14, -9, 1.4]]) egg(c, x, y, r, r, 0, side); c.globalAlpha /= 0.6 }
-  if (air <= 0.5 && m.kind !== 'turtle' && m.kind !== 'star') shine(c, m.kind === 'ray' ? 20 : rx, ry)
+  else body(c, rx, ry, m.tone, sx, front, whole)
+  if (m.kind === 'octopus' && !p.far) { c.globalAlpha *= 0.6; for (const [x, y, r] of [[-11, -14, 2.2], [10, -16, 1.7], [14, -9, 1.4]]) egg(c, x, y, r, r, 0, side); c.globalAlpha /= 0.6 }
+  if (m.kind !== 'turtle' && m.kind !== 'star' && !p.far) shine(c, m.kind === 'ray' ? 20 : rx, ry)
   if (m.kind === 'fish' || m.kind === 'puffer' || m.kind === 'narwhal') fins(c, m, p, false, sx, front, rx, m.kind === 'narwhal' ? 6 : 3, m.kind === 'fish' ? 13 : 10, 5)
   // What it wears goes on before its face, so a hat never covers an eye.
-  wearing(c, m, sx, air > 0.5 ? -ry + 1 : m.kind === 'turtle' ? -21 : m.kind === 'crab' ? -14 : m.kind === 'star' ? -21 : m.kind === 'narwhal' ? -13 : -ry - (m.kind === 'fish' ? 5 : 0) + 1, rx)
+  wearing(c, m, sx, m.kind === 'turtle' ? -21 : m.kind === 'crab' ? -14 : m.kind === 'star' ? -21 : m.kind === 'narwhal' ? -13 : -ry - (m.kind === 'fish' ? 5 : 0) + 1, rx)
   // The face, placed round the ball.
-  const ex = m.kind === 'turtle' ? sx * 11 * (1 - air) : 0, my = eye + (m.kind === 'crab' ? 14 : 10)
-  if (!p.holds && front > -0.1) { c.globalAlpha *= 0.55; for (const d of [-1, 1]) { const a = d * (gap + 0.34) + yaw; if (Math.cos(a) > 0.1) egg(c, ex + Math.sin(a) * rx, eye + 7.4, 3.2 * Math.cos(a), 2.1, 0, '#ff5c8a') } c.globalAlpha /= 0.55 }
-  if (m.wear === 'freckles' && front > 0.2) for (const d of [-1, 1]) for (const k of [0, 1]) egg(c, ex + Math.sin(d * (gap + 0.16 + k * 0.2) + yaw) * rx, eye + 7 - k * 2, 0.9, 0.9, 0, side)
+  const ex = m.kind === 'turtle' ? sx * 11 : 0, my = eye + (m.kind === 'crab' ? 14 : 10)
+  if (whole && front > -0.1) { c.globalAlpha *= 0.55; for (const d of [-1, 1]) { const a = d * (gap + 0.34) + yaw; if (Math.cos(a) > 0.1) egg(c, ex + Math.sin(a) * rx, eye + 7.4, 3.2 * Math.cos(a), 2.1, 0, '#ff5c8a') } c.globalAlpha /= 0.55 }
+  if (m.wear === 'freckles' && !p.far && front > 0.2) for (const d of [-1, 1]) for (const k of [0, 1]) egg(c, ex + Math.sin(d * (gap + 0.16 + k * 0.2) + yaw) * rx, eye + 7 - k * 2, 0.9, 0.9, 0, side)
   for (const d of [-1, 1]) { const a = d * gap + yaw, z = Math.cos(a); if (z > 0.12) eyeAt(c, m, p, d, m.kind === 'crab' ? d * 8.6 + sx * 6 : ex + Math.sin(a) * rx, eye, Math.min(1, 0.28 + z * 0.8)) }
   if (m.eyes === 'specs' && Math.abs(yaw) < 0.8) line(c, 1.5, INK, () => { c.moveTo(ex + sx * rx - 2.6, eye); c.lineTo(ex + sx * rx + 2.6, eye) })
   if (!p.holds && front > 0) mouthAt(c, m, p, ex + sx * rx * 0.94, my, Math.max(0.4, front))

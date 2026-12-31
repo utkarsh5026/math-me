@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'pop-tank', date: '2026-12-31', kind: 'update', to: '/pop', title: 'Pop: who lives in the bubbles?',
+    text: 'Every bubble has a small sea creature in it now. Pop the right ones to let them out, and see how big a shoal you can fill the tank with.' },
   { id: 'glow-windows', date: '2026-12-31', kind: 'update', to: '/glow', title: 'Glow: goodnight, everybody',
     text: 'Every light is somebody\'s bedroom window now. Pull the blinds, put them all to sleep, and find out what the wall belongs to. There are three to see.' },
   { id: 'loop-scoop', date: '2026-12-31', kind: 'update', to: '/loop', title: 'Loop: the big scoop',
