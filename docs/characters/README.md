@@ -190,6 +190,7 @@ Reduced motion: no bobbing or breathing, but faces still change, because they te
 
 ## Log
 
+- 2026-12-31 · Second polish, from close-ups: eyes set into the face with a lash line, blush that fades at its edge, real mittens with a thumb, crisp ears, stitching you can see, a standing collar for Ip, warmer shade on skin and a soft edge on cloth. Heads turn towards what they look at. The model file came down to about 435 KB zipped; the aim is 400. Look at every new part close up and from the side: most of these faults didn't show at thumbnail size.
 - 2026-12-31 · Eyes settled: white for both Pi and Ip ("I like white eyes for both of them"). Big pupils with two lights keep them from staring. The dark eyes are gone.
 - 2026-12-31 · Pi and Ip polished (hems, fluffy collars, boots, elbows, lashes, shade under the hood) and acting with the whole body: 22 performances, a stage, and a short play for two. The model file is now over the 400 KB limit above when zipped, so it needs slimming before a real game.
 - 2026-12-31 · Ip, the naughty twin, in the lab: a playable game of Nim with Pi on your side, and both endings.

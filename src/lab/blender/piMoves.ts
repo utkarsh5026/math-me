@@ -20,7 +20,8 @@ const jump = (t: number, a: number, d: number, h: number) => { const u = (t - a)
 const dip = (t: number, a: number, k = 0.16) => (t > a - 0.22 && t < a ? -k * sin(((t - a + 0.22) / 0.22) * PI) : 0)
 
 export const MOVES: Record<Feel, (s: number) => Move> = {
-  wait: s => ({ yaw: sin(s * 0.7) * 0.16, x: sin(s * 0.45) * 0.05 }),
+  // Shifts its weight, and now and then bounces on its toes.
+  wait: s => { const t = s % 9; return { yaw: sin(s * 0.7) * 0.16, x: sin(s * 0.45) * 0.05, roll: sin(s * 0.9) * 0.035, y: jump(t, 5.6, 0.3, 0.1) + jump(t, 5.95, 0.3, 0.07), sq: dip(t, 5.6, 0.08) } },
   // Runs up from the back, hops to a stop and leans in to wave.
   hello: s => ({ z: -1.5 + 1.75 * go(s, 0, 0.8), y: jump(s, 0.75, 0.42, 0.34) + jump(s % 2.6, 1.9, 0.36, 0.14), sq: dip(s, 0.75), pitch: 0.12 * go(s, 1, 1.3), yaw: 0.12 * sin(s * 2) }),
   point: s => ({ x: 0.12 * go(s, 0, 0.3), y: jump(s, 0.05, 0.36, 0.2), yaw: 0.28 * go(s, 0.1, 0.4) }),
@@ -31,7 +32,7 @@ export const MOVES: Record<Feel, (s: number) => Move> = {
   // Creeps all the way round in a crouch, then stops to rub its hands.
   plot: s => { const t = s % 5.4, a = TAU * go(t, 0.5, 3.4), on = stay(t, 0.4, 3.5); return { x: 0.68 * sin(a), z: 0.5 * cos(a) - 0.5, yaw: a + (PI / 2) * on, y: -0.03 * on + abs(sin(t * 8)) * 0.035 * on, sq: -0.06 * on, pitch: 0.1 } },
   // Laughs so hard that it falls over and kicks its feet.
-  giggle: s => { const t = s % 5, d = stay(t, 1, 3.9, 0.35); return { pitch: -1.28 * d, y: -0.36 * d + jump(t, 0.95, 0.4, 0.16) + jump(t, 3.7, 0.45, 0.2), yaw: 0.75 * d, roll: sin(t * 9) * 0.07 * d, x: -0.12 * d, kick: d } },
+  giggle: s => { const t = s % 5, d = stay(t, 1, 3.9, 0.35); return { pitch: -1.28 * d, y: -0.2 * d + jump(t, 0.95, 0.4, 0.16) + jump(t, 3.7, 0.45, 0.2), yaw: 0.75 * d, roll: sin(t * 9) * 0.07 * d, x: -0.12 * d, kick: d } },
   // Turns its back, wiggles, spins round and sticks its tongue out.
   tease: s => { const t = s % 4, back = stay(t, 0.25, 1.75, 0.3); return { yaw: t < 1 ? PI * back : PI + PI * go(t, 1.4, 1.8), roll: sin(t * 15) * 0.16 * back, x: sin(t * 15) * 0.05 * back, y: jump(t, 1.45, 0.42, 0.3) + jump(t, 2.3, 0.3, 0.12) + jump(t, 2.7, 0.3, 0.12), pitch: -0.12 * back + 0.14 * go(t, 1.8, 2.1), z: 0.3 * go(t, 1.7, 2) * (1 - go(t, 3.6, 4)) } },
   // A twirling leap, then skips round in a ring.
@@ -55,13 +56,13 @@ export const MOVES: Record<Feel, (s: number) => Move> = {
   // Sinks down and rocks a little.
   sad: s => ({ y: -0.24 * go(s, 0.2, 1.1), pitch: 0.14 * go(s, 0.2, 1), roll: 0.07 * sin(s * 1.4), yaw: 0.3 * go(s, 0.3, 1.2), sq: -0.05 }),
   // Spins like a top, staggers, falls over, gets up again.
-  dizzy: s => { const t = s % 5.6, w = stay(t, 0.9, 3.4), d = stay(t, 3.3, 4.9, 0.35); return { yaw: TAU * 3 * go(t, 0, 1.1), x: 0.42 * sin(t * 2.6) * w + 0.2 * d, z: 0.25 * sin(t * 3.7) * w, roll: 0.26 * sin(t * 3.1) * w - 1.3 * d, y: -0.42 * d + jump(t, 4.6, 0.4, 0.15) } },
+  dizzy: s => { const t = s % 5.6, w = stay(t, 0.9, 3.4), d = stay(t, 3.3, 4.9, 0.35); return { yaw: TAU * 3 * go(t, 0, 1.1), x: 0.42 * sin(t * 2.6) * w + 0.2 * d, z: 0.25 * sin(t * 3.7) * w, roll: 0.26 * sin(t * 3.1) * w - 1.3 * d, y: -0.26 * d + jump(t, 4.6, 0.4, 0.15) } },
   // Backs away behind its own shoulder.
   shy: s => ({ z: -0.4 * go(s, 0, 0.8), yaw: -0.85 * go(s, 0.1, 0.7) + 0.6 * stay(s % 4, 2, 3.4), roll: 0.06 * sin(s * 2.2), sq: -0.03 }),
   // Rocks with laughter, then a leap with the cape flying.
   gloat: s => { const t = s % 4.6; return { pitch: -0.24 * stay(t, 0, 2.6), y: abs(sin(t * 9)) * 0.06 * stay(t, 0, 2.6) + jump(t, 2.75, 0.75, 0.85) + jump(t, 3.7, 0.3, 0.12) + jump(t, 4.05, 0.3, 0.12), yaw: TAU * go(t, 2.8, 3.45), sq: dip(t, 2.75, 0.18), z: 0.25 * go(t, 2.8, 3.4) * (1 - go(t, 4.2, 4.6)) } },
   // Stamps in a circle, then throws itself down and drums on the floor.
-  fume: s => { const t = s % 5, on = stay(t, 0, 2.5, 0.2), a = TAU * go(t, 0.2, 2.4), d = stay(t, 2.55, 4.5, 0.3); return { x: 0.5 * sin(a), z: 0.4 * cos(a) - 0.4, yaw: a + (PI / 2) * stay(t, 0.1, 2.5) + 0.75 * d, y: abs(sin(t * 9.5)) * 0.2 * on + jump(t, 2.45, 0.4, 0.5) - 0.42 * d + jump(t, 4.3, 0.35, 0.15), pitch: 1.3 * d, kick: d, sq: abs(sin(t * 22)) * 0.05 * d } },
+  fume: s => { const t = s % 5, on = stay(t, 0, 2.5, 0.2), a = TAU * go(t, 0.2, 2.4), d = stay(t, 2.55, 4.5, 0.3); return { x: 0.5 * sin(a), z: 0.4 * cos(a) - 0.4, yaw: a + (PI / 2) * stay(t, 0.1, 2.5) + 0.75 * d, y: abs(sin(t * 9.5)) * 0.2 * on + jump(t, 2.45, 0.4, 0.5) - 0.26 * d + jump(t, 4.3, 0.35, 0.15), pitch: 1.3 * d, kick: d, sq: abs(sin(t * 22)) * 0.05 * d } },
   // Curls up on its side.
-  sleep: s => ({ roll: 1.25 * go(s, 0.7, 1.7), y: -0.4 * go(s, 0.7, 1.7), x: 0.3 * go(s, 0.7, 1.7), yaw: -0.1, sq: sin(s * 1.5) * 0.02 }),
+  sleep: s => ({ roll: 1.25 * go(s, 0.7, 1.7), y: -0.25 * go(s, 0.7, 1.7), x: 0.3 * go(s, 0.7, 1.7), yaw: -0.1, sq: sin(s * 1.5) * 0.02 }),
 }

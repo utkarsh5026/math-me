@@ -39,12 +39,14 @@ void main(){
   vec3 N=normalize(n), c=C*v.rgb, V=normalize(E-w);
   if(!gl_FrontFacing){ if(U.w>.5){ c=IN; N=normalize(vec3(.35,.45,.8)); } else N=-N; }
   vec3 s=l.xyz/l.w*.5+.5; float sh=0.; for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++) sh+=texture(D,vec3(s.xy+vec2(i,j)*.0011,s.z-.0012)); sh/=9.; if(s.x<0.||s.x>1.||s.y<0.||s.y>1.||s.z>1.) sh=1.;
-  float d=dot(N,L), lit=smoothstep(-.12,.75,d)*mix(.25,1.,sh), ao=mix(.5,1.,v.a);
+  float d=dot(N,L), lit=smoothstep(-.3,.8,d)*mix(.3,1.,sh), soft1=U.x<0.?v.a:1., ao=U.x<0.?1.:mix(.5,1.,v.a);
   c=c*c*(c*.3+.7);
   // Light that finds its way into a crease has bounced off warm things first.
   vec3 soft=vec3(pow(ao,.8),pow(ao,1.15),pow(ao,1.05)), r=c*(mix(FLOOR,SKY,N.y*.5+.5)*soft+SUN*lit*mix(.55,1.,ao));
-  float wet=U.x*g, sp=pow(max(dot(N,normalize(L+V)),0.),46.)*wet*sh; r+=SUN*sp*.55*ao+c*pow(1.-max(dot(N,V),0.),3.)*.5*SKY*ao;
-  r=mix(r,c*1.35,U.y); r=mix(r,FOG*FOG,smoothstep(15.,34.,length(E-w))*(1.-U.y)); o=vec4(sqrt(min(r,vec3(1.))),1.)*U.z;
+  // Skin and cloth let a little light through, so their dark side stays warm; cloth has a soft bloom at its edge.
+  float dry=U.x<0.?0.:1.-smoothstep(.15,.4,U.x*g), edge=1.-max(dot(N,V),0.); r+=c*(vec3(.2,.07,.09)*(1.-lit)+SKY*edge*edge*.22)*dry*ao;
+  float wet=max(U.x,0.)*g, sp=pow(max(dot(N,normalize(L+V)),0.),46.)*wet*sh; r+=SUN*sp*.55*ao+c*pow(1.-max(dot(N,V),0.),3.)*.5*SKY*ao;
+  r=mix(r,c*1.35,U.y); r=mix(r,FOG*FOG,smoothstep(15.,34.,length(E-w))*(1.-U.y)); o=vec4(sqrt(min(r,vec3(1.))),1.)*U.z*soft1;
 }`
 const SV = `#version 300 es
 layout(location=0) in vec3 p; uniform mat4 M,LP; uniform vec4 K; out float k; void main(){ k=dot(K,vec4(p,1.)); gl_Position=LP*M*vec4(p,1.); }`

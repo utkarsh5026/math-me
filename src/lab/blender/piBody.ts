@@ -13,8 +13,8 @@ const INK = '#3b2857', LIP = '#7c3d62', FLAT: Finish = { shadow: false }, LIT: F
 export const near = (a: number, b: number, k: number, dt: number) => lerp(a, b, 1 - Math.exp(-k * dt))
 
 /** What each twin wears. */
-const PI = { hood: 'hood', ear: 'ear', coat: 'coat', cape: 'cape', cuff: '#ffffff', head: '#ffffff', skin: '#ffc4da', lid: '#ffb9d3', sleeve: '#ffe3f0', iris: '#8a63d8', coatTint: '#ffeef6', capeTint: '#f0eaff', cord: '#ffffff', gold: '#ffffff', cheek: '#ff8fb0', foot: '#ffffff', star: '#ffffff' }
-const IP: typeof PI = { hood: 'hood2', ear: 'ear2', coat: 'coat2', cape: 'cape2', cuff: '#ffb0a0', head: '#dfe0ff', skin: '#dfb4e6', lid: '#cfa0dc', sleeve: '#a580d0', iris: '#ff9d3c', coatTint: '#ffffff', capeTint: '#ffffff', cord: '#ff9d92', gold: '#ff8f9a', cheek: '#f0709f', foot: '#b58ad8', star: '#ffd9a0' }
+const PI = { hood: 'hood', ear: 'ear', coat: 'coat', cape: 'cape', cuff: '#ffffff', head: '#ffffff', skin: '#ffc4da', lid: '#ffb9d3', puff: '#ffbdd6', sleeve: '#ffe3f0', iris: '#8a63d8', coatTint: '#ffeef6', capeTint: '#f0eaff', cord: '#ffffff', gold: '#ffffff', cheek: '#ff8fb0', foot: '#ffffff', star: '#ffffff' }
+const IP: typeof PI = { hood: 'hood2', ear: 'ear2', coat: 'coat2', cape: 'cape2', cuff: '#ffb0a0', head: '#dfe0ff', skin: '#dfb4e6', lid: '#cfa0dc', puff: '#dcaee3', sleeve: '#a580d0', iris: '#ff9d3c', coatTint: '#ffffff', capeTint: '#ffffff', cord: '#ff9d92', gold: '#ff8f9a', cheek: '#f0709f', foot: '#b58ad8', star: '#ffd9a0' }
 type Pair = readonly [number, number]
 type Look = 'open' | 'glad' | 'shut' | 'star' | 'heart' | 'swirl' | 'pinch'
 type Lips = 'smile' | 'grin' | 'laugh' | 'smirk' | 'blep' | 'wavy' | 'o' | 'pout'
@@ -141,16 +141,15 @@ export class PiBody {
     const sq = clamp(sin(T * (feel === 'sleep' ? 1.5 : 2.4)) * 0.012 + pop + m[6] + loose[4] * 0.42 + Math.min(0.14, Math.abs(this.mv[1]) * 0.035) + giggle, -0.32, 0.3), roll = n[15] + sin(T * 1.2) * 0.02, bob = sin(T * 1.9) * 0.035 * (1 - down) * (1 - clamp(speed, 0, 1))
     // Turns about its tummy, so a flip is a flip.
     const O = put(p, m[0] + shake, m[1] + bob + n[18] * (1 - down) + giggle, m[2]), C = put(put(O, 0, -0.42, 0, m[4], m[3] + n[17], m[5] + roll), 0, 0, 0, 0, 0, 0, 1 - sq * 0.55, 1 + sq, 1 - sq * 0.55), G = put(C, 0, 0.42, 0)
-    const kick = sin(T * 1.9 - 0.8), H = put(G, 0, 0, 0, n[16] - loose[0] * 0.12, 0, loose[1] * 0.12)
+    const kick = sin(T * 1.9 - 0.8), H = put(G, 0, 0, 0, n[16] - loose[0] * 0.12 - n[10] * 0.07 - (feel === 'fume' ? m[7] * 1.2 : 0), n[9] * 0.13, loose[1] * 0.12)
     P.draw('head', H, D.head)
     const hood = put(H, 0, pull * 0.03, 0, pull * 0.3 - (feel === 'shock' ? 0.1 : 0))
     P.draw(D.hood, hood)
     for (const k of [-1, 1]) { const e = k < 0 ? earR : earL, wag = feel === 'tease' ? go(sin(T * 16 + k) * 0.18) : feel === 'party' || feel === 'star' ? go(sin(T * 14 + k) * 0.1) : 0; P.draw(D.ear, put(hood, k * (0.36 + Math.max(0, e) * 0.12), 0.45 - Math.max(0, e) * 0.13, -0.12, Math.max(0, e) * 0.25 - loose[2] * 0.5, k * 0.15, -k * (0.55 + e * (e > 0 ? 1.35 : 0.45)) + wag + loose[1] * 0.5, (this.sly ? k : 1) * (1 - Math.max(0, -e) * 0.12), 1 + Math.max(0, -e) * 0.45, 1)) }
-    for (const k of [-1, 1]) P.draw('cord', put(H, k * 0.44, -0.4, 0.3, sin(T * 1.9) * 0.05 + loose[2], 0, loose[1] + k * 0.05, k, 1, 1), D.cord)
+    for (const k of [-1, 1]) P.draw('cord', put(H, k * 0.27, -0.53, 0.33, sin(T * 1.9) * 0.05 + loose[2], 0, loose[1] + k * 0.05, k, 1, 1), D.cord)
     const B = put(G, 0, -0.6, 0, kick * 0.03 - n[16] * 0.4, sin(this.walk) * 0.12 * Math.min(1, speed), loose[1] * 0.25, 1 + sq * 0.3, 1, 1 + sq * 0.3); P.draw(D.coat, B, D.coatTint)
     // The cape: lifted by speed, with a ripple that never quite stops.
     const lift = loose[0] + 0.1 + sin(T * 2.3) * 0.03 + Math.abs(loose[0]) * sin(T * 13) * 0.07; P.draw(D.cape, put(B, 0, 0, 0, lift, 0, loose[1] * 0.5, 1 + Math.abs(lift) * 0.12, 1 + Math.abs(loose[0]) * 0.12, 1), D.capeTint)
-    P.draw('star', put(put(B, 0, 0, 0, lift, 0, loose[1] * 0.5), 0, -0.14, this.sly ? -0.49 : -0.46, -0.3, Math.PI, 0, 0.085), D.star)
     for (const k of [-1, 1]) {
       const w = this.walk + (k > 0 ? Math.PI : 0), stepping = Math.min(1, speed * 1.6) * (1 - air), kicks = m[7] * sin(T * 17 + (k > 0 ? Math.PI : 0)), up = Math.max(0, sin(w)) * 0.13 * stepping + air * 0.09, out = Math.cos(w) * 0.15 * stepping + kicks * 0.13 + m[7] * 0.08, tap = feel === 'sulk' && k > 0 ? go(Math.max(0, sin(T * 9))) * 0.4 : 0
       P.draw('foot', put(G, k * (0.13 + air * 0.03), -1.03 + up + Math.max(0, kicks) * 0.06, 0.05 + out, 0.12 - Math.cos(w) * 0.5 * stepping + air * 0.55 - m[7] * 0.7 - tap + kicks * 0.3, k * 0.14, 0, 0.66), D.foot)
@@ -164,8 +163,8 @@ export class PiBody {
       // Two bones and an elbow that points down and out.
       const reach = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]), bend = Math.sqrt(Math.max(0, 0.32 ** 2 - (reach / 2) ** 2)) * 0.75, elbow: V3 = [(from[0] + to[0]) / 2 + k * bend * 0.75, (from[1] + to[1]) / 2 - bend * 0.65, (from[2] + to[2]) / 2 - bend * 0.15]
       P.draw('arm', between(G, from, elbow, 0.5), D.sleeve); P.draw('arm', between(G, elbow, to, 0.5), D.sleeve); P.draw('orb', put(G, ...elbow, 0, 0, 0, 0.0625), D.sleeve, { shine: 0.1 })
-      const near8: V3 = [lerp(elbow[0], to[0], 0.72), lerp(elbow[1], to[1], 0.72), lerp(elbow[2], to[2], 0.72)], past: V3 = [near8[0] + (to[0] - elbow[0]) / (Math.hypot(to[0] - elbow[0], to[1] - elbow[1], to[2] - elbow[2]) || 1), near8[1] + (to[1] - elbow[1]) / (Math.hypot(to[0] - elbow[0], to[1] - elbow[1], to[2] - elbow[2]) || 1), near8[2] + (to[2] - elbow[2]) / (Math.hypot(to[0] - elbow[0], to[1] - elbow[1], to[2] - elbow[2]) || 1)]
-      P.draw('cuff', between(G, near8, past, 0.62), D.cuff); P.draw('paw', put(G, ...to, 0, 0, 0, 0.6), D.skin)
+      const near8: V3 = [lerp(elbow[0], to[0], 0.58), lerp(elbow[1], to[1], 0.58), lerp(elbow[2], to[2], 0.58)], past: V3 = [near8[0] + (to[0] - elbow[0]) / (Math.hypot(to[0] - elbow[0], to[1] - elbow[1], to[2] - elbow[2]) || 1), near8[1] + (to[1] - elbow[1]) / (Math.hypot(to[0] - elbow[0], to[1] - elbow[1], to[2] - elbow[2]) || 1), near8[2] + (to[2] - elbow[2]) / (Math.hypot(to[0] - elbow[0], to[1] - elbow[1], to[2] - elbow[2]) || 1)]
+      P.draw('cuff', between(G, near8, past, 0.5), D.cuff); const mitt = between(G, to, [to[0] + past[0] - near8[0], to[1] + past[1] - near8[1], to[2] + past[2] - near8[2]], 0.66); P.draw('palm', put(mitt, 0, 0, 0, 0, 0, 0, k, 0.66, 1), D.skin)
     })
     this.face(P, H, T); this.extras(P, O, G, H, T)
     if (this.floor && this.dust < 0.5) for (let i = 0; i < 9; i++) { const a = i * 0.7, k = this.dust / 0.5; P.draw('egg', put(p, this.dustAt[0] + Math.cos(a) * (0.25 + k * 0.55), -1.1 + k * 0.12, this.dustAt[2] + Math.sin(a) * (0.2 + k * 0.5), 0, 0, 0, 0.11 * (1 - k) * (1 + (i % 3) * 0.3)), '#fff6ff', { shadow: false, glow: 0.3 }) }
@@ -185,8 +184,9 @@ export class PiBody {
       else if (eye === 'shut' || eye === 'glad') P.draw('shut', put(e, 0, eye === 'glad' ? 0.01 : -0.02, 0.02, 0, 0, eye === 'glad' ? Math.PI : 0, 0.125, 0.14, 0.12), INK, FLAT)
       else if (eye === 'star' || eye === 'heart') { const b = 1 + (calm ? 0 : Math.sin(T * 9) * 0.08); P.draw(eye, put(e, 0, 0, 0.03, 0, 0, eye === 'star' ? T * 0.8 : 0, (eye === 'star' ? 0.165 : 0.135) * b * pop), WHITE, { shadow: false, glow: 0.3 }) }
       else if (eye === 'swirl') P.draw('swirl', put(e, 0, 0, 0.02, 0, 0, -T * 5 * k, 0.14), WHITE, FLAT)
-      else this.eye(P, e, k, r, lx, ly, spark, i ? lidL : lidR, slant, low)
-      P.draw('egg', put(this.on(H, k * (GAP + 0.155), EY - 0.2), 0, 0, 0, 0, 0, 0, 0.088 * Math.sqrt(blush), 0.055 * Math.sqrt(blush), 0.02 + (feel === 'sulk' ? 0.035 : 0)), feel === 'sulk' ? '#ffa3bf' : D.cheek, { shine: 0, shadow: false })
+      else this.eye(P, put(e, 0, 0, -0.02, 0, 0, 0, 1, 1, 0.62), k, r, lx, ly, spark, i ? lidL : lidR, slant, low)
+      // Blush fades out at its edge: three thin layers, each smaller than the last.
+      { const q = this.on(H, k * (GAP + 0.15), EY - 0.2), b = Math.sqrt(blush), puff = feel === 'sulk' ? 0.031 : 0, w = puff ? 0.62 : 1; if (puff) P.draw('orb', put(q, 0, 0, -0.01, 0, 0, 0, 0.13, 0.11, 0.045), D.puff, { shine: 0.12, shadow: false }); P.draw('blush', put(q, 0, 0, puff + 0.007, 0, 0, 0, 0.135 * b * w, 0.092 * b * w, 0.014 * w), D.cheek, { shine: -1, glow: 0.7, shadow: false, alpha: Math.min(1, 0.65 + blush * 0.2) }) }
       if (browOn > 0.05) P.draw('shut', put(this.on(H, k * GAP * 0.98, EY + 0.225 + (i ? browL : browR) - Math.max(0, slant) * 0.03), 0, 0, 0.02, 0, 0, Math.PI + k * slant * 1.05, 0.085 * browOn, 0.075 * browOn, 0.1), INK, FLAT)
     }
     const m = put(this.on(H, act.aside ?? 0, EY - 0.2), 0, 0, 0), w = (act.wide ?? 0.075) * pop, talk = calm ? 1 : 1 + Math.sin(T * 13) * (feel === 'point' && s < 1.6 ? 0.25 : feel === 'giggle' || feel === 'gloat' ? 0.14 : 0)
@@ -204,6 +204,7 @@ export class PiBody {
     P.draw('orb', put(q, 0, 0, 0, 0, 0, 0, a, a * 1.12, r * 0.28), INK, FLAT); P.draw('egg', put(q, 0, -a * 0.46, r * 0.12, 0, 0, 0, a * 0.7, a * 0.56, r * 0.17), IRIS, { glow: 0.5, shadow: false })
     P.draw('bead', put(q, -a * 0.3, a * 0.44, r * 0.22, 0, 0, 0, a * 0.36, a * 0.38, r * 0.1), WHITE, spark); P.draw('bead', put(q, a * 0.34, -a * 0.34, r * 0.24, 0, 0, 0, a * 0.17, a * 0.17, r * 0.08), WHITE, spark)
     const half = (by: V3, from: number, to: number, s: number, c: string) => P.draw('orb', put(g, 0, 0, 0, 0, 0, 0, wide * s, h * s, r * 0.62 * s), c, { shadow: false, shine: 0.1, slice: { by: [...by, 0], from, to, inside: rgb(c) } })
+    if (lid < 0.1) P.draw('liner', put(e, 0, 0, r * 0.16, 0, 0, 0, wide * 0.95 * k, h * 0.95, r), INK, FLAT)
     if (lid > 0.03) {
       const tip = k * slant, c = 1 - lid * 1.7, wideAt = Math.sqrt(Math.max(0.02, 1 - c * c)); half([-Math.sin(tip), Math.cos(tip), 0], c, 3, 1.08, LID)
       // The lash line, a real roll along the edge of the lid.

@@ -6,13 +6,26 @@ soft = lambda c, hi: [(lambda x, y, z: ss(-0.1, 0.7, y) * 0.7, hi)]
 def hem(shape, n, r, col, pick):
     """A roll of cloth along one ring of a bell. pick says which corners of the ring it runs through."""
     v = shape[0]; k = int(np.argmax([np.hypot(v[i * n:(i + 1) * n, 0], v[i * n:(i + 1) * n, 2]).max() for i in range(14)])); q = v[k * n:(k + 1) * n]; q = q[pick(q)]
-    return hard(tube(q, r, 9, max(40, len(q) * 2)), col, 0.12)
+    return hard(tube(q, r, 8, len(q)), col, 0.12)
 
 
 def round_hem(shape, n, r, col): return hem(shape, n, r, col, lambda q: np.append(np.arange(n), [0]))
 def back_hem(shape, n, r, col): return hem(shape, n, r, col, lambda q: np.arange(n // 2, n + 1) % n)
-def fluff(col, r=0.075, big=0.235, n=15): return melt([(at(ball(r * (1 + 0.16 * (i % 2)), 12), math.cos(a) * big, 0.1 + 0.012 * (i % 3), math.sin(a) * big), col) for i, a in enumerate(np.arange(n) * 2 * math.pi / n)], 0.024, 1700, smooth=3, shine=0.03)
-def stitches(col): return [hard(tube([ring2[i], ring2[i + 1]], 0.0085, 5, 3), col, 0.05) for i in range(0, 78, 2)]
+def fluff(col, r=0.075, big=0.235, n=15): return melt([(at(ball(r * (1 + 0.16 * (i % 2)), 12), math.cos(a) * big, 0.1 + 0.012 * (i % 3), math.sin(a) * big), col) for i, a in enumerate(np.arange(n) * 2 * math.pi / n)], 0.024, 1200, smooth=3, shine=0.03)
+def stitches(col):
+    """Little dashes on the hood: one row behind the soft rim, one over the top from front to back."""
+    out = []
+    for row in (SEW, SEAM):
+        for i in range(0, len(row) - 1, 2):
+            a, b = row[i], row[i + 1]; m = (a + b) / 2; t = (b - a) / 2; up = m - c * S3; up /= np.linalg.norm(up); t2 = t / np.linalg.norm(t); v, f = ball([np.linalg.norm(t) * 1.05, 0.009, 0.015], 6)
+            out.append(hard((m + v @ np.array([t2, up, np.cross(t2, up)]), f), col, 0.05))
+    return out
+
+
+def star_on(shape, y, tilt, col):
+    """A star sewn to the back of a cape, right on the cloth."""
+    v = shape[0]; k = v[(np.abs(v[:, 0]) < 0.06) & (v[:, 2] < -0.1)]; z = np.interp(y, *(lambda q: (q[:, 1], q[:, 2]))(k[np.argsort(k[:, 1])]))
+    return hard(at(puff_shape([[math.cos(a) * (1 if i % 2 == 0 else 0.58), math.sin(a) * (1 if i % 2 == 0 else 0.58)] for i, a in enumerate(np.arange(10) * math.pi / 5 + math.pi / 2)], 0.2, 0.18, 31, 1), 0, y, z - 0.004, rx=tilt, ry=math.pi, s=0.09), col, 0.4)
 
 
 def bell(pts, n=48, back=False, folds=0.0, count=10):
@@ -29,21 +42,29 @@ COAT = bell([[0.12, 0.12], [0.2, 0.05], [0.26, -0.12], [0.36, -0.32], [0.37, -0.
 HEAD = at(ball(0.62, 40), 0, 0.6, 0, s=S3)
 model('coat', *coat(MILK, GOLD, WHITE), near=[HEAD], reach=0.3)
 CAPE = bell([[0.16, 0.13], [0.3, 0.05], [0.4, -0.14], [0.52, -0.4], [0.55, -0.47], [0.5, -0.47], [0.3, -0.2], [0, 0.05]], 60, True, 0.05)
-model('cape', hard(CAPE, PLUM, 0.08), back_hem(CAPE, 60, 0.026, GOLD), hard(at(ball([0.17, 0.07, 0.17], 24), 0, 0.12, 0), PLUM, 0.08), near=[HEAD], reach=0.3)
+model('cape', hard(CAPE, PLUM, 0.08), back_hem(CAPE, 60, 0.026, GOLD), star_on(CAPE, -0.17, -0.45, GOLD), hard(at(ball([0.17, 0.07, 0.17], 24), 0, 0.12, 0), PLUM, 0.08), near=[HEAD], reach=0.3)
 # The hood: a second ball a little behind the first, with a soft roll where they meet.
 c = np.array([0, 0.07, -0.16]); nrm = c / np.linalg.norm(c); d = (0.62 ** 2 - 0.69 ** 2 + c @ c) / 2 / np.linalg.norm(c)
 u = np.array([1.0, 0, 0]); w = np.cross(nrm, u); q = math.sqrt(0.62 ** 2 - d * d)
 ring = [(nrm * d + (u * math.cos(a) + w * math.sin(a)) * (q + 0.02)) * S3 for a in np.linspace(0, 2 * math.pi, 41)]
-ring2 = [p / np.linalg.norm(p) * 0.7 + np.array([0, 0.0, 0]) for p in [(nrm * (d - 0.13) + (u * math.cos(a) + w * math.sin(a)) * (q + 0.06)) for a in np.linspace(0, 2 * math.pi, 80)]]
-ring2 = [((p - c) / np.linalg.norm(p - c) * 0.693 + c) * S3 for p in ring2]
-HEAD2 = at(ball(0.61, 40), s=S3)
-RIM = tube(ring, 0.062, 12, 60)
-# The face sits in the soft shade of the hood.
-model('head', hard(at(ball(0.62, 72), s=S3), SKIN, 0.12, soft(SKIN, '#ffe0ec')), near=[RIM], reach=0.2)
-model('hood', *stitches('#a993ee'), hard(at(ball(0.69, 60), *c * S3, s=S3), LILAC, 0.06, [(lambda x, y, z: ss(-0.1, 0.8, y) * 0.6, '#e2d8ff')]), hard(tube(ring, 0.062, 12, 60), MILK, 0.05), near=[HEAD2], reach=0.25)
+def on_hood(k, a):  # A circle round the hood, k behind the rim.
+    h = d - np.linalg.norm(c) + k; e = math.sqrt(0.692 ** 2 - h * h)
+    return (c + nrm * h + (u * math.cos(a) + w * math.sin(a)) * e) * S3
+SEW = [on_hood(0.115, a) for a in np.linspace(0, 2 * math.pi, 81)[:-1]]
+fwd = -nrm; top = np.cross(u, fwd); top *= np.sign(top[1])
+SEAM = [(c + (fwd * math.cos(a) + top * math.sin(a)) * 0.692) * S3 for a in np.linspace(1.42, 3.9, 44)]
+RIM = tube(ring, 0.062, 12, 52)
+# The soft shade by the rim is painted, not baked: along says how near to it a point is.
+along = lambda x, y, z: x * nrm[0] / S3[0] + y * nrm[1] / S3[1] + z * nrm[2] / S3[2]
+shade = lambda x, y, z: ss(d - 0.2, d - 0.03, along(x, y, z))
+behind = lambda x, y, z: ss(d + 0.17, d + 0.05, along(x, y, z)) * 0.75
+model('head', hard(at(ball(0.62, 48), s=S3), SKIN, 0.12, [*soft(SKIN, '#ffe0ec'), (shade, '#f3a4c4')]), lit=True)
+hood = lambda col, hi, dim, rim, sew: model('hood' if rim == MILK else 'hood2', *stitches(sew), hard(at(ball(0.69, 48), *c * S3, s=S3), col, 0.06, [(lambda x, y, z: ss(-0.1, 0.8, y) * 0.6, hi), (behind, dim)]), hard(RIM, rim, 0.05), lit=True)
+hood(LILAC, '#e2d8ff', '#ad97ec', MILK, '#9b83e6')
 # One ear and one cord, each hanging from the place it turns about.
-model('ear', hard(at(ball([0.19, 0.22, 0.12], 24), 0, 0.15, 0), LILAC, 0.05, [(lambda x, y, z: ss(-0.0, 0.05, z) * ss(1.0, 0.8, np.hypot(x / 0.13, (y - 0.17) / 0.15)), '#ffc3da')]), lit=True)
-model('cord', hard(tube([[0, 0, 0], [0.03, -0.16, 0.05], [0.02, -0.3, 0.05]], 0.028, 8, 8), MILK, 0.05), hard(at(ball(0.085, 16), 0.02, -0.34, 0.05), GOLD, 0.2), lit=True)
+EAR = ball([0.19, 0.22, 0.12], 24)
+model('ear', hard(at(EAR, 0, 0.15, 0), LILAC, 0.05), hard(at(ball([0.122, 0.148, 0.045], 22), 0, 0.165, 0.088, rx=-0.12), '#ffb6d2', 0.08), lit=True)
+model('cord', hard(tube([[0, 0, 0], [0.012, -0.09, 0.03], [0.0, -0.17, 0.03]], 0.021, 8, 8), MILK, 0.05), hard(at(ball(0.052, 14), 0, -0.2, 0.03), GOLD, 0.6), lit=True)
 # Mouths, one across from the middle. A single little fang does all the mischief.
 MOUTH, TONGUE = '#8f3a5c', '#ff8fa8'
 fang = lambda x, y, s=1: hard(at(ball([0.13 * s, 0.24 * s, 0.1], 12), x, y, 0.12), WHITE, 0.4)
@@ -56,11 +77,17 @@ model('swirl', hard(tube([[math.cos(a) * a / 14, math.sin(a) * a / 14, 0] for a 
 model('goldPi', melt([(tube(p, r), GOLD) for p, r in (([[-0.2, 0.09, 0], [-0.12, 0.15, 0], [0.02, 0.13, 0], [0.2, 0.16, 0]], 0.045), ([[-0.07, 0.13, 0], [-0.075, 0, 0], [-0.1, -0.13, 0]], 0.042), ([[0.08, 0.13, 0], [0.08, -0.04, 0], [0.13, -0.13, 0]], 0.042))], 0.014, 1100, shine=0.7), lit=True)
 # A little boot with a pale sole, a smooth eye, the edge of an eyelid, a cuff, and the stage they act on.
 model('foot', hard(ball([0.155, 0.13, 0.19], 24), ROSE, 0.25), hard(at(ball([0.165, 0.045, 0.2], 24), 0, -0.095, 0), MILK, 0.1), hard(at(tube([[math.cos(a) * 0.1, 0, math.sin(a) * 0.1] for a in np.linspace(0, 2 * math.pi, 17)], 0.035, 8, 24), 0, 0.11, -0.03), MILK, 0.05), lit=True)
-model('orb', hard(ball(1, 40), WHITE, 1.0), lit=True)
+model('orb', hard(ball(1, 30), WHITE, 1.0), lit=True)
+# A line along the top of an open eye with a flick at the outer end, and a mitten that points up its own arm.
+model('liner', hard(tube([[math.cos(a) * q, math.sin(a) * q, 0] for a, q in zip([2.55, 2.1, 1.6, 1.1, 0.62, 0.3], [1, 1, 1, 1, 1.02, 1.2])], [0.02, 0.06, 0.085, 0.1, 0.09, 0.02], 7, 22), WHITE, 0.15), lit=True)
+# Blush: a thin dome whose light is really its strength, full in the middle and nothing at the edge.
+dome, df = lathe([[q, -q * q] for q in np.linspace(0, 1, 8)], 24)
+model('blush', hard((np.stack([dome[:, 0], dome[:, 2], dome[:, 1]], 1), [q[::-1] for q in df]), WHITE, 0), lit=lambda p: ss(1, 0.1, np.hypot(p[:, 0], p[:, 1])))
+model('palm', melt([(ball([0.145, 0.15, 0.13], 20), WHITE), (at(ball([0.05, 0.075, 0.055], 14), -0.125, -0.055, 0.02, rz=1.0), WHITE)], 0.018, 640, smooth=5, shine=0.12), lit=True)
 model('lash', hard(tube([[math.cos(a), 0, math.sin(a)] for a in np.linspace(-0.12, math.pi + 0.12, 25)], [0.05, 0.12, 0.13, 0.12, 0.05], 8, 32), WHITE, 0.2), lit=True)
 model('cuff', hard(tube([[math.cos(a) * 0.125, 0, math.sin(a) * 0.125] for a in np.linspace(0, 2 * math.pi, 17)], 0.055, 9, 24), WHITE, 0.05), lit=True)
 rug = lambda x, z: np.hypot(x, z)
-model('stage', hard(lathe([[0, 0], *[[q, 0] for q in np.linspace(0.1, 2.3, 60)], [2.36, -0.02], [2.4, -0.08], [2.4, -0.3], [2.3, -0.36]], 120), '#fbe9f4', 0.1, [(lambda x, y, z: (np.abs(rug(x, z) - 2.02) < 0.05) * (y > -0.05), GOLD), (lambda x, y, z: (rug(x, z) < 1.92) * 1.0, '#cdb6f7'), (lambda x, y, z: (rug(x, z) < 1.2) * 1.0, '#e0d0ff'), (lambda x, y, z: (y < -0.05) * 1.0, '#9f86e6')]), lit=True)
+model('stage', hard(lathe([[0, 0], [0.6, 0], [1.17, 0], [1.21, 0], [1.6, 0], [1.955, 0], [1.975, 0], [2.065, 0], [2.085, 0], [2.3, 0], [2.36, -0.02], [2.4, -0.08], [2.4, -0.3], [2.3, -0.36]], 96), '#fbe9f4', 0.1, [(lambda x, y, z: (np.abs(rug(x, z) - 2.02) < 0.05) * (y > -0.05), GOLD), (lambda x, y, z: (rug(x, z) < 1.92) * 1.0, '#cdb6f7'), (lambda x, y, z: (rug(x, z) < 1.2) * 1.0, '#e0d0ff'), (lambda x, y, z: (y < -0.05) * 1.0, '#9f86e6')]), lit=True)
 model('star', hard(puff_shape([[math.cos(a) * (1 if i % 2 == 0 else 0.58), math.sin(a) * (1 if i % 2 == 0 else 0.58)] for i, a in enumerate(np.arange(10) * math.pi / 5 + math.pi / 2)], 0.3, 0.25, 31, 1), GOLD, 0.4), lit=True)
 # What stands on the islands.
 model('ring', hard(tube([[math.cos(a) * 0.42, math.sin(a) * 0.42, 0] for a in np.linspace(0, 2 * math.pi, 25)], 0.075, 12, 40), GOLD, 0.7), hard(tube([[0, -0.46, 0], [0, -0.98, 0]], [0.085, 0.11], 14, 6), PLUM, 0.4), lit=True)
@@ -69,12 +96,22 @@ model('crown', hard(lathe([[0.42, 0], [0.47, 0.05], [0.47, 0.2], [0.42, 0.25], [
 model('bellToy', hard(lathe(curve([[0.04, 0.72, 0], [0.24, 0.68, 0], [0.33, 0.4, 0], [0.42, 0.14, 0], [0.55, 0.02, 0], [0.5, -0.03, 0], [0.3, 0.05, 0], [0, 0.1, 0]], 26)[:, :2], 40), '#ffb3cf', 0.6, [(lambda x, y, z: ss(0.13, 0.11, y), MILK)]), hard(at(ball(0.1, 14), 0, 0.78, 0), GOLD, 0.8), hard(at(ball(0.12, 14), 0, -0.02, 0), GOLD, 0.8), lit=True)
 # ---------- the naughty twin: the same little body in a rascal's clothes ----------
 GRAPE, GRAPE2, CORAL, BERRY = '#7a52ab', '#9a70cc', '#ff9484', '#e2557f'
-model('hood2', *stitches(CORAL), hard(at(ball(0.69, 60), *c * S3, s=S3), GRAPE, 0.06, [(lambda x, y, z: ss(-0.1, 0.8, y) * 0.7, GRAPE2)]), hard(tube(ring, 0.062, 12, 60), CORAL, 0.05), near=[HEAD2], reach=0.25)
+hood(GRAPE, GRAPE2, '#5f3b91', CORAL, CORAL)
 # Ears that come to a soft tip.
 v, f = ball(1, 26); h = (v[:, 1] + 1) / 2; k = 1 - 0.62 * h ** 1.3; v = np.stack([v[:, 0] * 0.23 * k + 0.05 * h ** 2, 0.42 * h - 0.05, v[:, 2] * 0.13 * k], 1)
-model('ear2', hard((v, f), GRAPE, 0.05, [(lambda x, y, z: ss(0.0, 0.04, z) * ss(1.0, 0.75, np.hypot((x - 0.01) / 0.13, (y - 0.13) / 0.17)), CORAL)]), lit=True)
+inner = v * [0.62, 0.66, 0.5] + [0.0, 0.035, 0.075]
+model('ear2', hard((v, f), GRAPE, 0.05), hard((inner, f), CORAL, 0.08), lit=True)
 model('coat2', *coat('#8d66bd', CORAL, '#e9d2f5'), near=[HEAD], reach=0.3)
 # A cape cut in scallops, and a collar that stands up.
 v, f = bell([[0.16, 0.13], [0.3, 0.05], [0.42, -0.14], [0.6, -0.44], [0.64, -0.52], [0.58, -0.52], [0.34, -0.2], [0, 0.05]], 90, True); a = np.arctan2(v[:, 2], v[:, 0]); v[:, 1] += ss(-0.2, -0.5, v[:, 1]) * 0.13 * np.abs(np.sin(a * 5)); CAPE2 = (v, f)
-wing, g = lathe([[0.2, 0.0], [0.5, 0.16], [0.74, 0.42], [0.79, 0.44], [0.78, 0.38], [0.55, 0.1], [0.2, -0.06]], 60); a = np.arctan2(wing[:, 2], wing[:, 0]); wing[:, 2] = np.where(wing[:, 2] > 0, wing[:, 2] * 0.05, wing[:, 2] * 0.8)
-model('cape2', hard(CAPE2, BERRY, 0.08), back_hem(CAPE2, 90, 0.02, '#ffb09f'), hard((wing, g), BERRY, 0.08), hard(at(ball([0.17, 0.07, 0.17], 24), 0, 0.12, 0), BERRY, 0.08), near=[HEAD], reach=0.3)
+def collar(n=40, wide=1.62):
+    """Stands up behind the head and sinks to nothing at both ends. Gives the cloth and the line along its top."""
+    prof = curve([[0.2, 0.0, 0], [0.5, 0.12, 0], [0.7, 0.31, 0], [0.8, 0.46, 0], [0.84, 0.44, 0], [0.75, 0.27, 0], [0.54, 0.06, 0], [0.22, -0.06, 0]], 16)[:, :2]; v, edge = [], []
+    for a in np.linspace(-wide, wide, n):
+        e = 0.2 + 0.8 * (1 - abs(a / wide) ** 7) ** 0.7; q = np.array([0.2, 0]) + (prof - [0.2, 0]) * e; ring = np.stack([np.sin(a) * q[:, 0], q[:, 1], -np.cos(a) * q[:, 0] - 0.15 * np.clip((q[:, 0] - 0.2) / 0.3, 0, 1)], 1); v += list(ring); edge.append(ring[7])
+    m = len(prof); g = [(i * m + k, i * m + (k + 1) % m, (i + 1) * m + (k + 1) % m, (i + 1) * m + k) for i in range(n - 1) for k in range(m)]
+    return (np.array(v), g), edge
+
+
+wing, edge = collar()
+model('cape2', hard(CAPE2, BERRY, 0.08), back_hem(CAPE2, 90, 0.02, '#ffb09f'), star_on(CAPE2, -0.17, -0.5, '#ffb347'), hard(wing, BERRY, 0.08), hard(tube(edge, 0.02, 7, 44), '#ffb09f', 0.1), hard(at(ball([0.17, 0.07, 0.17], 24), 0, 0.12, 0), BERRY, 0.08), near=[HEAD], reach=0.3)

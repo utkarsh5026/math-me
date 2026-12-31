@@ -221,7 +221,7 @@ def model(name, *pieces, near=(), reach=0.7, lit=False):
     key = np.concatenate([np.round((p - mid) / half * 32767), np.round(n * 60) * 2, np.round(c * 255), np.round(s[:, None] * 255)], 1).astype(np.int32)
     u, first, back = np.unique(key, axis=0, return_index=True, return_inverse=True); back = back.ravel()
     tri = back.reshape(-1, 3); tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])]
-    ao = np.ones(len(u)) if lit else np.clip(bake(p[first], tri, n[first], near, reach), 0, 1)
+    ao = lit(p[first]) if callable(lit) else np.ones(len(u)) if lit else np.clip(bake(p[first], tri, n[first], near, reach), 0, 1)
     # In the order they're used, which packs and draws better.
     _, o = np.unique(tri.ravel(), return_index=True); order = tri.ravel()[np.sort(o)]; to = np.zeros(len(u), int); to[order] = np.arange(len(order)); u, ao, tri = u[order], ao[order], to[tri]
     assert len(u) < 65536
