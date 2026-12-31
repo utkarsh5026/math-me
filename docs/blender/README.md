@@ -30,7 +30,29 @@ To start a game: `/lift <game>`. Everything in the tables below is an **idea to 
 3. **One look for the whole app.** The same light, the same softness, the same Pi.
 4. **Pictures as well as models.** Blender can also render a thing once, for flat boards and for phones without 3D.
 
-What it doesn't give: movement, feelings, sound, a good idea. Those are still ours, in code.
+What it doesn't give: feelings, sound, a good idea. Those are still ours.
+
+## Use all of Blender
+
+**Don't hold back on which parts of Blender to use.** The user, 31 December 2026: we should not restrict ourselves when deciding which Blender capability we can use. So far we have only used sculpting by script, baked shade and one physics test. That is where we started, not where we stop.
+
+Start from the best idea for the game, then find how to get it onto a phone. "A phone can't run that" is rarely the end: Blender does the heavy work once, on our side, and the app plays back the result.
+
+| Blender can | For example | How it could reach the phone |
+|---|---|---|
+| **Sculpt and shape** (modifiers, geometry nodes) | A whole village, a hundred different biscuits | Models |
+| **Simulate** solid things, cloth, soft bodies, water, smoke | A tower that topples, a curtain that falls, syrup that runs | Movement worked out once and stored, or a short run of pictures. Tried once: 54 falling sweets took 60 KB |
+| **Animate** with bones and shape keys | A character that walks, dough that squashes | Stored poses that the app blends between |
+| **Paint and texture** | Wood grain, glaze, crumbs | Colours in the model, or small pictures wrapped round it |
+| **Light and render like a film** (Cycles) | Glass, glowing windows, a sunset | Light baked into the model, or finished pictures and backgrounds |
+| **Draw in 3D** (Grease Pencil) | A comic that moves | Pictures or lines |
+
+Only the first row, baked shade and that one simulation have been tried here. The rest are ideas to prove in the lab.
+
+- **If our painter can't show it yet, teach the painter.** That is part of the job, not a reason to choose something smaller.
+- **Ambitious in the lab, careful in the app.** A lab look may break the size limits below to find out whether an idea is worth it. What ships has to run well on a phone.
+- **What stays fixed** is there for the player, not to limit Blender: the puzzle can be read, the rules don't change, nothing is scary, and it is smooth, with no fur.
+- **Stored movement never decides anything.** The rules say what happens; a simulation only shows it.
 
 ---
 
@@ -44,7 +66,7 @@ A camera costs clarity, so how much of a game turns 3D depends on what the playe
 | **S** | **3D stage, clear board.** Somebody and something in 3D beside, behind or after a board that stays flat | Numbers, letters, crossings or a count must be read exactly | Pi catching stars on the results screen |
 | **P** | **Pictures.** Blender renders each piece from a few sides, and the page shows the pictures | Many small characters on a flat board | None yet: step C6 in the characters plan |
 
-If W and S both work, try both in the lab.
+If W and S both work, try both in the lab. The way given for each game below is a first guess. A lab look that keeps the board just as easy to read may go further.
 
 ---
 
@@ -165,4 +187,5 @@ Build a shared part inside the first game that needs it, and share it on the sec
 
 ## Log
 
+- 2026-12-31 · The user: don't restrict which Blender capabilities we use. Added [Use all of Blender](#use-all-of-blender).
 - 2026-12-31 · The plan was written, with an idea for every game we have. Nim (#193) is the first one done.
