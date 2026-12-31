@@ -118,18 +118,34 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Dots
-**Status:** 💡 · **Wave:** 4 · **Today:** 5 of 12 · **Route:** C · **Size:** M
+**Status:** ✅ #181 · **Wave:** 4 · **Today:** 10 of 12 · **Route:** A: one flat canvas with real buttons over the cards · **Size:** M
 
-**Today.** You pick cards so every colour turns up an even number of times. Cards are thick prism tiles (`DotsBoard`, `Stack` in `DotsPieces.tsx`), picked ones stack onto a big prism (`Prism.tsx`), a colour lights while it's odd, and two of a colour cancel with a pop. It spins when a group clears. Handsome and empty.
+**What it is now.** A glass lantern on a branch, in the *Fireflies* look the user picked from three in the lab, over the meadow the cards lie on. It has a room for every colour. A card's colours fly up as fireflies; one waits in its room, and when a second one of that colour comes they hold hands and fly out. Whoever is still in is odd. The note asked for a cut gem that wants to be clear, and its moments are all here: only what fills it has changed, because *they leave together* explains two that cancel without a word.
 
-**Idea: the big prism is a cut gem that wants to be clear.** It hangs over the table and turns a little to follow your finger. A picked card's colours shoot up into it as beams. An odd colour stays inside, glowing. A second beam of the same colour meets the first and both go out with a crack of light.
+| Moment | Before | Now |
+|---|---|---|
+| A new deck | Tiles popped in | The lantern comes down on its rope and the cards drop onto the grass |
+| Pick a card | It lifted and tilted, wedges popped on | It stays where it is and goes pale. Its fireflies are in the lantern 0.17 s later, 0.04 s apart, and fly under the other cards |
+| Two of a colour | A burst | A crack of light in that room, and the two fly round the lantern and off, a heart over them. The others wave |
+| One colour left | Nothing | It waves for company and hums. Only from two cards on |
+| Take a card back | A shake | The light flies back down, and whoever sat on the branch leaves |
+| A group | The prism turned flat | All the light leaves white over the meadow, the lantern turns right round, the used cards sink and the new ones drop in |
+| Groups in a row | A number | A couple on the branch for each, up to nine. They hop at the next one |
+| The deck runs out | A banner over the prism | Evening falls, and the last group lies in the lantern's light |
+| **The deck is clear** | A burst | Everybody dances: a big heart on the meadow if no hint was taken, a ring round the lantern if one was. A tap skips it. The clock stopped, and the result was saved, when the last group went |
+| Waiting | Nothing | They look about, blink and hop, never looking at a card. Hills and clouds slide behind as it leans after the finger, the mouse or the tilted phone |
 
-- **Only one colour left inside:** the gem hums. That's the near miss, and it's fair: it shows only what's lit already.
-- **Clear:** all the light leaves at once, white, across the table. The gem turns right round and the used cards fall away under it. The new ones drop into their places.
-- **A long combo:** the gem grows a facet for each group.
-- **The deck runs out:** the lights go down on the last group.
+**Read at a glance, and not only by colour.** Every colour has a shape: red heart, orange triangle, yellow star, green square, blue drop, purple moon. It also keeps its place, the same wedge on the card and in the lantern, and the furthest lean leaves more than a third of half a wedge to spare. Renders in grey and as somebody without red and green sees it were looked at by the builder, and the rooms can be told apart in both.
 
-**Files.** `DotsPieces.tsx`, `Prism.tsx`. Cards stay flat to you and don't move until they're used, because players scan them for colours against a clock. **Done when** the colours still odd can be read at a glance, and by shape or place as well as colour.
+**It's a race, so nothing waits.** The show turns a room over when a firefly lands in it. Turning over is the same sum the rules do, so however many are in the air, the lantern ends up showing exactly the odd colours. A card can be tapped in every frame it can be seen. After a group all the new cards can be tapped within 0.45 s; before, no tap was taken for 0.30 s.
+
+**Must not give anything away.** `DotsShow` is told what a tap did and nothing about groups. One colour left hums whether or not a card on the table would finish it. A test makes the same picks beside other cards and compares everything on show but the cards, frame for frame.
+
+**Drawing** takes 6.6 ms a frame at 540 pixels on a server with a full branch, a little over the guide of 6. **Not seen on a phone, and nobody has listened yet.**
+
+**Files.** `dotsShow.ts` with tests (what happens), `dotsArt.ts` (drawing), `DotsStage.tsx` (canvas, buttons, sounds, tilt), `Prism.tsx` (the colours, their shapes, a card as SVG), `DotsPieces.tsx`. How to play runs the same show. `src/lib/dots.ts` untouched.
+
+**Ideas left.** The two other looks are playable in the lab at `7a1de10`: *Cut gem*, a brilliant cut with splinters of light and a crystal on its rim for each group in a row, and *With a face*, a gem who holds on to the rope and giggles.
 
 ---
 
@@ -414,19 +430,29 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Liars
-**Status:** 💡 · **Wave:** 5 · **Today:** 7 of 12 · **Route:** D · **Size:** S
+**Status:** ✅ #188 · **Wave:** 5 · **Today:** 9 of 12 · **Route:** A, one flat canvas with a real button over each person · **Size:** S
 
-**Today.** A grid of portraits, some honest, some liars. A right mark drops a halo or pops horns with a puff of smoke, and they say something (`Face`, `Person`, `SpeechBubble`, `Smoke` in `LiarsPieces.tsx`). Until you mark them they're still, and there are four hair styles dealt by position, so a 4×5 board is full of twins.
+**What it is now.** A wall of portraits that are alive, in the *Gallery* look the user picked from three in the lab (Gallery, House, Class photo). Twenty different people, one for each name, so Ada is always the ginger bob with round glasses. They are bored of waiting.
 
-**Idea: different people, bored of waiting.** Enough looks that no two on a board match (`Pal` can do it for nothing). While you think, they glance around, scratch, yawn, whisper to a neighbour. Point at a clue that's showing and everyone it speaks of looks up, so you see at once who's meant.
+**Twenty people, no twins.** `PEOPLE` in `liarsCast.ts`. A test says no two share more than one of face, hair, hat, extra and clothes, and each has a few words you'd use to point them out ("the red woolly hat with a bobble"), which a screen reader hears too. A head is a ball: the face slides round it as it turns, the hair in front a little and the hair behind the other way.
 
-**Careful, more than anywhere else:** nobody may look guilty. What they do while waiting is dealt at random and never depends on who's lying. Write that as a test: the same antics for a board and for the same board with every kind swapped.
+| Moment | Before | Now |
+|---|---|---|
+| Waiting | Nothing | Glance, peek, scratch, yawn (it's catching), whisper and listen, giggle, hum, nod off, wave, tidy hair or glasses, sneeze and be blessed, stretch, puff |
+| A clue pointed at | Nothing | Everyone it speaks of looks up, one after another, with a ring; the rest step back. Tapping somebody already found repeats their clue |
+| Picked | Lifted 4 pixels | Leans in and looks at you |
+| Not proven | A tilt | Stands up over the frame, folded arms, chin up |
+| Wrong | A shake | Shakes their head; those who had leaned over sink back |
+| Right | Halo or horns | Crouch, jump, halo or horns, and the ones nearby look, in the same way for both |
+| Three or more in a row | A higher note | Those already found hop, then lean out of their frames to whoever you pick next |
+| **Solved** | Confetti | Liars wave and slide down out of their frames in the order they were caught, the honest hold up what they said. Three stars: a word, paper and a wide chord. A tap skips it |
+| The chain on the results | Numbers | Everyone hops as they are counted, still fidgeting |
 
-- **"Prove it!":** folded arms, chin up.
-- **A long chain of right marks:** the ones already found lean over to watch the next.
-- **Solved:** the liars slide down out of their frames, and the honest ones hold up their clues.
+**Nobody may look guilty.** What they do is dealt by `scene()` in `src/lib/liarsAntics.ts`, which takes the board's shape, who has time and the dice, and has nowhere to pass who lies or who is marked. The stage is never given the answer either, only what has been proven. A halo and horns throw different sparks, so sparks have their own dice. `liarsShow.test.ts` plays a board and the same board with every kind swapped, with the same taps, and compares everybody still unmarked number by number, frame by frame. Nothing they do is what a cartoon does when it has something to hide: no sweating, no whistling, no shifty eyes.
 
-**Files.** `LiarsPieces.tsx`, and the picking part of `src/lib/hexAntics.ts` ([K6](kit.md#k6--a-cast-that-keeps-busy)). **Done when** you can point at anyone on a 4×5 board and describe them so someone else finds them.
+**Files.** `liarsShow.ts` (the show), `liarsCast.ts` (the people), `liarsArt.ts` (the wall and the frames), `LiarsStage.tsx`, `LiarsPieces.tsx` (the choice, the clue feed), `Liars.tsx`. `LiarsHowTo.tsx` plays on the same stage.
+
+**Ideas left.** The other two places, *House* (a neighbour at every window, and a caught liar pulls the blind down) and *Class photo* (everyone on the steps, and the last mark takes the picture), are playable in the lab at `ee5696a`. Recurring habits for each person ([liars-4](../hooks/liars.md)), as long as they never depend on lying.
 
 ---
 

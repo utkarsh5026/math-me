@@ -83,7 +83,7 @@ New shared files go in `src/components/show/`. Pure ones get a test beside them,
 | [K3](#k3--the-two-cameras) | The two cameras | Roll (table), Beat Tables (road) | 🔨 table ✅ `show/camera.ts`, road 💡 |
 | [K4](#k4--solids) | Solids: block, disc, ball, die | Roll, Dominoes | 🔨 block and slab ✅ `show/solids.ts`, die ✅ `rollArt.ts`, disc ✅ `show/solids.ts` |
 | [K5](#k5--bits-rings-and-words) | Bits, rings and words | Roll | ✅ `show/bits.ts` |
-| [K6](#k6--a-cast-that-keeps-busy) | A cast that keeps busy | Dominoes or the first SVG game | 💡 |
+| [K6](#k6--a-cast-that-keeps-busy) | A cast that keeps busy | Liars | ✅ `src/lib/antics.ts`, `liarsAntics.ts` as the pattern |
 | [K7](#k7--taps-keys-and-screen-readers) | Taps, keys and screen readers on a canvas | Roll | ✅ pattern, `RollStage.tsx` |
 | [K8](#k8--testing-a-show) | Testing a show | already in the repo, as a pattern | ✅ |
 | [K9](#k9--sounds) | Sounds | every game | ✅ pattern |
@@ -153,7 +153,7 @@ What makes a cast feel alive, from Hex:
 1. **They look at what matters.** Eyes follow the last move, the held piece or the danger. Two numbers, `lx` and `ly`.
 2. **Their face is about the board, not about right and wrong.** In Hex they gasp when the other side needs one more.
 3. **No two are the same.** Different eyes, mouth, hat. The user noticed at once when they were.
-4. **They keep busy while you think.** `scene()` in `src/lib/hexAntics.ts` deals a small scene (a glance, a yawn, a tease) every few seconds. It's pure and tested. Pull out the part that picks who and when, and leave the board part in Hex.
+4. **They keep busy while you think.** `scene()` in `src/lib/hexAntics.ts` deals a small scene (a glance, a yawn, a tease) every few seconds. It's pure and tested. What every game's scenes share (`Part`, somebody doing something `alone`, and who is `busyAt` a moment) is in `src/lib/antics.ts`; `liarsAntics.ts` is the second game on it.
 5. **They never give anything away.** A coin that sweats because it's fake would be an answer. Check every mood against what the player is supposed to work out.
 
 ### K7 · Taps, keys and screen readers
@@ -200,6 +200,8 @@ The voice proposed for each game, and the rules every sound follows, are in [`do
 
 ## Log
 
+- 2026-12-31 · #188 · Liars used the loop, clock, bits, words and `useTilt`, and pulled the shared half of Hex's antics into `src/lib/antics.ts` (K6). New ideas in it: everything somebody does is one `Pose` of numbers, `want()` says the pose they'd like, and springs take them there, so any act can cut into any other; somebody standing quietly is copied from a picture and only the busy ones are painted; and what people do and what sparks do have separate dice, so an effect can't change behaviour. It takes what the page knows as props, so the game, its How to play and the results share one stage.
+- 2026-12-31 · #181 · Dots used the loop, clock, bits, words and `useTilt` on a flat scene. New ideas in it: for a race, let every flying piece change its own bit of the picture as it lands, so the order and the overlap never matter and nothing has to queue; draw everything that flies under what the player reads, and leave that out of the jolt; and `Pose3` in `dotsArt.ts`, a small object that turns in depth over a flat picture and says where any point of it is.
 - 2026-12-31 · #182 · Pop uses the loop, the clock, the bits and the tilt as they are. New ideas in `popShow.ts`: a bubble's wobble is one painted picture stretched along a line that turns, much cheaper than drawing a wobbly rim, and a watch on the frame rate that draws fewer extras when a phone can't keep up (`CROWD`).
 - 2026-12-31 · #183 · Glow used the loop, clock, bits and `useTilt` on a flat scene. New ideas in it: light that shows things, by painting the backdrop twice (moonlit and lamplit) and letting each lamp uncover a round piece of the second one; somebody at rest kept as two or three pictures that slide against each other, for depth that costs almost nothing; and `due`, a count of changes still on their way to a light, so the last one to land always goes by the board itself.
 - 2026-12-31 · #184 · Loop used the loop, clock, bits and words on a flat scene. New ideas in it: a canvas bigger than its board, laid over it and never taking a tap, so things can fly out over the frame (`LoopCanvas`); `resting` without reduced motion, by comparing what still changes on a quiet board (blinks, looks) with the last picture, which paints about one frame in eight; and `Rope`, beads that pull on each other, for anything that should feel strung together.

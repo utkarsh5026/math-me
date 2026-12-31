@@ -78,3 +78,4 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 ## Log
 
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
+- 2026-12-31 · #188 · The board is a gallery of twenty different people now, one for each name ([`docs/feel`](../feel/games-2-lift.md#liars)). Rules, boards and stars unchanged. For liars-4, everybody already has a look of their own.
