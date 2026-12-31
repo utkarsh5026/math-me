@@ -99,7 +99,7 @@ Already lifted and liked. The show, its timings and its tests stay; Blender mode
 | ✅ #198 | **Pancakes** | 10 | W | A picnic: Pi flies a winged spatula beside thick, soft pancakes, and the lot slips off it one at a time, so you see why the order turns round |
 | 💡 | **Dominoes** | 11 | W | Real dominoes with sleepy faces. The camera still rises to straight above for the proof |
 | 💡 | **Borders** | 11 | W | A layer cake with cream, sponge and berries you could eat |
-| 🔨 `claude/vigilant-gates-8y4423` | **Pour** | 12 | W | Blown-glass jugs with moods. The levels stay exact to read |
+| 🧪 `claude/vigilant-gates-8y4423` | **Pour** | 12 | W | In the lab at `/lab/pour-blender` in two looks: blown-glass jugs with moods in the wash-house, and elephants with glass tummies who pour with their trunks. The levels stay exact to read |
 | 💡 | **Roll** | 10 | W | A soft, heavy die on a felt tray. **Never eyes for pips:** the user found that scary |
 | 💡 | **Robots** | 11 | W | Zip, Bop and Pip as wind-up toys in a playroom |
 | 💡 | **Balance** | 10 | W | Pi is the scales, with real trays and thick coins that tumble |
@@ -188,6 +188,7 @@ Build a shared part inside the first game that needs it, and share it on the sec
 
 ## Log
 
+- 2026-12-31 · **Pour** is in the lab in two looks beside today's. Today's show runs both and they only paint it. New for whoever needs them: `glass` in a finish (clear in the middle, solid at the edges, a window shining in it), water cut off flat at an exact level with `slice` and `alpha` together, and a shifted camera that keeps depth 0 exactly in place, so flat buttons over a 3D board stay true while the eye moves (`lens` in `src/lab/pourLooks.ts`).
 - 2026-12-31 · #198 · **Pancakes** is a picnic with Pi on a flying spatula, picked by the user from two playable looks (the other was a kitchen). One show runs the game and two pictures paint it, so 3D can take over from the flat one in the middle of a flip. Nobody has measured its speed on a phone. New shared parts: a finish that bends a round soft model on the phone's graphics chip (`bend` in `show/solid3d.ts`), so one stiff model from Blender can flop in every way; `picture`, `outline` and `solid` moved from `slide.py` into `build.py` for every script; a rug dropped over a hill by Blender's cloth physics (`cakes.py`; a cloth over a round table, a plate, a jug and a glass are in that file in #198's lab commit). Learned: when you look down at round things of different widths, the band you press for each one doesn't meet the next unless both use the same edge. Sweep every pixel in the test, not only the numbers. And ask the camera at rest, not the one that has stepped back for a big flip, or fast players lose presses.
 - 2026-12-31 · #195 · **Slide** is a wooden toy tray, picked by the user from three playable looks (toy tray, bakery, music box). New shared parts: numbers cut through a face (`slide.py`), models that wear a picture (`loadPicture`, and `putPicture` for one made on the spot). A tablecloth that Blender let fall over a table, glazed cakes and a music box are in `slide.py` in #195's first commit, for whoever needs them (Curtain, Pancakes, Chime).
 - 2026-12-31 · #196 · **Make 24** is in the app as the baker's table, picked by the user from the three lab looks. Nobody has measured its speed on a phone.
