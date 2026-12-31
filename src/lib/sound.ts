@@ -56,6 +56,22 @@ function hushBand() {
   g.gain.setTargetAtTime(0.0001, t, 0.03)
   o.stop(t + 0.2)
 }
+/** Pour: the note of the air in a jug `f` full, in Hz. The less air is left, the higher it rings. */
+const airNote = (f: number) => 270 / (1.02 - 0.76 * Math.max(0, Math.min(1, f)))
+let noise: AudioBuffer | null = null
+/** Pour: water running for `dur` seconds, its hiss gliding with the air note from `a` to `b`. */
+function rush(dur: number, a: number, b: number, vol: number) {
+  if (!awake()) return
+  const c = ac(), t = c.currentTime
+  if (!noise) { noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1 }
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain()
+  s.buffer = noise; s.loop = true; f.type = 'bandpass'; f.Q.value = 1.6
+  f.frequency.setValueAtTime(a * 2.4, t); f.frequency.exponentialRampToValueAtTime(b * 2.4, t + dur)
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.03); g.gain.setValueAtTime(vol, t + Math.max(0.03, dur - 0.06)); g.gain.linearRampToValueAtTime(0, t + dur)
+  s.connect(f).connect(g).connect(out()); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02)
+}
+/** Pour: the rim of a glass, two waves a hair apart so it sings. */
+const rim = (f: number, at: number, dur: number, v: number) => { tone(f, at, dur, 'sine', v); tone(f * 1.004, at, dur, 'sine', v * 0.7); tone(f * 2.76, at, dur * 0.4, 'sine', v * 0.16) }
 /** Achoo: the pig, elephant, frog, bear and mouse, in Hz. */
 const SNIFFLE = [330, 196, 392, 262, 587]
 /** The notes of C major from C4 up: three in a row make the chord for a crossing undone. */
@@ -69,6 +85,11 @@ const deckNote = (i: number) => 523 * 2 ** ([0, 2, 4, 7, 9][i % 5] / 12 + Math.f
 const hexNote = (k: number) => [262, 294, 330, 392, 440][k % 5] * 2 ** Math.floor(k / 5)
 /** Hex: every rival has a voice of their own, in Hz. */
 const HEX_VOICE: Record<string, number> = { pip: 620, dash: 520, swipe: 440, twins: 560, hoot: 300, pi: 380 }
+
+/** Step `i` of a five-note scale from `base`, for Loop's plucks. */
+const loopNote = (i: number, base: number) => base * 2 ** (([0, 2, 4, 7, 9][i % 5] + 12 * Math.floor(i / 5)) / 12)
+/** Loop's strawberry rubber: a small snap, then a note that starts sharp and settles. */
+const loopPluck = (f: number, at = 0, v = 1, dur = 0.12) => { hiss(at, 0.012, 0.05 * v, 5200, 1800); tone(f * 1.22, at, 0.03, 'triangle', 0.07 * v, f); tone(f, at + 0.012, dur, 'triangle', 0.1 * v, f * 0.985); tone(f * 2, at + 0.012, dur * 0.5, 'sine', 0.03 * v) }
 
 export const sfx = {
   /** Rising pitch with the combo, so a streak literally sounds like it is building. */
@@ -115,20 +136,39 @@ export const sfx = {
   twins(count = 1) { if (!on()) return; for (let k = 0; k < Math.min(count, 10); k++) { const f = 660 * Math.pow(2, (k * 2) / 12); tone(f, k * 0.045, 0.07, 'sine', 0.12, f * 1.8) } },
   /** Sum Trail: the board lands after gravity. A soft low thud gliding down. */
   fall() { if (!on()) return; tone(180, 0, 0.09, 'sine', 0.14, 90) },
-  /** Pour: the tap fills a jug, a rising sweep like a bottle filling up. */
-  fill() { if (!on()) return; tone(300, 0, 0.42, 'sine', 0.1, 900) },
-  /** Pour: the sink empties a jug, the same sweep falling. */
-  empty() { if (!on()) return; tone(620, 0, 0.3, 'sine', 0.1, 200) },
-  /** Pour: one jug into the other, three short falling glugs. */
+  /**
+   * Pour: water runs for `dur` seconds and takes a jug from `f0` to `f1` full.
+   * The note is the air still in the jug, so it climbs as the jug fills. It
+   * follows only how full the jug is, which is printed under it, never the
+   * amount to make, so no jug sounds right before the board is done.
+   */
+  pourFlow(how: 'fill' | 'pour' | 'empty' | 'serve', dur: number, f0: number, f1: number) {
+    if (!on()) return
+    const a = airNote(f0), b = airNote(f1), n = Math.max(2, Math.round(dur / 0.065))
+    rush(dur, a, b, how === 'fill' ? 0.2 : 0.15); tone(a, 0, dur, 'sine', 0.055, b)
+    for (let i = 0; i < n; i++) { const f = a * (b / a) ** (i / n) * (0.9 + Math.random() * 0.3); tone(f, (i / n) * dur + Math.random() * 0.02, 0.045, 'sine', 0.05, f * 1.55) }
+    if (how === 'empty') [340, 270, 210].forEach((f, i) => tone(f, dur + 0.05 + i * 0.075, 0.06, 'sine', 0.08, f * 1.5))
+  },
+  /** Pour: glass picked up, put down, and set on the table when a new board drops in. */
+  pourLift() { if (!on()) return; tone(1480, 0, 0.05, 'triangle', 0.05); tone(2230, 0.012, 0.09, 'sine', 0.03) },
+  pourDown() { if (!on()) return; tone(980, 0, 0.05, 'triangle', 0.06); hiss(0, 0.03, 0.03, 3000, 800) },
+  pourDeal(i: number) { if (!on()) return; tone(620 + i * 90, 0, 0.06, 'triangle', 0.08, 420); tone(2100 + i * 160, 0.01, 0.14, 'sine', 0.03) },
+  /** Pour: a jug that can't do that. A dull knock on glass. */
+  pourNo() { if (!on()) return; tone(250, 0, 0.09, 'triangle', 0.09, 200); tone(1200, 0, 0.03, 'sine', 0.03) },
+  /** Pour: solved. A finger round the rim of one glass after another; full marks adds the highest one and lets it ring. */
+  pourWin(stars: number) { if (!on()) return; [523, 659, 784, 1046].slice(0, stars + 1).forEach((f, i) => rim(f, i * 0.11, 0.75 + i * 0.1, 0.075)); if (stars === 3) rim(1568, 0.5, 1.3, 0.06) },
+  /** Pour, Flood: a move drips into Pi's bucket, `f` full now. */
+  pourDrip(f: number) { if (!on()) return; const n = airNote(f) * 1.5; tone(n, 0, 0.06, 'sine', 0.1, n * 1.6) },
+  /** Pour, Flood: the cellar floods a step, heavier the less is left. */
+  pourRise(left: number) { if (!on()) return; boom(left <= 2 ? 95 : 130, 0, 0.3, 0.2, 48); rush(0.45, 500, 240, 0.16); [0, 0.09].forEach((t, i) => tone(left <= 2 ? 740 : 520, 0.12 + t, 0.07, 'triangle', 0.05, left <= 2 ? 690 + i * 60 : 470)) },
+  /** Pour, Flood: Pi scoops a step out. */
+  pourBail() { if (!on()) return; tone(260, 0, 0.3, 'sine', 0.1, 820); [880, 1175].forEach((f, i) => tone(f, 0.3 + i * 0.08, 0.14, 'triangle', 0.09)) },
+  /** Pour, Flood: the water is at Pi's nose. Two worried notes, then the rubber ring pops up. */
+  pourNose() { if (!on()) return; tone(330, 0, 0.16, 'triangle', 0.1, 262); tone(262, 0.17, 0.3, 'triangle', 0.1, 196); tone(150, 0.72, 0.34, 'sine', 0.14, 620) },
+  /** Pour, Flood: the storm comes. Far thunder, and rain. */
+  pourStorm() { if (!on()) return; boom(90, 0, 0.5, 0.26, 40); boom(70, 0.32, 0.7, 0.2, 34); hiss(0.1, 1.1, 0.05, 3200, 1400) },
   /** Pour, Trio: "all three" lands after a solve. C-E-G rising 70 ms apart, then held together as a chord. */
   trio() { if (!on()) return; [523, 659, 784].forEach((f, i) => { tone(f, i * 0.07, 0.12, 'triangle', 0.13); tone(f, 0.24, 0.45, 'triangle', 0.1) }) },
-  glug() { if (!on()) return; [[420, 260], [360, 220], [300, 190]].forEach(([f, to], i) => tone(f, i * 0.1, 0.08, 'sine', 0.12, to)) },
-  /**
-   * Pour: the jug taking the water swallows it, two soft rising gloops timed to
-   * its mouth opening (the gulp in PourPieces.tsx opens at about 0.11 s and 0.34 s).
-   * Low and rising, so it sits under `glug`, which falls.
-   */
-  swallow() { if (!on()) return; [0.1, 0.33].forEach(t => { tone(170, t, 0.09, 'sine', 0.13, 330); tone(520, t + 0.07, 0.03, 'triangle', 0.04) }) },
   /** Pour: a jug filled exactly to its brim by a pour, a tiny bright ding. */
   brim() { if (!on()) return; tone(1568, 0.05, 0.08, 'triangle', 0.06) },
   /** Pour, Café: an order served. A counter bell: A6 ringing for 0.6 s, with two quieter overtones that die away first. */
@@ -681,12 +721,12 @@ export const sfx = {
   /** An Untangle picture appears: a bright C E G C "ta-da" on a triangle, then a high sparkle. */
   untanglePicture() { if (!on()) return; [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.07, 0.16, 'triangle', 0.13)); tone(1568, 0.32, 0.4, 'sine', 0.07) },
   untangleCount(i = 0, over = false) { if (!on()) return; if (over) { tone(150, 0, 0.3, 'square', 0.08); tone(110, 0.1, 0.35, 'square', 0.07) } else tone(392 * Math.pow(2, Math.min(i, 24) / 12), 0, 0.07, 'triangle', 0.09) },
-  /** Loop: a piece of rope goes down, a springy pluck that climbs a little as the loop grows. */
-  loopDraw(len = 0) { if (!on()) return; const f = 392 * Math.pow(2, (Math.min(len, 24) * 0.5) / 12); tone(f, 0, 0.09, 'triangle', 0.11, f * 1.35) },
-  /** Loop: a piece of rope comes up, the pluck sliding down. */
-  loopErase() { if (!on()) return; tone(620, 0, 0.1, 'sine', 0.09, 280) },
+  /** Loop: a piece of rope goes down, a rubber pluck with a small snap in front, a step higher for every few pieces lying there (`len`). */
+  loopDraw(len = 0) { if (!on()) return; loopPluck(loopNote(Math.min(9, Math.floor(len / 3)), 330)) },
+  /** Loop: a piece of rope or a ✕ comes up, the pluck sliding down. */
+  loopErase() { if (!on()) return; tone(560, 0, 0.09, 'triangle', 0.07, 250) },
   /** Loop: a ✕ goes down, two tiny sprinkle ticks. */
-  loopCross() { if (!on()) return; tone(1500, 0, 0.03, 'square', 0.03); tone(1900, 0.03, 0.03, 'square', 0.025) },
+  loopCross() { if (!on()) return; tone(1500, 0, 0.03, 'triangle', 0.05); tone(1900, 0.03, 0.03, 'triangle', 0.04) },
   /** Loop: a sweet gets all its sides, a pop and two bells, a step higher for each sweet in a row. */
   loopMet(streak = 1) {
     if (!on()) return
@@ -694,9 +734,11 @@ export const sfx = {
     tone(700, 0, 0.05, 'sine', 0.14, 1400); tone(784 * k, 0.05, 0.1, 'sine', 0.1); tone(1175 * k, 0.1, 0.18, 'sine', 0.09)
   },
   /** Loop: a sweet has too many sides, or a gumdrop three ropes, a low boing. */
-  loopOver() { if (!on()) return; tone(330, 0, 0.22, 'sine', 0.14, 130) },
-  /** Loop: the loop closes but some sweets disagree, a sour square-wave wah-wah. */
-  loopSour() { if (!on()) return; tone(330, 0, 0.2, 'square', 0.06, 290); tone(260, 0.2, 0.34, 'square', 0.06, 190) },
+  loopOver() { if (!on()) return; tone(330, 0, 0.2, 'sine', 0.13, 165) },
+  /** Loop: the loop closes but some sweets disagree: the rope pulls tight, then slides down and wobbles. */
+  loopSour() { if (!on()) return; tone(300, 0.08, 0.12, 'triangle', 0.09, 420); tone(420, 0.22, 0.42, 'triangle', 0.11, 196); tone(428, 0.22, 0.42, 'triangle', 0.07, 190) },
+  /** Loop: an unhappy sweet spits, the `i`th in a row. */
+  loopSpit(i = 0) { if (!on()) return; hiss(0, 0.05, 0.1, 3800, 900); tone(520 - (i % 4) * 40, 0, 0.06, 'sine', 0.08, 240) },
   /** Bridges: a bridge lands, three quick wooden knocks running across, higher for the second one alongside. */
   bridgeLay(k = 1) { if (!on()) return; for (let i = 0; i < 3; i++) tone((k === 2 ? 440 : 330) + i * 55, i * 0.04, 0.05, 'triangle', 0.12, 220) },
   /** Bridges: an island has all its bridges, a two-note chime that climbs a scale as more are done (`k` from 0). */
@@ -709,10 +751,18 @@ export const sfx = {
   },
   /** Bridges: a group is cut off from the rest, a foghorn in two low sagging notes. */
   bridgeCut() { if (!on()) return; tone(196, 0, 0.22, 'triangle', 0.16, 185); tone(147, 0.24, 0.36, 'triangle', 0.16, 131) },
-  /** Loop: solved, a gumball rolls once round the loop (`lap` seconds), then a C-E-G-C chord. */
-  loopZip(lap = 1) { if (!on()) return; tone(330, 0, lap, 'triangle', 0.08, 1320); [523, 659, 784, 1046].forEach((f, i) => tone(f, lap + i * 0.06, 0.4, 'triangle', 0.12)) },
-  /** Loop: one ring of candies fills the jar, a bright pop a major third higher each ring. */
-  loopRing(i = 0) { if (!on()) return; const f = 600 * Math.pow(2, (Math.min(i, 8) * 4) / 12); tone(f, 0, 0.08, 'sine', 0.1, f * 1.6) },
+  /** Loop: solved, the pull runs round the rope in `lap` seconds: plucks up the scale. The second time round (full marks) starts higher. */
+  loopZip(lap = 0.5, again = false) { if (!on()) return; for (let i = 0; i < 9; i++) loopPluck(loopNote(i + (again ? 4 : 0), 440), (lap * i) / 9, 0.6, 0.07) },
+  /** Loop: the scoop comes up off the tray with its sweets. */
+  loopLift() { if (!on()) return; tone(260, 0, 0.3, 'triangle', 0.09, 620); hiss(0.02, 0.28, 0.07, 700, 2600) },
+  /** Loop: the scoop drops back, a soft thump and a chord. Full marks (3 stars) is wider, ends higher and rings on. */
+  loopScoop(stars = 3) {
+    if (!on()) return
+    boom(120, 0, 0.26, 0.32, 48); hiss(0, 0.1, 0.16, 1500, 200)
+    ;(stars >= 3 ? [523, 659, 784, 1047, 1319, 1568] : stars === 2 ? [523, 659, 784] : [392, 523]).forEach((f, i) => tone(f, 0.04 + i * 0.045, stars >= 3 ? 0.75 : 0.35, 'triangle', stars >= 3 ? 0.11 : 0.09))
+  },
+  /** Loop: one ring of candies fills the loop, a bright pop higher each ring. */
+  loopRing(i = 0) { if (!on()) return; const f = loopNote(Math.min(i, 5) * 2, 620); tone(f, 0, 0.08, 'sine', 0.09, f * 1.6) },
   /** Loop: tapping a candy in the jar, a quick upward pop. */
   loopPop() { if (!on()) return; tone(500, 0, 0.06, 'sine', 0.12, 1100) },
   /** Loop: the inside-or-outside ray hops a rope, a little higher each hop. */
@@ -922,6 +972,20 @@ export const sfx = {
   dominoPlace(filled = 0) { if (!on()) return; block(480 * 2 ** (Math.min(filled, 12) / 36)) },
   /** Dominoes: a domino lifted off, a scrape and a small note up. */
   dominoLift() { if (!on()) return; hiss(0, 0.06, 0.05, 1600, 4200); tone(520, 0.02, 0.05, 'triangle', 0.05, 640) },
+  /** Dominoes: one stands up on its end under the finger, a light tap of wood. */
+  dominoStand() { if (!on()) return; block(700, 0.45) },
+  /** Dominoes: it swings to lean the way the finger goes, a small breath up. */
+  dominoSwing() { if (!on()) return; tone(420, 0, 0.07, 'sine', 0.05, 560) },
+  /** Dominoes: it can't fall that way, wood nudging wood twice. */
+  dominoBlock() { if (!on()) return; block(250, 0.6); block(220, 0.45, 0.09) },
+  /** Dominoes: a tap on a hole, a hollow drop. */
+  dominoHole() { if (!on()) return; tone(240, 0, 0.16, 'sine', 0.1, 110) },
+  /** Dominoes: the board is covered and they all wake up, three quick notes up. */
+  dominoWake() { if (!on()) return; [523, 659, 784].forEach((f, i) => tone(f, i * 0.05, 0.12, 'triangle', 0.08)) },
+  /** Dominoes: number `n` lands in the line, a tiny tap a little higher each time. */
+  dominoUp(n = 0) { if (!on()) return; block(560 * 2 ** (Math.min(n, 24) / 24), 0.4) },
+  /** Dominoes: the last one falls on the little bell. Played over dominoHome. */
+  dominoBell(full = false) { if (!on()) return; tone(1568, 0, full ? 1.2 : 0.7, 'sine', 0.07); tone(3136, 0, 0.5, 'sine', 0.03) },
   /** Dominoes: a square is left with no partner, two hollow knocks, the second lower. */
   dominoStuck() { if (!on()) return; block(360, 0.7); block(310, 0.7, 0.13) },
   /** Dominoes: a square marked for a proof, a short tick a step higher for each one. */
@@ -930,8 +994,8 @@ export const sfx = {
   dominoPaint() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.05, 0.12, 'sine', 0.06)) },
   /** Dominoes: a partner square linked to its own square in a proof, a soft two-note click rising with each link. */
   dominoPair(k = 0) { if (!on()) return; const f = 440 * Math.pow(2, (Math.min(k, 12) * 2) / 12); tone(f, 0, 0.05, 'triangle', 0.07); tone(f * 1.5, 0.04, 0.07, 'sine', 0.06) },
-  /** Dominoes: knock `k` of `of` in the win's chain, each a little higher and louder. On the run `back` they come down again. */
-  dominoTip(k = 0, of = 1, back = false) { if (!on()) return; block(420 * 2 ** ((back ? of - k : k) / 24), 0.65 + 0.35 * (k / Math.max(1, of))) },
+  /** Dominoes: knock `k` of `of` in the win's chain, each a little higher and louder. */
+  dominoTip(k = 0, of = 1) { if (!on()) return; block(420 * 2 ** (k / 24), 0.65 + 0.35 * (k / Math.max(1, of))) },
   /** Dominoes: the last one falls and the chain comes home, a thud, a knock and C. With full marks a whole C chord rings over it. */
   dominoHome(full = false) {
     if (!on()) return

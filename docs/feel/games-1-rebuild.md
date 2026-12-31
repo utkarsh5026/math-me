@@ -64,9 +64,9 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 ## Dominoes
 
-**Status:** 💡 · **Wave:** 1 · **Today:** 6 of 12 · **Route:** A, the table camera, rising to straight above · **Size:** L
+**Status:** ✅ #175, the **Big run** look, picked by the user from three in the lab · **Wave:** 1 · **Was:** 6 of 12, **now:** 11 · **Route:** A, the table camera, rising to straight above · **Size:** L
 
-**Today.** `DominoBoard` in `DominoesPieces.tsx`: candy tiles spring onto a flat grid with a puff of dust, uncoverable squares show a `!`, and a win tips each domino by 16 degrees in a wave and back (`waveIndex`, `TOPPLE_GAP`). The proof is the best part: chessboard colours wash in and every square finds a partner.
+**Before.** `DominoBoard` in `DominoesPieces.tsx`: candy tiles spring onto a flat grid with a puff of dust, uncoverable squares show a `!`, and a win tips each domino by 16 degrees in a wave and back (`waveIndex`, `TOPPLE_GAP`). The proof is the best part: chessboard colours wash in and every square finds a partner.
 
 **What's flat.** The word "domino" promises one thing, standing them up and knocking them over. The win hints at it: the tiles lean where they lie and spring back.
 
@@ -83,9 +83,28 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 **Why the camera moves.** Laying is hands, so a table is right. The proof is counting, so it must be seen from above. One smooth rise (0.5 s, cut short by a tap) says "now we count".
 
-**Other looks for the lab.** Keep the board flat and do only the standing topple at the end. That's the cheap version, and worth seeing next to the full one.
+**The chain needs a line.** Dominoes stood up where they lay can't all knock each other: they face across one another and holes leave gaps wider than a domino is tall. So each one stands up and hops to a place in a line of its own first, and then the falling is real: `dominoFall.ts` moves a domino only when another touches it. Take one out and the chain stops there.
 
-**Files.** New `dominoShow.ts`, `dominoArt.ts`, `DominoStage.tsx`. `Tally` stays. `src/pages/Dominoes.tsx` keeps its phases. `src/lib/dominoes.ts` (`waveIndex`, `stuck`, `pairs`) is untouched. Real buttons over the canvas for every square ([K7](kit.md#k7--taps-keys-and-screen-readers)), with today's names. Sounds: `dominoPlace`, `dominoTip`, `dominoStuck`, `dominoCount` are all there.
+**Every moment.**
+
+| Moment | Before | Now |
+|---|---|---|
+| Press a free square | Its neighbours glow | A domino stands there, wide awake, and the neighbours glow |
+| Drag towards a free one | Nothing until you cross over | It leans after your finger, casting its shadow where it will lie |
+| Drag towards a hole, the edge or a domino | Nothing | It rocks and knocks, and the domino in the way opens its eyes, cross |
+| Tap a hole | Nothing | A hollow note and a puff |
+| Lay | Squash, clack, dust | It falls flat, clack, dust, the ones beside it hop and peek |
+| Lift | Tips and fades | It peels up off the tray |
+| Waiting | Nothing moves | One opens an eye, looks about, dozes off. Pi blinks and watches your last move |
+| A square nothing can cover | `!`, two sad notes | It shivers, and the dominoes round it and Pi look worried. No more is given away than the `!` says today |
+| Covered (the best) | Tiles lean 16 degrees and back | A breath, they wake, line up, fall one onto the next, and the last rings the bell. Then home, and the colours |
+| A wrong area (the worst) | Buzz, a line of text | The same, and the dominoes drop back into the tray |
+| "Can't be done" | Dominoes fade to a quarter | The camera rises, the dominoes leave, and today's proof plays |
+| Two moves at once, or a tap in a scene | Fine; the end can't be skipped | Every domino has its own movement, and a tap goes to the end of any scene |
+
+**The looks.** **Table**: the plan above. **Flat, then fall**: laying is seen from straight above, and only the end uses the table. **Big run** (built): Table, and your dominoes join a line behind the tray that grows with every board covered that day, with the camera riding along behind the fall.
+
+**As built.** `dominoShow.ts` (the tray, the run and the proof), `dominoArt.ts` (a solid domino with two faces, painted back to front by planes that part them), `dominoFall.ts` (the falling, which knows no time), `DominoStage.tsx` (the canvas, fingers, sounds, and a real button on every square). The line is read from today's sessions (`lineOn` in `src/lib/dominoes.ts`), so nothing new is saved; it stops at 48, which keeps the longest run near 3 seconds, and it changes no stars or XP. Full marks end on PERFECT!, rings and paper; fewer stars on a smaller DING. The result is saved the moment the board is covered, so leaving in the middle of the run loses nothing. The timed chain from #169 (`chain`, `fallAt`) is gone, but its sounds are kept and played by the knocks. A big tray is seen from more nearly above, so on Hard the smallest square is still 42 pixels tall on a phone 390 wide; Pi has no room behind it there and speaks from the message line.
 
 **Goes well with** **Last Domino** (from the research Doc, no hook file yet): you and Pi take turns, and whoever lays the last one wins. Pi sits across the table and taps while it thinks. Build it second, on this stage. It's a new way to play, so its rules need the user's yes.
 
@@ -222,7 +241,7 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 ## The Drill scene
 
-**Status:** 💡 · **Wave:** 2 · **Today:** Sprint 5, Survival 4, Adaptive 3, Tricks 1 · **Route:** D · **Size:** M for the first, S for each after
+**Status:** 🔨 #186: all six are built: the plain strip on Tricks' practice, Sprint's race, Survival's climb, Adaptive's garden, Daily Mix's path and Review's box. Left: sounds, and the check under Done when · **Wave:** 2 · **Today:** Sprint 5, Survival 4, Adaptive 3, Tricks 1 · **Route:** D · **Size:** M for the first, S for each after
 
 One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mix, Review** and the practice part of **Tricks**.
 
@@ -246,7 +265,19 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 **Files.** New `src/components/DrillScene.tsx` with the plain strip and the events. A `scene` prop on `Drill`. One small file per mode's strip. Build the plain strip and Sprint's race first, show the user, then the rest one by one.
 
-**Done when.** Answers per minute don't fall: play ten Sprints each way before and after. No layout moves when a strip appears.
+**As built.** `runStrip.ts` is the plain strip and the base class, `sprintStrip.ts` the race, `DrillScene.tsx` the canvas with the chips over its sky. A mode's strip is a `MakeScene` handed to `Drill` as `scene`. Pi moves by plain physics with nothing queued, so an answer in mid-air just leaps again. A right answer clears something (a hurdle, a jelly, a doughnut or a present), and the trick grows with the multiplier: a leap, a star jump, a flip, a double flip. The headband heats up with it, and x3 and x4 leave a ribbon and a rainbow. A miss rolls Pi over and sits it down dizzy, up again before the next question. A crowd of Chaser's sweets hops and gasps along. A new level is an arch to run through, and a pass after a real chase spins the ghost round. Drawing is in `runArt.ts`, at about 1 ms a frame on a server. In Sprint the strip stands exactly where the chips and level meter were (104 pixels) and the meter waits in the twist's empty slot, so the question didn't move at all. On `Drill` the card starts lower than without a strip, and stays there. Pi's head on the card goes while the strip is up.
+
+**Survival, as built** (`climbStrip.ts`). One right answer is one ledge up, one miss a ledge down, so the height is the run. A heart-shaped balloon for each heart, bursting with it. A level begins on the ledge its answer jumps to, with a flag and new rock (eight kinds, then round again) and a new sky. On the last heart Pi looks worried; when it goes, a parachute opens. `Drill` got a `level` prop to pass on. The strip has its own cliff and camera and shares `Runner` and the drawing with the others.
+
+**Adaptive, as built** (`gardenStrip.ts`, `gardenArt.ts`). A plant for each operation the player picked, one to six, since squares and percentages can be picked too: a sunflower, bluebells, a cherry tree, peas, a cactus of squares and a flower like a pie. Pi jumps to the plant whose question is up, and a right answer waters it. A plant is as tall as the best level since the run began, so a miss never harms it; the ladybird on its stem sits at the level now, so the drop is still shown honestly. A new whole level gives a badge with its number, confetti and a butterfly that stays. The page hands the strip a way to read the levels (`Garden`), so no new event was needed.
+
+**Daily Mix, as built** (`pathStrip.ts`, `pathArt.ts`). The set is twenty stepping stones over a lake, from dawn to sunset, one for each answer. A right one lights the stone in its operation's colour, a miss leaves it grey and cracked with a fish on Pi's head. A stone shows its operation only once it's answered, so the strip never says what's next. After the last stone Pi hops ashore, the flag goes up and the view draws back over the whole path, with a rainbow if nothing was missed. `Drill` got an `outro` prop for that: the clock and the score stop at the last answer as before, only the results wait 2.4 seconds, and a tap or key skips it. A strip that turns up in the middle of a run (a window made taller) reads the answers so far.
+
+**Review, as built** (`boxStrip.ts`, `boxArt.ts`). A pile of cards on a stool, Pi with the one that's up, and a box with a face. A solved card flies into the box; a card that clears box 5 of the deck flies in gold. The strip follows the page's queue (`Deck`): a first miss puts the card back on the pile, where it's asked again, a second one leaves it on the floor for another day. When none is left Pi hops on to the lid, a heart snaps shut and Pi nods off. End game skips that, since the pile isn't empty.
+
+**Worth knowing.** The strip hides at 760 pixels and under, and a phone browser with its bars showing is often shorter than that, so many phones only show it in the installed app. In Sprint it costs no room, so it could show there on shorter screens too: the user's call.
+
+**Done when.** Answers per minute don't fall: play ten Sprints each way before and after (only the user can: a script measured the wait for the next card, not a person). No layout moves when a strip appears.
 
 ---
 

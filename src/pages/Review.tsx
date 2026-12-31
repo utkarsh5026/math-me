@@ -1,12 +1,13 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import Drill, { type Answer, type DrillResult } from '../components/Drill'
 import DrillResults from '../components/Results'
 import { Btn, Card, PageTitle } from '../components/ui'
+import { boxStrip, FINISH_MS } from '../components/boxStrip'
 import Mascot from '../components/Mascot'
 import type { Problem } from '../lib/problems'
 import { dueCards, INTERVALS, MAX_BOX, review, SLOW_MS } from '../lib/srs'
-import { update, useData } from '../lib/storage'
+import { getData, update, useData } from '../lib/storage'
 import { dayNumber } from '../lib/dates'
 import { shuffle } from '../lib/rng'
 import { completeDrill, summarise } from '../lib/play'
@@ -23,6 +24,10 @@ export default function Review() {
   const [run, setRun] = useState(0)
   const queue = useRef<Problem[]>([])
   const retried = useRef(new Set<string>())
+  // What the strip shows: the card up, and how many have been.
+  const card = useRef<Problem | null>(null)
+  const count = useRef({ turn: 0, solved: 0, mastered: false, again: false })
+  const scene = useMemo(() => boxStrip({ card: () => card.current, turn: () => count.current.turn, left: () => queue.current.length, solved: () => count.current.solved, mastered: () => count.current.mastered, again: () => count.current.again }), [])
   useImmersive(phase !== 'list')
 
   const cards = Object.values(d.cards)
@@ -34,14 +39,20 @@ export default function Review() {
   const start = () => {
     queue.current = shuffle(Math.random, dueCards()).slice(0, MAX_PER_SESSION).map(c => ({ text: c.text, answer: c.answer, op: c.op as Problem['op'] }))
     retried.current = new Set()
+    card.current = null; count.current = { turn: 0, solved: 0, mastered: false, again: false }
     setRun(r => r + 1); setPhase('play')
   }
-  const next = useCallback(() => queue.current.shift() ?? null, [])
+  const next = useCallback(() => { count.current.turn++; return (card.current = queue.current.shift() ?? null) }, [])
   const onAnswer = useCallback((a: Answer) => {
     // The first attempt decides the card's box. A miss is asked again at the end,
     // so you leave having produced the right answer yourself.
+    count.current.mastered = false
+    count.current.again = !a.correct && !retried.current.has(a.problem.text)
+    if (a.correct) count.current.solved++
     if (retried.current.has(a.problem.text)) return
     review(a.problem.text, a.correct && a.ms < SLOW_MS)
+    // Out of box 5 it leaves the deck for good.
+    count.current.mastered = a.correct && !getData().cards[a.problem.text]
     if (!a.correct) { retried.current.add(a.problem.text); queue.current.push(a.problem) }
   }, [])
   const done = useCallback((r: DrillResult) => {
@@ -50,7 +61,7 @@ export default function Review() {
     setOut({ r, reward }); setPhase('done')
   }, [])
 
-  if (phase === 'play') return <Drill key={run} next={next} onAnswer={onAnswer} onDone={done} endable status="Review" avoidRepeat={false} quitTo="/review" />
+  if (phase === 'play') return <Drill key={run} next={next} onAnswer={onAnswer} onDone={done} endable status="Review" avoidRepeat={false} quitTo="/review" scene={scene} outro={FINISH_MS} />
   if (phase === 'done' && out) {
     const s = summarise(out.r)
     return <DrillResults result={out.r} reward={out.reward} onAgain={dueCards().length ? start : () => setPhase('list')} againLabel={dueCards().length ? 'Review more' : 'Back to deck'}

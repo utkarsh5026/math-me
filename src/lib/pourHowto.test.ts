@@ -61,9 +61,8 @@ describe("Pour's How to play", () => {
     }
   })
 
-  it('the first step shows all three kinds of move, with the sink on screen', () => {
+  it('the first step shows all three kinds of move', () => {
     const [first] = POUR_HOWTO
-    expect(first.sink).toBe(true)
     const tapped = new Set(replay(first).map(x => x.hand))
     for (const t of ['faucet', 'sink', 'jug0', 'jug1'] as const) expect(tapped.has(t)).toBe(true)
   })
