@@ -4,8 +4,11 @@ import { unpack, type Model } from './pack'
 /**
  * Paints models made in Blender: the app's painter (src/components/show/solid3d.ts)
  * with a colour, a shine and a share of light for every corner, so one solid
- * can have many colours and soft shadows in its creases. Solids made in code
- * are painted as before.
+ * can have many colours and soft shadows in its creases. It is lit the way
+ * Blender's film light does it: shadows that are sharp where things touch and
+ * soft further away, light that wraps round skin and cloth, a dark hush under
+ * a big head, a soft lamp reflected in anything shiny, and highlights that
+ * roll off instead of burning out.
  */
 interface Item extends Finish { s: Solid; m: Mat; c: V3 }
 interface Mesh { a: WebGLVertexArrayObject; n: number; model?: Model }
@@ -39,22 +42,39 @@ uniform mat4 M,VP,LP; uniform vec4 K; out vec3 w,n; out vec4 l,v; out float k,g;
 void main(){ vec4 a=M*vec4(p,1.); w=a.xyz; k=dot(K,vec4(p,1.)); v=col; g=wet; vec3 x=M[0].xyz,y=M[1].xyz,z=M[2].xyz; n=mat3(cross(y,z),cross(z,x),cross(x,y))*q; l=LP*vec4(w+normalize(n)*.03,1.); gl_Position=VP*a; }`
 const FS = `#version 300 es
 precision highp float; precision highp sampler2DShadow; in vec3 w,n; in vec4 l,v; in float k,g; out vec4 o;
-uniform vec3 C,E,L,SUN,SKY,FLOOR,FOG,IN; uniform vec4 U; uniform vec2 R; uniform sampler2DShadow D;
+uniform vec3 C,E,L,SUN,SKY,FLOOR,FOG,IN; uniform vec4 U,B[2]; uniform vec2 R; uniform ivec2 T; uniform sampler2DShadow D; uniform sampler2D Z;
+float noise(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
+// Points on a sunflower, turned a little differently at every dot, so no edge shows.
+vec2 seed(int i,float n,float a){ float r=sqrt((float(i)+.5)/n), t=float(i)*2.39996+a; return vec2(cos(t),sin(t))*r; }
 void main(){
   if(k<R.x||k>R.y) discard;
   vec3 N=normalize(n), c=C*v.rgb, V=normalize(E-w);
   if(!gl_FrontFacing){ if(U.w>.5){ c=IN; N=normalize(vec3(.35,.45,.8)); } else N=-N; }
-  vec3 s=l.xyz/l.w*.5+.5; float sh=0.; for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++) sh+=texture(D,vec3(s.xy+vec2(i,j)*.0011,s.z-.0012)); sh/=9.; if(s.x<0.||s.x>1.||s.y<0.||s.y>1.||s.z>1.) sh=1.;
-  float d=dot(N,L), lit=smoothstep(-.3,.8,d)*mix(.3,1.,sh), soft1=U.x<0.?v.a:1., ao=U.x<0.?1.:mix(.5,1.,v.a);
+  vec3 s=l.xyz/l.w*.5+.5; float grain=noise(gl_FragCoord.xy), turn=grain*6.2832, sh=1.;
+  if(s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.&&s.z<1.){
+    // How far away is whatever stands in the light? The further, the softer its shadow.
+    float far=0., hit=0.; for(int i=0;i<T.x;i++){ float z=texture(Z,s.xy+seed(i,float(T.x),turn)*.013).r; if(z<s.z-.007){ far+=s.z-z; hit+=1.; } }
+    if(hit>0.){ float wide=clamp(far/hit*.16,.002,.014); sh=0.; for(int i=0;i<T.y;i++) sh+=texture(D,vec3(s.xy+seed(i,float(T.y),turn)*wide,s.z-.003-wide*.2)); sh/=float(T.y);
+      // Hardly anything found in the way: the edge of a shadow, or something tiny. Fading it in keeps it from breaking into dots.
+      sh=mix(1.,sh,smoothstep(0.,.45,hit/float(T.x))); }
+  }
+  float d=dot(N,L), soft1=U.x<0.?v.a:1., ao=U.x<0.?1.:mix(.45,1.,v.a), dry=U.x<0.?0.:1.-smoothstep(.15,.4,U.x*g), edge=1.-max(dot(N,V),0.);
+  // The hush under and between two big round heads, worked out from their size and distance.
+  float hush=1.; for(int i=0;i<2;i++){ vec3 q=B[i].xyz-w; float far=length(q), r=B[i].w; if(r>0.&&far>r*1.12) hush*=1.-.5*clamp(dot(N,q/far),0.,1.)*r*r/(far*far)*smoothstep(1.12,1.5,far/r); }
   c=c*c*(c*.3+.7);
-  // Light that finds its way into a crease has bounced off warm things first.
-  vec3 soft=vec3(pow(ao,.8),pow(ao,1.15),pow(ao,1.05)), r=c*(mix(FLOOR,SKY,N.y*.5+.5)*soft+SUN*lit*mix(.55,1.,ao));
-  // Skin and cloth let a little light through, so their dark side stays warm; cloth has a soft bloom at its edge.
-  float dry=U.x<0.?0.:1.-smoothstep(.15,.4,U.x*g), edge=1.-max(dot(N,V),0.); r+=c*(vec3(.2,.07,.09)*(1.-lit)+SKY*edge*edge*.22)*dry*ao;
-  // Gold (a shine over 1): it mirrors a bright sky, a dark horizon and the lamp.
-  float metal=step(1.5,U.x)*smoothstep(.5,.8,g); vec3 Rf=reflect(-V,N); r=mix(r,c*(.5+smoothstep(-.3,.05,Rf.y)*.55+smoothstep(.35,.6,Rf.y)*.75)*mix(.6,1.,ao)+SUN*pow(max(dot(Rf,L),0.),14.)*.9,metal);
-  float wet=clamp(U.x,0.,1.)*g, sp=pow(max(dot(N,normalize(L+V)),0.),46.)*wet*sh; r+=SUN*sp*.55*ao+c*pow(1.-max(dot(N,V),0.),3.)*.5*SKY*ao;
-  r=mix(r,c*1.35,U.y); r=mix(r,FOG*FOG,smoothstep(15.,34.,length(E-w))*(1.-U.y)); o=vec4(sqrt(min(r,vec3(1.))),1.)*U.z*soft1;
+  // Light wraps round soft things, red furthest, which is what makes skin look like skin.
+  vec3 wrap=mix(vec3(.2),vec3(.62,.36,.4),dry), lit=clamp((d+wrap)/(1.+wrap),0.,1.); lit=lit*lit*(3.-2.*lit); lit*=mix(vec3(.2,.13,.2),vec3(1.),sh);
+  vec3 soft=vec3(pow(ao*hush,.8),pow(ao*hush,1.2),pow(ao*hush,1.08));
+  vec3 r=c*(mix(FLOOR,SKY,smoothstep(-1.,1.,N.y))*soft*1.02+SUN*1.24*lit*mix(.6,1.,ao));
+  // A second, cooler lamp from the other side, and a glow round the edge from behind.
+  r+=c*SKY*(clamp(dot(N,normalize(vec3(.85,.25,.5)))*.5+.5,0.,1.)*.1+pow(edge,2.6)*(.35+.65*clamp(N.y+.4,0.,1.))*mix(.3,.62,dry))*soft;
+  vec3 F=reflect(-V,N); float wet=clamp(U.x,0.,1.)*g, metal=step(1.5,U.x)*smoothstep(.5,.8,g);
+  r=mix(r,c*(.42+smoothstep(-.45,.15,F.y)*.6+smoothstep(.2,.75,F.y)*.7)*mix(.6,1.,ao)+SUN*smoothstep(.78,.97,dot(F,L))*1.1,metal);
+  // The big soft lamp, seen in whatever is wet; on dry things only a sheen is left of it.
+  float lamp=smoothstep(.84,.985,dot(F,L)); r+=SUN*(lamp*.62*wet+pow(max(dot(N,normalize(L+V)),0.),9.)*.07*dry)*mix(.25,1.,sh)*ao+SKY*pow(edge,4.)*.4*wet*ao;
+  r=mix(r,c*1.3,U.y); r=mix(r,FOG*FOG,smoothstep(15.,34.,length(E-w))*(1.-U.y));
+  // Bright things ease up to white.
+  r=mix(r,.84+.16*(1.-exp(-(r-.84)/.16)),step(.84,r)); o=vec4(sqrt(max(r,0.))+(grain-.5)/200.,1.)*U.z*soft1;
 }`
 const SV = `#version 300 es
 layout(location=0) in vec3 p; uniform mat4 M,LP; uniform vec4 K; out float k; void main(){ k=dot(K,vec4(p,1.)); gl_Position=LP*M*vec4(p,1.); }`
@@ -63,7 +83,7 @@ precision mediump float; in float k; uniform vec2 R; out vec4 o; void main(){ if
 const BV = `#version 300 es
 out float y; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); y=p.y*.5+.5; gl_Position=vec4(p,.9999,1.); }`
 const BF = `#version 300 es
-precision mediump float; in float y; uniform vec3 A,B; out vec4 o; void main(){ o=vec4(mix(B,A,smoothstep(.35,1.,y)),1.); }`
+precision highp float; in float y; uniform vec3 A,B; out vec4 o; void main(){ float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); o=vec4(mix(B,A,smoothstep(.35,1.,y))+(g-.5)/160.,1.); }`
 
 export class CastPainter implements Brush {
   readonly cv = document.createElement('canvas')
@@ -73,6 +93,10 @@ export class CastPainter implements Brush {
   private readonly meshes = new Map<Solid, Mesh>()
   private readonly locs = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>()
   private list: Item[] = []
+  /** Reads the shadow picture as plain distances. */
+  private readonly plain: WebGLSampler
+  /** The big heads in this picture, middle and size: they dim whatever is close to them. */
+  private heads: number[] = []
   private size = 0
   constructor() {
     const gl = this.cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'low-power' })
@@ -82,10 +106,11 @@ export class CastPainter implements Brush {
     const prog = (v: string, f: string) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]] as const) { const h = gl.createShader(t)!; gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h) } gl.linkProgram(p); this.locs.set(p, new Map()); return p }
     this.main = prog(VS, FS); this.dark = prog(SV, SF); this.sky = prog(BV, BF)
     for (const p of [this.main, this.dark, this.sky]) if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p) || 'shader')
+    this.plain = gl.createSampler()!; for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_COMPARE_MODE, gl.NONE]]) gl.samplerParameteri(this.plain, k, v)
     this.fb = gl.createFramebuffer(); this.shadows(1536)
     gl.vertexAttrib4f(2, 1, 1, 1, 1); gl.vertexAttrib1f(3, 1)
   }
-  /** How fine the shadows are, in points across. Fewer is faster. */
+  /** How fine the shadows are, in points across. Fewer is faster, and under 1024 their soft edges are rougher too. */
   shadows(size: number) {
     if (size === this.size) return
     this.size = size; const gl = this.gl
@@ -116,6 +141,7 @@ export class CastPainter implements Brush {
   draw(s: Solid, m: Mat, c: V3 | string = '#ffffff', f?: Finish) {
     // A model's corners are kept as whole numbers from its middle out; this puts them back to size.
     const o = cast.get(s), at = o ? mul(m, new Float32Array([o.half, 0, 0, 0, 0, o.half, 0, 0, 0, 0, o.half, 0, ...o.mid, 1])) : m
+    if (s === 'head') this.heads.push(m[12], m[13], m[14] - 0.08, 0.72 * Math.hypot(m[0], m[1], m[2]))
     this.list.push({ s, m: at, c: typeof c === 'string' ? rgb(c) : c, ...f, shine: f?.shine ?? (o ? 1 : undefined) })
   }
   flush(lens: Lens, w: number, h: number, mood: Mood) {
@@ -130,13 +156,15 @@ export class CastPainter implements Brush {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT)
     gl.useProgram(this.sky); gl.depthMask(false); gl.uniform3fv(this.u(this.sky, 'A'), mood.top); gl.uniform3fv(this.u(this.sky, 'B'), mood.low); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true)
     const p = this.main
-    gl.useProgram(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(this.u(p, 'D'), 0); gl.uniformMatrix4fv(this.u(p, 'VP'), false, lens.vp); gl.uniformMatrix4fv(this.u(p, 'LP'), false, LP)
+    gl.useProgram(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(this.u(p, 'D'), 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.bindSampler(1, this.plain); gl.uniform1i(this.u(p, 'Z'), 1); gl.activeTexture(gl.TEXTURE0)
+    gl.uniform4fv(this.u(p, 'B[0]'), Array.from({ length: 8 }, (_, i) => this.heads[i] ?? 0)); if (this.size < 1024) gl.uniform2i(this.u(p, 'T'), 4, 7); else gl.uniform2i(this.u(p, 'T'), 8, 14)
+    gl.uniformMatrix4fv(this.u(p, 'VP'), false, lens.vp); gl.uniformMatrix4fv(this.u(p, 'LP'), false, LP)
     for (const [k, v] of [['E', lens.eye], ['L', L], ['SUN', mood.sun], ['SKY', mood.sky], ['FLOOR', mood.floor], ['FOG', mood.low]] as const) gl.uniform3fv(this.u(p, k), v)
     const paint = (i: Item) => { gl.uniform3fv(this.u(p, 'C'), i.c); gl.uniform4f(this.u(p, 'U'), i.shine ?? 0.35, i.glow ?? 0, i.alpha ?? 1, i.slice ? 1 : 0); gl.uniform3fv(this.u(p, 'IN'), i.slice?.inside ?? i.c); gl.drawElements(gl.TRIANGLES, one(p, i), gl.UNSIGNED_SHORT, 0) }
     for (const i of this.list) if (i.alpha === undefined) paint(i)
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false)
     for (const i of this.list) if (i.alpha !== undefined) paint(i)
-    gl.depthMask(true); this.list = []
+    gl.depthMask(true); this.list = []; this.heads = []
   }
 }
 let one: CastPainter | null | undefined
