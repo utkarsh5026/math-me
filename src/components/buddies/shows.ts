@@ -55,7 +55,11 @@ const SECS = 3.2
 export class HomeShow extends PiShow {
   readonly twin = new PiBody()
   /** How far the picture reaches to either side, where they stand. The wider it is, the further off they have to come from. */
-  protected half = 2.3
+  private half = 2.3
+  /** The camera on a phone: 1 is close to Pi while it talks to you, 0 is back far enough to see the whole hill. */
+  private close = 1
+  private get closer() { return this.until && !this.scene && !this.changing && !this.pi.calm ? 1 : 0 }
+  get zoom() { return this.close }
   /** 0 by day, 1 by night, in between while it changes. */
   private night = -1
   private t = 0; private until = 0; private scene: Scene | null = null; private at0 = 0; private rest = 5; private left: SceneName[] = []; private puff = 9; private puffAt: V3 = [0, 0, 0]
@@ -65,7 +69,7 @@ export class HomeShow extends PiShow {
   /** The sun or the moon has arrived. */
   onSky?: (night: boolean) => void
   constructor(hello: Feel = 'hello') { super(); this.twin.sly = true; this.twin.room = 0; this.pi.room = 0.12; this.stand(); this.pi.set(hello); this.until = 3.2 }
-  get quiet() { return !this.scene && !this.changing && !this.until && this.puff > 0.7 }
+  get quiet() { return !this.scene && !this.changing && !this.until && this.puff > 0.7 && this.close < 0.01 }
   /** Left alone, Pi has a nap until somebody comes back. */
   doze(asleep: boolean) { if (asleep) { this.stop(1e9); this.until = 0; this.pi.set('sleep') } else this.say('hello') }
   override get resting() { return super.resting && !this.changing && !this.until && !this.scene && this.drawn === this.night }
@@ -102,6 +106,7 @@ export class HomeShow extends PiShow {
       if (!this.changing) { const q = this.queued; this.say(to ? 'love' : 'happy', 3); this.queued = q; this.onBusy?.(false); this.onSky?.(this.dark); if (this.queued) this.rest = this.t + 3.2 }
     }
     if (this.until && this.t > this.until) { this.until = 0; pi.set('wait') }
+    this.close = calm ? 0 : near(this.close, this.closer, 2.6, dt)
     const s = this.scene
     if (s) {
       const t = this.t - this.at0, w = Math.max(-1, was - this.at0 || -1)
@@ -118,9 +123,14 @@ export class HomeShow extends PiShow {
   }
   /** Where the sun (or the moon) is: over the top from left to right, one down as the other comes up. */
   private orb(moon: boolean): V3 { const k = Math.max(0, this.night), a = moon ? lerp(3.8, 2.18, ease(k)) : lerp(2.22, -0.65, ease(k)), c = Math.cos(a); return [c * (c > 0 ? 3.5 : 6), Math.sin(a) * 3.6 - (moon ? 1.05 : 0.72 + 0.33 * k), -6.6] }
-  protected override aim(aspect: number) { this.view(0.02, 0.16, 0.1, aspect < 1.9 ? 6.9 : 6.4, aspect) }
+  protected override aim(aspect: number) {
+    // A wide card shows the hill anyway. A phone's is nearly square, so there the camera has to go back for it.
+    if (aspect > 1.9) { this.view(0.02, 0.16, 0.1, 6.4, aspect); return }
+    const k = ease(this.close), back = Math.max(7.5, 3.05 / (Math.tan(0.26) * aspect))
+    this.view(lerp(0.05, -0.12, k), lerp(0.42, 0.4, k), lerp(0.13, 0.1, k), lerp(back, 7.5, k), aspect)
+  }
   /** Points the camera, and notes how much of the hill is in the picture. */
-  protected view(x: number, y: number, pitch: number, far: number, aspect: number) { this.half = Math.tan(0.26) * far * aspect; this.lens.look([x, y, 0], 0, pitch, far, 0.52, aspect) }
+  private view(x: number, y: number, pitch: number, far: number, aspect: number) { this.half = Math.tan(0.26) * far * aspect; this.lens.look([x, y, 0], 0, pitch, far, 0.52, aspect) }
   protected override head(): V3 { const [x, y, z] = this.pi.at; return [x, y, z] }
   protected override solids(P: Pen) {
     this.drawn = this.night

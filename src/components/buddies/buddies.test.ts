@@ -68,6 +68,16 @@ describe('the idle scenes', () => {
   })
 })
 
+describe('the camera on Home', () => {
+  it('is close while Pi talks, and back for a scene or a sunset', () => {
+    const s = new HomeShow(); drawn(s, 2); expect(s.zoom).toBeGreaterThan(0.95)
+    s.play('steal'); drawn(s, 2.5); expect(s.zoom).toBeLessThan(0.05)
+    s.say('happy'); drawn(s, 2); expect(s.zoom).toBeGreaterThan(0.9)
+    s.dark = true; drawn(s, 2.5); expect(s.zoom).toBeLessThan(0.05)
+  })
+  it('stays put with reduced motion', () => { const s = new HomeShow(); s.pi.calm = true; drawn(s, 1); expect(s.zoom).toBe(0); s.say('happy'); drawn(s, 1); expect(s.zoom).toBe(0) })
+})
+
 describe('resting', () => {
   it('a still player’s Home draws each sky once and then stops', () => {
     const s = new HomeShow(); s.pi.calm = true

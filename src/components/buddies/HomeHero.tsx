@@ -10,7 +10,8 @@ const POKES: readonly { feel: Feel; line: string }[] = [{ feel: 'giggle', line: 
 
 /**
  * The top of Home: Pi on its hill with something to say, Ip up to something
- * whenever nobody is doing anything, and a sky that follows the theme. `cheer`
+ * whenever nobody is doing anything, and a sky that follows the theme. On a
+ * phone the camera comes close while Pi talks, then goes back to show the hills. `cheer`
  * goes up each time Pi has a reason to act `feel` out.
  */
 export default function HomeHero({ title, line, hello, cheer, feel, dark, held }: { title: string; line: string; hello: Feel; cheer: number; feel: Feel; dark: boolean; held: boolean }) {
@@ -29,14 +30,14 @@ export default function HomeHero({ title, line, hello, cheer, feel, dark, held }
   }
   const ip = aside?.who === 'ip', small = busy && !aside
   return (
-    <div className="relative mt-5 h-[288px] overflow-hidden rounded-[28px] shadow-[0_6px_0_var(--color-side)] sm:h-[320px]">
+    <div className="relative mt-5 h-[300px] overflow-hidden rounded-[28px] shadow-[0_6px_0_var(--color-side)] sm:h-[320px]">
       {!live && <img src={dark ? night : day} alt="Pi on a hill, waving" fetchPriority="high" className="absolute inset-0 size-full object-cover" />}
       <canvas ref={canvas} role="img" aria-label="Pi on a hill. Now and then Ip turns up." onClick={tap} className={`absolute inset-0 size-full cursor-pointer transition-opacity duration-300 ${live ? '' : 'opacity-0'}`} />
       <AnimatePresence mode="wait" initial={false}>
         {(busy !== 'sky' || aside) && (
           <motion.div key={aside?.line ?? `${title}${busy}`} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={{ type: 'spring', stiffness: 320, damping: 19 }}
-            className={`pointer-events-none absolute top-4 right-3 rounded-3xl px-4 py-2.5 ${small ? '' : 'w-[53%] sm:w-[46%]'} ${ip ? 'origin-bottom-right bg-[#6a4596] text-white' : 'origin-left bg-white text-[#2a1f5c]'}`}>
-            {!small && <span className={`absolute size-4 rotate-45 ${ip ? 'right-12 -bottom-1.5 bg-[#6a4596]' : 'top-1/2 -left-1.5 -translate-y-1/2 bg-white'}`} aria-hidden="true" />}
+            className={`pointer-events-none absolute top-3 right-3 rounded-3xl px-4 py-2.5 sm:top-4 ${small ? '' : 'w-[56%] sm:w-[46%]'} ${ip ? 'origin-bottom-right bg-[#6a4596] text-white' : 'origin-bottom-left bg-white text-[#2a1f5c]'}`}>
+            {!small && <span className={`absolute size-4 rotate-45 ${ip ? 'right-12 -bottom-1.5 bg-[#6a4596]' : '-bottom-1.5 left-6 bg-white sm:top-1/2 sm:bottom-auto sm:-left-1.5 sm:-translate-y-1/2'}`} aria-hidden="true" />}
             {aside ? <p className="relative font-display text-[17px] font-bold leading-snug">{aside.line}</p>
               : small ? <p className="font-display text-[15px] font-bold">{title}</p>
               : <><h1 className="relative font-display text-xl font-bold leading-tight">{title}</h1><p className="relative mt-1 text-[15px] font-semibold leading-snug text-[#5d5387]">{line}</p></>}
