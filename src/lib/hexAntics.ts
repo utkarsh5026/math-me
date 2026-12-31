@@ -1,3 +1,4 @@
+import { alone as solo, type Part as AnyPart } from './antics'
 import type { Rng } from './rng'
 import { nbrs, type Cell } from './hex'
 import { alone } from './hexThink'
@@ -11,7 +12,7 @@ import { alone } from './hexThink'
 
 export type Antic = 'glance' | 'talk' | 'giggle' | 'wink' | 'yawn' | 'blep' | 'huff' | 'wiggle' | 'hop'
 /** One friend's part: which hex, what they do, the hex they look at, when it starts and how long it lasts. */
-export type Part = { at: number; act: Antic; to: number; wait: number; ms: number }
+export type Part = AnyPart<Antic>
 
 const SOLO: readonly (readonly [Antic, number])[] = [['glance', 700], ['wink', 800], ['yawn', 1500], ['giggle', 900], ['wiggle', 1100], ['blep', 900], ['hop', 700]]
 
@@ -42,6 +43,5 @@ export function scene(n: number, cells: readonly Cell[], rng: Rng): Part[] {
     const to = mates.reduce((a, j) => (steps(n, at, j) < steps(n, at, a) ? j : a))
     return [{ at, act: 'hop', to, wait: 0, ms: 700 }, { at: to, act: 'wink', to: at, wait: 500, ms: 800 }]
   }
-  const [act, ms] = any(SOLO), others = folk.filter(j => j !== at)
-  return [{ at, act, to: others.length ? any(others) : any(near), wait: 0, ms }]
+  return solo(at, folk, SOLO, rng, () => any(near))
 }
