@@ -178,7 +178,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Past Me
-**Status:** ✅ · **Wave:** 4 · **Today:** 11 of 12 · **Route:** A, the table camera · **Size:** M
+**Status:** ✅ #208 · **Wave:** 4 · **Today:** 11 of 12 · **Route:** A, the table camera · **Size:** M
 
 **Today.** A film set seen from above (`FilmSet`, `Actor`, `Crate`, `FilmStrips` in `PastMePieces.tsx`). A door is open only while somebody stands on its pad, so you walk to the pad, start another take, and your earlier self holds it for you in sepia. A lovely idea, well done, on a flat plan.
 
