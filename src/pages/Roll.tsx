@@ -153,7 +153,7 @@ function Game({ board, level, skin, quick, kicker, onNext, onRestart, retry, onH
   })
 
   if (won && celebrate) return (
-    <Celebrate rang reward={won.reward} kicker={kicker}
+    <Celebrate stars={won.stars} rang reward={won.reward} kicker={kicker}
       headline={end === 'cant' ? "Can't be done!" : 'Rolled home!'}
       sub={end === 'cant' ? 'The colours and the quarter turns never agree on this board.' : board.par !== null && moves > board.par ? `Par is ${board.par}. Can you match it?` : 'Right on par'}
       onAgain={onNext} againLabel="Next board"

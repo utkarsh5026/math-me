@@ -49,7 +49,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Make 24
-**Status:** 💡 · **Wave:** 4 · **Today:** 2 of 12 · **Route:** D · **Size:** M
+**Status:** ✅ #196 · **Wave:** 4 · **Was:** 2 of 12, now 10 · **Route:** D · **Size:** M
 
 **Today.** Four number tiles, a row of signs, and a line of text with the sum you've built (`ExprBox`, `ValueLine` in `TargetPieces.tsx`). Three sounds. The most screen-like of all the puzzles.
 
@@ -58,13 +58,25 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **Merge:** they fly in, 85 ms freeze, squash, the answer pops up bigger than either.
 - **A fraction:** the ball comes out with a slice missing. It's allowed, and in a fraction trap it's the whole trick.
 - **Undo:** it splits back in two.
-- **"Can't be done", rightly:** the four numbers try each other in a quick blur, and the closest one Pi found lands beside the bell without ringing it.
 
-**This changes how you play,** from writing one long sum to joining two at a time. Any sum of four numbers can be made either way, so nothing about the hands changes, but it feels different. **Show it in the lab beside today's and let the user choose.** If they keep today's: number tiles that jump into the line, brackets that hug what's in them, and Pi's scale at the end.
+**Built** as a baker's table in 3D, which the user picked from three lab looks (that, a flat board under Pi's scale, and today's):
 
-**Files.** `Target.tsx`, `TargetPieces.tsx`. The page still draws its own tiles and shares only a style (`TILE`) with the pieces the How to play uses: join them up first. `src/lib/target.ts` untouched. Typing must keep working for keyboard players.
+| Moment | Before | Now |
+|---|---|---|
+| Pick up a number | It goes into the line of text | The lump stretches and follows your finger; the one below it gives |
+| Two together | A sign is typed between them | They lean on each other and every way to join them is a button, with no answers shown |
+| Join | The text gets longer | They melt into one, and a stamp presses the answer in. More numbers, more dough, more golden |
+| Undo | One character goes | They spring apart |
+| 24 | "= 24" turns green | The lights go down, it crouches and somersaults onto the scale and lands with all its weight. The needle locks, the bell strikes three times, and on each strike the golden 24 leaps in front of beams of light |
+| Any other last number | "= 13" | A small hop onto the scale, and the needle swings to where it is |
+| 23 | "= 23" | The needle stops a hair short and Pi winces |
+| Waiting | Nothing | Pi looks about. It never hints whether 24 is still in reach |
 
-**Done when.** Someone new can make a first merge with no instructions.
+**This changed how you play,** from writing one long sum to joining two at a time, with the user's yes. Any sum of four numbers can be made either way, so nothing about the hands, XP or streaks changed. The sum still goes to the same exact evaluator.
+
+**Files.** `src/lib/targetHand.ts` (a hand, and typing), `targetShow.ts` (the 3D table), `TargetTable.tsx` (the page's table, 3D or flat, with keys), `TargetPieces.tsx` (the flat pieces, also used by How to play), `src/lab/blender/dough.py` (the models). `src/lib/target.ts` untouched.
+
+**Still to do.** Play it on a real phone, and listen to it: nobody has done either yet.
 
 ---
 
@@ -122,20 +134,30 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Pop
-**Status:** 💡 · **Wave:** 4 · **Today:** 6 of 12 · **Route:** A, no camera needed, or D · **Size:** M
+**Status:** ✅ #182 · **Wave:** 4 · **Today:** 10 of 12 · **Route:** D: a flat canvas you look into, with a camera that leans · **Size:** M
 
-**Today.** Pi holds up a rule ("Multiples of 7") and bubbles with numbers rise in a tank (`Face`, `Sticker` in `PopPieces.tsx`). You pop the ones that fit. The pace is well worked out. The bubbles are discs.
+**What it is now.** A big tank with a small sea creature in every bubble, in the *Big tank* look the user picked from three in the lab. Ten kinds in seven colours, with their own eyes, mouths and hats. Whoever you let out joins a shoal that swims a ring behind a stone arch and in front of it. Sunny green water in the light theme, lantern light in the dark one, never dark blue. Tilt the phone, or move the mouse, to look round.
 
-**Idea: things live in the bubbles.** Each holds a small sea creature carrying its number. The bubbles wobble as they rise, with a shine that slides.
+| Moment | Before | Now |
+|---|---|---|
+| A bubble comes up | A disc sprang in | A creature in a wobbling bubble holds the number on a cream plate, and a shine slides round the glass. Same path, speed and sway |
+| Waiting | It swayed | They blink, glance, wave and turn, whoever they are. When one bubble pops, all the others look |
+| **A right one** | It swelled and faded, six dots | A ring and drops, a happy turn, and off to the shoal, which grows through the run |
+| **A wrong one** | It dimmed, with the reason under it | A dull thud. It sulks under a sign with the reason, then leaves in a huff |
+| A right one gets away | A chip at the top | Once it is out, it presses its face to the top from outside, with the reason |
+| A clean wave | A chip | The chip, and the shoal comes round past your nose |
+| Out of hearts | The rest shrank, results after 1 s | The light goes and the last bubbles sink, results after 1.7 s. A tap skips it |
+| A tap on plain water | Nothing | A ripple, and everybody looks |
 
-- **Pop a right one:** a ring, drops, and the creature swims off happily to join a shoal along the bottom, which grows through the run.
-- **A wrong one:** it pops with a dull thud, the creature inside sulks and holds up why ("91 = 7 × 13"), and a heart goes.
-- **A clean wave:** the shoal swims a loop round the tank.
-- **A right one gets away:** only once it's gone, it presses its face to the top from outside.
+**What nobody in a bubble may give away.** The tank is never told which bubbles fit: `Riser` in `popShow.ts` has no such field, and who is in a bubble comes from the tank's own dice. A test plays 800 runs and checks that no kind, colour, face, hat or habit goes with being right. The far bubbles are plain dots, never a number.
 
-**Careful.** Every bubble has to behave alike until it's popped or gone. If only the right ones look worried near the top, that's the answer. And scenery bubbles in the distance must never carry a number.
+**As easy to read as before.** Numbers are a touch bigger (25 px against 24 for two digits) and always dark on cream, 14 to 1 in contrast against 6 to 11 on the coloured discs. Whatever isn't a bubble you can still pop is drawn behind the ones you can: on 672 numbers read off rendered frames, none was covered.
 
-**Files.** `PopPieces.tsx`, `Pop.tsx`. **Done when** ten bubbles at once stay smooth in the frame budget and the number is as easy to read as now.
+**Drawing.** With ten bubbles up, the most the rules allow, and a full shoal, about 7 ms a frame in an offscreen render at a phone's width, 11 to 12 ms at double sharpness. That is over the kit's 6. When frames come late for a while, the tank draws fewer of the shoal, never fewer bubbles. **Not seen on a phone yet, and nobody has heard it.**
+
+**Files.** `popShow.ts` with tests (what happens), `popArt.ts` (the creatures), `popTank.ts` (the tank), `PopStage.tsx` (canvas, taps, sounds, tilt, the start screen's tank). How to play runs the same show. `src/lib/pop.ts` and `popHowto.ts` untouched.
+
+**Ideas left.** Two other looks are playable in the lab at `a0c4aa9`: *Lagoon*, a flat sunny tank, and *Balloons*, no glass, everyone puffed up and whizzing off when popped.
 
 ---
 
@@ -156,9 +178,9 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Slide
-**Status:** 💡 · **Wave:** 4 · **Today:** 4 of 12 · **Route:** D · **Size:** S
+**Status:** ✅ #195 · **Wave:** 4 · **Today:** 10 of 12 (was 4) · **Route:** D · **Size:** S
 
-**Today.** Springy tiles and a gap (`Tile`, `Gap`, `LastTile` in `SlidePieces.tsx`). A whole line follows your finger, finished rows shine, the last tile drops in at the end. Five sounds. Nobody around.
+**Before.** Springy tiles and a gap (`Tile`, `Gap`, `LastTile` in `SlidePieces.tsx`). A whole line follows your finger, finished rows shine, the last tile drops in at the end. Five sounds. Nobody around.
 
 **Idea: heavy wooden blocks in a tray.** Each has thickness, and slides with a scrape and a *tock* against its neighbour. Push a line and they knock on one after another instead of moving as one. The gap is a hole with someone in it, peeping out, who ducks when a tile comes and pops up in the new one.
 
@@ -166,7 +188,21 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **A finished row:** a deeper *tock* right along it.
 - **Solved:** the last tile drops in and the peeper, out of holes, climbs out on top.
 
-**Files.** `SlidePieces.tsx`, `Slide.tsx`. **Goes well with** [`slide-4`](../hooks/slide.md), other goals. **Done when** a line of three pushed together sounds like three blocks.
+**Built: the toy tray,** picked by the user from three playable looks (the others were a bakery and a music box, in #195's first commit).
+
+| Moment | What happens |
+|---|---|
+| A new shuffle | The blocks drop into the tray, and Pi comes up in the gap |
+| A tapped row | The front block shoots off, the rest follow and knock into it in turn, about 40 ms apart: a row of three sounds like three |
+| A dragged row | It follows your finger, each block pushed by the one behind. Let go too early and it springs back |
+| The gap | Pi ducks when a block comes and pops up in the new one. A poke makes it giggle |
+| A block that can't move | It shakes its head, and Pi winces |
+| A block is home | It sinks a hair with a low tock and a note that climbs as the board comes together. **Never in Maths mode while values are hidden** |
+| A finished row | Hops along it with a deep tock |
+| Solved | A wave of hops, the star block drops in, Pi climbs on top in a crown. A tap skips it |
+| New best | The wave runs again, faster |
+
+**Files.** `slideShow.ts`, `SlideTray.tsx`, `slidePrint.ts`, `SlideFlat.tsx`, `SlidePieces.tsx`. **Goes well with** [`slide-4`](../hooks/slide.md), other goals. **Done when** a line of three pushed together sounds like three blocks.
 
 ---
 

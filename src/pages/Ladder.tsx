@@ -267,7 +267,7 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
     const score = relayScore(relay.legs, results)
     const over = score.steps - score.par
     return (
-      <Celebrate rang reward={won.reward} kicker={kicker} headline={score.perfect ? 'A perfect relay!' : 'Relay done!'}
+      <Celebrate stars={score.stars} rang reward={won.reward} kicker={kicker} headline={score.perfect ? 'A perfect relay!' : 'Relay done!'}
         sub={`${relay.legs[0].start.toUpperCase()} to ${board.goal.toUpperCase()} in ${relay.legs.length} legs`}
         onAgain={onNext} againLabel="Next relay"
         {...result} {...(result?.sub ? { sub: <>Last leg: {result.sub}</> } : {})}

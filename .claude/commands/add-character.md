@@ -16,6 +16,7 @@ Read `docs/characters/README.md` first: the look every character must pass (cute
    - `<BuddyFace who feel size />` for small ones, several at once, lists and How to play. `feelOf(mood)` turns a `Mascot` mood into a feeling.
    - Never import `shows.ts`, `painter.ts` or `body.ts` for their values from a page: that puts the 3D code in the first download. `import type` is fine.
 4. **Change every word that names them:** the page, How to play and its test, the game's line in `src/components/games.ts`, badges, `README.md`. Search for the old name when you think you're done.
+   The results screen brings its own Pi: pass `stars` to `Celebrate`, or `beatIp` when Ip was the one who lost.
 5. A stage of its own (both of them, or a board they stand on) is a new class on `PiShow` in `shows.ts`, run with `useBuddies`. Prototype it in `/lab` and let me choose first. Give it `resting` and `quiet` so it can stop drawing.
 
 ## Making a new character or prop

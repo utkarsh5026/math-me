@@ -225,7 +225,7 @@ function Game({ dict, board, level, kicker, onHelp, onNext, picker }: {
   if (won && celebrate) {
     const cols = Array.from({ length: n }, (_, c) => board.rows.map(r => r[c]).join(''))
     return (
-      <Celebrate rang perfect={won.stars === 3} reward={won.reward} mood={won.stars === 3 ? 'party' : 'proud'} kicker={kicker}
+      <Celebrate stars={won.stars} rang perfect={won.stars === 3} reward={won.reward} mood={won.stars === 3 ? 'party' : 'proud'} kicker={kicker}
         headline="Every line a word"
         sub={hints === 0 ? 'Solved by reasoning alone. No hints!' : `${hints} hint${hints > 1 ? 's' : ''}. Try the next one with fewer.`}
         onAgain={onNext} againLabel="Next square"

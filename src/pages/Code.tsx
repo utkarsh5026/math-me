@@ -207,7 +207,7 @@ function Game({ board: b, level, kicker, onNext, onRestart, onHelp, paused, pick
   if (won && celebrate) {
     const need = withoutEach(b)
     return (
-      <Celebrate rang reward={won.reward} kicker={kicker} headline="Code cracked!"
+      <Celebrate stars={won.stars} rang reward={won.reward} kicker={kicker} headline="Code cracked!"
         sub={asked.length > b.par ? `Par is ${b.par}. Can you match it?` : 'Right on par'}
         onAgain={onNext} againLabel="Next code"
         {...parResult({ moves: asked.length, par: b.par, stars: won.stars, xp: 0, unit: 'question' })}

@@ -231,7 +231,7 @@ function Game({ vault, level, room, prize, soFar, held, onNext, onRetry, onHelp,
   const slipLine = slips === 0 ? 'No wrong pairs and no take-backs' : `${slips} ${slips === 1 ? 'slip' : 'slips'}. A wrong pair or a take-back costs a star.`
 
   if (won?.big && there) return (
-    <Celebrate rang reward={won.reward} kicker={`${level.toUpperCase()} · ROOM ${room}`} mood={won.stars === 3 ? 'starstruck' : 'party'}
+    <Celebrate stars={won.stars} rang reward={won.reward} kicker={`${level.toUpperCase()} · ROOM ${room}`} mood={won.stars === 3 ? 'starstruck' : 'party'}
       headline="Door open!" sub={slipLine} onAgain={() => onNext(won.stars)} againLabel={`On to room ${room + 1}`}
       tiles={<>
         <PopTile label="STARS" tone="orange">{won.stars}/3</PopTile>

@@ -232,7 +232,7 @@ export default function GateTracks({ onBack }: { onBack: () => void }) {
     const canRetry = Math.max(stars, before ?? 0) < (open ? CAPPED_STARS : 3), nailed = stars === 3 && before !== null
     const up = nextLevel(board.level)
     return (
-      <Celebrate rang={stars > 0} best={out.record} reward={out.reward} mood={stars === 3 ? 'party' : stars > 0 ? 'cheer' : 'encourage'} party={stars === 3}
+      <Celebrate stars={stars} rang={stars > 0} best={out.record} reward={out.reward} mood={stars === 3 ? 'party' : stars > 0 ? 'cheer' : 'encourage'} party={stars === 3}
         kicker={out.record ? 'NEW FASTEST PAR!' : stars === 3 ? 'PAR!' : stars > 0 ? 'WALL SMASHED' : e.final <= 0 ? 'EVERYONE’S GONE' : 'THE WALL HELD'}
         headline={<><StarRow n={stars} />{(miss || nailed) && <div className="mt-1 text-4xl">{miss ?? 'Nailed it!'}</div>}</>} nailed={nailed}
         onRetry={canRetry ? () => retry.again({ stars, xp: xpFor(board.level, stars), seen: looked }) : undefined} retryLabel="Retry this track"

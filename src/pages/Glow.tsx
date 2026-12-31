@@ -171,7 +171,7 @@ export default function Glow() {
   const atPar = g.par !== null && g.presses <= g.par
   const perfect = atPar && !capped
   if (won && celebrate && proved) return (
-    <Celebrate rang perfect={won.stars === 3} voice={VOICE} reward={won.reward} mood={won.stars === 3 ? 'party' : 'proud'} party kicker={`${g.n}×${g.n} GLOW · PROVED`} headline="Can't be done!"
+    <Celebrate stars={won.stars} rang perfect={won.stars === 3} voice={VOICE} reward={won.reward} mood={won.stars === 3 ? 'party' : 'proud'} party kicker={`${g.n}×${g.n} GLOW · PROVED`} headline="Can't be done!"
       sub={`Every press flips an even number of the ${proved.cells.length} shaded lights, so how many of them are awake only ever changes by 2 or 0. It started odd (${proved.awake}), so it can never reach 0.`}
       onAgain={() => fresh()} againLabel="Next board"
       tiles={<>
@@ -181,7 +181,7 @@ export default function Glow() {
       </>} />
   )
   if (won && celebrate) return (
-    <Celebrate rang reward={won.reward} mood={perfect ? 'party' : 'proud'} party kicker={`${g.n}×${g.n} GLOW · ALL ASLEEP`} headline={perfect ? 'Perfect par!' : 'Sweet dreams!'}
+    <Celebrate stars={won.stars} rang reward={won.reward} mood={perfect ? 'party' : 'proud'} party kicker={`${g.n}×${g.n} GLOW · ALL ASLEEP`} headline={perfect ? 'Perfect par!' : 'Sweet dreams!'}
       sub={perfect ? `Everyone asleep in the fewest presses possible: ${g.par}.` : atPar ? `Par with help. Try the next one on your own!` : won.stars === 2 ? `Par was ${g.par}, so close! Can you find the shorter way?` : `Par was ${g.par}. Can you find the shorter way?`}
       onAgain={() => fresh()} againLabel="Next board"
       {...parResult({ moves: g.presses, par: g.par, stars: won.stars, xp: xpForBoard(g.n, won.stars), unit: 'press', seen: watched }, retry)}

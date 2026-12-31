@@ -146,7 +146,7 @@ function Game({ board, level, table, kicker, quick, paused, onNext, onRestart, r
   })
 
   if (won && celebrate) return (
-    <Celebrate rang reward={won.reward} kicker={kicker}
+    <Celebrate stars={won.stars} rang reward={won.reward} kicker={kicker}
       headline={order ? 'Order up!' : 'Breakfast is served!'}
       sub={flips <= board.par ? 'Right on par' : `Par is ${board.par}. Can you match it?`}
       onAgain={onNext} againLabel="Next stack"
