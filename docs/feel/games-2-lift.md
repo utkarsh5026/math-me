@@ -156,7 +156,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Slide
-**Status:** 💡 · **Wave:** 4 · **Today:** 4 of 12 · **Route:** D · **Size:** S
+**Status:** 🧪 · **Wave:** 4 · **Today:** 4 of 12 · **Route:** D · **Size:** S
 
 **Today.** Springy tiles and a gap (`Tile`, `Gap`, `LastTile` in `SlidePieces.tsx`). A whole line follows your finger, finished rows shine, the last tile drops in at the end. Five sounds. Nobody around.
 
@@ -165,6 +165,18 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **A tile is home (Numbers):** it sinks a hair, flush with the tray. In Maths mode it must not, since that would give its value away.
 - **A finished row:** a deeper *tock* right along it.
 - **Solved:** the last tile drops in and the peeper, out of holes, climbs out on top.
+
+**In the lab (`/lab/slide-blender`), waiting for a pick.** One set of real rules and one set of physics under three looks:
+
+| Moment | Toy tray | Bakery | Music box |
+|---|---|---|---|
+| A push | The front block shoots off, the rest follow and knock into it in turn (about 40 ms apart) | The same, and they squash | Each block rings its own note |
+| The gap | Pi peeps out, ducks, and pops up in the new one | A paper doily; Pi bakes behind the tray | Turning gears; Pi watches from the rim |
+| A block is home | Sinks a hair, a lower tock | Sprinkles | A high note floats off |
+| A finished row | Hops along it with a deep tock | A ring of icing and a cherry each | Plays its line of the tune |
+| Solved | The star block drops in and Pi climbs on top in a crown | The same, on the last cake | The whole tune in order, then Pi turns on a little stage |
+
+Not in the lab version: Maths mode, saved bests and undo. Maths must not sink, ring or ice a block that is home.
 
 **Files.** `SlidePieces.tsx`, `Slide.tsx`. **Goes well with** [`slide-4`](../hooks/slide.md), other goals. **Done when** a line of three pushed together sounds like three blocks.
 

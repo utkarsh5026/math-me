@@ -82,7 +82,7 @@ Flat today, or already in 3D with the models half made. In this order.
 |---|---|---|---|---|
 | ✅ #193 | **Nim** | 11 | W | Macaron towers at Ip's own table |
 | 🧪 | **Kitchen** | 12 | W | The soft-toy cast the user liked is in the lab. Left: food to match, then into the real game (steps C1 and C2) |
-| 💡 | **Slide** | 4 | W | Chunky painted wood blocks in a tray, numbers carved in. Push a line and they knock on one after another. Somebody lives in the gap and ducks when a block comes |
+| 🧪 | **Slide** | 4 | W | Three playable looks are in `/lab/slide-blender`, waiting for a pick. **Toy tray:** chunky painted wood blocks, numbers carved in, that knock on one after another, with Pi in the gap. **Bakery:** glazed cakes on a cloth, iced when a row is done. **Music box:** a note in every block, a tune when they're in order |
 | 💡 | **Make 24** | 2 | W or S | Four lumps of dough with their numbers pressed in. Squash two together and they become one. The last goes on Pi's scale, and 24 rings the bell. Numbers always face you |
 | 💡 | **Beat Tables** | 2 | W | A toy xylophone at your feet, notes rolling down a road to it, and a soft-toy band that arrives as you keep the beat |
 | 💡 | **Past Me** | 8 | W | A model stage seen from the front: crates with height, doors that sink, pads that give under your feet. Pi is the actor and its own past selves |
@@ -164,7 +164,7 @@ The user loves these as they are. Nothing starts here without their word.
 Nim is the example to copy: its lab version, its change of mind and its build are all in #193.
 
 1. **Find the idea.** Read the game, its section in `docs/feel/` and what the user has said about it. Say in one line what the player will want to touch.
-2. **Sculpt it in a script** in `src/lab/blender/`, never a hand-edited `.blend`. `table.py` is a short one to start from.
+2. **Sculpt it in a script** in `src/lab/blender/`, never a hand-edited `.blend`. `table.py` is a short one to start from; `slide.py` has carved numbers, cloth, and pictures of wood and cake painted by Blender (`picture`), worn by a model with `pic`.
 3. **Two or three playable looks** in `/lab`, on the real rules. **Stop and let the user choose.**
 4. **Rules in time, apart from the picture.** One file in `src/lib/` says what happens and when, with tests. The 3D only shows it (`nimDuel.ts` and `nimShow.ts`).
 5. **Build it on the shared parts:** `useBuddies` (it stops drawing when nothing moves or nobody can see it, simplifies on a slow phone, and fetches a game's own code and models through `also`) and `painter.ts` (light and shadow).
@@ -188,6 +188,7 @@ Build a shared part inside the first game that needs it, and share it on the sec
 
 ## Log
 
+- 2026-12-31 · Slide has three playable looks in the lab. New shared parts: numbers cut through a face or standing on it (`slide.py`), a cloth that falls over a table, and models that wear a picture such as wood grain (`loadPicture` in `painter.ts`).
 - 2026-12-31 · On their phone the user saw Nim's ending cut off at the edges. The camera now measures what it must show, and step 9 above is new.
 - 2026-12-31 · The user: don't restrict which Blender capabilities we use. Added [Use all of Blender](#use-all-of-blender).
 - 2026-12-31 · The plan was written, with an idea for every game we have. Nim (#193) is the first one done.

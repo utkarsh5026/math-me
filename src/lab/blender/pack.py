@@ -52,3 +52,7 @@ def pack(names, have, to):
 pack(SHIP, {**read('cast'), **read('pi')}, 'buddies/buddies.bin')
 table = read('table')
 pack(list(table), table, 'nimTable.bin')
+# Slide's lab looks. Its unpacked file is 2 MB, so only this one is kept: run build.py slide first to change it.
+if os.path.exists(os.path.join(HERE, 'slide.bin')):
+    slide = read('slide')
+    pack(list(slide), slide, '../lab/blender/slideLab.bin')
