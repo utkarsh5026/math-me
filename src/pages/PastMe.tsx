@@ -217,7 +217,7 @@ function Game({ board: b, kicker, paused, onHelp, onNext, retry, picker }: { boa
   if (won && celebrate) {
     const proved = phase === 'cant'
     return (
-      <Celebrate rang={!proved} perfect={won.stars === 3} reward={won.reward} kicker={kicker} mood={won.stars === 3 ? 'party' : 'proud'} headline={proved ? "Can't be done!" : 'You got you out!'}
+      <Celebrate stars={won.stars} rang={!proved} perfect={won.stars === 3} reward={won.reward} kicker={kicker} mood={won.stars === 3 ? 'party' : 'proud'} headline={proved ? "Can't be done!" : 'You got you out!'}
         sub={proved ? 'Not even with a hundred of you.' : b.par !== null && turns > b.par ? `Par is ${b.par}. Who was waiting too long?` : 'Right on par'}
         onAgain={onNext} againLabel="Next room"
         {...parResult({ moves: turns, par: b.par, stars: won.stars, xp: xpForBoard(b.level, won.stars), unit: 'turn' }, retry, 'Retry this room')}

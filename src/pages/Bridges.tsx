@@ -206,7 +206,7 @@ function Game({ board: b, kicker, paused, onHelp, onNext, picker }: { board: Boa
   })
 
   if (done && celebrate) return (
-    <Celebrate perfect={done.stars === 3} reward={done.reward} kicker={kicker} mood={done.stars === 3 ? 'party' : 'proud'} headline={end === 'proved' ? "It can't be done!" : 'Every island linked!'}
+    <Celebrate stars={done.stars} perfect={done.stars === 3} reward={done.reward} kicker={kicker} mood={done.stars === 3 ? 'party' : 'proud'} headline={end === 'proved' ? "It can't be done!" : 'Every island linked!'}
       sub={end === 'proved' ? 'One end is always left over' : cuts ? 'Can you do one without cutting anyone off?' : 'Nobody was ever cut off'} onAgain={onNext} againLabel="Next board"
       tiles={<>
         <PopTile label="TIME" tone="sky">{formatMs(done.ms)}</PopTile>

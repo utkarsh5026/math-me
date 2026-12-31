@@ -97,7 +97,7 @@ After changing a model: `build.py` (needs Blender's Python), then `pack.py` (nee
 
 ## Next
 
-**The other games.** They still show the drawn Pi (`Mascot.tsx`), so today the app has two Pis. Take them a few at a time, the ones where Pi talks first: Balance, One Lie, Pi Cheats and Boss Battle. **Cut** is played against Pi too, so there it should become Ip, on the building site. The results screen (`Celebrate.tsx`) is on every game, so it is worth the most.
+**The other games.** They still show the drawn Pi (`Mascot.tsx`), so today the app has two Pis. Take them a few at a time, the ones where Pi talks first: Balance, One Lie, Pi Cheats and Boss Battle. **Cut** is played against Pi too, so there it should become Ip, on the building site. The results screen is done.
 
 **More idle scenes, for a branch of their own.** Try them at `/lab/scenes`; each is a list of cues in `scenes.ts`. Ideas:
 
@@ -226,7 +226,8 @@ Reduced motion: no bobbing or breathing, but faces still change, because they te
 
 ## Log
 
-- 2026-12-31 · `/lab/win-screen`, waiting for the user's pick. Three ways to bring the soft-toy Pi to the results screen every game shares, each with five endings (perfect, solved, new best, beat Ip, not this time): On the page (Pi where the drawn one is today), Star catch (Pi leaps up and knocks the stars you earned alight) and Hilltop (a big scene with the score on a sheet). When you beat Ip it throws a tantrum beside a dancing Pi. The score and buttons never wait for the show.
+- 2026-12-31 · The user picked **Star catch**, and it's on the results screen of every game (`WinStage.tsx`, `WinShow`). A game passes `stars` to `Celebrate`, or `beatIp` for a duel; `winShowFor` picks the ending. The sound, confetti and level-up wait for the last star, at most four seconds; the score and buttons never do. The prototype is deleted.
+- 2026-12-31 · `/lab/win-screen`. Three ways to bring the soft-toy Pi to the results screen every game shares, each with five endings (perfect, solved, new best, beat Ip, not this time): On the page (Pi where the drawn one is today), Star catch (Pi leaps up and knocks the stars you earned alight) and Hilltop (a big scene with the score on a sheet). When you beat Ip it throws a tantrum beside a dancing Pi. The score and buttons never wait for the show.
 - 2026-12-31 · The user picked **Follow**, and it's on Home: on a phone the camera is close while Pi talks, then goes back to show both trees and whatever Ip is up to. Wide cards and reduced motion keep still. The prototype is deleted.
 - 2026-12-31 · `/lab/home-view`. On their phone Pi was so big that the place round it couldn't be seen: the card is nearly square there, and the camera was set for a wide one. Three framings beside today's: Wide (the camera further back), Tall (a bigger window, edge to edge) and Follow (close to talk, then back to show the hills). Scenes now start past the edge of the picture however wide it is.
 - 2026-12-31 · **Pi and Ip are in the app.** The user: "insanely good... start building now this version in the app", without slowing it down. Home's hill with the sunset and seven scenes, the opening, a "Beat Ip" card, and Ip as the opponent in Nim and Hex. The models went from about 520 KB zipped to 175 KB. On a test machine slowed to a quarter, Home is on screen just as soon as before; the code takes 2 to 5 ms a picture, and nothing once you scroll past. **Not measured: a real phone's graphics chip.** That is still C3. They asked for more idle scenes on another branch and for the characters to be usable in every game: see [Next](#next) and `/add-character`.

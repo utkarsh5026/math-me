@@ -173,7 +173,7 @@ function Game({ board: b, kicker, paused, onHelp, onNext, retry, picker }: { boa
   if (won && celebrate && chain) {
     const result = parResult({ moves: nudges, par: b.par, stars: won.stars, xp: xpForBoard(b.level, won.stars), unit: 'nudge' }, retry)
     return (
-      <Celebrate rang reward={won.reward} kicker={kicker} mood={won.stars === 3 ? 'party' : 'proud'} headline="Every cake is dry!" sub="Right on par"
+      <Celebrate stars={won.stars} rang reward={won.reward} kicker={kicker} mood={won.stars === 3 ? 'party' : 'proud'} headline="Every cake is dry!" sub="Right on par"
         onAgain={onNext} againLabel="Next board" {...result} {...(nudges <= b.par && wetRun && !gaveMove(hint) ? { sub: 'On par, after a wet cake. Can you do it with the first Achoo?' } : {})}
         tiles={<>
           <PopTile label="NUDGES" tone="orange">{nudges}</PopTile>

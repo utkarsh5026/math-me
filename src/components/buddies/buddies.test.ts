@@ -7,7 +7,7 @@ import { unpack, type Model } from './pack'
 import { addModels, hasModel } from './painter'
 import { SCENES } from './scenes'
 import file from './buddies.bin?url&inline'
-import { HomeShow, MeetShow, RivalShow, SoloShow } from './shows'
+import { HomeShow, MeetShow, RivalShow, SoloShow, WinShow } from './shows'
 
 const packed = await (await fetch(file)).arrayBuffer()
 const whole = unpack(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
@@ -48,6 +48,20 @@ describe('the shows only draw what the app ships', () => {
     known(drawn(new RivalShow(), 12))
     for (const x of SCENES) { const s = new HomeShow(); s.dark = x.when === 'night'; drawn(s, 1); s.play(x.name); known(drawn(s, x.secs + 1)); s.dark = !s.dark; known(drawn(s, 4)) }
   })
+})
+
+const KINDS = ['duel', 'best', 'beaten', 'perfect', 'solved', 'cheer', 'over'] as const
+describe('the end of a game', () => {
+  it('lights the stars you earned one by one, then starts the party, once', () => {
+    for (const kind of KINDS) for (const stars of [0, 1, 2, 3]) {
+      const s = new WinShow(kind, stars), got: number[] = []; let done = 0; s.onStar = i => { expect(done).toBe(0); got.push(i) }; s.onDone = () => { done++ }
+      known(drawn(s, 16)); expect(got).toEqual([0, 1, 2].slice(0, stars)); expect(done).toBe(1); expect(s.caught).toBe(stars)
+      expect(s.quiet || kind === 'duel').toBe(true)
+    }
+  })
+  it('takes under four seconds even for three stars', () => { const s = new WinShow('perfect', 3); let done = false; s.onDone = () => { done = true }; drawn(s, 3.8); expect(done).toBe(true) })
+  it('has everything in place at once with reduced motion', () => { const s = new WinShow('best', 2); let done = 0; s.onDone = () => { done++ }; s.pi.calm = true; drawn(s, 2); expect([s.caught, done, s.pi.crown, s.resting]).toEqual([2, 1, true, true]) })
+  it('gives the crown only for a record, and Ip only in a duel', () => { for (const kind of KINDS) { const s = new WinShow(kind, 0); drawn(s, 3); expect(s.pi.crown).toBe(kind === 'best'); expect(s.duo).toBe(kind === 'duel') } })
 })
 
 describe('the idle scenes', () => {

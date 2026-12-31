@@ -220,7 +220,7 @@ function Game({ board, level, kicker, onNext, onHelp, picker }: {
 
   if (won && celebrate) {
     if (phase === 'count' && proof) return (
-      <Celebrate rang reward={won.reward} kicker={kicker} headline="Proved it!" mood="proud" party
+      <Celebrate stars={won.stars} rang reward={won.reward} kicker={kicker} headline="Proved it!" mood="proud" party
         sub="This one can't be untangled, and you counted why."
         onAgain={onNext} againLabel="Next network"
         tiles={<>
@@ -235,7 +235,7 @@ function Game({ board, level, kicker, onNext, onHelp, picker }: {
       </Celebrate>
     )
     return (
-      <Celebrate rang best={won.record && won.best !== undefined && !(pic && freshPic)} perfect={won.stars === 3} reward={won.reward} kicker={kicker} headline="Untangled!"
+      <Celebrate stars={won.stars} rang best={won.record && won.best !== undefined && !(pic && freshPic)} perfect={won.stars === 3} reward={won.reward} kicker={kicker} headline="Untangled!"
         sub={pic && freshPic ? `New picture! ${gallery.length} / ${PICTURES.length} in your gallery.` : won.record && won.best !== undefined ? `New best time on ${level}!` : won.best !== undefined ? `Best on ${level}: ${formatMs(won.best)}` : wrongClaim ? 'Max 2 stars after the wrong "Can\'t be done".' : `First ${level} network done!`}
         onAgain={onNext} againLabel="Next network"
         tiles={<>
