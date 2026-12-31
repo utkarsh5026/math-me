@@ -239,7 +239,7 @@ Both play on today's show (`PancakeShow`), so the rules, par, hints and stars ar
 
 ## Beat Tables
 
-**Status:** 💡 · **Wave:** 2 · **Today:** 2 of 12 · **Route:** A, the road camera · **Size:** M
+**Status:** 🧪 one look in the lab (`/lab/beat-tables-band`): a pier at sunset with the band's stage at its end. The first three (a road, a music-box drum, a bandstand over flat lanes) shared the daylight and pastels of the finished games, so they were dropped · **Wave:** 2 · **Today:** 2 of 12 · **Route:** A, the road camera · **Size:** M
 
 **Today.** `XyloStage` in `BeatPieces.tsx`: candy bars slide down three lanes at an even speed onto a line, and tapping the right one plays the tune's next note. The tune is good. The screen is three white columns.
 

@@ -68,7 +68,7 @@ What it doesn't give: feelings, sound, a good idea. Those are still ours.
 
 These four were made before the rule and share a light. That daylight is now used up: the next game brings its own.
 
-**The painter has to learn some of this.** Today it has one sun and is best at soft things. Curtain's lab looks added a spotlight, up to four small lamps (`spot` and `lamps` in a mood), paper that a lamp shines through (`thin`) and hanging cloth (`hang`). Clear glass is still to be added. Build each inside the first game that needs it, then share it.
+**The painter has to learn some of this.** Today it has one sun and is best at soft things. Curtain's lab looks added a spotlight, up to four small lamps (`spot` and `lamps` in a mood), paper that a lamp shines through (`thin`) and hanging cloth (`hang`). Beat Tables' pier added frosted glass that light comes through (`glass`) and a sea that mirrors the sky (`sea`). Clear glass you can see things through is still to be added. Build each inside the first game that needs it, then share it.
 
 ## Use all of Blender
 
@@ -122,7 +122,7 @@ Flat today, or already in 3D with the models half made. In this order.
 | 🧪 | **Kitchen** | 12 | W | The soft-toy cast the user liked is in the lab. Left: food to match, then into the real game (steps C1 and C2) |
 | ✅ #195 | **Slide** | 10 | W | A wooden toy tray: painted blocks with the numbers cut in, that knock into each other one after another, and Pi living in the gap |
 | ✅ #196 | **Make 24** | 2 | W or S | Four lumps of dough with their numbers pressed in. Squash two together and they become one. The last goes on Pi's scale, and 24 rings the bell. Numbers always face you |
-| 💡 | **Beat Tables** | 2 | W | A toy xylophone at your feet, notes rolling down a road to it, and a soft-toy band that arrives as you keep the beat |
+| 🧪 | **Beat Tables** | 2 | W | A sea-glass xylophone at the end of a pier at sunset, answers rolling down the boards to it, and a soft-toy band that arrives as you keep the beat. In the lab (`/lab/beat-tables-band`). Place: a pier over the sea. Light: a low sun behind the stage; by night it has set and strings of lights take over. Material: frosted sea glass on weathered boards. Camera: down the length of the pier. Colours: coral, gold, deep teal |
 | ✅ #208 | **Past Me** | 8 | W | A snowy garden at dusk. Past selves are snowmen that talk to you, everyone carries a lantern and leaves footprints, and in a rewind the snow falls up |
 | ✅ #203 | **Curtain** | 7 | W | A small dark velvet theatre seen from the stalls. Ip is the magician, Pi sits with you, and they both talk |
 | 💡 | **Wrap** | 6 | W or S | Belts over real rollers, so you see what leaves on the right travel under and come up on the left |
