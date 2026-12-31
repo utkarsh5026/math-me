@@ -1,6 +1,6 @@
 # Balance
 
-> Mode `balance` · Page `src/pages/Balance.tsx` · Logic `src/lib/balance.ts` · How to play: none yet
+> Mode `balance` · Page `src/pages/Balance.tsx` · Logic `src/lib/balance.ts` · How to play `src/lib/balanceHowto.ts`
 
 ## The fun
 
@@ -17,7 +17,7 @@ Three levels, then nothing new. Once the 12-coin plan is learned, it's done.
 | balance-1 | How far can you push it? | unlock, proof | 📝 | |
 | balance-2 | Pi narrates the dodge | character | ✅ | #116 |
 | balance-3 | Your plan as a tree | reveal | ✅ | #118 |
-| balance-4 | A How to play sheet | onboarding | 💡 | |
+| balance-4 | A How to play sheet | onboarding | ✅ | |
 
 Shared systems that matter most here: G3, G7.
 
@@ -65,11 +65,11 @@ Shared systems that matter most here: G3, G7.
 
 After each weighing Pi says a line about the result it chose ("Ha! Down goes the left."), so the adversary feels like a scheming character. Lines in a table, picked by outcome; no effect on play.
 
-**What the player sees.** When the seesaw lands, Pi hops and a line pops into its speech bubble with a spring, in bold above the usual "The left end went down. 4 suspects left." Pi's face matches the line (a giggle, a smug look, a cheer). When the result leaves one coin, Pi grumbles instead ("Rats. Nowhere left to hide."). With reduced motion the line just appears.
+**What the player sees.** When the trays settle, a line pops into its speech bubble with a spring, in bold above the usual "The left tray went down. 4 suspects left." Pi's face matches the line (a giggle, a smug look, a cheer). When the result leaves one coin, Pi grumbles instead ("Rats. Nowhere left to hide."). With reduced motion the line just appears.
 
-**Rules.** `PI_LINES` in `src/lib/balance.ts` has six lines for each result and `PI_CORNERED` four for when one case or none is left. `piLine(out, cornered, used)` picks a line from that table that Pi hasn't said this round, and never the line it said last. A line only says which end went down, or for an even result that the fake is off the seesaw (always true), so it never misleads; it never names a coin.
+**Rules.** `PI_LINES` in `src/lib/balance.ts` has six lines for each result and `PI_CORNERED` four for when one case or none is left. `piLine(out, cornered, used)` picks a line from that table that Pi hasn't said this round, and never the line it said last. A line only says which tray went down, or for an even result that the fake is off the trays (always true), so it never misleads; it never names a coin.
 
-**Tests.** Every table has enough lines; left lines only say left, right lines only right, even lines never mention an end going down; every line is used before one repeats and none comes twice in a row; picking a line doesn't change `piPick`.
+**Tests.** Every table has enough lines; left lines only say left, right lines only right, even lines never mention a tray going down; every line is used before one repeats and none comes twice in a row; picking a line doesn't change `piPick`.
 
 ## balance-3 · Your plan as a tree
 
@@ -87,7 +87,7 @@ After a win, a tree fills in: every branch your weighings would have handled, wh
 
 ## balance-4 · A How to play sheet
 
-**Status:** 💡 · Through `/add-howto`. Balance is on the ROADMAP's "next, one at a time" list.
+**Status:** ✅ · Built: three steps in `src/lib/balanceHowto.ts`, drawn by `src/components/BalanceHowTo.tsx`.
 
 ---
 
