@@ -86,6 +86,11 @@ const hexNote = (k: number) => [262, 294, 330, 392, 440][k % 5] * 2 ** Math.floo
 /** Hex: every rival has a voice of their own, in Hz. */
 const HEX_VOICE: Record<string, number> = { pip: 620, dash: 520, swipe: 440, twins: 560, hoot: 300, pi: 380 }
 
+/** Step `i` of a five-note scale from `base`, for Loop's plucks. */
+const loopNote = (i: number, base: number) => base * 2 ** (([0, 2, 4, 7, 9][i % 5] + 12 * Math.floor(i / 5)) / 12)
+/** Loop's strawberry rubber: a small snap, then a note that starts sharp and settles. */
+const loopPluck = (f: number, at = 0, v = 1, dur = 0.12) => { hiss(at, 0.012, 0.05 * v, 5200, 1800); tone(f * 1.22, at, 0.03, 'triangle', 0.07 * v, f); tone(f, at + 0.012, dur, 'triangle', 0.1 * v, f * 0.985); tone(f * 2, at + 0.012, dur * 0.5, 'sine', 0.03 * v) }
+
 export const sfx = {
   /** Rising pitch with the combo, so a streak literally sounds like it is building. */
   correct(run = 0) { if (!on()) return; const base = 520 * Math.pow(2, Math.min(run, 12) / 12); tone(base, 0, 0.12, 'triangle'); tone(base * 1.5, 0.06, 0.14, 'triangle', 0.12) },
@@ -716,12 +721,12 @@ export const sfx = {
   /** An Untangle picture appears: a bright C E G C "ta-da" on a triangle, then a high sparkle. */
   untanglePicture() { if (!on()) return; [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.07, 0.16, 'triangle', 0.13)); tone(1568, 0.32, 0.4, 'sine', 0.07) },
   untangleCount(i = 0, over = false) { if (!on()) return; if (over) { tone(150, 0, 0.3, 'square', 0.08); tone(110, 0.1, 0.35, 'square', 0.07) } else tone(392 * Math.pow(2, Math.min(i, 24) / 12), 0, 0.07, 'triangle', 0.09) },
-  /** Loop: a piece of rope goes down, a springy pluck that climbs a little as the loop grows. */
-  loopDraw(len = 0) { if (!on()) return; const f = 392 * Math.pow(2, (Math.min(len, 24) * 0.5) / 12); tone(f, 0, 0.09, 'triangle', 0.11, f * 1.35) },
-  /** Loop: a piece of rope comes up, the pluck sliding down. */
-  loopErase() { if (!on()) return; tone(620, 0, 0.1, 'sine', 0.09, 280) },
+  /** Loop: a piece of rope goes down, a rubber pluck with a small snap in front, a step higher for every few pieces lying there (`len`). */
+  loopDraw(len = 0) { if (!on()) return; loopPluck(loopNote(Math.min(9, Math.floor(len / 3)), 330)) },
+  /** Loop: a piece of rope or a ✕ comes up, the pluck sliding down. */
+  loopErase() { if (!on()) return; tone(560, 0, 0.09, 'triangle', 0.07, 250) },
   /** Loop: a ✕ goes down, two tiny sprinkle ticks. */
-  loopCross() { if (!on()) return; tone(1500, 0, 0.03, 'square', 0.03); tone(1900, 0.03, 0.03, 'square', 0.025) },
+  loopCross() { if (!on()) return; tone(1500, 0, 0.03, 'triangle', 0.05); tone(1900, 0.03, 0.03, 'triangle', 0.04) },
   /** Loop: a sweet gets all its sides, a pop and two bells, a step higher for each sweet in a row. */
   loopMet(streak = 1) {
     if (!on()) return
@@ -729,9 +734,11 @@ export const sfx = {
     tone(700, 0, 0.05, 'sine', 0.14, 1400); tone(784 * k, 0.05, 0.1, 'sine', 0.1); tone(1175 * k, 0.1, 0.18, 'sine', 0.09)
   },
   /** Loop: a sweet has too many sides, or a gumdrop three ropes, a low boing. */
-  loopOver() { if (!on()) return; tone(330, 0, 0.22, 'sine', 0.14, 130) },
-  /** Loop: the loop closes but some sweets disagree, a sour square-wave wah-wah. */
-  loopSour() { if (!on()) return; tone(330, 0, 0.2, 'square', 0.06, 290); tone(260, 0.2, 0.34, 'square', 0.06, 190) },
+  loopOver() { if (!on()) return; tone(330, 0, 0.2, 'sine', 0.13, 165) },
+  /** Loop: the loop closes but some sweets disagree: the rope pulls tight, then slides down and wobbles. */
+  loopSour() { if (!on()) return; tone(300, 0.08, 0.12, 'triangle', 0.09, 420); tone(420, 0.22, 0.42, 'triangle', 0.11, 196); tone(428, 0.22, 0.42, 'triangle', 0.07, 190) },
+  /** Loop: an unhappy sweet spits, the `i`th in a row. */
+  loopSpit(i = 0) { if (!on()) return; hiss(0, 0.05, 0.1, 3800, 900); tone(520 - (i % 4) * 40, 0, 0.06, 'sine', 0.08, 240) },
   /** Bridges: a bridge lands, three quick wooden knocks running across, higher for the second one alongside. */
   bridgeLay(k = 1) { if (!on()) return; for (let i = 0; i < 3; i++) tone((k === 2 ? 440 : 330) + i * 55, i * 0.04, 0.05, 'triangle', 0.12, 220) },
   /** Bridges: an island has all its bridges, a two-note chime that climbs a scale as more are done (`k` from 0). */
@@ -744,10 +751,18 @@ export const sfx = {
   },
   /** Bridges: a group is cut off from the rest, a foghorn in two low sagging notes. */
   bridgeCut() { if (!on()) return; tone(196, 0, 0.22, 'triangle', 0.16, 185); tone(147, 0.24, 0.36, 'triangle', 0.16, 131) },
-  /** Loop: solved, a gumball rolls once round the loop (`lap` seconds), then a C-E-G-C chord. */
-  loopZip(lap = 1) { if (!on()) return; tone(330, 0, lap, 'triangle', 0.08, 1320); [523, 659, 784, 1046].forEach((f, i) => tone(f, lap + i * 0.06, 0.4, 'triangle', 0.12)) },
-  /** Loop: one ring of candies fills the jar, a bright pop a major third higher each ring. */
-  loopRing(i = 0) { if (!on()) return; const f = 600 * Math.pow(2, (Math.min(i, 8) * 4) / 12); tone(f, 0, 0.08, 'sine', 0.1, f * 1.6) },
+  /** Loop: solved, the pull runs round the rope in `lap` seconds: plucks up the scale. The second time round (full marks) starts higher. */
+  loopZip(lap = 0.5, again = false) { if (!on()) return; for (let i = 0; i < 9; i++) loopPluck(loopNote(i + (again ? 4 : 0), 440), (lap * i) / 9, 0.6, 0.07) },
+  /** Loop: the scoop comes up off the tray with its sweets. */
+  loopLift() { if (!on()) return; tone(260, 0, 0.3, 'triangle', 0.09, 620); hiss(0.02, 0.28, 0.07, 700, 2600) },
+  /** Loop: the scoop drops back, a soft thump and a chord. Full marks (3 stars) is wider, ends higher and rings on. */
+  loopScoop(stars = 3) {
+    if (!on()) return
+    boom(120, 0, 0.26, 0.32, 48); hiss(0, 0.1, 0.16, 1500, 200)
+    ;(stars >= 3 ? [523, 659, 784, 1047, 1319, 1568] : stars === 2 ? [523, 659, 784] : [392, 523]).forEach((f, i) => tone(f, 0.04 + i * 0.045, stars >= 3 ? 0.75 : 0.35, 'triangle', stars >= 3 ? 0.11 : 0.09))
+  },
+  /** Loop: one ring of candies fills the loop, a bright pop higher each ring. */
+  loopRing(i = 0) { if (!on()) return; const f = loopNote(Math.min(i, 5) * 2, 620); tone(f, 0, 0.08, 'sine', 0.09, f * 1.6) },
   /** Loop: tapping a candy in the jar, a quick upward pop. */
   loopPop() { if (!on()) return; tone(500, 0, 0.06, 'sine', 0.12, 1100) },
   /** Loop: the inside-or-outside ray hops a rope, a little higher each hop. */
