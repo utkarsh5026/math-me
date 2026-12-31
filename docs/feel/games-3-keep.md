@@ -137,18 +137,6 @@ The five monsters along the trail are the model for new characters too: each has
 
 **What the note may say.** It rises as a jug fills, like air in a bottle, and follows only how full the jug is, which is printed under it. The show is never told the target before the board is over, so no jug can sound or look right too soon. (In the Café a jug that matches the order does glow, as it did.)
 
-**Blender looks (in the lab, not chosen yet).** What each moment becomes; the timings and the sounds are today's.
-
-| Moment | Elephants at the glowing pool |
-|---|---|
-| Fill | A hanging blossom slides over, opens and pours light into a flower hat |
-| Pick up | It marches on the spot, trunk in the air |
-| Pour | It stays put; the trunk swings over and squirts an arc into the other's hat, and the light goes with it |
-| Empty | Down into the pool, in bright rings, and its light goes out |
-| Thinking | Trunks sway, ears flap, tails wag, fireflies wander |
-| A move it can't make | A wince and a wobble, and Pi winces too |
-| Solved | It turns right round, trunk up and ears flapping, the pool's light flickers, Pi throws a party |
-
 **Not known.** Nobody has seen it on a phone or heard it. Painting takes about 9 to 15 ms a frame at 540 px without a graphics chip, the cellar the most.
 
 ## One Lie

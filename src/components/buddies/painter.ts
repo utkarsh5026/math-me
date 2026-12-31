@@ -64,7 +64,7 @@ ${BEND}
 void main(){ vec2 lean; vec4 at=bent(p,lean); vec3 q2=q+vec3(q.y*lean.x,0.,q.y*lean.y); mp=p*S3; mn=q; v=col; if(HO){ vec2 h=vec2(p.x*.5+.5,.5-p.y*.5); vec3 o=hung(h); at=vec4(o,1.); q2=normalize(cross(o-hung(h+vec2(0.,.01)),hung(h+vec2(.002,0.))-o))*-1.; q2*=q2.z<0.?-1.:1.; v.a=mix(.12,1.,smoothstep(-1.1,1.,sin(h.x*44.))); } vec4 a=M*at; w=a.xyz; k=dot(K,vec4(p,1.)); g=wet; vec3 x=M[0].xyz,y=M[1].xyz,z=M[2].xyz; n=mat3(cross(y,z),cross(z,x),cross(x,y))*q2; l=LP*vec4(w+normalize(n)*.03,1.); gl_Position=VP*a; }`
 const FS = `#version 300 es
 precision highp float; precision highp sampler2DShadow; in vec3 w,n,mp,mn; in vec4 l,v; in float k,g; out vec4 o;
-uniform vec4 PU; uniform sampler2D P; uniform vec3 C,E,L,SUN,SKY,FLOOR,FOG,IN; uniform vec4 U,B[2]; uniform vec2 R; uniform float GL; uniform ivec2 T; uniform sampler2DShadow D; uniform sampler2D Z;
+uniform vec4 PU; uniform sampler2D P; uniform vec3 C,E,L,SUN,SKY,FLOOR,FOG,IN; uniform vec4 U,B[2]; uniform vec2 R; uniform ivec2 T; uniform sampler2DShadow D; uniform sampler2D Z;
 // A spotlight (where it hangs and how narrow; which way it points and whether it's on) and small lamps (where and how far; colour).
 uniform vec4 SA,SD,LA[4]; uniform vec3 LB[4]; uniform int LN;
 float noise(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
@@ -100,8 +100,6 @@ void main(){
   r=mix(r,c*(.42+smoothstep(-.45,.15,F.y)*.6+smoothstep(.2,.75,F.y)*.7)*mix(.6,1.,ao)+SUN*smoothstep(.78,.97,dot(F,L))*1.1*beam,metal);
   // The big soft lamp, seen in whatever is wet; on dry things only a sheen is left of it.
   float lamp=smoothstep(.84,.985,dot(F,L)); r+=SUN*(lamp*.62*wet+pow(max(dot(N,normalize(L+V)),0.),9.)*.07*dry)*mix(.25,1.,sh)*beam*ao+SKY*pow(edge,4.)*.4*wet*ao;
-  // Glass: you see through its middle, its edges gather colour, and a tall window and the lamp shine on it.
-  if(GL>0.){ float rim=pow(edge,1.9), pane=smoothstep(.34,.4,F.x*-1.)*smoothstep(.64,.58,F.x*-1.)*smoothstep(-.5,-.2,F.y)*smoothstep(.72,.5,F.y)*step(0.,F.z), a=mix(.05,GL,rim), hi=(pane*.42+smoothstep(.9,.985,dot(F,L))*.7*beam+smoothstep(.8,.95,F.x)*step(0.,F.z)*.12)*(gl_FrontFacing?1.:.35); o=vec4(sqrt(mix(c,vec3(1.),.35)*(SKY+SUN*beam))*a+vec3(hi),min(1.,a+hi)); return; }
   r=mix(r,c*1.3,U.y); r=mix(r,FOG*FOG,smoothstep(15.,34.,length(E-w))*(1.-U.y));
   // Bright things ease up to white.
   r=mix(r,.84+.16*(1.-exp(-(r-.84)/.16)),step(.84,r)); o=vec4(sqrt(max(r,0.))+(grain-.5)/200.,1.)*U.z*soft1;
@@ -208,11 +206,10 @@ export class CastPainter implements Brush {
       // Sizes are the model's own, so grain is as fine on a small block as on a big table.
       const w = i.pic && this.wear(i.pic.name), len = (k: number) => Math.hypot(i.m[k], i.m[k + 1], i.m[k + 2])
       if (w && i.pic) { gl.bindTexture(gl.TEXTURE_2D, w); gl.uniform3f(this.u(p, 'S3'), len(0), len(4), len(8)); gl.uniform4f(this.u(p, 'PU'), 1 / i.pic.size, ...i.pic.at, i.pic.top ? 1 : 0) } else gl.uniform4f(this.u(p, 'PU'), 0, 0, 0, 0)
-      gl.uniform3fv(this.u(p, 'C'), i.c); gl.uniform1f(this.u(p, 'GL'), i.glass ?? 0); gl.uniform4f(this.u(p, 'U'), i.shine ?? 0.35, i.glow ?? 0, i.alpha ?? 1, i.thin ? 2 : i.slice ? 1 : 0); gl.uniform3fv(this.u(p, 'IN'), i.slice?.inside ?? i.c); gl.drawElements(gl.TRIANGLES, one(p, i), gl.UNSIGNED_SHORT, 0) }
-    for (const i of this.list) if (i.alpha === undefined && !i.glass) paint(i)
+      gl.uniform3fv(this.u(p, 'C'), i.c); gl.uniform4f(this.u(p, 'U'), i.shine ?? 0.35, i.glow ?? 0, i.alpha ?? 1, i.thin ? 2 : i.slice ? 1 : 0); gl.uniform3fv(this.u(p, 'IN'), i.slice?.inside ?? i.c); gl.drawElements(gl.TRIANGLES, one(p, i), gl.UNSIGNED_SHORT, 0) }
+    for (const i of this.list) if (i.alpha === undefined) paint(i)
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false)
-    // Glass, and water you can see into, go far side first, then near side.
-    for (const i of this.list) if (i.glass || (i.slice && i.alpha !== undefined)) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); paint(i); gl.cullFace(gl.BACK); paint(i); gl.disable(gl.CULL_FACE) } else if (i.alpha !== undefined) paint(i)
+    for (const i of this.list) if (i.alpha !== undefined) paint(i)
     gl.depthMask(true); gl.activeTexture(gl.TEXTURE0); this.list = []; this.heads = []
   }
 }
