@@ -234,17 +234,19 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **Sorted:** the audience stands up, hats in the air, and Pi hands you the wand.
 - **Not sorted:** a gasp along the row at the first wrong card, and the curtain drops half way with Pi looking round it.
 
+**Who does the trick:** Ip, not Pi (the user, 31 December 2026: it's the one setting the challenge). Pi watches with you and gives nothing away before the reveal. The build has to change "Pi's trick" to Ip's everywhere: the page, How to play, `README.md`.
+
 **In the lab:** `/lab/curtain`, on the real rules (`src/lab/blender/curtainShow.ts`, models in `curtain.py`).
 
 | Moment | Today | Front row | Shadow play |
 |---|---|---|---|
 | New row | Cards slide in | The curtain opens on it | The lantern goes out, then lights the next row |
 | Hide | Cards turn, a dark layer comes down | The house lights go down as they turn | A flap shuts the light out of each number |
-| Pi's trick | A soft oval of light, a banner | One spotlight finds the cards, Pi's wand dips | The lantern moves behind them |
+| Ip's trick | A soft oval of light, a banner | One spotlight finds the cards, Ip's wand dips | The lantern moves behind them |
 | Your move | Arcs | The one that goes furthest goes over the top | The same, on sticks |
 | Reveal | Drumroll, then the cards | Drumroll, a beat of silence, then the light goes from card to card | The same silence, then the numbers light up |
-| Sorted | Mint, a hop | House lights up, the audience jumps and hats fly | Day breaks, and the paper turns to colour |
-| Not sorted | Coral, a shake | The light goes to the first wrong card, the curtain sinks in a little | The lantern burns red |
+| Sorted | Mint, a hop | House lights up, the audience jumps, hats fly, Pi flies up to cheer and Ip has a tantrum | Day breaks, and the paper turns to colour |
+| Not sorted | Coral, a shake | The light goes to the first wrong card, the curtain sinks in a little, and Ip gloats | The lantern burns red |
 
 **Files.** `CurtainPieces.tsx`, `Curtain.tsx`. **Don't** let the audience react to your moves before the reveal, or they'd be a hint. Cards must still be easy to follow, so nothing passes in front of them. **Done when** a second row starts as quickly as today.
 

@@ -18,7 +18,7 @@ import { FrontRow, ShadowPlay } from './blender/curtainShow'
 const LOOKS = [{ v: 'front', label: 'Front row' }, { v: 'shadow', label: 'Shadow play' }] as const
 type Look = (typeof LOOKS)[number]['v']
 const ABOUT: Record<Look, string> = {
-  front: 'A small dark theatre, seen from behind the audience. One spotlight finds each card. Velvet, brass and old boards.',
+  front: 'Ip’s small dark theatre. You watch from behind the audience, next to Pi. One spotlight finds each card. Velvet, brass and old boards.',
   shadow: 'A paper screen with a lantern behind it. The cards are paper puppets, and light shines through their numbers until a flap shuts them.',
 }
 const also = () => Promise.all([loadModels(bin), loadPicture('wood', wood), loadPicture('paper', paper)]).then(() => undefined)
@@ -36,7 +36,7 @@ export default function CurtainLab() {
 }
 
 type Step = 'study' | 'trick' | 'blind' | 'peek' | 'reveal' | 'ok' | 'bad'
-const SAY: Record<Step, string> = { study: 'Remember the row. Then I hide it and do a little trick.', trick: 'Keep your eye on the cards…', blind: 'Your turn: smallest on the left.', peek: 'A quick peek.', reveal: 'Ta…', ok: 'Ta-da! Sorted.', bad: 'Not quite. Have another go?' }
+const SAY: Record<Step, string> = { study: 'Remember the row. Then Ip hides it and does a trick.', trick: 'Ip: Try and follow this!', blind: 'Your turn: smallest on the left.', peek: 'A quick peek.', reveal: 'Ta…', ok: 'Ta-da! You beat Ip.', bad: 'Ip: Ha! Fooled you!' }
 
 function Play({ look, level }: { look: Look; level: Level }) {
   const dark = useTheme() === 'dark', on = useData().sound, { n } = RULES[level]
@@ -63,16 +63,16 @@ function Play({ look, level }: { look: Look; level: Level }) {
     const m = moves[moves.length - 1]; if (step !== 'blind' || !m) return
     sfx.tap(); show?.move(m.k === 'left' ? { k: 'right' } : m.k === 'right' ? { k: 'left' } : m); setMoves(q => q.slice(0, -1))
   }
-  const peek = () => { if (step !== 'blind' || peeked) return; setPeeked(true); setStep('peek'); sfx.curtainPeek(); show?.go('peek', 'giggle'); show?.turn(false, 0.04); later(() => show?.turn(true, 0.04), 1.25); later(() => { setStep('blind'); show?.go('blind', 'wait') }, 1.5) }
+  const peek = () => { if (step !== 'blind' || peeked) return; setPeeked(true); setStep('peek'); sfx.curtainPeek(); show?.go('peek', 'cross'); show?.turn(false, 0.04); later(() => show?.turn(true, 0.04), 1.25); later(() => { setStep('blind'); show?.go('blind', 'wait') }, 1.5) }
   const reveal = (good = isSorted(row)) => {
-    setStep('reveal'); sfx.drumroll(700); show?.go('roll', 'think')
+    setStep('reveal'); sfx.drumroll(700); show?.go('roll', 'plot')
     // The roll stops, a beat of silence, and only then the first card.
     const t0 = 1.15, gap = 0.27
     for (let i = 0; i < n; i++) later(() => { show?.up(i); sfx.plink(i) }, t0 + i * gap)
     later(() => { if (good) { show?.cheer(); sfx.tada(); setStep('ok') } else { show?.sorry(); sfx.womp(); if (look === 'front') cloth(); setStep('bad') } }, t0 + n * gap + 0.4)
   }
   const again = () => { stop(); setSaid(null); setMoves([]); setPeeked(false); setStep('study'); show?.deal(board.shown) }
-  /** Straight to a moment: the row as Pi left it, sorted or not. */
+  /** Straight to a moment: the row as Ip left it, sorted or not. */
   const jump = (to: 'trick' | 'ok' | 'bad') => {
     stop(); setSaid(null); setPeeked(false); show?.deal(to === 'trick' ? board.shown : board.row); if (to === 'trick') { setMoves([]); setStep('study'); later(() => jumpTrick.current(), 0.7); return }
     show?.turn(true, 0); const best = to === 'ok' ? solve(board.row) : solve(board.row).slice(1); best.forEach(m => show?.move(m)); setMoves(best); setStep('blind'); later(() => reveal(to === 'ok'), 0.7)
@@ -109,7 +109,7 @@ function Play({ look, level }: { look: Look; level: Level }) {
       <Card className="mt-5">
         <h2 className="font-display font-bold">Jump to a moment</h2>
         <div className="mt-2 grid grid-cols-2 gap-3">
-          <Btn tone="white" depth={4} className="px-2 text-base" silent onClick={fresh}>Curtain opens</Btn><Btn tone="white" depth={4} className="px-2 text-base" silent onClick={() => jump('trick')}>Pi’s trick</Btn>
+          <Btn tone="white" depth={4} className="px-2 text-base" silent onClick={fresh}>Curtain opens</Btn><Btn tone="white" depth={4} className="px-2 text-base" silent onClick={() => jump('trick')}>Ip’s trick</Btn>
           <Btn tone="white" depth={4} className="px-2 text-base" silent onClick={() => jump('ok')}>Sorted!</Btn><Btn tone="white" depth={4} className="px-2 text-base" silent onClick={() => jump('bad')}>Not sorted</Btn>
         </div>
       </Card>

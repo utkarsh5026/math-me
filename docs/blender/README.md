@@ -122,7 +122,7 @@ Flat today, or already in 3D with the models half made. In this order.
 | ✅ #196 | **Make 24** | 2 | W or S | Four lumps of dough with their numbers pressed in. Squash two together and they become one. The last goes on Pi's scale, and 24 rings the bell. Numbers always face you |
 | 💡 | **Beat Tables** | 2 | W | A toy xylophone at your feet, notes rolling down a road to it, and a soft-toy band that arrives as you keep the beat |
 | 💡 | **Past Me** | 8 | W | A model stage seen from the front: crates with height, doors that sink, pads that give under your feet. Pi is the actor and its own past selves |
-| 🧪 | **Curtain** | 7 | W | Two worlds in the lab (`/lab/curtain`): a dark velvet theatre seen from behind the audience, and a paper shadow play lit by a lantern. Pi the magician |
+| 🧪 | **Curtain** | 7 | W | Two worlds in the lab (`/lab/curtain`): a dark velvet theatre seen from behind the audience, and a paper shadow play lit by a lantern. Ip is the magician and Pi watches with you |
 | 💡 | **Wrap** | 6 | W or S | Belts over real rollers, so you see what leaves on the right travel under and come up on the left |
 | 💡 | **Dollar Game** | 7 | W | A village at evening. Out of debt, a window lights and the chimney smokes. Coins roll along the paths |
 
