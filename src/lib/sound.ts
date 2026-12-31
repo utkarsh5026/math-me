@@ -226,10 +226,6 @@ export const sfx = {
   doughMiss() { if (!on()) return; tone(392, 0, 0.14, 'triangle', 0.09, 380); tone(330, 0.15, 0.22, 'triangle', 0.09, 300) },
   /** Make 24: the needle settles on a sum Pi showed you. A nod, not a win. */
   doughNod() { if (!on()) return; tine(784, 0, 0.6, 0.4) },
-  /** Make 24: "Can't be done", rightly. The four spin together. */
-  doughSpin() { if (!on()) return; for (let i = 0; i < 7; i++) tone(300 + i * 45, i * 0.11, 0.07, 'sine', 0.06, 340 + i * 45); hiss(0, 0.7, 0.02, 700, 1500) },
-  /** Make 24: and it can't be done. Two sure notes that rest. */
-  doughProved() { if (!on()) return; tine(784, 0, 1, 0.5); tine(1047, 0.16, 1.1, 0.9); tone(523, 0.16, 0.6, 'triangle', 0.08) },
   /** Nim: a macaron lands, a small hollow biscuit tock, higher the higher up its tower. */
   nimClack(i = 0) { if (!on()) return; tone(430 + i * 38, 0, 0.045, 'triangle', 0.11, 300 + i * 30); tone(1700, 0, 0.012, 'square', 0.015) },
   /** Nim: Ip lands on the table, two soft feet. */
