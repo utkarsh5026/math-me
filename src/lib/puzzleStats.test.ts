@@ -64,6 +64,13 @@ describe('puzzle stats', () => {
     expect(puzzleTotals(puzzleStats(getData()))).toEqual({ solves: 4, parHit: 1, parOf: 2, proved: 2 })
   })
 
+  it("Pour counts every board of a Flood run and shows the best run", () => {
+    update(d => { d.best['flood:run'] = 6; d.sessions = [s('pour', { par: true, stars: 3 }), s('pour', { correct: 6, attempted: 7, tag: 'flood:run' }), s('pour', { correct: 0, attempted: 1, tag: 'flood:run' })] })
+    expect(stat('pour')).toMatchObject({ solves: 7, par: { hit: 1, of: 1 }, notes: [{ label: 'Best Flood run', text: '6 boards' }] })
+    update(d => { d.best['flood:run'] = 1 })
+    expect(stat('pour').notes).toEqual([{ label: 'Best Flood run', text: '1 board' }])
+  })
+
   it('Nim: wins, the hardest level beaten and the best streak there', () => {
     update(d => { d.best['nim:Easy'] = 4; d.sessions = [s('nim', { tag: 'nim:Easy' }), s('nim', { tag: 'nim:Easy' })] })
     expect(stat('nim')).toMatchObject({ solves: 2, notes: [{ label: 'Beaten on', text: 'Easy' }, { label: 'Best streak', text: '4' }] })
