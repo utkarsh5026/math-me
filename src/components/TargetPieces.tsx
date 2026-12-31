@@ -31,7 +31,7 @@ function Num({ v, size }: { v: Frac; size: number }) {
 const ball = (from: readonly number[], size: number) => ({ width: `${size}rem`, height: `${size}rem`, background: css(from), boxShadow: 'inset 0 -0.4rem 0 rgb(42 31 92 / .13), 0 4px 0 rgb(42 31 92 / .16)' })
 
 /** Pi's scale: a pan, and a needle that points straight up at 24. */
-function Scale({ value, from, still }: { value: Frac | null; from: readonly number[]; still: boolean }) {
+function Scale({ value, from, still, gone }: { value: Frac | null; from: readonly number[]; still: boolean; /** It has jumped off again: 24! */ gone: boolean }) {
   const turn = needleAt(value ?? [0, 1])
   return (
     <div className="relative grid h-full w-32 place-items-center" aria-hidden>
@@ -46,7 +46,7 @@ function Scale({ value, from, still }: { value: Frac | null; from: readonly numb
         </motion.g>
       </svg>
       <AnimatePresence>
-        {value && <motion.span key="on" className="num absolute left-full top-1/2 -ml-1 -mt-9 grid place-items-center rounded-full font-bold text-deep" style={ball(from, 4.5)}
+        {value && !gone && <motion.span key="on" className="num absolute left-full top-1/2 -ml-1 -mt-9 grid place-items-center rounded-full font-bold text-deep" style={ball(from, 4.5)}
           initial={still ? false : { y: 90, scale: 0.6 }} animate={{ y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }}><Num v={value} size={4.5} /></motion.span>}
       </AnimatePresence>
     </div>
@@ -60,6 +60,7 @@ export function FlatTable({ hand, feel, still, unit = 5, onTap, onDrop, aim }: {
   onTap: (id: number) => void; onDrop?: (id: number, on: number | null) => void; aim?: (id: number) => (el: HTMLElement | null) => void
 }) {
   const box = useRef<HTMLDivElement>(null), els = useRef(new Map<number, HTMLElement>()), dragged = useRef(false), { ask, last, proved } = hand
+  const won = feel === 'party' && last
   const under = (id: number, x: number, y: number) => {
     let best: number | null = null, near = 1e9
     for (const [k, el] of els.current) { if (k === id) continue; const r = el.getBoundingClientRect(), d = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2); if (d < r.width * 1.05 && d < near) { near = d; best = k } }
@@ -67,8 +68,9 @@ export function FlatTable({ hand, feel, still, unit = 5, onTap, onDrop, aim }: {
   }
   return (
     <div className="flex h-full flex-col rounded-[28px] bg-soft p-2">
-      <div className="flex h-20 shrink-0 items-center gap-2 pl-2"><BuddyFace who="pi" feel={feel} size={72} /><Scale value={proved ?? last?.value ?? null} from={last?.from ?? [0, 1, 2, 3]} still={still} /></div>
+      <div className="flex h-20 shrink-0 items-center gap-2 pl-2"><BuddyFace who="pi" feel={feel} size={72} /><Scale value={proved ?? last?.value ?? null} gone={!!won} from={last?.from ?? [0, 1, 2, 3]} still={still} /></div>
       <div ref={box} className="relative min-h-0 flex-1">
+        {won && <Rang l={won} still={still} />}
         <AnimatePresence>
           {(last || proved ? [] : hand.lumps).map(l => <Ball key={l.id} l={l} hand={hand} unit={unit} still={still} box={box} carry={!!onDrop}
             ref={el => { if (el) els.current.set(l.id, el); else els.current.delete(l.id); aim?.(l.id)(el) }} z={ask?.a === l ? 4 : undefined}
@@ -76,6 +78,18 @@ export function FlatTable({ hand, feel, still, unit = 5, onTap, onDrop, aim }: {
             onTap={() => { if (!dragged.current) onTap(l.id) }} />)}
         </AnimatePresence>
       </div>
+    </div>
+  )
+}
+/** 24! It jumps down off the scale and dances to the bell, which strikes every 0.41 s, in front of turning rays. */
+function Rang({ l, still }: { l: Lump; still: boolean }) {
+  const s = 8, beat = { duration: 0.41 * 3, times: [0, 1 / 6, 1 / 3, 1 / 2, 2 / 3, 5 / 6, 1], ease: 'easeInOut' as const }
+  return (
+    <div className="absolute inset-0 grid place-items-center overflow-hidden rounded-3xl" aria-hidden>
+      <motion.div className="absolute size-[60rem] rounded-full" style={{ background: 'repeating-conic-gradient(rgb(255 200 61 / .55) 0 12deg, transparent 12deg 30deg)', maskImage: 'radial-gradient(circle, #000 0, transparent 32%)' }}
+        initial={still ? false : { scale: 0 }} animate={still ? { scale: 1 } : { scale: 1, rotate: 60 }} transition={{ scale: { duration: 0.35, ease: 'easeOut' }, rotate: { duration: 8, ease: 'linear' } }} />
+      <motion.span className="num relative grid place-items-center rounded-full font-bold text-deep" style={{ ...ball(l.from, s), background: '#ffc93a' }}
+        initial={still ? false : { scale: 0.4, y: -90 }} animate={still ? {} : { scale: 1, y: [-90, -40, 0, -26, 0, -12, 0], scaleY: [1, 1.12, 0.8, 1.08, 0.88, 1.03, 1], rotate: [0, -9, 0, 8, 0, -4, 0] }} transition={{ ...beat, scale: { duration: 0.2 } }}><Num v={l.value} size={s} /></motion.span>
     </div>
   )
 }

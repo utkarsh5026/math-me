@@ -26,8 +26,8 @@ import { buzz, sfx } from '../lib/sound'
 
 /** Solving a puzzle earns more XP the faster you are, and more for a longer streak. */
 const xpForSolve = (ms: number, streak: number) => 40 + Math.max(0, 40 - Math.floor(ms / 3000)) + 10 * Math.min(streak, 5)
-/** How long you hear the bell before the results. A tap skips it. */
-const PARTY_MS = 1600
+/** How long the 24 dances to the bell before the results. A tap skips it. */
+const PARTY_MS = 2300
 /** Pi's pace when it shows you one. */
 const SHOW_MS = 1250
 

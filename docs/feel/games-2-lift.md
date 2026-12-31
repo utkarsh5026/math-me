@@ -68,7 +68,8 @@ These games have a board that works. Most need one clear thing, not a new stage,
 | Two together | A sign is typed between them | They lean on each other and every way to join them is a button, with no answers shown |
 | Join | The text gets longer | They melt into one, and a stamp presses the answer in. More numbers, more dough, more golden |
 | Undo | One character goes | They spring apart |
-| Four in one | "= 24" turns green | It hops on the scale. The needle swings, and 24 rings the bell |
+| 24 | "= 24" turns green | The lights go down, it crouches and somersaults onto the scale and lands with all its weight. The needle locks, the bell strikes three times, and on each strike the golden 24 leaps in front of beams of light |
+| Any other last number | "= 13" | A small hop onto the scale, and the needle swings to where it is |
 | 23 | "= 23" | The needle stops a hair short and Pi winces |
 | "Can't be done", rightly | Straight to the results | The four spin together into the closest they can get, and that is weighed |
 | Waiting | Nothing | Pi looks about. It never hints whether 24 is still in reach |

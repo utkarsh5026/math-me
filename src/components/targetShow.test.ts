@@ -45,6 +45,18 @@ describe('Make 24’s table', () => {
       const seen = end([2, 6, 3, 9], '(9 − 3) × (6 − 2)', calm, true); expect(seen.log).toContain('nod'); expect(seen.log).not.toContain('bell'); expect(seen.s.pi.feel).not.toBe('party')
     }
   })
+  it('a 24 you made dances to the bell: the needle is home first, it leaves the pan three times, and Undo or reduced motion never waits for it', () => {
+    interface Win { needle: number; win: number; bits: unknown[]; trip: { landed: boolean } | null }
+    const play = (sum: string, calm = false, watching = false) => { const g = setUp([2, 6, 3, 9], calm), w = g.s as unknown as Win; g.h.watching = watching; run(g.s, 1); for (const t of stepsOf(sum, [2, 6, 3, 9])) doStep(g.h, t); return { ...g, w } }
+    const { s, h, w, log } = play('(9 − 3) × (6 − 2)'); let rung = 0, off = 1, most = 0
+    const heights: number[] = [], up = () => inside(s).bodies.get(h.last!.id)!.at[1]
+    run(s, 5, () => { if (log.includes('bell')) { if (!rung++) off = Math.abs(w.needle); heights.push(up()) } most = Math.max(most, w.bits.length) })
+    expect(off).toBeLessThan(0.03); expect(most).toBeGreaterThan(40); expect(most).toBeLessThan(120)
+    const rest = heights.at(-1)!; expect(heights.filter((y, i) => i > 0 && i < heights.length - 1 && y > rest + 0.1 && y > heights[i - 1] && y >= heights[i + 1])).toHaveLength(3)
+    run(s, 3); expect(w.bits).toHaveLength(0)
+    // Nothing of the party for a miss, for one that Pi shows, or (flying bits) with reduced motion.
+    for (const [sum, calm, watching] of [['9 × 6 × 3 × 2', false, false], ['(9 − 3) × (6 − 2)', false, true], ['(9 − 3) × (6 − 2)', true, false]] as const) { const g = play(sum, calm, watching); let n = 0; run(g.s, 5, () => { n = Math.max(n, g.w.bits.length) }); expect(n).toBe(0); expect(g.w.win >= 0).toBe(calm); expect(g.weighed()).toBe(1) }
+  })
   it('right that it can’t be done: all four go up together, and it can join a hand that is already over', () => {
     const { h, s, log, weighed } = setUp([1, 1, 1, 1]); run(s, 1); h.prove(closest([1, 1, 1, 1])); run(s, 4); expect(weighed()).toBe(1); expect(log).toContain('proved'); expect(shown(s)).toEqual([-1])
     const late = new TargetShow(h); let n = 0; late.onWeighed = () => { n++ }; run(late, 4); expect(n).toBe(1); expect(shown(late)).toEqual([-1])

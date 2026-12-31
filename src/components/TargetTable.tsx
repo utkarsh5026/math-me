@@ -19,7 +19,7 @@ const FLAT_MS = 1100, LONGEST_MS = 4000
 
 const NOISE: Record<Noise, (n: number) => void> = {
   plop: n => { sfx.doughPlop(n) }, lift: () => { sfx.doughLift() }, touch: () => { sfx.doughTouch(); buzz(10) }, squash: () => { sfx.doughSquash(); buzz(15) }, stamp: () => { sfx.doughStamp(); buzz(25) }, part: () => { sfx.doughPart() },
-  leap: () => { sfx.doughLeap() }, pan: () => { sfx.doughPan() }, bell: () => { sfx.doughBell(); buzz(40) }, miss: () => { sfx.doughMiss() }, nod: () => { sfx.doughNod() }, spin: () => { sfx.doughSpin() }, proved: () => { sfx.doughProved() }, poke: () => { sfx.squish() },
+  leap: n => { sfx.doughLeap(n > 0) }, pan: n => { sfx.doughPan(n > 0); buzz(n ? 45 : 15) }, bell: () => { sfx.doughBell(); buzz([40, 370, 30, 380, 60]) }, miss: () => { sfx.doughMiss() }, nod: () => { sfx.doughNod() }, spin: () => { sfx.doughSpin() }, proved: () => { sfx.doughProved() }, poke: () => { sfx.squish() },
 }
 const hear = (what: Noise, n = 0) => { if (mayPlay()) NOISE[what](n) }
 

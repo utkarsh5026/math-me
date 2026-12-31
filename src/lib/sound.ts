@@ -216,12 +216,12 @@ export const sfx = {
   doughStamp() { if (!on()) return; block(400, 0.9); boom(170, 0, 0.12, 0.2, 80) },
   /** Make 24: undo, the two halves pop apart. */
   doughPart() { if (!on()) return; tone(210, 0, 0.1, 'sine', 0.1, 420); tone(560, 0.07, 0.06, 'sine', 0.07, 700) },
-  /** Make 24: the last lump jumps for the scale. */
-  doughLeap() { if (!on()) return; tone(280, 0, 0.3, 'sine', 0.09, 760) },
-  /** Make 24: it lands in the pan, soft dough on thin metal. */
-  doughPan() { if (!on()) return; pat(0.55); coinRing(0.01, 0.5) },
-  /** Make 24: 24! The shop bell, struck twice, over a chord that comes home. */
-  doughBell() { if (!on()) return; for (const at of [0, 0.19]) { tine(2093, at, 0.9, 0.9); tone(3140, at, 0.25, 'sine', 0.02) } ;[523, 659, 784, 1047].forEach((f, i) => { tone(f, 0.34 + i * 0.07, 0.5, 'triangle', 0.09) }) },
+  /** Make 24: the last lump jumps for the scale. A 24 goes much higher. */
+  doughLeap(high = false) { if (!on()) return; if (!high) { tone(280, 0, 0.3, 'sine', 0.09, 760); return } tone(240, 0, 0.42, 'sine', 0.1, 1150); tone(1150, 0.42, 0.34, 'sine', 0.07, 420); hiss(0, 0.5, 0.03, 700, 2600) },
+  /** Make 24: it lands in the pan, soft dough on thin metal. A 24 lands with all its weight. */
+  doughPan(heavy = false) { if (!on()) return; pat(heavy ? 1 : 0.55); coinRing(0.01, heavy ? 1.1 : 0.5); if (heavy) boom(190, 0, 0.3, 0.3, 55) },
+  /** Make 24: 24! The shop bell strikes three times, 0.41 s apart as it swings, and each strike climbs a step until the chord is home. */
+  doughBell() { if (!on()) return; [[523, 659], [659, 784], [523, 784, 1047, 1319]].forEach((chord, k) => { const at = k * 0.41; tine(2093, at, 0.95 - k * 0.15, 0.9); tone(3140, at, 0.25, 'sine', 0.02); chord.forEach((f, i) => { tone(f, at + 0.02 + i * 0.035, k === 2 ? 0.9 : 0.34, 'triangle', k === 2 ? 0.085 : 0.075) }) }) },
   /** Make 24: the needle stops anywhere else. One sound for all of them, however near. */
   doughMiss() { if (!on()) return; tone(392, 0, 0.14, 'triangle', 0.09, 380); tone(330, 0.15, 0.22, 'triangle', 0.09, 300) },
   /** Make 24: the needle settles on a sum Pi showed you. A nod, not a win. */
@@ -1315,4 +1315,4 @@ export function tickAt(when: number, down = false) {
   tone(down ? 1560 : 1150, Math.max(0, when - c.currentTime), down ? 0.03 : 0.02, 'square', down ? 0.03 : 0.016)
 }
 
-export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }
+export const buzz = (ms: number | number[] = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }

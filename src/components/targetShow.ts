@@ -1,5 +1,5 @@
 import { clamp, lerp } from './show/clock'
-import { copyTo, I, Lens, mix, put, rgb, type Mat, type Mood, type Painter, type V3 } from './show/solid3d'
+import { box, copyTo, I, Lens, mix, put, rgb, type Mat, type Mood, type Painter, type V3 } from './show/solid3d'
 import { DARK, LIGHT, PiBody, type Feel, type Pen } from './buddies/body'
 import { castPainter, modelOf } from './buddies/painter'
 import type { BuddyShow } from './buddies/useBuddies'
@@ -45,6 +45,15 @@ const turnOf = (v: Frac) => needleAt(v) * Math.PI / 180
 interface Body { l: Lump; at: V3; v: V3; sq: number; vs: number; tint: V3; wait: number; /** Not here yet: the squash isn't done. */ hidden: boolean }
 interface Joining { a: Body; b: Body; made: Body; t: number; from: V3; way: number; back: boolean; stamped: boolean }
 interface Puff { at: V3; v: V3; t: number; c: string; r: number }
+/** Something thrown in the air for a 24: a paper chip or a gold star, turning as it falls. */
+interface Bit { at: V3; v: V3; t: number; c: string; r: number; chip: boolean; turn: number; live: number }
+
+// 24 gets its own ending. All in seconds from the moment it leaves the board.
+/** How long the big jump lasts, and when the needle has settled and the bell goes. */
+const FLY = 0.8, BELL = 1.6
+/** The bell swings back every BEAT, and strikes three times. The 24 leaves the pan on each. */
+const BEAT = 0.41, HOPS = [0.6, 0.36, 0.17] as const
+const CHIP = box(0.62, 0.05, 1, 0.05), GOLD = '#ffe27a'
 
 export class TargetShow implements BuddyShow {
   readonly pi = new PiBody(); dark = false
@@ -58,6 +67,8 @@ export class TargetShow implements BuddyShow {
   /** The last lump's way up: seconds since it set off, below 0 while it waits. */
   private trip: { id: number; t: number; from: V3; landed: boolean; told: boolean } | null = null
   private mood = 0; private near = 0; private yaw = 0; private turn = 0; private gather = -1; private over = false
+  /** Seconds since the bell rang for a 24, or -1; how far the lights are down; the knock of a landing; and a held breath. */
+  private win = -1; private dim = 0; private knock = 0; private hold = 0; private bits: Bit[] = []; private trail = 0
   constructor(readonly hand: TargetHand) {
     this.pi.home = [PLACE[0] / PIK, PLACE[1] / PIK, PLACE[2] / PIK]; this.pi.led = this.pi.floor = true; this.pi.room = 0; this.pi.set('hello'); this.mood = 1.6
     if (hand.proved) this.gather = 0.9
@@ -78,7 +89,7 @@ export class TargetShow implements BuddyShow {
     else if (e.kind === 'join' || e.kind === 'undo') {
       const back = e.kind === 'undo'
       // Whatever was still going on is over: nobody waits for a show.
-      this.rush(); this.trip = null; this.held = null
+      this.rush(); this.trip = null; this.held = null; this.win = -1; this.bits = []
       if (this.over) { this.over = false; this.pi.crown = false }
       const a = this.bodies.get(e.a.id) ?? this.add(e.a), b = this.bodies.get(e.b.id) ?? this.add(e.b), made = this.bodies.get(e.made.id) ?? this.add(e.made)
       if (!back) made.at = this.home(e.made)
@@ -152,7 +163,11 @@ export class TargetShow implements BuddyShow {
   get resting() { return this.pi.calm && this.still > 0.7 }
   get quiet() { return this.still > 3 && this.held === null && !this.trip && !this.joins.length && !this.over }
   doze(asleep: boolean) { this.still = 0; if (!this.over) this.pi.set(asleep ? 'sleep' : 'wait') }
+  /** A 24 you made yourself. One that Pi shows you gets a nod. */
+  private get grand() { return !!this.trip && this.hand.hit && !this.hand.watching }
   update(dt: number) {
+    // The blink where everything stands still, so a hit lands.
+    if (this.hold > 0) { this.hold -= dt; dt *= 0.06 }
     const { pi, hand } = this, calm = pi.calm, soft = (k: number) => (calm ? 1 : 1 - Math.exp(-k * dt)), h = Math.min(dt, 1 / 40)
     this.t += dt; this.still += dt
     if (this.mood > 0 && (this.mood -= dt) <= 0 && !this.over) pi.set(hand.ask ? 'think' : 'wait')
@@ -163,6 +178,9 @@ export class TargetShow implements BuddyShow {
     this.lumps(dt, h, soft)
     for (const p of this.puffs) { p.t += dt; p.v = [p.v[0] * (1 - 3 * h), p.v[1] - 1.6 * h, p.v[2] * (1 - 3 * h)]; p.at = [p.at[0] + p.v[0] * dt, Math.max(0.1, p.at[1] + p.v[1] * dt), p.at[2] + p.v[2] * dt] }
     this.puffs = this.puffs.filter(p => p.t < 0.7)
+    for (const p of this.bits) { p.t += dt; if (p.t < 0) continue; const slow = 1 - (p.chip ? 1.9 : 2.6) * h; p.v = [p.v[0] * slow, p.v[1] * slow - (p.chip ? 3.4 : 2.2) * h, p.v[2] * slow]; p.at = [p.at[0] + p.v[0] * dt, Math.max(0.12, p.at[1] + p.v[1] * dt), p.at[2] + p.v[2] * dt] }
+    this.bits = this.bits.filter(p => p.t < p.live)
+    this.dim = lerp(this.dim, this.grand && this.trip!.t > -0.35 ? (this.win < 0 ? 0.62 : 0.4) : 0, soft(this.win < 0 ? 4 : 9)); this.knock = calm ? 0 : this.knock * Math.exp(-7 * dt)
     this.weigh(dt, h)
     const see = this.trip && this.trip.t > 0 ? this.flight()[0] : this.held !== null ? this.bodies.get(this.held)?.at : null
     pi.look = see ? [clamp((see[0] - PLACE[0]) * 0.6, -1, 1), clamp((see[1] - PLACE[1]) * 0.6, -0.9, 0.9)] : [0.25, -0.5]; pi.yaw = this.trip && !this.over ? 0.5 : 0.12; pi.update(dt)
@@ -173,7 +191,7 @@ export class TargetShow implements BuddyShow {
   private lumps(dt: number, h: number, soft: (k: number) => number) {
     const { hand, pi: { calm } } = this, ask = hand.ask
     for (const b of this.bodies.values()) {
-      if (b.hidden || this.trip?.id === b.l.id) { if (calm) b.sq = b.vs = 0; else if (!b.hidden) { b.vs += (-b.sq * 260 - b.vs * 13) * h; b.sq += b.vs * h } continue }
+      if (b.hidden || this.trip?.id === b.l.id) { if (calm) b.sq = b.vs = 0; else if (!b.hidden) { b.vs += (-b.sq * 260 - b.vs * 13) * h; b.sq = clamp(b.sq + b.vs * h, -0.42, 0.34) } continue }
       let to = this.home(b.l), want = 0
       if (this.gather >= 0) { const a = this.gather * 9 + b.l.slot * 1.57, r = 1.05 * Math.max(0, 1 - this.gather / 0.9); to = [Math.cos(a) * r, 0.9 + this.gather, Math.sin(a) * r * 0.8] }
       else if (this.held === b.l.id) { to = this.finger; want = 0.1; const t = this.moved ? this.target(b) : null; if (t && t.sq > -0.1) t.vs -= 30 * h }
@@ -198,39 +216,68 @@ export class TargetShow implements BuddyShow {
     }
   }
   private flight(): [V3, number] {
-    const t = this.trip!, b = this.bodies.get(t.id)!, u = clamp(t.t / 0.55, 0, 1), to: V3 = [SCALE[0], SCALE[1] + (PAN - this.sink) + big(b.l.from.length) * REST + 0.02, SCALE[2]], from = t.from
-    return [[lerp(from[0], to[0], u), lerp(from[1], to[1], u) + 4 * 0.4 * u * (1 - u), lerp(from[2], to[2], u)], u]
+    const t = this.trip!, b = this.bodies.get(t.id)!, grand = this.grand, u = clamp(t.t / (grand ? FLY : 0.55), 0, 1), to: V3 = [SCALE[0], SCALE[1] + (PAN - this.sink) + big(b.l.from.length) * REST + 0.02, SCALE[2]], from = t.from
+    return [[lerp(from[0], to[0], u), lerp(from[1], to[1], u) + 4 * (grand ? 1.15 : 0.4) * u * (1 - u) + this.hop, lerp(from[2], to[2], u)], u]
   }
+  /** How high the 24 is above the pan, dancing to the bell. */
+  private get hop() { const k = Math.floor(this.win / BEAT), x = this.win / BEAT - k; return this.win < 0 || this.pi.calm ? 0 : 4 * (HOPS[k] ?? 0) * x * (1 - x) }
+  /** Paper from both sides of the scale and stars out of the middle. */
+  private shower() {
+    for (let i = 0; i < 44; i++) { const side = i % 2 ? 1 : -1, a = i * 2.4; this.bits.push({ at: [SCALE[0] - 0.9 + side * 1.1, 0.9, SCALE[2] - 0.5], v: [side * (0.5 + (i % 5) * 0.42) + Math.sin(a) * 0.5 - 0.5, 4.6 + (i % 7) * 0.5, Math.cos(a) * 1.1 + 0.5], t: -(i % 4) * 0.03 - (i > 27 ? 2 * BEAT : 0), c: [...TINTS, '#cdb8ff', GOLD][i % 6], r: 0.075 + (i % 3) * 0.015, chip: true, turn: a, live: 2.6 }) }
+    this.stars(14, 3.4)
+  }
+  private stars(n: number, speed: number) { const [x, y, z] = this.flight()[0]; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + n; this.bits.push({ at: [x + Math.cos(a) * 0.7, y + Math.sin(a) * 0.7, z + 0.2], v: [Math.cos(a) * speed, Math.sin(a) * speed + 0.6, 0.5], t: 0, c: GOLD, r: 0.13 + (i % 2) * 0.05, chip: false, turn: a, live: 0.95 }) } }
   /** Up onto the pan, and what the needle says about it. */
   private weigh(dt: number, h: number) {
     const t = this.trip, { calm } = this.pi, b = t ? this.bodies.get(t.id) : undefined, value: Frac = t?.landed && b ? b.l.value : [0, 1], to = turnOf(value)
     if (calm) { this.needle = to; this.spin = 0; this.sink = t?.landed ? 0.1 : 0 } else {
-      this.spin += ((to - this.needle) * 70 - this.spin * 6.5) * h; this.needle += this.spin * h; this.sinkV += (((t?.landed ? 0.1 : 0) - this.sink) * 300 - this.sinkV * 12) * h; this.sink += this.sinkV * h
+      this.spin += ((to - this.needle) * (this.grand ? 130 : 70) - this.spin * (this.grand ? 10 : 6.5)) * h; this.needle += this.spin * h; this.sinkV += (((t?.landed ? 0.1 : 0) - this.sink) * 300 - this.sinkV * 12) * h; this.sink += this.sinkV * h
       this.sv += (-this.swing * 60 - this.sv * 1.1) * h; this.swing += this.sv * h
     }
     if (!t || !b) return
     const was = t.t; t.t += dt
-    if (!b.hidden && was < 0 && t.t >= 0) { t.from = b.at; b.vs += 4; this.on?.('leap', 0); this.feel('aha', 99) }
+    const { grand } = this
+    // It crouches before the big jump.
+    if (grand && !calm && !b.hidden && t.t > -0.3 && t.t < 0) b.vs -= 75 * h
+    if (!b.hidden && was < 0 && t.t >= 0) { t.from = b.at; b.vs += grand ? 9 : 4; this.on?.('leap', +grand); if (grand && !calm) this.flour(b, 20, 1.4); this.feel('aha', 99) }
     if (t.t < 0) return
-    if (!t.landed && t.t >= 0.55) { t.landed = true; b.vs = -6; this.sinkV = 3; this.on?.('pan', b.l.from.length) }
+    if (!t.landed && t.t >= (grand ? FLY : 0.55)) {
+      t.landed = true; b.vs = grand ? -11 : -6; this.sinkV = grand ? 8 : 3; this.on?.('pan', +grand)
+      if (grand && !calm) { this.knock = 1; this.hold = 0.07; this.sv += 1.6; this.pi.set('shock'); this.mood = 99; b.at = this.flight()[0]; this.flour(b, 44, 2.5) }
+    }
+    if (this.win >= 0) {
+      const beat = Math.floor(this.win / BEAT); this.win += dt; const now = Math.floor(this.win / BEAT)
+      // Back down on the beat, just as the bell strikes again.
+      if (now > beat && now <= HOPS.length && !calm) { b.vs = -7 + now * 1.5; this.sinkV = 4 - now; this.knock = 0.5 / now; if (now < HOPS.length) { this.stars(8, 2.6) } }
+    }
     b.at = this.flight()[0]
-    if (!t.told && t.t > 1.75) {
+    if (grand && !calm && !t.landed && (this.trail += dt) > 0.028) { this.trail = 0; const a = this.t * 40; this.bits.push({ at: [b.at[0] + Math.cos(a) * 0.4, b.at[1] + Math.sin(a) * 0.4, b.at[2] - 0.3], v: [Math.cos(a) * 0.4, -0.3, 0], t: 0, c: GOLD, r: 0.11, chip: false, turn: a, live: 0.6 }) }
+    if (!t.told && t.t > (grand ? BELL : 1.75)) {
       t.told = true; this.over = true; const off = Math.abs(value[0] / value[1] - 24), { hand } = this
       if (hand.watching) { this.pi.set('happy'); this.on?.('nod', 0) }
       else if (hand.proved) { this.pi.set('proud'); this.on?.('proved', 0) }
-      else if (hand.hit) { this.pi.set('party'); this.sv = 9; this.on?.('bell', 0); if (!calm) for (let i = 0; i < 26; i++) { const a = i * 2.4; this.puffs.push({ at: [HOOK[0] - 0.6, 2.2, HOOK[2] + 0.3], v: [Math.cos(a) * (1 + (i % 3) * 0.5), 1.6 + (i % 4) * 0.3, Math.sin(a) * 1.2 + 0.6], t: -0.4, c: [...TINTS, '#cdb8ff'][i % 5], r: 0.09 }) } }
+      else if (hand.hit) { this.win = 0; this.on?.('bell', 0); this.pi.set('party'); if (!calm) { this.hold = 0.06; this.knock = 0.8; this.sv = 11; b.vs += 8; this.shower() } }
       else { this.pi.set(off <= 2 ? 'oops' : 'dizzy'); this.on?.('miss', 0) }
       this.onWeighed?.()
     }
   }
 
+  /** Flour thrown out in a ring from under a lump. */
+  private flour(b: Body, n: number, speed: number) { const r = big(b.l.from.length); for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, k = speed * (0.8 + (i % 3) * 0.25); this.puffs.push({ at: [b.at[0] + Math.cos(a) * r * 0.8, b.at[1] - r * 0.6, b.at[2] + Math.sin(a) * r * 0.8], v: [Math.cos(a) * k, 0.5 + (i % 4) * 0.25, Math.sin(a) * k], t: 0, c: '#fffaf0', r: 0.05 + (i % 4) * 0.022 }) } }
+
   // ---------- the picture ----------
+  /** How the last lump is turned: head over heels on the way up, then side to side with the bell. */
+  private pose(b: Body): [number, number] {
+    if (!this.grand || this.trip!.id !== b.l.id || this.pi.calm || this.trip!.t < 0) return [0, 0]
+    const u = clamp(this.trip!.t / FLY, 0, 1); return [u < 1 ? u * u * (3 - 2 * u) * Math.PI * 2 : 0, this.win < 0 ? 0 : Math.sin(this.win / BEAT * Math.PI) * 0.2 * Math.exp(-this.win * 0.9)]
+  }
   private dough(P: Pen, b: Body, m?: Mat) {
     const r = big(b.l.from.length), wob = this.pi.calm ? 0 : Math.sin(this.t * 1.7 + b.l.id) * 0.006, sq = b.sq + wob, up = this.hand.picked === b.l.id || this.held === b.l.id, at = this.hand.focus === b.l.id && !this.hand.over
-    const M = m ?? put(I, b.at[0], b.at[1] - r * REST, b.at[2], 0, 0, up && !this.pi.calm ? Math.sin(this.t * 7) * 0.03 : 0, r * (1 - sq * 0.5), r * (1 + sq), r * (1 - sq * 0.5)), L = put(M, 0, REST, 0), glow = up ? { glow: 0.1 } : undefined
+    const [flip, sway] = this.pose(b), lit = this.win >= 0 && this.trip?.id === b.l.id ? (this.pi.calm ? 1 : Math.min(1, this.win * 8)) : 0, tint = lit ? mix(b.tint, rgb('#ffc93a'), lit * 0.75) : b.tint
+    const M = m ?? put(put(I, b.at[0], b.at[1], b.at[2], flip, 0, sway + (up && !this.pi.calm ? Math.sin(this.t * 7) * 0.03 : 0)), 0, -r * REST, 0, 0, 0, 0, r * (1 - sq * 0.5), r * (1 + sq), r * (1 - sq * 0.5)), L = put(M, 0, REST, 0), glow = lit ? { glow: 0.12 + 0.1 * lit, shine: 1 } : up ? { glow: 0.1 } : undefined
     // Where the keyboard is: a violet ring on the board.
     if (at) P.draw('egg', put(I, b.at[0], SLOTS[0][1], b.at[2], 0, 0, 0, r * 1.22, 0.03, r * 1.22), '#7b61ff', { shadow: false, glow: 0.4 })
-    P.draw('lump', L, b.tint, glow); this.face(P, L, b.l.value, b.tint)
+    P.draw('lump', L, tint, glow); this.face(P, L, b.l.value, tint)
   }
   private face(P: Pen, L: Mat, v: Frac, tint: V3) { const F = put(L, 0, Math.cos(LEAN) * 0.674, Math.sin(LEAN) * 0.674, LEAN - Math.PI / 2); for (const k of marks(v)) P.draw(k.ch === '−' ? 'nminus' : `n${k.ch}`, put(F, k.x, k.y, 0, 0, 0, 0, k.w ? k.w : k.h, k.h, k.w ? 1 : k.h), tint, { shadow: false }) }
   /** Two lumps on their way to being one. */
@@ -249,6 +296,15 @@ export class TargetShow implements BuddyShow {
     const u = clamp(t / STAMP, -0.4, 1), hit = 0.45, up = u < hit ? ((hit - u) / hit) ** 2 * 1.3 : ((u - hit) / (1 - hit)) ** 2 * 2.6, r = big(b.l.from.length), L = put(I, ...b.at, 0, 0, 0, r)
     P.draw('stamp', put(L, 0, Math.cos(LEAN) * (0.7 + up), Math.sin(LEAN) * (0.7 + up), LEAN), '#ffffff', { shine: 0.5 })
   }
+  /** Beams of light behind the 24, slowly turning. */
+  private rays(P: Pen) {
+    if (this.win < 0) return
+    const { calm } = this.pi, grow = calm ? 1 : 1 - Math.exp(-this.win * 7), T = calm ? 0 : this.win, C = put(I, SCALE[0], PAN + 0.62, SCALE[2] - 0.75, -0.42)
+    for (let i = 0; i < 12; i++) {
+      // They fade out before they would reach the table.
+      const long = 7 * grow, a = i * Math.PI / 6 + T * 0.35, R = put(C, 0, 0, 0, 0, 0, a), high = clamp(Math.cos(a) * 1.6 + 1, 0, 1); if (high < 0.02) continue
+      P.draw('cone', put(R, 0, long, -(i % 2) * 0.02, 0, 0, Math.PI, long * (i % 2 ? 0.07 : 0.12), long, 0.01), i % 2 ? '#fff4d6' : '#ffd9a0', { glow: 1, shine: 0, shadow: false, alpha: 0.42 * high }) }
+  }
   private solids(P: Pen) {
     const n = this.night, T = this.pi.calm ? 0 : this.t, tint = (a: string, b: string) => mix(rgb(a), rgb(b), n), white = tint('#ffffff', '#e2d4f0')
     const hill = (at: V3, s: V3, a: string, b: string) => { P.draw('orb', put(I, at[0], at[1], at[2], 0, 0, 0, s[0], s[1], s[2]), tint(a, b), { shine: 0.05, shadow: false }) }
@@ -259,11 +315,14 @@ export class TargetShow implements BuddyShow {
     // Pi stands on a stool behind the table's edge; the scale is beside it.
     const S = put(I, ...SCALE); P.draw('scale', S, white, { shine: 0.6 }); P.draw('pan', put(S, 0, PAN - this.sink, 0), white, { shine: 0.6 })
     const D = put(S, 0, 0.62, 0.61); P.draw('ticks', D, white, { shadow: false }); P.draw('needle', put(D, 0, 0, 0.02, 0, 0, -this.needle, 0.66, 0.66, 1), '#ffffff', { shadow: false })
-    for (const k of marks([24, 1])) P.draw(`n${k.ch}`, put(D, k.x * 0.21, 0.31, 0, 0, 0, 0, k.h * 0.21), '#ffffff', { shadow: false })
+    const beat = this.win < 0 ? 0 : this.pi.calm ? 0.5 : Math.exp(-(this.win % BEAT) * 6) * +(this.win < BEAT * 3)
+    for (const k of marks([24, 1])) P.draw(`n${k.ch}`, put(D, k.x * 0.21, 0.31, 0, 0, 0, 0, k.h * (0.21 + beat * 0.05)), '#ffffff', { shadow: false, glow: beat * 0.5 })
     const H = put(I, ...HOOK, 0, Math.PI, 0, 1.15); P.draw('hook', H, white); const B = put(H, 0.55, 1.95, 0, 0, 0, this.swing, 1.05); P.draw('bell', B, '#ffffff', { shine: 2 }); P.draw('clapper', put(B, 0, 0, 0, 0, 0, clamp(this.sv * -0.06, -0.4, 0.4)), '#ffffff', { shine: 1 }); P.draw('bow', put(H, 0.55, 1.98, -0.08, 0, Math.PI), white)
     this.pi.draw(P, put(I, 0, 0, 0, 0, 0, 0, PIK))
     for (const b of this.bodies.values()) if (!b.hidden) this.dough(P, b)
     for (const j of this.joins) this.joining(P, j)
+    this.rays(P)
+    for (const p of this.bits) if (p.t > 0) { const go = Math.min(1, p.t * 9) * Math.min(1, (p.live - p.t) * 4), a = p.turn + p.t * 7; P.draw(p.chip ? CHIP : 'star', p.chip ? put(I, ...p.at, a, p.turn, a * 0.6, p.r * go) : put(I, ...p.at, 0, 0, a * 0.4, p.r * go), p.c, { shadow: false, glow: p.chip ? 0.3 : 0.85 }) }
     for (const p of this.puffs) if (p.t < 0.7) P.draw('egg', put(I, ...p.at, 0, 0, 0, p.r * (1 - Math.max(0, p.t) / 0.7)), p.c, { shadow: false, glow: 0.35 })
   }
   /** Far enough back that everything in MUST is in the picture, whatever its shape. */
@@ -271,15 +330,17 @@ export class TargetShow implements BuddyShow {
     const pitch = lerp(PITCH, 0.42, this.near), s = Math.sin(this.yaw), c = Math.cos(this.yaw), sp = Math.sin(pitch), cp = Math.cos(pitch), dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], back: V3 = [s * cp, sp, c * cp]
     const must = this.near < 0.02 ? [...MUST] : MUST.map((p, i) => mix(p, NEAR[i], this.near)), sides: [V3, number][] = [[[c, 0, -s], Math.tan(FOV / 2) * aspect * 0.97], [[-s * sp, cp, -c * sp], Math.tan(FOV / 2) * 0.97]], edge = ([way, t]: [V3, number], k: 1 | -1) => Math.max(...must.map(p => k * dot(p, way) + t * dot(p, back)))
     // The last lump stays in the picture the whole way up.
-    const up = this.trip && this.bodies.get(this.trip.id); if (up) { const r = big(up.l.from.length) * 1.06; for (const k of [r, -r]) must.push([up.at[0] + k, up.at[1], up.at[2]], [up.at[0], up.at[1] + k, up.at[2]], [up.at[0], up.at[1], up.at[2] + k]) }
+    const up = this.trip && this.bodies.get(this.trip.id); if (up) { const r = big(up.l.from.length) * (1.06 + Math.max(up.sq * 1.5, up.sq * -0.6)); for (const k of [r, -r]) must.push([up.at[0] + k, up.at[1], up.at[2]], [up.at[0], up.at[1] + k, up.at[2]], [up.at[0], up.at[1], up.at[2] + k]) }
     const least = Math.max(...sides.map(q => (edge(q, 1) + edge(q, -1)) / (2 * q[1]))), at: [number, number, number] = [0, 0, 0]
     // The middle of what must be seen, each way.
     for (const q of sides) { const m = (edge(q, 1) - edge(q, -1)) / 2; for (const i of [0, 1, 2]) at[i] += q[0][i] * m }
-    this.lens.look(at, this.yaw, pitch, least, FOV, aspect)
+    // A knock pushes the camera back and shakes it, so nothing leaves the picture.
+    at[1] += Math.sin(this.t * 55) * 0.05 * this.knock
+    this.lens.look(at, this.yaw, pitch, least * (1 + this.knock * 0.05), FOV, aspect)
   }
   draw(c: CanvasRenderingContext2D, w: number, h: number) {
     const P = castPainter(); if (!P) return
-    const W = c.canvas.width, H = c.canvas.height, k = this.night, m = (a: V3, b: V3) => mix(a, b, k)
+    const W = c.canvas.width, H = c.canvas.height, k = Math.max(this.night, this.dim), m = (a: V3, b: V3) => mix(a, b, k)
     this.aim(w / h); this.solids(P)
     P.flush(this.lens, W, H, { sun: m(DAY.sun, NIGHT.sun), sky: m(DAY.sky, NIGHT.sky), floor: m(DAY.floor, NIGHT.floor), top: m(DAY.top, NIGHT.top), low: m(DAY.low, NIGHT.low), light: DAY.light }); copyTo(c, P as unknown as Painter, W, H, w, h)
   }
