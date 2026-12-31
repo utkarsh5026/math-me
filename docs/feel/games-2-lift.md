@@ -393,7 +393,7 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Groups
-**Status:** ✅ #PR · **Wave:** 5 · **Was:** 5 of 12, **now** 9 (a guess from the code, nobody has played it yet) · **Route:** D · **Size:** M
+**Status:** ✅ #205 · **Wave:** 5 · **Was:** 5 of 12, **now** 9 (a guess from the code, nobody has played it yet) · **Route:** D · **Size:** M
 
 **What it is now.** The bins are four hungry creatures, built straight from the note below (`Bin` in `GroupsPieces.tsx`). Each is a box with a lid for a mouth, with eyes on the lid, teeth and something on its head: a dome lid with round eyes and a tuft, a square one with sleepy eyes and cat ears, a peaked one with glasses and an antenna, a bumpy one with lashes and a bow. Who is who goes by the bin's place on the table, never its rule. Cheeks fill up with each word it's given.
 
