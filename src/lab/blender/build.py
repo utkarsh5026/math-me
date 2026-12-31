@@ -6,6 +6,7 @@ Sculpts the lab's characters in Blender: cast.py (Kitchen) into cast.bin and pi.
     python src/lab/blender/build.py pi         (one)
     python src/lab/blender/build.py cakes      (Pancakes', into cakes.bin; needs FONT, see slide.py)
     python src/lab/blender/build.py curtain    (Curtain's two theatres, into curtain.bin; needs FONT)
+    python src/lab/blender/build.py pastme     (Past Me's two worlds, into pastme.bin; needs FONT)
     python src/lab/blender/build.py dough      (Make 24's, into dough.bin; dough.py says what else it needs)
 
 Everything is in the game's own space (x right, y up, z towards you) and sits
