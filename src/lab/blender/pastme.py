@@ -68,6 +68,12 @@ model('print', hard(ball([0.085, 0.012, 0.12], 14), WHITE, 0), lit=True)
 model('lantern', hard(lathe([[0, 0], [0.09, 0], [0.09, 0.03], [0.07, 0.04]], 14), '#6b4a7e', 0.5), hard(lathe([[0.04, 0.25], [0.075, 0.26], [0.03, 0.31], [0, 0.32]], 14), '#6b4a7e', 0.5), lit=True)
 model('flame', hard(ball([0.105, 0.115, 0.105], 16), WHITE, 0), lit=True)
 
+# What a snow Pi wears: a carrot for a nose, two twigs, and a scarf in its take's colour.
+model('carrot', hard((lambda q: (np.stack([q[0][:, 0], q[0][:, 2], q[0][:, 1]], 1), q[1][:, ::-1] if isinstance(q[1], np.ndarray) else [f[::-1] for f in q[1]]))(lathe(curve([[0, 0.25, 0], [0.022, 0.235, 0], [0.05, 0.12, 0], [0.066, 0.02, 0], [0, 0, 0]], 14)[:, :2], 14, lambda a, k: 1 + 0.05 * math.sin(k * 2.4))), '#ff8a3c', 0.25), lit=True)
+model('twig', *[hard(tube(p, w, 7, 6), '#8a5a48', 0.1) for p, w in (([[0, 0, 0], [0.04, 0.17, 0], [0.03, 0.34, 0.01]], 0.028), ([[0.035, 0.17, 0], [0.13, 0.27, 0.02]], 0.02), ([[0.03, 0.24, 0], [-0.05, 0.34, 0]], 0.017))], lit=True)
+wrap = [[math.cos(t) * 0.36, 0.015 * math.sin(3 * t), math.sin(t) * 0.33] for t in np.linspace(0, 2 * math.pi, 25)]
+model('scarf', melt([(tube(wrap, 0.085, 24, 10), WHITE), (at(rbox(0.085, 0.15, 0.035, 0.03, 4, 3), -0.2, -0.16, 0.36, rz=-0.18), WHITE), (at(ball(0.095, 12), -0.17, -0.01, 0.31), WHITE)], 0.02, 900, 0.008, 9, 0.15), lit=True)
+
 # ---------- clockwork ----------
 model('enamel', hard(rbox(0.47, 0.05, 0.47, 0.03, 4, 3), WHITE, 0.6), reach=0.2)
 stack = [(gear(0.45, 12, 0.17, 0.07), 0.07, BRASS), (gear(0.34, 10, 0.18, 0.065), 0.22, COPPER), (gear(0.24, 8, 0.2, 0.06), 0.35, BRASS)]

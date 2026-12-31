@@ -64,6 +64,7 @@ What it doesn't give: feelings, sound, a good idea. Those are still ours.
 | **Make 24** | A baker's table | The shared soft daylight | Dough, a wooden board, cloth | Down at the table | Cream and pale blue |
 | **Pancakes** | A picnic on a hill, trees and clouds | The shared soft daylight | Thick, soft pancakes | From the side, low | Sky blue, green, gold |
 | **Curtain** | A small theatre, from the stalls | A dark house, one spotlight and warm footlights | Velvet, brass, old boards | Straight on, from behind the audience | Crimson, plum, gold |
+| **Past Me** | A snowy garden | Pink dusk behind everybody, and a warm lantern in every hand | Snow, ice, fir | Straight on, from high up | Lilac, white, fir green, lantern amber |
 
 These four were made before the rule and share a light. That daylight is now used up: the next game brings its own.
 
@@ -122,7 +123,7 @@ Flat today, or already in 3D with the models half made. In this order.
 | ✅ #195 | **Slide** | 10 | W | A wooden toy tray: painted blocks with the numbers cut in, that knock into each other one after another, and Pi living in the gap |
 | ✅ #196 | **Make 24** | 2 | W or S | Four lumps of dough with their numbers pressed in. Squash two together and they become one. The last goes on Pi's scale, and 24 rings the bell. Numbers always face you |
 | 💡 | **Beat Tables** | 2 | W | A toy xylophone at your feet, notes rolling down a road to it, and a soft-toy band that arrives as you keep the beat |
-| 🧪 | **Past Me** | 8 | W | Two worlds in the lab: a snowy garden at dusk where past selves are snow Pis and everyone leaves footprints, and the top of a giant clock where they are wind-up toys |
+| ✅ | **Past Me** | 8 | W | A snowy garden at dusk. Past selves are snowmen that talk to you, everyone carries a lantern and leaves footprints, and in a rewind the snow falls up |
 | ✅ #203 | **Curtain** | 7 | W | A small dark velvet theatre seen from the stalls. Ip is the magician, Pi sits with you, and they both talk |
 | 💡 | **Wrap** | 6 | W or S | Belts over real rollers, so you see what leaves on the right travel under and come up on the left |
 | 💡 | **Dollar Game** | 7 | W | A village at evening. Out of debt, a window lights and the chimney smokes. Coins roll along the paths |
@@ -225,6 +226,7 @@ Build a shared part inside the first game that needs it, and share it on the sec
 
 ## Log
 
+- 2026-12-31 · **Past Me** is a snowy garden in the app, picked by the user over the top of a giant clock (its models are still in `pastme.py`, its show in 739329f). 83 KB of models. New: the page reads taps and places speech bubbles from a small camera file (`pastMePlace.ts`), so both work before the 3D arrives; `useSpeech.ts` runs the talk here and in Curtain. Learned: white paint alone didn't make a past self different enough from Pi, but a carrot nose, twigs and a scarf did; and with the sun behind them, faces need a little light of their own. Nobody has measured its speed on a phone.
 - 2026-12-31 · **Past Me** is in the lab in two worlds, waiting for the user to choose. In both, the world explains the rule: a past self is something that only repeats (a wind-up toy) or something you left behind (footprints). Learned: a character can be turned into another material by tinting each of its parts by what that part lacks, so snow and brass Pis cost no new models; from above, a character has to lean back about 24 degrees before you see its face.
 - 2026-12-31 · #203 · **Curtain** is a velvet theatre in the app, picked by the user over the paper shadow play. 68 KB of models. New: a spotlight, small lamps and hanging cloth in the painter; a show that is handed the whole scene and works out the moves itself, so nothing can get out of step; and characters who talk (`curtainTalk.ts`). Learned from the user: Pi never sets the challenge, Ip does; and a face must have its own light in a dark place. Nobody has measured its speed on a phone.
 - 2026-12-31 · **Curtain** is in the lab in two worlds, waiting for the user to choose. Each fits the new rule: no finished game shares its light. Learned: a face with glowing eyes on a dark body is spooky, so Pi's shadow is a puppet of coloured paper; black cards that cross melt into one shape unless each has a lit rim; and a number that is hidden must not be drawn at all, or its edges show.
