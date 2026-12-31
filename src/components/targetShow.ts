@@ -14,7 +14,7 @@ import { golden, TINTS } from './TargetPieces'
  * already begun. Pi and the sounds do the same whatever number you make, until
  * the scale has weighed all four. The models are made by src/lab/blender/dough.py.
  */
-export type Noise = 'plop' | 'lift' | 'touch' | 'squash' | 'stamp' | 'part' | 'leap' | 'pan' | 'bell' | 'miss' | 'nod' | 'spin' | 'proved' | 'poke'
+export type Noise = 'plop' | 'lift' | 'touch' | 'squash' | 'stamp' | 'part' | 'leap' | 'pan' | 'bell' | 'miss' | 'nod' | 'poke'
 const tintOf = (l: Lump): V3 => golden(l.from, l.from.map(k => rgb(TINTS[k])))
 const NIGHT: Mood = { ...DARK, top: rgb('#4b3a72'), low: rgb('#a37196') }, DAY: Mood = { ...LIGHT, low: rgb('#fff0e2') }
 /** A lump of one number, across half. More numbers, more dough. */
@@ -66,13 +66,12 @@ export class TargetShow implements BuddyShow {
   private needle = turnOf([0, 1]); private spin = 0; private swing = 0; private sv = 0; private sink = 0; private sinkV = 0
   /** The last lump's way up: seconds since it set off, below 0 while it waits. */
   private trip: { id: number; t: number; from: V3; landed: boolean; told: boolean } | null = null
-  private mood = 0; private near = 0; private yaw = 0; private turn = 0; private gather = -1; private over = false
+  private mood = 0; private near = 0; private yaw = 0; private turn = 0; private over = false
   /** Seconds since the bell rang for a 24, or -1; how far the lights are down; the knock of a landing; and a held breath. */
   private win = -1; private dim = 0; private knock = 0; private hold = 0; private bits: Bit[] = []; private trail = 0
   constructor(readonly hand: TargetHand) {
     this.pi.home = [PLACE[0] / PIK, PLACE[1] / PIK, PLACE[2] / PIK]; this.pi.led = this.pi.floor = true; this.pi.room = 0; this.pi.set('hello'); this.mood = 1.6
-    if (hand.proved) this.gather = 0.9
-    else hand.lumps.forEach((l, i) => { const b = this.add(l); if (hand.last) this.send(b); else if (!hand.past.length && !hand.ask) { b.at = [b.at[0], 3 + i * 0.7, b.at[2]]; b.wait = i * 0.07 } })
+    hand.lumps.forEach((l, i) => { const b = this.add(l); if (hand.last) this.send(b); else if (!hand.past.length && !hand.ask) { b.at = [b.at[0], 3 + i * 0.7, b.at[2]]; b.wait = i * 0.07 } })
     this.off = hand.on(e => { this.hear(e) })
   }
   close() { this.off() }
@@ -97,10 +96,7 @@ export class TargetShow implements BuddyShow {
       a.hidden = b.hidden = made.hidden = true; this.joins.push({ a, b, made, t: 0, from: a.at, way: Math.atan2(-d[2], d[0]), back, stamped: false })
       this.feel(back ? 'oops' : 'wait', back ? 0.7 : 0); if (!back) this.on?.('squash', made.l.from.length); if (this.pi.calm) this.rush()
       if (!back && this.hand.last) this.send(made)
-    } else if (e.kind === 'proved') {
-      this.rush(); this.trip = null; this.gather = 0; this.on?.('spin', 0)
-      for (const b of this.bodies.values()) { b.hidden = false; b.wait = 0 }
-    } else if (e.kind === 'wrong') this.feel('oops', 1.6)
+    }
   }
   private send(b: Body) { this.trip = { id: b.l.id, t: this.pi.calm ? 9 : -0.95, from: b.at, landed: false, told: false } }
   /** Ends every squash at once. */
@@ -120,7 +116,7 @@ export class TargetShow implements BuddyShow {
   }
 
   // ---------- fingers ----------
-  private get free() { return !this.hand.last && !this.hand.proved }
+  private get free() { return !this.hand.last }
   private under(x: number, y: number, aspect: number): Body | null {
     let best: Body | null = null, near = 1
     for (const b of this.bodies.values()) { if (b.hidden) continue; const c = this.lens.see(b.at), d = Math.hypot((x - c.x) * aspect, y - c.y) / (c.s * big(b.l.from.length) * 1.12); if (d < near) { near = d; best = b } }
@@ -193,12 +189,11 @@ export class TargetShow implements BuddyShow {
     for (const b of this.bodies.values()) {
       if (b.hidden || this.trip?.id === b.l.id) { if (calm) b.sq = b.vs = 0; else if (!b.hidden) { b.vs += (-b.sq * 260 - b.vs * 13) * h; b.sq = clamp(b.sq + b.vs * h, -0.42, 0.34) } continue }
       let to = this.home(b.l), want = 0
-      if (this.gather >= 0) { const a = this.gather * 9 + b.l.slot * 1.57, r = 1.05 * Math.max(0, 1 - this.gather / 0.9); to = [Math.cos(a) * r, 0.9 + this.gather, Math.sin(a) * r * 0.8] }
-      else if (this.held === b.l.id) { to = this.finger; want = 0.1; const t = this.moved ? this.target(b) : null; if (t && t.sq > -0.1) t.vs -= 30 * h }
+      if (this.held === b.l.id) { to = this.finger; want = 0.1; const t = this.moved ? this.target(b) : null; if (t && t.sq > -0.1) t.vs -= 30 * h }
       else if (ask?.a.id === b.l.id) { const o = this.bodies.get(ask.b.id)!, dx = b.at[0] - o.at[0], dz = b.at[2] - o.at[2], l = Math.hypot(dx, dz) || 1, r = (big(b.l.from.length) + big(o.l.from.length)) * 0.86, side = Math.abs(dx) < 0.05 && Math.abs(dz) < 0.05 ? [1, 0] : [dx / l, dz / l]; to = [o.at[0] + side[0] * r, to[1], o.at[2] + side[1] * r] }
       else if (this.hand.picked === b.l.id) { to = [to[0], to[1] + 0.24 + (calm ? 0 : Math.sin(this.t * 5) * 0.03), to[2]]; want = 0.07 }
       if (b.wait > 0) { b.wait -= dt; continue }
-      const free = b.at[1] > to[1] + 0.02 && this.held !== b.l.id && this.gather < 0 && this.hand.picked !== b.l.id
+      const free = b.at[1] > to[1] + 0.02 && this.held !== b.l.id && this.hand.picked !== b.l.id
       if (calm) { b.at = to; b.sq = want; b.vs = 0; continue }
       if (free) {
         // Falls and flops: soft things don't bounce, they spread.
@@ -206,13 +201,6 @@ export class TargetShow implements BuddyShow {
         if (y <= to[1]) { if (b.v[1] < -1.5) { b.vs += b.v[1] * 1.3; this.on?.('plop', b.l.from.length) } b.v = [0, 0, 0] }
       } else { const was = b.at; b.at = mix(b.at, to, soft(this.held === b.l.id ? 26 : 13)); b.v = [0, 0, 0]; if (this.held === b.l.id) want += clamp(Math.hypot(b.at[0] - was[0], b.at[2] - was[2]) / Math.max(dt, 0.004) * -0.02, -0.12, 0) }
       b.vs += ((want - b.sq) * 260 - b.vs * 13) * h; b.sq = clamp(b.sq + b.vs * h, -0.38, 0.3)
-    }
-    if (this.gather >= 0) {
-      this.gather += calm ? 9 : dt
-      if (this.gather > 0.9 && hand.proved) {
-        this.gather = -1; this.bodies.clear(); const l: Lump = { id: -1, expr: '', value: hand.proved, slot: 0, from: [0, 1, 2, 3] }, b = this.add(l)
-        b.at = [0, 1.8, 0]; b.vs = -5; this.trip = { id: -1, t: calm ? 9 : -0.15, from: b.at, landed: false, told: false }; this.on?.('squash', 4)
-      }
     }
   }
   private flight(): [V3, number] {
@@ -255,7 +243,6 @@ export class TargetShow implements BuddyShow {
     if (!t.told && t.t > (grand ? BELL : 1.75)) {
       t.told = true; this.over = true; const off = Math.abs(value[0] / value[1] - 24), { hand } = this
       if (hand.watching) { this.pi.set('happy'); this.on?.('nod', 0) }
-      else if (hand.proved) { this.pi.set('proud'); this.on?.('proved', 0) }
       else if (hand.hit) { this.win = 0; this.on?.('bell', 0); this.pi.set('party'); if (!calm) { this.hold = 0.06; this.knock = 0.8; this.sv = 11; b.vs += 8; this.shower() } }
       else { this.pi.set(off <= 2 ? 'oops' : 'dizzy'); this.on?.('miss', 0) }
       this.onWeighed?.()
@@ -272,7 +259,7 @@ export class TargetShow implements BuddyShow {
     const u = clamp(this.trip!.t / FLY, 0, 1); return [u < 1 ? u * u * (3 - 2 * u) * Math.PI * 2 : 0, this.win < 0 ? 0 : Math.sin(this.win / BEAT * Math.PI) * 0.2 * Math.exp(-this.win * 0.9)]
   }
   private dough(P: Pen, b: Body, m?: Mat) {
-    const r = big(b.l.from.length), wob = this.pi.calm ? 0 : Math.sin(this.t * 1.7 + b.l.id) * 0.006, sq = b.sq + wob, up = this.hand.picked === b.l.id || this.held === b.l.id, at = this.hand.focus === b.l.id && !this.hand.over
+    const r = big(b.l.from.length), wob = this.pi.calm ? 0 : Math.sin(this.t * 1.7 + b.l.id) * 0.006, sq = b.sq + wob, up = this.hand.picked === b.l.id || this.held === b.l.id, at = this.hand.focus === b.l.id && !this.hand.hit
     const [flip, sway] = this.pose(b), lit = this.win >= 0 && this.trip?.id === b.l.id ? (this.pi.calm ? 1 : Math.min(1, this.win * 8)) : 0, tint = lit ? mix(b.tint, rgb('#ffc93a'), lit * 0.75) : b.tint
     const M = m ?? put(put(I, b.at[0], b.at[1], b.at[2], flip, 0, sway + (up && !this.pi.calm ? Math.sin(this.t * 7) * 0.03 : 0)), 0, -r * REST, 0, 0, 0, 0, r * (1 - sq * 0.5), r * (1 + sq), r * (1 - sq * 0.5)), L = put(M, 0, REST, 0), glow = lit ? { glow: 0.12 + 0.1 * lit, shine: 1 } : up ? { glow: 0.1 } : undefined
     // Where the keyboard is: a violet ring on the board.

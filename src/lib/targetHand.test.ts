@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { closest, evaluate, hands, solve, type Frac } from './target'
+import { evaluate, hands, solve, type Frac } from './target'
 import { doStep, lumpText, needleAt, said, stepsOf, TargetHand, tidy, TypedSum, type HandEvent } from './targetHand'
 
 const play = (nums: readonly number[], expr: string) => { const h = new TargetHand(nums); for (const s of stepsOf(expr, nums)) expect(doStep(h, s), expr).toBe(true); return h }
@@ -40,7 +40,7 @@ describe('Make 24, joined two at a time', () => {
   })
   it('only counts 24 with all four in it', () => {
     expect(play([3, 8, 2, 1], '3 × 8').hit).toBe(false)
-    const h = play([3, 8, 2, 1], '3 × 8 − (2 − 1)'); expect(h.last).not.toBeNull(); expect(h.hit).toBe(false); expect(h.over).toBe(false)
+    const h = play([3, 8, 2, 1], '3 × 8 − (2 − 1)'); expect(h.last).not.toBeNull(); expect(h.hit).toBe(false)
     h.undo(); expect(values(h)).toEqual(['1', '24'])
   })
   it('tapping one and then another holds them together, and lets go again', () => {
@@ -52,11 +52,12 @@ describe('Make 24, joined two at a time', () => {
     h.look(1); h.look(1); expect(h.focus).toBe(1); expect(log).toHaveLength(8)
     expect(h.join('+', 0)).toBe(false); h.touch(0, 1); expect(h.join('+', 3)).toBe(false); h.undo(); expect(h.ask).toBeNull(); expect(h.past).toHaveLength(0); h.undo()
   })
-  it('a hand that is over stays over', () => {
-    const won = play([4, 1, 5, 2], '(5 − 1) × (4 + 2)'); expect(won.over).toBe(true); won.undo(); won.reset(); expect(won.hit).toBe(true); won.tap(6); expect(won.picked).toBeNull()
-    const h = play([1, 1, 1, 1], '1 + 1'), log = heard(h), near = closest([1, 1, 1, 1]); h.prove(near)
-    expect(log).toEqual(['undo', 'proved']); expect(h.proved).toEqual(near); expect(h.lumps).toHaveLength(4)
-    h.tap(0); h.touch(0, 1); h.undo(); expect(h.ask).toBeNull(); h.wrong(); expect(log.at(-1)).toBe('wrong')
+  it('a 24 stays a 24', () => {
+    const won = play([4, 1, 5, 2], '(5 − 1) × (4 + 2)'); expect(won.hit).toBe(true); won.undo(); won.reset(); expect(won.hit).toBe(true); won.tap(6); expect(won.picked).toBeNull()
+  })
+  it('reset lets go of everything and splits every join, back to the four it was dealt', () => {
+    const h = play([3, 8, 2, 1], '3 × 8 − 2'); h.tap(3); h.reset()
+    expect(h.picked).toBeNull(); expect(h.past).toHaveLength(0); expect(values(h)).toEqual(['1', '2', '3', '8'])
   })
   it('stops telling somebody who left', () => { const h = new TargetHand([1, 2, 3, 4]); let n = 0; h.on(() => { n++ })(); h.tap(0); expect(n).toBe(0) })
   it('writes sums down with only the brackets they need', () => {

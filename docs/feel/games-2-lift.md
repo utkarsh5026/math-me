@@ -58,7 +58,6 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **Merge:** they fly in, 85 ms freeze, squash, the answer pops up bigger than either.
 - **A fraction:** the ball comes out with a slice missing. It's allowed, and in a fraction trap it's the whole trick.
 - **Undo:** it splits back in two.
-- **"Can't be done", rightly:** the four numbers try each other in a quick blur, and the closest one Pi found lands beside the bell without ringing it.
 
 **Built** as a baker's table in 3D, which the user picked from three lab looks (that, a flat board under Pi's scale, and today's):
 
@@ -71,7 +70,6 @@ These games have a board that works. Most need one clear thing, not a new stage,
 | 24 | "= 24" turns green | The lights go down, it crouches and somersaults onto the scale and lands with all its weight. The needle locks, the bell strikes three times, and on each strike the golden 24 leaps in front of beams of light |
 | Any other last number | "= 13" | A small hop onto the scale, and the needle swings to where it is |
 | 23 | "= 23" | The needle stops a hair short and Pi winces |
-| "Can't be done", rightly | Straight to the results | The four spin together into the closest they can get, and that is weighed |
 | Waiting | Nothing | Pi looks about. It never hints whether 24 is still in reach |
 
 **This changed how you play,** from writing one long sum to joining two at a time, with the user's yes. Any sum of four numbers can be made either way, so nothing about the hands, XP or streaks changed. The sum still goes to the same exact evaluator.
