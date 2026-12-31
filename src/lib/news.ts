@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'trace-caterpillar', date: '2026-12-31', kind: 'update', to: '/trace', title: 'Trace: a caterpillar',
+    text: 'Your line is a caterpillar now. A word it likes, it curls up and hops into the garden. Find the hidden word and watch what it turns into.' },
   { id: 'groups-hungry-bins', date: '2026-12-31', kind: 'update', to: '/groups', title: 'Groups: the bins are hungry',
     text: 'Each bin has a face now and chews on its fourth word for a second before it gulps it down or spits all four back. Feed them and see who grins.' },
   { id: 'curtain-theatre', date: '2026-12-31', kind: 'update', to: '/curtain', title: 'Curtain: Ip takes the stage',

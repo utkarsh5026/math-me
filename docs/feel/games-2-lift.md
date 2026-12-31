@@ -348,9 +348,21 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Trace
-**Status:** 💡 · **Wave:** 5 · **Today:** 5 of 12 · **Route:** D · **Size:** S
+**Status:** ✅ #PR · **Wave:** 5 · **Was:** 5 of 12, **now** 8 (a guess from the code, nobody has played it yet) · **Route:** D · **Size:** S
 
-**Today.** You drag through touching letters (`TraceBoard`, `useTraceDrag` in `TracePieces.tsx`). The line is good, each tile plays a note, and a word pops its tiles and joins the garden.
+**What it is now.** The line is a caterpillar, built straight from the note below (`Caterpillar`, `Leaving` and `Hopper` in `TracePieces.tsx`, its sums in `src/lib/traceCrawl.ts`). It is drawn *under* the tiles, one segment a letter, so it shows as a green band round each tile it's under and fills the gaps between them, and never covers a letter. Its head follows the finger and faces the way it's going; its eyes sit half a tile out, so they peek from the gap, and its feelers reach further. Stripes ripple along it from tail to head. Each traced tile dips under it (its shadow shortens by as much, so its foot stays put) and springs back up with a wobble when it leaves.
+
+- **A good word:** it curls up into its last tile, a ball runs straight down under the board, and it hops out of the board's bottom edge into the garden with the word on its back. The word joins the garden as it lands. A bonus word hops the same way and lets go of its word.
+- **Not one** (too short, too long, not a word, found already): it unrolls backwards the way it came, a third of a second at most, and each tile comes back up as the head goes past it.
+- **The hidden word:** on top of the gold tiles, sparks, scale and confetti, the body stays under them as a sleeping gold chrysalis, and a butterfly comes out from under the board and carries the word into the garden, then flutters off.
+- **The last ten seconds on the clock:** the stripes ripple three times as fast, the head bobs and it sweats.
+- **Never over a letter.** Everything on the board is under the tiles, and the hop and the butterfly start at the board's bottom edge and stay below it (`hop` and `flight` in `traceCrawl.ts`, and a test pins it). Letters with no words left are not faded.
+- **As quick as today.** `useTraceDrag` is unchanged: the caterpillar only draws the path the drag already has, and nothing waits for an animation. A word that leaves the board can still be leaving while the next one is traced.
+- **Reduced motion:** the caterpillar is still drawn, with no stripes moving, dips, unroll, hop or butterfly, and words go straight into the garden as before.
+
+**Not built.** The crumbling tiles idea from the research Doc. No new sounds: the notes and runs are as they were. **Not seen in a browser by the builder.**
+
+**Was.** You drag through touching letters (`TraceBoard`, `useTraceDrag` in `TracePieces.tsx`). The line is good, each tile plays a note, and a word pops its tiles and joins the garden.
 
 **Idea: springy tiles, and a line that is a creature.** A caterpillar follows your finger, one segment a letter. Tiles dip as it goes over them and come up behind it.
 
