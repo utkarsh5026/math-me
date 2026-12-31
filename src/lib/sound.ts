@@ -56,6 +56,22 @@ function hushBand() {
   g.gain.setTargetAtTime(0.0001, t, 0.03)
   o.stop(t + 0.2)
 }
+/** Pour: the note of the air in a jug `f` full, in Hz. The less air is left, the higher it rings. */
+const airNote = (f: number) => 270 / (1.02 - 0.76 * Math.max(0, Math.min(1, f)))
+let noise: AudioBuffer | null = null
+/** Pour: water running for `dur` seconds, its hiss gliding with the air note from `a` to `b`. */
+function rush(dur: number, a: number, b: number, vol: number) {
+  if (!awake()) return
+  const c = ac(), t = c.currentTime
+  if (!noise) { noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1 }
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain()
+  s.buffer = noise; s.loop = true; f.type = 'bandpass'; f.Q.value = 1.6
+  f.frequency.setValueAtTime(a * 2.4, t); f.frequency.exponentialRampToValueAtTime(b * 2.4, t + dur)
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.03); g.gain.setValueAtTime(vol, t + Math.max(0.03, dur - 0.06)); g.gain.linearRampToValueAtTime(0, t + dur)
+  s.connect(f).connect(g).connect(out()); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02)
+}
+/** Pour: the rim of a glass, two waves a hair apart so it sings. */
+const rim = (f: number, at: number, dur: number, v: number) => { tone(f, at, dur, 'sine', v); tone(f * 1.004, at, dur, 'sine', v * 0.7); tone(f * 2.76, at, dur * 0.4, 'sine', v * 0.16) }
 /** Achoo: the pig, elephant, frog, bear and mouse, in Hz. */
 const SNIFFLE = [330, 196, 392, 262, 587]
 /** The notes of C major from C4 up: three in a row make the chord for a crossing undone. */
@@ -115,20 +131,39 @@ export const sfx = {
   twins(count = 1) { if (!on()) return; for (let k = 0; k < Math.min(count, 10); k++) { const f = 660 * Math.pow(2, (k * 2) / 12); tone(f, k * 0.045, 0.07, 'sine', 0.12, f * 1.8) } },
   /** Sum Trail: the board lands after gravity. A soft low thud gliding down. */
   fall() { if (!on()) return; tone(180, 0, 0.09, 'sine', 0.14, 90) },
-  /** Pour: the tap fills a jug, a rising sweep like a bottle filling up. */
-  fill() { if (!on()) return; tone(300, 0, 0.42, 'sine', 0.1, 900) },
-  /** Pour: the sink empties a jug, the same sweep falling. */
-  empty() { if (!on()) return; tone(620, 0, 0.3, 'sine', 0.1, 200) },
-  /** Pour: one jug into the other, three short falling glugs. */
+  /**
+   * Pour: water runs for `dur` seconds and takes a jug from `f0` to `f1` full.
+   * The note is the air still in the jug, so it climbs as the jug fills. It
+   * follows only how full the jug is, which is printed under it, never the
+   * amount to make, so no jug sounds right before the board is done.
+   */
+  pourFlow(how: 'fill' | 'pour' | 'empty' | 'serve', dur: number, f0: number, f1: number) {
+    if (!on()) return
+    const a = airNote(f0), b = airNote(f1), n = Math.max(2, Math.round(dur / 0.065))
+    rush(dur, a, b, how === 'fill' ? 0.2 : 0.15); tone(a, 0, dur, 'sine', 0.055, b)
+    for (let i = 0; i < n; i++) { const f = a * (b / a) ** (i / n) * (0.9 + Math.random() * 0.3); tone(f, (i / n) * dur + Math.random() * 0.02, 0.045, 'sine', 0.05, f * 1.55) }
+    if (how === 'empty') [340, 270, 210].forEach((f, i) => tone(f, dur + 0.05 + i * 0.075, 0.06, 'sine', 0.08, f * 1.5))
+  },
+  /** Pour: glass picked up, put down, and set on the table when a new board drops in. */
+  pourLift() { if (!on()) return; tone(1480, 0, 0.05, 'triangle', 0.05); tone(2230, 0.012, 0.09, 'sine', 0.03) },
+  pourDown() { if (!on()) return; tone(980, 0, 0.05, 'triangle', 0.06); hiss(0, 0.03, 0.03, 3000, 800) },
+  pourDeal(i: number) { if (!on()) return; tone(620 + i * 90, 0, 0.06, 'triangle', 0.08, 420); tone(2100 + i * 160, 0.01, 0.14, 'sine', 0.03) },
+  /** Pour: a jug that can't do that. A dull knock on glass. */
+  pourNo() { if (!on()) return; tone(250, 0, 0.09, 'triangle', 0.09, 200); tone(1200, 0, 0.03, 'sine', 0.03) },
+  /** Pour: solved. A finger round the rim of one glass after another; full marks adds the highest one and lets it ring. */
+  pourWin(stars: number) { if (!on()) return; [523, 659, 784, 1046].slice(0, stars + 1).forEach((f, i) => rim(f, i * 0.11, 0.75 + i * 0.1, 0.075)); if (stars === 3) rim(1568, 0.5, 1.3, 0.06) },
+  /** Pour, Flood: a move drips into Pi's bucket, `f` full now. */
+  pourDrip(f: number) { if (!on()) return; const n = airNote(f) * 1.5; tone(n, 0, 0.06, 'sine', 0.1, n * 1.6) },
+  /** Pour, Flood: the cellar floods a step, heavier the less is left. */
+  pourRise(left: number) { if (!on()) return; boom(left <= 2 ? 95 : 130, 0, 0.3, 0.2, 48); rush(0.45, 500, 240, 0.16); [0, 0.09].forEach((t, i) => tone(left <= 2 ? 740 : 520, 0.12 + t, 0.07, 'triangle', 0.05, left <= 2 ? 690 + i * 60 : 470)) },
+  /** Pour, Flood: Pi scoops a step out. */
+  pourBail() { if (!on()) return; tone(260, 0, 0.3, 'sine', 0.1, 820); [880, 1175].forEach((f, i) => tone(f, 0.3 + i * 0.08, 0.14, 'triangle', 0.09)) },
+  /** Pour, Flood: the water is at Pi's nose. Two worried notes, then the rubber ring pops up. */
+  pourNose() { if (!on()) return; tone(330, 0, 0.16, 'triangle', 0.1, 262); tone(262, 0.17, 0.3, 'triangle', 0.1, 196); tone(150, 0.72, 0.34, 'sine', 0.14, 620) },
+  /** Pour, Flood: the storm comes. Far thunder, and rain. */
+  pourStorm() { if (!on()) return; boom(90, 0, 0.5, 0.26, 40); boom(70, 0.32, 0.7, 0.2, 34); hiss(0.1, 1.1, 0.05, 3200, 1400) },
   /** Pour, Trio: "all three" lands after a solve. C-E-G rising 70 ms apart, then held together as a chord. */
   trio() { if (!on()) return; [523, 659, 784].forEach((f, i) => { tone(f, i * 0.07, 0.12, 'triangle', 0.13); tone(f, 0.24, 0.45, 'triangle', 0.1) }) },
-  glug() { if (!on()) return; [[420, 260], [360, 220], [300, 190]].forEach(([f, to], i) => tone(f, i * 0.1, 0.08, 'sine', 0.12, to)) },
-  /**
-   * Pour: the jug taking the water swallows it, two soft rising gloops timed to
-   * its mouth opening (the gulp in PourPieces.tsx opens at about 0.11 s and 0.34 s).
-   * Low and rising, so it sits under `glug`, which falls.
-   */
-  swallow() { if (!on()) return; [0.1, 0.33].forEach(t => { tone(170, t, 0.09, 'sine', 0.13, 330); tone(520, t + 0.07, 0.03, 'triangle', 0.04) }) },
   /** Pour: a jug filled exactly to its brim by a pour, a tiny bright ding. */
   brim() { if (!on()) return; tone(1568, 0.05, 0.08, 'triangle', 0.06) },
   /** Pour, Café: an order served. A counter bell: A6 ringing for 0.6 s, with two quieter overtones that die away first. */

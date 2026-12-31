@@ -26,7 +26,6 @@ export type PourDemo = {
 export type PourStep = HowToStep<PourDemo, PourTarget> & {
   caps: number[]
   target: number | null
-  sink?: boolean
   cant?: boolean
 }
 
@@ -59,9 +58,9 @@ function script() {
 
 export const POUR_HOWTO: PourStep[] = [
   {
-    caps: [3, 5], target: null, sink: true,
+    caps: [3, 5], target: null,
     caption: 'Tap a jug, then where its water goes',
-    sub: 'The tap fills it, the sink empties it, the other jug takes what fits.',
+    sub: 'The tap fills it, the drain empties it, the other jug takes what fits.',
     start: START,
     frames: script().pick(0).fill([3, 0]).pick(0).pour(0, [0, 3]).pick(1).empty([0, 0]).rest(900).frames,
     still: { s: [0, 3], lifted: 0, hand: 'jug1' },
