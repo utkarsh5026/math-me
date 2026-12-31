@@ -395,16 +395,31 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Loop
-**Status:** 💡 · **Wave:** 5 · **Today:** 6 of 12 · **Route:** D, as it is · **Size:** S
+**Status:** ✅ #184 · **Wave:** 5 · **Today:** 9 of 12 · **Route:** A, one flat canvas, no camera · **Size:** S
 
-**Today.** Strawberry rope from gumdrop to gumdrop, sweets that cheer when their count is met and pucker when it's over (`Rope`, `Gumdrop`, `Sweet` in `LoopPieces.tsx`). It works. Tilting it would make counting sides harder.
+**What it is now.** Strawberry rope with some pull in it, in the *Big scoop* look the user picked from three in the lab. The board lies flat and faces you for as long as there is something to count. Then the whole loop comes up off the tray.
 
-**Idea: a rope with some pull in it.** A new piece snaps tight to its neighbours and the slack runs along the line. A loose end wriggles a little.
+| Moment | Before | Now |
+|---|---|---|
+| A new piece | It grew across and sprang fat | Across in 0.09 s as before, slack, then it snaps tight. The twist slides along the rope it joins, later and less the further away |
+| A piece comes up | It disappeared | What held it springs back, and the slack runs away from the gap |
+| A loose end, waiting | Nothing | An S runs along its last piece for a second in every three. The end itself stays in its gumdrop |
+| **Closed, right** | A gumball rolled round, then candies | The pull runs all the way round, twice for three stars. A beat of stillness, then the loop and its piece of tray come up, lean, throw the sweets in the air and drop back under them with a thump. The sweets land as candies, and the rest fill in ring by ring |
+| **Closed, wrong** | All of it lime at once | It pulls tight, sour runs from that point both ways, and every sweet that isn't happy puffs up and spits |
+| Opened again | Pink at once | The same, and whatever was still playing stops |
+| After the end | Nothing | Every candy has its own face. They blink, look about, and a hop runs through them. The crossing ray works as before |
 
-- **The loop closes, right:** it pulls tight, once, all the way round, and the sweets inside bounce as if they'd been scooped up. *Then* the inside fills with candy, as now.
-- **It closes on a wrong count:** it pulls tight, turns sour from that point outward, and the sweets that aren't happy spit.
+**Size follows the stars.** One star: once round, a small toss. Two: higher. Three: twice round, the highest toss, paper, a word, and a wider chord.
 
-**Files.** `LoopPieces.tsx`. **Don't** let a loose end point anywhere: that would be a hint. **Done when** closing it is the best moment in the game.
+**Must not give anything away.** `Rope` is told which gaps have rope in them and nothing else, not the numbers, the ✕s or the answer, and there is no chance in it. A test plays the same moves on different boards and compares every bead. Another checks that the wriggle has one size in every place and leans to neither side. What is boxed in at the end is worked out from the player's own rope.
+
+**Counting sides.** At rest every piece is exactly the straight line it was, and in motion no bead may go further than 5.5 units of the 11 between a rope and a sweet. **Never in the way.** The board is up to date before anything moves, so one piece a frame loses nothing. The ending takes 2.6 s at most, and about 1 s if you tap.
+
+**Also new.** The whole game on the keyboard, which it never had: arrows walk from gumdrop to gumdrop, Space takes the rope along, X and an arrow marks a ✕, Z undoes. A quiet board is only painted when somebody blinks, about one frame in eight.
+
+**Files.** `loopRope.ts` (the rope), `loopShow.ts` with tests (what happens), `loopArt.ts` (drawing), `LoopStage.tsx` (canvas and sounds), `LoopPieces.tsx` (tray, hints, ray). How to play runs the same show. `src/lib/loop.ts` untouched.
+
+**Ideas left.** Two other looks, *Drawstring* (the rope ties itself in a bow) and *Gummy worm* (the rope is somebody who bites their own tail), are playable in the lab at `8794971`.
 
 ---
 
@@ -425,17 +440,35 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Glow
-**Status:** 💡 · **Wave:** 5 · **Today:** 7 of 12 · **Route:** D, as it is · **Size:** S
+**Status:** ✅ #183 · **Wave:** 5 · **Today:** 10 of 12 · **Route:** A: one flat canvas with real buttons over it · **Size:** S
 
-**Today.** Bedtime for the lights: tap one and it and its neighbours swap between awake and asleep, until the whole board sleeps (`GlowBoard.tsx`). Faces, sparks along the threads, a note for every light, and a wave of good jobs at the end. It's gentle on purpose, and should stay so.
+**What it is now.** A wall at dusk, in the *Neighbours* look the user picked from three in the lab. Every light is a bedroom window with somebody in it. Their lamp shines out on the bricks, and the blind comes down when it goes off. At the end the view pulls back and the wall turns out to be a house in the old town, a hollow tree or a big ship, a different one each time. It is still gentle: no shake, no crowd, no fanfare.
 
-**Idea: light that lands on things.** An awake lamp throws a warm pool on the sky round it. As they go to sleep the pools close, and the board really gets darker, from a lit nursery to moonlight. You can see how far you are with your eyes half shut.
+| Moment | Before | Now |
+|---|---|---|
+| A new board | Lights popped in | Windows pop in one after another, and their light and pipes come with them |
+| A tap | A squash and a note | The cord is pulled and clicks at once, then a spark runs along the pipes and lands at 0.17 s, as before |
+| Taps in a hurry | Fine | Nothing waits: changes overlap, and the last to land goes by the board itself |
+| Waiting | Bobbing, blinking | They glance at each other, stretch and turn over in their sleep. A moth shows only where there is light |
+| One left awake | Nothing | They look round at everybody, and the others turn over, nearest first, and stay asleep |
+| **All asleep** | The faces winked in a wave | The same wave, in time with the music box, while the view pulls back to the place. At par the moon wears a nightcap and a star falls. A tap skips it |
+| A tap after that | Nothing | A sleepy *shh*, while the results are on their way |
 
-- **A tap:** a real switch, down and click, and the change runs out along the threads as now.
-- **One left awake:** it looks round at everyone, wide awake, and the others stir. It shows only what's on the board.
-- **All asleep:** the last pool closes, stars come out behind, and what was a plain sky turns out to be a place: a roof, a wood, a harbour. A different one gives a reason to finish the next.
+**How the light works.** The wall is painted twice, by moonlight and by lamplight, and each lamp uncovers a round piece of the second one. So a pool shows what is there instead of laying yellow over it.
 
-**Ask about the night board,** as with Chime. **Goes well with** [`glow-1`](../hooks/glow.md), pictures to light. **Files.** `GlowBoard.tsx`. **Done when** awake and asleep can be told apart without colour and with the pools switched off.
+**Must not give anything away.**
+
+- **Darker isn't closer.** On 300 boards of each size, 36 to 39% of the best taps woke more lights than they put to sleep, and how many are awake says almost nothing about how many taps are left (correlation -0.06 to 0.18). A board that rewards the dark would teach the wrong thing. So as a pool closes, moonlight comes up in its place: from all awake to all asleep the picture loses 12 points of lightness out of 100, against about 17 in the lab's version that really went dark.
+- **One left awake isn't nearly done.** On 3×3 it is 4 or 5 taps from the end, on 5×5 only 5 of the 25 such boards can be cleared at all, in 11 or more, and on 4×4 none can. So that moment is about company, never "almost there", and it plays the same whatever comes next.
+- `GlowShow` is told the board and nothing else: not par, not a best tap, not whether it can be cleared. A test reaches one board two ways and compares.
+
+**Without colour, with the pools off:** a simple matcher told awake from asleep on 150 of 150 drawings, in grey and with the brightness evened out. The blind, the nightcap and the eyes do it.
+
+**Drawing** takes 3.6 to 6.5 ms a frame at 540 pixels on a server, the most with all 25 lamps lit. **Not seen on a phone yet.**
+
+**Files.** `glowShow.ts` with tests (what happens), `glowArt.ts` (drawing), `GlowBoard.tsx` (canvas, buttons, hints, sounds), `glow.css` (what lies over the canvas). How to play runs the same show. `src/lib/glow.ts` untouched.
+
+**Ideas left.** [`glow-1`](../hooks/glow.md), pictures to light. Two other looks are playable in the lab at `19fe2a1`: *Lanterns* on strings over the clouds, and a *Pond* of water lilies.
 
 ---
 

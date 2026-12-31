@@ -73,6 +73,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Roll | 2 | 2 | 2 | 2 | 2 | 0 | 10 | [done](games-1-rebuild.md#roll) |
 | Digit span (Memory) | 2 | 2 | 1 | 2 | 2 | 1 | 10 | [done](games-1-rebuild.md#digit-span) |
 | Code | 2 | 2 | 2 | 2 | 2 | 0 | 10 | [done](games-2-lift.md#code) |
+| Cut | 2 | 1 | 2 | 2 | 2 | 1 | 10 | [done](games-1-rebuild.md#cut) |
 | Traffic | 2 | 1 | 2 | 2 | 2 | 1 | 10 | [keep](games-3-keep.md#traffic) |
 | Pattern | 1 | 1 | 2 | 2 | 2 | 2 | 10 | [keep](games-3-keep.md#pattern) |
 | Shopkeeper | 1 | 1 | 2 | 2 | 2 | 1 | 9 | [keep](games-3-keep.md#shopkeeper) |
@@ -81,20 +82,20 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Rule | 1 | 1 | 2 | 2 | 2 | 1 | 9 | [keep](games-3-keep.md#rule) |
 | Achoo | 2 | 1 | 2 | 1 | 2 | 1 | 9 | [keep](games-3-keep.md#achoo) |
 | Gears | 2 | 1 | 2 | 2 | 1 | 1 | 9 | [keep](games-3-keep.md#gears) |
-| Pour | 1 | 1 | 2 | 2 | 2 | 1 | 9 | [keep](games-3-keep.md#pour) |
+| Pour | 2 | 2 | 2 | 2 | 2 | 2 | 12 | [keep](games-3-keep.md#pour) |
 | One Lie | 1 | 0 | 2 | 2 | 2 | 1 | 8 | [keep](games-3-keep.md#one-lie) |
 | Compass | 1 | 2 | 2 | 1 | 2 | 0 | 8 | [keep](games-3-keep.md#compass) |
 | Pancakes | 2 | 1 | 2 | 2 | 2 | 0 | 9 | [done](games-1-rebuild.md#pancakes) |
 | Past Me | 1 | 1 | 2 | 2 | 1 | 1 | 8 | [lift](games-2-lift.md#past-me) |
 | Curtain | 1 | 1 | 1 | 1 | 2 | 1 | 7 | [lift](games-2-lift.md#curtain) |
 | Dollar Game | 1 | 0 | 2 | 2 | 1 | 1 | 7 | [lift](games-2-lift.md#dollar-game) |
-| Glow | 1 | 0 | 2 | 2 | 2 | 0 | 7 | [lift](games-2-lift.md#glow) |
+| Glow | 2 | 1 | 2 | 2 | 2 | 1 | 10 | [done](games-2-lift.md#glow) |
 | Liars | 1 | 0 | 2 | 2 | 2 | 0 | 7 | [lift](games-2-lift.md#liars) |
 | Mines | 1 | 0 | 1 | 2 | 2 | 1 | 7 | [lift](games-2-lift.md#mines) |
 | Sum Trail | 1 | 0 | 1 | 2 | 2 | 1 | 7 | [lift](games-2-lift.md#sum-trail) |
-| Dominoes | 1 | 0 | 1 | 2 | 2 | 0 | 6 | [rebuild](games-1-rebuild.md#dominoes) |
+| Dominoes | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#dominoes) |
 | Wrap | 1 | 0 | 2 | 2 | 1 | 0 | 6 | [lift](games-2-lift.md#wrap) |
-| Loop | 1 | 0 | 1 | 2 | 2 | 0 | 6 | [lift](games-2-lift.md#loop) |
+| Loop | 2 | 1 | 2 | 2 | 2 | 0 | 9 | [done](games-2-lift.md#loop) |
 | Pi cheats | 1 | 0 | 2 | 1 | 2 | 0 | 6 | [lift](games-2-lift.md#pi-cheats) |
 | Ladder | 1 | 1 | 1 | 1 | 1 | 1 | 6 | [lift](games-2-lift.md#ladder) |
 | Pop | 1 | 0 | 1 | 1 | 1 | 2 | 6 | [lift](games-2-lift.md#pop) |
@@ -108,7 +109,6 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Groups | 1 | 0 | 0 | 1 | 2 | 1 | 5 | [lift](games-2-lift.md#groups) |
 | Cipher | 1 | 1 | 0 | 1 | 2 | 0 | 5 | [lift](games-2-lift.md#cipher) |
 | Survival | 0 | 0 | 1 | 1 | 1 | 1 | 4 | [rebuild](games-1-rebuild.md#the-drill-scene) |
-| Cut | 1 | 0 | 1 | 1 | 0 | 1 | 4 | [rebuild](games-1-rebuild.md#cut) |
 | Chime | 0 | 0 | 0 | 2 | 1 | 1 | 4 | [lift](games-2-lift.md#chime) |
 | Slide | 1 | 0 | 1 | 1 | 1 | 0 | 4 | [lift](games-2-lift.md#slide) |
 | Word square | 1 | 0 | 0 | 1 | 2 | 0 | 4 | [lift](games-2-lift.md#word-square) |
@@ -217,6 +217,12 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
+- 2026-12-31 · #183 · **Glow** became a wall of bedroom windows at dusk that turns out to be a house, a tree or a ship (Neighbours at dusk, picked from three lab looks: Neighbours, Lanterns, Pond), from 7 to 10 of 12 by the builder's own count. The note asked for a board that gets darker as you win. Counting showed that darker isn't closer, so moonlight comes up where a pool closes. Count what a picture would teach before you paint it.
+- 2026-12-31 · #184 · **Loop** got a rope with some pull and a scoop for an ending (picked from three lab looks: Big scoop, Drawstring, Gummy worm), from 6 to 9 of 12 by the builder's own count. The rope isn't told the numbers, so its loose ends can't hint. A flat board that lifts only once there's nothing left to count is a way to give depth to the games under [Where 3D would hurt](#where-3d-would-hurt).
+- 2026-12-31 · #185 · **Pour** got real water in glass jugs that stand in a room, and the Flood run, with Pi in a cellar below (picked from three lab looks: Real water, Flood run, Pi's garden), from 9 to 12 of 12 by the builder's own count. The levels, the Café and Golf share one show, and so do their How to plays. Given more animation and depth at the user's ask.
+- 2026-12-30 · #186 · **The Drill scene** started: the plain strip on Tricks' practice and Sprint's race against your ghost, built straight from the user's note with no lab round, then given a real run cycle, tricks, a tumble and a crowd when they asked for much better animations. Then Survival's climb, Adaptive's garden, Daily Mix's path and Review's box, which makes all six. Not scored again until the user has seen it. No new sounds yet.
+- 2026-12-30 · #175 · **Dominoes** became real dominoes on a table that stand up and fall in one long run (Big run, picked from three lab looks), from 6 to 11 of 12 by the builder's own count.
+- 2026-12-30 · #178 · **Cut** moved to a building site (picked from three lab looks in #170: Building site, Balloons, Icicles; the falls come from #166), from 4 to 10 of 12 by the builder's own count. A flat SVG board whose duel runs on the kit's `Clock`, so a tap hurries Pi. The tap is never kept as a move: in a duel with no undo, a double tap would throw a beam away.
 - 2026-12-30 · #179 · **Balance**: Pi is the scales, a tray in each hand (picked from three lab looks: Playground, Pi is the scales, Splash), from 5 to 10 of 12 by the builder's own count. Tests hold the show to giving nothing away: the hush is the same frame for frame whichever way it will go. Then given more depth at the user's ask: a leaning camera, dishes, thick coins that tumble.
 - 2026-12-30 · #177 · **Kitchen**, a new game, built straight onto the table camera: 11 of 12 by the builder's own count. The user picked cooking as you go and the hungry kitchen from the lab round.
 - 2026-12-30 · #176 · **Borders**, a new game, built straight onto a 3D cake: 11 of 12 by the builder's own count. The lab round picked how to play (trading squares) and the cake; at the user's ask the flat version was skipped and the lift done with the build.

@@ -4,7 +4,7 @@
 
 ## The fun
 
-Drawing strawberry rope from gumdrop to gumdrop, sweets cheering when their count is met, and the loop filling with candies.
+Drawing strawberry rope from gumdrop to gumdrop, sweets cheering when their count is met, and the loop being scooped up and filling with candies.
 
 ## Why people stop
 
@@ -63,4 +63,5 @@ A seeded board a day through G2. This genre's players are used to a daily habit.
 
 ## Log
 
+- 2026-12-31 · #184 · New look and ending (`docs/feel/games-2-lift.md`): the closed loop is scooped up off the tray. Good company for loop-1: a picture could show its name as the scoop lands.
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
