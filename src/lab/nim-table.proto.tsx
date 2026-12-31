@@ -61,7 +61,7 @@ export default function NimTableProto() {
           className="aspect-[4/5] max-h-[72dvh] w-full cursor-pointer touch-none rounded-[28px] outline-offset-4" onKeyDown={keys}
           onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); game?.down(...at(e)) }} onPointerMove={e => { game?.move(...at(e)); if (e.pointerType === 'mouse' && !e.buttons) game?.hover(...at(e)) }}
           onPointerUp={e => game?.up(e.pointerType !== 'mouse')} onPointerCancel={() => game?.cancel()} onPointerLeave={() => game?.leave()} />
-        {game && <div className="pointer-events-none absolute left-3 top-3 max-w-[37%] rounded-2xl rounded-br-md bg-white px-3 py-2 font-display font-bold leading-tight text-deep shadow-lg" aria-live="polite">{game.say}</div>}
+        {game && <div className={`pointer-events-none absolute top-3 max-w-[37%] rounded-2xl ${game.left ? 'right-3 rounded-bl-md' : 'left-3 rounded-br-md'} bg-white px-3 py-2 font-display font-bold leading-tight text-deep shadow-lg`} aria-live="polite">{game.say}</div>}
         {game?.tip && <div className="pointer-events-none absolute bottom-3 left-3 max-w-[48%] rounded-2xl rounded-tl-md bg-violet px-3 py-2 font-display font-bold leading-tight text-white shadow-lg" role="status">{game.tip}</div>}
       </div>
       <p className="sr-only" aria-live="polite">{aim && !aim.who ? `Take ${game.heaps[aim.heap] - aim.from} from heap ${aim.heap + 1}` : ''}</p>
