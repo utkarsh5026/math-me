@@ -171,7 +171,8 @@ Nim is the example to copy: its lab version, its change of mind and its build ar
 6. **A flat version of the same game,** for browsers without 3D and while the models load. The 3D can take over in the middle of a game.
 7. **A real button for every piece,** so keys and screen readers play the whole game.
 8. **Test the show against the rules:** it draws only models the app ships, a tap takes exactly what is under the finger, and nothing is lost (`nimShow.test.ts`).
-9. **Finish** as `/lift` says, then set ✅ here and add to the Log.
+9. **Fit every phone.** A camera at a fixed distance cuts things off on a narrow or short screen, and worst at the end, when it moves in and everybody jumps. List what must stay in the picture and let the camera work out how far back to stand (`MUST` and `aim` in `nimShow.ts`). Test it with the real models through a whole game on five shapes of screen.
+10. **Finish** as `/lift` says, then set ✅ here and add to the Log.
 
 Build a shared part inside the first game that needs it, and share it on the second. The likely ones: things that fall and settle (from Nim: Sum Trail, Mines, Pi cheats), cloth (Curtain), carved numbers and letters (Slide, Make 24, Word square).
 
@@ -187,5 +188,6 @@ Build a shared part inside the first game that needs it, and share it on the sec
 
 ## Log
 
+- 2026-12-31 · On their phone the user saw Nim's ending cut off at the edges. The camera now measures what it must show, and step 9 above is new.
 - 2026-12-31 · The user: don't restrict which Blender capabilities we use. Added [Use all of Blender](#use-all-of-blender).
 - 2026-12-31 · The plan was written, with an idea for every game we have. Nim (#193) is the first one done.

@@ -25,6 +25,19 @@ const TALL = 0.2, FLAT = TALL / 0.24, BASE = 0.06, SMALL = 0.76
 const BOWLS = [{ x: 0.86, y: 0, z: 1.82 }, { x: 1.74, y: 0.82, z: -1.85 }] as const
 /** Where Pi is, how big the two of them are, and where Ip sits. */
 const PLACE: V3 = [-0.98, 0.66, 1.9], IPK = 1.18, PIK = 0.56, REST: V3 = [0.1, 1.02, -2.62]
+/**
+ * What the picture must always hold, however narrow the screen: while you play,
+ * and at the end, when Ip and Pi leap about and somebody wears a crown. The
+ * heights were measured from the models through whole duels.
+ */
+const MUST: readonly (readonly [V3, V3])[] = [
+  [[0.1, 3.6, -2.6], [0.1, 4.1, -2.6]], // Ip's topknot, or its crown
+  [[-1.42, 0.7, 1.9], [-1.8, 0.9, 1.9]], [[-0.98, 0, 2.3], [-0.98, -0.05, 2.65]], // Pi's cape, and Pi's feet
+  [[1.68, 0.4, 1.82], [1.68, 0.4, 1.82]], [[0.86, -0.12, 2.68], [0.86, -0.12, 2.68]], // your bowl, and its number
+  [[2.5, 1.2, -1.85], [2.5, 1.2, -1.85]], // Ip's bowl
+  [[-2.5, 1.3, -1.4], [-1.9, 1.3, -1.4]], // Ip's cape, by the tower furthest left
+]
+const PITCH = 0.54, FOV = 0.52
 interface Sweet { heap: number; i: number; up: number; vy: number; to: 'tower' | 'bowl' | 'mouth'; who: 0 | 1; t: number; from: V3; long: number; gone: boolean }
 
 export class NimShow implements BuddyShow {
@@ -37,7 +50,7 @@ export class NimShow implements BuddyShow {
   /** What Ip is holding on to, on which side of it, and how firmly. */
   private paw: V3 | null = null; private hand: [number, number, number] = [0, 0, 0]; private side: 1 | -1 = 1; private out = 0; private let = 0
   private hop: { from: V3; to: V3; t: number } | null = null; private stand: V3 | null = null
-  private slow = 1; private near = 0; private focus: V3 = [0, 0.5, -0.15]; private yaw = 0; private turn = 0; private held = false; private poked = 0
+  private slow = 1; private near = 0; /** From the picture of play, 0, to the one of the ending, 1. */ private end = 0; private focus: V3 = [0, 0.5, -0.15]; private yaw = 0; private turn = 0; private held = false; private poked = 0
   /** Ip sits up higher behind tall towers, so you can always read its face. */
   private rise = 0; private seat: [number, number, number] = [...REST]
   private readonly lens = new Lens(); private readonly off: () => void
@@ -159,6 +172,7 @@ export class NimShow implements BuddyShow {
     pi.look = see ? [clamp((see[0] - PLACE[0]) * 0.5, -1, 1), 0.7] : [0.55, 0.55]; pi.yaw = duel.winner === 0 ? 0 : 0.5
     this.travel(real, soft); ip.update(dt); pi.update(dt)
     const close = duel.winner !== null ? 1 : duel.heaps.filter(Boolean).length === 1 ? 0.35 : 0; this.near = calm ? 0 : lerp(this.near, close, soft(1.6))
+    this.end = calm ? 1 : lerp(this.end, +(duel.winner !== null), soft(3))
     this.focus = mix(this.focus, duel.winner === 1 && !calm ? [0.15, 0.75, -0.7] : duel.winner === 0 && !calm ? [0, 0.5, 0.1] : [0, 0.5 + this.rise * 0.6, -0.15], soft(1.8))
   }
   /** Ip's hops, and its hand on what it wants. */
@@ -224,11 +238,27 @@ export class NimShow implements BuddyShow {
     for (const c of this.crumbs) P.draw('orb', put(I, ...c.at, 0, 0, 0, 0.045 * (1 - c.t / 0.9)), c.c, { shine: 0.2, shadow: false })
     this.ip.draw(P, put(I, 0, 0, 0, 0, 0, 0, IPK)); this.pi.draw(P, put(I, ...PLACE, 0, 0, 0, PIK))
   }
+  /**
+   * Points the camera for a picture of this shape. It moves in for the big
+   * moments, but never so close, nor so far to one side, that something in MUST
+   * is cut: a narrow or a short screen gets a camera further back.
+   */
+  aim(aspect: number) {
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw), sp = Math.sin(PITCH), cp = Math.cos(PITCH), dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+    const back: V3 = [s * cp, sp, c * cp], sides: [V3, number][] = [[[c, 0, -s], Math.tan(FOV / 2) * aspect * 0.97], [[-s * sp, cp, -c * sp], Math.tan(FOV / 2) * 0.96]]
+    const must = MUST.map(([play, end], i): V3 => { const p = mix(play, end, this.end); return i ? p : [p[0], p[1] + this.rise, p[2]] })
+    // A point is in the picture while it is no further from the middle than its distance times `t`. Both edges at once give the least distance.
+    const edge = ([way, t]: [V3, number], k: 1 | -1) => Math.max(...must.map(p => k * dot(p, way) + t * dot(p, back)))
+    const least = Math.max(...sides.map(q => (edge(q, 1) + edge(q, -1)) / (2 * q[1]))), mid = dot(this.focus, back)
+    const far = Math.max(Math.max(5.5, 4.75 / aspect) / (2 * Math.tan(0.26)) * (1 - this.near * 0.12), least - mid), at: [number, number, number] = [...this.focus]
+    for (const q of sides) { const now = dot(this.focus, q[0]), room = q[1] * (mid + far), by = clamp(now, edge(q, 1) - room, room - edge(q, -1)) - now; for (const i of [0, 1, 2]) at[i] += q[0][i] * by }
+    this.lens.look(at, this.yaw, PITCH, far, FOV, aspect)
+  }
   draw(c: CanvasRenderingContext2D, w: number, h: number) {
     const P = castPainter()
     if (!P) return
-    const W = c.canvas.width, H = c.canvas.height, aspect = w / h, far = Math.max(5.5, 4.75 / aspect) / (2 * Math.tan(0.26)) * (1 - this.near * 0.12)
-    this.lens.look(this.focus, this.yaw, 0.54, far, 0.52, aspect); this.solids(P)
+    const W = c.canvas.width, H = c.canvas.height
+    this.aim(w / h); this.solids(P)
     const k = this.night, m = (a: V3, b: V3) => mix(a, b, k)
     P.flush(this.lens, W, H, { sun: m(DAY.sun, NIGHT.sun), sky: m(DAY.sky, NIGHT.sky), floor: m(DAY.floor, NIGHT.floor), top: m(DAY.top, NIGHT.top), low: m(DAY.low, NIGHT.low), light: DAY.light }); copyTo(c, P as unknown as Painter, W, H, w, h)
     this.tags(c, w, h)

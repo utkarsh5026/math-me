@@ -276,7 +276,8 @@ export class WinShow extends PiShow {
     pi.update(dt); twin.update(dt)
   }
   protected override get mood(): Mood { return this.dark ? NIGHT : LIGHT }
-  protected override aim(aspect: number) { const tall = this.stars ? 4.95 : 4.2, wide = this.stars ? 5 : 4.7; this.lens.look([0, this.stars ? 1.9 : 1.6, 0], 0, 0.08, Math.max(tall, wide / aspect) / (2 * Math.tan(0.26)), 0.52, aspect) }
+  /** With two of them, there's room under the stage for what they say (WinStage.tsx), so no words cover a face or a foot. */
+  protected override aim(aspect: number) { const tall = this.stars ? 4.95 : this.duo ? 5 : 4.2, wide = this.stars ? 5 : 4.7; this.lens.look([0, this.stars ? 1.9 : this.duo ? 1.2 : 1.6, 0], 0, 0.08, Math.max(tall, wide / aspect) / (2 * Math.tan(0.26)), 0.52, aspect) }
   protected override head(): V3 { const [x, y, z] = this.pi.at; return [x, y + 1.17, z] }
   protected override solids(P: Pen) {
     const calm = this.pi.calm, T = calm ? 0 : this.t, G = put(I, 0, 1.17, 0)
