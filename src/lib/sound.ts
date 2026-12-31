@@ -204,15 +204,21 @@ export const sfx = {
   found() { if (!on()) return; [523, 784, 1046].forEach((f, i) => tone(f, i * 0.08, 0.16, 'triangle', 0.13)); tone(1568, 0.26, 0.4, 'sine', 0.08) },
   /** Robots: a robot stops against a brick wall, a dull low thud with a gritty knock. */
   thud() { if (!on()) return; tone(150, 0, 0.12, 'sine', 0.16, 90); tone(260, 0.02, 0.05, 'square', 0.03) },
+  /** Nim: a macaron lands, a small hollow biscuit tock, higher the higher up its tower. */
+  nimClack(i = 0) { if (!on()) return; tone(430 + i * 38, 0, 0.045, 'triangle', 0.11, 300 + i * 30); tone(1700, 0, 0.012, 'square', 0.015) },
+  /** Nim: Ip lands on the table, two soft feet. */
+  nimHop() { if (!on()) return; tone(210, 0, 0.07, 'sine', 0.1, 130); tone(240, 0.035, 0.06, 'sine', 0.07, 150) },
+  /** Nim: the last macaron gets eaten, four crunches and a swallow. */
+  nimMunch() { if (!on()) return; for (let i = 0; i < 4; i++) { tone(330 - i * 25, i * 0.12, 0.045, 'square', 0.05, 150); tone(1300, i * 0.12, 0.02, 'triangle', 0.05, 500) } tone(300, 0.56, 0.12, 'sine', 0.12, 160) },
   /** Nim: candies taken, a short wooden clack for each one (up to 4). */
   take(n = 1) { if (!on()) return; for (let i = 0; i < Math.min(n, 4); i++) { tone(240, i * 0.045, 0.03, 'square', 0.05); tone(720, i * 0.045, 0.05, 'triangle', 0.08) } },
-  /** Nim: Pi wins, a soft, slightly cheeky falling three-note tune (gentler than `wrong`). */
+  /** Nim: Ip wins, a soft, slightly cheeky falling three-note tune (gentler than `wrong`). */
   piWins() { if (!on()) return; [659, 523, 392].forEach((f, i) => tone(f, i * 0.12, 0.16, 'triangle', 0.12)) },
-  /** Nim: you left Pi with every column even, a tiny worried wobble from Pi. */
+  /** Nim: you left Ip with every column even, a tiny worried wobble. */
   gulp() { if (!on()) return; tone(520, 0, 0.12, 'sine', 0.08, 380); tone(400, 0.1, 0.1, 'sine', 0.06, 440) },
-  /** Nim: candies fly off the mound, a soft swish down into your bowl, or up into Pi's. */
+  /** Nim: macarons fly off the tower, a soft swish down into your bowl, or up into Pi's. */
   swish(up = false) { if (!on()) return; tone(up ? 500 : 900, 0, 0.18, 'sine', 0.06, up ? 1100 : 380) },
-  /** Nim: Pi lights up the candies it is about to take, a tiny "hmm" blip. */
+  /** Nim: Ip lights up the macarons it is about to take, a tiny "hmm" blip. */
   aim() { if (!on()) return; tone(660, 0, 0.06, 'triangle', 0.06); tone(880, 0.08, 0.06, 'triangle', 0.06) },
   /** Hex: your hex lands, a short wooden clack falling 420 to 260 Hz with a bright tick on top. */
   hexPlace() { if (!on()) return; tone(420, 0, 0.07, 'sine', 0.14, 260); tone(1320, 0, 0.03, 'triangle', 0.04) },

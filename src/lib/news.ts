@@ -38,6 +38,8 @@ export interface NewsItem {
 export const NEWS: readonly NewsItem[] = [
   { id: 'cut-ip', date: '2026-12-31', kind: 'update', to: '/cut', title: 'Ip has a saw now!',
     text: 'Naughty Ip put on a helmet and moved into Cut. Outlast it without any coaching, and the crane carries it off.' },
+  { id: 'nim-table', date: '2026-12-31', kind: 'update', to: '/nim', title: 'Sit down at Ip’s table',
+    text: 'Nim is played over towers of macarons now, and Ip hops across the table to grab its own. Can you eat the last one?' },
   { id: 'meet-ip', date: '2026-12-31', kind: 'update', to: '/nim', title: 'Uh-oh, Pi has a twin!',
     text: 'Pi lives on a hill on Home now, and naughty Ip plays against you in Nim and Hex. Can you make it stamp its feet?' },
   { id: 'glow-windows', date: '2026-12-31', kind: 'update', to: '/glow', title: 'Glow: goodnight, everybody',
