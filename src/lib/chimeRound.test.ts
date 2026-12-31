@@ -21,7 +21,7 @@ function play(g: Groove) {
   const R: Round = new Round(g, beat, T, V, () => { changes++ })
   const run = (until: () => boolean) => { for (let i = 0; !until(); i++) { if (i > 60 * 60) throw new Error('it never gets there'); page += FPS; beat.pump(); R.frame() } }
   const pos = () => beat.now() / R.step
-  return { R, T, tower, voice, sounds, beat, pos, run, to: (step: number) => run(() => pos() >= step), changes: () => changes }
+  return { R, T, tower, voice, sounds, beat, pos, run, away: (sec: number) => { page += sec; R.frame() }, to: (step: number) => run(() => pos() >= step), changes: () => changes }
 }
 const groove = (level: Level, seed: number) => generate(level, seeded(seed))
 
@@ -99,5 +99,12 @@ describe('Chime: a round', () => {
     const p = play(groove('Learn', 3)); p.R.start(); p.to(PLAY_AT + 0.05); expect(p.T.sun).toBeLessThan(0.01)
     p.to((PLAY_AT + END_AT) / 2); expect(p.T.sun).toBeCloseTo(0.5, 1)
     p.run(() => p.R.phase === 'done'); expect(p.T.sun).toBeGreaterThan(0.98); expect(p.T.sun).toBeLessThanOrEqual(1); expect(p.changes()).toBeGreaterThan(4)
+  })
+
+  it('ends once, and only once, when the page was away for the end', () => {
+    const g = groove('Learn', 5), p = play(g)
+    p.R.start(); p.to(END_AT - 2); p.away(8 * p.R.step)
+    expect(p.R.phase).toBe('done'); expect(p.T.hand).toBeNull(); expect(p.tower.filter(c => c === 'out()')).toHaveLength(1)
+    expect(p.tower.at(-1)).toBe('out()'); expect(p.voice.filter(c => c === 'out()')).toHaveLength(1)
   })
 })
