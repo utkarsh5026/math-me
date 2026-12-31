@@ -136,7 +136,7 @@ Already lifted and liked. The show, its timings and its tests stay; Blender mode
 | ✅ #198 | **Pancakes** | 10 | W | A picnic: Pi flies a winged spatula beside thick, soft pancakes, and the lot slips off it one at a time, so you see why the order turns round |
 | 💡 | **Dominoes** | 11 | W | Real dominoes with sleepy faces. The camera still rises to straight above for the proof |
 | 💡 | **Borders** | 11 | W | A layer cake with cream, sponge and berries you could eat |
-| 🧪 `claude/vigilant-gates-8y4423` | **Pour** | 12 | W | In the lab at `/lab/pour-blender` in two looks: blown-glass jugs with moods in the wash-house, and elephants with glass tummies who pour with their trunks. The levels stay exact to read |
+| 🧪 `claude/vigilant-gates-8y4423` | **Pour** | 12 | W | In the lab at `/lab/pour-blender` in two looks: blown-glass jugs with moods in the wash-house, and elephants with glass tummies who pour with their trunks. The levels stay exact to read. **Not ready to build:** both were made before [A world of its own](#a-world-of-its-own) and use the shared daylight, so each needs its own light and place first |
 | 💡 | **Roll** | 10 | W | A soft, heavy die on a felt tray. **Never eyes for pips:** the user found that scary |
 | 💡 | **Robots** | 11 | W | Zip, Bop and Pip as wind-up toys in a playroom |
 | 💡 | **Balance** | 10 | W | Pi is the scales, with real trays and thick coins that tumble |
@@ -225,6 +225,7 @@ Build a shared part inside the first game that needs it, and share it on the sec
 
 ## Log
 
+- 2026-12-31 · **Pour**'s two lab looks fail the side-by-side test. The elephants share light, place and colours with Pancakes and Nim; the glass shares its light and its look down at a table. The ideas and the models can stay; the worlds have to change.
 - 2026-12-31 · **Pour** is in the lab in two looks beside today's. Today's show runs both and they only paint it. New for whoever needs them: `glass` in a finish (clear in the middle, solid at the edges, a window shining in it), water cut off flat at an exact level with `slice` and `alpha` together, and a shifted camera that keeps depth 0 exactly in place, so flat buttons over a 3D board stay true while the eye moves (`lens` in `src/lab/pourLooks.ts`).
 - 2026-12-31 · #203 · **Curtain** is a velvet theatre in the app, picked by the user over the paper shadow play. 68 KB of models. New: a spotlight, small lamps and hanging cloth in the painter; a show that is handed the whole scene and works out the moves itself, so nothing can get out of step; and characters who talk (`curtainTalk.ts`). Learned from the user: Pi never sets the challenge, Ip does; and a face must have its own light in a dark place. Nobody has measured its speed on a phone.
 - 2026-12-31 · **Curtain** is in the lab in two worlds, waiting for the user to choose. Each fits the new rule: no finished game shares its light. Learned: a face with glowing eyes on a dark body is spooky, so Pi's shadow is a puppet of coloured paper; black cards that cross melt into one shape unless each has a lit rim; and a number that is hidden must not be drawn at all, or its edges show.
