@@ -5,7 +5,7 @@ import { PI, YOU, type Cell, type Who } from '../lib/hex'
 /**
  * Hex's board in the Race look, shared by the page and its How to play:
  * pointy-top hexagons on a rhombus, your sun sides along the top and bottom,
- * Pi's violet sides down the left and right, your shortest route drawn as
+ * Ip's violet sides down the left and right, your shortest route drawn as
  * dashed outlines, and a meter of how many more hexes each side needs.
  */
 
@@ -25,7 +25,7 @@ const extent = (n: number) => ({ w: PAD * 2 + SQ3 * R * (n + (n - 1) / 2), h: PA
 const corner = (x: number, y: number, k: number, r = R) => { const a = (Math.PI / 180) * (60 * k - 30); return [x + r * Math.cos(a), y + r * Math.sin(a)] as const }
 const hexPts = (x: number, y: number, r = R - 1.2) => Array.from({ length: 6 }, (_, k) => corner(x, y, k, r).join(',')).join(' ')
 
-/** The coloured sides: yours along the top and bottom rows, Pi's down the left and right columns. */
+/** The coloured sides: yours along the top and bottom rows, Ip's down the left and right columns. */
 function Sides({ n }: { n: number }) {
   const seg: { a: readonly [number, number]; b: readonly [number, number]; col: string }[] = []
   for (let i = 0; i < n * n; i++) {
@@ -51,7 +51,7 @@ export type BoardProps = {
   route?: number[]
   /** The hex the coach suggests, pulsing. */
   tip?: number | null
-  /** The hex Pi is about to take. */
+  /** The hex Ip is about to take. */
   aiming?: number | null
   /** Spots the How to play hand can point at. */
   anchor?: (i: number) => ((el: HTMLElement | null) => void) | undefined
@@ -63,7 +63,7 @@ export function HexBoard({ n, cells, onTap, chainOf = [], chainWho = YOU, route 
   const { w, h } = extent(n)
   const lit = new Map(chainOf.map((i, k) => [i, k]))
   const onRoute = new Set(route)
-  const label = (i: number) => `Row ${Math.floor(i / n) + 1}, column ${(i % n) + 1}, ${cells[i] === YOU ? 'yours' : cells[i] === PI ? "Pi's" : 'empty'}${i === tip ? ', the coach suggests this one' : ''}`
+  const label = (i: number) => `Row ${Math.floor(i / n) + 1}, column ${(i % n) + 1}, ${cells[i] === YOU ? 'yours' : cells[i] === PI ? "Ip's" : 'empty'}${i === tip ? ', the coach suggests this one' : ''}`
   return (
     <div className="relative mx-auto w-full" style={{ maxWidth: Math.min(w * 1.25, 560) }}>
       <svg viewBox={`0 0 ${w} ${h}`} className="block w-full touch-manipulation select-none" role="group" aria-label={`Hex board, ${n} by ${n}`}>
@@ -112,7 +112,7 @@ export function HexBoard({ n, cells, onTap, chainOf = [], chainWho = YOU, route 
   )
 }
 
-/** "You need 3 · Pi needs 4", as two rows of pips: how many more hexes each side needs to link. */
+/** "You need 3 · Ip needs 4", as two rows of pips: how many more hexes each side needs to link. */
 export function RaceMeter({ you, pi, n, compact = false }: { you: number; pi: number; n: number; compact?: boolean }) {
   const say = (k: number) => (k === Infinity ? 'cut off' : `${k}`)
   const row = (label: string, k: number, tone: readonly [string, string, string]) => {
@@ -132,9 +132,9 @@ export function RaceMeter({ you, pi, n, compact = false }: { you: number; pi: nu
   }
   return (
     <div className={`grid justify-center gap-1.5 rounded-2xl bg-soft px-3 ${compact ? 'py-1.5' : 'mt-3 py-2'}`}
-      aria-label={`You need ${say(you)} more ${you === 1 ? 'hex' : 'hexes'}, Pi needs ${say(pi)}`}>
+      aria-label={`You need ${say(you)} more ${you === 1 ? 'hex' : 'hexes'}, Ip needs ${say(pi)}`}>
       {row('You need', you, YOU_C)}
-      {row('Pi needs', pi, PI_C)}
+      {row('Ip needs', pi, PI_C)}
     </div>
   )
 }

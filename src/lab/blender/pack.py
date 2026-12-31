@@ -1,0 +1,58 @@
+"""
+Packs the models the app itself uses: Pi and Ip into src/components/buddies/buddies.bin, Nim's table into src/components/nimTable.bin, Make 24's dough into src/components/targetDough.bin.
+
+    python src/lab/blender/pack.py        (needs numpy, not Blender)
+
+build.py writes everything the lab has into cast.bin and pi.bin, 16 bytes a
+corner. This picks the ones in SHIP, rounds each corner to 12 bits a side
+(finer than a phone can show), writes every number as its step from the one
+before, high bytes apart from low ones, and gzips the lot. pack.ts undoes it.
+buddies.test.ts fails if a show draws a model that isn't in here.
+"""
+import gzip, json, os, struct
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SHIP = json.load(open(os.path.join(HERE, 'ship.json')))
+
+
+def read(part):
+    b = open(os.path.join(HERE, part + '.bin'), 'rb').read(); size = struct.unpack_from('<I', b)[0]; at = 4 + size; out = {}
+    for m in json.loads(b[4:4 + size]):
+        v = np.frombuffer(b, dtype=[('p', '<i2', 3), ('s', '<i2'), ('n', 'i1', 4), ('c', 'u1', 4)], count=m['verts'], offset=at); at += m['verts'] * 16
+        i = np.frombuffer(b, '<u2', m['tris'] * 3, at); at += (m['tris'] * 6 + 3) // 4 * 4
+        out[m['name']] = (m, v, i)
+    return out
+
+
+def steps(a):
+    """Each number as its zigzagged step from the last one, in 16 bits: all the low bytes, then all the high ones."""
+    a = a.astype(np.int32); d = np.diff(a, prepend=0); z = ((d << 1) ^ (d >> 31)) & 0xffff
+    return (z & 255).astype(np.uint8).tobytes() + (z >> 8).astype(np.uint8).tobytes()
+
+
+def small(a):
+    d = np.diff(a.astype(np.int32), prepend=0) & 255
+    return d.astype(np.uint8).tobytes()
+
+
+def pack(names, have, to):
+    head, body = [], b''
+    for name in names:
+        m, v, i = have[name]; head.append(m)
+        p = np.round(v['p'] / 16)
+        body += b''.join(steps(p[:, k]) for k in range(3)) + small(np.round(v['s'] / 128)) + b''.join(small(v['n'][:, k]) for k in range(3)) + b''.join(small(v['c'][:, k]) for k in range(4)) + steps(i)
+    h = json.dumps(head, separators=(',', ':')).encode()
+    raw = struct.pack('<I', len(h)) + h + body
+    out = gzip.compress(raw, 9, mtime=0)
+    open(os.path.join(HERE, '../../components', to), 'wb').write(out)
+    print(to, len(names), 'models,', sum(m['tris'] for m in head), 'triangles,', len(raw) // 1024, 'KB,', len(out) // 1024, 'KB packed')
+
+
+pack(SHIP, {**read('cast'), **read('pi')}, 'buddies/buddies.bin')
+table = read('table')
+pack(list(table), table, 'nimTable.bin')
+slide = read('slide')
+pack(list(slide), slide, 'slideTray.bin')
+dough = read('dough')
+pack(list(dough), dough, 'targetDough.bin')

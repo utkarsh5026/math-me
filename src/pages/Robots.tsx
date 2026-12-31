@@ -316,7 +316,7 @@ function Game({ board: b, kicker, onNext, onWin, onRestart, retry, onHelp, pause
   if (won && celebrate) {
     const helper = b.solution.find(m => m.robot !== 0)?.robot ?? 1, kind = b.pieces[0]?.kind
     return (
-      <Celebrate rang reward={won.reward} kicker={kicker}
+      <Celebrate stars={won.stars} rang reward={won.reward} kicker={kicker}
         headline="Zip is home!"
         sub={moves <= b.par ? 'Right on par' : `Par is ${b.par}. Can you match it?`}
         onAgain={onNext} againLabel="Next board"

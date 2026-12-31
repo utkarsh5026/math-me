@@ -156,7 +156,7 @@ function Game({ board, level, kicker, onHelp, onNext, onRestart, picker }: {
     const slip = firstSlip(s, turns)
     const swaps = turns.filter(t => t.swapped).length
     return (
-      <Celebrate rang reward={won.reward} kicker={kicker} headline="You cornered Pi!"
+      <Celebrate stars={won.stars} rang reward={won.reward} kicker={kicker} headline="You cornered Pi!"
         sub={turns.length <= par ? 'Right on par' : `Par is ${par}. Can you match it?`}
         onAgain={onNext} againLabel="Next table"
         tiles={<>

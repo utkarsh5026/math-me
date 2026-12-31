@@ -19,7 +19,7 @@ describe('the catalog', () => {
 
   it('puts a game with no group or extra words under a heading, and still finds it', () => {
     const cut = CATALOG.find(e => e.to === '/cut')!
-    expect(['Just added', 'Beat Pi']).toContain(cut.group)
+    expect(['Just added', 'Beat Ip']).toContain(cut.group)
     expect(CATALOG.find(e => e.to === '/sprint')!.group).toBe('Training')
   })
 })

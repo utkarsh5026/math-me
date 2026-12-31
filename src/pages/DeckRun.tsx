@@ -301,7 +301,7 @@ export default function DeckRun() {
     const you = f.results.reduce((a, b) => a + b.points, 0), par = f.results.reduce((a, b) => a + b.par, 0)
     const saved = getData().best[runKey(today)]
     return (
-      <Celebrate best={out.record} perfect={stars === 3} reward={out.reward} mood={out.record ? 'starstruck' : stars === 3 ? 'party' : stars === 2 ? 'proud' : 'encourage'} party={stars === 3 || out.record}
+      <Celebrate stars={stars} best={out.record} perfect={stars === 3} reward={out.reward} mood={out.record ? 'starstruck' : stars === 3 ? 'party' : stars === 2 ? 'proud' : 'encourage'} party={stars === 3 || out.record}
         kicker={out.record ? 'NEW BEST!' : out.kind === 'daily' ? (out.first ? "TODAY'S RUN" : 'REPLAY') : 'RANDOM RUN'}
         headline={`${pct}% of par`}
         sub={<>{'★'.repeat(stars)}{'☆'.repeat(3 - stars)} · {you} of {par} points{out.kind === 'daily' && !out.first && saved !== undefined ? ` · today's score stays ${saved}%` : ''}</>}

@@ -106,7 +106,7 @@ function Game({ level, onNew, onHelp, picker }: { level: Level; onNew: () => voi
   })
 
   if (end && celebrate) return (
-    <Celebrate rang best={end.isNew} reward={end.reward} kicker={`${level.toUpperCase()} · GROOVE LOCKED`} mood={end.stars === 3 ? 'party' : 'proud'}
+    <Celebrate stars={end.stars} rang best={end.isNew} reward={end.reward} kicker={`${level.toUpperCase()} · GROOVE LOCKED`} mood={end.stars === 3 ? 'party' : 'proud'}
       headline={`${'★'.repeat(end.stars)}${'☆'.repeat(3 - end.stars)}`}
       sub={`All ${all} notes in loop ${(won ?? 0) + 1}${slips ? `, ${slips} slip${slips > 1 ? 's' : ''}` : ', no slips'}.${end.isNew ? ' A new best on this level.' : ''}`}
       onAgain={onNew} againLabel="New groove"

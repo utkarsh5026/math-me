@@ -30,7 +30,7 @@ export default function SharedGame({ shared, day, friend }: { shared: Shared; da
       <CalendarPage left={day !== null ? dateLabel(day) : 'CHALLENGE'} right={day !== null ? `DAILY #${puzzleNumber(day)}` : TITLE[mode].toUpperCase()}>
         <div className="px-5 pt-5 pb-5">
           {score}
-          {counted && <Stamp r={counted} land className="absolute top-14 right-3" />}
+          {counted && <Stamp r={counted} land className="absolute top-[calc(clamp(200px,35dvh,300px)-4px)] right-3" />}
           {day !== null && counted && last && (counted.stars !== last.stars || counted.moves !== last.moves || counted.ms !== last.ms) &&
             <p className="mt-4 text-center text-sm font-bold text-muted">Your first solve is the one that counts today, so the stamp stays.</p>}
           {day !== null && !friend && <div className="mt-5"><Week today={day} /></div>}

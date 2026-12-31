@@ -85,7 +85,7 @@ function RivalsPage({ onClassic }: { onClassic: () => void }) {
   if (end) {
     const { road: x } = end, all = crowned(x)
     return (
-      <Celebrate best={end.isNew} reward={end.reward} mood={all ? 'dizzy' : end.isNew ? 'party' : 'encourage'} party={all || end.isNew} kicker="HEX · THE ROAD"
+      <Celebrate beatIp={all} best={end.isNew} reward={end.reward} mood={all || end.isNew ? 'party' : 'encourage'} party={all || end.isNew} kicker="HEX · THE ROAD"
         headline={all ? 'The pond is yours!' : `${x.at} of ${RIVALS.length}`}
         sub={all ? `All six rivals beaten with ${x.hearts} ${x.hearts === 1 ? 'heart' : 'hearts'} left` : `${RIVALS[x.at].name} stopped you.${end.isNew ? ' Your furthest yet.' : ` Your best is ${end.best}.`}`}
         onAgain={fresh} againLabel={all ? (x.hearts < HEARTS ? 'Keep more hearts' : 'Walk it again') : 'Set off again'}
@@ -178,7 +178,7 @@ function MatchUp({ r, bag, onEnd }: { r: Rival; bag: readonly Trick[]; onEnd: (w
     const c = m.cells()
     // A rival takes longer over the turns that matter.
     m.ponder(rivalTurn(r, c, k, mark, copied, Math.random), race(n, c, YOU).need <= 2 ? 750 : 420, ({ acts, spent }) => {
-      const note = spent ? `Pi used your ${TRICKS[spent].name}!` : mark !== null && acts[0].kind !== 'steal' ? 'Foiled! She can’t take one that’s holding on.' : undefined
+      const note = spent ? `Ip used your ${TRICKS[spent].name}!` : mark !== null && acts[0].kind !== 'steal' ? 'Foiled! She can’t take one that’s holding on.' : undefined
       if (spent) setCopied(x => x.filter((_, j) => j !== x.indexOf(spent)))
       if (note) setSaid(note)
       setMark(null)
@@ -196,7 +196,7 @@ function MatchUp({ r, bag, onEnd }: { r: Rival; bag: readonly Trick[]; onEnd: (w
 
   const spend = (t: Trick) => {
     setLeft(l => l.filter((_, k) => k !== l.indexOf(t))); setAim(null)
-    if (r.id === 'pi') { setCopied(c => [...c, t]); setSaid(`Pi is taking notes: ${TRICKS[t].name}.`) } else setSaid(t === 'double' ? 'Two this turn, not touching each other!' : 'Lovely. Now play your hex.')
+    if (r.id === 'pi') { setCopied(c => [...c, t]); setSaid(`Ip is taking notes: ${TRICKS[t].name}.`) } else setSaid(t === 'double' ? 'Two this turn, not touching each other!' : 'Lovely. Now play your hex.')
   }
   /** After a shove or a paint you still have your normal hex to play. */
   const goOn = () => { if (!done()) setTurn('you') }

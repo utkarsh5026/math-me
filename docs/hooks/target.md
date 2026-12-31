@@ -1,6 +1,6 @@
 # Make 24
 
-> Mode `target` · Page `src/pages/Target.tsx` · Logic `src/lib/target.ts` · How to play: none yet
+> Mode `target` · Page `src/pages/Target.tsx` · Logic `src/lib/target.ts` · A hand: `src/lib/targetHand.ts` · How to play: `src/lib/targetHowto.ts`
 
 ## The fun
 
@@ -83,10 +83,11 @@ Make 10, Make 36, make today's date number. `solve(nums, target)` already takes 
 
 ## target-6 · "Can't be done" (dropped)
 
-**Status:** ❌ · 458 of the 1,820 hands can't make 24, but the only proof is an exhaustive search, which the player can't see. Principle 1 requires a visible reason, so don't offer it unless someone finds one for a clear family of hands.
+**Status:** ❌ · 458 of the 1,820 hands can't make 24, but the only proof is an exhaustive search, which the player can't see. Principle 1 requires a visible reason, so don't offer it unless someone finds one for a clear family of hands. It was in the game for a while and was taken out at the user's request: only hands that can make 24 are dealt.
 
 ---
 
 ## Log
 
+- 2026-12-31 · `claude/relaxed-brown-wl7060` · target-6: took "Can't be done" and the impossible hands out of the game. Fraction traps stay.
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created. Album counts (404 and 1,362 hands; 7 and 16 fraction traps) computed with `solve` and `needsFraction`.
