@@ -23,7 +23,9 @@ export class HomeShow extends PiShow {
   /** The sun or the moon has arrived. */
   onSky?: (night: boolean) => void
   constructor() { super(); this.twin.sly = true; this.twin.room = 0; this.pi.room = 0.12; this.stand(); this.pi.set('hello'); this.until = 3.2 }
-  override get resting() { return super.resting && !this.changing && !this.until }
+  override get resting() { return super.resting && !this.changing && !this.until && !this.scene && this.drawn === this.night }
+  /** The sky as last drawn: with reduced motion it changes in one step, and that step still has to be painted. */
+  private drawn = -1
   private stand() { follow(this.pi, [[0, SPOT[0], SPOT[1], undefined, 0.18]], 1, 1); this.pi.led = false }
   private get changing() { return this.night >= 0 && this.night !== (this.dark ? 1 : 0) }
   /** Ip vanishes in a puff when something more important happens. */
@@ -74,6 +76,7 @@ export class HomeShow extends PiShow {
   protected override aim(aspect: number) { this.lens.look([0.02, 0.16, 0], 0, 0.1, aspect < 1.9 ? 6.9 : 6.4, 0.52, aspect) }
   protected override head(): V3 { const [x, y, z] = this.pi.at; return [x, y, z] }
   protected override solids(P: Pen) {
+    this.drawn = this.night
     const calm = this.pi.calm, T = calm ? 0 : this.t, n = Math.max(0, this.night), LIT = { shadow: false, glow: 0.75 } as const, tint = (a: string, b: string) => mix(rgb(a), rgb(b), n), hill = (at: readonly number[], size: readonly number[], a: string, b: string) => P.draw('orb', put(I, at[0], at[1], at[2], 0, 0, 0, size[0], size[1], size[2]), tint(a, b), { shine: 0.05 })
     // Both have a face: the sun smiles, the moon is asleep.
     const face = (at: V3, dx: number, r: number, ink: string, up: boolean) => { for (const k of [-1, 1]) P.draw('shut', put(I, at[0] + dx + k * r * 0.34, at[1] + r * 0.08, at[2] + r * 0.72, 0, 0, up ? Math.PI : 0, r * 0.17), ink, { shadow: false }); P.draw('smile', put(I, at[0] + dx, at[1] - r * 0.12, at[2] + r * 0.72, 0, 0, 0, r * 0.2), ink, { shadow: false }) }
