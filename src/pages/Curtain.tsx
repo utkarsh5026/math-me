@@ -150,7 +150,7 @@ function Game({ board, level, held, first, retry, kicker, onNext, onHelp, picker
         setWon({ reward, stars }); say(stars === 3 ? 'perfect' : 'ok', seen, 350)
         later(() => { setCelebrate(true) }, 4200)
       } else {
-        sfx.womp(); sfx.curtainCloth(); markTried('curtain'); say('bad', seen, 350)
+        sfx.womp(); sfx.curtainCloth(); markTried('curtain'); say('bad', { ...seen, home: row.filter((v, i) => v === i + 1).length }, 350)
         completeOther('curtain', { paid: retry.paid, correct: 0, attempted: 1, durationMs: ms, score: moves.length, xp: 0, tag: levelKey(level) })
       }
     }, t0 + (n - 1) * gap + 500)
@@ -191,7 +191,7 @@ function Game({ board, level, held, first, retry, kicker, onNext, onHelp, picker
   const open = scene.row.map((v, i) => (isUp(scene, i) ? v : null)), label = open.every(v => v === null) ? `${n} cards, face down` : open.includes(null) ? 'The cards are turning up' : `Cards, left to right: ${open.join(', ')}`
   const msg = act === 'study' ? (retry.seen ? "The same row and trick. You've seen Pi's moves, so it's 2 stars at most." : retry.stars !== null ? 'The same row and trick. Can you do it in par?' : `Remember the row. Then Ip does a trick on it: ${trick.length} move${trick.length === 1 ? '' : 's'}.`)
     : act === 'ok' ? (moves.length <= par ? 'Sorted, right on par!' : 'Sorted! Smallest to largest.')
-    : act === 'bad' ? 'Not quite. The red cards are out of place.'
+    : act === 'bad' ? 'Not sorted yet: the red ones are misplaced.'
     : act === 'replay' ? (replayDone ? `Ip's trick, then ${best.length} move${best.length === 1 ? '' : 's'} back.` : replay! < trick.length ? "Ip's trick, face up…" : "Then Pi's shortest way back…")
     : ''
 
@@ -251,7 +251,7 @@ function Game({ board, level, held, first, retry, kicker, onNext, onHelp, picker
         {act === 'bad' || act === 'replay' ? <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 26 }} className="mt-4">
           <Card className="text-left">
             <Btn tone="mint" depth={5} className="w-full px-2 text-base" disabled={replay !== null && !replayDone} onClick={() => { if (replayDone) setReplay(null); else watch() }}>
-              {replay === null ? 'Watch it face up' : replayDone ? 'Show my row again' : 'Watching…'}
+              {replay === null ? 'See how Ip did it' : replayDone ? 'Show my row again' : 'Watching…'}
             </Btn>
             <div className="mt-3 grid grid-cols-2 gap-3">
               <Btn tone="violet" depth={5} className="px-2 text-base" onClick={() => retry.again({ stars: 0, xp: 0, seen: true })}>Try again</Btn>

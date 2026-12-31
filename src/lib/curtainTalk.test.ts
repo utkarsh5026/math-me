@@ -36,6 +36,14 @@ describe('What Ip and Pi say in Curtain', () => {
     for (const m of MOMENTS) expect(talk(m, { peeked: true }, rng, every.map(e => e.text)).every(l => l.text)).toBe(true)
   })
 
+  it('starts with the good part of a wrong row, and counts cards at no other moment', () => {
+    for (let home = 0; home <= 5; home++) {
+      const [ip, pi, next] = talk('bad', { peeked: true, home }, seeded(home + 1))
+      expect([ip.who, pi.who, next.who]).toEqual(['ip', 'pi', 'pi']); expect(pi.text.length).toBeLessThanOrEqual(34); expect(pi.text.match(/\d/)?.[0]).toBe(home ? String(home) : undefined)
+      for (const m of MOMENTS) if (m !== 'bad') expect(talk(m, { peeked: true, home }, seeded(3))).toEqual(talk(m, { peeked: true }, seeded(3)))
+    }
+  })
+
   it('reminds you of the peek only while you still have it', () => {
     const idle = (peeked: boolean) => Array.from({ length: 200 }, (_, s) => talk('idle', { peeked }, seeded(s))[0].text)
     expect(idle(false).some(t => t.includes('peek'))).toBe(true); expect(idle(true).some(t => t.includes('peek'))).toBe(false)
