@@ -252,15 +252,19 @@ const Pattern = () => (
   </span>
 )
 
-/** Chime: a little beat wheel with three bell pegs and the hand. */
+/** Chime: a little belfry, with one of its bells right over on its note. */
 const Chime = () => (
   <svg width={46} height={46} viewBox="0 0 46 46" className="shrink-0" aria-hidden="true">
-    <circle cx={23} cy={23} r={22} fill="#2a1f5c" />
-    <circle cx={23} cy={23} r={18} fill="#352a6e" />
-    <path d="M23 6v5M23 35v5" stroke="white" strokeWidth={3} strokeLinecap="round" />
-    {([[23, 12, 'pink'], [33, 23, 'sun'], [16, 30, 'mint']] as const).map(([x, y, t]) => <circle key={t} cx={x} cy={y} r={4} fill={PALETTE[t][0]} stroke="white" strokeWidth={1.2} />)}
-    <path d="M23 23L31 14" stroke="#ffc83d" strokeWidth={2.5} strokeLinecap="round" />
-    <circle cx={23} cy={23} r={4.5} fill="#ffc83d" />
+    <path d="M6 15v29a1.5 1.5 0 0 0 1.5 1.5h31A1.5 1.5 0 0 0 40 44V15z" fill="#fff1dc" />
+    <path d="M2.5 14.5L20.3 2.2a4.7 4.7 0 0 1 5.4 0L43.5 14.5a1.5 1.5 0 0 1-.8 2.7H3.3a1.5 1.5 0 0 1-.8-2.7z" fill={PALETTE.coral[0]} />
+    <rect x={9} y={19} width={28} height={3} rx={1.5} fill="#b97a4a" />
+    {([[15.5, 'pink', 0], [30.5, 'mint', -24]] as const).map(([x, t, over]) => (
+      <g key={t} transform={`rotate(${over} ${x} 20)`}>
+        <circle cx={x} cy={37} r={2.2} fill={PALETTE[t][1]} />
+        <path d={`M${x - 4} 27a4 4.5 0 0 1 8 0c0 4 .8 5.5 2.5 8.5h-13c1.7-3 2.5-4.5 2.5-8.5z`} fill={PALETTE[t][0]} />
+        <path d={`M${x - 2.3} 29.3v.1M${x + 2.3} 29.3v.1M${x - 1.4} 31.6q1.4 1.2 2.8 0`} fill="none" stroke="#4b3560" strokeWidth={1.5} strokeLinecap="round" />
+      </g>
+    ))}
   </svg>
 )
 

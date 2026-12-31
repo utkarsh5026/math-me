@@ -1,16 +1,16 @@
-import { ball, INK, line, type Ctx } from '../components/chaserArt'
-import { clamp, lerp } from '../components/show/clock'
+import { ball, INK, line, type Ctx } from './chaserArt'
+import { clamp, lerp } from './show/clock'
 import { seeded } from '../lib/rng'
 
 /**
  * Everything Chime's bell tower is drawn from: bells that are really round and
- * swing towards you, their five faces, the wheel, the birds and the places it
- * all hangs in, each in three lights. Nothing here knows the rules or the time.
+ * swing towards you, their five gentle faces, the wheel, the birds, the village
+ * and the tower, in a light day and a warm evening. Nothing here knows the
+ * rules or the time.
  */
 const TAU = Math.PI * 2
 export const W = 360, H = 440
-export type Look = 'tower' | 'machine' | 'ringers'
-export type Sky = 'evening' | 'day' | 'blue'
+export type Sky = 'evening' | 'day'
 
 export interface Paint {
   sky: readonly string[]; sun: string; glow: string; cloud: string; far: string; mid: string; near: string
@@ -31,21 +31,15 @@ export const PAINT: Record<Sky, Paint> = {
     wood: '#d8a066', woodLo: '#a87241', woodHi: '#f0c48f', roof: '#ff8b7a', roofLo: '#d85f55', roofHi: '#ffb3a3', inside: '#dff3fb',
     face: '#ffffff', faceLo: '#eae6fb', rim: '#ffc83d', rimLo: '#d99a00', mark: '#4b3f80', hand: '#ff6b6b', handLo: '#cc4040', ink: '#3d3270', bird: ['#ffffff', '#ffd84d', '#8fd8ff'],
   },
-  blue: {
-    sky: ['#1b1442', '#2a1f5c', '#40327f', '#6a55b0'], sun: '#fff3cf', glow: '#b9a5ff', cloud: '#55459a', far: '#3a2d78', mid: '#2c215f', near: '#20174a',
-    wall: '#4a3b8c', wallLo: '#33276b', wallHi: '#6552ad', seam: '#3a2d78', trim: '#7b61ff', trimLo: '#4a2fc4', trimHi: '#a08bff',
-    wood: '#6b4f9c', woodLo: '#45306f', woodHi: '#8b6cc0', roof: '#5a46c9', roofLo: '#3a2b92', roofHi: '#806ce8', inside: '#251b55',
-    face: '#352a6e', faceLo: '#2a1f5c', rim: '#4a3b8c', rimLo: '#1f1648', mark: '#ffffff', hand: '#ffc83d', handLo: '#d99a00', ink: '#ffffff', bird: ['#e9e2ff', '#ffd36b', '#ff9dc4'],
-  },
 }
 
 /** A bell's colours, in the order of Chime's own tones: pink, sun, mint, sky, lilac. */
 export const TINT = [
-  { face: '#ff8fb8', side: '#d65a8a', hi: '#ffd0e2', deep: '#8c2c56', in: '#5e1a3a' },
-  { face: '#ffc83d', side: '#d99a00', hi: '#fff0b8', deep: '#8f5c00', in: '#5c3a00' },
-  { face: '#35cf9f', side: '#138a66', hi: '#b4f5df', deep: '#0b5c43', in: '#073d2c' },
-  { face: '#6fd3ff', side: '#2a9fd6', hi: '#d6f3ff', deep: '#16678f', in: '#0c4361' },
-  { face: '#c9b8ff', side: '#9a85e6', hi: '#f0eaff', deep: '#5e4aa8', in: '#3a2c74' },
+  { face: '#ff9cc0', side: '#e8749f', hi: '#ffdce9', deep: '#c65486', in: '#d9628f', ink: '#5e1a3a' },
+  { face: '#ffd25a', side: '#eaae2c', hi: '#fff3c6', deep: '#c98a14', in: '#dd9d2a', ink: '#5c3a00' },
+  { face: '#55d9b0', side: '#2fb48b', hi: '#c6f8e7', deep: '#1f8f6d', in: '#2ba27d', ink: '#073d2c' },
+  { face: '#86daff', side: '#4fb4e4', hi: '#def5ff', deep: '#2f8fc0', in: '#46a3d3', ink: '#0c4361' },
+  { face: '#d3c5ff', side: '#ac98ee', hi: '#f3eeff', deep: '#8570cc', in: '#9682dd', ink: '#3a2c74' },
 ] as const
 
 const shape = (c: Ctx, col: string | CanvasGradient, go: () => void) => { c.fillStyle = col; c.beginPath(); go(); c.fill() }
@@ -66,6 +60,7 @@ export function onBell(s: number, r: number, a: number, phi: number) {
   const p = phi + UNDER, z = s * Math.sin(p) + r * Math.cos(a) * Math.cos(p), f = FAR / (FAR - z)
   return { x: r * Math.sin(a) * f, y: (s * Math.cos(p) - r * Math.cos(a) * Math.sin(p)) * f, f }
 }
+/** How a bell feels. Every one of them is gentle: a slip makes a bell surprised, drowsy or shy, never frightened. */
 export type Face = 'sleep' | 'doze' | 'up' | 'sing' | 'glad' | 'early' | 'late' | 'shy' | 'no'
 export interface BellPose {
   /** Swung towards you (+) or away (-), and tipped to the side. */
@@ -95,8 +90,6 @@ function skin(c: Ctx, i: number) {
   }
   return g
 }
-/** Forget the painted skins (another canvas can't always use them). */
-export const freshSkins = () => skins.clear()
 
 /** Draws a bell hanging from (0, 0), `L` long. `plain` leaves the face off. */
 export function drawBell(c: Ctx, i: number, L: number, q: BellPose, t: number, plain = false) {
@@ -141,48 +134,53 @@ export function drawBell(c: Ctx, i: number, L: number, q: BellPose, t: number, p
   c.restore()
 }
 
-/** Each bell's own eyes, brows, mouth and hat. Everything is placed on the round of the bell, so it turns with it. */
+/** Just the face and the hat, over a picture of the bell. */
+export function drawFaceOn(c: Ctx, i: number, L: number, q: BellPose, t: number) { c.save(); c.rotate(q.roll); c.scale(L * (1 + q.squash * 0.1), L * (1 - q.squash * 0.1)); drawFace(c, i, q, t); c.restore() }
+
+/** Each bell's own face: how far apart and how tall its eyes are, and its blush. */
 const WHO = [
-  { eyes: 0.4, r: 0.088, brow: 0, cheek: '#e0457f', lash: true },
-  { eyes: 0.37, r: 0.075, brow: 1, cheek: '#ff8a3d', lash: false },
-  { eyes: 0.42, r: 0.082, brow: 0, cheek: '#ff8f9c', lash: false },
-  { eyes: 0.36, r: 0.07, brow: 2, cheek: '#ff8fb8', lash: false },
-  { eyes: 0.43, r: 0.096, brow: 0, cheek: '#ff7fb0', lash: true },
+  { eyes: 0.42, r: 0.062, tall: 1.18, cheek: '#ff6f9f', lash: true },
+  { eyes: 0.46, r: 0.056, tall: 1.05, cheek: '#ff9b52', lash: false },
+  { eyes: 0.43, r: 0.052, tall: 1.1, cheek: '#ff9aa5', lash: false },
+  { eyes: 0.39, r: 0.056, tall: 1.3, cheek: '#ff9cc4', lash: false },
+  { eyes: 0.47, r: 0.066, tall: 1.12, cheek: '#ff8dbb', lash: true },
 ] as const
+/** Eyes and smiles are a soft plum, not black. */
+const SOFT = '#4b3560'
+/** A small face, low and wide apart, with dark round eyes that shine. No whites, no brows and no teeth: those are what made it look startled. */
 function drawFace(c: Ctx, i: number, q: BellPose, t: number) {
-  const w = WHO[i], flat = Math.cos(q.phi + UNDER), s0 = 0.5
+  const w = WHO[i], flat = Math.cos(q.phi + UNDER), s0 = 0.56
   if (flat < 0.12) return
   /** Draws something on the bell at `s` down and `a` round, flattened as the bell turns. */
   const on = (s: number, a: number, go: () => void) => { const p = onBell(s, wide(s), a, q.phi); c.save(); c.translate(p.x, p.y); c.scale(p.f * Math.cos(a * 0.9), p.f * flat); go(); c.restore() }
-  const f = q.face, wink = f === 'glad' || f === 'sing'
+  const f = q.face, bashful = f === 'shy' || f === 'early' || f === 'late' || f === 'no'
   for (const d of [-1, 1]) {
-    on(s0 + 0.16, d * (w.eyes + 0.3), () => { c.globalAlpha = f === 'shy' || f === 'early' || f === 'late' || f === 'no' ? 0.95 : 0.55; ball(c, 0, 0, 0.066, 0.045, w.cheek); c.globalAlpha = 1 })
+    on(s0 + 0.085, d * (w.eyes + 0.27), () => { c.globalAlpha = bashful ? 0.75 : 0.5; ball(c, 0, 0, bashful ? 0.085 : 0.072, bashful ? 0.05 : 0.042, w.cheek); c.globalAlpha = 1 })
     on(s0, d * w.eyes, () => {
-      const r = w.r * (f === 'early' ? 1.28 : 1), shut = q.open < 0.12
-      if (f === 'glad') { line(c, 0.034, INK, () => { c.moveTo(-r * 0.9, r * 0.35); c.quadraticCurveTo(0, -r, r * 0.9, r * 0.35) }); return }
-      if (shut) { line(c, 0.03, INK, () => { c.moveTo(-r * 0.9, 0); c.quadraticCurveTo(0, r * 0.75, r * 0.9, 0) }); if (w.lash) line(c, 0.018, INK, () => { c.moveTo(d * r * 0.9, 0.0); c.lineTo(d * r * 1.35, r * 0.25) }); return }
-      ball(c, 0, 0, r + 0.016, r + 0.016, INK); ball(c, 0, 0, r, r, '#ffffff')
-      const k = f === 'early' ? 0.36 : 0.56, px = q.look.x * r * 0.42, py = q.look.y * r * 0.42
-      ball(c, px, py, r * k, r * k, INK); ball(c, px - r * 0.18, py - r * 0.2, r * k * 0.36, r * k * 0.36, '#ffffff')
-      // The lid comes down as it drops off.
-      const lid = clamp(1 - q.open, 0, 1) * (f === 'late' ? 1.05 : 1)
-      if (lid > 0.04) { c.save(); c.beginPath(); c.ellipse(0, 0, r + 0.018, r + 0.018, 0, 0, TAU); c.clip(); shape(c, TINT[i].side, () => c.rect(-r * 2, -r * 2, r * 4, r + r * 2 * lid)); line(c, 0.022, INK, () => { c.moveTo(-r * 1.2, -r + r * 2 * lid); c.lineTo(r * 1.2, -r + r * 2 * lid) }); c.restore() }
-      if (w.lash) line(c, 0.02, INK, () => { c.moveTo(d * r * 0.8, -r * 0.7); c.lineTo(d * r * 1.35, -r * 1.05) })
+      const r = w.r, h = r * w.tall
+      // Glad: two little smiles. Asleep: two little bows, the other way up.
+      if (f === 'glad' || f === 'no') { line(c, 0.03, SOFT, () => { c.moveTo(-r * 1.05, r * 0.4); c.quadraticCurveTo(0, -r * 1.1, r * 1.05, r * 0.4) }); return }
+      if (q.open < 0.3 || f === 'late') { line(c, 0.028, SOFT, () => { c.moveTo(-r * 1.1, -r * 0.1); c.quadraticCurveTo(0, r * 1.05, r * 1.1, -r * 0.1) }); if (w.lash) line(c, 0.018, SOFT, () => { c.moveTo(d * r * 1.0, 0); c.lineTo(d * r * 1.5, r * 0.35) }); return }
+      const o = clamp((q.open - 0.3) / 0.45, 0.72, 1), x = q.look.x * 0.022, y = q.look.y * 0.016
+      ball(c, x, y, r, h * o, SOFT)
+      c.save(); c.beginPath(); c.ellipse(x, y, r, h * o, 0, 0, TAU); c.clip()
+      ball(c, x, y + h * 0.75, r * 0.8, h * 0.45, '#8a6aa8'); ball(c, x - r * 0.28, y - h * 0.34, r * 0.4, r * 0.42, '#ffffff'); ball(c, x + r * 0.36, y + h * 0.3, r * 0.2, r * 0.2, '#ffffff'); c.restore()
+      if (w.lash) line(c, 0.018, SOFT, () => { c.moveTo(x + d * r * 0.95, y - h * 0.18); c.quadraticCurveTo(x + d * r * 1.3, y - h * 0.18, x + d * r * 1.5, y - h * 0.42) })
     })
-    if (w.brow || f === 'early' || f === 'no') on(s0 - 0.15, d * w.eyes * 0.98, () => { const up = f === 'early' ? 0.03 : f === 'late' ? -0.02 : 0, tilt = f === 'no' ? d * 0.03 : f === 'late' || f === 'shy' ? -d * 0.03 : 0; line(c, w.brow === 1 ? 0.045 : 0.03, w.brow === 1 ? TINT[i].deep : INK, () => { c.moveTo(-0.055, -up - tilt); c.quadraticCurveTo(0, -up - 0.045, 0.055, -up + tilt) }) })
   }
-  // Glasses on the green one, freckles on the yellow, a cowlick of a leaf on none: small things that make five somebodies.
-  if (i === 2) { for (const d of [-1, 1]) on(s0, d * w.eyes, () => line(c, 0.026, '#0b5c43', () => c.ellipse(0, 0, w.r + 0.045, w.r + 0.045, 0, 0, TAU))); on(s0, 0, () => line(c, 0.026, '#0b5c43', () => { c.moveTo(-0.055, 0); c.quadraticCurveTo(0, -0.03, 0.055, 0) })) }
-  if (i === 1) for (const [a, s] of [[-0.12, 0.62], [0, 0.6], [0.12, 0.62]]) on(s, a, () => ball(c, 0, 0, 0.013, 0.013, TINT[1].side))
-  on(s0 + 0.19, 0, () => {
-    const o = (rx: number, ry: number) => { ball(c, 0, 0.01, rx, ry, '#4a1230'); ball(c, 0, 0.01 + ry * 0.55, rx * 0.62, ry * 0.4, '#ff6b8b') }
-    if (f === 'sleep') ball(c, 0, 0.005, 0.03 + 0.012 * Math.sin(t * 1.8 + i), 0.03 + 0.012 * Math.sin(t * 1.8 + i), '#4a1230')
-    else if (f === 'late') o(0.07, 0.085)
-    else if (wink) { c.save(); c.beginPath(); c.moveTo(-0.1, -0.02); c.quadraticCurveTo(0, -0.05, 0.1, -0.02); c.quadraticCurveTo(0.08, 0.1, 0, 0.1); c.quadraticCurveTo(-0.08, 0.1, -0.1, -0.02); c.fillStyle = '#4a1230'; c.fill(); c.clip(); ball(c, 0, 0.09, 0.06, 0.04, '#ff6b8b'); c.restore(); if (i === 1 || i === 3) shape(c, '#ffffff', () => c.rect(-0.022, -0.036, 0.044, 0.036)) }
-    else if (f === 'early') { shape(c, INK, () => c.roundRect(-0.085, -0.03, 0.17, 0.075, 0.03)); shape(c, '#ffffff', () => { for (let k = 0; k < 4; k++) c.rect(-0.07 + k * 0.036, -0.018, 0.03, 0.05) }) }
-    else if (f === 'shy') line(c, 0.026, INK, () => { for (let k = 0; k <= 10; k++) c[k ? 'lineTo' : 'moveTo'](-0.07 + k * 0.014, Math.sin(k * 1.4 + t * 9) * 0.014) })
-    else if (f === 'no') line(c, 0.026, INK, () => { c.moveTo(-0.055, 0.02); c.quadraticCurveTo(0, -0.03, 0.055, 0.02) })
-    else line(c, 0.026, INK, () => { c.moveTo(-0.055, 0); c.quadraticCurveTo(0, f === 'doze' ? 0.05 : 0.06, 0.055, 0) })
+  // Thin round glasses on the green one, freckles on the yellow.
+  if (i === 2) { for (const d of [-1, 1]) on(s0, d * w.eyes, () => line(c, 0.016, '#ffffff', () => c.ellipse(0, 0, 0.115, 0.115, 0, 0, TAU))); on(s0, 0, () => line(c, 0.016, '#ffffff', () => { c.moveTo(-0.045, 0); c.quadraticCurveTo(0, -0.025, 0.045, 0) })) }
+  if (i === 1) for (const d of [-1, 1]) for (const [a, s] of [[0.6, 0.075], [0.72, 0.1], [0.66, 0.12]]) on(s0 + s, d * a, () => ball(c, 0, 0, 0.01, 0.01, TINT[1].deep))
+  on(s0 + 0.075, 0, () => {
+    const o = (rx: number, ry: number) => { ball(c, 0, 0.012, rx, ry, '#a83f68'); ball(c, 0, 0.012 + ry * 0.5, rx * 0.66, ry * 0.42, '#ff9db6') }
+    const smile = (r: number, deep: number) => line(c, 0.024, SOFT, () => { c.moveTo(-r, 0); c.quadraticCurveTo(0, deep, r, 0) })
+    if (f === 'sleep') ball(c, 0, 0.012, 0.02 + 0.006 * Math.sin(t * 1.8 + i), 0.018 + 0.007 * Math.sin(t * 1.8 + i), '#a83f68')
+    else if (f === 'sing') o(0.044, 0.05)
+    else if (f === 'glad') { c.save(); c.beginPath(); c.moveTo(-0.062, -0.012); c.quadraticCurveTo(0, 0.008, 0.062, -0.012); c.quadraticCurveTo(0.052, 0.072, 0, 0.072); c.quadraticCurveTo(-0.052, 0.072, -0.062, -0.012); c.fillStyle = '#a83f68'; c.fill(); c.clip(); ball(c, 0, 0.068, 0.04, 0.028, '#ff9db6'); c.restore() }
+    else if (f === 'early') o(0.026, 0.028)
+    else if (f === 'late') o(0.036, 0.044 + 0.008 * Math.sin(t * 5))
+    else if (f === 'shy') line(c, 0.022, SOFT, () => { c.moveTo(-0.05, 0.004); c.quadraticCurveTo(-0.025, 0.03, 0, 0.006); c.quadraticCurveTo(0.025, 0.03, 0.05, 0.004) })
+    else smile(f === 'doze' ? 0.036 : 0.046, f === 'doze' ? 0.035 : 0.05)
   })
   // Hats and bows, on the shoulder.
   const top = onBell(0.15, 0.24, i % 2 ? 0.7 : -0.7, q.phi)
@@ -205,8 +203,8 @@ export interface WheelPose {
   hub: string
   /** 0 to 1 for each step: how lately the hand passed it. */
   lit: readonly number[]
-  /** The wheel turns under a fixed reader instead of a hand going round. */
-  turns?: boolean
+  /** Where the light falls from, as the view leans: the hand's shadow slides with it. */
+  lean: number
   t: number
 }
 const STEPS = 8
@@ -215,22 +213,16 @@ export const lane = (b: number, bells: number, R: number) => R * (0.43 + (b * 0.
 /** Where step `k` is on a wheel, as an angle: 0 at the top, clockwise. */
 const ang = (k: number) => -Math.PI / 2 + (k / STEPS) * TAU
 
-/** The moving part of the wheel: marks, pegs, slips and the hand. The dial itself is in the backdrop, or drawn first by the machine. */
-export function drawWheel(c: Ctx, P: Paint, x: number, y: number, R: number, w: WheelPose, blue: boolean) {
-  const turn = w.turns ? -((w.hand ?? 0) / STEPS) * TAU : 0
-  c.save(); c.translate(x, y); c.rotate(turn)
-  for (let b = 0; b < w.bells; b++) { c.globalAlpha = blue ? 0.35 : 0.6; c.setLineDash([2, 5]); line(c, 2, blue ? TINT[b].face : TINT[b].side, () => c.ellipse(0, 0, lane(b, w.bells, R), lane(b, w.bells, R), 0, 0, TAU)); c.setLineDash([]); c.globalAlpha = 1 }
-  for (let k = 0; k < STEPS; k++) {
-    const heavy = k % 4 === 0, a = ang(k), lit = w.lit[k] ?? 0, r0 = R * 0.94, r1 = R * (heavy ? 1.08 : 1.045)
-    c.globalAlpha = heavy ? 1 : 0.45 + lit * 0.5
-    line(c, (heavy ? 5 : 2.4) + lit * 3, lit > 0.5 ? P.hand : P.mark, () => { c.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); c.lineTo(Math.cos(a) * r1, Math.sin(a) * r1) }); c.globalAlpha = 1
-  }
+/** The moving part of the wheel: the mark just passed, pegs, slips and the hand. The dial under it is in the backdrop. */
+export function drawWheel(c: Ctx, P: Paint, x: number, y: number, R: number, w: WheelPose) {
+  c.save(); c.translate(x, y)
+  for (let k = 0; k < STEPS; k++) if (w.lit[k] > 0.02) { c.globalAlpha = Math.min(1, w.lit[k] * 1.4); mark(c, k, R, w.lit[k] * 3, P.hand); c.globalAlpha = 1 }
   const now = w.hand === null ? -1 : ((w.hand % STEPS) + STEPS) % STEPS
   for (const p of w.pegs) {
     const a = ang(p.step), r = lane(p.bell, w.bells, R), px = Math.cos(a) * r, py = Math.sin(a) * r, tint = TINT[p.bell], age = w.t - p.born
     const since = now < 0 ? 9 : (now - p.step + STEPS) % STEPS, pluck = since < 0.5 && age > 0.2 ? 1 - since / 0.5 : 0
     const pop = age < 0 ? 0 : age < 0.09 ? 0.4 + (age / 0.09) * 0.9 : 1.3 - Math.min(1, (age - 0.09) / 0.12) * 0.3, s = pop * (1 + pluck * 0.3), q = (p.mine ? 9.5 : 8.5) * (R / 100) * s
-    c.save(); c.translate(px, py); c.rotate(-turn)
+    c.save(); c.translate(px, py)
     if (pluck > 0) { c.globalAlpha = pluck * 0.6; ball(c, 0, 0, q * 1.9, q * 1.9, tint.hi); c.globalAlpha = 1 }
     c.globalAlpha = p.mine ? 1 : 0.8
     ball(c, 0, 2.6, q, q, tint.deep); ball(c, 0, 0, q, q, tint.face)
@@ -248,28 +240,35 @@ export function drawWheel(c: Ctx, P: Paint, x: number, y: number, R: number, w: 
       c.save(); c.translate(ax, ay); c.rotate(to + Math.PI / 2); shape(c, col, () => { c.moveTo(tip * 9, 0); c.lineTo(-tip * 3, -8); c.lineTo(-tip * 3, 8); c.closePath() }); c.restore()
       line(c, 3, col, () => { c.moveTo(Math.cos(a) * R * 0.3, Math.sin(a) * R * 0.3); c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) })
     }
-    c.save(); c.translate(Math.cos(a) * r, Math.sin(a) * r); c.rotate(-turn); const q = 7 * (R / 100); line(c, 3.6, col, () => { c.moveTo(-q, -q); c.lineTo(q, q); c.moveTo(q, -q); c.lineTo(-q, q) }); c.restore()
+    c.save(); c.translate(Math.cos(a) * r, Math.sin(a) * r); const q = 7 * (R / 100); line(c, 3.6, col, () => { c.moveTo(-q, -q); c.lineTo(q, q); c.moveTo(q, -q); c.lineTo(-q, q) }); c.restore()
     c.globalAlpha = 1
   }
   c.restore()
   c.save(); c.translate(x, y)
-  if (!w.turns) {
-    c.save(); c.rotate(((w.hand ?? 0) / STEPS) * TAU)
+  {
+    const turn = ((w.hand ?? 0) / STEPS) * TAU
     const arm = (col: string) => { shape(c, col, () => { c.moveTo(-4.4, 0); c.lineTo(-2.4, -R * 0.84); c.lineTo(2.4, -R * 0.84); c.lineTo(4.4, 0); c.closePath() }); shape(c, col, () => { c.moveTo(0, -R * 1.0); c.lineTo(8.5, -R * 0.8); c.lineTo(-8.5, -R * 0.8); c.closePath() }) }
-    c.globalAlpha = 0.22; c.save(); c.translate(3, 4); arm('#000000'); c.restore(); c.globalAlpha = 1
-    arm(P.hand); c.restore()
+    // Its shadow lies on the dial, a little to one side whichever way the hand points.
+    c.globalAlpha = 0.2; c.save(); c.translate(3 + w.lean * 4, 5); c.rotate(turn); arm('#3a1a10'); c.restore(); c.globalAlpha = 1
+    c.save(); c.rotate(turn); arm(P.hand); c.restore()
   }
   const h = R * 0.2
-  ball(c, 0, 3, h, h, P.handLo); ball(c, 0, 0, h, h, P.hand); ball(c, 0, 0, h * 0.78, h * 0.78, blue ? '#ffd76b' : '#fff3da')
-  text(c, w.hub, 0, 1.5, h * 1.05, blue ? '#4a2c00' : P.ink)
+  ball(c, 0, 3, h, h, P.handLo); ball(c, 0, 0, h, h, P.hand); ball(c, 0, 0, h * 0.78, h * 0.78, '#fff3da')
+  text(c, w.hub, 0, 1.5, h * 1.05, P.ink)
   c.restore()
 }
-/** The dial: a thick round face. */
-export function drawDial(c: Ctx, P: Paint, x: number, y: number, R: number) {
+/** One mark on the rim: long and dark on the two big beats. */
+const mark = (c: Ctx, k: number, R: number, fat: number, col: string) => { const heavy = k % 4 === 0, a = ang(k), r0 = R * 0.94, r1 = R * (heavy ? 1.08 : 1.045); line(c, (heavy ? 5 : 2.4) + fat, col, () => { c.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); c.lineTo(Math.cos(a) * r1, Math.sin(a) * r1) }) }
+/** The dial: a thick round face, a dotted lane for each bell, and the eight marks. */
+export function drawDial(c: Ctx, P: Paint, x: number, y: number, R: number, bells: number) {
   ball(c, x + 2, y + 9, R * 1.17, R * 1.17, '#00000022')
   ball(c, x, y + 5, R * 1.16, R * 1.16, P.rimLo); ball(c, x, y, R * 1.16, R * 1.16, P.rim)
   c.globalAlpha = 0.5; line(c, 2, '#ffffff', () => c.arc(x, y, R * 1.13, Math.PI * 1.08, Math.PI * 1.62)); c.globalAlpha = 1
   ball(c, x, y, R * 1.06, R * 1.06, P.faceLo); ball(c, x, y + 2.5, R * 1.05, R * 1.04, P.face)
+  c.save(); c.translate(x, y)
+  for (let b = 0; b < bells; b++) { c.globalAlpha = 0.7; c.setLineDash([2, 5]); line(c, 2, TINT[b].side, () => c.ellipse(0, 0, lane(b, bells, R), lane(b, bells, R), 0, 0, TAU)); c.setLineDash([]); c.globalAlpha = 1 }
+  for (let k = 0; k < STEPS; k++) { c.globalAlpha = k % 4 ? 0.45 : 1; mark(c, k, R, 0, P.mark) } c.globalAlpha = 1
+  c.restore()
 }
 
 // ---------- birds, notes ----------
@@ -294,16 +293,23 @@ const across = (c: Ctx, x0: number, x1: number, cols: readonly string[]) => { co
 /** Spare room round the far layer, for when the view leans. */
 export const SPARE = 14
 
-/** The sky, the sun and the hills. Painted with SPARE to spare on every side. */
-export function paintSky(c: Ctx, P: Paint, sky: Sky, horizon: number, sunX: number, sunY: number) {
-  c.fillStyle = down(c, -SPARE, horizon, P.sky); c.fillRect(-SPARE, -SPARE, W + SPARE * 2, H + SPARE * 2)
-  const g = c.createRadialGradient(sunX, sunY, 8, sunX, sunY, 130); g.addColorStop(0, P.glow + 'dd'); g.addColorStop(0.35, P.glow + '66'); g.addColorStop(1, P.glow + '00'); c.fillStyle = g; c.fillRect(-SPARE, -SPARE, W + SPARE * 2, horizon + 60)
-  ball(c, sunX, sunY, sky === 'blue' ? 17 : 25, sky === 'blue' ? 17 : 25, P.sun)
-  if (sky === 'blue') { const r = seeded(5); for (let i = 0; i < 40; i++) { c.globalAlpha = 0.3 + r() * 0.6; ball(c, r() * W, r() * horizon * 0.8, 0.8 + r(), 0.8 + r(), '#ffffff') } c.globalAlpha = 1 }
-  const hill = (col: string, y: number, a: number, f: number, ph: number) => shape(c, col, () => { c.moveTo(-20, H + 20); for (let x = -20; x <= W + 20; x += 8) c.lineTo(x, y - Math.sin(x * f + ph) * a - Math.sin(x * f * 2.3 + ph) * a * 0.35); c.lineTo(W + 20, H + 20); c.closePath() })
-  hill(P.far, horizon - 8, 15, 0.017, 1); hill(P.mid, horizon + 8, 11, 0.024, 3.4)
-  // A few roofs down there.
-  const r = seeded(3); for (let i = 0; i < 9; i++) { const x = 24 + i * 38 + r() * 14, y = horizon + 14 + r() * 8, w = 12 + r() * 7; shape(c, P.near, () => { c.rect(x - w / 2, y - 9, w, 26); c.moveTo(x - w / 2 - 3, y - 9); c.lineTo(x, y - 19 - r() * 5); c.lineTo(x + w / 2 + 3, y - 9) }); ball(c, x, y - 2, 1.7, 2.2, P.glow) }
+/** Where the land meets the sky. */
+export const HORIZON = 176
+/** The sky alone. The sun is drawn over it live, because it moves. */
+export function paintSky(c: Ctx, P: Paint) { c.fillStyle = down(c, -SPARE, HORIZON, P.sky); c.fillRect(-SPARE, -SPARE, W + SPARE * 2, HORIZON + SPARE * 2 + 40) }
+/** The sun with its glow, on a canvas of its own: 150 across each way from the middle. */
+export function paintSun(c: Ctx, P: Paint) {
+  const g = c.createRadialGradient(0, 0, 8, 0, 0, 75); g.addColorStop(0, P.glow + 'ee'); g.addColorStop(0.4, P.glow + '66'); g.addColorStop(1, P.glow + '00'); c.fillStyle = g; c.fillRect(-75, -75, 150, 150)
+  ball(c, 0, 0, 22, 22, P.sun)
+}
+/** The houses down in the village, from left to right. A window lights in one for every note you lock. */
+export const HOUSES = (() => { const r = seeded(3); return Array.from({ length: 9 }, (_, i) => ({ x: 24 + i * 39 + r() * 12, y: HORIZON + 12 + r() * 7, w: 14 + r() * 7, top: 6 + r() * 5 })) })()
+/** The order they light in: from the middle out, so they never line up with the bells. */
+export const LIGHTS = [4, 2, 6, 1, 7, 3, 5, 0, 8] as const
+export function paintLand(c: Ctx, P: Paint) {
+  const hill = (col: string, y: number, a: number, f: number, ph: number) => shape(c, col, () => { c.moveTo(-SPARE, 260); for (let x = -SPARE; x <= W + SPARE; x += 7) c.lineTo(x, y - Math.sin(x * f + ph) * a - Math.sin(x * f * 2.3 + ph) * a * 0.35); c.lineTo(W + SPARE, 260); c.closePath() })
+  hill(P.far, HORIZON - 14, 14, 0.017, 1); hill(P.mid, HORIZON + 2, 10, 0.024, 3.4)
+  for (const h of HOUSES) { shape(c, P.near, () => { c.rect(h.x - h.w / 2, h.y - 11, h.w, 30); c.moveTo(h.x - h.w / 2 - 3, h.y - 11); c.lineTo(h.x, h.y - 20 - h.top); c.lineTo(h.x + h.w / 2 + 3, h.y - 11) }); c.globalAlpha = 0.35; ball(c, h.x, h.y - 4, 2.4, 3, '#2a1230'); c.globalAlpha = 1 }
 }
 export function drawCloud(c: Ctx, P: Paint, x: number, y: number, k: number) { c.globalAlpha = 0.85; for (const [dx, dy, r] of [[-16, 2, 9], [-4, -4, 13], [11, -1, 10], [21, 4, 6]]) ball(c, x + dx * k, y + dy * k, r * k, r * k * 0.8, P.cloud); c.globalAlpha = 1 }
 
@@ -322,56 +328,28 @@ export function beam(c: Ctx, P: Paint, x: number, y: number, w: number, h: numbe
 }
 const ivy = (c: Ctx, seed: number, x: number, y0: number, y1: number) => { const r = seeded(seed); line(c, 2, '#4b8a50', () => { c.moveTo(x, y0); for (let y = y0; y < y1; y += 9) c.lineTo(x + Math.sin(y * 0.09) * 6, y) }); for (let y = y0; y < y1; y += 5) { const dx = (r() - 0.5) * 24; c.save(); c.translate(x + dx, y); c.rotate(r() * 6); shape(c, r() < 0.5 ? '#6fb56a' : '#4f9a58', () => { c.moveTo(0, -5); c.quadraticCurveTo(6, -2, 0, 6); c.quadraticCurveTo(-6, -2, 0, -5) }); c.restore() } }
 
-/** Where everything is in each look. */
-export const PLACE = {
-  tower: { beam: 84, wheel: { x: 180, y: 326, R: 87 }, plate: 207 },
-  machine: { beam: 44, wheel: { x: 180, y: 318, R: 94 }, plate: 172 },
-  ringers: { beam: 204, wheel: { x: 180, y: 96, R: 70 }, plate: 424 },
-} as const
+/** Where everything is: the beam's underside, the wheel, the bells' number plates. */
+export const BEAM = 84, WHEEL = { x: 180, y: 326, R: 87 }, PLATE = 207
 /** How long a bell is: the low ones are the big ones, and fewer bells are bigger. */
-export const bellLong = (look: Look, i: number, n: number) => (look === 'ringers' ? [0, 0, 0, 86, 78, 66][n] : [0, 0, 0, 92, 84, 70][n]) * (1 - (i / Math.max(1, n - 1)) * 0.13)
-export const bellX = (i: number, n: number) => (n === 1 ? 180 : lerp(n === 3 ? 74 : n === 4 ? 52 : 42, n === 3 ? 284 : n === 4 ? 310 : 322, i / (n - 1)))
+export const bellLong = (i: number, n: number) => ([0, 0, 0, 92, 84, 70][n]) * (1 - (i / Math.max(1, n - 1)) * 0.13)
+export const bellX = (i: number, n: number) => lerp(n === 3 ? 74 : n === 4 ? 52 : 42, n === 3 ? 284 : n === 4 ? 310 : 322, i / (n - 1))
 
-/** The front of the place, with a hole where you look through. */
-export function paintFront(c: Ctx, look: Look, P: Paint, sky: Sky) {
-  const at = PLACE[look]
-  if (look === 'tower') {
-    // The tower: posts, the wall under the bells, the ledge, the roof over them.
-    const ledge = 196
-    c.fillStyle = across(c, 10, W - 10, [P.wallLo, P.wall, P.wallHi, P.wall, P.wallLo]); c.fillRect(8, ledge, W - 16, H - ledge); bricks(c, P, 8, ledge + 14, W - 16, H - ledge - 14, 9)
-    for (const x of [2, W - 24]) { c.fillStyle = across(c, x, x + 22, [P.wallHi, P.wall, P.wallLo]); c.fillRect(x, 50, 22, ledge - 40); c.globalAlpha = 0.5; line(c, 1.3, P.seam, () => { for (let y = 66; y < ledge; y += 17) { c.moveTo(x, y); c.lineTo(x + 22, y) } }); c.globalAlpha = 1 }
-    // Shade under the roof.
-    const g = down(c, 50, 104, ['#00000055', '#00000000']); c.fillStyle = g; c.fillRect(8, 50, W - 16, 54)
-    beam(c, P, 10, at.beam - 22, W - 20, 20)
-    // The ledge, with a lip that catches the light.
-    shape(c, P.trimLo, () => c.roundRect(0, ledge + 4, W, 20, 6)); shape(c, P.trim, () => c.roundRect(0, ledge, W, 19, 6)); shape(c, P.trimHi, () => c.roundRect(0, ledge, W, 5, 4))
-    // Roof: tiles in rows, ridge along the top.
-    c.save(); c.beginPath(); c.moveTo(-6, 56); c.lineTo(40, 23); c.lineTo(W - 40, 23); c.lineTo(W + 6, 56); c.closePath(); c.fillStyle = down(c, 23, 56, [P.roofHi, P.roof, P.roofLo]); c.fill(); c.clip()
-    for (let r = 0; r < 3; r++) for (let i = -1; i < 26; i++) { const x = i * 15 + (r % 2) * 7.5, y = 24 + r * 11; line(c, 1.6, P.roofLo, () => { c.moveTo(x, y); c.quadraticCurveTo(x + 7.5, y + 14, x + 15, y) }) }
-    c.restore()
-    shape(c, P.trimLo, () => c.roundRect(-8, 52, W + 16, 10, 4)); shape(c, P.trim, () => c.roundRect(-8, 50, W + 16, 8, 4)); shape(c, P.roofLo, () => c.roundRect(34, 20, W - 68, 7, 3)); shape(c, P.roofHi, () => c.roundRect(34, 18, W - 68, 5, 3))
-    // Little lit windows, ivy up one side.
-    for (const x of [34, W - 34]) for (const y of [262, 372]) { shape(c, P.trimLo, () => { c.roundRect(x - 13, y - 20, 26, 42, 12) }); shape(c, sky === 'day' ? '#bfe9f7' : '#ffd97a', () => c.roundRect(x - 9, y - 16, 18, 34, 9)); line(c, 2.4, P.trimLo, () => { c.moveTo(x, y - 16); c.lineTo(x, y + 18); c.moveTo(x - 9, y + 2); c.lineTo(x + 9, y + 2) }) }
-    if (sky !== 'blue') { ivy(c, 4, 12, 216, 440); ivy(c, 8, W - 10, 300, 440) }
-  } else if (look === 'machine') {
-    // A workshop: a tall window behind the bells, boards on the wall, the frame the wheel turns in.
-    c.fillStyle = down(c, 0, H, [P.wallHi, P.wall, P.wallLo]); c.beginPath(); c.rect(0, 0, W, H); c.roundRect(26, 34, W - 52, 142, 18); c.fill('evenodd')
-    c.globalAlpha = 0.6; line(c, 1.6, P.seam, () => { for (let x = 24; x < W; x += 39) { c.moveTo(x, 186); c.lineTo(x, H) } }); c.globalAlpha = 1
-    line(c, 9, P.trim, () => c.roundRect(26, 34, W - 52, 142, 18)); line(c, 3, P.trimHi, () => c.roundRect(23, 31, W - 46, 148, 20))
-    c.globalAlpha = 0.85; line(c, 4, P.trim, () => { for (const x of [120, 240]) { c.moveTo(x, 34); c.lineTo(x, 176) } c.moveTo(26, 118); c.lineTo(W - 26, 118) }); c.globalAlpha = 1
-    beam(c, P, 6, at.beam - 26, W - 12, 24)
-    shape(c, P.trimLo, () => c.roundRect(10, 178, W - 20, 13, 5)); shape(c, P.trimHi, () => c.roundRect(10, 176, W - 20, 6, 4))
-    for (const x of [22, W - 22]) { shape(c, P.woodLo, () => c.roundRect(x - 13, 196, 30, 250, 5)); shape(c, P.wood, () => c.roundRect(x - 15, 194, 30, 250, 5)); shape(c, P.woodHi, () => c.roundRect(x - 15, 194, 8, 250, 4)); for (const y of [214, 408]) { ball(c, x, y + 1.5, 5.5, 5.5, P.woodLo); ball(c, x, y, 5, 5, P.rim) } }
-  } else {
-    // Inside the tower: warm stone, a round window over the ringers, light falling through it.
-    c.fillStyle = down(c, 0, H, [P.wallLo, P.wall, P.wallHi]); c.beginPath(); c.rect(0, 0, W, H); c.arc(at.wheel.x, at.wheel.y, at.wheel.R * 1.06, 0, TAU); c.fill('evenodd')
-    c.save(); c.beginPath(); c.rect(0, 0, W, 392); c.arc(at.wheel.x, at.wheel.y, at.wheel.R * 1.2, 0, TAU); c.clip('evenodd'); bricks(c, P, 0, 0, W, 392, 21); c.restore()
-    // Pillars.
-    for (const x of [0, W - 24]) { c.fillStyle = across(c, x, x + 24, [P.wallHi, P.wall, P.wallLo]); c.fillRect(x, 0, 24, 392); shape(c, P.trim, () => c.roundRect(x - 5, 186, 34, 9, 3)) }
-    c.save(); c.globalAlpha = sky === 'blue' ? 0.1 : 0.24; c.fillStyle = down(c, 100, 410, [P.glow, P.glow + '00']); c.beginPath(); c.moveTo(120, 140); c.lineTo(240, 140); c.lineTo(340, 420); c.lineTo(20, 420); c.closePath(); c.fill(); c.restore()
-    beam(c, P, 8, at.beam - 20, W - 16, 20)
-    // The floor, boards running away from you.
-    c.fillStyle = down(c, 388, H, [P.woodLo, P.wood, P.woodHi]); c.fillRect(0, 388, W, H - 388); c.globalAlpha = 0.55; line(c, 1.6, P.woodLo, () => { for (let i = -7; i <= 7; i++) { c.moveTo(180 + i * 26, 388); c.lineTo(180 + i * 40, H) } }); c.globalAlpha = 1
-    shape(c, P.trimLo, () => c.rect(0, 384, W, 6))
-  }
+/** The tower: posts, the wall under the bells, the ledge and the roof over them, with a hole where you look through. */
+export function paintTower(c: Ctx, P: Paint, sky: Sky) {
+  const ledge = 196
+  c.fillStyle = across(c, 10, W - 10, [P.wallLo, P.wall, P.wallHi, P.wall, P.wallLo]); c.fillRect(8, ledge, W - 16, H - ledge); bricks(c, P, 8, ledge + 14, W - 16, H - ledge - 14, 9)
+  for (const x of [2, W - 24]) { c.fillStyle = across(c, x, x + 22, [P.wallHi, P.wall, P.wallLo]); c.fillRect(x, 50, 22, ledge - 40); c.globalAlpha = 0.5; line(c, 1.3, P.seam, () => { for (let y = 66; y < ledge; y += 17) { c.moveTo(x, y); c.lineTo(x + 22, y) } }); c.globalAlpha = 1 }
+  // Shade under the roof.
+  const g = down(c, 50, 104, ['#00000055', '#00000000']); c.fillStyle = g; c.fillRect(8, 50, W - 16, 54)
+  beam(c, P, 10, BEAM - 22, W - 20, 20)
+  // The ledge, with a lip that catches the light.
+  shape(c, P.trimLo, () => c.roundRect(0, ledge + 4, W, 20, 6)); shape(c, P.trim, () => c.roundRect(0, ledge, W, 19, 6)); shape(c, P.trimHi, () => c.roundRect(0, ledge, W, 5, 4))
+  // Roof: tiles in rows, ridge along the top.
+  c.save(); c.beginPath(); c.moveTo(-6, 56); c.lineTo(40, 23); c.lineTo(W - 40, 23); c.lineTo(W + 6, 56); c.closePath(); c.fillStyle = down(c, 23, 56, [P.roofHi, P.roof, P.roofLo]); c.fill(); c.clip()
+  for (let r = 0; r < 3; r++) for (let i = -1; i < 26; i++) { const x = i * 15 + (r % 2) * 7.5, y = 24 + r * 11; line(c, 1.6, P.roofLo, () => { c.moveTo(x, y); c.quadraticCurveTo(x + 7.5, y + 14, x + 15, y) }) }
+  c.restore()
+  shape(c, P.trimLo, () => c.roundRect(-8, 52, W + 16, 10, 4)); shape(c, P.trim, () => c.roundRect(-8, 50, W + 16, 8, 4)); shape(c, P.roofLo, () => c.roundRect(34, 20, W - 68, 7, 3)); shape(c, P.roofHi, () => c.roundRect(34, 18, W - 68, 5, 3))
+  // Little lit windows, ivy up one side.
+  for (const x of [34, W - 34]) for (const y of [262, 372]) { shape(c, P.trimLo, () => { c.roundRect(x - 13, y - 20, 26, 42, 12) }); shape(c, sky === 'day' ? '#bfe9f7' : '#ffd97a', () => c.roundRect(x - 9, y - 16, 18, 34, 9)); line(c, 2.4, P.trimLo, () => { c.moveTo(x, y - 16); c.lineTo(x, y + 18); c.moveTo(x - 9, y + 2); c.lineTo(x + 9, y + 2) }) }
+  ivy(c, 4, 12, 216, 440); ivy(c, 8, W - 10, 300, 440)
 }
