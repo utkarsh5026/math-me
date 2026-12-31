@@ -122,7 +122,7 @@ Flat today, or already in 3D with the models half made. In this order.
 | ✅ #195 | **Slide** | 10 | W | A wooden toy tray: painted blocks with the numbers cut in, that knock into each other one after another, and Pi living in the gap |
 | ✅ #196 | **Make 24** | 2 | W or S | Four lumps of dough with their numbers pressed in. Squash two together and they become one. The last goes on Pi's scale, and 24 rings the bell. Numbers always face you |
 | 💡 | **Beat Tables** | 2 | W | A toy xylophone at your feet, notes rolling down a road to it, and a soft-toy band that arrives as you keep the beat |
-| 💡 | **Past Me** | 8 | W | A model stage seen from the front: crates with height, doors that sink, pads that give under your feet. Pi is the actor and its own past selves |
+| 🧪 | **Past Me** | 8 | W | Two worlds in the lab: a snowy garden at dusk where past selves are snow Pis and everyone leaves footprints, and the top of a giant clock where they are wind-up toys |
 | ✅ #203 | **Curtain** | 7 | W | A small dark velvet theatre seen from the stalls. Ip is the magician, Pi sits with you, and they both talk |
 | 💡 | **Wrap** | 6 | W or S | Belts over real rollers, so you see what leaves on the right travel under and come up on the left |
 | 💡 | **Dollar Game** | 7 | W | A village at evening. Out of debt, a window lights and the chimney smokes. Coins roll along the paths |
@@ -225,6 +225,7 @@ Build a shared part inside the first game that needs it, and share it on the sec
 
 ## Log
 
+- 2026-12-31 · **Past Me** is in the lab in two worlds, waiting for the user to choose. In both, the world explains the rule: a past self is something that only repeats (a wind-up toy) or something you left behind (footprints). Learned: a character can be turned into another material by tinting each of its parts by what that part lacks, so snow and brass Pis cost no new models; from above, a character has to lean back about 24 degrees before you see its face.
 - 2026-12-31 · #203 · **Curtain** is a velvet theatre in the app, picked by the user over the paper shadow play. 68 KB of models. New: a spotlight, small lamps and hanging cloth in the painter; a show that is handed the whole scene and works out the moves itself, so nothing can get out of step; and characters who talk (`curtainTalk.ts`). Learned from the user: Pi never sets the challenge, Ip does; and a face must have its own light in a dark place. Nobody has measured its speed on a phone.
 - 2026-12-31 · **Curtain** is in the lab in two worlds, waiting for the user to choose. Each fits the new rule: no finished game shares its light. Learned: a face with glowing eyes on a dark body is spooky, so Pi's shadow is a puppet of coloured paper; black cards that cross melt into one shape unless each has a lit rim; and a number that is hidden must not be drawn at all, or its edges show.
 - 2026-12-31 · The user: the Blender games were starting to feel the same. Added [A world of its own](#a-world-of-its-own): five choices for every game, and at most one shared with any finished game. "One look for the whole app" is now "one cast".
