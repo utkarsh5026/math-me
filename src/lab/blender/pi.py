@@ -134,3 +134,8 @@ def collar(n=40, wide=1.62):
 
 wing, edge = collar()
 model('cape2', hard(CAPE2, BERRY, 0.08), back_hem(CAPE2, 90, 0.02, '#ffb09f'), star_on(CAPE2, -0.17, -0.5, '#ffb347'), hard(wing, BERRY, 0.08), hard(tube(edge, 0.02, 7, 44), '#ffb09f', 0.1), hard(at(ball([0.17, 0.07, 0.17], 24), 0, 0.12, 0), BERRY, 0.08), near=[HEAD], reach=0.3)
+
+# What hangs in the sky over Home.
+model('sunny', hard(ball([1, 1, 0.6], 36), '#ffd34d', 0.2, [(lambda x, y, z: ss(-0.4, 0.9, y) * 0.6, '#fff0a0')]), *[hard(at(at(ball([0.17, 0.3, 0.15], 14), 0, 1.3 + 0.08 * (i % 2), 0), rz=i * math.pi / 6), '#ffb53c', 0.2) for i in range(12)], lit=True)
+model('moony', hard(tube([[math.cos(a) * 0.62, math.sin(a) * 0.62, 0] for a in np.linspace(1.05, 5.23, 25)], [0.02, 0.2, 0.33, 0.39, 0.33, 0.2, 0.02], 16, 44, 1.0), '#fff1c4', 0.15), lit=True)
+model('wing', hard(ball([0.5, 0.62, 0.05], 18), '#ffffff', 0.2, [(lambda x, y, z: (np.hypot(x / 0.3, (y - 0.15) / 0.3) < 1) * 1.0, '#fff2a8')]), lit=True)

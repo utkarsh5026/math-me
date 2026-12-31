@@ -49,6 +49,8 @@ export const ACTS = {
   shock: { mouth: 'o', wide: 0.085, size: [1.24, 1.24], brow: [0.16, 0.16], slant: -0.1, ears: [-0.8, -0.8], up: 0.14, blush: 0.6, hands: [[-0.7, -0.34, 0.34], [0.7, -0.34, 0.34]] },
   oops: { mouth: 'wavy', wide: 0.12, look: [-0.7, -0.2], brow: [0.05, 0.05], slant: -0.42, ears: [0.75, 0.75], up: -0.05, hands: [[-0.3, -0.5, 0.5], [0.3, -0.5, 0.5]] },
   sulk: { mouth: 'pout', wide: 0.06, aside: -0.05, look: [-0.8, 0], lid: [0.36, 0.36], slant: 0.3, brow: [-0.05, -0.05], ears: [0.8, 0.8], turn: 0.62, nod: 0.05, blush: 2.1, hands: [[0.15, -0.64, 0.36], [-0.15, -0.69, 0.38]] },
+  /** Fed up with somebody: hands on hips, one brow up, tapping a foot. The eyes are free, to stare at whoever it is. */
+  cross: { mouth: 'pout', wide: 0.07, aside: 0.03, lid: [0.3, 0.42], slant: 0.32, brow: [0.05, -0.06], ears: [0.75, 0.6], nod: 0.04, blush: 1.7, hands: HIPS },
   sad: { mouth: 'pout', wide: 0.06, look: [0, -0.5], lid: [0.24, 0.24], slant: -0.45, brow: [0.04, 0.04], ears: [1, 1], nod: 0.14, up: -0.08, blush: 0.7, hands: [[-0.14, -0.74, 0.34], [0.14, -0.74, 0.34]] },
   dizzy: { eyes: 'swirl', mouth: 'wavy', wide: 0.11, ears: [0.9, 0.1], hands: [[-0.55, -0.62, 0.2], [0.55, -0.62, 0.2]] },
   shy: { mouth: 'smile', wide: 0.06, look: [0.4, -0.4], hood: 1, brow: [0.02, 0.02], slant: -0.25, ears: [0.7, 0.7], nod: 0.08, tilt: 0.08, blush: 2, hands: [[-0.5, -0.02, 0.62], [0.5, -0.02, 0.62]] },
@@ -84,6 +86,8 @@ export class PiBody {
   lens = 0
   /** Lifts the golden pi out of the way of a hat. */
   hat = 0
+  /** Saying something: the mouth moves and the head nods along. */
+  talking = false
   /** Wearing the winner's crown. It drops in from above and stays on through everything. */
   crown = false; private worn = 0
   /** Somebody has pinched its golden pi. */
@@ -143,7 +147,7 @@ export class PiBody {
     const sq = clamp(sin(T * (feel === 'sleep' ? 1.5 : 2.4)) * 0.012 + pop + m[6] + loose[4] * 0.42 + Math.min(0.14, Math.abs(this.mv[1]) * 0.035) + giggle, -0.32, 0.3), roll = n[15] + sin(T * 1.2) * 0.02, bob = sin(T * 1.9) * 0.035 * (1 - down) * (1 - clamp(speed, 0, 1))
     // Turns about its tummy, so a flip is a flip.
     const O = put(p, m[0] + shake, m[1] + bob + n[18] * (1 - down) + giggle, m[2]), C = put(put(O, 0, -0.42, 0, m[4], m[3] + n[17], m[5] + roll), 0, 0, 0, 0, 0, 0, 1 - sq * 0.55, 1 + sq, 1 - sq * 0.55), G = put(C, 0, 0.42, 0)
-    const kick = sin(T * 1.9 - 0.8), H = put(G, 0, 0, 0, n[16] - loose[0] * 0.12 - n[10] * 0.07 - (feel === 'fume' ? m[7] * 1.2 : 0), n[9] * 0.13, loose[1] * 0.12)
+    const kick = sin(T * 1.9 - 0.8), H = put(G, 0, 0, 0, n[16] + (this.talking ? go(sin(T * 8.5) * 0.045) : 0) - loose[0] * 0.12 - n[10] * 0.07 - (feel === 'fume' ? m[7] * 1.2 : 0), n[9] * 0.13, loose[1] * 0.12)
     P.draw('head', H, D.head)
     const hood = put(H, 0, pull * 0.03, 0, pull * 0.3 - (feel === 'shock' ? 0.1 : 0))
     P.draw(D.hood, hood)
@@ -159,7 +163,7 @@ export class PiBody {
     // The cape: lifted by speed, with a ripple that never quite stops.
     const lift = loose[0] + 0.1 + sin(T * 2.3) * 0.03 + Math.abs(loose[0]) * sin(T * 13) * 0.07; P.draw(D.cape, put(B, 0, 0, 0, lift, 0, loose[1] * 0.5, 1 + Math.abs(lift) * 0.12, 1 + Math.abs(loose[0]) * 0.12, 1), D.capeTint)
     for (const k of [-1, 1]) {
-      const w = this.walk + (k > 0 ? Math.PI : 0), stepping = Math.min(1, speed * 1.6) * (1 - air), kicks = m[7] * sin(T * 17 + (k > 0 ? Math.PI : 0)), up = Math.max(0, sin(w)) * 0.13 * stepping + air * 0.09, out = Math.cos(w) * 0.15 * stepping + kicks * 0.13 + m[7] * 0.08, tap = feel === 'sulk' && k > 0 ? go(Math.max(0, sin(T * 9))) * 0.4 : 0
+      const w = this.walk + (k > 0 ? Math.PI : 0), stepping = Math.min(1, speed * 1.6) * (1 - air), kicks = m[7] * sin(T * 17 + (k > 0 ? Math.PI : 0)), up = Math.max(0, sin(w)) * 0.13 * stepping + air * 0.09, out = Math.cos(w) * 0.15 * stepping + kicks * 0.13 + m[7] * 0.08, tap = (feel === 'sulk' || feel === 'cross') && k > 0 ? go(Math.max(0, sin(T * 9))) * 0.4 : 0
       P.draw('foot', put(G, k * (0.13 + air * 0.03), -1.03 + up + Math.max(0, kicks) * 0.06, 0.05 + out, 0.12 - Math.cos(w) * 0.5 * stepping + air * 0.55 - m[7] * 0.7 - tap + kicks * 0.3, k * 0.14, 0, 0.66), D.foot)
     }
     // The golden pi keeps its feet even when Pi doesn't, and lags a little behind.
@@ -197,7 +201,8 @@ export class PiBody {
       { const q = this.on(H, k * (GAP + 0.15), EY - 0.2), b = Math.sqrt(blush), puff = feel === 'sulk' ? 0.031 : 0, w = puff ? 0.62 : 1; if (puff) P.draw('orb', put(q, 0, 0, -0.01, 0, 0, 0, 0.13, 0.11, 0.045), D.puff, { shine: 0.12, shadow: false }); P.draw('blush', put(q, 0, 0, puff + 0.007, 0, 0, 0, 0.135 * b * w, 0.092 * b * w, 0.014 * w), D.cheek, { shine: -1, glow: 0.7, shadow: false, alpha: Math.min(1, 0.65 + blush * 0.2) }) }
       if (browOn > 0.05) P.draw('shut', put(this.on(H, k * GAP * 0.98, EY + 0.225 + (i ? browL : browR) - Math.max(0, slant) * 0.03), 0, 0, 0.02, 0, 0, Math.PI + k * slant * 1.05, 0.085 * browOn, 0.075 * browOn, 0.1), INK, FLAT)
     }
-    const m = put(this.on(H, act.aside ?? 0, EY - 0.2), 0, 0, 0), w = (act.wide ?? 0.075) * pop, talk = calm ? 1 : 1 + Math.sin(T * 13) * (feel === 'point' && s < 1.6 ? 0.25 : feel === 'giggle' || feel === 'gloat' ? 0.14 : 0)
+    const m = put(this.on(H, act.aside ?? 0, EY - 0.2), 0, 0, 0), w = (act.wide ?? 0.075) * pop, talk = calm ? 1 : 1 + Math.sin(T * 13) * (this.talking ? 0.3 : feel === 'point' && s < 1.6 ? 0.25 : feel === 'giggle' || feel === 'gloat' ? 0.14 : 0)
+    if (this.talking && !calm && act.mouth !== 'grin' && act.mouth !== 'laugh' && Math.sin(T * 19) + Math.sin(T * 12.3) > -0.2) { P.draw('egg', put(m, 0, 0, 0, 0, 0, 0, 0.055, 0.04 + 0.022 * Math.abs(Math.sin(T * 15)), 0.018), '#8f3a5c', FLAT); return }
     if (act.mouth === 'smile') P.draw('smile', put(m, 0, w * 0.65, 0.005, 0, 0, 0, w, w * 0.85, w), LIP, FLAT)
     else if (act.mouth === 'pout') P.draw('smile', put(m, 0, -0.035, 0.01, 0, 0, Math.PI, w, w * 0.9, w), LIP, FLAT)
     else if (act.mouth === 'o') { const b = feel === 'sleep' ? 1 + Math.sin(T * 1.5) * 0.3 : 1; P.draw('egg', put(m, 0, 0, 0, 0, 0, 0, w * b, w * 1.2 * b, 0.018), feel === 'shock' ? '#8f3a5c' : LIP, FLAT) }
@@ -229,7 +234,7 @@ export class PiBody {
     if (feel === 'party' || feel === 'star' || feel === 'dizzy') for (let i = 0; i < 5; i++) { const a = T * (feel === 'dizzy' ? 3 : 1.3) + (i / 5) * 6.283, d = feel === 'dizzy'; P.draw('star', put(d ? H : p, Math.cos(a) * (d ? 0.62 : 1.08), d ? 0.72 : 0.1 + Math.sin(T * 3 + i * 2) * 0.15, Math.sin(a) * (d ? 0.5 : 0.95), 0, T * 2 + i, 0, d ? 0.06 : 0.085), WHITE, LIT) }
     if (feel === 'party' && !calm) for (let i = 0; i < 20; i++) { const k = (T * 0.4 + i * 0.137) % 1, a = put(p, Math.sin(i * 12.9) * 1.35 + Math.sin(T * 2 + i) * 0.08, 1.3 - k * 2.5, Math.cos(i * 7.3) * 0.7); P.draw('bead', mul(mul(a, turnX(T * 4 + i)), mul(turnZ(i), put(I4, 0, 0, 0, 0, 0, 0, 0.05, 0.03, 0.012))), SWEETS[i % 5], FLAT) }
     if (feel === 'shock' && s < 0.9) for (const k of [-1, 0, 1]) P.draw('arm', between(put(G, 0, 0.5, 0), [k * 0.42, 0.42 + (k ? 0 : 0.14), 0.2], [k * 0.56, 0.62 + (k ? 0 : 0.16), 0.2], 0.22), '#ffcf52', LIT)
-    if (feel === 'sulk' || feel === 'fume') { const d = calm ? 0.4 : (T * 0.8) % 1; for (const k of [-1, 1]) P.draw('egg', put(G, k * (0.72 + d * 0.22), 0.12 + d * 0.16, 0.1, 0, 0, 0, 0.075 * Math.sin(d * Math.PI)), WHITE, LIT) }
+    if (feel === 'sulk' || feel === 'fume' || (feel === 'cross' && s % 2.6 > 1.7)) { const d = calm ? 0.4 : (T * 0.8) % 1; for (const k of [-1, 1]) P.draw('egg', put(G, k * (0.72 + d * 0.22), 0.12 + d * 0.16, 0.1, 0, 0, 0, 0.075 * Math.sin(d * Math.PI)), WHITE, LIT) }
   }
 }
 const I4: Mat = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])

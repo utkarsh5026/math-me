@@ -18,7 +18,7 @@ import piUrl from './blender/pi.bin?url'
 const MOODS: { title: string; list: { v: Feel; label: string }[] }[] = [
   { title: 'Mischief', list: [{ v: 'cheeky', label: 'Cheeky' }, { v: 'plot', label: 'Plotting' }, { v: 'giggle', label: 'Giggle' }, { v: 'tease', label: 'Teasing' }] },
   { title: 'Joy', list: [{ v: 'happy', label: 'Happy' }, { v: 'party', label: 'Party' }, { v: 'star', label: 'Amazed' }, { v: 'love', label: 'Love' }, { v: 'aha', label: 'Aha!' }, { v: 'proud', label: 'Proud' }, { v: 'hello', label: 'Hello' }] },
-  { title: 'Trouble', list: [{ v: 'shock', label: 'Shocked' }, { v: 'oops', label: 'Oops' }, { v: 'sulk', label: 'Sulky' }, { v: 'sad', label: 'Sad' }, { v: 'dizzy', label: 'Dizzy' }, { v: 'fume', label: 'Tantrum' }, { v: 'gloat', label: 'Gloating' }] },
+  { title: 'Trouble', list: [{ v: 'shock', label: 'Shocked' }, { v: 'oops', label: 'Oops' }, { v: 'cross', label: 'Fed up' }, { v: 'sulk', label: 'Sulky' }, { v: 'sad', label: 'Sad' }, { v: 'dizzy', label: 'Dizzy' }, { v: 'fume', label: 'Tantrum' }, { v: 'gloat', label: 'Gloating' }] },
   { title: 'Quiet', list: [{ v: 'wait', label: 'Waiting' }, { v: 'think', label: 'Thinking' }, { v: 'shy', label: 'Shy' }, { v: 'sleep', label: 'Sleepy' }] },
 ]
 const ALL = MOODS.flatMap(m => m.list)
