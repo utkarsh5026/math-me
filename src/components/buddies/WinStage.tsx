@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { winLine, type WinShowKind } from '../../lib/ending'
-import { sfx } from '../../lib/sound'
+import { buzz, sfx } from '../../lib/sound'
 import { useTheme } from '../../lib/theme'
 import { Icon } from '../icons'
 import { BuddyFace } from './Buddy'
@@ -13,11 +13,11 @@ const STILL: Record<WinShowKind, Face> = { duel: 'party', best: 'star', beaten: 
 /** How long the page waits for Pi before it gets on with the sound and the confetti, in ms. */
 const LATE = 1200
 
-/** Pi over the score at the end of a game. `onDone` comes once: when the last star is caught, or straight away if there's nothing to catch. */
+/** Pi over the score at the end of a game. `onDone` comes once: when the last star is caught (the third takes a lap of honour first), or straight away if there's nothing to catch. */
 export default function WinStage({ kind, stars = 0, held, onDone }: { kind: WinShowKind; stars?: number; held: boolean; onDone: () => void }) {
   const dark = useTheme() === 'dark', { canvas, show, live, failed } = useBuddies(b => new b.WinShow(kind, stars), { dark, held, now: true })
   const [caught, setCaught] = useState(!stars), [late, setLate] = useState(false), [said, setSaid] = useState<'pi' | 'ip' | null>(null)
-  useEffect(() => { if (show) { show.onStar = i => sfx.correct(i * 3); show.onDone = () => setCaught(true) } }, [show])
+  useEffect(() => { if (show) { show.onStar = i => { if (i === 2) sfx.thirdStar(); else sfx.correct(i * 3) }; show.onDone = () => { if (show.caught > 2 && !show.pi.calm) { sfx.starSlam(); buzz([25, 40, 50]) } setCaught(true) } } }, [show])
   useEffect(() => { if (live) return; const t = setTimeout(() => setLate(true), LATE); return () => clearTimeout(t) }, [live])
   const go = caught || failed || (late && !live)
   useEffect(() => { if (go) onDone() }, [go, onDone])

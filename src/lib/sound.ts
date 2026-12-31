@@ -118,6 +118,10 @@ export const sfx = {
   win() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.09, 0.22, 'triangle', 0.16)) },
   /** An ending: full marks (par, or 3 stars). A short breath, then four triangle notes climbing higher than `win` ever goes (G5 C6 E6 G6) and a sine sparkle on top. */
   perfect() { if (!on()) return; [784, 1046, 1318, 1568].forEach((f, i) => tone(f, 0.12 + i * 0.08, i === 3 ? 0.4 : 0.14, 'triangle', 0.13)); tone(2093, 0.46, 0.5, 'sine', 0.05) },
+  /** Results: Pi hits the third star and it flies to the middle. The next step up from the first two, then a soft shimmer running up as it spins (0.6s). */
+  thirdStar() { if (!on()) return; sfx.correct(6); for (let i = 0; i < 7; i++) tone(1046 * 2 ** ([0, 2, 4, 7, 9, 12, 14][i] / 12), 0.12 + i * 0.07, 0.12, 'sine', 0.045); hiss(0.1, 0.5, 0.012, 2500, 8000) },
+  /** Results: the third star slams back into its place. A deep, round thud with a chime on top; the ending's own notes come over it. */
+  starSlam() { if (!on()) return; tone(140, 0, 0.22, 'sine', 0.2, 55); tone(2637, 0.01, 0.5, 'sine', 0.035); hiss(0, 0.1, 0.03, 3000, 700) },
   /** An ending: the board is done. `win`, or `perfect` with full marks. */
   solved(full = false) { if (full) sfx.perfect(); else sfx.win() },
   /** An ending: your own record beaten. One wide leap (C6 to G6), a bell at C7 and a breath of air. Only ever for a new best. */

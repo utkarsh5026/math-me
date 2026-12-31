@@ -65,7 +65,7 @@ Pi waits in a **base** mood that loops, and plays a **reaction** once before goi
 | Hex, plain boards: Ip's turn / you block Ip / Ip wins / you win | think / shock / gloat, with a crown / fume |
 | Hex, the road: over / your furthest yet / all six beaten | encourage / party / dizzy |
 | Cut (Pi works on the building site): Pi starts / you're thinking / you tap Pi's beam / Pi's turn / your cut drops Pi's beams / Pi in a losing spot / Pi wins / you win | smug / idle, with a look round, a hop of its hard hat or a nap / smug / think / nervous while they fall, then oops / worried / smug / worried, then dizzy as the crane takes it |
-| Results, on the stage (soft-toy Pi) | Leaps up and knocks each earned star alight, then dances (3 stars), struts (1–2) or comforts you (none). A new best puts the crown on. Beat Ip and it throws a tantrum beside Pi; beat Pi itself and Pi staggers, then is glad for you |
+| Results, on the stage (soft-toy Pi) | Leaps up and knocks each earned star alight (the third flies to the middle in gold rays, slams back home and sets all three dancing), then dances (3 stars), struts (1–2) or comforts you (none). A new best puts the crown on. Beat Ip and it throws a tantrum beside Pi; beat Pi itself and Pi staggers, then is glad for you |
 | The level-up overlay, once the stars are caught | party |
 | Nothing due in Review | sleepy |
 | A game still loading after 3 s / after 8 s (the loading screen) | think / sleepy |
