@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import HowTo, { type Aim } from './HowTo'
 import { Btn } from './ui'
-import { Jug, Station } from './PourPieces'
+import { DemoStage } from './PourStage'
 import { CourseMap, Cup, Fairway, ScoreStamp } from './GolfPieces'
 import { par } from '../lib/pour'
 import { holeScore, HOLES, totalLabel } from '../lib/pourGolf'
@@ -12,8 +12,6 @@ import { GOLF_HOWTO, type GolfDemo, type GolfStep, type GolfTarget } from '../li
 export default function GolfHowTo({ onClose }: { onClose: () => void }) {
   return <HowTo<GolfDemo, GolfTarget, GolfStep> title="Pour golf" steps={GOLF_HOWTO} board={Board} onClose={onClose} />
 }
-
-const JUGS = 104
 
 function Board(step: GolfStep, { demo }: Shot<GolfDemo, GolfTarget>, aim: Aim<GolfTarget>, still: boolean) {
   if (step.kind === 'course') {
@@ -36,9 +34,9 @@ function Board(step: GolfStep, { demo }: Shot<GolfDemo, GolfTarget>, aim: Aim<Go
   }
 
   const p = par([...step.caps, step.target])!
-  const unit = JUGS / Math.max(...step.caps), over = holeScore(demo.strokes, p)
+  const over = holeScore(demo.strokes, p)
   return (
-    <div className="relative" style={{ minHeight: 330 }}>
+    <div className="relative" style={{ minHeight: 316 }}>
       <div className="flex min-h-10 items-center justify-between gap-2">
         <div className="rounded-2xl bg-sun px-3 py-1 font-display font-bold text-deep shadow-[0_4px_0_#d99a00]">Make {step.target} L</div>
         <div className="flex gap-3 text-sm font-extrabold text-muted">
@@ -47,22 +45,7 @@ function Board(step: GolfStep, { demo }: Shot<GolfDemo, GolfTarget>, aim: Aim<Go
         </div>
       </div>
       <Fairway strokes={demo.strokes} par={p} />
-      <div className="mt-2 flex flex-col gap-2">
-        <div ref={aim('faucet')} className="mx-auto"><Station kind="faucet" active={demo.lifted !== null} nudge={0} onClick={() => {}} /></div>
-        <div className="flex items-end justify-center gap-8" style={{ minHeight: JUGS + 12 }}>
-          {step.caps.map((cap, i) => (
-            <div key={i} className="flex flex-col items-center">
-              <span ref={aim(`jug${i}` as GolfTarget)} className="block">
-                <Jug cap={cap} amount={demo.s[i]} unit={unit} width={78} lifted={demo.lifted === i} tilt={demo.pour === i ? (i === 0 ? 24 : -24) : 0}
-                  glow={demo.holed && demo.s[i] === step.target} pulse={false} look={i === 0 ? 1 : -1}
-                  flow={demo.pour === i ? 'out' : demo.pour !== null ? 'in' : null} end={demo.holed ? (demo.s[i] === step.target ? 'won' : 'cheer') : null} />
-              </span>
-              <span className="num mt-1 font-display text-xl font-bold leading-none">{demo.s[i]} L</span>
-              <span className="text-xs font-bold text-muted">holds {cap}</span>
-            </div>
-          ))}
-        </div>
-      </div>
+      <div className="mt-2"><DemoStage caps={step.caps} s={demo.s} lifted={demo.lifted} still={still} aim={aim} scene="golf" width={300} /></div>
       {demo.holed && (
         <motion.div initial={still ? false : { opacity: 0 }} animate={{ opacity: 1 }}
           className="absolute inset-0 flex flex-col items-center justify-center rounded-3xl" style={{ background: 'color-mix(in srgb, var(--color-card) 90%, transparent)' }}>

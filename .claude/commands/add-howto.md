@@ -13,7 +13,7 @@ Every puzzle needs one. `/add-mode` runs this as part of building a new puzzle; 
 | The steps as plain data | `src/lib/pourHowto.ts` | `src/lib/<mode>Howto.ts` |
 | Tests that replay each demo against the real rules | `src/lib/pourHowto.test.ts` | `src/lib/<mode>Howto.test.ts` |
 | The sheet, ghost hand, `useHowTo`, the **?** button (shared) | `src/components/HowTo.tsx` | none |
-| The puzzle's pieces, shared by the page and the demo | `src/components/PourPieces.tsx` | `src/components/<Mode>Pieces.tsx` |
+| The puzzle's pieces, shared by the page and the demo | `src/components/PourStage.tsx` (`DemoStage`) | `src/components/<Mode>Pieces.tsx` |
 | The board that draws one moment of a demo | `src/components/PourHowTo.tsx` | `src/components/<Mode>HowTo.tsx` |
 
 Read `CLAUDE.md`, the puzzle's README row, its page and its `src/lib/<mode>.ts`, and all of Pour's files above before starting.
