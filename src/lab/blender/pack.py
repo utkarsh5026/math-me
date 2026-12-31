@@ -1,5 +1,6 @@
 """
-Packs the models the app itself uses: Pi and Ip into src/components/buddies/buddies.bin, Nim's table into src/components/nimTable.bin, Make 24's dough into src/components/targetDough.bin.
+Packs the models the app itself uses: Pi and Ip into src/components/buddies/buddies.bin, Nim's table into src/components/nimTable.bin, Make 24's dough into src/components/targetDough.bin,
+Pancakes' picnic into src/components/pancakePicnic.bin.
 
     python src/lab/blender/pack.py        (needs numpy, not Blender)
 
@@ -56,3 +57,5 @@ slide = read('slide')
 pack(list(slide), slide, 'slideTray.bin')
 dough = read('dough')
 pack(list(dough), dough, 'targetDough.bin')
+# Too big to keep, so build.py cakes comes first.
+if os.path.exists(os.path.join(HERE, 'cakes.bin')): cakes = read('cakes'); pack(list(cakes), cakes, 'pancakePicnic.bin')

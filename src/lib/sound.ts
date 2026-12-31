@@ -447,6 +447,8 @@ export const sfx = {
   pancakeLeap() { if (!on()) return; hiss(0.1, 0.4, 0.14, 700, 2600); tone(260, 0.1, 0.45, 'triangle', 0.09, 1046) },
   /** Pancakes: they land again from the plate up, soft pats with a bouncing tune on top. */
   pancakeBop(nth = 0) { if (!on()) return; pat(0.4 - nth * 0.03); tone([523, 659, 784][nth % 3] * (nth > 5 ? 2 : 1), 0, 0.09, 'triangle', 0.09) },
+  /** One slips off the spatula and in under the rest: a soft, low pat, hardly higher each time. It says how many have gone, never whether the flip was a good one. */
+  pancakeTuck(nth = 0) { if (!on()) return; pat(0.13); tone(230 + nth * 14, 0, 0.07, 'triangle', 0.05, 180) },
   /** Pancakes: a berry drops into the syrup, a small round plip. */
   pancakeBerry(nth = 0) { if (!on()) return; const f = 784 * 2 ** ([0, 2, 4, 7, 9][nth % 5] / 12); tone(f * 0.7, 0, 0.07, 'sine', 0.1, f) },
   /** Pancakes: the strawberry lands on the very top: "ta-da!", two poppers and a high sparkle. */

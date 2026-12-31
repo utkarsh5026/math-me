@@ -4,6 +4,7 @@ import { Cam } from './show/camera'
 import { clamp, Clock, ease, lerp } from './show/clock'
 import { box, CIRCLE, oval, poly } from './show/solids'
 import { berry, drawCook, drawPancake, number, outline, plate, pour, spot, steam, strawberry, type Disc } from './pancakeArt'
+import { thickOn, wideOn } from './pancakePlace'
 import { flip, matches } from '../lib/pancakes'
 import { seeded } from '../lib/rng'
 
@@ -19,10 +20,14 @@ import { seeded } from '../lib/rng'
  * answers a press, `go` flips, `update` moves time on, `draw` paints a frame
  * and `tell` reports each moment, so the page can play its sound. Nothing here
  * touches the page, so pancakeShow.test.ts can play whole stacks.
+ *
+ * There are two pictures of it. `draw` paints the flat one, for browsers without
+ * 3D and while the models load. pancakePicnic.ts paints the real one: it calls
+ * `seat`, after which a flip slips off Pi's spatula one pancake at a time.
  */
 export type Tell =
   | { k: 'deal'; i: number } | { k: 'slide' } | { k: 'slap' } | { k: 'throw'; load: number } | { k: 'slam'; load: number } | { k: 'plop'; load: number }
-  | { k: 'home' } | { k: 'silly' } | { k: 'spent' } | { k: 'sorted'; best: boolean } | { k: 'count'; i: number } | { k: 'leap' } | { k: 'bop'; i: number } | { k: 'berry'; i: number } | { k: 'cherry' } | { k: 'yum' } | { k: 'fall' } | { k: 'butter' } | { k: 'syrup' } | { k: 'done' } | { k: 'yawn' }
+  | { k: 'home' } | { k: 'silly' } | { k: 'spent' } | { k: 'sorted'; best: boolean } | { k: 'count'; i: number } | { k: 'leap' } | { k: 'bop'; i: number } | { k: 'tuck'; i: number } | { k: 'berry'; i: number } | { k: 'cherry' } | { k: 'yum' } | { k: 'fall' } | { k: 'butter' } | { k: 'syrup' } | { k: 'done' } | { k: 'yawn' }
 
 /** The hints, drawn on the stack. Places count from the top, and the plate comes after the last pancake. */
 export interface Aids {
@@ -57,8 +62,10 @@ export interface Options {
 }
 
 /** A trip through the air: from where, how long, how high, how many half turns, round which middle, and how deep the crouch before it. */
-interface Flight { t: number; dur: number; z: number; y: number; th: number; turn: number; high: number; mid: number; dip: number; quiet?: boolean; drop?: boolean; leap?: boolean }
-interface Body {
+export interface Flight { t: number; dur: number; z: number; y: number; th: number; turn: number; high: number; mid: number; dip: number; quiet?: boolean; drop?: boolean; leap?: boolean; slip?: Slip }
+/** A pancake slipping off Pi's spatula: its turn, where it left from, how far it has been carried up, and how wide the widest of the lot is. */
+interface Slip { i: number; from: number | null; up: number; wide: number }
+export interface Body {
   v: number; r: number; y: number; z: number; th: number; side: number
   /** Squash and how fast it changes; the spring in its hanging edges; the gap the spatula holds open under it. */
   s: number; sv: number; f: number; fv: number; up: number; uv: number
@@ -75,15 +82,14 @@ const TAU = Math.PI * 2, TILT = Math.acos(0.13), N = 4, HALF = 2.32, STEPS = 24,
 const BASE = 0.2, BLADE = 1.02, GAP = 0.27, PI = 1.3
 /** Seconds between two pancakes in the roll call at the end, and how fast Pi hops: the stack dances to the same beat. */
 const BEAT = 0.1, HOPS = 7
+/** A lot slipping off the spatula: seconds to lift off, and one pancake's trip round to the bottom. */
+const RISE = 0.13, TRIP = 0.28
+/** Seconds between two of them: far enough apart that they don't fall through each other, and the biggest lot still takes just over a second. */
+const gapFor = (n: number) => clamp(0.62 / n, 0.095, 0.17)
 const thickness = (n: number) => (n <= 5 ? 0.5 : n === 6 ? 0.45 : n === 7 ? 0.43 : 0.377)
 /** How tall the canvas should be for a width: room for the stack held up on the spatula, with Pi on it. */
 export const showHeight = (w: number, n: number) => Math.round((w * (2.36 + n * thickness(n))) / (HALF * 2))
 const camera = (w: number, h: number) => { const cam = new Cam(N, TILT, 11), H = (h / w) * HALF * 2; cam.fit(w, h, [[2 - HALF, 2, 0], [2 + HALF, 2, 0], [2, 4.4, -0.05], [2, 2, H - 0.62]]); return cam }
-/** Where the front of place `i` in a stack of n is on the canvas, in percent, so the How to play hand can point at it. */
-export function placeSpot(n: number, i: number) {
-  const w = 1000, h = showHeight(w, n), p = camera(w, h).px([0, 1.4, BASE + (n - i - 0.5) * thickness(n)])
-  return { left: `${(p.x / w) * 100 + 9}%`, top: `${(p.y / h) * 100}%` }
-}
 const WALL = { day: ['#d8f5ec', '#a5e0d2'], night: ['#4a2c42', '#2a1628'] }, TILES = { day: '#ffffff66', night: '#ffffff0f' }
 const COUNTER = { day: ['#fff4e4', '#ffb3c7', '#e27f9d'], night: ['#8b6a7c', '#6d3f5c', '#4a2843'] }
 const PAPER = ['#7b61ff', '#22c493', '#ffc83d', '#6fd3ff', '#ff6b6b', '#ffa76b']
@@ -94,39 +100,41 @@ export class PancakeShow {
   stack: number[]
   hist: number[] = []
   state: 'play' | 'sorted' = 'play'
-  private readonly clock = new Clock()
-  private readonly bits: Bits
+  readonly clock = new Clock()
+  readonly bits: Bits
   private readonly dice = seeded(11)
-  private readonly T: number
-  private cam: Cam
-  private body = new Map<number, Body>()
+  T: number
+  /** On Pi's spatula: a flip slips off it one at a time, instead of going over as one. */
+  private slips = false
+  cam: Cam
+  body = new Map<number, Body>()
   private aids: Aids | null = null
   /** Where the spatula is wanted; where it is, and how far it is pulled out (0 is under the pancakes). */
-  private want: number | null = null
-  private spat = { k: 1, out: 1 }
+  want: number | null = null
+  spat = { k: 1, out: 1 }
   private lean = 0
   private leanV = 0
   private way = 1
-  private zoom = 1
+  zoom = 1
   /** The throw in the air: how much of the stack's weight, how many still to land, the highest it gets, and who Pi stood on. */
   private toss = { load: 0, left: 0, k: 0, peak: 0, lead: 1 }
-  private air = 0
+  air = 0
   /** Pi: how squashed, how high, how far round, its face, its arms, where it looks. */
-  private pi = { dip: 0, dv: 0, z: 0, spin: 0, mood: null as Mood | null, hold: 0, blink: 2, look: 0, lookY: 0, up: 0, fl: null as null | { t: number; dur: number; high: number; z: number; turns: number; load: number } }
-  private fid: { k: Mood; t: number; dur: number } | null = null
+  pi = { dip: 0, dv: 0, z: 0, spin: 0, mood: null as Mood | null, hold: 0, blink: 2, look: 0, lookY: 0, up: 0, fl: null as null | { t: number; dur: number; high: number; z: number; turns: number; load: number } }
+  fid: { k: Mood; t: number; dur: number } | null = null
   private quiet = 0
-  private butter: { z: number; s: number; v: number; on: boolean; tip: number } | null = null
-  private run = 0
-  private cheer = false
+  butter: { z: number; s: number; v: number; on: boolean; tip: number } | null = null
+  run = 0
+  cheer = false
   /** The party: berries on the ledges (`k` is how far each has fallen), the strawberry on the butter, the light behind it all, and the dancing. */
-  private berries: { j: number; q: number; a: number; k: number }[] = []
-  private cherry: { z: number; on: boolean } | null = null
+  berries: { j: number; q: number; a: number; k: number }[] = []
+  cherry: { z: number; on: boolean } | null = null
   private glow = 0
-  private dance = false
+  dance = false
   private beat = 0
   private awake = 1
-  private W = 1
-  private H = 1
+  W = 1
+  H = 1
 
   constructor(o: Options) {
     const n = o.stack.length
@@ -141,7 +149,7 @@ export class PancakeShow {
 
   private get n() { return this.stack.length }
   /** The smallest is about two fifths as wide as the biggest. */
-  private size(v: number) { return 2 * (0.34 + (0.66 * v) / this.o.stack.length) }
+  size(v: number) { const n = this.o.stack.length; return this.slips ? wideOn(v, n) : 2 * (0.34 + (0.66 * v) / n) }
   private get top() { return BASE + this.n * this.T }
   /** Where a word goes: over Pi's hat. */
   private get above() { return this.top + 2.15 }
@@ -157,13 +165,21 @@ export class PancakeShow {
   /** The top of the top pancake, where Pi stands. */
   private crown() { const b = this.body.get(this.stack[0])!; return b.fl ? this.top : b.z + this.thick(b) }
   /** How much smaller to draw everything so that this height fits. */
-  private fits(z: number) { const room = (this.H / this.W) * HALF * 2 - 0.75; return clamp(room / Math.max(room, z), 0.66, 1) }
+  private fits(z: number) { const room = (this.H / this.W) * HALF * 2 - 0.75; return clamp(room / Math.max(room, z), this.slips ? 0.56 : 0.66, 1) }
 
   /** The theme or the motion setting changed: carry on with the stack as it stands. */
   setLook(dark: boolean, calm: boolean) { if (dark !== !!this.o.dark) this.wall = null; this.o.dark = dark; this.o.calm = calm; this.clock.calm = calm; this.bits.calm = calm; this.awake = 1 }
   setAids(a: Aids | null) { this.aids = a; this.awake = 1 }
   /** Pi has something to say. */
   nod() { if (this.state === 'play') { this.face('happy', 1.1); this.awake = 1 } }
+
+  /** The 3D picture takes over, now or in the middle of a game, with its own sizes. Nothing about the rules or the stack changes. */
+  seat() {
+    this.slips = true; this.T = thickOn(this.o.stack.length)
+    for (const b of this.body.values()) b.r = this.size(b.v)
+    this.settle(1); if (!this.pi.fl) this.pi.z = this.crown()
+    this.awake = 1
+  }
 
   // ---------- what the player does ----------
 
@@ -201,6 +217,8 @@ export class PancakeShow {
   private launch(moved: readonly number[], k: number, load: number, undoing: boolean) {
     this.toss = { load, left: moved.length, k, peak: 0, lead: moved[0] }; this.air = 1
     if (this.o.calm) { for (const v of moved) { const b = this.body.get(v)!; b.fl = { t: 0, dur: 0.09, z: b.z, y: 0, th: 0, turn: 0, high: 0, mid: 0, dip: 0 } } return }
+    // A flip made while they are still falling is thrown, from wherever they are.
+    if (this.slips && !moved.some(v => this.body.get(v)!.fl)) { this.slip(moved, k, undoing); return }
     // Wind up: the more there is, the longer it takes to get going, the deeper it dips and the longer it is in the air. One already in the air has no ground to push from.
     const wind = moved.some(v => this.body.get(v)!.fl) ? 0 : 0.06 + 0.07 * load
     const mid = BASE + (this.n - 1 - k + (k + 1) / 2) * this.T, big = Math.max(...moved.map(v => this.size(v)))
@@ -217,6 +235,14 @@ export class PancakeShow {
     // How much room it needs. The camera only goes after Pi when the throw is a big one.
     this.toss.peak = Math.max(mid + high + Math.max((k + 1) * this.T * 0.5, big * 0.55), load > 0.4 ? this.top + p.fl.high + PI : 0)
     this.face(load > 0.45 ? 'terror' : 'happy', p.fl.dur + wind)
+  }
+
+  /** Up on Pi's spatula, and off it one at a time, the top one first. The first to go lands lowest, which is why the order turns round. */
+  private slip(moved: readonly number[], k: number, undoing: boolean) {
+    const bodies = moved.map(v => this.body.get(v)!), n = moved.length, wide = Math.max(...bodies.map(b => b.r)), low = Math.min(...bodies.map(b => b.z)), quick = undoing ? 0.75 : 1
+    this.toss.peak = low + (n + 2) * this.T + 0.9
+    bodies.forEach((b, i) => { b.fl = { t: -(RISE + i * gapFor(n)) * quick, dur: TRIP * quick, z: b.z, y: 0, th: 0, turn: 1, high: 0, mid: 0, dip: 0, slip: { i, from: null, up: 0, wide } }; b.set = 0; b.fv += 4 * this.toss.load })
+    if (k) this.face('happy', 0.9)
   }
 
   /** Only the top one: it flops over where it is, and Pi doesn't know why either. */
@@ -381,6 +407,7 @@ export class PancakeShow {
 
   /** One pancake in the air. The lot turns as one: each goes round the middle of what was lifted, the old top one towards you and down. */
   private fly(b: Body, f: Flight, j: number, goal: number, d: number) {
+    if (f.slip) { this.slide(b, f, f.slip, j, goal, d); return }
     f.t += d
     if (f.t < 0) { b.z = f.drop ? 9 : f.z - f.dip * Math.sin(clamp(1 + f.t / 0.12, 0, 1) * Math.PI * 0.5); return }
     const k = clamp(f.t / f.dur, 0, 1), a = f.turn ? ease(k ** 0.92) : 0, half = f.turn ? (1 - Math.cos(a * Math.PI)) / 2 : k * k, speed = f.turn ? Math.sin(a * Math.PI) : 0
@@ -390,6 +417,23 @@ export class PancakeShow {
     b.lag = 0.3 * speed * (f.turn > 1 ? 0.5 : 1) * (0.5 + b.r / 4)
     for (let m = 0; m <= STEPS; m++) { const x = (m / STEPS) * REACH; b.sag[m] = (0.02 + 0.05 * (1 - k)) * x * x * Math.max(0.2, b.f) }
     if (k >= 1) this.land(b, f, j)
+  }
+
+  /** One pancake's turn to slip off: carried up with the rest until then, then over the front edge, turning, and in underneath. */
+  private slide(b: Body, f: Flight, s: Slip, j: number, goal: number, d: number) {
+    f.t += d
+    if (f.t < 0) {
+      // Held up just high enough for what has gone in underneath.
+      const landed = this.toss.k + 1 - this.toss.left
+      s.up += (0.5 + this.T * (landed + 1.1) - s.up) * Math.min(1, d * 13); b.z = f.z + s.up
+      for (let m = 0; m <= STEPS; m++) { const x = (m / STEPS) * REACH; b.sag[m] = Math.max(0, x - BLADE) ** 2 * 0.2 * b.f }
+      return
+    }
+    s.from ??= b.z
+    const k = clamp(f.t / f.dur, 0, 1), a = ease(k) * Math.PI
+    b.th = a; b.y = Math.sin(a) * (s.wide * 0.98 + 0.25); b.z = lerp(s.from, goal, (1 - Math.cos(a)) / 2) + Math.sin(Math.min(1, k * 2) * Math.PI) * 0.21 * b.r; b.lag = 0.34 * Math.sin(a) * (0.5 + b.r / 4)
+    for (let m = 0; m <= STEPS; m++) { const x = (m / STEPS) * REACH; b.sag[m] = 0.05 * x * x * (1 - k * 0.6) }
+    if (k >= 1) { this.land(b, f, j); this.tell({ k: 'tuck', i: s.i }) }
   }
 
   private land(b: Body, f: Flight, j: number) {
@@ -468,7 +512,7 @@ export class PancakeShow {
   /** Fits the scene to a canvas. `draw` calls it too. */
   frame(w: number, h: number) { if (this.W !== w || this.H !== h) { this.W = w; this.H = h; this.cam = camera(w, h); this.wall = null; if (this.o.served) this.zoom = this.fits(this.above + 0.6) } }
 
-  private disc(b: Body, j: number): Disc {
+  disc(b: Body, j: number): Disc {
     const f = b.fl?.leap ? b.fl : null, k = f ? clamp(f.t / f.dur, 0, 1) : 0, swing = Math.sin(k * Math.PI)
     // In the leap they snake from side to side and tip as they go.
     const x = swing * 0.17 * Math.sin(k * TAU + j * 0.8), tip = swing * 0.13 * Math.cos(k * TAU + j * 0.8)
@@ -527,9 +571,9 @@ export class PancakeShow {
   }
 
   /** The hints wait until everything lies still. */
-  private get hinting() { return !this.busy && this.state === 'play' ? this.aids : null }
+  get hinting() { return !this.busy && this.state === 'play' ? this.aids : null }
   /** The crosses, the plate's ring and the ticket's ticks, on the stack itself. */
-  private hints(c: Ctx, rows: readonly Disc[], a: Aids) {
+  hints(c: Ctx, rows: readonly Disc[], a: Aids) {
     const { cam } = this, f = cam.px([0, 0, 0]).f
     if (a.homes.has(this.n)) { poly(c, CIRCLE.map(([x, y]) => cam.px([x * 2.24, y * 2.24, BASE - 0.02]))); c.strokeStyle = '#138a66'; c.lineWidth = f * 0.055; c.setLineDash([f * 0.01, f * 0.1]); c.stroke(); c.setLineDash([]) }
     rows.forEach((d, j) => {
@@ -583,7 +627,7 @@ export class PancakeShow {
     c.restore()
   }
 
-  private wisps(c: Ctx) {
+  wisps(c: Ctx) {
     const t = this.clock.t
     for (const [i, x] of [-1.25, 1.3].entries()) { const p = this.cam.px([x, 0, this.top - 0.6]); steam(c, p.x, p.y, p.f, (t * 0.38 + i * 0.37) % 1, t + i * 2, this.o.dark ? 0.4 : 0.75) }
   }

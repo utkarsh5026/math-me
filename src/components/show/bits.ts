@@ -8,7 +8,7 @@ export type Eye = Pick<Cam, 'p' | 'cos'>
 /** What flies about when something happens: dust, chips, stars, paper, rings and fat cartoon words (K5 in docs/feel/kit.md). At most 120 at once. */
 
 export type BitKind = 'chip' | 'puff' | 'star' | 'ring' | 'paper'
-interface Bit { k: BitKind; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; life: number; r: number; col: string; a: number; va: number }
+export interface Bit { k: BitKind; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; life: number; r: number; col: string; a: number; va: number }
 interface Word { s: string; x: number; y: number; z: number; t: number; life: number; px: number; col: string; rot: number }
 
 export class Bits {
@@ -19,6 +19,8 @@ export class Bits {
   constructor(dice: () => number) { this.dice = dice }
   /** Something still flies or is still said. */
   get busy() { return this.bits.length + this.words.length > 0 }
+  /** For a 3D scene, which draws them as things of its own. */
+  get flying(): readonly Bit[] { return this.bits }
   clear() { this.words = [] }
   spray(k: BitKind, count: number, x: number, y: number, z: number, speed: number, cols: readonly string[], r = 0.06, life = 0.7, wide = 0) {
     if (this.calm) return
@@ -41,8 +43,10 @@ export class Bits {
     for (const w of this.words) w.t += d
     this.words = this.words.filter(w => w.t < w.life)
   }
-  draw(c: Ctx, cam: Eye) {
+  /** `only` leaves out the other kinds. */
+  draw(c: Ctx, cam: Eye, only?: BitKind) {
     for (const b of this.bits) {
+      if (only && b.k !== only) continue
       const p = cam.p(b.x, b.y, b.z), k = b.t / b.life, r = b.r * p.f
       c.save(); c.translate(p.x, p.y); c.globalAlpha = k > 0.6 ? (1 - k) / 0.4 : 1
       if (b.k === 'ring') { const q = p.f * b.r * (0.4 + out(k) * 0.9); c.globalAlpha = 1 - k; c.strokeStyle = b.col; c.lineWidth = p.f * 0.09 * (1 - k); c.beginPath(); c.ellipse(0, 0, q, q * cam.cos, 0, 0, 7); c.stroke() }

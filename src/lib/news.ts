@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'pancakes-picnic', date: '2026-12-31', kind: 'update', to: '/pancakes', title: 'Pancakes: Pi can fly!',
+    text: 'It\'s a picnic now, and Pi flies the spatula. Watch the pancakes slip off one by one, and see why the pile turns round.' },
   { id: 'liars-gallery', date: '2026-12-31', kind: 'update', to: '/liars', title: 'Liars: bored of waiting',
     text: 'Twenty different people now, and they yawn, whisper and nod off while you think. Tap a clue and everyone it\'s about looks up.' },
   { id: 'dots-fireflies', date: '2026-12-31', kind: 'update', to: '/dots', title: 'Dots: let the fireflies out',

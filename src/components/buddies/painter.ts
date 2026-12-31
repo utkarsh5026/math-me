@@ -1,4 +1,4 @@
-import { mul, rgb, shapeOf, sub, type Brush, type Finish, type Lens, type Mat, type Mood, type Solid, type V3 } from '../show/solid3d'
+import { BENDS, mul, rgb, shapeOf, sub, type Brush, type Finish, type Lens, type Mat, type Mood, type Solid, type V3 } from '../show/solid3d'
 import { unpack, type Model } from './pack'
 
 /**
@@ -44,10 +44,20 @@ export const trianglesIn = (s: Solid) => cast.get(s)?.tris ?? (shapeOf(s)?.i.len
 
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }
 
+/**
+ * Bends a round, soft thing (`bend` in a finish). BN is how far it hangs down at
+ * even steps from its middle to its edge, then one more past it; BL is a way
+ * across it and how far its two ends trail along that way. All in the model's own
+ * corners, and `lean` is how steeply it hangs at a spot, for its shading.
+ */
+const BEND = `uniform float BN[${BENDS + 1}]; uniform vec3 BL; uniform bool BO;
+vec4 bent(vec3 p, out vec2 lean){ lean=vec2(0.); if(!BO) return vec4(p,1.); float r=length(p.xz), t=min(r,.9999)*${BENDS - 1}.; int i=int(t); float a=i>0?BN[i-1]:BN[1], b=BN[i], c=BN[i+1], d=BN[min(i+2,${BENDS})], f=fract(t), w=dot(p.xz,BL.xy);
+  float s0=(c-a)*.5, s1=(d-b)*.5, hang=mix(b,c,f)+f*(1.-f)*((1.-f)*(s0-c+b)+f*(c-b-s1)); lean=mix(s0,s1,f)*${BENDS - 1}.*p.xz/max(r,1e-3)+BL.xy*2.*BL.z*abs(w); return vec4(p.x,p.y-hang-BL.z*w*abs(w),p.z,1.); }`
 const VS = `#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec3 q; layout(location=2) in vec4 col; layout(location=3) in float wet;
 uniform mat4 M,VP,LP; uniform vec4 K; out vec3 w,n,mp,mn; out vec4 l,v; out float k,g; uniform vec3 S3;
-void main(){ mp=p*S3; mn=q; vec4 a=M*vec4(p,1.); w=a.xyz; k=dot(K,vec4(p,1.)); v=col; g=wet; vec3 x=M[0].xyz,y=M[1].xyz,z=M[2].xyz; n=mat3(cross(y,z),cross(z,x),cross(x,y))*q; l=LP*vec4(w+normalize(n)*.03,1.); gl_Position=VP*a; }`
+${BEND}
+void main(){ vec2 lean; vec4 at=bent(p,lean); vec3 q2=q+vec3(q.y*lean.x,0.,q.y*lean.y); mp=p*S3; mn=q; vec4 a=M*at; w=a.xyz; k=dot(K,vec4(p,1.)); v=col; g=wet; vec3 x=M[0].xyz,y=M[1].xyz,z=M[2].xyz; n=mat3(cross(y,z),cross(z,x),cross(x,y))*q2; l=LP*vec4(w+normalize(n)*.03,1.); gl_Position=VP*a; }`
 const FS = `#version 300 es
 precision highp float; precision highp sampler2DShadow; in vec3 w,n,mp,mn; in vec4 l,v; in float k,g; out vec4 o;
 uniform vec4 PU; uniform sampler2D P; uniform vec3 C,E,L,SUN,SKY,FLOOR,FOG,IN; uniform vec4 U,B[2]; uniform vec2 R; uniform ivec2 T; uniform sampler2DShadow D; uniform sampler2D Z;
@@ -59,7 +69,7 @@ void main(){
   vec3 N=normalize(n), c=C*v.rgb, V=normalize(E-w);
   if(!gl_FrontFacing){ if(U.w>.5){ c=IN; N=normalize(vec3(.35,.45,.8)); } else N=-N; }
   // A picture, laid on from whichever side this spot faces most.
-  if(PU.x>0.){ vec3 a=abs(mn); vec2 q=a.y>=a.x&&a.y>=a.z?mp.xz:a.x>a.z?mp.yz:mp.yx; if(PU.w>.5&&(a.y<a.x||a.y<a.z)) c*=texture(P,vec2(.03)).rgb; else c*=texture(P,q*PU.x+PU.yz).rgb; }
+  if(PU.x>0.){ vec3 a=abs(mn); vec2 q=a.y>=a.x&&a.y>=a.z?mp.xz:a.x>a.z?mp.yz:mp.yx; if(PU.w>.5) q=mp.xz; vec3 t=texture(P,q*PU.x+PU.yz).rgb; c*=PU.w>.5&&(a.y<a.x||a.y<a.z)?textureLod(P,vec2(.03),0.).rgb:t; }
   vec3 s=l.xyz/l.w*.5+.5; float grain=noise(gl_FragCoord.xy), turn=grain*6.2832, sh=1.;
   if(s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.&&s.z<1.){
     // How far away is whatever stands in the light? The further, the softer its shadow.
@@ -87,7 +97,9 @@ void main(){
   r=mix(r,.84+.16*(1.-exp(-(r-.84)/.16)),step(.84,r)); o=vec4(sqrt(max(r,0.))+(grain-.5)/200.,1.)*U.z*soft1;
 }`
 const SV = `#version 300 es
-layout(location=0) in vec3 p; uniform mat4 M,LP; uniform vec4 K; out float k; void main(){ k=dot(K,vec4(p,1.)); gl_Position=LP*M*vec4(p,1.); }`
+layout(location=0) in vec3 p; uniform mat4 M,LP; uniform vec4 K; out float k;
+${BEND}
+void main(){ vec2 lean; k=dot(K,vec4(p,1.)); gl_Position=LP*M*bent(p,lean); }`
 const SF = `#version 300 es
 precision mediump float; in float k; uniform vec2 R; out vec4 o; void main(){ if(k<R.x||k>R.y) discard; o=vec4(1.); }`
 const BV = `#version 300 es
@@ -170,7 +182,7 @@ export class CastPainter implements Brush {
     const LP = new Float32Array([r[0] * S, up[0] * S, -L[0] * Z, 0, r[1] * S, up[1] * S, -L[1] * Z, 0, r[2] * S, up[2] * S, -L[2] * Z, 0, -dot(r, c) * S, -dot(up, c) * S, dot(L, c) * Z, 1])
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND)
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.viewport(0, 0, this.size, this.size); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(this.dark); gl.uniformMatrix4fv(this.u(this.dark, 'LP'), false, LP)
-    const one = (p: WebGLProgram, i: Item) => { const q = i.slice; gl.uniformMatrix4fv(this.u(p, 'M'), false, i.m); gl.uniform4fv(this.u(p, 'K'), q?.by ?? [0, 0, 0, 0]); gl.uniform2f(this.u(p, 'R'), q?.from ?? -1, q?.to ?? 1); const g = this.mesh(i.s); gl.bindVertexArray(g.a); return g.n }
+    const one = (p: WebGLProgram, i: Item) => { const q = i.slice; gl.uniformMatrix4fv(this.u(p, 'M'), false, i.m); gl.uniform4fv(this.u(p, 'K'), q?.by ?? [0, 0, 0, 0]); gl.uniform2f(this.u(p, 'R'), q?.from ?? -1, q?.to ?? 1); gl.uniform1i(this.u(p, 'BO'), i.bend ? 1 : 0); if (i.bend) { gl.uniform1fv(this.u(p, 'BN[0]'), i.bend.hang); gl.uniform3fv(this.u(p, 'BL'), i.bend.trail) } const g = this.mesh(i.s); gl.bindVertexArray(g.a); return g.n }
     for (const i of this.list) if (i.shadow !== false) gl.drawElements(gl.TRIANGLES, one(this.dark, i), gl.UNSIGNED_SHORT, 0)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT)
     gl.useProgram(this.sky); gl.depthMask(false); gl.uniform3fv(this.u(this.sky, 'A'), mood.top); gl.uniform3fv(this.u(this.sky, 'B'), mood.low); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true)
