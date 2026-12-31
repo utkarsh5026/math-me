@@ -5,17 +5,20 @@ import { ALL_PUZZLES } from '../components/games'
 import { useShow } from '../components/show/stage'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
 import { GROUPS, WHY } from '../lib/home'
+import { deal, heapOf, isCold, isEmpty, LEVEL, piMove, taken, type Heaps } from '../lib/nim'
+import { sfx } from '../lib/sound'
 import { useTheme } from '../lib/theme'
 import { castPainter, loadCast } from './blender/paint'
 import type { Eyes, Feel } from './blender/piBody'
 import { GuideShow, PiShow } from './blender/piShow'
+import { DuelShow } from './blender/duelShow'
 import piUrl from './blender/pi.bin?url'
 
 /** Step C7 of docs/characters: Pi in a cosy hood, who shows you round and gets up to things. */
 const MOODS: { title: string; list: { v: Feel; label: string; now: Mood }[] }[] = [
   { title: 'Mischief', list: [{ v: 'cheeky', label: 'Cheeky', now: 'smug' }, { v: 'plot', label: 'Plotting', now: 'focus' }, { v: 'giggle', label: 'Giggle', now: 'giggle' }, { v: 'tease', label: 'Teasing', now: 'greet' }] },
   { title: 'Joy', list: [{ v: 'happy', label: 'Happy', now: 'correct' }, { v: 'party', label: 'Party', now: 'party' }, { v: 'star', label: 'Amazed', now: 'starstruck' }, { v: 'love', label: 'Love', now: 'encourage' }, { v: 'aha', label: 'Aha!', now: 'aha' }, { v: 'proud', label: 'Proud', now: 'proud' }, { v: 'hello', label: 'Hello', now: 'greet' }] },
-  { title: 'Trouble', list: [{ v: 'shock', label: 'Shocked', now: 'impressed' }, { v: 'oops', label: 'Oops', now: 'oops' }, { v: 'sulk', label: 'Sulky', now: 'worried' }, { v: 'sad', label: 'Sad', now: 'deflated' }, { v: 'dizzy', label: 'Dizzy', now: 'dizzy' }] },
+  { title: 'Trouble', list: [{ v: 'shock', label: 'Shocked', now: 'impressed' }, { v: 'oops', label: 'Oops', now: 'oops' }, { v: 'sulk', label: 'Sulky', now: 'worried' }, { v: 'sad', label: 'Sad', now: 'deflated' }, { v: 'dizzy', label: 'Dizzy', now: 'dizzy' }, { v: 'fume', label: 'Tantrum', now: 'oops' }, { v: 'gloat', label: 'Gloating', now: 'cheer' }] },
   { title: 'Quiet', list: [{ v: 'wait', label: 'Waiting', now: 'idle' }, { v: 'think', label: 'Thinking', now: 'think' }, { v: 'shy', label: 'Shy', now: 'nervous' }, { v: 'sleep', label: 'Sleepy', now: 'sleepy' }] },
 ]
 /** What Pi says on landing, and while it's being cheeky there. */
@@ -31,9 +34,11 @@ export default function PiBlender() {
   useEffect(() => { Promise.all([loadCast(), loadCast(piUrl)]).then(() => setReady(castPainter() ? true : 'this browser has no WebGL 2'), (e: Error) => setReady(e.message)) }, [])
   return (
     <div className="mx-auto max-w-2xl">
-      <PageTitle title="Cheeky Pi" sub="Let Pi show you round. Poke it, too." back="/lab" />
+      <PageTitle title="Pi and Ip" sub="Pi is on your side. Ip, its naughty twin, plays against you." back="/lab" />
       {ready !== true ? <p className="font-semibold text-muted" role="status">{ready ? `Pi can't be shown (${ready}).` : 'Fetching Pi…'}</p> : (
         <div className="space-y-4">
+          <Duel eyes={eyes} />
+          <h2 className="pt-2 font-display text-xl font-bold">Everywhere else, it's Pi</h2>
           <Segmented value={eyes} onChange={setEyes} options={[{ v: 'dark', label: 'Dark eyes' }, { v: 'white', label: "Today's white eyes" }]} />
           <Guide eyes={eyes} />
           <Acting eyes={eyes} />
@@ -95,11 +100,70 @@ function Guide({ eyes }: { eyes: Eyes }) {
   )
 }
 
+type Lines = { ip: string; pi: string }
+const pick = <T,>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)]
+const HI: Lines = { ip: 'Hehehe. Nobody takes the last sweet but ME.', pi: 'Oh no, it’s Ip! Don’t worry, I’m with you.' }
+/** After your move, by whether Ip is really in trouble; then after Ip's own, by whether you are. */
+const SAY: Record<'goodMove' | 'slip' | 'ipGood' | 'ipSlip' | 'won' | 'lost', readonly Lines[]> = {
+  goodMove: [{ ip: 'Wait. What? No no no…', pi: 'Ooh, Ip didn’t like that!' }, { ip: 'You weren’t meant to see that!', pi: 'Look at its ears! It’s worried.' }],
+  slip: [{ ip: 'Hehe. Thank you very much.', pi: 'Hmm… keep your eyes open.' }, { ip: 'Just as I planned!', pi: 'It’s grinning. I don’t like that.' }],
+  ipGood: [{ ip: 'Bleh! Beat that!', pi: 'Eek. That was a good one.' }, { ip: 'I’m so clever it hurts.', pi: 'Don’t give up yet!' }],
+  ipSlip: [{ ip: 'Totally on purpose.', pi: 'Ip made a mistake! Can you see it?' }, { ip: 'What are you smiling at?', pi: 'There’s a chance here!' }],
+  won: [{ ip: 'I LET you win! …I’ll be back!', pi: 'You beat Ip! You really did it!' }, { ip: 'No fair! No fair! NO FAIR!', pi: 'Bye bye, Ip! That was brilliant!' }],
+  lost: [{ ip: 'ALL HAIL IP! Hahaha!', pi: 'So close. We’ll get it next time.' }],
+}
+
+/** A real game of Nim against the twin, with Pi cheering you on. */
+function Duel({ eyes }: { eyes: Eyes }) {
+  const [show] = useState(() => new DuelShow()), ref = useRef(show), cv = useShow(ref), dark = useTheme() === 'dark', calm = !!useReducedMotion()
+  const [heaps, setHeaps] = useState<Heaps>(() => deal('Easy', false)), [grab, setGrab] = useState<readonly [number, number]>([-1, 0]), [turn, setTurn] = useState<'you' | 'ip' | 'won' | 'lost'>('you'), [said, setSaid] = useState<Lines>(HI), timer = useRef(0)
+  useEffect(() => { show.dark = dark; show.pi.calm = calm; show.pi.eyes = eyes }, [show, dark, calm, eyes])
+  const first = useRef(heaps)
+  useEffect(() => { show.deal(first.current); return () => clearTimeout(timer.current) }, [show])
+  const start = () => { clearTimeout(timer.current); const h = deal('Easy', false); setHeaps(h); setGrab([-1, 0]); setTurn('you'); setSaid(HI); show.deal(h); sfx.swish() }
+  const lift = (h: number) => { if (turn !== 'you' || !heaps[h]) return; const n = grab[0] === h ? (grab[1] % heaps[h]) + 1 : 1; setGrab([h, n]); show.lift(h, n); sfx.tap() }
+  const finish = (won: boolean) => { setTurn(won ? 'won' : 'lost'); setSaid(pick(SAY[won ? 'won' : 'lost'])); if (won) { sfx.gulp(); timer.current = window.setTimeout(() => sfx.win(), 2000) } else sfx.piWins() }
+  const take = () => {
+    const [h, n] = grab
+    if (turn !== 'you' || h < 0) return
+    const next = heaps.map((v, i) => (i === h ? v - n : v)); show.take(heaps, next, true); sfx.take(n); setHeaps(next); setGrab([-1, 0])
+    if (isEmpty(next)) { finish(true); return }
+    if (isCold(next)) sfx.gulp()
+    setTurn('ip'); setSaid(pick(isCold(next) ? SAY.goodMove : SAY.slip))
+    timer.current = window.setTimeout(() => {
+      const after = piMove(next, LEVEL.Easy.slip)!; show.lift(heapOf(next, after), taken(next, after))
+      timer.current = window.setTimeout(() => { show.take(next, after, false); sfx.take(taken(next, after)); setHeaps(after); if (isEmpty(after)) { finish(false); return } setTurn('you'); setSaid(pick(isCold(after) ? SAY.ipGood : SAY.ipSlip)) }, 550)
+    }, 1500)
+  }
+  /** Straight to an ending, to see it without playing. */
+  const skip = (won: boolean) => { clearTimeout(timer.current); const h: Heaps = [0, 1, 0]; setHeaps([0, 0, 0]); setGrab([-1, 0]); show.deal(h); show.take(h, [0, 0, 0], won); finish(won) }
+  const over = turn === 'won' || turn === 'lost'
+  return (
+    <Card className="!p-0 overflow-hidden">
+      <div className="relative">
+        <canvas ref={cv} role="img" aria-label="Ip, the naughty twin, across a table with heaps of sweets, and Pi floating beside you" className="block aspect-square w-full" />
+        {!over && heaps.map((n, h) => { const a = show.heapAt(h, 1); return n > 0 && <button key={h} type="button" aria-label={`Heap ${h + 1}, ${n} sweets${grab[0] === h ? `, taking ${grab[1]}` : ''}`} disabled={turn !== 'you'} onClick={() => lift(h)} className="absolute h-[27%] w-[21%] -translate-x-1/2 -translate-y-1/2 rounded-3xl" style={{ left: `${a.x * 100}%`, top: `${a.y * 100}%` }} /> })}
+        <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col items-end" aria-live="polite">
+          <motion.p key={said.ip} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 480, damping: 24 }} className="max-w-[80%] rounded-3xl rounded-br-md bg-[#6b4596] px-4 py-2 font-display text-[16px] leading-snug font-bold text-white"><span className="sr-only">Ip: </span>{said.ip}</motion.p>
+        </div>
+        <div className="pointer-events-none absolute inset-x-3 bottom-3" aria-live="polite">
+          <motion.p key={said.pi} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 480, damping: 24, delay: 0.25 }} className="w-fit max-w-[88%] rounded-3xl rounded-tl-md bg-white px-4 py-2 font-display text-[16px] leading-snug font-bold text-[#2a1f5c]"><span className="sr-only">Pi: </span>{said.pi}</motion.p>
+        </div>
+      </div>
+      <div className="space-y-3 p-4 text-center">
+        <p className="font-semibold text-muted">{over ? (turn === 'won' ? 'You took the last sweet!' : 'Ip took the last sweet.') : turn === 'ip' ? 'Ip is thinking…' : grab[0] < 0 ? 'Tap a heap to pick up sweets. Whoever takes the last sweet wins.' : 'Tap the heap again to pick up one more.'}</p>
+        {over ? <Btn tone="sun" className="w-full" onClick={start}>{turn === 'won' ? 'Ip wants another go!' : 'Try again'}</Btn> : <Btn tone="sun" className="w-full" disabled={turn !== 'you' || grab[0] < 0} onClick={take}>{grab[0] < 0 ? 'Take' : `Take ${grab[1]}`}</Btn>}
+        <div className="flex items-center justify-center gap-2 text-sm font-semibold text-muted">Just show me: <Btn tone="white" depth={3} className="!px-3 !py-1.5 text-sm" onClick={() => skip(true)}>You win</Btn><Btn tone="white" depth={3} className="!px-3 !py-1.5 text-sm" onClick={() => skip(false)}>Ip wins</Btn></div>
+      </div>
+    </Card>
+  )
+}
+
 /** Every feeling, with today's Pi doing its nearest one. */
 function Acting({ eyes }: { eyes: Eyes }) {
   const [feel, setFeel] = useState<Feel>('cheeky'), [play, setPlay] = useState(0), all = MOODS.flatMap(m => m.list), now = all.find(f => f.v === feel)!
-  const [show] = useState(() => new PiShow()), ref = useRef(show), cv = useShow(ref), dark = useTheme() === 'dark', calm = !!useReducedMotion(), from = useRef<{ x: number; yaw: number } | null>(null)
-  useEffect(() => { show.dark = dark; show.pi.calm = calm; show.pi.eyes = eyes }, [show, dark, calm, eyes])
+  const [sly, setSly] = useState(false), [show] = useState(() => new PiShow()), ref = useRef(show), cv = useShow(ref), dark = useTheme() === 'dark', calm = !!useReducedMotion(), from = useRef<{ x: number; yaw: number } | null>(null)
+  useEffect(() => { show.dark = dark; show.pi.calm = calm; show.pi.eyes = eyes; show.pi.sly = sly }, [show, dark, calm, eyes, sly])
   useEffect(() => { show.pi.set(feel) }, [show, feel, play])
   const move = (e: PointerEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
@@ -110,7 +174,8 @@ function Acting({ eyes }: { eyes: Eyes }) {
   return (
     <Card>
       <h2 className="font-display text-lg font-bold">Pi the actor</h2>
-      <p className="font-semibold text-muted">Twenty feelings. Drag Pi to turn it round.</p>
+      <p className="mb-3 font-semibold text-muted">Tap a feeling, or drag to turn it round.</p>
+      <Segmented value={sly ? 'ip' : 'pi'} onChange={v => setSly(v === 'ip')} options={[{ v: 'pi', label: 'Pi' }, { v: 'ip', label: 'Ip, the twin' }]} />
       <div className="relative mt-3 overflow-hidden rounded-3xl">
         <canvas ref={cv} role="img" aria-label={`Pi, ${now.label.toLowerCase()}`} className="block aspect-[4/3] w-full cursor-grab" style={{ touchAction: 'pan-y' }}
           onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); from.current = { x: e.clientX, yaw: show.pi.yaw } }} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onPointerLeave={() => { show.at = null }} />

@@ -14,6 +14,7 @@ A plan for giving MathMe's games better characters with Blender, written so an a
 - Second cast, the soft toys: "this is much better". Then the ask for this plan.
 - Pi with brain folds, 31 December 2026: "looks like a swollen walnut". Pi "should look properly cute, round, welcoming. Nobody should feel scared or disgusted by looking at it". They like Paimon in Genshin Impact, and how she helps you find your way: "I want our Pi to behave like that".
 - Cosy Pi, 31 December 2026: "I am loving the direction of the cosy pi but I feel like it does not have that much emotion". Today's Pi "feels like it can be mischievous, happy, party, everything but this one is too cute to do that".
+- The twin, 31 December 2026: "whenever the pipe plays against us, we create like an evil version, and when that loses, our current good pipe [comes] ... angel and devil kind of thing, but don't make that exactly like devil". ("Pipe" is Pi, from dictation.)
 - From before: loves Hex's characters and Untangle's looks; dislikes characters who all share one face, faces that go still, and dark blue backgrounds. Found a die with eyes for pips scary (`rollArt.ts`).
 
 ---
@@ -52,6 +53,17 @@ Pi is our own character. From Paimon it takes the job, not the looks: a small fr
 - **A bit of a rascal.** It pinches the top block, wears the crown, hides behind a book. Poke it again and again and it teases, then sulks. The mischief is never aimed at the player's mistakes.
 - **Acts with all of it.** Lids, brows, mouth, ears, hands, cords and a squash of the body change together, on springs, so a feeling reads from across the room.
 - **Never gives a move away.** In a puzzle, Pi's help follows the hint rule in `CLAUDE.md`: a way of looking first, a single move only last.
+
+## Ip, the naughty twin
+
+When a game has an opponent, it's Ip (Pi backwards), never Pi. So you always know who is on your side.
+
+- **Only in games played against you:** Nim and Hex first. Everywhere else there is only Pi, and Pi never plays against you.
+- **A rascal, not a devil.** The same little body in a plum hood with cat ears, a berry cape with a collar, amber eyes, and an upside-down π. No horns, tail, pitchfork, flames or anger. It passes the same list as everyone else.
+- **Both are at the table.** Ip sits across from you. Pi floats by your side, worries, and cheers.
+- **Ip loses badly.** It stamps, says it let you win, and whirls away in a puff. Then Pi takes the middle and celebrates you. If Ip wins, it puts on a crown and Pi comforts you.
+- **Ip's face never fibs.** It worries only when the rules say it is losing. It may boast about anything else.
+- **It teases about the game, never about the player** being slow or bad at it.
 
 ## Two ways into a game
 
@@ -167,6 +179,7 @@ Reduced motion: no bobbing or breathing, but faces still change, because they te
 
 ## Log
 
+- 2026-12-31 · Ip, the naughty twin, in the lab: a playable game of Nim with Pi on your side, and both endings.
 - 2026-12-31 · C7: the hood was picked, and Pi learned to act: 20 feelings, a trick on every island, and a choice of dark eyes or today's white ones. Waiting for the user's word on the eyes.
 - 2026-12-31 · C7 again, from scratch: Round, Little and Cosy Pi, smooth all round, floating, with six islands (Home's six groups) that Pi flies you to and talks about. The user liked Cosy.
 - 2026-12-31 · C7, first try: Pi with brain folds. The user found the back like "a swollen walnut". Dropped.

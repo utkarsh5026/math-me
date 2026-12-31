@@ -41,3 +41,14 @@ model('ring', hard(tube([[math.cos(a) * 0.42, math.sin(a) * 0.42, 0] for a in np
 model('pane', hard(ball([0.4, 0.4, 0.06], 28), '#d6f0ff', 1.0), lit=True)
 model('crown', hard(lathe([[0.42, 0], [0.47, 0.05], [0.47, 0.2], [0.42, 0.25], [0.3, 0.2], [0, 0.2]], 40), GOLD, 0.8), *[hard(at(ball([0.13, 0.27, 0.1], 14), math.cos(a) * 0.42, 0.3, math.sin(a) * 0.42, ry=-a), GOLD, 0.8) for a in np.arange(6) * math.pi / 3], *[hard(at(ball(0.07, 12), math.cos(a) * 0.46, 0.6, math.sin(a) * 0.46), '#ff9dc0', 0.9) for a in np.arange(6) * math.pi / 3], reach=0.4)
 model('bellToy', hard(lathe(curve([[0.04, 0.72, 0], [0.24, 0.68, 0], [0.33, 0.4, 0], [0.42, 0.14, 0], [0.55, 0.02, 0], [0.5, -0.03, 0], [0.3, 0.05, 0], [0, 0.1, 0]], 26)[:, :2], 40), '#ffb3cf', 0.6, [(lambda x, y, z: ss(0.13, 0.11, y), MILK)]), hard(at(ball(0.1, 14), 0, 0.78, 0), GOLD, 0.8), hard(at(ball(0.12, 14), 0, -0.02, 0), GOLD, 0.8), lit=True)
+# ---------- the naughty twin: the same little body in a rascal's clothes ----------
+GRAPE, GRAPE2, CORAL, BERRY = '#7a52ab', '#9a70cc', '#ff9484', '#e2557f'
+model('hood2', hard(at(ball(0.69, 60), *c * S3, s=S3), GRAPE, 0.06, [(lambda x, y, z: ss(-0.1, 0.8, y) * 0.7, GRAPE2)]), hard(tube(ring, 0.062, 12, 60), CORAL, 0.05), lit=True)
+# Ears that come to a soft tip.
+v, f = ball(1, 26); h = (v[:, 1] + 1) / 2; k = 1 - 0.62 * h ** 1.3; v = np.stack([v[:, 0] * 0.23 * k + 0.05 * h ** 2, 0.42 * h - 0.05, v[:, 2] * 0.13 * k], 1)
+model('ear2', hard((v, f), GRAPE, 0.05, [(lambda x, y, z: ss(0.0, 0.04, z) * ss(1.0, 0.75, np.hypot((x - 0.01) / 0.13, (y - 0.13) / 0.17)), CORAL)]), lit=True)
+model('coat2', coat('#8d66bd', CORAL), hard(at(ball(0.045, 12), 0, -0.06, 0.25), CORAL, 0.8), hard(at(ball(0.035, 12), 0, -0.18, 0.3), CORAL, 0.8), reach=0.3)
+# A cape cut in scallops, and a collar that stands up.
+v, f = bell([[0.16, 0.13], [0.3, 0.05], [0.42, -0.14], [0.6, -0.44], [0.64, -0.52], [0.58, -0.52], [0.34, -0.2], [0, 0.05]], 90, True); a = np.arctan2(v[:, 2], v[:, 0]); v[:, 1] += ss(-0.2, -0.5, v[:, 1]) * 0.13 * np.abs(np.sin(a * 5))
+wing, g = lathe([[0.2, 0.0], [0.5, 0.16], [0.74, 0.42], [0.79, 0.44], [0.78, 0.38], [0.55, 0.1], [0.2, -0.06]], 60); a = np.arctan2(wing[:, 2], wing[:, 0]); wing[:, 2] = np.where(wing[:, 2] > 0, wing[:, 2] * 0.05, wing[:, 2] * 0.8)
+model('cape2', hard((v, f), BERRY, 0.08), hard((wing, g), BERRY, 0.08), hard(at(ball([0.17, 0.07, 0.17], 24), 0, 0.12, 0), BERRY, 0.08), lit=True)
