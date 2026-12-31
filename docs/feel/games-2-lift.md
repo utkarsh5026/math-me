@@ -355,7 +355,7 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Hive
-**Status:** ✅ #PR · **Wave:** 5 · **Was:** 5 of 12, **now** 10 (a guess from the code, nobody has played it yet) · **Route:** D · **Size:** M
+**Status:** ✅ #211 · **Wave:** 5 · **Was:** 5 of 12, **now** 10 (a guess from the code, nobody has played it yet) · **Route:** D · **Size:** M
 
 **What it is now.** A round bee and a meadow, built straight from the note below (`BeeLayer` and `Meadow` in `HivePieces.tsx`, the plan in `src/lib/hiveMeadow.ts`). The bee flies to each letter as you type it and hovers on its corner, a dotted gold trail joins the letters of the word so far, and it picks up one grain of pollen a letter (up to six, three a leg). The meadow is a strip of hills under the buttons with four rows, smaller further back, and 56 places, shuffled by the board so flowers come up all over. A found word takes the next place and never moves.
 
