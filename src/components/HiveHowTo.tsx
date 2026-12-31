@@ -1,7 +1,8 @@
 import HowTo, { type Aim } from './HowTo'
 import Mascot from './Mascot'
 import { Btn } from './ui'
-import { Flower, FlashLine, Garden, WordLine, type Flash } from './HivePieces'
+import { Flower, FlashLine, Meadow, WordLine, type Flash } from './HivePieces'
+import { plant } from '../lib/hiveMeadow'
 import type { Shot } from '../lib/howto'
 import { DEMO_CENTRE, DEMO_RING, HIVE_HOWTO, type HiveDemo, type HiveStep, type HiveTarget } from '../lib/hiveHowto'
 
@@ -23,7 +24,7 @@ function Board(_step: HiveStep, { demo, taps }: Shot<HiveDemo, HiveTarget>, aim:
     <div style={{ minHeight: 372 }} className="flex flex-col">
       <div className="flex items-center gap-2">
         <Mascot mood={demo.pi} size={40} />
-        <div className="flex-1"><Garden words={demo.found} still={still} rows="h-7" /></div>
+        <div className="flex-1"><Meadow plants={plant('howto', demo.found, [])} still={still} /></div>
       </div>
       <WordLine word={demo.word} centre={DEMO_CENTRE} shake={demo.shake} placeholder="tap letters" still={still} />
       <FlashLine flash={flash} still={still} />

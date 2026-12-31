@@ -104,7 +104,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Sprint | 0 | 0 | 1 | 1 | 1 | 2 | 5 | [rebuild](games-1-rebuild.md#the-drill-scene) |
 | Keys ✅ | 2 | 2 | 1 | 2 | 1 | 2 | 10 | [lift](games-2-lift.md#keys) |
 | Dots | 2 | 1 | 2 | 2 | 2 | 1 | 10 | [done](games-2-lift.md#dots) |
-| Hive | 1 | 0 | 0 | 1 | 2 | 1 | 5 | [lift](games-2-lift.md#hive) |
+| Hive | 1 | 1 | 2 | 2 | 2 | 2 | 10 | [done](games-2-lift.md#hive) |
 | Trace | 2 | 0 | 1 | 2 | 2 | 1 | 8 | [lift](games-2-lift.md#trace) |
 | Groups | 2 | 0 | 2 | 2 | 2 | 1 | 9 | [done](games-2-lift.md#groups) |
 | Cipher | 1 | 1 | 0 | 1 | 2 | 0 | 5 | [lift](games-2-lift.md#cipher) |
