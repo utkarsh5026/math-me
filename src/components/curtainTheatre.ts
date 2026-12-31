@@ -5,7 +5,7 @@ import { ASPECT, FOV, halfOf, HIGH, sideOf, sizeOf, spotOf, STEP } from './curta
 import { box, copyTo, I, Lens, mix, put, rgb, type Finish, type Mat, type Mood, type Painter, type V3 } from './show/solid3d'
 import { clamp, ease, lerp } from './show/clock'
 import { isUp, type Act, type Scene } from './curtainScene'
-import type { Who } from '../lib/curtainTalk'
+import type { PiFeel, Who } from '../lib/curtainTalk'
 
 /**
  * Curtain's theatre, in 3D: Ip the magician on its drum, a row of cards, and
@@ -30,7 +30,7 @@ export class CurtainTheatre implements BuddyShow {
   readonly ip = new PiBody(); readonly pi = new PiBody(); dark = false
   private cards: Card[] = []; private s: Scene; private lens = new Lens(); private t = 0; private still = 0; private since = 0; private speaker: Who | null = null
   private light: readonly [number, number] = [0, 0]; private lx = 0; private lw = 2; private house = 0.5; private open = 0; private ov = 0; private win = 0; private drop = 0
-  /** Pi turning round to talk to you, and the hat on its way from Ip to Pi. */ private round = 0; private hat = 0
+  /** Pi turning round to talk to you, or to be with you when it went wrong, and the hat on its way from Ip to Pi. */ private round = 0; private hat = 0
   /** Whoever talks is lit, however dark the house. */ private glow = { ip: 0, pi: 0 }
   constructor(scene: Scene) {
     for (const b of [this.pi, this.ip]) { b.led = true; b.room = 0 } this.ip.sly = true
@@ -67,7 +67,7 @@ export class CurtainTheatre implements BuddyShow {
     this.light = s.act === 'bad' ? [first, first] : s.act === 'roll' ? [last, last] : s.act === 'trick' && s.spot ? s.spot : [0, n - 1]
   }
   /** Somebody starts to talk, or everybody stops. */
-  say(who: Who | null) { this.speaker = who; this.still = 0; this.ip.talking = who === 'ip'; this.pi.talking = who === 'pi'; if (who === 'pi' && this.s.act === 'bad') this.pi.set('hello') }
+  say(who: Who | null, feel?: PiFeel) { this.speaker = who; this.still = 0; this.ip.talking = who === 'ip'; this.pi.talking = who === 'pi'; if (who === 'pi' && feel) this.pi.set(feel) }
   /** A tap on one of them. */
   poke(who: Who) { this.still = 0; (who === 'ip' ? this.ip : this.pi).set('giggle') }
   /** Who is under a point of the picture (0 to 1 across and down). */
@@ -85,8 +85,8 @@ export class CurtainTheatre implements BuddyShow {
     if (calm) { this.open = 1; this.ov = 0 } else { this.ov += ((1 - this.open) * 34 - this.ov * 9.5) * h; this.open += this.ov * h }
     const k = calm ? 999 : 1
     this.house = near(this.house, HOUSE[act], 6 * k, dt); this.win = near(this.win, act === 'ok' ? 1 : 0, 4 * k, dt); this.drop = near(this.drop, act === 'bad' ? 1 : 0, 3 * k, dt)
-    this.round = near(this.round, this.speaker === 'pi' && act !== 'ok' ? 1 : 0, 9 * k, dt)
-    for (const w of ['ip', 'pi'] as const) this.glow[w] = near(this.glow[w], this.speaker === w ? 1 : 0, 8 * k, dt)
+    this.round = near(this.round, (this.speaker === 'pi' && act !== 'ok') || act === 'bad' ? 1 : 0, 9 * k, dt)
+    for (const w of ['ip', 'pi'] as const) this.glow[w] = near(this.glow[w], this.speaker === w ? 1 : w === 'pi' && act === 'bad' ? 0.7 : 0, 8 * k, dt)
     // Full marks: once Pi is up there, the hat changes heads.
     const hat = act === 'ok' && (this.s.stars ?? 0) > 2; this.hat = calm ? +hat : clamp(this.hat + (hat && this.since > 0.75 ? dt / 0.6 : hat ? 0 : -dt * 4), 0, 1)
     // It stops its somersaults to show the hat off.

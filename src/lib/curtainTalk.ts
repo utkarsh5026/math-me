@@ -12,12 +12,14 @@ import type { Rng } from './rng'
  */
 export type Who = 'ip' | 'pi'
 export type Moment = 'welcome' | 'open' | 'again' | 'hide' | 'yours' | 'idle' | 'par' | 'peek' | 'roll' | 'ok' | 'perfect' | 'bad' | 'replay' | 'back' | 'done' | 'pokeIp' | 'pokePi'
-export interface Line { who: Who; text: string }
+/** How Pi feels as it says a line. */
+export type PiFeel = 'sad' | 'cross' | 'proud' | 'cheeky'
+export interface Line { who: Who; text: string; feel?: PiFeel }
 /** What the page shows anyway. */
-export interface Seen { /** The one peek is spent. */ peeked: boolean; /** Once a wrong row is face up: how many cards are in their place. */ home?: number }
+export interface Seen { /** The one peek is spent. */ peeked: boolean; /** Once a wrong row is face up: how many cards are in their place. */ home?: number; /** Once a wrong row is face up: how many are not. */ off?: number }
 
-/** Who speaks at each moment, in order, and what they may say. */
-export const LINES: Record<Moment, readonly (readonly [Who, readonly string[]])[]> = {
+/** Who speaks at each moment, in order, what they may say, and how it feels. */
+export const LINES: Record<Moment, readonly (readonly [Who, readonly string[], PiFeel?])[]> = {
   welcome: [['ip', ['Welcome to my magic show!']], ['pi', ['Remember the row. I’m with you!']]],
   open: [
     ['ip', ['You’ll never follow this one!', 'Ready to be fooled?', 'My next trick is my best!', 'Eyes open? You’ll need them!', 'Nobody has beaten this one!']],
@@ -35,17 +37,17 @@ export const LINES: Record<Moment, readonly (readonly [Who, readonly string[]])[
   roll: [['ip', ['Drumroll, please…', 'The moment of truth…', 'And now…']]],
   ok: [['pi', ['We did it!', 'Sorted! Ta-da!', 'Every card in place!']], ['ip', ['What?! How did you do that?', 'You can’t have seen that!', 'Grr! Again!']]],
   perfect: [['pi', ['Perfect! The hat is ours!', 'Best magician? You!']], ['ip', ['Hey! Give me back my hat!', 'My hat! My lovely hat!']]],
-  bad: [['ip', ['Ha! Fooled you!', 'And THAT is magic!', 'Hee hee! Gotcha!']], ['pi', ['Let’s find out how Ip did it!', 'Come on, let’s catch that trick!', 'I want to see that trick again!']]],
+  bad: [['ip', ['Ha! Fooled you!', 'And THAT is magic!', 'Hee hee! Gotcha!']], ['pi', ['Grr, Ip! We’re not done yet!', 'Stop laughing, Ip! Just you wait!', 'Hmph! Nobody fools us twice!'], 'cross']],
   replay: [['ip', ['Fine. This is how I did it…', 'A magician never… oh, fine.']]],
-  back: [['pi', ['My turn! Here’s how to fix it.', 'Now watch me put it right!']]],
-  done: [['pi', ['Now we know! Ready to beat Ip?', 'So that’s it! Let’s get Ip back!']]],
+  back: [['pi', ['Ooh, I see it! Let me try!', 'My turn! Hold my popcorn!'], 'proud']],
+  done: [['pi', ['Aha! Now we’ve got you, Ip!', 'So THAT’s how! Let’s get Ip!'], 'cheeky']],
   pokeIp: [['ip', ['Hands off the magician!', 'Hey! That tickles!', 'Not the hat!']]],
   pokePi: [['pi', ['Hee hee! Hi!', 'Shh, watch the stage!', 'I brought popcorn.']]],
 }
 /** At these only one of them speaks, whoever it happens to be. */
 const EITHER: ReadonlySet<Moment> = new Set(['idle'])
-/** What Pi sees first in a wrong row: always the good part. */
-const good = (home: number) => (home === 0 ? 'Ooh, that was a sneaky one!' : home === 1 ? 'Hey, 1 card is in its place!' : `Hey, ${home} cards are in place!`)
+/** Pi's first words over a wrong row. It minds as much as you do, and still sees what you got right. */
+const ouch = (home: number, off: number) => (home === 0 ? 'Oh no… Ip got us good!' : off === 2 ? 'Nooo! Just 2 cards out!' : `Aww… but we got ${home} right!`)
 /** Kept back until the peek is spent, or gone. */
 const PEEK = 'You still have a peek!'
 
@@ -53,8 +55,8 @@ const pick = (from: readonly string[], rng: Rng, heard: readonly string[]) => { 
 /** The lines for a moment, in order. `heard` is what was said lately, so nobody repeats themselves while they have something else to say. */
 export function talk(moment: Moment, seen: Seen, rng: Rng = Math.random, heard: readonly string[] = []): Line[] {
   const all = LINES[moment], turns = EITHER.has(moment) ? [all[Math.floor(rng() * all.length)]] : all
-  const said = turns.map(([who, from]): Line => ({ who, text: pick(moment === 'idle' && who === 'pi' && !seen.peeked ? [...from, PEEK] : from, rng, heard) }))
-  if (moment === 'bad' && seen.home !== undefined) said.splice(1, 0, { who: 'pi', text: good(seen.home) })
+  const said = turns.map(([who, from, feel]): Line => ({ who, ...(feel && { feel }), text: pick(moment === 'idle' && who === 'pi' && !seen.peeked ? [...from, PEEK] : from, rng, heard) }))
+  if (moment === 'bad' && seen.home !== undefined) said.splice(1, 0, { who: 'pi', feel: 'sad', text: ouch(seen.home, seen.off ?? 0) })
   return said
 }
 /** Ip calls each move of the trick as it lands. */

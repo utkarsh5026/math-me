@@ -21,7 +21,7 @@ const theatre = async () => {
 const WAIT_MS = 1500
 /** The flat theatre's faces. */
 const IP: Record<Act, Face> = { study: 'wait', trick: 'cheeky', blind: 'wait', peek: 'cross', roll: 'gloat', ok: 'cross', bad: 'gloat', replay: 'think' }
-const PI: Record<Act, Face> = { study: 'wait', trick: 'wait', blind: 'wait', peek: 'wait', roll: 'wait', ok: 'party', bad: 'oops', replay: 'think' }
+const PI: Record<Act, Face> = { study: 'wait', trick: 'wait', blind: 'wait', peek: 'wait', roll: 'wait', ok: 'party', bad: 'sad', replay: 'think' }
 
 /** A line that is up now. `loud` is Ip calling a move of the trick: bigger, and in yellow. */
 export type Said = Line & { id: number; loud: boolean }
@@ -34,7 +34,7 @@ export function useTalk() {
   const [said, setSaid] = useState<Said | null>(null), timers = useRef<number[]>([]), heard = useRef<string[]>([]), id = useRef(0)
   const hush = useCallback(() => { timers.current.forEach(clearTimeout); timers.current = []; setSaid(null) }, [])
   useEffect(() => () => { timers.current.forEach(clearTimeout) }, [])
-  const speak = useCallback((l: Line, quiet = false) => { setSaid({ ...l, id: ++id.current, loud: quiet }); if (!quiet) sfx.curtainSay(l.who, l.text.length) }, [])
+  const speak = useCallback((l: Line, quiet = false) => { setSaid({ ...l, id: ++id.current, loud: quiet }); if (!quiet) sfx.curtainSay(l.who, l.text.length, l.feel) }, [])
   const tell = useCallback((l: Line) => { hush(); speak(l, true) }, [hush, speak])
   const say = useCallback((m: Moment, seen: Seen, wait = 0) => {
     hush(); let at = wait
@@ -61,7 +61,7 @@ export default function CurtainStage({ scene, said = null, label, held = false, 
   const calm = !!useReducedMotion(), dark = useTheme() === 'dark', now = useRef(scene), [late, setLate] = useState(false), n = scene.row.length, { act } = scene
   const { canvas, show, live, failed } = useBuddies((_, m) => new m.CurtainTheatre(now.current), { now: true, dark, held, also: theatre })
   useEffect(() => { now.current = scene; show?.play(scene) }, [show, scene])
-  useEffect(() => { show?.say(said?.who ?? null) }, [show, said])
+  useEffect(() => { show?.say(said?.who ?? null, said?.feel) }, [show, said])
   useEffect(() => { if (held) return; const t = window.setTimeout(() => { setLate(true) }, WAIT_MS); return () => { clearTimeout(t) } }, [held])
   const flat = !live && (failed || late), won = act === 'ok', verdict: Verdict = won ? 'ok' : act === 'bad' ? 'bad' : null
   const tap = (e: MouseEvent) => { const r = e.currentTarget.getBoundingClientRect(), who = show?.whoAt((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height) ?? null; if (who) show?.poke(who); onPoke?.(who) }
@@ -76,7 +76,7 @@ export default function CurtainStage({ scene, said = null, label, held = false, 
               <CardRow row={scene.row} down={act === 'trick' || act === 'blind' || (act === 'roll' && !scene.up)} wave={act === 'trick' ? 'down' : act === 'roll' ? 'reveal' : 'quick'} verdict={verdict} hover={act === 'blind' ? scene.hover ?? null : null} />
               <Spotlight on={act === 'trick'} at={spot} n={n} />
             </div>
-            <BuddyFace who="pi" feel={PI[act]} size="22%" className="aspect-square h-auto! mr-[46%]" />
+            <BuddyFace who="pi" feel={said?.feel ?? PI[act]} size="22%" className="aspect-square h-auto! mr-[46%]" />
           </div>
         )}
         {/* The canvas stays put under the flat one, unseen, so the theatre can take over whenever it comes. */}

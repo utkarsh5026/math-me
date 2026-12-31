@@ -36,11 +36,12 @@ describe('What Ip and Pi say in Curtain', () => {
     for (const m of MOMENTS) expect(talk(m, { peeked: true }, rng, every.map(e => e.text)).every(l => l.text)).toBe(true)
   })
 
-  it('starts with the good part of a wrong row, and counts cards at no other moment', () => {
-    for (let home = 0; home <= 5; home++) {
-      const [ip, pi, next] = talk('bad', { peeked: true, home }, seeded(home + 1))
-      expect([ip.who, pi.who, next.who]).toEqual(['ip', 'pi', 'pi']); expect(pi.text.length).toBeLessThanOrEqual(34); expect(pi.text.match(/\d/)?.[0]).toBe(home ? String(home) : undefined)
-      for (const m of MOMENTS) if (m !== 'bad') expect(talk(m, { peeked: true, home }, seeded(3))).toEqual(talk(m, { peeked: true }, seeded(3)))
+  it('minds a wrong row with you: sad first, with the true count, then cross with Ip; and counts cards at no other moment', () => {
+    for (const n of [4, 5, 6, 7]) for (let home = 0; home <= n - 2; home++) {
+      const seen = { peeked: true, home, off: n - home }, [ip, pi, next] = talk('bad', seen, seeded(home + 1))
+      expect([ip.who, pi.who, next.who]).toEqual(['ip', 'pi', 'pi']); expect([ip.feel, pi.feel, next.feel]).toEqual([undefined, 'sad', 'cross'])
+      expect(pi.text.length).toBeLessThanOrEqual(34); expect(pi.text.match(/\d/)?.[0]).toBe(home === 0 ? undefined : home === n - 2 ? '2' : String(home))
+      for (const m of MOMENTS) if (m !== 'bad') expect(talk(m, seen, seeded(3))).toEqual(talk(m, { peeked: true }, seeded(3)))
     }
   })
 

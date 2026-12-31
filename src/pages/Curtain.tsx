@@ -150,7 +150,8 @@ function Game({ board, level, held, first, retry, kicker, onNext, onHelp, picker
         setWon({ reward, stars }); say(stars === 3 ? 'perfect' : 'ok', seen, 350)
         later(() => { setCelebrate(true) }, 4200)
       } else {
-        sfx.womp(); sfx.curtainCloth(); markTried('curtain'); say('bad', { ...seen, home: row.filter((v, i) => v === i + 1).length }, 350)
+        const home = row.filter((v, i) => v === i + 1).length
+        sfx.womp(); sfx.curtainCloth(); markTried('curtain'); say('bad', { ...seen, home, off: n - home }, 350)
         completeOther('curtain', { paid: retry.paid, correct: 0, attempted: 1, durationMs: ms, score: moves.length, xp: 0, tag: levelKey(level) })
       }
     }, t0 + (n - 1) * gap + 500)

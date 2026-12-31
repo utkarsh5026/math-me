@@ -629,7 +629,13 @@ export const sfx = {
   /** Curtain: a wrong reveal, a soft two-note "wah-wah", gentler than `wrong`. */
   womp() { if (!on()) return; tone(330, 0, 0.24, 'triangle', 0.11, 290); tone(262, 0.24, 0.42, 'triangle', 0.11, 196) },
   /** Curtain: Ip or Pi says something, a few blips of babble, as many as the line is long. Ip is low and buzzy, Pi high and round. */
-  curtainSay(who: 'ip' | 'pi', letters: number) { if (!on()) return; const f = who === 'ip' ? 250 : 620; for (let i = 0; i < Math.min(7, 2 + Math.round(letters / 7)); i++) { const p = f * [1, 1.18, 0.92, 1.26, 1.05, 0.88, 1.15][i]; tone(p, i * 0.085, 0.07, who === 'ip' ? 'sawtooth' : 'triangle', who === 'ip' ? 0.028 : 0.06, p * (who === 'ip' ? 0.86 : 1.14)) } },
+  curtainSay(who: 'ip' | 'pi', letters: number, feel?: 'sad' | 'cross' | 'proud' | 'cheeky') {
+    if (!on()) return
+    // Pi's voice sinks and slows when it is sad, and comes low and clipped when it is cross.
+    if (feel === 'sad') { [600, 540, 470, 390].forEach((p, i) => { tone(p, i * 0.17, 0.16, 'triangle', 0.055, p * 0.86) }); return }
+    if (feel === 'cross') { [430, 500, 430, 560, 400].forEach((p, i) => { tone(p, i * 0.075, 0.055, 'square', 0.022, p * 0.8) }); return }
+    const f = who === 'ip' ? 250 : 620; for (let i = 0; i < Math.min(7, 2 + Math.round(letters / 7)); i++) { const p = f * [1, 1.18, 0.92, 1.26, 1.05, 0.88, 1.15][i]; tone(p, i * 0.085, 0.07, who === 'ip' ? 'sawtooth' : 'triangle', who === 'ip' ? 0.028 : 0.06, p * (who === 'ip' ? 0.86 : 1.14)) }
+  },
   /** Curtain: heavy velvet sliding open. */
   curtainCloth() { if (!on()) return; hiss(0, 0.55, 0.09, 500, 1800); hiss(0.1, 0.4, 0.045, 2600, 700) },
   /** Curtain: the audience claps, longer and thicker with more stars. */

@@ -74,7 +74,9 @@ describe('Curtain’s theatre', () => {
     for (const n of [4, 5, 6, 7]) {
       const t = make({ row: jumble(n, 2), act: 'study' }); run(t, 1); inside(t).frame(); t.say('pi')
       const foot = inside(t).lens.see([0, 0.02, 0.1]).y
-      run(t, 2, () => { const hood = drawn(t).find(d => d.name === 'hood')!.m, top = inside(t).lens.see([hood[12], hood[13] + 0.62 * Math.hypot(hood[4], hood[5], hood[6]), hood[14]]).y; expect(top).toBeGreaterThan(foot) })
+      const clear = () => { const hood = drawn(t).find(d => d.name === 'hood')!.m, top = inside(t).lens.see([hood[12], hood[13] + 0.62 * Math.hypot(hood[4], hood[5], hood[6]), hood[14]]).y; expect(top).toBeGreaterThan(foot) }
+      run(t, 2, clear)
+      for (const feel of ['sad', 'cross', 'proud', 'cheeky'] as const) for (const act of ['bad', 'replay'] as const) { t.play({ row: jumble(n, 2), act }); t.say('pi', feel); run(t, 3, clear); expect(t.pi.feel).toBe(feel); t.say(null) }
     }
   })
 
