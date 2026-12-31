@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { BuddyFace } from './buddies/Buddy'
 import type { Face } from './buddies/faces'
 import { useBuddies } from './buddies/useBuddies'
+import { useSpeech } from './useSpeech'
 import { cardX, CardRow, Spotlight, type Verdict } from './CurtainPieces'
 import { gapAt, STEP, sideOf } from './curtainPlace'
 import type { Act, Scene } from './curtainScene'
@@ -25,24 +26,16 @@ const PI: Record<Act, Face> = { study: 'wait', trick: 'wait', blind: 'wait', pee
 
 /** A line that is up now. `loud` is Ip calling a move of the trick: bigger, and in yellow. */
 export type Said = Line & { id: number; loud: boolean }
+const voice = (l: Line) => { sfx.curtainSay(l.who, l.text.length, l.feel) }
 /**
  * Who is talking now. `say` starts a moment's lines, one after another, and
  * drops whatever was still being said, so talk never holds up the game. `tell`
  * has Ip call a move, until something else is said.
  */
 export function useTalk() {
-  const [said, setSaid] = useState<Said | null>(null), timers = useRef<number[]>([]), heard = useRef<string[]>([]), id = useRef(0)
-  const hush = useCallback(() => { timers.current.forEach(clearTimeout); timers.current = []; setSaid(null) }, [])
-  useEffect(() => () => { timers.current.forEach(clearTimeout) }, [])
-  const speak = useCallback((l: Line, quiet = false) => { setSaid({ ...l, id: ++id.current, loud: quiet }); if (!quiet) sfx.curtainSay(l.who, l.text.length, l.feel) }, [])
-  const tell = useCallback((l: Line) => { hush(); speak(l, true) }, [hush, speak])
-  const say = useCallback((m: Moment, seen: Seen, wait = 0) => {
-    hush(); let at = wait
-    for (const l of talk(m, seen, Math.random, heard.current)) {
-      heard.current = [...heard.current, l.text].slice(-12); const from = at; at += sayMs(l.text)
-      timers.current.push(window.setTimeout(() => { speak(l) }, from), window.setTimeout(() => { setSaid(null) }, at)); at += 180
-    }
-  }, [hush, speak])
+  const { said, run, hold, hush } = useSpeech<Line & { loud: boolean }>(voice, sayMs), heard = useRef<string[]>([])
+  const tell = useCallback((l: Line) => { hold({ ...l, loud: true }) }, [hold])
+  const say = useCallback((m: Moment, seen: Seen, wait = 0) => { const lines = talk(m, seen, Math.random, heard.current); heard.current = [...heard.current, ...lines.map(l => l.text)].slice(-12); run(lines.map(l => ({ ...l, loud: false })), wait) }, [run])
   return { said, say, tell, hush }
 }
 

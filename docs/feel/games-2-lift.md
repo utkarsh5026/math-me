@@ -178,7 +178,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Past Me
-**Status:** 💡 · **Wave:** 4 · **Today:** 8 of 12 · **Route:** A, the table camera · **Size:** M
+**Status:** ✅ #208 · **Wave:** 4 · **Today:** 11 of 12 · **Route:** A, the table camera · **Size:** M
 
 **Today.** A film set seen from above (`FilmSet`, `Actor`, `Crate`, `FilmStrips` in `PastMePieces.tsx`). A door is open only while somebody stands on its pad, so you walk to the pad, start another take, and your earlier self holds it for you in sepia. A lovely idea, well done, on a flat plan.
 
@@ -189,7 +189,29 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **A door shuts because its helper left:** it thuds, and whoever's behind it knocks.
 - **Out:** the plan plays back with everyone together, as now, from a camera that comes down and follows.
 
-**Files.** New `pastMeShow.ts` on Roll's floor. `src/lib/pastme.ts` untouched, and the film strips stay as they are. **Done when** you can always tell who is *you now*, and no crate hides a pad.
+**Files.** `pastMeGarden.ts`, `pastMePlace.ts`, `PastMeStage.tsx`, `pastmeTalk.ts`. `src/lib/pastme.ts` untouched, and the film strips stay as they are. **Done when** you can always tell who is *you now*, and no crate hides a pad.
+
+**Built:** Footprints, picked by the user over Clockwork. The past selves became proper snowmen, so you can always tell which one is you, and they talk to you. A step in the middle of a rewind counts as the new take's first.
+
+| | Footprints | Clockwork |
+|---|---|---|
+| **Place** | A snowy garden | The top of a giant clock |
+| **Light** | Pink dusk, and a lantern in every hand | Low golden sun with long shadows |
+| **Material** | Snow and ice | Brass gears and enamel |
+| **Camera** | Straight on, from high up | From high up, turned a little |
+| **Colours** | Lilac, white, lantern amber | Teal, cream, gold |
+
+| Moment | Before | Footprints and Clockwork |
+|---|---|---|
+| A step | Slides over | Walks with a small hop. Snow: footprints stay. Clock: the hand and every gear move one turn |
+| Into a wall | A bump sound | Leans into it and springs back |
+| A shut door | It rattles | It rattles and you jump back |
+| On a pad | The pad drops a little | The pad sinks and glows, and lights run to its door |
+| The door shuts | It slides up | It comes up and thuds |
+| Through a door held for you | Nothing | The one who holds it waves |
+| Next take | Stripes over the board | Everybody walks backwards. Snow falls upwards and the footprints fill in, or the hand and the gears turn back |
+| Out | A burst | The whole plan again with everyone together, then they all cheer in full colour |
+| Can't be done | Colour spreads | The same, square by square, and the stuck pad and its door are ringed |
 
 ---
 
@@ -333,9 +355,24 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Hive
-**Status:** 💡 · **Wave:** 5 · **Today:** 5 of 12 · **Route:** D · **Size:** M
+**Status:** ✅ #211 · **Wave:** 5 · **Was:** 5 of 12, **now** 10 (a guess from the code, nobody has played it yet) · **Route:** D · **Size:** M
 
-**Today.** A flower of seven letters (`Flower`), a `Meter`, and a `Garden` in `HivePieces.tsx` which is a list of coloured chips with words in them.
+**What it is now.** A round bee and a meadow, built straight from the note below (`BeeLayer` and `Meadow` in `HivePieces.tsx`, the plan in `src/lib/hiveMeadow.ts`). The bee flies to each letter as you type it and hovers on its corner, a dotted gold trail joins the letters of the word so far, and it picks up one grain of pollen a letter (up to six, three a leg). The meadow is a strip of hills under the buttons with four rows, smaller further back, and 56 places, shuffled by the board so flowers come up all over. A found word takes the next place and never moves.
+
+- **A word that scores:** the bee carries it down (the word hangs under it) and it comes up as a flower as the bee gets there, with a soft pop that's higher for a longer word (`hiveBloom`). The stem is 14 for four letters and 4 longer a letter, up to eight; the colour is the old chip's (lime, mint, sky, pink). The word shows over its flower for a moment.
+- **All seven letters:** the bee flies to it and does a waggle dance over a sunflower, the tallest flower, with the old spin, scale and confetti.
+- **A bonus word:** a little white daisy, low down.
+- **Already found:** the bee flies to that flower and points down at it with a front leg; the flower wiggles and its word shows.
+- **Not a word, too short, or a letter that isn't there:** the pollen falls off its legs, a few grains ticking down (`hivePollen`).
+- **No middle letter:** it turns to look back at the middle and shakes its head, still holding its pollen.
+
+**Keep.** The meadow is a button: tap it for the list of words, newest first, bonus words after them in lilac. A word also shows as a tooltip on its flower. The end screen shows the meadow again, every flower coming up in turn, above the full list by ending.
+
+**Careful, kept.** The bee only follows the game. Its place is a spring that chases the last letter, so typing never waits for it and a new letter sends it straight back up mid-flight; planting, dancing and pointing never hold a key or a tap back. `beeMode` reads only the word being typed and what Enter said. 40 words fill under three quarters of the places, back rows draw smaller and first, and places in a row stay at least half a step apart, so a Hard board is a meadow and not a pile (`hiveMeadow.test.ts`). With reduced motion the bee jumps, its wings are still, there's no dance or falling pollen, and flowers appear without growing. How to play shows the meadow in place of the chips; the bee isn't in it. Trace still uses the chip `Garden`.
+
+**Not seen in a browser by the builder, and nobody has listened to the new sounds** (`hiveBloom`, `hivePollen`). A throwaway test in a simulated page (jsdom, not committed) typed a whole board with the sound off: the flowers, the list and the end-screen meadow drew, and the bee and its trail were there, but nobody has seen how any of it looks or moves.
+
+**Was.** A flower of seven letters (`Flower`), a `Meter`, and a `Garden` in `HivePieces.tsx` which is a list of coloured chips with words in them.
 
 **Idea: a bee, and a garden that is one.** A round bee flies from letter to letter as you spell, trailing a dotted line, with pollen on its legs. A found word is carried down and planted. It comes up as a flower, taller for a longer word. By the end there's a meadow only you could have made.
 
@@ -393,9 +430,21 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Groups
-**Status:** 💡 · **Wave:** 5 · **Today:** 5 of 12 · **Route:** D · **Size:** M
+**Status:** ✅ #205 · **Wave:** 5 · **Was:** 5 of 12, **now** 9 (a guess from the code, nobody has played it yet) · **Route:** D · **Size:** M
 
-**Today.** Sixteen words into four bins of four. After the user called it boring, words got acts: animals hop, ABC words climb like stairs (`Word` in `GroupsPieces.tsx`). The *words* are alive now. The bins are still rectangles, and they check themselves only when they hold four.
+**What it is now.** The bins are four hungry creatures, built straight from the note below (`Bin` in `GroupsPieces.tsx`). Each is a box with a lid for a mouth, with eyes on the lid, teeth and something on its head: a dome lid with round eyes and a tuft, a square one with sleepy eyes and cat ears, a peaked one with glasses and an antenna, a bumpy one with lashes and a bow. Who is who goes by the bin's place on the table, never its rule. Cheeks fill up with each word it's given.
+
+- **Holding a word:** every bin with room lifts its lid and looks down at it. The same for any word.
+- **Two or three in:** it licks its lips now and then and its eyes slide across to the other bins.
+- **The fourth word:** the lid shuts and it chews, three bites with a crunch in one second (`CHEW_MS` in `src/lib/groupsBin.ts`), eyes squeezed, cheeks wobbling. The page has the answer already and holds it back. A move made while it chews hurries it: the answer comes at once and the move goes ahead.
+- **Right:** a glug and a hop, the cheeks empty, a big grin, the old plucks and sparks, the sign flips up over its head (a **?** bin's paper bag flies off first), and the words come out on top of its head and do their act.
+- **Wrong:** > < eyes, tongue out, spit drops, the words go red and fly back to the pile with a raspberry, and a heart goes.
+
+**Careful, kept.** `binMood` takes only what's plain to see (how many words, a word in hand, chewing, the answer once out), and the chew time depends only on reduced motion. With reduced motion the faces still change but nothing loops, and the chew is 0.35 s.
+
+**Not seen in a browser by the builder, and nobody has listened to the new sounds** (`groupChew`, `groupGulp`, `groupSpit`).
+
+**Was.** Sixteen words into four bins of four. After the user called it boring, words got acts: animals hop, ABC words climb like stairs (`Word` in `GroupsPieces.tsx`). The *words* are alive now. The bins are still rectangles, and they check themselves only when they hold four.
 
 **Idea: the bins are creatures with tastes.** Each is a box with a lid for a mouth and its own face. It opens for the word in your hand, and holds what it's given in its cheeks.
 
