@@ -449,7 +449,7 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Nim
 
-**Status:** ✅ #193 · **Wave:** 3 · **Today:** 5 of 12 · **Route:** D · **Size:** M
+**Status:** ✅ #193 · **Wave:** 3 · **Was:** 5 of 12, **now** 11 · **Route:** D · **Size:** M
 
 **Built (2026-12-31).** This idea, in 3D, with Ip across the table (Ip is the opponent now), Pi beside your bowl, and macarons in place of sweets. Picked by the user from a playable lab prototype. They found Ip's stretching arm weird, so Ip goes to the macarons instead: no arm ever gets longer. What's below is the plan as it was. Not measured: a real phone's frame rate.
 

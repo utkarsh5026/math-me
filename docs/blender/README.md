@@ -1,0 +1,168 @@
+# Blender: redesigning the games we have
+
+**The goal: every game MathMe has today gets redesigned with Blender, as far as its puzzle allows.** Real, soft, smooth things you want to pick up, in a place that somebody lives in. Set by the user on 31 December 2026, after Nim: "we need to [be] very ambitious and we will design our current games with it".
+
+Ambitious means a new idea for the game, not a nicer picture of the old one. Nim didn't get better sweets. It got a table, towers, weight, and Ip hopping over to take its share.
+
+**Where this fits.** Three plans meet in every redesign. `CLAUDE.md` always wins.
+
+| Plan | Answers |
+|---|---|
+| This page | Which game next, what Blender does for it, how to make the models |
+| [`docs/feel/`](../feel/README.md) | What the level is (9 of 12 or better), each game's idea and moments, the "Done when" list |
+| [`docs/characters/`](../characters/README.md) | Who Pi and Ip are, and the look every character must pass |
+
+To start a game: `/lift <game>`. Everything in the tables below is an **idea to try in the lab, not a decision**. The user picks from playable looks.
+
+---
+
+## What the user wants to see
+
+- **Smooth.** "Make sure that everything [is] smoother." Round, soft light. **No fur.**
+- **Cute and welcoming, never scary.** The rules are in [the look](../characters/README.md#the-look-rules-for-a-character).
+- **Natural movement.** A long stretching arm looked weird. A character walks to what it wants.
+- **Something to play with,** not a picture: the lab version runs on the real rules.
+
+## What Blender gives a game
+
+1. **Shapes that can't be drawn by hand:** cloth with folds, a biscuit's ruffled edge, a carved letter, dough.
+2. **Soft shade in every corner,** worked out once in Blender and stored in the model, so a phone does no work for it.
+3. **One look for the whole app.** The same light, the same softness, the same Pi.
+4. **Pictures as well as models.** Blender can also render a thing once, for flat boards and for phones without 3D.
+
+What it doesn't give: movement, feelings, sound, a good idea. Those are still ours, in code.
+
+---
+
+## The three ways in
+
+A camera costs clarity, so how much of a game turns 3D depends on what the player has to read.
+
+| | Way | When | Example |
+|---|---|---|---|
+| **W** | **Whole game in 3D.** The board and its pieces are Blender models | The pieces are solid things you handle, and nothing small has to be read | Nim, Kitchen |
+| **S** | **3D stage, clear board.** Somebody and something in 3D beside, behind or after a board that stays flat | Numbers, letters, crossings or a count must be read exactly | Pi catching stars on the results screen |
+| **P** | **Pictures.** Blender renders each piece from a few sides, and the page shows the pictures | Many small characters on a flat board | None yet: step C6 in the characters plan |
+
+If W and S both work, try both in the lab.
+
+---
+
+## Every game
+
+**Today** is the score out of 12 in [`docs/feel`](../feel/README.md#where-every-game-stands). Status: 💡 idea · 🧪 in the lab · 🔨 building · ✅ shipped (PR) · ❌ dropped (why).
+
+### 1. First: the most to gain
+
+Flat today, or already in 3D with the models half made. In this order.
+
+| | Game | Today | Way | The idea |
+|---|---|---|---|---|
+| ✅ #193 | **Nim** | 11 | W | Macaron towers at Ip's own table |
+| 🧪 | **Kitchen** | 12 | W | The soft-toy cast the user liked is in the lab. Left: food to match, then into the real game (steps C1 and C2) |
+| 💡 | **Slide** | 4 | W | Chunky painted wood blocks in a tray, numbers carved in. Push a line and they knock on one after another. Somebody lives in the gap and ducks when a block comes |
+| 💡 | **Make 24** | 2 | W or S | Four lumps of dough with their numbers pressed in. Squash two together and they become one. The last goes on Pi's scale, and 24 rings the bell. Numbers always face you |
+| 💡 | **Beat Tables** | 2 | W | A toy xylophone at your feet, notes rolling down a road to it, and a soft-toy band that arrives as you keep the beat |
+| 💡 | **Past Me** | 8 | W | A model stage seen from the front: crates with height, doors that sink, pads that give under your feet. Pi is the actor and its own past selves |
+| 💡 | **Curtain** | 7 | W | A small theatre with real cloth that sways, opens and falls. Pi the magician |
+| 💡 | **Wrap** | 6 | W or S | Belts over real rollers, so you see what leaves on the right travel under and come up on the left |
+| 💡 | **Dollar Game** | 7 | W | A village at evening. Out of debt, a window lights and the chimney smokes. Coins roll along the paths |
+
+### 2. Solid things that are drawn by hand today
+
+Already lifted and liked. The show, its timings and its tests stay; Blender models replace the drawings. Each goes to the lab **beside today's version** and must be clearly better to go in.
+
+| | Game | Today | Way | The idea |
+|---|---|---|---|---|
+| 💡 | **Pancakes** | 9 | W | Thick, soft pancakes that flop, butter that slides, syrup that runs |
+| 💡 | **Dominoes** | 11 | W | Real dominoes with sleepy faces. The camera still rises to straight above for the proof |
+| 💡 | **Borders** | 11 | W | A layer cake with cream, sponge and berries you could eat |
+| 💡 | **Pour** | 12 | W | Blown-glass jugs with moods. The levels stay exact to read |
+| 💡 | **Roll** | 10 | W | A soft, heavy die on a felt tray. **Never eyes for pips:** the user found that scary |
+| 💡 | **Robots** | 11 | W | Zip, Bop and Pip as wind-up toys in a playroom |
+| 💡 | **Balance** | 10 | W | Pi is the scales, with real trays and thick coins that tumble |
+| 💡 | **Bigger?** | 1 | S | The two pals and their seesaw. The sums stay flat. (The score is from before #163) |
+| 💡 | **Deck Run** | 11 | S | Pi the dealer, a felt table and real chips. The cards stay flat and sharp |
+| 💡 | **Digit span** | 10 | W | A wooden train on a table. How long each digit can be read must not change |
+| 💡 | **Checkout** | 11 | S | Pi's lift as a toy. The dartboard still faces you |
+| 💡 | **Code** | 10 | S | The owls and their tree door. The dials stay put under a finger |
+| 💡 | **Keys** | 10 | W | Heavy brass keys, and doors that swing open on the next room |
+
+### 3. The board stays flat
+
+What's to be read is the puzzle. Blender goes into who is watching, what you win and how it ends.
+
+| | Game | Today | Way | The idea |
+|---|---|---|---|---|
+| 💡 | **Bridges** | 9 | P | Island animals as soft toys (step C10) |
+| 💡 | **Shopkeeper** | 9 | P | The customers, and coins with weight (step C11) |
+| 💡 | **Boss Battle** | 11 | S | The bosses as big soft toys above the sum card |
+| 💡 | **Cut** | 10 | S | Ip on the other side of the building site. *#192 is putting Ip in now; start after it* |
+| 💡 | **Pi cheats** | 6 | S | Glass jars that fill up. The cheat plays against you, so it should be Ip, and its paw takes the jar |
+| 💡 | **One Lie** | 8 | S | Pi on the lie detector, and the nose that grows |
+| 💡 | **Rule** | 9 | P | Bruno at his door, and the party behind it |
+| 💡 | **Pattern** | 10 | P | The band as soft toys on a real stage |
+| 💡 | **Traffic** | 10 | P | Toy cars seen from above, exactly on their squares |
+| 💡 | **Gears** | 9 | P | Painted wooden gears with their riders |
+| 💡 | **Compass** | 8 | P | The buddies you find, and a shelf where they gather |
+| 💡 | **Fold** | 11 | S | Only the shelf of finished pals. The paper is the game |
+| 💡 | **Achoo** | 9 | S | Only its ending: it is a comic on purpose |
+| 💡 | **Glow** | 10 | P | Who is in the windows, and the house at the end |
+| 💡 | **Loop** | 9 | S | The scoop of ice cream at the end, for real |
+| 💡 | **Mines** | 7 | S | The jar of sweets you saved |
+| 💡 | **Sum Trail** | 7 | S | A bowl the cleared balls tumble into (Nim's falling macarons, again) |
+| 💡 | **Liars** | 7 | P | Portraits. *#188 is redrawing them now; start after it* |
+| 💡 | **Dots** | 5 | S | *#181 is building a lantern of fireflies; start after it* |
+| 💡 | **Pop** | 6 | P | Sea creatures. *#182 is building them now; start after it* |
+| 💡 | **Chime** | 4 | W | Bells that swing. *#180 is building them now; start after it* |
+| 💡 | **Sprint**, **Survival**, **Adaptive**, **Tricks** | 1 to 5 | S | The strip above the card (#186), with the soft-toy Pi running along it. (Scores are from before #186) |
+| 💡 | **Hive**, **Trace** | 5 | S | One garden both games plant: flowers that grow from the words you found |
+| 💡 | **Ladder** | 6 | S | Pi climbing past roofs, clouds and stars |
+| 💡 | **Cipher** | 5 | S | A bottle on a beach, and a little sailor who needs it read |
+| 💡 | **Cryptic** | 3 | S | The machine it says it is: funnels, a lever, moving parts |
+| 💡 | **Fill-in** | 3 | S | Heavy metal type that drops into its frame |
+| 💡 | **Word square** | 4 | S | Wooden letter blocks. Letters stay flat and facing you |
+| 💡 | **Groups** | 5 | S | Four hungry boxes with lids for mouths |
+
+### 4. Ask first
+
+The user loves these as they are. Nothing starts here without their word.
+
+| | Game | Today | Way | If they say yes |
+|---|---|---|---|---|
+| 💡 | **Hex** | 11 | S | The rivals. Ip is already there |
+| 💡 | **Untangle** | 9 | S | Nothing on the board: whether two flat lines cross is the whole puzzle |
+| 💡 | **Chaser** | 12 | W | The sweets and the monsters (step C12) |
+| 💡 | **Gate Runner** | 11 | W | A crowd of soft-toy Pis. 220 at once is the hard part |
+
+---
+
+## How to redesign one
+
+Nim is the example to copy: its lab version, its change of mind and its build are all in #193.
+
+1. **Find the idea.** Read the game, its section in `docs/feel/` and what the user has said about it. Say in one line what the player will want to touch.
+2. **Sculpt it in a script** in `src/lab/blender/`, never a hand-edited `.blend`. `table.py` is a short one to start from.
+3. **Two or three playable looks** in `/lab`, on the real rules. **Stop and let the user choose.**
+4. **Rules in time, apart from the picture.** One file in `src/lib/` says what happens and when, with tests. The 3D only shows it (`nimDuel.ts` and `nimShow.ts`).
+5. **Build it on the shared parts:** `useBuddies` (it stops drawing when nothing moves or nobody can see it, simplifies on a slow phone, and fetches a game's own code and models through `also`) and `painter.ts` (light and shadow).
+6. **A flat version of the same game,** for browsers without 3D and while the models load. The 3D can take over in the middle of a game.
+7. **A real button for every piece,** so keys and screen readers play the whole game.
+8. **Test the show against the rules:** it draws only models the app ships, a tap takes exactly what is under the finger, and nothing is lost (`nimShow.test.ts`).
+9. **Finish** as `/lift` says, then set ✅ here and add to the Log.
+
+Build a shared part inside the first game that needs it, and share it on the second. The likely ones: things that fall and settle (from Nim: Sum Trail, Mines, Pi cheats), cloth (Curtain), carved numbers and letters (Slide, Make 24, Word square).
+
+## Limits
+
+| | At most | Nim, for scale |
+|---|---|---|
+| Models or pictures for one game | 400 KB zipped, and aim for far less | 18 KB, plus Pi and Ip (188 KB, shared by every game) |
+| First download of the app | Nothing. A game's models load when it opens | Nothing |
+| Time to the first move | A second or two, with the flat version until the 3D is ready | 1.5 s |
+
+**A gate: the first real phone.** No game in real 3D has had its speed measured on a phone yet. The user plays Nim's Hard level on theirs. If it stutters, fix that before the next game goes in, because every game after it uses the same painter. Lab work can go on meanwhile.
+
+## Log
+
+- 2026-12-31 · The plan was written, with an idea for every game we have. Nim (#193) is the first one done.
