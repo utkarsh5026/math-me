@@ -1,8 +1,9 @@
 """
-Sculpts the lab's Kitchen cast in Blender and writes cast.bin.
+Sculpts the lab's characters in Blender: cast.py (Kitchen) into cast.bin and pi.py (Pi) into pi.bin.
 
     pip install bpy numpy      (Blender as a Python package; made with 5.3)
-    python src/lab/blender/build.py
+    python src/lab/blender/build.py            (both)
+    python src/lab/blender/build.py pi         (one)
 
 Everything is in the game's own space (x right, y up, z towards you) and sits
 around the same middle as the solid it stands in for, so the scene's own
@@ -17,8 +18,7 @@ from mathutils import Euler, Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cast.bin')
-ONLY = set(sys.argv[1:])
+HERE = os.path.dirname(os.path.abspath(__file__))
 WHITE, INK, CREAM = '#ffffff', '#2a1f5c', '#fff2da'
 MODELS = []
 # Blender opens with a cube in the middle, which would shade everything.
@@ -216,7 +216,6 @@ def bake(p, tri, n, near, reach):
 
 
 def model(name, *pieces, near=(), reach=0.7, lit=False):
-    if ONLY and name not in ONLY: return
     p, n, c, s = (np.concatenate([q[k] for q in pieces]) for k in range(4))
     lo, hi = p.min(0), p.max(0); mid = (lo + hi) / 2; half = max((hi - lo).max() / 2, 1e-6)
     key = np.concatenate([np.round((p - mid) / half * 32767), np.round(n * 60) * 2, np.round(c * 255), np.round(s[:, None] * 255)], 1).astype(np.int32)
@@ -232,10 +231,10 @@ def model(name, *pieces, near=(), reach=0.7, lit=False):
     print(f'{name:14} {len(u):6} corners {len(tri):6} triangles  light {ao.min():.2f} to {ao.max():.2f}', flush=True)
 
 
-exec(open(os.path.join(os.path.dirname(OUT), 'cast.py')).read())
-
-if not ONLY:
+for part in sys.argv[1:] or ('cast', 'pi'):
+    MODELS.clear()
+    exec(open(os.path.join(HERE, part + '.py')).read())
     head = json.dumps([m[0] for m in MODELS]).encode(); head += b' ' * (-len(head) % 4)
     body = b''.join(v + i + b'\0' * (-len(i) % 4) for _, v, i in MODELS)
-    open(OUT, 'wb').write(struct.pack('<I', len(head)) + head + body)
-    print('cast.bin', os.path.getsize(OUT) // 1024, 'KB,', sum(m[0]['tris'] for m in MODELS), 'triangles')
+    open(os.path.join(HERE, part + '.bin'), 'wb').write(struct.pack('<I', len(head)) + head + body)
+    print(part + '.bin', (len(head) + len(body)) // 1024, 'KB,', sum(m[0]['tris'] for m in MODELS), 'triangles')

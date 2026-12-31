@@ -12,6 +12,7 @@ A plan for giving MathMe's games better characters with Blender, written so an a
 
 - First Blender cast for Kitchen, 30 December 2026: "The guests and the tools look scary to look at i want cuteness and welcoming feeling".
 - Second cast, the soft toys: "this is much better". Then the ask for this plan.
+- Pi with brain folds, 31 December 2026: "looks like a swollen walnut". Pi "should look properly cute, round, welcoming. Nobody should feel scared or disgusted by looking at it". They like Paimon in Genshin Impact, and how she helps you find your way: "I want our Pi to behave like that".
 - From before: loves Hex's characters and Untangle's looks; dislikes characters who all share one face, faces that go still, and dark blue backgrounds. Found a die with eyes for pips scary (`rollArt.ts`).
 
 ---
@@ -26,7 +27,8 @@ Every character passes this list before the user sees it.
 | **Eyes** | Dark, wet dots with one big light and one small. Low on the head and wide apart | White eyeballs, heavy lids, small pupils |
 | **Mouth** | Small, close under the eyes. Opens to a round laugh with a tongue | Big lips, rows of teeth, a gaping hole |
 | **Colour** | Pastel, with one stronger accent (a scarf, a bow) | Dark or dirty skin, strong red |
-| **Surface** | Matt, with soft shadows in the creases | Shiny plastic, hard black shadows |
+| **Surface** | Smooth, round and matt | Folds, wrinkles, lumps or anything from inside a body. Shiny plastic, hard black shadows |
+| **The back** | As sweet as the front: a tail, a cape, a star | Whatever was left over |
 | **Tools** | Pillows of the real thing, no edge or point | Blades, prongs, spikes |
 | **Bad news** | Sad, sheepish or worried: small brows, one tear | Anger, glaring, turning red |
 | **Waiting** | Breathes, blinks, looks at what's happening | A frozen face |
@@ -36,6 +38,16 @@ Every character passes this list before the user sees it.
 **The squint test.** Shrink it to 64 pixels. Can you still tell who it is and how it feels? If not, make the shapes bigger, not more detailed.
 
 ---
+
+## Pi, the guide
+
+Pi is our own character. From Paimon it takes the job, not the looks: a small friend who floats beside you and shows you the way.
+
+- **Always floating**, with a trail of stars when it flies. It looks where it's going, then turns round to you.
+- **Goes first.** It flies ahead to a place, points at it, and says one short, warm line about it.
+- **The golden π over its head** is Pi's own sign. It shines when Pi has something to tell you.
+- **Has company manners.** Never in the way of a board, never talks over your thinking, never waits to be tapped away. Left alone it says something small, then naps. Tap it and it giggles.
+- **Never gives a move away.** In a puzzle, Pi's help follows the hint rule in `CLAUDE.md`: a way of looking first, a single move only last.
 
 ## Two ways into a game
 
@@ -85,7 +97,7 @@ Pi is on nearly every screen, so this is the biggest win and the biggest risk. I
 
 | | Step | Done when | Size |
 |---|---|---|---|
-| **C7** 💡 | **Pi as a soft toy, in the lab.** Two or three versions beside today's Pi, with the moods that matter most: waiting, thinking, happy, oops, party | The user picks one, or keeps today's Pi | M |
+| **C7** 🧪 | **Pi as a soft toy, in the lab.** Three versions beside today's Pi, and a small world where Pi shows you round | The user picks one, or keeps today's Pi | M |
 | **C8** 💡 | **Nim, the first game with the new Pi.** It is waiting for its rebuild, and its plan is already "you and Pi at the same table" ([section](../feel/games-1-rebuild.md#nim)) | Nim meets its own list in `docs/feel`, and its sweets are still real buttons | L |
 
 If the user picks a new one, the same Pi can then walk onto the stages that already draw Pi on a canvas: Chaser, Gate Runner, Balance, Checkout, Deck Run, Pancakes, Keys and Digit span. They share two drawings today (`drawPi` in `chaserArt.ts` and `stampedeArt.ts`), so most of that work is done twice, not eight times.
@@ -151,6 +163,8 @@ Reduced motion: no bobbing or breathing, but faces still change, because they te
 
 ## Log
 
+- 2026-12-31 · C7 again, from scratch: Round, Little and Cosy Pi, smooth all round, floating, with six islands (Home's six groups) that Pi flies you to and talks about. Waiting for the user's pick.
+- 2026-12-31 · C7, first try: Pi with brain folds. The user found the back like "a swollen walnut". Dropped.
 - 2026-12-31 · Plan written.
 - 2026-12-30 · Kitchen lab, second cast: soft toys. The user liked it.
 - 2026-12-30 · Kitchen lab, first cast: detailed, shiny, white eyeballs. The user found it scary.

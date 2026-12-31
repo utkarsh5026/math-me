@@ -12,19 +12,18 @@ interface Model { name: string; mid: V3; half: number; verts: number; tris: numb
 interface Item extends Finish { s: Solid; m: Mat; c: V3 }
 interface Mesh { a: WebGLVertexArrayObject; n: number; model?: Model }
 
-let cast: { list: Map<string, Model & { v: number; i: number }>; bin: ArrayBuffer } | null = null
-/** Fetches the models once. */
-export async function loadCast() {
-  if (cast) return
-  const got = await fetch(castUrl)
-  if (!got.ok) throw new Error(`cast.bin: ${got.status}`)
-  const bin = await got.arrayBuffer(), size = new DataView(bin).getUint32(0, true), list = new Map<string, Model & { v: number; i: number }>()
+const cast = new Map<string, Model & { v: number; i: number; bin: ArrayBuffer }>(), asked = new Map<string, Promise<void>>()
+async function load(url: string) {
+  const got = await fetch(url)
+  if (!got.ok) throw new Error(`models: ${got.status}`)
+  const bin = await got.arrayBuffer(), size = new DataView(bin).getUint32(0, true)
   let at = 4 + size
-  for (const m of JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, size))) as Model[]) { const i = at + m.verts * 16; list.set(m.name, { ...m, v: at, i }); at = i + Math.ceil((m.tris * 6) / 4) * 4 }
-  cast = { list, bin }
+  for (const m of JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, size))) as Model[]) { const i = at + m.verts * 16; cast.set(m.name, { ...m, v: at, i, bin }); at = i + Math.ceil((m.tris * 6) / 4) * 4 }
 }
+/** Fetches a file of models once. */
+export function loadCast(url = castUrl) { if (!asked.has(url)) asked.set(url, load(url)); return asked.get(url)! }
 /** The triangles in a list of solids, whoever made them. */
-export const trianglesIn = (s: Solid) => cast?.list.get(s)?.tris ?? (shapeOf(s)?.i.length ?? 0) / 3
+export const trianglesIn = (s: Solid) => cast.get(s)?.tris ?? (shapeOf(s)?.i.length ?? 0) / 3
 
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }
 
@@ -80,10 +79,10 @@ export class CastPainter implements Brush {
   private mesh(s: Solid): Mesh {
     const old = this.meshes.get(s)
     if (old) return old
-    const gl = this.gl, a = gl.createVertexArray(), model = cast?.list.get(s), load = (v: AllowSharedBufferSource, i: AllowSharedBufferSource) => { gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, i, gl.STATIC_DRAW) }
+    const gl = this.gl, a = gl.createVertexArray(), model = cast.get(s), load = (v: AllowSharedBufferSource, i: AllowSharedBufferSource) => { gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, i, gl.STATIC_DRAW) }
     let m: Mesh
     if (model) {
-      load(new Uint8Array(cast!.bin, model.v, model.verts * 16), new Uint16Array(cast!.bin, model.i, model.tris * 3))
+      load(new Uint8Array(model.bin, model.v, model.verts * 16), new Uint16Array(model.bin, model.i, model.tris * 3))
       gl.vertexAttribPointer(0, 3, gl.SHORT, true, 16, 0); gl.vertexAttribPointer(3, 1, gl.SHORT, true, 16, 6); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 16, 8); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 16, 12)
       for (const k of [0, 1, 2, 3]) gl.enableVertexAttribArray(k)
       m = { a, n: model.tris * 3, model }
@@ -98,7 +97,7 @@ export class CastPainter implements Brush {
   }
   draw(s: Solid, m: Mat, c: V3 | string = '#ffffff', f?: Finish) {
     // A model's corners are kept as whole numbers from its middle out; this puts them back to size.
-    const o = cast?.list.get(s), at = o ? mul(m, new Float32Array([o.half, 0, 0, 0, 0, o.half, 0, 0, 0, 0, o.half, 0, ...o.mid, 1])) : m
+    const o = cast.get(s), at = o ? mul(m, new Float32Array([o.half, 0, 0, 0, 0, o.half, 0, 0, 0, 0, o.half, 0, ...o.mid, 1])) : m
     this.list.push({ s, m: at, c: typeof c === 'string' ? rgb(c) : c, ...f, shine: f?.shine ?? (o ? 1 : undefined) })
   }
   flush(lens: Lens, w: number, h: number, mood: Mood) {
