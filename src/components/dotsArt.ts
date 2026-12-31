@@ -140,26 +140,26 @@ export function drawLantern(c: Ctx, fs: readonly Facet[], pose: Pose3, dark: boo
 export interface BugPose { t: number; /** Wings: how fast they beat. */ fly?: number; mood?: 'sit' | 'fly' | 'love' | 'alone' | 'wave'; lx?: number; ly?: number; shut?: boolean }
 /** A firefly whose body is its colour's shape, about 26 across, round (0, 0). Every kind has its own face. */
 export function drawBug(c: Ctx, i: number, p: BugPose) {
-  const h = HUE[i], r = 12.5, beat = p.fly ? Math.sin(p.t * 46) : Math.sin(p.t * 2 + i) * 0.12, m = p.mood ?? 'sit'
+  const h = HUE[i], r = 12.5, beat = p.fly ? Math.sin(p.t * 46) : Math.sin(p.t * 2 + i) * 0.12, m = p.mood ?? 'sit', ax = i === 5 ? -5 : 0
   for (const d of [-1, 1]) {
     c.save(); c.translate(d * 6, -4); c.rotate(d * (p.fly ? 0.5 + beat * 0.55 : 0.95 + beat)); c.fillStyle = 'rgba(255,255,255,0.86)'; c.strokeStyle = css(h.side, 0.4); c.lineWidth = 0.8
     c.beginPath(); c.ellipse(0, -11, 5.6, 11, d * 0.2, 0, TAU); c.fill(); c.stroke(); c.restore()
     line(c, 1.7, h.dark, () => { c.moveTo(d * 3, -10); c.quadraticCurveTo(d * 4, -17, d * 8, -18 + Math.sin(p.t * 5 + d) * 0.8) }); ball(c, d * 8, -18 + Math.sin(p.t * 5 + d) * 0.8, 2, 2, h.dark)
     if (!p.fly) line(c, 2.4, h.dark, () => { c.moveTo(d * 4, 8); c.lineTo(d * 4.6 + Math.sin(p.t * 6 + d * 2 + i) * 1.2, 14.5) })
-    if (m === 'wave' || m === 'love') line(c, 2.4, h.dark, () => { c.moveTo(d * 9, 1); c.lineTo(d * 15, -4 + Math.sin(p.t * 13 + d) * (m === 'wave' ? 4 : 1)) })
+    if (m === 'wave' || m === 'love') line(c, 2.4, h.dark, () => { c.moveTo(ax + d * 9, 1); c.lineTo(ax + d * 15, -4 + Math.sin(p.t * 13 + d) * (m === 'wave' ? 4 : 1)) })
   }
   mark(c, i, r, h.hex, h.dark, 3.4); c.save(); shape(c, i, r); c.clip(); ball(c, -4, -7, 7, 5, 'rgba(255,255,255,0.32)'); c.restore()
-  // Faces: big round eyes, sleepy ones, one tooth, freckles, lashes and a sideways grin.
-  const y = [-2, 2, 0, -1, 2.5, 0][i], x0 = i === 5 ? -5 : 0, e = [2.9, 2.5, 2.9, 3.1, 3, 2.5][i], gap = i === 5 ? 3.4 : 4, lx = (p.lx ?? 0) * 1.1, ly = (p.ly ?? 0) * 1.1
+  // Faces: rosy cheeks, a tongue, freckles, one tooth, lashes and a sideways grin. Nobody frowns or sulks, however small they are drawn.
+  const y = [-2, 2, 0, -1, 2.5, 0][i], x0 = i === 5 ? -5 : 0, e = [2.9, 2.6, 2.9, 3.1, 3, 2.5][i], gap = i === 5 ? 3.4 : 4, lx = (p.lx ?? 0) * 1.1, ly = (p.ly ?? 0) * 1.1
   for (const d of [-1, 1]) {
     const x = x0 + d * gap
     if (p.shut || m === 'love') { line(c, 1.5, INK, () => { const q = m === 'love' ? -2 : 1.6; c.moveTo(x - 2.3, y); c.quadraticCurveTo(x, y + q, x + 2.3, y) }); continue }
     ball(c, x, y, e, e, '#fff'); ball(c, x + lx, y + ly, e * 0.6, e * 0.6, INK); ball(c, x + lx - 0.6, y + ly - 0.7, 0.7, 0.7, '#fff')
-    if (i === 4) line(c, 1, INK, () => { c.moveTo(x + d * 1.8, y - 2.4); c.lineTo(x + d * 3.6, y - 4) })
-    if (i === 1) { c.fillStyle = h.hex; c.fillRect(x - 3.4, y - 3.4, 6.8, 2.6) }
+    if (i === 4) line(c, 0.9, INK, () => { for (const a of [-0.15, 0.4]) { c.moveTo(x + d * 2.9 * Math.cos(a), y - 2.9 * Math.sin(a)); c.quadraticCurveTo(x + d * 4, y - 3.2 * Math.sin(a), x + d * 4.5, y - 4 * Math.sin(a) - 1) } })
   }
   const my = y + 4.4
   if (m === 'alone') ball(c, x0, my + 0.6, 1.5, 1.7, INK)
+  else if (i === 1) { c.beginPath(); c.moveTo(-2.6, my - 0.8); c.lineTo(2.6, my - 0.8); c.quadraticCurveTo(2.2, my + 2.9, 0, my + 2.9); c.quadraticCurveTo(-2.2, my + 2.9, -2.6, my - 0.8); c.fillStyle = INK; c.fill(); ball(c, 0, my + 1.8, 1.4, 0.9, '#ff8fa3') }
   else line(c, 1.5, INK, () => { c.moveTo(x0 - 2.2, my - 0.4); c.quadraticCurveTo(x0 + (i === 5 ? 1 : 0), my + 2.4, x0 + 2.2, my - 0.4) })
   if (i === 3 && m !== 'alone') { c.fillStyle = '#fff'; c.fillRect(-1, my + 0.4, 2, 1.8) }
   if (i === 0 || i === 2) for (const d of [-1, 1]) ball(c, d * 7, my - 1, 1.6, 1, 'rgba(255,255,255,0.45)')
