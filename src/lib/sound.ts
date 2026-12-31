@@ -1000,6 +1000,12 @@ export const sfx = {
   groupSnap() { if (!on()) return; [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, i * 0.035, 0.06, 'triangle', 0.08)); tone(190, 0.16, 0.12, 'sine', 0.16, 110) },
   /** Groups: a wrong bin, the four words spring back to the pile. A falling sine glide under a soft double bonk. */
   groupBounce() { if (!on()) return; tone(520, 0, 0.22, 'sine', 0.08, 220); tone(180, 0.02, 0.09, 'square', 0.05); tone(150, 0.11, 0.1, 'square', 0.045) },
+  /** Groups: a full bin chews its four. Three crunchy bites a third of a second apart, the same whether the four is right or wrong. */
+  groupChew() { if (!on()) return; [0, 0.32, 0.64].forEach((at, i) => { hiss(at, 0.07, 0.08, 2600 - i * 250, 700); tone(170 - i * 12, at, 0.08, 'square', 0.035, 90) }) },
+  /** Groups: a right four is swallowed, a low glug that drops. */
+  groupGulp() { if (!on()) return; tone(430, 0, 0.15, 'sine', 0.12, 170); tone(230, 0.1, 0.14, 'sine', 0.1, 120) },
+  /** Groups: a wrong four is spat back, a puff of air and a short raspberry. */
+  groupSpit() { if (!on()) return; hiss(0, 0.13, 0.11, 3400, 900); tone(96, 0.03, 0.24, 'sawtooth', 0.045, 70) },
   /** Rule: a digit goes into the trio, a soft triangle blip pitched by the digit (a whole tone each), so a trio plays as three notes. */
   ruleDigit(v: number) { if (!on()) return; tone(330 * Math.pow(2, (v * 2) / 12), 0, 0.09, 'triangle', 0.1) },
   /** Rule: a trio at the club door, two low knocks with a woody click. */
