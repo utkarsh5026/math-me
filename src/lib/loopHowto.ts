@@ -18,7 +18,7 @@ export type LoopDemo = {
   marks: readonly number[]
   /** The dot the finger is pressed on while dragging. */
   held: number | null
-  /** The loop is closed and every number is right: the gumball rolls and the jar fills. */
+  /** The loop is closed and every number is right: the loop is scooped up and its sweets land as candies. */
   won: boolean
   pi: 'idle' | 'think' | 'oops' | 'cheer' | 'party'
 }
