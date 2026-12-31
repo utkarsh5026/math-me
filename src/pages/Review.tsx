@@ -20,7 +20,7 @@ const BOX_COLORS = ['#ff6b6b', '#ffa76b', '#ffc83d', '#6fd3ff', '#22c493']
 export default function Review() {
   const d = useData()
   const [phase, setPhase] = useState<'list' | 'play' | 'done'>('list')
-  const [out, setOut] = useState<{ r: DrillResult; reward: Reward } | null>(null)
+  const [out, setOut] = useState<{ r: DrillResult; rang: boolean; reward: Reward } | null>(null)
   const [run, setRun] = useState(0)
   const queue = useRef<Problem[]>([])
   const retried = useRef(new Set<string>())
@@ -55,16 +55,16 @@ export default function Review() {
     count.current.mastered = a.correct && !getData().cards[a.problem.text]
     if (!a.correct) { retried.current.add(a.problem.text); queue.current.push(a.problem) }
   }, [])
-  const done = useCallback((r: DrillResult) => {
+  const done = useCallback((r: DrillResult, rang: boolean) => {
     const s = summarise(r)
     const reward = completeDrill('review', r, { score: s.correct, review: false })
-    setOut({ r, reward }); setPhase('done')
+    setOut({ r, rang, reward }); setPhase('done')
   }, [])
 
-  if (phase === 'play') return <Drill key={run} next={next} onAnswer={onAnswer} onDone={done} endable status="Review" avoidRepeat={false} quitTo="/review" scene={scene} outro={FINISH_MS} />
+  if (phase === 'play') return <Drill key={run} place="box" next={next} onAnswer={onAnswer} onDone={done} endable status="Review" avoidRepeat={false} quitTo="/review" scene={scene} outro={FINISH_MS} />
   if (phase === 'done' && out) {
     const s = summarise(out.r)
-    return <DrillResults result={out.r} reward={out.reward} onAgain={dueCards().length ? start : () => setPhase('list')} againLabel={dueCards().length ? 'Review more' : 'Back to deck'}
+    return <DrillResults result={out.r} rang={out.rang} reward={out.reward} onAgain={dueCards().length ? start : () => setPhase('list')} againLabel={dueCards().length ? 'Review more' : 'Back to deck'}
       kicker="REVIEW COMPLETE" headline={`${s.correct}/${s.n}`} sub="Correct cards moved up a box. Missed ones start over." />
   }
 
