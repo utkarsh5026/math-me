@@ -83,3 +83,6 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; -webk
 .num { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
 button, a { -webkit-user-select: none; user-select: none; }
 :focus-visible { outline: 3px solid var(--color-violet); outline-offset: 2px; border-radius: 12px; }
+
+/* Home, while the sun goes down or comes up (src/pages/Home.tsx). */
+.dusk { transition: background-color 1.6s ease, color 1.6s ease, box-shadow 1.6s ease !important; }

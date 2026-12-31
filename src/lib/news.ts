@@ -38,6 +38,8 @@ export interface NewsItem {
 export const NEWS: readonly NewsItem[] = [
   { id: 'dots-fireflies', date: '2026-12-31', kind: 'update', to: '/dots', title: 'Dots: let the fireflies out',
     text: 'Every colour is a firefly with its own shape now. Two of a kind fly off together. Empty the whole deck without a hint and see how they dance.' },
+  { id: 'meet-ip', date: '2026-12-31', kind: 'update', to: '/nim', title: 'Uh-oh, Pi has a twin!',
+    text: 'Pi lives on a hill on Home now, and naughty Ip plays against you in Nim and Hex. Can you make it stamp its feet?' },
   { id: 'glow-windows', date: '2026-12-31', kind: 'update', to: '/glow', title: 'Glow: goodnight, everybody',
     text: 'Every light is somebody\'s bedroom window now. Pull the blinds, put them all to sleep, and find out what the wall belongs to. There are three to see.' },
   { id: 'loop-scoop', date: '2026-12-31', kind: 'update', to: '/loop', title: 'Loop: the big scoop',

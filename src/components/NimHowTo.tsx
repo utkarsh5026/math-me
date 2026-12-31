@@ -1,6 +1,7 @@
 import { LayoutGroup } from 'motion/react'
 import HowTo, { type Aim } from './HowTo'
-import Mascot from './Mascot'
+import { BuddyFace } from './buddies/Buddy'
+import { feelOf } from './buddies/faces'
 import { Bowl, Mound } from './NimPieces'
 import { moundRows } from '../lib/nim'
 import type { Shot } from '../lib/howto'
@@ -24,10 +25,10 @@ function Board(step: NimStep, { demo: d, taps }: Shot<NimDemo, NimTarget>, aim: 
     <div style={{ minHeight: 300 }}>
       <LayoutGroup id={group}>
         <div className="flex items-center gap-3">
-          <Mascot mood={d.pi} size={52} />
+          <BuddyFace who="ip" feel={feelOf(d.pi)} size={64} />
           <div className="flex min-h-16 flex-1 items-center rounded-2xl bg-soft px-3 py-2 font-bold">{d.said}</div>
         </div>
-        <div className="ml-auto mt-3 w-1/2"><Bowl ids={[...d.bowls.pi]} label="Pi's bowl" batch={[...d.batch]} size={SIZE} /></div>
+        <div className="ml-auto mt-3 w-1/2"><Bowl ids={[...d.bowls.pi]} label="Ip's bowl" batch={[...d.batch]} size={SIZE} /></div>
         <div className="mt-3 flex items-end justify-center gap-5">
           {d.heaps.map((size, hi) => {
             const ids = Array.from({ length: size }, (_, i) => `${hi}-${i}`)
