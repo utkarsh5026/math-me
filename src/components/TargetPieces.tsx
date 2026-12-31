@@ -59,7 +59,7 @@ export function FlatTable({ hand, feel, still, unit = 5, onTap, onDrop, aim }: {
   hand: TargetHand; feel: Face; still: boolean; /** A single number, in rem. */ unit?: number
   onTap: (id: number) => void; onDrop?: (id: number, on: number | null) => void; aim?: (id: number) => (el: HTMLElement | null) => void
 }) {
-  const box = useRef<HTMLDivElement>(null), els = useRef(new Map<number, HTMLElement>()), dragged = useRef(false), { ask, last, proved } = hand
+  const box = useRef<HTMLDivElement>(null), els = useRef(new Map<number, HTMLElement>()), dragged = useRef(false), { ask, last } = hand
   const won = feel === 'party' && last
   const under = (id: number, x: number, y: number) => {
     let best: number | null = null, near = 1e9
@@ -68,11 +68,11 @@ export function FlatTable({ hand, feel, still, unit = 5, onTap, onDrop, aim }: {
   }
   return (
     <div className="flex h-full flex-col rounded-[28px] bg-soft p-2">
-      <div className="flex h-20 shrink-0 items-center gap-2 pl-2"><BuddyFace who="pi" feel={feel} size={72} /><Scale value={proved ?? last?.value ?? null} gone={!!won} from={last?.from ?? [0, 1, 2, 3]} still={still} /></div>
+      <div className="flex h-20 shrink-0 items-center gap-2 pl-2"><BuddyFace who="pi" feel={feel} size={72} /><Scale value={last?.value ?? null} gone={!!won} from={last?.from ?? [0, 1, 2, 3]} still={still} /></div>
       <div ref={box} className="relative min-h-0 flex-1">
         {won && <Rang l={won} still={still} />}
         <AnimatePresence>
-          {(last || proved ? [] : hand.lumps).map(l => <Ball key={l.id} l={l} hand={hand} unit={unit} still={still} box={box} carry={!!onDrop}
+          {(last ? [] : hand.lumps).map(l => <Ball key={l.id} l={l} hand={hand} unit={unit} still={still} box={box} carry={!!onDrop}
             ref={el => { if (el) els.current.set(l.id, el); else els.current.delete(l.id); aim?.(l.id)(el) }} z={ask?.a === l ? 4 : undefined}
             onStart={() => { dragged.current = true }} onEnd={(x, y) => { onDrop?.(l.id, under(l.id, x, y)); window.setTimeout(() => { dragged.current = false }, 0) }}
             onTap={() => { if (!dragged.current) onTap(l.id) }} />)}

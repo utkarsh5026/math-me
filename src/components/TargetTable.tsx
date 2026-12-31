@@ -19,7 +19,7 @@ const FLAT_MS = 1100, LONGEST_MS = 4000
 
 const NOISE: Record<Noise, (n: number) => void> = {
   plop: n => { sfx.doughPlop(n) }, lift: () => { sfx.doughLift() }, touch: () => { sfx.doughTouch(); buzz(10) }, squash: () => { sfx.doughSquash(); buzz(15) }, stamp: () => { sfx.doughStamp(); buzz(25) }, part: () => { sfx.doughPart() },
-  leap: n => { sfx.doughLeap(n > 0) }, pan: n => { sfx.doughPan(n > 0); buzz(n ? 45 : 15) }, bell: () => { sfx.doughBell(); buzz([40, 370, 30, 380, 60]) }, miss: () => { sfx.doughMiss() }, nod: () => { sfx.doughNod() }, spin: () => { sfx.doughSpin() }, proved: () => { sfx.doughProved() }, poke: () => { sfx.squish() },
+  leap: n => { sfx.doughLeap(n > 0) }, pan: n => { sfx.doughPan(n > 0); buzz(n ? 45 : 15) }, bell: () => { sfx.doughBell(); buzz([40, 370, 30, 380, 60]) }, miss: () => { sfx.doughMiss() }, nod: () => { sfx.doughNod() }, poke: () => { sfx.squish() },
 }
 const hear = (what: Noise, n = 0) => { if (mayPlay()) NOISE[what](n) }
 
@@ -33,18 +33,18 @@ const hear = (what: Noise, n = 0) => { if (mayPlay()) NOISE[what](n) }
 export default function TargetTable({ hand, held, locked, aside, onWeighed, onTap }: { hand: TargetHand; held: boolean; locked: boolean; aside?: ReactNode; onWeighed: () => void; onTap?: () => void }) {
   const dark = useTheme() === 'dark', calm = !!useReducedMotion(), [, redraw] = useState(0), [late, setLate] = useState(false), [weighed, setWeighed] = useState<number | null>(null), [typing] = useState(() => new TypedSum(hand))
   const { canvas, show, live, failed } = useBuddies((_, m) => new m.TargetShow(hand), { now: true, dark, held, also: table })
-  const flat = !live && (failed || late), { ask, last, proved } = hand, result = proved ? -1 : last?.id ?? null, settled = result !== null && weighed === result
+  const flat = !live && (failed || late), { ask, last } = hand, result = last?.id ?? null, settled = result !== null && weighed === result
   const box = useRef<HTMLDivElement>(null), byKey = useRef(false)
 
   useEffect(() => { if (held) return; const t = window.setTimeout(() => { setLate(true) }, WAIT_MS); return () => { clearTimeout(t) } }, [held])
   useEffect(() => hand.on(e => {
     redraw(n => n + 1)
     if (live) return
-    if (e.kind === 'pick') { if (hand.picked !== null) hear('lift') } else if (e.kind === 'ask') hear('touch'); else if (e.kind === 'join') hear('squash'); else if (e.kind === 'undo') hear('part'); else if (e.kind === 'proved') hear('spin')
+    if (e.kind === 'pick') { if (hand.picked !== null) hear('lift') } else if (e.kind === 'ask') hear('touch'); else if (e.kind === 'join') hear('squash'); else if (e.kind === 'undo') hear('part')
   }), [hand, live])
 
   const settle = useRef(() => {})
-  useEffect(() => { settle.current = () => { if (result === null || settled) return; setWeighed(result); if (!live) hear(hand.watching ? 'nod' : proved ? 'proved' : hand.hit ? 'bell' : 'miss'); onWeighed() } })
+  useEffect(() => { settle.current = () => { if (result === null || settled) return; setWeighed(result); if (!live) hear(hand.watching ? 'nod' : hand.hit ? 'bell' : 'miss'); onWeighed() } })
   useEffect(() => {
     if (!show) return
     show.on = hear; show.onWeighed = () => { settle.current() }
@@ -69,9 +69,9 @@ export default function TargetTable({ hand, held, locked, aside, onWeighed, onTa
   const pick = (c: Choice) => { hand.join(c.op, c.first.id) }
   const at = (e: PointerEvent) => { const r = e.currentTarget.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, r.width / r.height] as const }
 
-  const off = last ? Math.abs(last.value[0] / last.value[1] - 24) : 0, feel: Face = !settled ? (result !== null || ask ? 'think' : 'wait') : proved ? 'proud' : hand.watching ? 'happy' : hand.hit ? 'party' : off <= 2 ? 'oops' : 'dizzy'
+  const off = last ? Math.abs(last.value[0] / last.value[1] - 24) : 0, feel: Face = !settled ? (result !== null || ask ? 'think' : 'wait') : hand.watching ? 'happy' : hand.hit ? 'party' : off <= 2 ? 'oops' : 'dizzy'
   const say = result !== null
-    ? !settled ? 'And it weighs…' : proved ? `The closest they get is ${lumpText(proved)}.` : hand.hit ? (hand.watching ? 'That makes 24.' : 'It rings! 24!') : `${lumpText(last!.value)}${off <= 2 ? '. So close!' : ', not 24.'} Undo and try another way.`
+    ? !settled ? 'And it weighs…' : hand.hit ? (hand.watching ? 'That makes 24.' : 'It rings! 24!') : `${lumpText(last!.value)}${off <= 2 ? '. So close!' : ', not 24.'} Undo and try another way.`
     : hand.watching ? 'Watch how it goes together.' : ask ? 'How do they go together?' : typing.text || (hand.picked !== null ? 'Now tap another one.' : 'Drop one number on another.')
   return (
     <div ref={box} onClick={onTap}>
