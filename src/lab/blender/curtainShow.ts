@@ -23,7 +23,7 @@ export abstract class CurtainShow implements BuddyShow {
   protected down = false; protected light: readonly [number, number] = [0, 3]; protected lx = 0; protected lw = 2; protected house = 0; protected open = 0; protected ov = 0; protected win = 0; protected drop = 0
   /** Which places a ⇄ under the pointer would trade. */
   hover: number | null = null
-  constructor() { this.pi.led = true; this.pi.room = 0; this.pi.hat = 1 }
+  constructor() { this.pi.led = true; this.pi.room = 0; this.pi.hat = 1.05 }
   protected get n() { return this.cards.length }
   /** Half the row, and how big the theatre is round it, so a long row gets a bigger one. */
   protected get half() { return (this.n * STEP) / 2 + 0.1 }
@@ -80,7 +80,7 @@ export abstract class CurtainShow implements BuddyShow {
   }
   /** Pi in its top hat. The hat goes wherever the hood goes. */
   protected magician(P: Pen, at: Mat, hat = WHITE) {
-    this.pi.draw({ draw: (s, m, c, f) => { P.draw(s, m, c, f); if (s === 'hood') P.draw('topHat', put(m, 0.06, 0.5, -0.06, -0.08, 0, -0.16, 0.7), hat) } }, at)
+    this.pi.draw({ draw: (s, m, c, f) => { P.draw(s, m, c, f); if (s === 'hood') P.draw('topHat', put(m, 0.05, 0.67, -0.08, -0.06, 0, -0.12, 0.62), hat) } }, at)
   }
   protected look(aspect: number, pitch: number, side: number, foot: number) {
     const t = Math.tan(FOV / 2), far = side / (aspect * t), h = far * t
@@ -106,12 +106,13 @@ export class FrontRow extends CurtainShow {
   protected side(half: number) { return half + (half / 1.75) * 0.24 }
   protected aim(aspect: number) { this.look(aspect, 0.06, this.side(this.half), 0.74 * this.k) }
   protected mood(): Mood {
-    const { k, house: h, win } = this, to: V3 = [this.lx, 0.42, 0], at: V3 = [this.lx * 0.4 - 1.2 * k, 5.6 * k, 5.4 * k], far = Math.hypot(to[0] - at[0], to[1] - at[1], to[2] - at[2])
+    const { k, house: h, win } = this, to: V3 = [this.lx, 0.42, 0], at: V3 = [this.lx * 0.4 - 1.1 * k, 4.1 * k, 6.6 * k], far = Math.hypot(to[0] - at[0], to[1] - at[1], to[2] - at[2])
     const foot = 0.35 + h * 0.65, warm: V3 = mix([1.1, 0.5, 0.22], [1.3, 0.8, 0.3], win)
     return {
       sun: mix([1.0, 0.86, 0.64], [1.1, 0.95, 0.68], win), sky: mix([0.07, 0.05, 0.12], [0.4, 0.31, 0.34], h), floor: mix([0.09, 0.04, 0.06], [0.4, 0.22, 0.2], h), top: rgb('#12060f'), low: rgb('#1c0813'),
       light: [at[0] - to[0], at[1] - to[1], at[2] - to[2]], spot: { at, to, wide: Math.atan(((this.lw + (1 - 0) * 0.32) * (this.phase === 'ok' ? 2.4 : 1)) / far) },
-      lamps: [-0.95, 0, 0.95].map(x => ({ at: [x * this.half, 0.16, 1.5] as V3, colour: times(warm, foot * 0.8), reach: 2.7 * k })),
+      // The footlights, and one soft white lamp that is only for Pi's face: it stands behind the row, so it gives nothing to the cards.
+      lamps: [...[-0.95, 0, 0.95].map(x => ({ at: [x * this.half, 0.16, 1.5] as V3, colour: times(warm, foot * 0.8), reach: 2.7 * k })), { at: [0.1 * k, 1.75 * k, 0.75 * k], colour: times([1.0, 0.92, 1.0], (0.46 + 0.14 * clamp(h, 0, 1)) * (1 - win * 0.45)), reach: 3.4 * k }],
     }
   }
   protected solids(P: Pen) {
@@ -123,10 +124,10 @@ export class FrontRow extends CurtainShow {
     P.draw(box(1, 1, 1, 0.3), put(I, 0, -0.04, 1.34 * k, 0, 0, 0, outer * 1.3, 0.045 * k, 0.06), '#ffc04a', { shine: 0.8 })
     const lamps = this.n + 1; for (let i = 0; i < lamps; i++) { const x = (i - (lamps - 1) / 2) * STEP; P.draw('footlamp', put(I, x, 0, 1.12 * k, 0, Math.PI, 0, 0.62 * k), WHITE); P.draw('bulb', put(I, x, 0.1 * k, 1.06 * k, 0, 0, 0, 0.7 * k), mix(rgb('#a8642a'), rgb('#ffe9b0'), clamp(this.house, 0, 1)), { glow: 0.9, shadow: false }); P.draw('glowy', put(I, x, 0.1 * k, 1.0 * k, 0, 0, 0, 0.42 * k), '#ffb45a', { ...SOFT, alpha: 0.16 + 0.2 * clamp(this.house, 0, 1) }) }
     // Pi on its drum, behind the row and above it. When the row is wrong it hides behind the cloth's edge.
-    const s = 0.72 * k, drum = 0.95 * k; P.draw('drum', put(I, 0, 0, -0.95 * k, 0, 0, 0, drum, 1.05 * k, drum), WHITE)
+    const s = 0.64 * k, drum = 0.95 * k, tread = 0.55 * 1.5 * k; P.draw('drum', put(I, 0, 0, -0.95 * k, 0, 0, 0, drum, 1.5 * k, drum), WHITE)
     const hand = this.phase === 'trick' ? sin(Math.min(1, this.pi.since * 3) * Math.PI) : 0
-    this.magician(P, put(I, 0, 0.58 * k + 1.05 * s, -0.9 * k, 0, 0, 0, s))
-    if (this.phase === 'trick') P.draw('wand', put(I, 0.76 * s + 0.1, 0.58 * k + 0.86 * s, -0.7 * k, 0.5, 0, -0.75 - hand * 0.7, s * 1.1), WHITE)
+    this.magician(P, put(I, 0, tread + 1.05 * s, -0.9 * k, 0, 0, 0, s))
+    if (this.phase === 'trick') P.draw('wand', put(I, 0.76 * s + 0.1, tread + 0.86 * s, -0.7 * k, 0.5, 0, -0.75 - hand * 0.7, s * 1.1), WHITE)
     // The row.
     for (const c of this.cards) {
       const m = put(this.place(c, 0.1), 0, 0, 0, 0, c.turn * Math.PI), bad = this.wrong(c), ok = this.win
@@ -146,7 +147,7 @@ export class FrontRow extends CurtainShow {
     ;(['bunny', 'bear', 'chick', 'cat', 'mouse'] as const).forEach((who, i) => {
       const x = (i - 2) * half * 0.46, up = !calm && this.phase === 'ok' ? Math.abs(sin(T * 7 + i * 1.3)) * 0.16 * k : this.phase === 'bad' ? -0.05 * k : 0, q = put(I, x, (-0.12 + [0, 0.02, -0.03, 0.02, -0.01][i]) * k + up + this.win * 0.1 * k, 2.35 * k, 0, 0, calm ? 0 : sin(T * 0.8 + i * 2) * 0.03, 0.5 * k)
       P.draw(who, q, mix(rgb(['#3d2340', '#40242c', '#46302a', '#2f2746', '#3a2838'][i]), rgb(['#ffc7d8', '#c98a5a', '#ffd766', '#9aa3e8', '#c9b7c4'][i]), this.win * 0.7), { shine: 0.04 })
-      if (this.win > 0.1 && !calm) { const f = (T * 0.75 + i * 0.31) % 1; P.draw('party', put(I, x, (0.3 + sin(f * Math.PI) * 1.9) * k, -0.5 * k, T * 3 + i, 0, T * 2, 0.6 * k * this.win), ['#ff6f91', '#6fd3ff', '#8fe0a0', '#ffd34d', '#c9a0ff'][i], { shadow: false }) }
+      if (this.win > 0.1 && !calm) { const f = (T * 0.75 + i * 0.31) % 1; P.draw('party', put(I, x, (0.3 + sin(f * Math.PI) * 1.9) * k, -1.55 * k, T * 3 + i, 0, T * 2, 0.6 * k * this.win), ['#ff6f91', '#6fd3ff', '#8fe0a0', '#ffd34d', '#c9a0ff'][i], { shadow: false }) }
     })
   }
 }
