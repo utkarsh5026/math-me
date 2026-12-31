@@ -9,7 +9,9 @@ import { sfx } from '../lib/sound'
 import { getData } from '../lib/storage'
 import { preloadPage } from '../routes'
 import { Icon } from './icons'
-import Mascot, { type Mood } from './Mascot'
+import type { Mood } from './Mascot'
+import { BuddyFace } from './buddies/Buddy'
+import { feelOf } from './buddies/faces'
 import MiniArt from './MiniArt'
 import { Pal, type PalMood } from './Pal'
 import { Chip, PALETTE } from './ui'
@@ -214,7 +216,7 @@ export default function GameSearch({ close }: { close: () => void }) {
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
       <div className="mx-auto w-full max-w-2xl px-4 pt-3">
         <div className="flex items-center gap-2">
-          <Mascot mood={moodFor(asked, found)} rest={asked ? 'think' : 'idle'} play={found.hits.length} size={52} className="shrink-0" />
+          <BuddyFace who="pi" feel={feelOf(moodFor(asked, found))} size={64} />
           <Field q={q} setQ={setQ} input={input} onKeyDown={onField} onGo={onGo} />
           <button type="button" onClick={() => { sfx.tap(); close() }} className="h-11 shrink-0 rounded-xl px-1.5 font-display font-bold text-muted hover:text-ink">Close</button>
         </div>

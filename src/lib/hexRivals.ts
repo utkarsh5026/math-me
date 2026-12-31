@@ -29,7 +29,7 @@ export const RIVALS: readonly Rival[] = [
   { id: 'swipe', name: 'Swipe', n: 6, sims: 800, wild: 0, every: 3, rule: "Every third turn she steals a hex that's holding nobody's hand.", hello: 'Ooh, shiny. Is anyone looking after that one?', win: 'Finders keepers!', lose: 'You hold on too tight.' },
   { id: 'twins', name: 'Tic & Toc', n: 6, sims: 200, wild: 0.15, every: 4, rule: 'Every fourth turn they play two.', hello: 'Me first! No, me first!', win: 'We won! No, we won!', lose: 'That was your fault. No, yours!' },
   { id: 'hoot', name: 'Hoot', n: 7, sims: 1400, wild: 0, rule: 'No tricks. She reads far ahead.', hello: 'I have read this game before.', win: 'As I expected.', lose: 'Hoo. That one was not in the book.' },
-  { id: 'pi', name: 'Pi', n: 7, sims: 800, wild: 0, rule: 'Every trick you use, Pi gets to use once too.', hello: 'Go on, show me your best trick.', win: 'I learned that from you!', lose: 'The whole pond is yours!' },
+  { id: 'pi', name: 'Ip', n: 7, sims: 800, wild: 0, rule: 'Every trick you use, Ip gets to use once too.', hello: 'Go on, show me your best trick.', win: 'I learned that from you!', lose: 'The whole pond is yours!' },
 ]
 
 export type Trick = 'double' | 'shove' | 'paint'

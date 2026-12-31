@@ -38,6 +38,8 @@ export interface NewsItem {
 export const NEWS: readonly NewsItem[] = [
   { id: 'liars-gallery', date: '2026-12-31', kind: 'update', to: '/liars', title: 'Liars: bored of waiting',
     text: 'Twenty different people now, and they yawn, whisper and nod off while you think. Tap a clue and everyone it\'s about looks up.' },
+  { id: 'meet-ip', date: '2026-12-31', kind: 'update', to: '/nim', title: 'Uh-oh, Pi has a twin!',
+    text: 'Pi lives on a hill on Home now, and naughty Ip plays against you in Nim and Hex. Can you make it stamp its feet?' },
   { id: 'glow-windows', date: '2026-12-31', kind: 'update', to: '/glow', title: 'Glow: goodnight, everybody',
     text: 'Every light is somebody\'s bedroom window now. Pull the blinds, put them all to sleep, and find out what the wall belongs to. There are three to see.' },
   { id: 'loop-scoop', date: '2026-12-31', kind: 'update', to: '/loop', title: 'Loop: the big scoop',

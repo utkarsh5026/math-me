@@ -3,7 +3,7 @@ import { empty, PI, YOU, type Cell } from './hex'
 
 /**
  * Hex's How to play: three self-playing steps on a 3×3 board (claim a hex,
- * link top to bottom, block Pi's chain). Plain data, so hexHowto.test.ts can
+ * link top to bottom, block Ip's chain). Plain data, so hexHowto.test.ts can
  * replay every demo against Hex's real rules. The board that draws it is
  * src/components/HexHowTo.tsx.
  */
@@ -13,9 +13,9 @@ export type HexTarget = `h${number}`
 export type HexDemo = {
   /** Your hexes, in the order they were taken. */
   you: number[]
-  /** Pi's hexes, in the order they were taken. */
+  /** Ip's hexes, in the order they were taken. */
   pi: number[]
-  /** The hex Pi is lighting up before it takes it. */
+  /** The hex Ip is lighting up before it takes it. */
   aiming: number | null
   /** Your chain is complete: it lights up. */
   won: boolean
@@ -39,7 +39,7 @@ const demo = (you: number[], pi: number[], extra: Partial<HexDemo> = {}): HexDem
 export const HEX_HOWTO: HexStep[] = [
   {
     caption: 'Tap a hexagon to claim it',
-    sub: "You're **yellow**, Pi is **purple**. You take turns, and you always go first.",
+    sub: "You're **yellow**, Ip is **purple**. You take turns, and you always go first.",
     start: demo([], []),
     frames: [
       { hand: 'h4', ms: 650 }, { tap: true, set: { you: [4] }, ms: 600 }, { hand: null, set: { mood: 'think' }, ms: 500 },
@@ -58,8 +58,8 @@ export const HEX_HOWTO: HexStep[] = [
     still: { you: [4, 6, 2], pi: [7, 1], won: true, mood: 'party' },
   },
   {
-    caption: "Block Pi's chain across",
-    sub: 'Pi links **left to right**. Taking the hex Pi needs also builds your chain: Hex never ends in a draw.',
+    caption: "Block Ip's chain across",
+    sub: 'Ip links **left to right**. Taking the hex Ip needs also builds your chain: Hex never ends in a draw.',
     start: demo([2, 7], [3, 4], { mood: 'smug' }),
     frames: [
       { hand: 'h5', ms: 900 }, { tap: true, set: { you: [2, 7, 5], mood: 'worried' }, ms: 500 },
