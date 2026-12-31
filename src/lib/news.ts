@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'chime-tower', date: '2026-12-31', kind: 'update', to: '/chime', title: 'Chime is a bell tower',
+    text: 'Sleepy bells wake up and swing right on their notes, so you can watch the groove as well as hear it. Lock them all and the whole tower rocks.' },
   { id: 'pour-flood', date: '2026-12-31', kind: 'update', to: '/pour', title: 'Keep Pi\'s nose dry!',
     text: 'Pour has real water now, and a new Flood run: every move drips into Pi\'s bucket. How many boards can you clear before the cellar fills?' },
   { id: 'daily-path', date: '2026-12-30', kind: 'update', to: '/daily', title: 'Daily Mix crosses a lake',

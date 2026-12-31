@@ -109,7 +109,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Groups | 1 | 0 | 0 | 1 | 2 | 1 | 5 | [lift](games-2-lift.md#groups) |
 | Cipher | 1 | 1 | 0 | 1 | 2 | 0 | 5 | [lift](games-2-lift.md#cipher) |
 | Survival | 0 | 0 | 1 | 1 | 1 | 1 | 4 | [rebuild](games-1-rebuild.md#the-drill-scene) |
-| Chime | 0 | 0 | 0 | 2 | 1 | 1 | 4 | [lift](games-2-lift.md#chime) |
+| Chime ✅ | 2 | 1 | 2 | 2 | 2 | 1 | 10 | [lift](games-2-lift.md#chime) |
 | Slide | 1 | 0 | 1 | 1 | 1 | 0 | 4 | [lift](games-2-lift.md#slide) |
 | Word square | 1 | 0 | 0 | 1 | 2 | 0 | 4 | [lift](games-2-lift.md#word-square) |
 | Adaptive | 0 | 0 | 1 | 1 | 1 | 0 | 3 | [rebuild](games-1-rebuild.md#the-drill-scene) |
@@ -217,6 +217,7 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
+- 2026-12-31 · #180 · **Chime** became a bell tower whose bells swing on the sound's own clock (picked from three lab looks: Bell tower, Music machine, Bell ringers), from 4 to 10 of 12 by the builder's own count. The faces were made softer at the user's ask: white eyes, brows and teeth had looked scared.
 - 2026-12-31 · #185 · **Pour** got real water in glass jugs that stand in a room, and the Flood run, with Pi in a cellar below (picked from three lab looks: Real water, Flood run, Pi's garden), from 9 to 12 of 12 by the builder's own count. The levels, the Café and Golf share one show, and so do their How to plays. Given more animation and depth at the user's ask.
 - 2026-12-30 · #186 · **The Drill scene** started: the plain strip on Tricks' practice and Sprint's race against your ghost, built straight from the user's note with no lab round, then given a real run cycle, tricks, a tumble and a crowd when they asked for much better animations. Then Survival's climb, Adaptive's garden, Daily Mix's path and Review's box, which makes all six. Not scored again until the user has seen it. No new sounds yet.
 - 2026-12-30 · #175 · **Dominoes** became real dominoes on a table that stand up and fall in one long run (Big run, picked from three lab looks), from 6 to 11 of 12 by the builder's own count.
