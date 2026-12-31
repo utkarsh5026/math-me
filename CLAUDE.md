@@ -45,6 +45,8 @@ See `README.md` for the full list of modes and mechanics, and `ROADMAP.md` for w
 
 `docs/feel/` is the plan for bringing every existing game up to the look and feel of Chaser and Hex: what that level is, a score and a build section for each game, the shared show kit, and the order. Start with `docs/feel/README.md`; take a game with `/lift`.
 
+`docs/characters/` is the plan for a soft-toy cast made in Blender: the rules a character must pass (cute and welcoming, never scary), how models or pictures get into a game, and the steps in order. Start with `docs/characters/README.md`.
+
 `docs/sound/` is the roadmap for giving every game its own sounds: what stays the same everywhere, a voice proposed for each game, the shared work and the order. Start with `docs/sound/README.md`; when you lift a game, do its sound with it.
 
 ## Commands

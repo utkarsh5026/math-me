@@ -1,0 +1,156 @@
+# Characters: a soft-toy cast made in Blender
+
+A plan for giving MathMe's games better characters with Blender, written so an agent can take one step and build it. Started 31 December 2026.
+
+**Status: a plan.** Only the Kitchen lab exists (`/lab/kitchen-blender`, `src/lab/blender/`). Nothing here is in the real app yet. Numbers marked *proposed* are starting points, not measurements.
+
+**How this fits.** [`docs/feel/`](../feel/README.md) plans each game's stage and moments. This folder is about who stands on it. When a game is lifted, do its characters with it. `CLAUDE.md` always wins.
+
+---
+
+## What the user said
+
+- First Blender cast for Kitchen, 30 December 2026: "The guests and the tools look scary to look at i want cuteness and welcoming feeling".
+- Second cast, the soft toys: "this is much better". Then the ask for this plan.
+- From before: loves Hex's characters and Untangle's looks; dislikes characters who all share one face, faces that go still, and dark blue backgrounds. Found a die with eyes for pips scary (`rollArt.ts`).
+
+---
+
+## The look: rules for a character
+
+Every character passes this list before the user sees it.
+
+| | Do | Never |
+|---|---|---|
+| **Shape** | A big, wide head, at least half the height. A tiny body, stubby arms, round paws | Shoulders, long arms, fingers, muscles |
+| **Eyes** | Dark, wet dots with one big light and one small. Low on the head and wide apart | White eyeballs, heavy lids, small pupils |
+| **Mouth** | Small, close under the eyes. Opens to a round laugh with a tongue | Big lips, rows of teeth, a gaping hole |
+| **Colour** | Pastel, with one stronger accent (a scarf, a bow) | Dark or dirty skin, strong red |
+| **Surface** | Matt, with soft shadows in the creases | Shiny plastic, hard black shadows |
+| **Tools** | Pillows of the real thing, no edge or point | Blades, prongs, spikes |
+| **Bad news** | Sad, sheepish or worried: small brows, one tear | Anger, glaring, turning red |
+| **Waiting** | Breathes, blinks, looks at what's happening | A frozen face |
+
+**Each one is somebody.** Two characters on a screen differ in at least three of: outline, eye shape, mouth, what they wear, how they move. The cat has tall eyes, the frog's are on top of its head, the bunny has one floppy ear. Same rules, different people.
+
+**The squint test.** Shrink it to 64 pixels. Can you still tell who it is and how it feels? If not, make the shapes bigger, not more detailed.
+
+---
+
+## Two ways into a game
+
+Most games aren't real 3D, so a model can't simply be dropped in.
+
+| | **Live** | **Pictures** |
+|---|---|---|
+| What it is | The model is drawn by the app's own 3D painter every frame | Blender renders the body once from a few sides. The app shows the picture |
+| Use it for | Real 3D scenes, and stages where a character turns or tumbles | Flat boards, SVG games, small characters |
+| The face | Drawn by code on top | Drawn by code on top, too |
+| Size | 25 to 65 KB a character, zipped (Kitchen's models) | About 4 to 6 KB a picture at 256 px (one quick test with the bunny) |
+| Without WebGL 2 | Needs a stand-in | Just works |
+
+**The face is always code, never part of the model.** That gives every mood, blink and look for free, and means one body can carry dozens of feelings.
+
+**The model is always a script** (`cast.py`), never a hand-edited `.blend` file. Anyone can change "bigger ears" in one line, and two people can work without clashing.
+
+There's still **no 3D library**. The app's own painter learns two small things: a colour and a share of light for every corner. The lab's `paint.ts` shows how.
+
+---
+
+## The steps
+
+Each step is one branch and one pull request, and ends with something the user can play. Don't start the next group until the user has said yes to the last.
+
+### Group 1: prove it in one real game
+
+| | Step | Done when | Size |
+|---|---|---|---|
+| **C1** 💡 | **Food to match.** Kitchen's seven foods as soft toys: raw, chopped, fried and baked | You can tell each food and its state at phone size. Added to the lab page | M |
+| **C2** 💡 | **Kitchen for real.** Colours and light move into `show/solid3d.ts`, the cast into Kitchen and its How to play. The lab copy is deleted | Rules and tests unchanged. A download of 400 KB or less, zipped (*proposed*; 670 KB today, without food). The flat kitchen still works without WebGL 2 or if the models don't load | M |
+| **C3** 💡 | **A real phone.** The user plays it on theirs | No stutter. If there is, fewer triangles before anything else is built | S |
+
+C3 is a gate. Everything after it costs more if the first game is slow.
+
+### Group 2: build the parts once
+
+| | Step | Done when | Size |
+|---|---|---|---|
+| **C4** 💡 | **The toy workshop.** The Blender script moves to `scripts/characters/`, with one file for each character and shared heads, bodies and paws. `npm run characters` makes everything | A new animal takes one short file. The bear comes out the same as before | M |
+| **C5** 💡 | **One set of faces.** Eyes, mouths, cheeks and tears as one shared part, with one list of moods, for live models and pictures alike | A lab page shows every character in every mood, light and dark, at 256 and 64 pixels | M |
+| **C6** 💡 | **Pictures.** The script also renders bodies with see-through backgrounds, and a small component puts a live face on top | The bear as a picture and the bear in 3D look like the same bear | M |
+
+### Group 3: Pi
+
+Pi is on nearly every screen, so this is the biggest win and the biggest risk. It is a question for the user, not a decision made here.
+
+| | Step | Done when | Size |
+|---|---|---|---|
+| **C7** 💡 | **Pi as a soft toy, in the lab.** Two or three versions beside today's Pi, with the moods that matter most: waiting, thinking, happy, oops, party | The user picks one, or keeps today's Pi | M |
+| **C8** 💡 | **Nim, the first game with the new Pi.** It is waiting for its rebuild, and its plan is already "you and Pi at the same table" ([section](../feel/games-1-rebuild.md#nim)) | Nim meets its own list in `docs/feel`, and its sweets are still real buttons | L |
+
+If the user picks a new one, the same Pi can then walk onto the stages that already draw Pi on a canvas: Chaser, Gate Runner, Balance, Checkout, Deck Run, Pancakes, Keys and Digit span. They share two drawings today (`drawPi` in `chaserArt.ts` and `stampedeArt.ts`), so most of that work is done twice, not eight times.
+
+Small Pi beside a board stays the drawn one, with its 27 moods, unless the user asks for more. If C7 ends in "keep today's Pi", Nim is built with the drawn Pi and the rest of this plan stands.
+
+### Group 4: game by game
+
+In this order, because each reuses the one before.
+
+| | Game | Who | How |
+|---|---|---|---|
+| **C9** 💡 | **Dominoes** | Two sleepy faces on each domino. Already waiting for its rebuild ([section](../feel/games-1-rebuild.md#dominoes)) | Live, with the camera rising to straight above for the proof |
+| **C10** 💡 | **Bridges** | Its islands' animals, starting from Kitchen's bear, cat, frog and bunny | Pictures. The number on the bib stays the clearest thing |
+| **C11** 💡 | **Shopkeeper** | Its customers: Pip, Bea, Mr Fuss, Nana Jo, the twins | Pictures with live faces. They keep who they are |
+| **C12** 💡 | **Chaser** | The six sweets and the monsters | In the lab beside today's first: it already scores 12 of 12, so it must be clearly better |
+
+After C9, pick the rest from what players and the user like most. Any game not listed can join: add a row.
+
+---
+
+## Leave these alone
+
+- **Hex and Untangle.** The user loves them as they are.
+- **Fold.** Its animals are printed on paper, and the paper is the game.
+- **Achoo.** It is drawn as a comic on purpose.
+- **Roll's die.** A die with a face was tried and was scary.
+- **Word games, Loop, Mines, Sum Trail.** Letters and numbers have to be read at once.
+- **The toy box's little faces.** Too small for a model to show.
+
+---
+
+## How to make one character
+
+1. **Say who it is in one line.** "A proud little chef whose hat is too big for him." If the line is dull, the toy will be.
+2. **Sculpt it in the script:** a few round shapes melted into one skin, then colour, then Blender works out the soft shadows. Start with an empty Blender scene: its default cube once shaded everything.
+3. **Give it a face from the shared set,** with its own eyes and mouth.
+4. **Look at it five ways:** close up, at 64 pixels, in the dark theme, asleep, and at its saddest. The first Kitchen cast looked fine happy and scary asleep.
+5. **Check it against [the look](#the-look-rules-for-a-character),** line by line.
+6. **Show the user** in `/lab`, beside today's version, playable. Then stop and let them choose.
+
+## Limits (*proposed*)
+
+| | At most |
+|---|---|
+| Triangles for one character | 7,000 (Kitchen's bear is about 6,400) |
+| Triangles for a whole scene | What Kitchen draws today, about 175,000. The Blender lab draws about 140,000 |
+| Models or pictures for one game | 400 KB zipped, loaded only when that game opens |
+| Wait for them | The game is playable at once with a stand-in, never a blank screen |
+
+Reduced motion: no bobbing or breathing, but faces still change, because they tell the player something.
+
+---
+
+## What isn't known
+
+- **Speed on a real phone.** Only a desktop browser in a test machine has run it. C3 answers this.
+- **Whether pictures and live models look alike** side by side. C6 answers this.
+- **How well picture bodies turn.** They come from a few fixed sides, so a character that spins needs to be live.
+- **Whether a soft-toy Pi is still Pi.** C7 asks the user.
+
+**Status keys:** 💡 planned · 🧪 in the lab · 🔨 building · ✅ shipped (PR) · ❌ dropped (why)
+
+## Log
+
+- 2026-12-31 · Plan written.
+- 2026-12-30 · Kitchen lab, second cast: soft toys. The user liked it.
+- 2026-12-30 · Kitchen lab, first cast: detailed, shiny, white eyeballs. The user found it scary.
