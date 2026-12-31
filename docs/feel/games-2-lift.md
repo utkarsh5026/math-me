@@ -134,20 +134,30 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Pop
-**Status:** 💡 · **Wave:** 4 · **Today:** 6 of 12 · **Route:** A, no camera needed, or D · **Size:** M
+**Status:** ✅ #182 · **Wave:** 4 · **Today:** 10 of 12 · **Route:** D: a flat canvas you look into, with a camera that leans · **Size:** M
 
-**Today.** Pi holds up a rule ("Multiples of 7") and bubbles with numbers rise in a tank (`Face`, `Sticker` in `PopPieces.tsx`). You pop the ones that fit. The pace is well worked out. The bubbles are discs.
+**What it is now.** A big tank with a small sea creature in every bubble, in the *Big tank* look the user picked from three in the lab. Ten kinds in seven colours, with their own eyes, mouths and hats. Whoever you let out joins a shoal that swims a ring behind a stone arch and in front of it. Sunny green water in the light theme, lantern light in the dark one, never dark blue. Tilt the phone, or move the mouse, to look round.
 
-**Idea: things live in the bubbles.** Each holds a small sea creature carrying its number. The bubbles wobble as they rise, with a shine that slides.
+| Moment | Before | Now |
+|---|---|---|
+| A bubble comes up | A disc sprang in | A creature in a wobbling bubble holds the number on a cream plate, and a shine slides round the glass. Same path, speed and sway |
+| Waiting | It swayed | They blink, glance, wave and turn, whoever they are. When one bubble pops, all the others look |
+| **A right one** | It swelled and faded, six dots | A ring and drops, a happy turn, and off to the shoal, which grows through the run |
+| **A wrong one** | It dimmed, with the reason under it | A dull thud. It sulks under a sign with the reason, then leaves in a huff |
+| A right one gets away | A chip at the top | Once it is out, it presses its face to the top from outside, with the reason |
+| A clean wave | A chip | The chip, and the shoal comes round past your nose |
+| Out of hearts | The rest shrank, results after 1 s | The light goes and the last bubbles sink, results after 1.7 s. A tap skips it |
+| A tap on plain water | Nothing | A ripple, and everybody looks |
 
-- **Pop a right one:** a ring, drops, and the creature swims off happily to join a shoal along the bottom, which grows through the run.
-- **A wrong one:** it pops with a dull thud, the creature inside sulks and holds up why ("91 = 7 × 13"), and a heart goes.
-- **A clean wave:** the shoal swims a loop round the tank.
-- **A right one gets away:** only once it's gone, it presses its face to the top from outside.
+**What nobody in a bubble may give away.** The tank is never told which bubbles fit: `Riser` in `popShow.ts` has no such field, and who is in a bubble comes from the tank's own dice. A test plays 800 runs and checks that no kind, colour, face, hat or habit goes with being right. The far bubbles are plain dots, never a number.
 
-**Careful.** Every bubble has to behave alike until it's popped or gone. If only the right ones look worried near the top, that's the answer. And scenery bubbles in the distance must never carry a number.
+**As easy to read as before.** Numbers are a touch bigger (25 px against 24 for two digits) and always dark on cream, 14 to 1 in contrast against 6 to 11 on the coloured discs. Whatever isn't a bubble you can still pop is drawn behind the ones you can: on 672 numbers read off rendered frames, none was covered.
 
-**Files.** `PopPieces.tsx`, `Pop.tsx`. **Done when** ten bubbles at once stay smooth in the frame budget and the number is as easy to read as now.
+**Drawing.** With ten bubbles up, the most the rules allow, and a full shoal, about 7 ms a frame in an offscreen render at a phone's width, 11 to 12 ms at double sharpness. That is over the kit's 6. When frames come late for a while, the tank draws fewer of the shoal, never fewer bubbles. **Not seen on a phone yet, and nobody has heard it.**
+
+**Files.** `popShow.ts` with tests (what happens), `popArt.ts` (the creatures), `popTank.ts` (the tank), `PopStage.tsx` (canvas, taps, sounds, tilt, the start screen's tank). How to play runs the same show. `src/lib/pop.ts` and `popHowto.ts` untouched.
+
+**Ideas left.** Two other looks are playable in the lab at `a0c4aa9`: *Lagoon*, a flat sunny tank, and *Balloons*, no glass, everyone puffed up and whizzing off when popped.
 
 ---
 

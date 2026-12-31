@@ -11,6 +11,9 @@ import { BELL_HZ } from './chime'
 /** Something soft and wet landing, lower and longer the heavier it is (0 to 1). */
 function pat(w: number, at = 0) { boom(230 - 120 * w, at, 0.1 + 0.16 * w, 0.14 + 0.2 * w, 90 - 48 * w); hiss(at, 0.05 + 0.08 * w, 0.07 + 0.16 * w, 1500 - 700 * w, 180) }
 
+/** Step `i` of the five-note scale Pop climbs, up to three octaves and no further. */
+const popNote = (i: number) => { const n = Math.max(0, Math.min(i, 14)); return 392 * 2 ** (([0, 2, 4, 7, 9][n % 5] + 12 * Math.floor(n / 5)) / 12) }
+
 /** Digit span: wheels over a joint in the rails. */
 function clack(at = 0, k = 1) { tone(430, at, 0.045, 'triangle', 0.09 * k, 250); hiss(at, 0.025, 0.05 * k, 2600, 700) }
 
@@ -530,10 +533,29 @@ export const sfx = {
   minesDone() { if (!on()) return; tone(1568, 0, 0.05, 'triangle', 0.05); tone(2093, 0.05, 0.07, 'triangle', 0.04) },
   /** Mines: on a win each bomb turns into a candy, a rising plink per bomb `gap` seconds apart. */
   minesCandy(n = 1, gap = 0.09) { if (!on()) return; for (let i = 0; i < Math.min(n, 14); i++) tone(523 * Math.pow(2, (Math.min(i, 12) * 2) / 12), 0.3 + i * gap, 0.1, 'triangle', 0.08) },
-  /** Pop: a right bubble bursts, a quick wet upward flick and a tiny bright tick, a semitone higher per combo step. */
+  /** Gears and One lie: a tooth or a card pops, a quick wet upward flick and a tiny bright tick, a semitone higher per step. */
   pop(run = 0) { if (!on()) return; const p = Math.pow(2, Math.min(run, 12) / 12); tone(520 * p, 0, 0.07, 'sine', 0.16, 1050 * p); tone(2100 * p, 0.01, 0.025, 'triangle', 0.04) },
+  /** Pop: a bubble bursts and somebody is out. A watery flick up onto the next note of a five-note tune, climbing as the streak grows. A golden one adds three little bells. */
+  popOut(run = 1, golden = false) { if (!on()) return; const f = popNote(run - 1); tone(f * 0.62, 0, 0.075, 'sine', 0.17, f * 1.25); tone(f, 0.05, 0.13, 'triangle', 0.07); hiss(0, 0.05, 0.05, 5200, 2200); if (golden) [2, 3, 4].forEach((k, i) => tone(f * k, 0.1 + i * 0.05, 0.12, 'sine', 0.045)) },
+  /** Pop: they reach the shoal, a tiny blip. */
+  popJoin() { if (!on()) return; tone(1180, 0, 0.035, 'sine', 0.025, 1500) },
+  /** Pop: a bubble that didn't fit, a dull thud with a note that droops. */
+  popThud() { if (!on()) return; boom(150, 0, 0.2, 0.24, 62); hiss(0, 0.07, 0.08, 900, 260); tone(294, 0.1, 0.24, 'triangle', 0.09, 233) },
+  /** Pop: whoever was in it swims off in a huff. */
+  popHuff() { if (!on()) return; hiss(0, 0.16, 0.05, 1500, 500); tone(240, 0, 0.12, 'triangle', 0.04, 190) },
+  /** Pop: a right one got away, a face squeaking against the glass. */
+  popPress() { if (!on()) return; tone(1050, 0, 0.09, 'triangle', 0.05, 1320); tone(1320, 0.09, 0.22, 'triangle', 0.06, 620) },
+  /** Pop: the bubbles left over go, three small fizzes. */
+  popFizz() { if (!on()) return; [0, 0.05, 0.09].forEach((t, i) => tone(700 - i * 90, t, 0.04, 'sine', 0.035, 900 - i * 90)) },
+  /** Pop: a clean wave, the shoal swims past: a rush of water under a tune that climbs. */
+  popLoop() { if (!on()) return; hiss(0, 0.9, 0.05, 700, 3000); [0, 2, 4, 5, 7, 9].forEach((n, i) => tone(popNote(n), 0.05 + i * 0.075, 0.22, 'triangle', 0.075)) },
+  /** Pop: out of hearts, the last bubbles sink: three glugs, each lower. */
+  popSink() { if (!on()) return; [330, 262, 196].forEach((f, i) => { tone(f, 0.15 + i * 0.26, 0.2, 'sine', 0.15, f * 0.72); tone(f * 2.4, 0.13 + i * 0.26, 0.05, 'sine', 0.05, f * 3.4) }) },
+  /** Pop: a finger in plain water, one small plip. */
+  popMiss() { if (!on()) return; tone(420, 0, 0.05, 'sine', 0.04, 300) },
   /** Pop: a new rule and a new batch, two bubbly rising blips like bubbles leaving a wand. */
   wave() { if (!on()) return; tone(440, 0, 0.09, 'sine', 0.1, 660); tone(660, 0.09, 0.11, 'sine', 0.1, 990) },
+  /** Dots: the last dots are on the board. */
   allLeft() { if (!on()) return; [659, 880, 1109, 1319].forEach((f, i) => tone(f, i * 0.07, 0.2, 'sine', 0.1)) },
   /** Wrap: a gumdrop rides over the edge and back in, a little "wheee" that glides up about an octave (a touch higher for each row). */
   wheee(row = 0) { if (!on()) return; const f = 640 + row * 60; tone(f, 0, 0.16, 'triangle', 0.06, f * 2.1) },

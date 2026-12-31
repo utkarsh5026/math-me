@@ -98,7 +98,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Loop | 2 | 1 | 2 | 2 | 2 | 0 | 9 | [done](games-2-lift.md#loop) |
 | Pi cheats | 1 | 0 | 2 | 1 | 2 | 0 | 6 | [lift](games-2-lift.md#pi-cheats) |
 | Ladder | 1 | 1 | 1 | 1 | 1 | 1 | 6 | [lift](games-2-lift.md#ladder) |
-| Pop | 1 | 0 | 1 | 1 | 1 | 2 | 6 | [lift](games-2-lift.md#pop) |
+| Pop | 2 | 1 | 2 | 2 | 1 | 2 | 10 | [done](games-2-lift.md#pop) |
 | Balance | 2 | 1 | 2 | 2 | 1 | 2 | 10 | [done](games-1-rebuild.md#balance) |
 | Nim | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#nim) |
 | Sprint | 0 | 0 | 1 | 1 | 1 | 2 | 5 | [rebuild](games-1-rebuild.md#the-drill-scene) |
@@ -217,6 +217,7 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
+- 2026-12-31 · #182 · **Pop** got a sea creature in every bubble and a tank you look into, from 6 to 10 of 12 by the builder's own count. Picked from three lab looks (Big tank, Lagoon, Balloons).
 - 2026-12-31 · #195 · **Slide** became a wooden toy tray in 3D with Pi living in the gap, picked from three playable looks, from 4 to 10 of 12 by the builder's own count. Blocks that touch pass a push on in an instant, so a row would sound like one block: sending the front one off first is what makes it three.
 - 2026-12-31 · #196 · **Make 24** on a baker's table in 3D: you squash two numbers into one instead of typing a sum (picked by the user from three playable lab looks). From 2 to 10 of 12 by the builder's own count.
 - 2026-12-31 · #193 · **Nim** at Ip's table in 3D, from a playable lab prototype the user picked. From 5 to 11 of 12 by the builder's own count. It is the first of the [Blender redesigns](../blender/README.md), which now cover every game.

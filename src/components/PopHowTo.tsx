@@ -1,27 +1,77 @@
-import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useRef } from 'react'
+import { motion, useReducedMotion } from 'motion/react'
 import HowTo, { type Aim } from './HowTo'
 import Mascot from './Mascot'
 import { Icon } from './icons'
-import { Face, S, Sticker } from './PopPieces'
-import { PALETTE, type Tone } from './ui'
+import { Sticker } from './PopPieces'
+import { SIZE, SUM_SIZE, PopShow } from './popShow'
+import { makeCanvas, paint, useShow } from './show/stage'
 import type { Shot } from '../lib/howto'
 import { familyOf } from '../lib/pop'
 import { judge, POP_HOWTO, ruleById, type DemoBubble, type PopDemo, type PopStep, type PopTarget } from '../lib/popHowto'
+import { useTheme } from '../lib/theme'
 
-/** Pop's How to play: the steps in src/lib/popHowto.ts, drawn with the game's own bubbles and rule banner. */
+/** Pop's How to play: the steps in src/lib/popHowto.ts, played in a small tank by the game's own show. */
 export default function PopHowTo({ onClose }: { onClose: () => void }) {
   return <HowTo<PopDemo, PopTarget, PopStep> title="Pop" steps={POP_HOWTO} board={Board} onClose={onClose} />
 }
 
 const TANK = 300
-/** Where bubbles are born: just above the rule banner. */
-const BORN = TANK - 112
-const TOP = 26
-const TONES: Tone[] = ['sky', 'pink', 'lime', 'lilac']
+/** Where bubbles start and stop, by their middles, and where one that got away is out of sight. */
+const LOW = TANK - 112, TOP = 26, OUT = -60
+const yOf = (b: DemoBubble) => (b.y > 1 ? OUT : LOW - b.y * (LOW - TOP))
+const fits = (d: PopDemo, b: DemoBubble) => judge(ruleById(d.rule), b.v).hit
 
-function Board(_step: PopStep, { demo: d, taps }: Shot<PopDemo, PopTarget>, aim: Aim<PopTarget>, still: boolean) {
-  const rule = ruleById(d.rule)
-  const sums = rule.kind === 'expr'
+/** Plays what changed between two moments of the script. From nothing (`null`), it plays the whole moment at once. */
+export function follow(s: PopShow, was: PopDemo | null, d: PopDemo) {
+  const rule = ruleById(d.rule), size = rule.kind === 'expr' ? SUM_SIZE : SIZE, left: number[] = []
+  d.bubbles.forEach((b, i) => {
+    const from = was?.bubbles[i], x = (b.x / 100) * s.w
+    if (b.st !== 'wait' && (!from || from.st === 'wait')) s.rise({ id: i, text: judge(rule, b.v).text, golden: !!b.golden, size, x: b.x, rest: yOf(b), at: s.o.now(), dur: 1e9 }, { x, y: yOf(b) })
+    else if (b.st === 'live' && from!.y !== b.y) s.pin(i, x, yOf(b))
+  })
+  d.bubbles.forEach((b, i) => {
+    if (b.st === (was?.bubbles[i].st ?? 'live') || b.st === 'wait' || b.st === 'live') return
+    if (b.st === 'pop') s.right(i, b.gain ?? 0, d.run)
+    else if (b.st === 'bad') s.wrong(i, judge(rule, b.v).note)
+    else if (b.st === 'fizz') left.push(i)
+    else if (b.y > 1 && fits(d, b)) s.away(i, judge(rule, b.v).note)
+    else s.gone(i)
+  })
+  // The misses only fizzle when the wave is over.
+  if (left.length) s.end(left, d.hearts === 3 && !d.escaped)
+}
+const waiting = (d: PopDemo) => d.bubbles.every(b => b.st === 'wait')
+
+/** The tank, playing: each tap the script makes is a real pop in the show. */
+function Moving({ demo, dark }: { demo: PopDemo; dark: boolean }) {
+  const show = useRef<PopShow | null>(null), was = useRef<PopDemo | null>(null), cv = useShow(show)
+  useEffect(() => {
+    const from = was.current
+    was.current = demo
+    // A loop starting over fills the tank again.
+    if (!show.current || (waiting(demo) && from && !waiting(from))) { show.current = new PopShow({ h: TANK, dark, make: makeCanvas, now: () => performance.now() }); show.current.w = cv.current?.clientWidth || 340; show.current.stock(3); follow(show.current, null, demo); return }
+    if (from !== demo) follow(show.current, from, demo)
+  }, [demo, cv, dark])
+  useEffect(() => { show.current?.setLook(dark, false) }, [dark])
+  return <canvas ref={cv} className="block size-full" />
+}
+
+/** One moment of it, for reduced motion. */
+function Still({ demo, dark }: { demo: PopDemo; dark: boolean }) {
+  const cv = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const s = new PopShow({ h: TANK, dark, calm: true, make: makeCanvas, now: () => 0 })
+    s.w = cv.current?.clientWidth || 340; s.stock(3); follow(s, null, demo); paint(cv.current, s)
+  }, [demo, dark])
+  return <canvas ref={cv} className="block size-full" />
+}
+
+function Board(step: PopStep, { demo, taps }: Shot<PopDemo, PopTarget>, aim: Aim<PopTarget>, still: boolean) {
+  return <Tank step={step} demo={demo} taps={taps} aim={aim} still={still} />
+}
+function Tank({ step, demo: d, taps, aim, still }: { step: PopStep; demo: PopDemo; taps: number; aim: Aim<PopTarget>; still: boolean }) {
+  const rule = ruleById(d.rule), dark = useTheme() === 'dark', calm = !!useReducedMotion() || still
   return (
     <div style={{ minHeight: TANK + 48 }}>
       <div className="flex h-9 items-center justify-between gap-2">
@@ -43,55 +93,15 @@ function Board(_step: PopStep, { demo: d, taps }: Shot<PopDemo, PopTarget>, aim:
         </div>
       </div>
 
-      <div className="relative mt-2 overflow-hidden rounded-[28px] border-[3px] border-line bg-soft" style={{ height: TANK }}>
+      <div className="relative mt-2 overflow-hidden rounded-[28px] border-[3px] border-line" style={{ height: TANK }}>
+        {calm ? <Still demo={d} dark={dark} /> : <Moving key={step.caption} demo={d} dark={dark} />}
+        {/* Where the hand points. */}
+        {d.bubbles.map((b, i) => <span key={i} ref={aim(`b${i}`)} className="absolute size-px" style={{ left: `${b.x}%`, top: yOf(b) }} />)}
         <div className="pointer-events-none absolute inset-x-2 bottom-2 z-20 flex items-end justify-center gap-1">
           <div className="shrink-0"><Mascot mood={d.pi} rest="focus" play={taps} size={52} /></div>
           <div className="min-w-0 pb-1"><Sticker k={d.rule} kicker={familyOf(rule).name}>{rule.label}</Sticker></div>
         </div>
-
-        {d.bubbles.map((b, i) => <Bubble key={i} b={b} i={i} size={sums ? 84 : S} text={judge(rule, b.v).text} note={judge(rule, b.v).note} aim={aim} still={still} />)}
-
-        <AnimatePresence>
-          {d.escaped && (
-            <motion.span key={d.escaped} initial={still ? false : { y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }}
-              className="num absolute inset-x-0 top-2 z-10 mx-auto w-fit whitespace-nowrap rounded-full bg-mint-l px-2.5 py-0.5 text-xs font-bold text-mint-d">
-              {d.escaped}
-            </motion.span>
-          )}
-        </AnimatePresence>
       </div>
     </div>
-  )
-}
-
-function Bubble({ b, i, size, text, note, aim, still }: { b: DemoBubble; i: number; size: number; text: string; note: string; aim: Aim<PopTarget>; still: boolean }) {
-  const tone: Tone = b.golden ? 'sun' : TONES[i % TONES.length]
-  const top = BORN - b.y * (BORN - TOP) - size / 2
-  const away = b.y > 1
-  return (
-    <motion.div className="absolute z-10" style={{ left: `${b.x}%`, marginLeft: -size / 2 }}
-      initial={false} animate={{ top }} transition={still ? { duration: 0 } : { duration: away ? 0.9 : 1.1, ease: away ? 'easeIn' : 'easeOut' }}>
-      <motion.div ref={aim(`b${i}`)} className="rounded-full"
-        initial={false}
-        animate={b.st === 'wait' || b.st === 'fizz' ? { scale: 0, opacity: 0 } : b.st === 'pop' ? { scale: 1.45, opacity: 0 }
-          : b.st === 'bad' ? (still ? { scale: 1 } : { scale: 1, scaleX: [1, 1.3, 0.85, 1.08, 1], scaleY: [1, 0.75, 1.15, 0.95, 1] }) : { scale: 1, opacity: 1 }}
-        transition={still ? { duration: 0 } : b.st === 'pop' ? { duration: 0.16 } : b.st === 'fizz' ? { duration: 0.22 } : b.st === 'bad' ? { duration: 0.35 } : { type: 'spring', stiffness: 400, damping: 15 }}>
-        <Face n={text} t={tone} size={size} dim={b.st === 'bad'} golden={!!b.golden && b.st === 'live'} />
-      </motion.div>
-      {b.st === 'pop' && !still && Array.from({ length: 6 }, (_, k) => (
-        <motion.span key={k} className="pointer-events-none absolute left-1/2 top-1/2 size-2.5 rounded-full" style={{ background: PALETTE[tone][1], margin: -5 }}
-          initial={{ x: 0, y: 0, scale: 1 }} animate={{ x: Math.cos(k * 1.047) * 44, y: Math.sin(k * 1.047) * 44, scale: 0 }} transition={{ duration: 0.28, ease: 'easeOut' }} />
-      ))}
-      {b.st === 'pop' && b.gain !== undefined && (
-        <motion.span className="num pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 text-2xl font-bold text-mint-d"
-          initial={still ? false : { y: 0, opacity: 0 }} animate={still ? { y: -20, opacity: 1 } : { y: -34, opacity: [0, 1, 0] }} transition={{ duration: 0.6 }}>+{b.gain}</motion.span>
-      )}
-      {b.st === 'bad' && (
-        <motion.span initial={still ? false : { opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
-          className="num pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded-full bg-card px-2 py-0.5 text-xs font-bold text-bad shadow-[0_2px_0_var(--color-side)]">
-          {note}
-        </motion.span>
-      )}
-    </motion.div>
   )
 }
