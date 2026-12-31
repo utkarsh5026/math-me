@@ -139,15 +139,15 @@ The five monsters along the trail are the model for new characters too: each has
 
 **Blender looks (in the lab, not chosen yet).** What each moment becomes; the timings and the sounds are today's.
 
-| Moment | Blown glass | Elephants |
-|---|---|---|
-| Fill | A brass tap slides over and runs | A cloud slides over and rains into a funnel hat |
-| Pick up | The glass hops, eyes wide | It marches on the spot, trunk in the air |
-| Pour | The glass tips, its handle swinging round | It stays put; the trunk swings over and squirts an arc into the other's hat |
-| Empty | Down the drain in the table | Down into a puddle |
-| Thinking | Sleepy faces, soap bubbles | Trunks sway, ears flap, tails wag |
-| A move it can't make | A wince and a wobble, and Pi winces too | The same |
-| Solved | It turns right round, fountains, Pi throws a party | The same, trunk up and ears flapping |
+| Moment | Elephants at the glowing pool |
+|---|---|
+| Fill | A hanging blossom slides over, opens and pours light into a flower hat |
+| Pick up | It marches on the spot, trunk in the air |
+| Pour | It stays put; the trunk swings over and squirts an arc into the other's hat, and the light goes with it |
+| Empty | Down into the pool, in bright rings, and its light goes out |
+| Thinking | Trunks sway, ears flap, tails wag, fireflies wander |
+| A move it can't make | A wince and a wobble, and Pi winces too |
+| Solved | It turns right round, trunk up and ears flapping, the pool's light flickers, Pi throws a party |
 
 **Not known.** Nobody has seen it on a phone or heard it. Painting takes about 9 to 15 ms a frame at 540 px without a graphics chip, the cellar the most.
 
