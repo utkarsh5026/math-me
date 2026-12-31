@@ -449,9 +449,9 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Nim
 
-**Status:** 💡 · **Wave:** 3 · **Today:** 5 of 12 · **Route:** D · **Size:** M
+**Status:** ✅ #193 · **Wave:** 3 · **Today:** 5 of 12 · **Route:** D · **Size:** M
 
-**Prototype (2026-12-31).** `/lab/nim-table`, waiting for the user's word. It is this idea with Ip across the table (Ip is the opponent now) and Pi beside your bowl, macarons in place of sweets, and the real rules and Ip's real play from `src/lib/nim.ts`. Won macarons tumble into the bowls with real physics (`src/lab/blender/nimSweets.ts`). Still to do when it's built: every macaron a real button, the 8-4-2-1 view, streaks and XP, its own How to play, a pause when nothing moves, and the lighter picture for slow phones.
+**Built (2026-12-31).** This idea, in 3D, with Ip across the table (Ip is the opponent now), Pi beside your bowl, and macarons in place of sweets. Picked by the user from a playable lab prototype. They found Ip's stretching arm weird, so Ip goes to the macarons instead: no arm ever gets longer. What's below is the plan as it was. Not measured: a real phone's frame rate.
 
 **Today.** Sweets heaped on plates (`Mound` in `NimPieces.tsx`). What you'd take lifts together, then flies to your bowl. Pi's gulp when you leave it a losing position is a fine touch, and also the only one.
 

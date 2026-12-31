@@ -1,4 +1,4 @@
-import type { Mat, V3 } from '../../components/show/solid3d'
+import type { Mat, V3 } from './show/solid3d'
 
 /**
  * Just enough physics for sweets in a bowl. Each macaron is seven little balls

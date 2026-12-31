@@ -1,4 +1,4 @@
-"""Nim's table, for the lab: a cloth with a wavy hem, plates, two bowls, a cake stand and macarons. Run by build.py."""
+"""Nim's table: a cloth with a wavy hem, plates, two bowls, a cake stand and macarons. Run by build.py."""
 def hem_wave(a, k): return 1 + 0.03 * max(0, k - 5) / 3 * math.cos(a * 22)
 
 
@@ -6,7 +6,7 @@ top = [[0, 0], [0.9, 0], [1.8, 0], [2.45, 0], [2.62, 0], [2.86, -0.01], [2.97, -
 cloth = lathe(top, 132, hem_wave)
 model('cloth', hard(cloth, '#fff3e4', 0.05, [(lambda x, y, z: (np.abs(np.hypot(x, z) - 2.535) < 0.1) * 1.0, '#ffb9d0'), (lambda x, y, z: ss(-0.5, -0.7, y) * (np.hypot(x, z) > 2.95), '#ffb9d0')]), lit=True)
 model('plate', hard(lathe(curve([[0, 0.05, 0], [0.3, 0.05, 0], [0.37, 0.075, 0], [0.45, 0.12, 0], [0.465, 0.105, 0], [0.38, 0.035, 0], [0.26, 0, 0], [0, 0, 0]], 24)[:, :2], 40), WHITE, 0.5, [(lambda x, y, z: (np.abs(np.hypot(x, z) - 0.435) < 0.03) * (y > 0.05), '#ffd0e0')]), lit=True)
-# The inside is part of a ball, radius 0.75 and 0.5 deep, which is what the physics (nimSweets.ts) thinks it is.
+# The inside is part of a ball, radius 0.75 and 0.5 deep, which is what the physics (src/components/nimSweets.ts) thinks it is.
 R, DEEP = 0.75, 0.5
 inside = [[R * math.sin(a), R - R * math.cos(a)] for a in np.linspace(0, math.acos((R - DEEP) / R), 14)]
 outside = [[(R + 0.05) * math.sin(a), R - (R + 0.05) * math.cos(a)] for a in np.linspace(math.acos((R - DEEP) / R) - 0.02, 0, 12)]

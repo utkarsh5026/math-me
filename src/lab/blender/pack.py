@@ -1,5 +1,5 @@
 """
-Packs the models the app itself uses into src/components/buddies/buddies.bin.
+Packs the models the app itself uses: Pi and Ip into src/components/buddies/buddies.bin, Nim's table into src/components/nimTable.bin.
 
     python src/lab/blender/pack.py        (needs numpy, not Blender)
 
@@ -36,14 +36,19 @@ def small(a):
     return d.astype(np.uint8).tobytes()
 
 
-have = {**read('cast'), **read('pi')}
-head, body = [], b''
-for name in SHIP:
-    m, v, i = have[name]; head.append(m)
-    p = np.round(v['p'] / 16)
-    body += b''.join(steps(p[:, k]) for k in range(3)) + small(np.round(v['s'] / 128)) + b''.join(small(v['n'][:, k]) for k in range(3)) + b''.join(small(v['c'][:, k]) for k in range(4)) + steps(i)
-h = json.dumps(head, separators=(',', ':')).encode()
-raw = struct.pack('<I', len(h)) + h + body
-out = gzip.compress(raw, 9, mtime=0)
-open(os.path.join(HERE, '../../components/buddies/buddies.bin'), 'wb').write(out)
-print(len(SHIP), 'models,', sum(m['tris'] for m in head), 'triangles,', len(raw) // 1024, 'KB,', len(out) // 1024, 'KB packed')
+def pack(names, have, to):
+    head, body = [], b''
+    for name in names:
+        m, v, i = have[name]; head.append(m)
+        p = np.round(v['p'] / 16)
+        body += b''.join(steps(p[:, k]) for k in range(3)) + small(np.round(v['s'] / 128)) + b''.join(small(v['n'][:, k]) for k in range(3)) + b''.join(small(v['c'][:, k]) for k in range(4)) + steps(i)
+    h = json.dumps(head, separators=(',', ':')).encode()
+    raw = struct.pack('<I', len(h)) + h + body
+    out = gzip.compress(raw, 9, mtime=0)
+    open(os.path.join(HERE, '../../components', to), 'wb').write(out)
+    print(to, len(names), 'models,', sum(m['tris'] for m in head), 'triangles,', len(raw) // 1024, 'KB,', len(out) // 1024, 'KB packed')
+
+
+pack(SHIP, {**read('cast'), **read('pi')}, 'buddies/buddies.bin')
+table = read('table')
+pack(list(table), table, 'nimTable.bin')

@@ -72,6 +72,8 @@ const R: V3 = [0.657, 0.601, 0.589], GAP = 0.235, EY = -0.07, RIGHT: Pair = [1, 
 /** What the springs carry, in order. */
 const goal = (a: Act, look: Pair) => [...(a.lid ?? NONE), a.slant ?? 0, a.low ?? 0, ...(a.size ?? RIGHT), ...(a.brow ?? NONE), a.brow ? 1 : 0, ...(a.look ?? look), a.blush ?? 1, ...(a.ears ?? NONE), a.hood ?? 0, a.tilt ?? 0, a.nod ?? 0, a.turn ?? 0, a.up ?? 0, ...a.hands[0], ...a.hands[1]]
 
+/** How far a hand gets from its shoulder. */
+export const ARM = 0.6
 export class PiBody {
   feel: Feel = 'wait'; since = 9; t = 0; calm = false
   /** Where Pi looks, from -1 to 1 across and up, when its feeling leaves its eyes free. */
@@ -97,6 +99,8 @@ export class PiBody {
   home: readonly [number, number, number] = [0, 0, 0]; room = 0.35
   /** Someone else is walking it about: it keeps its jumps and tumbles but not its paths and turns. */
   led = false
+  /** A hand on something: which side's (1 is its left, on the right as you look at it), where, seen from the middle of its head, and how firmly, 0 to 1. The arm goes as far as an arm goes and no further, so walk it there first. */
+  grab: { side: 1 | -1; at: V3; k: number } | null = null
   /** There's a floor to kick dust from, this far under the middle of its head. */
   floor = false
   private gold = 0; private zoom = 0; private walk = 0; private dust = 9; private dustAt: V3 = [0, 0, 0]
@@ -117,6 +121,7 @@ export class PiBody {
     // Ears blow back on the way up and stand up on the way down.
     if (!this.calm) { const e = clamp(this.mv[1] * 0.2, -0.45, 0.6); to[12] += e; to[13] += e }
     for (let i = 0; i < to.length; i++) { if (this.calm) { this.n[i] = to[i]; continue } const k = i >= 19 ? 150 : 230, c = i === 9 || i === 10 ? 26 : i >= 12 && i <= 13 ? 11 : 17; this.v[i] += ((to[i] - this.n[i]) * k - this.v[i] * c) * h; this.n[i] += this.v[i] * h }
+    if (this.grab) { const { side, at, k } = this.grab, o = side > 0 ? 22 : 19, root = [side * 0.19, -0.6, 0.04], d = at.map((a, i) => a - root[i]), fit = Math.min(1, ARM / (Math.hypot(...d) || 1)); for (const i of [0, 1, 2]) this.n[o + i] = lerp(this.n[o + i], root[i] + d[i] * fit, k) }
     this.travel(dt, h)
     this.worn = this.crown ? (this.calm ? 1 : Math.min(1, this.worn + dt / 0.55)) : 0; this.gold = near(this.gold, this.feel === 'aha' ? 1.6 : this.bright, 7, dt); this.zoom = near(this.zoom, this.lens, 9, dt)
   }
