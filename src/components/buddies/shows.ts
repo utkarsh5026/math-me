@@ -234,7 +234,7 @@ const LOST: Acts = [[0, 'shock'], [0.9, 'fume'], [5.8, 'sulk'], [13, 'cross']]
 const EACH = 0.95, REACH = 0.62
 const STARS: readonly V3[] = [[-1.45, 3.2, 0], [0, 3.42, 0], [1.45, 3.2, 0]]
 /** The star is made of gold; these take the gold out of one nobody has caught. */
-const DULL: V3 = [0.8, 0.95, 4.2], DULL_NIGHT: V3 = [0.46, 0.5, 2.6]
+const DULL: V3 = [0.8, 0.92, 2.9], DULL_NIGHT: V3 = [0.43, 0.47, 1.8]
 
 /** Over the score at the end of a game: Pi knocks the stars you earned alight, then celebrates or comforts you. Ip is there too when it was Ip you beat. */
 export class WinShow extends PiShow {
@@ -284,7 +284,7 @@ export class WinShow extends PiShow {
     for (let i = 0; i < 3; i++) P.draw('cloud', put(I, ((i * 3.1 + T * 0.06 + 1) % 9) - 4.5, 3.4 + (i % 2) * 0.7, -5.5, 0, 0, 0, 0.55), this.dark ? '#c9b2d8' : WHITE, { shadow: false })
     if (this.stars) STARS.forEach(([x, y, z], i) => {
       const on = i < this.caught, k = on && !calm ? this.t - this.hits[i] : 9, up = Math.exp(-k * 4) * Math.sin(k * 16) * 0.35, turn = k < 1 ? ease(Math.min(1, k / 0.9)) * Math.PI * 2 : 0
-      P.draw('star', put(I, x, y + up + Math.sin(T * 1.7 + i) * 0.04, z, 0, turn + Math.sin(T * 1.2 + i) * 0.18, (i - 1) * -0.14, 0.52 * (1 + up)), on ? WHITE : this.dark ? DULL_NIGHT : DULL, on ? { shine: 0.8, glow: 0.35 } : { shine: 0.1 })
+      P.draw('star', put(I, x, y + up + Math.sin(T * 1.7 + i) * 0.04, z, 0, turn + Math.sin(T * 1.2 + i) * 0.18, (i - 1) * -0.14, 0.52 * (1 + up)), on ? WHITE : this.dark ? DULL_NIGHT : DULL, on ? { shine: 0.8, glow: 0.12 } : { shine: 0.1 })
       if (k < 0.6) for (let j = 0; j < 8; j++) { const a = j * 0.785, r = 0.5 + k * 1.5; P.draw('glint', put(I, x + Math.cos(a) * r, y + Math.sin(a) * r, z + 0.2, 0, 0, a, 0.24 * (1 - k / 0.6)), '#fff0a8', { glow: 1, shadow: false }) }
     })
     this.pi.draw(P, G); if (this.duo) this.twin.draw(P, G)
