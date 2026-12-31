@@ -65,6 +65,17 @@ When a game has an opponent, it's Ip (Pi backwards), never Pi. So you always kno
 - **Ip's face never fibs.** It worries only when the rules say it is losing. It may boast about anything else.
 - **It teases about the game, never about the player** being slow or bad at it.
 
+## Acting with the whole body
+
+A feeling is a small performance, not a face. The lab's are in `src/lab/blender/piMoves.ts`, one short function each.
+
+- **Use the room.** Joy leaps and skips round in a ring, giggles fall on their back, a tantrum drums on the floor, a sulk stomps off and peeks back.
+- **Weight.** Crouch before a jump, stretch on the way up, squash and dust on landing.
+- **Follow through.** Cape, cords, ears and the golden π trail behind the body and swing past it. Feet step only as fast as the body moves.
+- **Leave a face to read.** Turn away for a joke, never for long.
+- **Room to suit the place.** The stage gets all of it. At a table or beside a board Pi keeps to its spot, and in the middle of a puzzle it stays small and quiet.
+- **Reduced motion:** the face and hands change, nothing travels.
+
 ## Two ways into a game
 
 Most games aren't real 3D, so a model can't simply be dropped in.
@@ -179,8 +190,10 @@ Reduced motion: no bobbing or breathing, but faces still change, because they te
 
 ## Log
 
+- 2026-12-31 · Eyes settled: white for both Pi and Ip ("I like white eyes for both of them"). Big pupils with two lights keep them from staring. The dark eyes are gone.
+- 2026-12-31 · Pi and Ip polished (hems, fluffy collars, boots, elbows, lashes, shade under the hood) and acting with the whole body: 22 performances, a stage, and a short play for two. The model file is now over the 400 KB limit above when zipped, so it needs slimming before a real game.
 - 2026-12-31 · Ip, the naughty twin, in the lab: a playable game of Nim with Pi on your side, and both endings.
-- 2026-12-31 · C7: the hood was picked, and Pi learned to act: 20 feelings, a trick on every island, and a choice of dark eyes or today's white ones. Waiting for the user's word on the eyes.
+- 2026-12-31 · C7: the hood was picked, and Pi learned to act: 20 feelings, a trick on every island, and a choice of dark eyes or today's white ones. The user later chose white.
 - 2026-12-31 · C7 again, from scratch: Round, Little and Cosy Pi, smooth all round, floating, with six islands (Home's six groups) that Pi flies you to and talks about. The user liked Cosy.
 - 2026-12-31 · C7, first try: Pi with brain folds. The user found the back like "a swollen walnut". Dropped.
 - 2026-12-31 · Plan written.

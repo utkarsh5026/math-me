@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import Mascot, { type Mood } from '../components/Mascot'
 import { ALL_PUZZLES } from '../components/games'
 import { useShow } from '../components/show/stage'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
@@ -9,18 +8,20 @@ import { deal, heapOf, isCold, isEmpty, LEVEL, piMove, taken, type Heaps } from 
 import { sfx } from '../lib/sound'
 import { useTheme } from '../lib/theme'
 import { castPainter, loadCast } from './blender/paint'
-import type { Eyes, Feel } from './blender/piBody'
-import { GuideShow, PiShow } from './blender/piShow'
+import type { Feel } from './blender/piBody'
+import { GuideShow } from './blender/piShow'
+import { StageShow, STORY, type Who } from './blender/stageShow'
 import { DuelShow } from './blender/duelShow'
 import piUrl from './blender/pi.bin?url'
 
 /** Step C7 of docs/characters: Pi in a cosy hood, who shows you round and gets up to things. */
-const MOODS: { title: string; list: { v: Feel; label: string; now: Mood }[] }[] = [
-  { title: 'Mischief', list: [{ v: 'cheeky', label: 'Cheeky', now: 'smug' }, { v: 'plot', label: 'Plotting', now: 'focus' }, { v: 'giggle', label: 'Giggle', now: 'giggle' }, { v: 'tease', label: 'Teasing', now: 'greet' }] },
-  { title: 'Joy', list: [{ v: 'happy', label: 'Happy', now: 'correct' }, { v: 'party', label: 'Party', now: 'party' }, { v: 'star', label: 'Amazed', now: 'starstruck' }, { v: 'love', label: 'Love', now: 'encourage' }, { v: 'aha', label: 'Aha!', now: 'aha' }, { v: 'proud', label: 'Proud', now: 'proud' }, { v: 'hello', label: 'Hello', now: 'greet' }] },
-  { title: 'Trouble', list: [{ v: 'shock', label: 'Shocked', now: 'impressed' }, { v: 'oops', label: 'Oops', now: 'oops' }, { v: 'sulk', label: 'Sulky', now: 'worried' }, { v: 'sad', label: 'Sad', now: 'deflated' }, { v: 'dizzy', label: 'Dizzy', now: 'dizzy' }, { v: 'fume', label: 'Tantrum', now: 'oops' }, { v: 'gloat', label: 'Gloating', now: 'cheer' }] },
-  { title: 'Quiet', list: [{ v: 'wait', label: 'Waiting', now: 'idle' }, { v: 'think', label: 'Thinking', now: 'think' }, { v: 'shy', label: 'Shy', now: 'nervous' }, { v: 'sleep', label: 'Sleepy', now: 'sleepy' }] },
+const MOODS: { title: string; list: { v: Feel; label: string }[] }[] = [
+  { title: 'Mischief', list: [{ v: 'cheeky', label: 'Cheeky' }, { v: 'plot', label: 'Plotting' }, { v: 'giggle', label: 'Giggle' }, { v: 'tease', label: 'Teasing' }] },
+  { title: 'Joy', list: [{ v: 'happy', label: 'Happy' }, { v: 'party', label: 'Party' }, { v: 'star', label: 'Amazed' }, { v: 'love', label: 'Love' }, { v: 'aha', label: 'Aha!' }, { v: 'proud', label: 'Proud' }, { v: 'hello', label: 'Hello' }] },
+  { title: 'Trouble', list: [{ v: 'shock', label: 'Shocked' }, { v: 'oops', label: 'Oops' }, { v: 'sulk', label: 'Sulky' }, { v: 'sad', label: 'Sad' }, { v: 'dizzy', label: 'Dizzy' }, { v: 'fume', label: 'Tantrum' }, { v: 'gloat', label: 'Gloating' }] },
+  { title: 'Quiet', list: [{ v: 'wait', label: 'Waiting' }, { v: 'think', label: 'Thinking' }, { v: 'shy', label: 'Shy' }, { v: 'sleep', label: 'Sleepy' }] },
 ]
+const ALL = MOODS.flatMap(m => m.list)
 /** What Pi says on landing, and while it's being cheeky there. */
 const HERE = ['Plan Ahead! Think first, then move.', 'Shh, Detective Island. Every clue counts here, so no guessing!', 'My own island! Come and beat me here. If you can.', 'Listen… this is where we watch and play it back.', 'Shapes and numbers! Drag them, fold them, add them up.', 'Word Island! The same fair puzzles, only with letters.']
 const TRICKS = ['This block? What block? I see no block.', 'Let me have a closer look at… oh! It’s YOU!', 'All hail King Pi! Best crown on the island.', 'DING DONG! Ooh… now everything is wobbly.', 'Look, no hands! Don’t blink… whoops.', 'You can’t see me. …Can you still see me?']
@@ -30,18 +31,18 @@ const WAITING: { feel: Feel; line: string }[] = [{ feel: 'plot', line: 'I have a
 const nameOf = (m: string) => ALL_PUZZLES.find(g => g.mode === m)?.title ?? m
 
 export default function PiBlender() {
-  const [ready, setReady] = useState<boolean | string>(false), [eyes, setEyes] = useState<Eyes>('dark')
+  const [ready, setReady] = useState<boolean | string>(false)
   useEffect(() => { Promise.all([loadCast(), loadCast(piUrl)]).then(() => setReady(castPainter() ? true : 'this browser has no WebGL 2'), (e: Error) => setReady(e.message)) }, [])
   return (
     <div className="mx-auto max-w-2xl">
-      <PageTitle title="Pi and Ip" sub="Pi is on your side. Ip, its naughty twin, plays against you." back="/lab" />
+      <PageTitle title="Pi and Ip" sub="Pi is on your side. Ip is its naughty twin. Now they act with their whole body." back="/lab" />
       {ready !== true ? <p className="font-semibold text-muted" role="status">{ready ? `Pi can't be shown (${ready}).` : 'Fetching Pi…'}</p> : (
         <div className="space-y-4">
-          <Duel eyes={eyes} />
+          <Stage />
+          <h2 className="pt-2 font-display text-xl font-bold">In a game against Ip</h2>
+          <Duel />
           <h2 className="pt-2 font-display text-xl font-bold">Everywhere else, it's Pi</h2>
-          <Segmented value={eyes} onChange={setEyes} options={[{ v: 'dark', label: 'Dark eyes' }, { v: 'white', label: "Today's white eyes" }]} />
-          <Guide eyes={eyes} />
-          <Acting eyes={eyes} />
+          <Guide />
         </div>
       )}
     </div>
@@ -49,10 +50,10 @@ export default function PiBlender() {
 }
 
 /** Pi flies from island to island, one for each kind of game on Home, and can't leave anything alone. */
-function Guide({ eyes }: { eyes: Eyes }) {
+function Guide() {
   const [show] = useState(() => new GuideShow()), ref = useRef(show), cv = useShow(ref), dark = useTheme() === 'dark', calm = !!useReducedMotion()
   const [place, setPlace] = useState(0), [line, setLine] = useState("Hi, I'm Pi! Come on, I'll show you round."), pokes = useRef(0), idle = useRef(0), quiet = useRef(0), next = useRef(0)
-  useEffect(() => { show.dark = dark; show.pi.calm = calm; show.pi.eyes = eyes }, [show, dark, calm, eyes])
+  useEffect(() => { show.dark = dark; show.pi.calm = calm }, [show, dark, calm])
   useEffect(() => { show.say('hello'); show.onTrick = i => setLine(TRICKS[i]) }, [show])
   // Left alone for a while Pi says something, and after that has a nap.
   const rest = useCallback(() => {
@@ -114,10 +115,10 @@ const SAY: Record<'goodMove' | 'slip' | 'ipGood' | 'ipSlip' | 'won' | 'lost', re
 }
 
 /** A real game of Nim against the twin, with Pi cheering you on. */
-function Duel({ eyes }: { eyes: Eyes }) {
+function Duel() {
   const [show] = useState(() => new DuelShow()), ref = useRef(show), cv = useShow(ref), dark = useTheme() === 'dark', calm = !!useReducedMotion()
   const [heaps, setHeaps] = useState<Heaps>(() => deal('Easy', false)), [grab, setGrab] = useState<readonly [number, number]>([-1, 0]), [turn, setTurn] = useState<'you' | 'ip' | 'won' | 'lost'>('you'), [said, setSaid] = useState<Lines>(HI), timer = useRef(0)
-  useEffect(() => { show.dark = dark; show.pi.calm = calm; show.pi.eyes = eyes }, [show, dark, calm, eyes])
+  useEffect(() => { show.dark = dark; show.pi.calm = calm }, [show, dark, calm])
   const first = useRef(heaps)
   useEffect(() => { show.deal(first.current); return () => clearTimeout(timer.current) }, [show])
   const start = () => { clearTimeout(timer.current); const h = deal('Easy', false); setHeaps(h); setGrab([-1, 0]); setTurn('you'); setSaid(HI); show.deal(h); sfx.swish() }
@@ -159,36 +160,45 @@ function Duel({ eyes }: { eyes: Eyes }) {
   )
 }
 
-/** Every feeling, with today's Pi doing its nearest one. */
-function Acting({ eyes }: { eyes: Eyes }) {
-  const [feel, setFeel] = useState<Feel>('cheeky'), [play, setPlay] = useState(0), all = MOODS.flatMap(m => m.list), now = all.find(f => f.v === feel)!
-  const [sly, setSly] = useState(false), [show] = useState(() => new PiShow()), ref = useRef(show), cv = useShow(ref), dark = useTheme() === 'dark', calm = !!useReducedMotion(), from = useRef<{ x: number; yaw: number } | null>(null)
-  useEffect(() => { show.dark = dark; show.pi.calm = calm; show.pi.eyes = eyes; show.pi.sly = sly }, [show, dark, calm, eyes, sly])
-  useEffect(() => { show.pi.set(feel) }, [show, feel, play])
+/** The stage: every feeling played with the whole body, by either twin or both, and a short play. */
+function Stage() {
+  const [show] = useState(() => new StageShow()), ref = useRef(show), cv = useShow(ref), dark = useTheme() === 'dark', calm = !!useReducedMotion(), from = useRef<{ x: number; turn: number } | null>(null)
+  const [who, setWho] = useState<Who>('pi'), [feel, setFeel] = useState<Feel>('happy'), [mode, setMode] = useState<'one' | 'play' | 'tour'>('one'), [story, setStory] = useState(0)
+  useEffect(() => { show.dark = dark; show.pi.calm = calm; show.who = who }, [show, dark, calm, who])
+  useEffect(() => { show.act('happy'); show.onEnd = () => setMode('one') }, [show])
+  useEffect(() => { if (mode !== 'play') return; const t = window.setInterval(() => setStory(STORY.filter(q => q[0] <= show.clock).length - 1), 200); return () => clearInterval(t) }, [mode, show])
+  // One feeling after another, each for as long as it takes to see it through.
+  useEffect(() => { if (mode !== 'tour') return; const t = window.setTimeout(() => { const at = ALL.findIndex(f => f.v === feel); const next = ALL[(at + 1) % ALL.length].v; setFeel(next); show.act(next) }, 4600); return () => clearTimeout(t) }, [mode, feel, show])
+  const act = (f: Feel) => { setMode('one'); setFeel(f); show.act(f) }
   const move = (e: PointerEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
     show.at = [((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2]
-    if (from.current) show.pi.yaw = from.current.yaw + ((e.clientX - from.current.x) / r.width) * 5
+    if (from.current) show.orbit = from.current.turn - ((e.clientX - from.current.x) / r.width) * 5
   }
   const stop = () => { from.current = null }
   return (
-    <Card>
-      <h2 className="font-display text-lg font-bold">Pi the actor</h2>
-      <p className="mb-3 font-semibold text-muted">Tap a feeling, or drag to turn it round.</p>
-      <Segmented value={sly ? 'ip' : 'pi'} onChange={v => setSly(v === 'ip')} options={[{ v: 'pi', label: 'Pi' }, { v: 'ip', label: 'Ip, the twin' }]} />
-      <div className="relative mt-3 overflow-hidden rounded-3xl">
-        <canvas ref={cv} role="img" aria-label={`Pi, ${now.label.toLowerCase()}`} className="block aspect-[4/3] w-full cursor-grab" style={{ touchAction: 'pan-y' }}
-          onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); from.current = { x: e.clientX, yaw: show.pi.yaw } }} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onPointerLeave={() => { show.at = null }} />
-        <div className="pointer-events-none absolute bottom-2 left-2 rounded-2xl bg-card px-2 pt-4 pb-1 text-center"><Mascot key={feel} mood={now.now} play={play} loop size={62} /><p className="font-display text-xs font-bold">Today</p></div>
+    <Card className="!p-0 overflow-clip">
+      <div className="sticky top-0 z-10">
+        <canvas ref={cv} role="img" aria-label={mode === 'play' ? 'Pi and Ip in a short play' : `${who === 'both' ? 'Pi and Ip' : who === 'ip' ? 'Ip' : 'Pi'}, ${ALL.find(f => f.v === feel)!.label.toLowerCase()}`} className="block aspect-square w-full cursor-grab sm:aspect-[4/3]" style={{ touchAction: 'pan-y' }}
+          onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); from.current = { x: e.clientX, turn: show.orbit } }} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onPointerLeave={() => { show.at = null }} />
+        {mode === 'play' && <p aria-live="polite" className="pointer-events-none absolute inset-x-3 bottom-3 mx-auto w-fit rounded-3xl bg-white px-4 py-2 text-center font-display text-[16px] font-bold text-[#2a1f5c]">{STORY[Math.max(0, story)][1]}</p>}
       </div>
-      {MOODS.map(m => (
-        <div key={m.title} className="mt-3" role="group" aria-label={m.title}>
-          <h3 className="mb-1.5 font-display text-sm font-bold text-muted">{m.title}</h3>
-          <div className="grid grid-cols-4 gap-2">
-            {m.list.map(f => <Btn key={f.v} tone={feel === f.v ? 'sun' : 'white'} depth={4} aria-pressed={feel === f.v} className="!px-1 !py-2 text-sm" onClick={() => { setFeel(f.v); setPlay(n => n + 1) }}>{f.label}</Btn>)}
-          </div>
+      <div className="space-y-3 p-4">
+        <div className="grid grid-cols-2 gap-2">
+          <Btn tone="sun" className="!px-2" onClick={() => { setStory(0); setMode('play'); show.play() }}>▶ The play</Btn>
+          <Btn tone={mode === 'tour' ? 'mint' : 'white'} className="!px-2" aria-pressed={mode === 'tour'} onClick={() => setMode(m => (m === 'tour' ? 'one' : 'tour'))}>{mode === 'tour' ? 'Stop' : 'All feelings'}</Btn>
         </div>
-      ))}
+        <div className="flex justify-center"><Segmented value={who} onChange={setWho} options={[{ v: 'pi', label: 'Pi' }, { v: 'ip', label: 'Ip' }, { v: 'both', label: 'Both' }]} /></div>
+        {MOODS.map(m => (
+          <div key={m.title} role="group" aria-label={m.title}>
+            <h3 className="mb-1.5 font-display text-sm font-bold text-muted">{m.title}</h3>
+            <div className="grid grid-cols-4 gap-2">
+              {m.list.map(f => <Btn key={f.v} tone={mode !== 'play' && feel === f.v ? 'sun' : 'white'} depth={4} aria-pressed={mode !== 'play' && feel === f.v} className="!px-1 !py-2 text-sm" onClick={() => act(f.v)}>{f.label}</Btn>)}
+            </div>
+          </div>
+        ))}
+        <p className="text-center text-sm font-semibold text-muted">Drag the picture to walk round them.</p>
+      </div>
     </Card>
   )
 }
