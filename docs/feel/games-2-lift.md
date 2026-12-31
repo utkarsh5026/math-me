@@ -338,7 +338,7 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Ladder
-**Status:** ✅ #PRNUM · **Wave:** 5 · **Was:** 6 of 12, **now** 9 (a guess from the code, nobody has played it yet) · **Route:** D · **Size:** M
+**Status:** ✅ #213 · **Wave:** 5 · **Was:** 6 of 12, **now** 9 (a guess from the code, nobody has played it yet) · **Route:** D · **Size:** M
 
 **What it is now.** Built straight from the note below, on top of #127 (one phone screen), in `SkyScene`, `SnapRung` and `GoalFlag` in `LadderPieces.tsx`. A rung slots in with a wooden knock (`rungKnock`, a little higher each rung) and Pi hauls itself up onto it: a reach, a pull, a squash on landing. Undo drops it back. Behind the ladder is one tall strip of sky in six bands, grass, roof tops, clouds, high sky, stars and night, and it sinks a band per leg of the relay and a little per rung (`skyDepth` in `src/lib/ladder.ts`, at most half a band, so a leg's band is never reached early). A new board's sky starts where the last one stopped and glides on, so a handoff feels like going up a floor. A word that isn't in the list snaps a plank in two that falls away (`rungSnap`), and Pi swings from the rung below by one hand; other mistakes keep the old bump. A letter that now matches the goal makes the same letter in the goal row pop mint for a moment. On the goal, Pi's flag bounces into the goal row (`flagPlant`), and when the ladder is taller than the view, it runs down to the start and back up while the rungs light bottom to top.
 
