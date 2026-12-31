@@ -49,7 +49,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Make 24
-**Status:** 💡 · **Wave:** 4 · **Today:** 2 of 12 · **Route:** D · **Size:** M
+**Status:** 🧪 `claude/focused-franklin-fmhntp` · **Wave:** 4 · **Today:** 2 of 12 · **Route:** D · **Size:** M
 
 **Today.** Four number tiles, a row of signs, and a line of text with the sum you've built (`ExprBox`, `ValueLine` in `TargetPieces.tsx`). Three sounds. The most screen-like of all the puzzles.
 
@@ -59,6 +59,19 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **A fraction:** the ball comes out with a slice missing. It's allowed, and in a fraction trap it's the whole trick.
 - **Undo:** it splits back in two.
 - **"Can't be done", rightly:** the four numbers try each other in a quick blur, and the closest one Pi found lands beside the bell without ringing it.
+
+**In the lab** (`/lab/make24-dough`), on the real rules:
+
+| Moment | Today | In the lab |
+|---|---|---|
+| Pick up a number | It goes into the line of text | The lump stretches and follows your finger; the one below it gives |
+| Two together | A sign is typed between them | They lean on each other and every way to join them is a button, with no answers shown |
+| Join | The text gets longer | They melt into one, and a stamp presses the answer in. More numbers, more dough, more golden |
+| Undo | One character goes | They spring apart |
+| Four in one | "= 24" turns green | It hops on the scale. The needle swings, and 24 rings the bell |
+| 23 | "= 23" | The needle stops a hair short and Pi winces |
+| "Can't be done", rightly | Straight to the results | The four spin together into the closest they can get, and that is weighed |
+| Waiting | Nothing | Pi looks about. It never hints whether 24 is still in reach |
 
 **This changes how you play,** from writing one long sum to joining two at a time. Any sum of four numbers can be made either way, so nothing about the hands changes, but it feels different. **Show it in the lab beside today's and let the user choose.** If they keep today's: number tiles that jump into the line, brackets that hug what's in them, and Pi's scale at the end.
 

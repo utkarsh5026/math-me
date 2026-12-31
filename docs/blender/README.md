@@ -83,7 +83,7 @@ Flat today, or already in 3D with the models half made. In this order.
 | ✅ #193 | **Nim** | 11 | W | Macaron towers at Ip's own table |
 | 🧪 | **Kitchen** | 12 | W | The soft-toy cast the user liked is in the lab. Left: food to match, then into the real game (steps C1 and C2) |
 | 💡 | **Slide** | 4 | W | Chunky painted wood blocks in a tray, numbers carved in. Push a line and they knock on one after another. Somebody lives in the gap and ducks when a block comes |
-| 💡 | **Make 24** | 2 | W or S | Four lumps of dough with their numbers pressed in. Squash two together and they become one. The last goes on Pi's scale, and 24 rings the bell. Numbers always face you |
+| 🧪 | **Make 24** | 2 | W or S | Four lumps of dough with their numbers pressed in. Squash two together and they become one. The last goes on Pi's scale, and 24 rings the bell. Numbers always face you |
 | 💡 | **Beat Tables** | 2 | W | A toy xylophone at your feet, notes rolling down a road to it, and a soft-toy band that arrives as you keep the beat |
 | 💡 | **Past Me** | 8 | W | A model stage seen from the front: crates with height, doors that sink, pads that give under your feet. Pi is the actor and its own past selves |
 | 💡 | **Curtain** | 7 | W | A small theatre with real cloth that sways, opens and falls. Pi the magician |
@@ -188,6 +188,7 @@ Build a shared part inside the first game that needs it, and share it on the sec
 
 ## Log
 
+- 2026-12-31 · **Make 24** is in the lab (`/lab/make24-dough`), waiting for the user's pick: a baker's table, a flat board under Pi's scale, and today's. Two things to reuse: numbers pressed with the app's own font (`dough.py`), and two lumps becoming one, worked out in Blender as nine shapes and played like a flip book.
 - 2026-12-31 · On their phone the user saw Nim's ending cut off at the edges. The camera now measures what it must show, and step 9 above is new.
 - 2026-12-31 · The user: don't restrict which Blender capabilities we use. Added [Use all of Blender](#use-all-of-blender).
 - 2026-12-31 · The plan was written, with an idea for every game we have. Nim (#193) is the first one done.
