@@ -90,7 +90,7 @@ import Buddy, { BuddyFace } from '../components/buddies/Buddy'
 - **`Buddy`** for the one who is talking, 80 points or bigger, one on a screen. `crown` puts the crown on. The page shows the still face until it is ready, and for good where 3D can't run.
 - **`BuddyFace`** for anything smaller, for several at once, and in How to play. It has the 16 feelings in `faces.ts`; `feelOf(mood)` turns one of the drawn Pi's moods into a feeling.
 - **Who:** Pi helps, Ip opposes. A game without an opponent never has Ip.
-- **What it costs:** nothing until a screen shows one, then about 200 KB once for all of them together (models 175 KB, code about 20 KB), and about 90 KB for a sheet of still faces.
+- **What it costs:** nothing until a screen shows one, then about 220 KB once for all of them together (models 196 KB, code about 20 KB), and about 90 KB for a sheet of still faces.
 - **How it stays quick:** `useBuddies.ts` draws only while the canvas is on screen and nothing covers it, at half the frames while they only wait, and `pace.ts` makes the picture simpler when frames come too slowly.
 
 After changing a model: `build.py` (needs Blender's Python), then `pack.py` (needs only numpy), then `pictures.mjs` for the still ones, all in `src/lab/blender/`. `buddies.test.ts` acts out every feeling and scene, and fails if one draws a model the app doesn't ship.
@@ -226,7 +226,11 @@ Reduced motion: no bobbing or breathing, but faces still change, because they te
 
 ## Log
 
+<<<<<<< HEAD
 - 2026-12-31 · **Cut** is played against Ip now, alive on the building site itself (`SiteShow`, over the board on a see-through canvas: `clear` in a `Mood`). Two new models, `hardhat` and `saw`. It stands on the dirt in front, so it never covers a beam while you think. Pi keeps the coaching. How to play uses the still faces.
+=======
+- 2026-12-31 · **The smooth look is in the app**, everywhere Pi and Ip are 3D, and in the still pictures. The user compared it with the old one side by side: "it feels smooth, put this look into the real app". They want things to look smooth, and no fur. `painter.ts` lights them the way Blender's film light does: shadows that soften with distance, light that wraps round skin and cloth, a soft lamp in shiny things. The star, mitten and cloud are rounder. On a test machine with no graphics chip a picture takes about 1.5 times as long to draw; the step for slow phones in `pace.ts` also uses fewer shadow samples, which brings it back near the old cost. The prototype is deleted. It also had 54 sweets falling by Blender's physics, worked out once and kept as positions (60 KB zipped), an idea for Nim's bowl: see `smooth.py` and `smoothToy.ts` in commit 73df41e.
+>>>>>>> origin/main
 - 2026-12-31 · The user picked **Star catch**, and it's on the results screen of every game (`WinStage.tsx`, `WinShow`). A game passes `stars` to `Celebrate`, or `beatIp` for a duel; `winShowFor` picks the ending. The sound, confetti and level-up wait for the last star, at most four seconds; the score and buttons never do. The prototype is deleted.
 - 2026-12-31 · `/lab/win-screen`. Three ways to bring the soft-toy Pi to the results screen every game shares, each with five endings (perfect, solved, new best, beat Ip, not this time): On the page (Pi where the drawn one is today), Star catch (Pi leaps up and knocks the stars you earned alight) and Hilltop (a big scene with the score on a sheet). When you beat Ip it throws a tantrum beside a dancing Pi. The score and buttons never wait for the show.
 - 2026-12-31 · The user picked **Follow**, and it's on Home: on a phone the camera is close while Pi talks, then goes back to show both trees and whatever Ip is up to. Wide cards and reduced motion keep still. The prototype is deleted.
