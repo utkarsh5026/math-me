@@ -1,8 +1,15 @@
 import { clamp, ease, lerp, out } from '../../components/show/clock'
 import { I, mix, put, rgb, type V3 } from '../../components/show/solid3d'
-import { heapOf, isCold, isEmpty, moundSpot, taken, type Heaps } from '../../lib/nim'
+import { heapOf, isCold, isEmpty, taken, type Heaps } from '../../lib/nim'
 import { near, PiBody, SWEETS, WHITE, type Feel, type Pen } from '../../components/buddies/body'
 import { PiShow } from '../../components/buddies/shows'
+
+/** Heaps in rows of 3 and 2, like bricks. */
+function moundSpot(i: number): { half: number; row: number } {
+  let row = 0, k = i
+  while (k >= (row % 2 ? 2 : 3)) { k -= row % 2 ? 2 : 3; row++ }
+  return { half: (row % 2 ? 1 : 0) + 2 * k, row }
+}
 
 /** Lab only: a game of Nim at a table. The naughty twin plays against you; Pi floats by your side. */
 const SEAT: V3 = [0, 1.62, -1.35], SIDE: V3 = [-1.62, 1.72, 0.25], MIDDLE: V3 = [0, 1.75, -0.7]

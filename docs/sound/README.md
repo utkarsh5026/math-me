@@ -135,6 +135,7 @@ Go one game at a time. If a game's look is being built, its sound moves up with 
 ## Log
 
 - 2026-12-31 · #181 · Dots got its own sounds with its new look: a chirp on its own note for each colour, and a clear glass ping when two leave. The hum for one left says only what is lit. **Nobody has listened yet.**
+- 2026-12-31 · #196 · Make 24 got its own sounds with its new look: dough, a stamp, a scale and a bell. A join sounds the same whether it helps or not, and every miss sounds the same. They skipped the pick-by-ear step, and nobody has listened yet.
 - 2026-12-31 · #187 · The Drill scene got its sounds. The user picked Place (each strip's own material) and the quiet keypad tick from three voices and three ticks in the lab. All were rendered offline and matched to the loudness of the old right answer, since the first marimba was twice as loud as the rest and louder tends to win. A strip now says what happens in it (`say` in its `Look`), so its sounds can't drift from the picture.
 - 2026-12-31 · #185 · Pour got water that sounds like water: noise through a band that follows the air note of the jug, and drops on top. It replaces the glugs and the swallow. The jugs' rims are its ending.
 - 2026-12-30 · #175 · Dominoes got its new look. Its wood sounds stayed, now played by each knock as it lands, and new small ones joined them: standing up, a way that's blocked, a hole, waking, lining up, and a bell over the last knock. The run back for full marks went; full marks still end on the whole chord. Nobody has listened yet.

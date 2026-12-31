@@ -1,6 +1,7 @@
 import { clamp, ease, lerp } from '../show/clock'
 import { copyTo, I, Lens, mix, put, rgb, type Mood, type Painter, type V3 } from '../show/solid3d'
 import { DARK, LIGHT, near, PiBody, WHITE, type Feel, type Pen } from './body'
+import type { WinShowKind } from '../../lib/ending'
 import { castPainter } from './painter'
 import type { BuddyShow } from './useBuddies'
 import { flutterAt, follow, HILL, props, SCENES, SPOT, type Scene, type SceneName } from './scenes'
@@ -219,5 +220,74 @@ export class MeetShow extends PiShow {
     const G = put(I, 0, 1.17, 0); P.draw('stage', I, this.dark ? '#d9c8ea' : WHITE)
     for (let i = 0; i < 4; i++) P.draw('cloud', put(I, i * 3 - 4.5, 2.6 + (i % 2) * 0.8, -5, 0, 0, 0, 0.6), this.dark ? '#c9b2d8' : WHITE, { shadow: false })
     this.pi.draw(P, G); if (this.ipIn > 0) this.twin.draw(P, G)
+  }
+}
+
+/** How each ending of a game goes: what Pi (and Ip) act out, one after another, in seconds. The last one stays. */
+type Acts = readonly (readonly [number, Feel])[]
+const ENDS: Record<WinShowKind, Acts> = {
+  perfect: [[0, 'party'], [5, 'star'], [7.2, 'happy'], [11, 'wait']], cheer: [[0, 'happy'], [4, 'party'], [9, 'wait']], solved: [[0, 'happy'], [4, 'proud'], [9.5, 'wait']],
+  best: [[0, 'aha'], [1.1, 'proud'], [6.4, 'party'], [11.4, 'wait']], duel: [[0, 'party'], [5, 'cheeky'], [9.2, 'happy'], [13, 'wait']], beaten: [[0, 'dizzy'], [5.4, 'happy'], [9.4, 'wait']], over: [[0, 'sad'], [2, 'love'], [5, 'point'], [8, 'wait']],
+}
+const LOST: Acts = [[0, 'shock'], [0.9, 'fume'], [5.8, 'sulk'], [13, 'cross']]
+/** Seconds from one star to the next, and from Pi's crouch to its head reaching one. */
+const EACH = 0.95, REACH = 0.62
+const STARS: readonly V3[] = [[-1.45, 3.2, 0], [0, 3.42, 0], [1.45, 3.2, 0]]
+/** The star is made of gold; these take the gold out of one nobody has caught. */
+const DULL: V3 = [0.8, 0.92, 2.9], DULL_NIGHT: V3 = [0.43, 0.47, 1.8]
+
+/** Over the score at the end of a game: Pi knocks the stars you earned alight, then celebrates or comforts you. Ip is there too when it was Ip you beat. */
+export class WinShow extends PiShow {
+  readonly twin = new PiBody()
+  /** Pi's head has reached this star. */
+  onStar?: (i: number) => void
+  /** The stars are caught, and the party can start. */
+  onDone?: () => void
+  /** Stars alight so far. */
+  caught = 0
+  private t = 0; private hits = [-9, -9, -9]; private readonly start: number
+  constructor(readonly end: WinShowKind, readonly stars = 0) {
+    super(); this.twin.sly = true; this.start = stars ? 0.7 + stars * EACH : 0
+    for (const b of [this.pi, this.twin]) { b.floor = true; b.room = 0.3 }
+    if (this.duo) this.twin.home = [-1.05, 0, -0.1]; else this.pi.room = 0.4
+    this.pi.home = stars ? [STARS[0][0], 0, 0] : [this.spot, 0, 0.1]
+  }
+  get duo() { return this.end === 'duel' }
+  /** Where Pi ends up: one side is for Ip, or for Pi's own words. */
+  private get spot() { return this.duo ? 1 : -0.85 }
+  get quiet() { return this.pi.feel === 'wait' && this.pi.since > 1 }
+  poke(left: boolean) { if (this.t < this.start) return; const b = this.duo && left ? this.twin : this.pi; b.set(b.sly ? 'fume' : 'giggle') }
+  override update(dt: number) {
+    const { pi, twin } = this, calm = pi.calm, was = this.t; this.t += dt; twin.calm = calm
+    const t = this.t - this.start, w = was ? was - this.start : -99, cue = (b: PiBody, list: Acts) => { for (const [s, f] of list) if (s <= t && s > w) b.set(f) }
+    if (calm) {
+      // Nothing moves: the stars are up, and each has the one face that says it all.
+      if (this.caught < this.stars || !was) { this.caught = this.stars; pi.led = false; pi.home = [this.spot, 0, 0.1]; pi.crown = this.end === 'best'; pi.set(this.end === 'over' ? 'love' : this.end === 'best' ? 'proud' : ENDS[this.end][0][1]); twin.set('sulk'); this.onDone?.() }
+    } else {
+      cue(pi, ENDS[this.end]); if (this.duo) cue(twin, LOST)
+      if (this.end === 'best' && t > 0.5) pi.crown = true
+      if (t < 0) {
+        const s = this.t - 0.35, i = Math.floor(s / EACH), u = s - i * EACH
+        pi.led = true
+        if (i >= 0 && i < this.stars) { pi.home = [STARS[i][0], 0, 0]; if (u < dt) pi.set('aha'); if (u >= REACH && this.caught === i) { this.caught = i + 1; this.hits[i] = this.t; this.onStar?.(i) } }
+      } else if (w < 0) { pi.led = false; this.caught = this.stars; pi.home = [this.spot, 0, 0.1]; this.onDone?.() }
+    }
+    pi.look = t < 0 ? [0, 0.9] : this.at ?? [0, 0]; twin.look = this.at ?? [0.6, 0]
+    pi.update(dt); twin.update(dt)
+  }
+  protected override get mood(): Mood { return this.dark ? NIGHT : LIGHT }
+  /** With two of them, there's room under the stage for what they say (WinStage.tsx), so no words cover a face or a foot. */
+  protected override aim(aspect: number) { const tall = this.stars ? 4.95 : this.duo ? 5 : 4.2, wide = this.stars ? 5 : 4.7; this.lens.look([0, this.stars ? 1.9 : this.duo ? 1.2 : 1.6, 0], 0, 0.08, Math.max(tall, wide / aspect) / (2 * Math.tan(0.26)), 0.52, aspect) }
+  protected override head(): V3 { const [x, y, z] = this.pi.at; return [x, y + 1.17, z] }
+  protected override solids(P: Pen) {
+    const calm = this.pi.calm, T = calm ? 0 : this.t, G = put(I, 0, 1.17, 0)
+    P.draw('stage', I, this.dark ? '#d9c8ea' : WHITE)
+    for (let i = 0; i < 3; i++) P.draw('cloud', put(I, ((i * 3.1 + T * 0.06 + 1) % 9) - 4.5, 3.4 + (i % 2) * 0.7, -5.5, 0, 0, 0, 0.55), this.dark ? '#c9b2d8' : WHITE, { shadow: false })
+    if (this.stars) STARS.forEach(([x, y, z], i) => {
+      const on = i < this.caught, k = on && !calm ? this.t - this.hits[i] : 9, up = Math.exp(-k * 4) * Math.sin(k * 16) * 0.35, turn = k < 1 ? ease(Math.min(1, k / 0.9)) * Math.PI * 2 : 0
+      P.draw('star', put(I, x, y + up + Math.sin(T * 1.7 + i) * 0.04, z, 0, turn + Math.sin(T * 1.2 + i) * 0.18, (i - 1) * -0.14, 0.52 * (1 + up)), on ? WHITE : this.dark ? DULL_NIGHT : DULL, on ? { shine: 0.8, glow: 0.12 } : { shine: 0.1 })
+      if (k < 0.6) for (let j = 0; j < 8; j++) { const a = j * 0.785, r = 0.5 + k * 1.5; P.draw('glint', put(I, x + Math.cos(a) * r, y + Math.sin(a) * r, z + 0.2, 0, 0, a, 0.24 * (1 - k / 0.6)), '#fff0a8', { glow: 1, shadow: false }) }
+    })
+    this.pi.draw(P, G); if (this.duo) this.twin.draw(P, G)
   }
 }

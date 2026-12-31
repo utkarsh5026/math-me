@@ -4,7 +4,7 @@ A plan for giving MathMe's games better characters with Blender, written so an a
 
 **Status: Pi and Ip are in the app** (Home, the opening, Nim and Hex), from a kit any game can use: see [Using Pi and Ip in a game](#using-pi-and-ip-in-a-game). The Kitchen cast is still only in the lab (`/lab/kitchen-blender`). Numbers marked *proposed* are starting points, not measurements.
 
-**How this fits.** [`docs/feel/`](../feel/README.md) plans each game's stage and moments. This folder is about who stands on it. When a game is lifted, do its characters with it. `CLAUDE.md` always wins.
+**How this fits.** [`docs/blender/`](../blender/README.md) is the goal of redesigning every game with Blender, and holds the order. [`docs/feel/`](../feel/README.md) plans each game's stage and moments. This folder is about who stands on it. When a game is lifted, do its characters with it. `CLAUDE.md` always wins.
 
 ---
 
@@ -90,14 +90,14 @@ import Buddy, { BuddyFace } from '../components/buddies/Buddy'
 - **`Buddy`** for the one who is talking, 80 points or bigger, one on a screen. `crown` puts the crown on. The page shows the still face until it is ready, and for good where 3D can't run.
 - **`BuddyFace`** for anything smaller, for several at once, and in How to play. It has the 16 feelings in `faces.ts`; `feelOf(mood)` turns one of the drawn Pi's moods into a feeling.
 - **Who:** Pi helps, Ip opposes. A game without an opponent never has Ip.
-- **What it costs:** nothing until a screen shows one, then about 200 KB once for all of them together (models 175 KB, code about 20 KB), and about 90 KB for a sheet of still faces.
+- **What it costs:** nothing until a screen shows one, then about 210 KB once for all of them together (models 188 KB, code about 20 KB), and about 90 KB for a sheet of still faces.
 - **How it stays quick:** `useBuddies.ts` draws only while the canvas is on screen and nothing covers it, at half the frames while they only wait, and `pace.ts` makes the picture simpler when frames come too slowly.
 
 After changing a model: `build.py` (needs Blender's Python), then `pack.py` (needs only numpy), then `pictures.mjs` for the still ones, all in `src/lab/blender/`. `buddies.test.ts` acts out every feeling and scene, and fails if one draws a model the app doesn't ship.
 
 ## Next
 
-**The other games.** They still show the drawn Pi (`Mascot.tsx`), so today the app has two Pis. Take them a few at a time, the ones where Pi talks first: Balance, One Lie, Pi Cheats and Boss Battle. **Cut** is played against Pi too, so there it should become Ip, on the building site. The results screen (`Celebrate.tsx`) is on every game, so it is worth the most.
+**The other games.** They still show the drawn Pi (`Mascot.tsx`), so today the app has two Pis. Take them a few at a time, the ones where Pi talks first: Balance, One Lie, Pi Cheats and Boss Battle. **Cut** is played against Pi too, so there it should become Ip, on the building site. The results screen is done.
 
 **More idle scenes, for a branch of their own.** Try them at `/lab/scenes`; each is a list of cues in `scenes.ts`. Ideas:
 
@@ -161,7 +161,7 @@ Pi is on nearly every screen, so this is the biggest win and the biggest risk. I
 | | Step | Done when | Size |
 |---|---|---|---|
 | **C7** ✅ | **Pi as a soft toy, in the lab.** Three versions beside today's Pi, and a small world where Pi shows you round | The user picks one, or keeps today's Pi | M |
-| **C8** 🔨 | **Nim, the first game with the new Pi.** It is waiting for its rebuild, and its plan is already "you and Pi at the same table" ([section](../feel/games-1-rebuild.md#nim)) | Nim meets its own list in `docs/feel`, and its sweets are still real buttons. *So far: Ip sits across from you; the table itself is still to do* | L |
+| **C8** ✅ | **Nim, the first game with the new Pi.** It is waiting for its rebuild, and its plan is already "you and Pi at the same table" ([section](../feel/games-1-rebuild.md#nim)) | Nim meets its own list in `docs/feel`, and its sweets are still real buttons. *Done in #193* | L |
 
 If the user picks a new one, the same Pi can then walk onto the stages that already draw Pi on a canvas: Chaser, Gate Runner, Balance, Checkout, Deck Run, Pancakes, Keys and Digit span. They share two drawings today (`drawPi` in `chaserArt.ts` and `stampedeArt.ts`), so most of that work is done twice, not eight times.
 
@@ -173,7 +173,7 @@ In this order, because each reuses the one before.
 
 | | Game | Who | How |
 |---|---|---|---|
-| **C9** 💡 | **Dominoes** | Two sleepy faces on each domino. Already waiting for its rebuild ([section](../feel/games-1-rebuild.md#dominoes)) | Live, with the camera rising to straight above for the proof |
+| **C9** 💡 | **Dominoes** | Two sleepy faces on each domino. It became real dominoes in #175, drawn by hand ([section](../feel/games-1-rebuild.md#dominoes)) | Live, with the camera rising to straight above for the proof |
 | **C10** 💡 | **Bridges** | Its islands' animals, starting from Kitchen's bear, cat, frog and bunny | Pictures. The number on the bib stays the clearest thing |
 | **C11** 💡 | **Shopkeeper** | Its customers: Pip, Bea, Mr Fuss, Nana Jo, the twins | Pictures with live faces. They keep who they are |
 | **C12** 💡 | **Chaser** | The six sweets and the monsters | In the lab beside today's first: it already scores 12 of 12, so it must be clearly better |
@@ -184,7 +184,7 @@ After C9, pick the rest from what players and the user like most. Any game not l
 
 ## Leave these alone
 
-- **Hex and Untangle.** The user loves them as they are.
+- **Hex and Untangle.** The user loves them as they are: ask first.
 - **Fold.** Its animals are printed on paper, and the paper is the game.
 - **Achoo.** It is drawn as a comic on purpose.
 - **Roll's die.** A die with a face was tried and was scary.
@@ -226,6 +226,10 @@ Reduced motion: no bobbing or breathing, but faces still change, because they te
 
 ## Log
 
+- 2026-12-31 · #193 · **C8: Nim is played at Ip's table**, picked by the user from a playable lab prototype and then built. A cloth, plates, bowls and macarons made in Blender (`table.py`, 18 KB to download), macarons that tumble by real physics, and Ip hopping over to what it wants. The first version stretched Ip's arm across the table and the user found it weird: **an arm never gets longer; walk the character there first** (`grab` on `PiBody`, up to `ARM`). `useBuddies` can now fetch a game's own code and models with them (`also`).
+- 2026-12-31 · **The smooth look is in the app**, everywhere Pi and Ip are 3D, and in the still pictures. The user compared it with the old one side by side: "it feels smooth, put this look into the real app". They want things to look smooth, and no fur. `painter.ts` lights them the way Blender's film light does: shadows that soften with distance, light that wraps round skin and cloth, a soft lamp in shiny things. The star, mitten and cloud are rounder. On a test machine with no graphics chip a picture takes about 1.5 times as long to draw; the step for slow phones in `pace.ts` also uses fewer shadow samples, which brings it back near the old cost. The prototype is deleted. It also had 54 sweets falling by Blender's physics, worked out once and kept as positions (60 KB zipped), an idea for Nim's bowl: see `smooth.py` and `smoothToy.ts` in commit 73df41e.
+- 2026-12-31 · The user picked **Star catch**, and it's on the results screen of every game (`WinStage.tsx`, `WinShow`). A game passes `stars` to `Celebrate`, or `beatIp` for a duel; `winShowFor` picks the ending. The sound, confetti and level-up wait for the last star, at most four seconds; the score and buttons never do. The prototype is deleted.
+- 2026-12-31 · `/lab/win-screen`. Three ways to bring the soft-toy Pi to the results screen every game shares, each with five endings (perfect, solved, new best, beat Ip, not this time): On the page (Pi where the drawn one is today), Star catch (Pi leaps up and knocks the stars you earned alight) and Hilltop (a big scene with the score on a sheet). When you beat Ip it throws a tantrum beside a dancing Pi. The score and buttons never wait for the show.
 - 2026-12-31 · The user picked **Follow**, and it's on Home: on a phone the camera is close while Pi talks, then goes back to show both trees and whatever Ip is up to. Wide cards and reduced motion keep still. The prototype is deleted.
 - 2026-12-31 · `/lab/home-view`. On their phone Pi was so big that the place round it couldn't be seen: the card is nearly square there, and the camera was set for a wide one. Three framings beside today's: Wide (the camera further back), Tall (a bigger window, edge to edge) and Follow (close to talk, then back to show the hills). Scenes now start past the edge of the picture however wide it is.
 - 2026-12-31 · **Pi and Ip are in the app.** The user: "insanely good... start building now this version in the app", without slowing it down. Home's hill with the sunset and seven scenes, the opening, a "Beat Ip" card, and Ip as the opponent in Nim and Hex. The models went from about 520 KB zipped to 175 KB. On a test machine slowed to a quarter, Home is on screen just as soon as before; the code takes 2 to 5 ms a picture, and nothing once you scroll past. **Not measured: a real phone's graphics chip.** That is still C3. They asked for more idle scenes on another branch and for the characters to be usable in every game: see [Next](#next) and `/add-character`.

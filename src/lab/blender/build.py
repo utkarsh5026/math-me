@@ -4,6 +4,7 @@ Sculpts the lab's characters in Blender: cast.py (Kitchen) into cast.bin and pi.
     pip install bpy numpy      (Blender as a Python package; made with 5.3)
     python src/lab/blender/build.py            (both)
     python src/lab/blender/build.py pi         (one)
+    python src/lab/blender/build.py dough      (Make 24's, into dough.bin; dough.py says what else it needs)
 
 Everything is in the game's own space (x right, y up, z towards you) and sits
 around the same middle as the solid it stands in for, so the scene's own
@@ -158,9 +159,9 @@ def dress(v, col, paint):
     return c
 
 
-def hard(shape, col, shine=0.3, paint=None, crisp=None):
-    """One piece as it is. crisp: sharper than this many degrees stays an edge."""
-    ob = to_mesh('hard', *shape); me = ob.data; me.shade_smooth()
+def hard(shape, col, shine=0.3, paint=None, crisp=None, tidy=True):
+    """One piece as it is. crisp: sharper than this many degrees stays an edge. tidy: works out which way is out."""
+    ob = to_mesh('hard', *shape, tidy); me = ob.data; me.shade_smooth()
     if crisp: me.set_sharp_from_angle(angle=math.radians(crisp))
     me.calc_loop_triangles()
     tri = np.array([t.loops for t in me.loop_triangles]); vi = np.array([l.vertex_index for l in me.loops]); co = np.array([x.co for x in me.vertices]); n = np.array([x.vector for x in me.corner_normals])

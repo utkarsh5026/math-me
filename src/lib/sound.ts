@@ -11,6 +11,9 @@ import { BELL_HZ } from './chime'
 /** Something soft and wet landing, lower and longer the heavier it is (0 to 1). */
 function pat(w: number, at = 0) { boom(230 - 120 * w, at, 0.1 + 0.16 * w, 0.14 + 0.2 * w, 90 - 48 * w); hiss(at, 0.05 + 0.08 * w, 0.07 + 0.16 * w, 1500 - 700 * w, 180) }
 
+/** Step `i` of the five-note scale Pop climbs, up to three octaves and no further. */
+const popNote = (i: number) => { const n = Math.max(0, Math.min(i, 14)); return 392 * 2 ** (([0, 2, 4, 7, 9][n % 5] + 12 * Math.floor(n / 5)) / 12) }
+
 /** Digit span: wheels over a joint in the rails. */
 function clack(at = 0, k = 1) { tone(430, at, 0.045, 'triangle', 0.09 * k, 250); hiss(at, 0.025, 0.05 * k, 2600, 700) }
 
@@ -211,15 +214,53 @@ export const sfx = {
   found() { if (!on()) return; [523, 784, 1046].forEach((f, i) => tone(f, i * 0.08, 0.16, 'triangle', 0.13)); tone(1568, 0.26, 0.4, 'sine', 0.08) },
   /** Robots: a robot stops against a brick wall, a dull low thud with a gritty knock. */
   thud() { if (!on()) return; tone(150, 0, 0.12, 'sine', 0.16, 90); tone(260, 0.02, 0.05, 'square', 0.03) },
+  /** Make 24: a lump of dough comes off the board with a little pull. */
+  doughLift() { if (!on()) return; tone(290, 0, 0.08, 'sine', 0.09, 470); hiss(0, 0.03, 0.03, 1400, 500) },
+  /** Make 24: a lump lands, lower the more numbers are in it (1 to 4). */
+  doughPlop(size = 1) { if (!on()) return; pat(0.08 + size * 0.12) },
+  /** Make 24: two lumps lean on each other. */
+  doughTouch() { if (!on()) return; tone(410, 0, 0.07, 'sine', 0.09, 330); hiss(0.01, 0.04, 0.04, 1100, 400) },
+  /** Make 24: they squash into one, a squelch that closes up. */
+  doughSquash() { if (!on()) return; tone(520, 0, 0.16, 'sine', 0.1, 190); tone(240, 0.1, 0.14, 'triangle', 0.07, 330); hiss(0, 0.14, 0.05, 1500, 300) },
+  /** Make 24: the wooden stamp comes down. The same for every number: it never says whether that one helps. */
+  doughStamp() { if (!on()) return; block(400, 0.9); boom(170, 0, 0.12, 0.2, 80) },
+  /** Make 24: undo, the two halves pop apart. */
+  doughPart() { if (!on()) return; tone(210, 0, 0.1, 'sine', 0.1, 420); tone(560, 0.07, 0.06, 'sine', 0.07, 700) },
+  /** Make 24: the last lump jumps for the scale. A 24 goes much higher. */
+  doughLeap(high = false) { if (!on()) return; if (!high) { tone(280, 0, 0.3, 'sine', 0.09, 760); return } tone(240, 0, 0.42, 'sine', 0.1, 1150); tone(1150, 0.42, 0.34, 'sine', 0.07, 420); hiss(0, 0.5, 0.03, 700, 2600) },
+  /** Make 24: it lands in the pan, soft dough on thin metal. A 24 lands with all its weight. */
+  doughPan(heavy = false) { if (!on()) return; pat(heavy ? 1 : 0.55); coinRing(0.01, heavy ? 1.1 : 0.5); if (heavy) boom(190, 0, 0.3, 0.3, 55) },
+  /** Make 24: 24! The shop bell strikes three times, 0.41 s apart as it swings, and each strike climbs a step until the chord is home. */
+  doughBell() { if (!on()) return; [[523, 659], [659, 784], [523, 784, 1047, 1319]].forEach((chord, k) => { const at = k * 0.41; tine(2093, at, 0.95 - k * 0.15, 0.9); tone(3140, at, 0.25, 'sine', 0.02); chord.forEach((f, i) => { tone(f, at + 0.02 + i * 0.035, k === 2 ? 0.9 : 0.34, 'triangle', k === 2 ? 0.085 : 0.075) }) }) },
+  /** Make 24: the needle stops anywhere else. One sound for all of them, however near. */
+  doughMiss() { if (!on()) return; tone(392, 0, 0.14, 'triangle', 0.09, 380); tone(330, 0.15, 0.22, 'triangle', 0.09, 300) },
+  /** Make 24: the needle settles on a sum Pi showed you. A nod, not a win. */
+  doughNod() { if (!on()) return; tine(784, 0, 0.6, 0.4) },
+  /** Nim: a macaron lands, a small hollow biscuit tock, higher the higher up its tower. */
+  nimClack(i = 0) { if (!on()) return; tone(430 + i * 38, 0, 0.045, 'triangle', 0.11, 300 + i * 30); tone(1700, 0, 0.012, 'square', 0.015) },
+  /** Nim: Ip lands on the table, two soft feet. */
+  nimHop() { if (!on()) return; tone(210, 0, 0.07, 'sine', 0.1, 130); tone(240, 0.035, 0.06, 'sine', 0.07, 150) },
+  /** Slide's tray: wood on wood, a dry click and the block's own hollow note (`own`, 0 to 1), as loud as the knock was hard. A row of three pushed together makes three of these. */
+  slideTock(own: number, k: number, low = 1) { if (!on()) return; const f = (290 + own * 110) * low, v = 0.35 + 0.65 * k; hiss(0, 0.025, 0.11 * v, 4800, 900); tone(f, 0, 0.08, 'triangle', 0.15 * v, f * 0.84); tone(f * 2.7, 0, 0.03, 'sine', 0.045 * v) },
+  /** Slide's tray: a block starts to slide, a short breath of wood. */
+  slideScrape() { if (!on()) return; hiss(0, 0.09, 0.045, 1500, 500) },
+  /** Slide's tray: a block sinks home, a low tock with a note on it that climbs as the board comes together (`done`, 0 to 1). */
+  slideHome(done: number) { if (!on()) return; sfx.slideTock(0.3, 0.7, 0.62); sfx.plink(Math.round(done * 12)) },
+  /** Slide's tray: a block of a finished row hops and comes down, deep. */
+  slideHop(own: number) { if (!on()) return; boom(170, 0, 0.12, 0.2, 80); sfx.slideTock(own, 0.7, 0.7) },
+  /** Slide's tray: Pi ducks into its hole, or peeps out of the next one. */
+  slidePi(up: boolean) { if (!on()) return; if (up) tone(420, 0, 0.1, 'sine', 0.045, 760); else tone(620, 0, 0.09, 'sine', 0.04, 380) },
+  /** Nim: the last macaron gets eaten, four crunches and a swallow. */
+  nimMunch() { if (!on()) return; for (let i = 0; i < 4; i++) { tone(330 - i * 25, i * 0.12, 0.045, 'square', 0.05, 150); tone(1300, i * 0.12, 0.02, 'triangle', 0.05, 500) } tone(300, 0.56, 0.12, 'sine', 0.12, 160) },
   /** Nim: candies taken, a short wooden clack for each one (up to 4). */
   take(n = 1) { if (!on()) return; for (let i = 0; i < Math.min(n, 4); i++) { tone(240, i * 0.045, 0.03, 'square', 0.05); tone(720, i * 0.045, 0.05, 'triangle', 0.08) } },
-  /** Nim: Pi wins, a soft, slightly cheeky falling three-note tune (gentler than `wrong`). */
+  /** Nim: Ip wins, a soft, slightly cheeky falling three-note tune (gentler than `wrong`). */
   piWins() { if (!on()) return; [659, 523, 392].forEach((f, i) => tone(f, i * 0.12, 0.16, 'triangle', 0.12)) },
-  /** Nim: you left Pi with every column even, a tiny worried wobble from Pi. */
+  /** Nim: you left Ip with every column even, a tiny worried wobble. */
   gulp() { if (!on()) return; tone(520, 0, 0.12, 'sine', 0.08, 380); tone(400, 0.1, 0.1, 'sine', 0.06, 440) },
-  /** Nim: candies fly off the mound, a soft swish down into your bowl, or up into Pi's. */
+  /** Nim: macarons fly off the tower, a soft swish down into your bowl, or up into Pi's. */
   swish(up = false) { if (!on()) return; tone(up ? 500 : 900, 0, 0.18, 'sine', 0.06, up ? 1100 : 380) },
-  /** Nim: Pi lights up the candies it is about to take, a tiny "hmm" blip. */
+  /** Nim: Ip lights up the macarons it is about to take, a tiny "hmm" blip. */
   aim() { if (!on()) return; tone(660, 0, 0.06, 'triangle', 0.06); tone(880, 0.08, 0.06, 'triangle', 0.06) },
   /** Hex: your hex lands, a short wooden clack falling 420 to 260 Hz with a bright tick on top. */
   hexPlace() { if (!on()) return; tone(420, 0, 0.07, 'sine', 0.14, 260); tone(1320, 0, 0.03, 'triangle', 0.04) },
@@ -513,11 +554,28 @@ export const sfx = {
   minesDone() { if (!on()) return; tone(1568, 0, 0.05, 'triangle', 0.05); tone(2093, 0.05, 0.07, 'triangle', 0.04) },
   /** Mines: on a win each bomb turns into a candy, a rising plink per bomb `gap` seconds apart. */
   minesCandy(n = 1, gap = 0.09) { if (!on()) return; for (let i = 0; i < Math.min(n, 14); i++) tone(523 * Math.pow(2, (Math.min(i, 12) * 2) / 12), 0.3 + i * gap, 0.1, 'triangle', 0.08) },
-  /** Pop: a right bubble bursts, a quick wet upward flick and a tiny bright tick, a semitone higher per combo step. */
+  /** Gears and One lie: a tooth or a card pops, a quick wet upward flick and a tiny bright tick, a semitone higher per step. */
   pop(run = 0) { if (!on()) return; const p = Math.pow(2, Math.min(run, 12) / 12); tone(520 * p, 0, 0.07, 'sine', 0.16, 1050 * p); tone(2100 * p, 0.01, 0.025, 'triangle', 0.04) },
+  /** Pop: a bubble bursts and somebody is out. A watery flick up onto the next note of a five-note tune, climbing as the streak grows. A golden one adds three little bells. */
+  popOut(run = 1, golden = false) { if (!on()) return; const f = popNote(run - 1); tone(f * 0.62, 0, 0.075, 'sine', 0.17, f * 1.25); tone(f, 0.05, 0.13, 'triangle', 0.07); hiss(0, 0.05, 0.05, 5200, 2200); if (golden) [2, 3, 4].forEach((k, i) => tone(f * k, 0.1 + i * 0.05, 0.12, 'sine', 0.045)) },
+  /** Pop: they reach the shoal, a tiny blip. */
+  popJoin() { if (!on()) return; tone(1180, 0, 0.035, 'sine', 0.025, 1500) },
+  /** Pop: a bubble that didn't fit, a dull thud with a note that droops. */
+  popThud() { if (!on()) return; boom(150, 0, 0.2, 0.24, 62); hiss(0, 0.07, 0.08, 900, 260); tone(294, 0.1, 0.24, 'triangle', 0.09, 233) },
+  /** Pop: whoever was in it swims off in a huff. */
+  popHuff() { if (!on()) return; hiss(0, 0.16, 0.05, 1500, 500); tone(240, 0, 0.12, 'triangle', 0.04, 190) },
+  /** Pop: a right one got away, a face squeaking against the glass. */
+  popPress() { if (!on()) return; tone(1050, 0, 0.09, 'triangle', 0.05, 1320); tone(1320, 0.09, 0.22, 'triangle', 0.06, 620) },
+  /** Pop: the bubbles left over go, three small fizzes. */
+  popFizz() { if (!on()) return; [0, 0.05, 0.09].forEach((t, i) => tone(700 - i * 90, t, 0.04, 'sine', 0.035, 900 - i * 90)) },
+  /** Pop: a clean wave, the shoal swims past: a rush of water under a tune that climbs. */
+  popLoop() { if (!on()) return; hiss(0, 0.9, 0.05, 700, 3000); [0, 2, 4, 5, 7, 9].forEach((n, i) => tone(popNote(n), 0.05 + i * 0.075, 0.22, 'triangle', 0.075)) },
+  /** Pop: out of hearts, the last bubbles sink: three glugs, each lower. */
+  popSink() { if (!on()) return; [330, 262, 196].forEach((f, i) => { tone(f, 0.15 + i * 0.26, 0.2, 'sine', 0.15, f * 0.72); tone(f * 2.4, 0.13 + i * 0.26, 0.05, 'sine', 0.05, f * 3.4) }) },
+  /** Pop: a finger in plain water, one small plip. */
+  popMiss() { if (!on()) return; tone(420, 0, 0.05, 'sine', 0.04, 300) },
   /** Pop: a new rule and a new batch, two bubbly rising blips like bubbles leaving a wand. */
   wave() { if (!on()) return; tone(440, 0, 0.09, 'sine', 0.1, 660); tone(660, 0.09, 0.11, 'sine', 0.1, 990) },
-  allLeft() { if (!on()) return; [659, 880, 1109, 1319].forEach((f, i) => tone(f, i * 0.07, 0.2, 'sine', 0.1)) },
   /** Wrap: a gumdrop rides over the edge and back in, a little "wheee" that glides up about an octave (a touch higher for each row). */
   wheee(row = 0) { if (!on()) return; const f = 640 + row * 60; tone(f, 0, 0.16, 'triangle', 0.06, f * 2.1) },
   /** Wrap: a gumdrop's voice, a squeaky blip pitched by its row; it rises when happy and droops when worried. */
@@ -1306,4 +1364,4 @@ export function tickAt(when: number, down = false) {
   tone(down ? 1560 : 1150, Math.max(0, when - c.currentTime), down ? 0.03 : 0.02, 'square', down ? 0.03 : 0.016)
 }
 
-export const buzz = (ms = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }
+export const buzz = (ms: number | number[] = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }

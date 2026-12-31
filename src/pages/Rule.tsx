@@ -227,7 +227,7 @@ function Game({ board, level, kicker, onNext, onHelp, paused, picker }: { board:
 
   const name = ruleOf(board.rule).name
   if (won && celebrate) return (
-    <Celebrate rang reward={won.reward} kicker={kicker} mood={won.stars === 3 ? 'starstruck' : 'party'} headline={name}
+    <Celebrate stars={won.stars} rang reward={won.reward} kicker={kicker} mood={won.stars === 3 ? 'starstruck' : 'party'} headline={name}
       sub={slips ? 'You found it. Each wrong call at the door costs a star.' : tests.length > board.par + SPARE ? `You found it. ${board.par + SPARE} tests or fewer earn 3 stars.` : 'You found the rule and proved it.'}
       onAgain={onNext} againLabel="Next rule"
       tiles={<>

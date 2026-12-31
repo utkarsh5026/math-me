@@ -201,7 +201,7 @@ function Game({ board, level, kicker, onHelp, paused, onNext, picker }: {
     const sevens = board.common.filter(isSeven)
     const gotSeven = sevens.some(w => found.includes(w))
     return (
-      <Celebrate perfect={won.stars === 3} reward={won.reward} mood={all ? 'party' : won.stars ? 'proud' : 'encourage'} party={won.stars > 0} kicker={kicker}
+      <Celebrate stars={won.stars} perfect={won.stars === 3} reward={won.reward} mood={all ? 'party' : won.stars ? 'proud' : 'encourage'} party={won.stars > 0} kicker={kicker}
         headline={STAGES[stage].name}
         sub={all ? (helped ? 'Every word, with a hand from Pi' : 'You found every word!') : `You found ${found.length} of ${total} words${won.stars ? '' : '. Halfway earns a star'}.`}
         onAgain={onNext} againLabel="Next letters"

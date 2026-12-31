@@ -141,7 +141,7 @@ function Game({ board: b, kicker, paused, onHelp, onNext, retry, picker }: { boa
   if (end && celebrate) {
     const proved = phase === 'cant', t = now.trades
     return (
-      <Celebrate rang={false} perfect={end.stars === 3} reward={end.reward} kicker={kicker} mood={end.stars === 3 ? 'party' : 'proud'} headline={proved ? "Can't be done!" : `${count} beat ${b.n ** 2 - count}!`}
+      <Celebrate stars={end.stars} rang={false} perfect={end.stars === 3} reward={end.reward} kicker={kicker} mood={end.stars === 3 ? 'party' : 'proud'} headline={proved ? "Can't be done!" : `${count} beat ${b.n ** 2 - count}!`}
         sub={proved ? 'You counted the berries.' : b.par !== null && t > b.par ? `Par is ${b.par}. Did a square move twice?` : 'Right on par'} onAgain={onNext} againLabel="Next cake"
         {...parResult({ moves: t, par: b.par, stars: end.stars, xp: xpForBoard(b.level, end.stars), unit: 'trade' }, retry, 'Retry this cake')}
         tiles={<>

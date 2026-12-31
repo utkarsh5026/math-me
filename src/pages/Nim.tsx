@@ -1,37 +1,29 @@
 import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
-import { Btn, Card, PageTitle, Segmented } from '../components/ui'
+import { AnimatePresence, motion } from 'motion/react'
+import { Btn, PageTitle, Segmented } from '../components/ui'
 import { HoldBtn } from '../components/PuzzleKit'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
-import Buddy from '../components/buddies/Buddy'
-import type { Feel } from '../components/buddies/body'
-import { bestKey, columns, deal, heapOf, isCold, isEmpty, LEVEL, LEVELS, moundRows, piMove, winningMoves, xpForWin, type Level } from '../lib/nim'
+import { bestKey, columns, LEVEL, LEVELS, xpForWin, type Level } from '../lib/nim'
+import { NimDuel } from '../lib/nimDuel'
 import { markTried, setBest, useData } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
 import { buzz, sfx } from '../lib/sound'
-import { Bowl, Mound, type Who } from '../components/NimPieces'
+import NimTable from '../components/NimTable'
 import NimHowTo from '../components/NimHowTo'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 
 /**
- * Nim, direction C of the Corner prototypes: a duel against Ip with heaps of
- * candies. Tap a candy to take it and every candy above it. Whoever takes
- * the last candy wins. The logic and Ip's play live in src/lib/nim.ts.
- *
- * The look is direction A of the Nim piles prototypes: wrapped sweets heaped
- * in brick-pattern mounds on plates. Hover or focus a candy and everything a
- * tap would take lifts together. What you take arcs down into your bowl;
- * Ip first lights up what it is about to take, then it floats up into Ip's
- * bowl. Each candy keeps an id so motion can fly it from mound to bowl.
+ * Nim: a duel against Ip over towers of macarons, at Ip's own table. Take a
+ * macaron and you take every one above it. Whoever takes the last one wins.
+ * The rules and Ip's play are in src/lib/nim.ts, how a duel plays out in
+ * src/lib/nimDuel.ts, and the table in src/components/NimTable.tsx.
  */
 
-type Phase = 'ask' | 'you' | 'pi' | 'won' | 'lost'
-const PI_THINK_MS = 700
-/** How long Ip's pick stays lit before the candies leave, so you always see Ip's move. */
-const PI_AIM_MS = 520
+/** How long you watch Ip stamp its feet before the results. A tap skips it. */
+const FUME_MS = 1800
 
 export default function Nim() {
   const d = useData()
@@ -46,11 +38,11 @@ export default function Nim() {
 
   return (
     <div className="mx-auto max-w-xl">
-      <PageTitle title="Nim" sub="Take the last candy to beat Ip." action={<HowToBtn onClick={help.show} />} />
-      <div className="mb-4 flex justify-center">
+      <PageTitle title="Nim" sub="Take the last macaron to beat Ip." action={<HowToBtn onClick={help.show} />} />
+      <div className="mb-3 flex justify-center">
         <Segmented value={level} onChange={l => { setLevel(l); setStreak(0); next() }} options={LEVELS.map(l => ({ v: l, label: l }))} />
       </div>
-      <Duel key={`${level}-${round}`} level={level} tricky={tricky} streak={streak} best={best}
+      <Duel key={`${level}-${round}`} level={level} tricky={tricky} streak={streak} best={best} held={help.open}
         onResult={won => { setStreak(s => (won ? s + 1 : 0)); if (!won) markTried('nim') }} onNext={() => next()} onTricky={() => next(true)} />
 
       <Strategy mode="nim">
@@ -62,146 +54,82 @@ export default function Nim() {
   )
 }
 
-function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
-  level: Level; tricky: boolean; streak: number; best: number
+function Duel({ level, tricky, streak, best, held, onResult, onNext, onTricky }: {
+  level: Level; tricky: boolean; streak: number; best: number; held: boolean
   onResult: (won: boolean) => void; onNext: () => void; onTricky: () => void
 }) {
-  const { slip, max } = LEVEL[level]
-  // Every candy gets an id (`heap-index`) so it can fly from its mound to a bowl.
-  const [heaps, setHeaps] = useState<string[][]>(() => deal(level, tricky).map((n, h) => Array.from({ length: n }, (_, i) => `${h}-${i}`)))
-  const [tray, setTray] = useState<Record<Who, string[]>>({ you: [], pi: [] })
-  const [batch, setBatch] = useState<string[]>([])
-  const [taking, setTaking] = useState<{ heap: number; from: number; who: Who } | null>(null)
-  const [hover, setHover] = useState<{ heap: number; from: number } | null>(null)
-  const [popped, setPopped] = useState(-1)
-  const [phase, setPhase] = useState<Phase>(tricky ? 'ask' : 'you')
-  const [mood, setMood] = useState<Feel>('hello')
-  const [said, setSaid] = useState(tricky ? 'Who should start this one?' : 'Your move. Tap a candy to take it and the ones above it.')
+  const [duel] = useState(() => new NimDuel(level, tricky))
+  const [, redraw] = useState(0)
   const [bits, setBits] = useState(false)
-  const [coach, setCoach] = useState<[number, number] | null>(null)
-  const [moveCount, setMoveCount] = useState(0)
   const [won, setWon] = useState<null | { reward: Reward; streak: number; newBest: boolean; coached: boolean }>(null)
   const [celebrate, setCelebrate] = useState(false)
-
-  const coached = useRef(false)
   const started = useRef<number | null>(null)
-  const timers = useRef<number[]>([])
-  useEffect(() => () => timers.current.forEach(clearTimeout), [])
-  const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
-  useImmersive(moveCount > 0 && !celebrate)
+  const { phase, moves, heaps: sizes } = duel
+  useImmersive(moves > 0 && !celebrate)
 
-  const sizes = heaps.map(h => h.length)
-
-  function finish() {
+  /** The win counts the moment you take the last one, however soon you leave. */
+  const finish = () => {
     const nextStreak = streak + 1
     const newBest = setBest(bestKey(level), nextStreak)
     const ms = started.current === null ? 0 : performance.now() - started.current
-    const reward = completeOther('nim', { correct: 1, attempted: 1, durationMs: ms, score: nextStreak, xp: xpForWin(level, coached.current), tag: bestKey(level), helped: coached.current })
+    const reward = completeOther('nim', { correct: 1, attempted: 1, durationMs: ms, score: nextStreak, xp: xpForWin(level, duel.coached), tag: bestKey(level), helped: duel.coached })
     onResult(true)
-    setWon({ reward, streak: nextStreak, newBest, coached: coached.current })
+    setWon({ reward, streak: nextStreak, newBest, coached: duel.coached })
   }
-
-  /** Light up the candies first, then move them into the taker's bowl a moment later. */
-  function take(heap: number, from: number, who: Who, cur: string[][]) {
-    const gone = cur[heap].slice(from)
-    setTaking({ heap, from, who }); setHover(null)
-    later(() => {
-      const next = cur.map((h, i) => (i === heap ? h.slice(0, from) : h))
-      const left = next.map(h => h.length)
-      setHeaps(next); setBatch(gone); setTray(t => ({ ...t, [who]: [...t[who], ...gone] })); setTaking(null); setPopped(heap)
-      sfx.take(gone.length); sfx.swish(who === 'pi')
-      if (who === 'you') {
-        if (isEmpty(left)) {
-          setPhase('won'); setMood('fume'); setSaid('You took the last candy!'); sfx.win()
-          later(finish, 500)
-          later(() => setCelebrate(true), 1300)
-          return
-        }
-        if (isCold(left)) { setMood('shock'); sfx.gulp() }
-        later(() => piTurn(next), 350)
-      } else if (isEmpty(left)) {
-        setPhase('lost'); setMood('gloat'); setSaid('Ip took the last candy!'); sfx.piWins(); buzz(60); setBits(true); onResult(false)
-      } else if (isCold(left)) { setPhase('you'); setMood('wait'); setSaid('Your move.') }
-      else { setPhase('you'); setMood('oops'); setSaid('Ip looks worried. Your move.') }
-    }, who === 'pi' ? PI_AIM_MS : 40)
-  }
-
-  function piTurn(cur: string[][]) {
-    setPhase('pi'); setMood('think'); setSaid('Ip is thinking…')
-    later(() => {
-      const from = cur.map(h => h.length)
-      const to = piMove(from, slip)
-      if (!to) return
-      const heap = heapOf(from, to)
-      const n = from[heap] - to[heap]
-      setSaid(`Ip takes ${n} from heap ${heap + 1}.`); sfx.aim()
-      take(heap, to[heap], 'pi', cur)
-    }, PI_THINK_MS)
-  }
-
-  const tap = (heap: number, from: number) => {
-    if (phase !== 'you' || taking) return
-    started.current ??= performance.now()
-    setPhase('pi'); setCoach(null); setMoveCount(c => c + 1)
-    take(heap, from, 'you', heaps)
-  }
-
-  const doCoach = () => {
-    const m = winningMoves(sizes)[0]
-    coached.current = true
-    if (!m) { setCoach(null); setSaid('No move wins from here. Take one candy and hope Ip slips.'); return }
-    const i = heapOf(sizes, m)
-    setCoach([i, m[i]])
-    setSaid(`Pi coaches: tap the glowing candy to leave ${m[i]} in that heap.`)
-  }
+  const hear = useRef<Parameters<NimDuel['on']>[0]>(() => {})
+  useEffect(() => {
+    hear.current = e => {
+      redraw(n => n + 1)
+      if (e.kind === 'point') { if (duel.aim) sfx.pick() }
+      else if (e.kind === 'grip') sfx.aim()
+      else if (e.kind === 'gulp' || e.kind === 'nope') sfx.gulp()
+      else if (e.kind === 'hint') sfx.pick()
+      else if (e.kind === 'eat') { sfx.nimMunch(); buzz(20) }
+      else if (e.kind === 'take') {
+        sfx.swish(e.who === 1); if (!e.who) { started.current ??= performance.now(); buzz(12 + Math.min(e.n, 5) * 4) }
+        if (e.last) { if (e.who) onResult(false); else finish() }
+      } else if (e.kind === 'over') { if (duel.winner) { sfx.piWins(); buzz(60); setBits(true) } else sfx.win() }
+    }
+  })
+  useEffect(() => duel.on(e => { hear.current(e) }), [duel])
+  const done = phase === 'won'
+  useEffect(() => { if (!done) return; const t = window.setTimeout(() => { setCelebrate(true) }, FUME_MS); return () => { clearTimeout(t) } }, [done])
 
   if (won && celebrate) return (
-    <Celebrate rang reward={won.reward} mood="party" kicker={`${level.toUpperCase()} · DUEL`} headline="You beat Ip!"
+    <Celebrate beatIp rang reward={won.reward} mood="party" kicker={`${level.toUpperCase()} · DUEL`} headline="You beat Ip!"
       sub={won.newBest ? 'New best streak' : won.coached ? 'Win one without coaching for 20 more XP' : 'A clean win, no coaching'}
       onAgain={onNext} againLabel="Next duel"
       tiles={<>
         <PopTile label="STREAK" tone="sun">{won.streak}</PopTile>
         <PopTile label="BEST" tone="sky">{Math.max(best, won.streak)}</PopTile>
-        <PopTile label="MOVES" tone="orange">{moveCount}</PopTile>
+        <PopTile label="MOVES" tone="orange">{moves}</PopTile>
       </>} />
   )
 
-  const playing = phase === 'you' || phase === 'pi'
-  const cols = columns(max)
-  // Four heaps get smaller candies so the row still fits a phone.
-  const size = heaps.length > 3 ? 24 : 30
-  const rise = size * 0.78
-  const moundHeight = (moundRows(max) - 1) * rise + size + 8
-  /** What lights up: Ip's (or your) take while it happens, else the hover preview on your turn. */
-  const lit = (heap: number, i: number) => taking
-    ? taking.heap === heap && i >= taking.from
-    : phase === 'you' && !!hover && hover.heap === heap && i >= hover.from
-
+  const cols = columns(LEVEL[level].max)
   return (
-    <Card>
-      <LayoutGroup>
-        <div className="flex items-center gap-3">
-          <Buddy who="ip" feel={mood} crown={phase === 'lost'} back="#7c56bd" className="size-28 rounded-3xl" />
-          <div className="flex-1 rounded-2xl bg-soft px-3 py-2 font-bold" aria-live="polite">{said}</div>
-        </div>
-        <div className="mt-3 flex items-center gap-3">
-          <div className="flex flex-1 justify-center gap-5 text-sm font-extrabold text-muted">
-            <span>Streak <b className="num font-display text-lg text-ink">{streak}</b></span>
-            <span>Best <b className="num font-display text-lg text-ink">{best}</b></span>
-          </div>
-          <div className="w-1/2"><Bowl ids={tray.pi} label="Ip's bowl" batch={batch} size={size} /></div>
-        </div>
+    <div>
+      <NimTable duel={duel} held={held} onTap={() => { if (won && phase === 'won') setCelebrate(true) }} />
 
-        <div className={`mt-4 flex items-end justify-center ${heaps.length > 3 ? 'gap-3' : 'gap-5'}`}>
-          {heaps.map((h, hi) => (
-            <Mound key={hi} heap={hi} ids={h} size={size} height={moundHeight} disabled={phase !== 'you'} popped={popped === hi}
-              lit={i => lit(hi, i)} taker={taking?.who ?? null} coach={coach && coach[0] === hi ? coach[1] : null}
-              onLeave={() => setHover(null)} onHover={i => setHover(i === null ? null : { heap: hi, from: i })} onTap={i => tap(hi, i)} />
-          ))}
+      {phase === 'ask' && (
+        <div className="mt-4 flex gap-3">
+          <Btn tone="white" depth={5} className="flex-1 px-3 text-base" onClick={() => { duel.begin(false) }}>I'll start</Btn>
+          <Btn tone="violet" depth={5} className="flex-1 px-3 text-base" onClick={() => { started.current ??= performance.now(); duel.begin(true) }}>You start, Ip</Btn>
         </div>
+      )}
 
-        <div className="mt-3 w-1/2"><Bowl ids={tray.you} label="Your bowl" batch={batch} size={size} /></div>
-      </LayoutGroup>
+      {(phase === 'you' || phase === 'ip') && (
+        <div className="mt-4 flex gap-3">
+          <Btn tone="white" depth={5} className="flex-1 whitespace-nowrap px-3 text-base" onClick={() => setBits(b => !b)}>{bits ? 'Hide' : 'Show'} 8-4-2-1 view</Btn>
+          <HoldBtn onDone={() => { duel.coach() }}>Hold: Pi coaches</HoldBtn>
+        </div>
+      )}
+
+      {phase === 'lost' && (
+        <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mt-4 flex justify-center">
+          <Btn onClick={onNext}>Rematch</Btn>
+        </motion.div>
+      )}
 
       {bits && (
         <div className="mt-4 rounded-2xl bg-soft p-3">
@@ -219,32 +147,16 @@ function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
         </div>
       )}
 
-      {phase === 'ask' && (
-        <div className="mt-4 flex gap-3">
-          <Btn tone="white" depth={5} className="flex-1 px-3 text-base" onClick={() => { setPhase('you'); setSaid('Your move. Tap a candy to take it and the ones above it.') }}>I'll start</Btn>
-          <Btn tone="violet" depth={5} className="flex-1 px-3 text-base" onClick={() => { started.current ??= performance.now(); piTurn(heaps) }}>You start, Ip</Btn>
-        </div>
-      )}
-
-      {playing && (
-        <div className="mt-4 flex gap-3">
-          <Btn tone="white" depth={5} className="flex-1 whitespace-nowrap px-3 text-base" onClick={() => setBits(b => !b)}>{bits ? 'Hide' : 'Show'} 8-4-2-1 view</Btn>
-          <HoldBtn onDone={doCoach}>Hold: Pi coaches</HoldBtn>
-        </div>
-      )}
-
-      {phase === 'lost' && (
-        <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mt-4 flex justify-center">
-          <Btn onClick={onNext}>Rematch</Btn>
-        </motion.div>
-      )}
-
+      <p className="mt-3 flex justify-center gap-5 text-sm font-extrabold text-muted">
+        <span>Streak <b className="num font-display text-lg text-ink">{streak}</b></span>
+        <span>Best <b className="num font-display text-lg text-ink">{best}</b></span>
+      </p>
       {/* Only before the first move or after a loss, so a duel that's going badly can't be swapped away to keep a streak. */}
-      {(phase === 'lost' || (moveCount === 0 && (phase === 'you' || phase === 'ask'))) && (
-        <div className="mt-3 text-center">
+      {(phase === 'lost' || (moves === 0 && (phase === 'you' || phase === 'ask'))) && (
+        <div className="text-center">
           <button type="button" className="min-h-11 text-sm font-bold text-muted underline" onClick={onTricky}>Deal a tricky start</button>
         </div>
       )}
-    </Card>
+    </div>
   )
 }

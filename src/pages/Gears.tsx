@@ -146,7 +146,7 @@ function Game({ board, who, level, kicker, onNext, onRestart, retry, onHelp, pic
   }
 
   if (won && celebrate) return (
-    <Celebrate rang perfect={won.stars === 3} reward={won.reward} kicker={kicker} headline="Everybody spins!"
+    <Celebrate stars={won.stars} rang perfect={won.stars === 3} reward={won.reward} kicker={kicker} headline="Everybody spins!"
       sub={out.length > board.par ? `Par is ${board.par}. Can you match it?` : 'As few gears as it takes'}
       onAgain={onNext} againLabel="Next board"
       {...parResult({ moves: out.length, par: board.par, stars: won.stars, xp: xpForBoard(level, won.stars), unit: 'gear' }, retry)}

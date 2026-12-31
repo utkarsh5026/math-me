@@ -148,7 +148,7 @@ function Duel({ step, streak, best, onResult, onNext, onAgain }: {
   }
 
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} mood="party" kicker={`${boardLabel(step).toUpperCase()} · DUEL`} headline="You beat Ip!"
+    <Celebrate beatIp reward={won.reward} mood="party" kicker={`${boardLabel(step).toUpperCase()} · DUEL`} headline="You beat Ip!"
       sub={won.unlocked ? `${step + 1 === TOP ? 'Ip at full strength' : `The ${boardLabel(step + 1)} board`} is unlocked` : won.coached ? 'Win one without coaching for 20 more XP' : 'A clean win, no coaching'}
       onAgain={step < TOP ? onNext : onAgain} againLabel={step < TOP ? 'Next board' : 'Play again'}
       tiles={<>
