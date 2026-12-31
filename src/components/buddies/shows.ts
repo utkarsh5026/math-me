@@ -227,12 +227,16 @@ export class MeetShow extends PiShow {
 type Acts = readonly (readonly [number, Feel])[]
 const ENDS: Record<WinShowKind, Acts> = {
   perfect: [[0, 'party'], [5, 'star'], [7.2, 'happy'], [11, 'wait']], cheer: [[0, 'happy'], [4, 'party'], [9, 'wait']], solved: [[0, 'happy'], [4, 'proud'], [9.5, 'wait']],
-  best: [[0, 'aha'], [1.1, 'proud'], [6.4, 'party'], [11.4, 'wait']], duel: [[0, 'party'], [5, 'cheeky'], [9.2, 'happy'], [13, 'wait']], beaten: [[0, 'dizzy'], [5.4, 'happy'], [9.4, 'wait']], over: [[0, 'sad'], [2, 'love'], [5, 'point'], [8, 'wait']],
+  best: [[0, 'aha'], [1.1, 'proud'], [6.4, 'party'], [11.2, 'wait']], duel: [[0, 'party'], [5, 'cheeky'], [9.2, 'happy'], [13, 'wait']], beaten: [[0, 'dizzy'], [5.4, 'happy'], [9.4, 'wait']], over: [[0, 'sad'], [2, 'love'], [5, 'point'], [8, 'wait']],
 }
 const LOST: Acts = [[0, 'shock'], [0.9, 'fume'], [5.8, 'sulk'], [13, 'cross']]
 /** Seconds from one star to the next, and from Pi's crouch to its head reaching one. */
 const EACH = 0.95, REACH = 0.62
 const STARS: readonly V3[] = [[-1.45, 3.2, 0], [0, 3.42, 0], [1.45, 3.2, 0]]
+/** The third star's own show. Seconds from Pi's hit until it's big in the middle, until it dives, and until it slams back home. */
+const RISE = 0.3, DIVE = 0.62, HOME = 0.85, MIDDLE: V3 = [0, 2.75, 1.3]
+/** How far out of its place the third star is, `k` seconds after the hit: 0 at home, 1 in the middle. */
+const outAt = (k: number) => (k < RISE ? ease(k / RISE) : k < DIVE ? 1 : k < HOME ? 1 - ((k - DIVE) / (HOME - DIVE)) ** 2 : 0)
 /** The star is made of gold; these take the gold out of one nobody has caught. */
 const DULL: V3 = [0.8, 0.92, 2.9], DULL_NIGHT: V3 = [0.43, 0.47, 1.8]
 
@@ -241,18 +245,20 @@ export class WinShow extends PiShow {
   readonly twin = new PiBody()
   /** Pi's head has reached this star. */
   onStar?: (i: number) => void
-  /** The stars are caught, and the party can start. */
+  /** The stars are caught (and the third is back from its lap of honour), and the party can start. */
   onDone?: () => void
   /** Stars alight so far. */
   caught = 0
   private t = 0; private hits = [-9, -9, -9]; private readonly start: number
   constructor(readonly end: WinShowKind, readonly stars = 0) {
-    super(); this.twin.sly = true; this.start = stars ? 0.7 + stars * EACH : 0
+    super(); this.twin.sly = true; this.start = stars >= 3 ? 0.35 + 2 * EACH + REACH + HOME : stars ? 0.7 + stars * EACH : 0
     for (const b of [this.pi, this.twin]) { b.floor = true; b.room = 0.3 }
     if (this.duo) this.twin.home = [-1.05, 0, -0.1]; else this.pi.room = 0.4
     this.pi.home = stars ? [STARS[0][0], 0, 0] : [this.spot, 0, 0.1]
   }
   get duo() { return this.end === 'duel' }
+  /** Every star: seconds since the third was hit, or -1 before that, without one, and with reduced motion. */
+  private get finale() { return this.caught > 2 && !this.pi.calm ? this.t - this.hits[2] : -1 }
   /** Where Pi ends up: one side is for Ip, or for Pi's own words. */
   private get spot() { return this.duo ? 1 : -0.85 }
   get quiet() { return this.pi.feel === 'wait' && this.pi.since > 1 }
@@ -277,17 +283,38 @@ export class WinShow extends PiShow {
   }
   protected override get mood(): Mood { return this.dark ? NIGHT : LIGHT }
   /** With two of them, there's room under the stage for what they say (WinStage.tsx), so no words cover a face or a foot. */
-  protected override aim(aspect: number) { const tall = this.stars ? 4.95 : this.duo ? 5 : 4.2, wide = this.stars ? 5 : 4.7; this.lens.look([0, this.stars ? 1.9 : this.duo ? 1.2 : 1.6, 0], 0, 0.08, Math.max(tall, wide / aspect) / (2 * Math.tan(0.26)), 0.52, aspect) }
+  protected override aim(aspect: number) { const tall = this.stars ? 4.95 : this.duo ? 5 : 4.2, wide = this.stars ? 5 : 4.7, f = this.finale, slam = f > HOME ? Math.exp(-(f - HOME) * 7) * Math.sin((f - HOME) * 34) * 0.07 : 0, closer = f > 0 ? 1 - outAt(f) * 0.05 : 1; this.lens.look([0, (this.stars ? 1.9 : this.duo ? 1.2 : 1.6) + slam, 0], 0, 0.08, (closer * Math.max(tall, wide / aspect)) / (2 * Math.tan(0.26)), 0.52, aspect) }
   protected override head(): V3 { const [x, y, z] = this.pi.at; return [x, y + 1.17, z] }
   protected override solids(P: Pen) {
     const calm = this.pi.calm, T = calm ? 0 : this.t, G = put(I, 0, 1.17, 0)
     P.draw('stage', I, this.dark ? '#d9c8ea' : WHITE)
     for (let i = 0; i < 3; i++) P.draw('cloud', put(I, ((i * 3.1 + T * 0.06 + 1) % 9) - 4.5, 3.4 + (i % 2) * 0.7, -5.5, 0, 0, 0, 0.55), this.dark ? '#c9b2d8' : WHITE, { shadow: false })
+    const f = this.finale; if (f >= 0) this.rays(P, f)
     if (this.stars) STARS.forEach(([x, y, z], i) => {
-      const on = i < this.caught, k = on && !calm ? this.t - this.hits[i] : 9, up = Math.exp(-k * 4) * Math.sin(k * 16) * 0.35, turn = k < 1 ? ease(Math.min(1, k / 0.9)) * Math.PI * 2 : 0
-      P.draw('star', put(I, x, y + up + Math.sin(T * 1.7 + i) * 0.04, z, 0, turn + Math.sin(T * 1.2 + i) * 0.18, (i - 1) * -0.14, 0.52 * (1 + up)), on ? WHITE : this.dark ? DULL_NIGHT : DULL, on ? { shine: 0.8, glow: 0.12 } : { shine: 0.1 })
-      if (k < 0.6) for (let j = 0; j < 8; j++) { const a = j * 0.785, r = 0.5 + k * 1.5; P.draw('glint', put(I, x + Math.cos(a) * r, y + Math.sin(a) * r, z + 0.2, 0, 0, a, 0.24 * (1 - k / 0.6)), '#fff0a8', { glow: 1, shadow: false }) }
+      if (i === 2 && f >= 0 && f < HOME) { this.lap(P, f); return }
+      const on = i < this.caught, k = on && !calm ? this.t - this.hits[i] : 9, bump = Math.exp(-k * 4) * Math.sin(k * 16) * 0.35
+      // The slam sets all three off: a hop and a twirl, starting from the third and running along the row, twice.
+      const d = f - HOME - (2 - i) * 0.11, hop = f >= HOME && d > 0 && d < 1.5 ? Math.abs(Math.sin((d / 0.75) * Math.PI)) * (d < 0.75 ? 0.2 : 0.11) : 0, up = (i === 2 && f >= 0 ? 0 : bump) + hop
+      // The one Pi is about to go for shivers, if it's the last of three.
+      const shiver = i === 2 && this.stars > 2 && !on && !calm && this.caught === 2 ? Math.sin(T * 48) * 0.07 : 0
+      const turn = (i < 2 || f < 0) && k < 1 ? ease(Math.min(1, k / 0.9)) * Math.PI * 2 : 0, twirl = f >= HOME ? ease(clamp(d / 0.75, 0, 1)) * Math.PI * 2 : 0
+      P.draw('star', put(I, x, y + up + Math.sin(T * 1.7 + i) * 0.04, z, 0, turn + twirl + Math.sin(T * 1.2 + i) * 0.18, (i - 1) * -0.14 + shiver, 0.52 * (1 + up)), on ? WHITE : this.dark ? DULL_NIGHT : DULL, on ? { shine: 0.8, glow: 0.12 } : { shine: 0.1 })
+      if (k < 0.6 && !(i === 2 && f >= 0)) for (let j = 0; j < 8; j++) { const a = j * 0.785, r = 0.5 + k * 1.5; P.draw('glint', put(I, x + Math.cos(a) * r, y + Math.sin(a) * r, z + 0.2, 0, 0, a, 0.24 * (1 - k / 0.6)), '#fff0a8', { glow: 1, shadow: false }) }
     })
+    // Where it slams home, a ring of sparks twice as wide as the others got.
+    if (f >= HOME && f < HOME + 0.7) { const k = (f - HOME) / 0.7, [x, y] = STARS[2]; for (let j = 0; j < 14; j++) { const a = j * 0.449, r = 0.45 + (1 - (1 - k) ** 2) * (j % 2 ? 1.9 : 1.3); P.draw('glint', put(I, x + Math.cos(a) * r, y + Math.sin(a) * r, 0.4, 0, 0, a + k * 2, 0.34 * (1 - k)), j % 2 ? '#fff0a8' : WHITE, { glow: 1, shadow: false }) } }
     this.pi.draw(P, G); if (this.duo) this.twin.draw(P, G)
+  }
+  /** The third star flies to the middle, spinning, twice its size, and dives back with a tail of sparks. */
+  private lap(P: Pen, f: number) {
+    const at = (k: number): V3 => { const q = outAt(Math.max(0, k)), [x, y, z] = STARS[2]; return [lerp(x, MIDDLE[0], q), lerp(y, MIDDLE[1], q) + Math.sin(q * Math.PI) * 0.3, lerp(z, MIDDLE[2], q)] }
+    const q = outAt(f), beat = f > RISE && f < DIVE ? Math.sin(((f - RISE) / (DIVE - RISE)) * Math.PI) * 0.12 : 0
+    P.draw('star', put(I, ...at(f), 0, ease(f / HOME) * Math.PI * 6, -0.14 * (1 - q), 0.52 * (1 + q * 0.9 + beat)), WHITE, { shine: 0.9, glow: 0.12 + q * 0.2 })
+    for (let j = 1; j < 9; j++) { const [x, y, z] = at(f - j * 0.028), a = j * 2.4; P.draw('glint', put(I, x + Math.cos(a) * 0.3, y + Math.sin(a) * 0.3, z - 0.3, 0, 0, a, 0.3 * (1 - j / 9)), '#fff0a8', { glow: 1, shadow: false }) }
+  }
+  /** Gold light wheeling behind the stars, from the hit until Pi is well into its dance. */
+  private rays(P: Pen, f: number) {
+    const k = ease(clamp(f / 0.35, 0, 1)) * (1 - ease(clamp((f - 2.6) / 0.9, 0, 1))); if (k <= 0) return
+    for (let j = 0; j < 12; j++) { const a = (j / 12) * Math.PI * 2 + f * 0.7, r = (j % 2 ? 2.5 : 3.1) * k; P.draw('orb', put(I, Math.cos(a) * r, 2.9 + Math.sin(a) * r, -3.2, 0, 0, a, r * 0.8, 0.17 * k, 0.02), '#ffd75e', { glow: 1, shadow: false, shine: -1, alpha: 0.36 * k }) }
   }
 }

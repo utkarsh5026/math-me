@@ -60,6 +60,10 @@ describe('the end of a game', () => {
     }
   })
   it('takes under four seconds even for three stars', () => { const s = new WinShow('perfect', 3); let done = false; s.onDone = () => { done = true }; drawn(s, 3.8); expect(done).toBe(true) })
+  it('gives only the third star a lap of honour: the party waits until it is home', () => {
+    const gap = (stars: number) => { const s = new WinShow('perfect', stars); let t = 0, hit = 0, done = 0; s.onStar = () => { hit = t }; s.onDone = () => { done = t }; for (; t < 5; t += 1 / 60) s.update(1 / 60); return done - hit }
+    expect(gap(3)).toBeCloseTo(0.85, 1); expect(gap(2)).toBeLessThan(0.75); expect(gap(1)).toBeCloseTo(gap(2), 1)
+  })
   it('has everything in place at once with reduced motion', () => { const s = new WinShow('best', 2); let done = 0; s.onDone = () => { done++ }; s.pi.calm = true; drawn(s, 2); expect([s.caught, done, s.pi.crown, s.resting]).toEqual([2, 1, true, true]) })
   it('gives the crown only for a record, and Ip only in a duel', () => { for (const kind of KINDS) { const s = new WinShow(kind, 0); drawn(s, 3); expect(s.pi.crown).toBe(kind === 'best'); expect(s.duo).toBe(kind === 'duel') } })
 })
