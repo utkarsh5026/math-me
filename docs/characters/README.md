@@ -4,7 +4,7 @@ A plan for giving MathMe's games better characters with Blender, written so an a
 
 **Status: Pi and Ip are in the app** (Home, the opening, Nim and Hex), from a kit any game can use: see [Using Pi and Ip in a game](#using-pi-and-ip-in-a-game). The Kitchen cast is still only in the lab (`/lab/kitchen-blender`). Numbers marked *proposed* are starting points, not measurements.
 
-**How this fits.** [`docs/feel/`](../feel/README.md) plans each game's stage and moments. This folder is about who stands on it. When a game is lifted, do its characters with it. `CLAUDE.md` always wins.
+**How this fits.** [`docs/blender/`](../blender/README.md) is the goal of redesigning every game with Blender, and holds the order. [`docs/feel/`](../feel/README.md) plans each game's stage and moments. This folder is about who stands on it. When a game is lifted, do its characters with it. `CLAUDE.md` always wins.
 
 ---
 
@@ -173,7 +173,7 @@ In this order, because each reuses the one before.
 
 | | Game | Who | How |
 |---|---|---|---|
-| **C9** 💡 | **Dominoes** | Two sleepy faces on each domino. Already waiting for its rebuild ([section](../feel/games-1-rebuild.md#dominoes)) | Live, with the camera rising to straight above for the proof |
+| **C9** 💡 | **Dominoes** | Two sleepy faces on each domino. It became real dominoes in #175, drawn by hand ([section](../feel/games-1-rebuild.md#dominoes)) | Live, with the camera rising to straight above for the proof |
 | **C10** 💡 | **Bridges** | Its islands' animals, starting from Kitchen's bear, cat, frog and bunny | Pictures. The number on the bib stays the clearest thing |
 | **C11** 💡 | **Shopkeeper** | Its customers: Pip, Bea, Mr Fuss, Nana Jo, the twins | Pictures with live faces. They keep who they are |
 | **C12** 💡 | **Chaser** | The six sweets and the monsters | In the lab beside today's first: it already scores 12 of 12, so it must be clearly better |
@@ -184,7 +184,7 @@ After C9, pick the rest from what players and the user like most. Any game not l
 
 ## Leave these alone
 
-- **Hex and Untangle.** The user loves them as they are.
+- **Hex and Untangle.** The user loves them as they are: ask first.
 - **Fold.** Its animals are printed on paper, and the paper is the game.
 - **Achoo.** It is drawn as a comic on purpose.
 - **Roll's die.** A die with a face was tried and was scary.

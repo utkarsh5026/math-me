@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { ARM, type Pen } from './buddies/body'
-import { unpack } from './buddies/pack'
+import { unpack, type Model } from './buddies/pack'
 import { addModels, hasModel } from './buddies/painter'
 import cast from './buddies/buddies.bin?url&inline'
 import file from './nimTable.bin?url&inline'
 import { RADIUS } from './nimSweets'
 import { NimShow } from './nimShow'
-import { shapeOf } from './show/solid3d'
+import { shapeOf, spotOf, type Lens } from './show/solid3d'
 import { winningMoves } from '../lib/nim'
 import { NimDuel } from '../lib/nimDuel'
 import { seeded } from '../lib/rng'
@@ -64,4 +64,26 @@ describe('Nim’s table', () => {
     const d = new NimDuel('Hard', false, () => 0.5, [1, 2, 4]), s = new NimShow(d); d.play({ heap: 2, from: 3 }); while (d.phase !== 'you') run(d, s, 0.1); run(d, s, 1)
     const { x, y } = (s as unknown as { lens: { see(p: number[]): { x: number; y: number } }; head: number[] }).lens.see((s as unknown as { head: number[] }).head); s.down(x, y, ASPECT); expect(d.ip).toBe('oops'); expect(s.ip.feel).toBe('oops')
   })
+  it('never cuts Ip, Pi or a bowl off, on any shape of screen, through whole duels and both endings', () => {
+    // Every seventh corner of every model, as it is really drawn. The hills, trees, sparkles and cloth may run off the edge.
+    const corners = new Map<string, [number, number, number][]>(), skip = new Set(['tree', 'cloud', 'star', 'heart', 'glint', 'orb', 'cloth', 'plate', 'pole', 'shell', 'cream'])
+    for (const bin of [buddies, table]) {
+      const v = new DataView(bin), head = v.getUint32(0, true); let at = 4 + head
+      for (const m of JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, head))) as Model[]) {
+        const q = (k: number, j: number) => m.mid[j] + (v.getInt16(at + k * 16 + j * 2, true) / 32767) * m.half
+        corners.set(m.name, Array.from({ length: Math.ceil(m.verts / 7) }, (_, k) => [q(k * 7, 0), q(k * 7, 1), q(k * 7, 2)])); at += m.verts * 16 + Math.ceil((m.tris * 6) / 4) * 4
+      }
+    }
+    // The canvas on a tall, a usual, a short and a very small phone, and on a computer.
+    for (const aspect of [300 / 480, 358 / 473, 328 / 358, 1, 576 / 480]) for (const well of [true, false]) {
+      const d = new NimDuel('Hard', false, seeded(3), [2, 6, 3, 3]), s = new NimShow(d, seeded(3)); let worst = 0, what = ''
+      const look = () => {
+        s.aim(aspect); const { lens } = s as unknown as { lens: Lens }
+        inside(s).solids({ draw: (x, m) => { if (typeof x === 'string' && !skip.has(x)) for (const c of corners.get(x) ?? []) { const p = lens.see(spotOf(m, ...c)), out = Math.max(-p.x, p.x - 1, -p.y, p.y - 1); if (out > worst) { worst = out; what = `${x} ${d.phase}` } } } })
+      }
+      let n = 0; const on = (secs: number) => { for (let t = 0; t < secs; t += 1 / 60) { d.update(1 / 60); s.update(1 / 60); if (n++ % 10 === 0) look() } }
+      while (d.phase !== 'won' && d.phase !== 'lost' && n < 9000) { if (d.phase === 'you') play(d, well); on(0.2) }
+      on(4); expect(d.phase).toBe(well ? 'won' : 'lost'); expect(worst, `${what} at ${aspect.toFixed(2)}`).toBeLessThan(0.004)
+    }
+  }, 30_000)
 })
