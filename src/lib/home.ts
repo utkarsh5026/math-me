@@ -34,7 +34,7 @@ export const GROUPS: readonly Group[] = [
     modes: ['pour', 'slide', 'robots', 'glow', 'roll', 'pancakes', 'traffic', 'wrap', 'dollar', 'gears', 'chaser', 'pastme', 'achoo', 'borders', 'kitchen'] },
   { k: 'detective', title: 'Detective', pitch: 'Every clue counts. Work it out, never guess.', ask: 'Solve a mystery',
     modes: ['mines', 'liars', 'alibi', 'code', 'rule', 'onelie', 'balance', 'loop', 'bridges', 'dominoes', 'dots'] },
-  { k: 'pi', title: 'Beat Pi', pitch: 'Two-player games. Pi plays well, so find its weak spot.', ask: 'Out-think Pi',
+  { k: 'pi', title: 'Beat Ip', pitch: 'Two-player games. Ip plays well, so find its weak spot.', ask: 'Beat naughty Ip',
     modes: ['nim', 'hex'] },
   { k: 'memory', title: 'Memory and rhythm', pitch: 'Watch, listen, then play it back.', ask: 'Test my memory',
     modes: ['pattern', 'curtain', 'chime', 'keys', 'compass'] },
