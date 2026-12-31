@@ -4,7 +4,7 @@ import { heapOf, isCold, isEmpty, LEVEL, moves, piMove, taken } from './nim'
 import { duel, LAST_START, MOVE_START, NIM_HOWTO, nimScript, takenIds } from './nimHowto'
 
 // The demos must never show a move the real game wouldn't allow: every take
-// is replayed against Nim's own rules, and Pi only makes moves the real Pi makes.
+// is replayed against Nim's own rules, and Ip only makes moves the real Ip makes.
 
 const all = (heaps: readonly number[]) => heaps.flatMap((n, h) => Array.from({ length: n }, (_, i) => `${h}-${i}`))
 
@@ -28,7 +28,7 @@ describe("Nim's How to play", () => {
     }
   })
 
-  it('every take is one legal Nim move, yours by tapping a candy and Pi’s as the real Pi plays it', () => {
+  it('every take is one legal Nim move, yours by tapping a candy and Ip’s as the real Ip plays it', () => {
     for (const st of NIM_HOWTO) {
       const shots = replay(st)
       let turns = 0
@@ -58,10 +58,10 @@ describe("Nim's How to play", () => {
         expect(b.demo.batch).toEqual(gone)
         expect(b.demo.bowls[who]).toEqual([...a.demo.bowls[who], ...gone])
         if (who === 'pi') {
-          // Pi plays a winning move when it has one, or the smallest move when it slips or has none.
+          // Ip plays a winning move when it has one, or the smallest move when it slips or has none.
           expect([String(piMove(a.demo.heaps, 0)), String(piMove(a.demo.heaps, 1))]).toContain(String(b.demo.heaps))
-          // Pi says what it takes before it takes it.
-          expect(a.demo.said).toBe(`Pi takes ${taken(a.demo.heaps, b.demo.heaps)} from heap ${heap + 1}.`)
+          // Ip says what it takes before it takes it.
+          expect(a.demo.said).toBe(`Ip takes ${taken(a.demo.heaps, b.demo.heaps)} from heap ${heap + 1}.`)
         }
         // Turns alternate until someone takes the last candy.
         expect(b.demo.turn).toBe(isEmpty(b.demo.heaps) ? who : who === 'you' ? 'pi' : 'you')
@@ -70,7 +70,7 @@ describe("Nim's How to play", () => {
     }
   })
 
-  it('the win, and Pi’s dizzy face, come only when you take the last candy', () => {
+  it('the win, and Ip’s dizzy face, come only when you take the last candy', () => {
     for (const st of NIM_HOWTO) {
       for (const x of replay(st)) {
         expect(x.demo.won).toBe(isEmpty(x.demo.heaps))
@@ -93,7 +93,7 @@ describe("Nim's How to play", () => {
     }
   })
 
-  it('the first step takes several candies with one tap, then Pi answers', () => {
+  it('the first step takes several candies with one tap, then Ip answers', () => {
     const shots = replay(NIM_HOWTO[0])
     expect(NIM_HOWTO[0].start.heaps).toEqual(MOVE_START)
     const first = shots.find(x => x.demo.taking)!.demo.taking!
@@ -115,7 +115,7 @@ describe("Nim's How to play", () => {
   })
 
   it("won't write a demo that breaks the rules", () => {
-    // Out of turn, from a candy that isn't there, Pi first, or a move after the last candy.
+    // Out of turn, from a candy that isn't there, Ip first, or a move after the last candy.
     expect(() => nimScript(duel([1, 2], '')).pi()).toThrow()
     expect(() => nimScript(duel([1, 2], '')).you(0, 1)).toThrow()
     expect(() => nimScript(duel([1, 2], '')).you(3, 0)).toThrow()

@@ -1,16 +1,17 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { Btn, Card } from './ui'
-import Mascot, { type Mood } from './Mascot'
+import Buddy, { BuddyFace } from './buddies/Buddy'
+import type { Feel } from './buddies/body'
 import { CREW, Folk, Portrait, TRICK_ART, type CrewId, type FolkMood } from './HexFolk'
 import { HEARTS, RIVALS, TRICKS, type Gift, type Rival, type Road, type Trick } from '../lib/hexRivals'
 
 /** Everything around Hex's pond: the road of rivals, meeting one, the corner faces, the trick buttons and the choice after a win. */
 
-const PI_MOOD: Partial<Record<FolkMood, Mood>> = { joy: 'party', gasp: 'oops', sad: 'oops', sleep: 'sleepy', sly: 'smug', think: 'think', dizzy: 'dizzy' }
-/** A rival's big face. Pi comes in person. */
+const IP_FEEL: Partial<Record<FolkMood, Feel>> = { joy: 'gloat', gasp: 'shock', sad: 'sad', sleep: 'sleep', sly: 'cheeky', think: 'think', dizzy: 'dizzy' }
+/** A rival's big face. Ip comes in person. */
 export const RivalFace = ({ crew, mood, size = 72, lx = 0, ly = 0 }: { crew: CrewId; mood: FolkMood; size?: number; lx?: number; ly?: number }) =>
-  crew === 'pi' ? <Mascot mood={PI_MOOD[mood] ?? 'idle'} size={size} loop /> : <Portrait crew={crew} mood={mood} size={size} lx={lx} ly={ly} />
+  crew === 'pi' ? <BuddyFace who="ip" feel={IP_FEEL[mood] ?? 'wait'} size={Math.round(size * 1.15)} /> : <Portrait crew={crew} mood={mood} size={size} lx={lx} ly={ly} />
 
 const need = (k: number) => (k === Infinity ? 'cut off' : k === 0 ? 'home!' : `${k} to go`)
 const Tag = ({ k, crew }: { k: number; crew: CrewId }) => (
@@ -72,7 +73,7 @@ export function Meet({ r, road, onGo, children }: { r: Rival; road: Road; onGo: 
   return (
     <motion.div initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 24 }}>
       <Card className="overflow-hidden text-center">
-        <div className="-mx-5 -mt-5 grid place-items-center pb-2 pt-5" style={{ background: CREW[r.id].light }}><div className="hx-bounce"><RivalFace crew={r.id} mood="sly" size={124} /></div></div>
+        <div className="-mx-5 -mt-5 grid place-items-center pb-2 pt-5" style={{ background: CREW[r.id].light }}>{r.id === 'pi' ? <Buddy who="ip" feel="cheeky" back={CREW.pi.light} className="size-40" /> : <div className="hx-bounce"><RivalFace crew={r.id} mood="sly" size={124} /></div>}</div>
         <div className="mt-3 font-display text-3xl font-bold">{r.name}</div>
         <p className="mt-1 font-semibold text-muted">“{r.hello}”</p>
         <p className="mt-3 rounded-2xl bg-soft px-3 py-2.5 font-display text-lg font-semibold">{r.rule}</p>
@@ -138,7 +139,7 @@ export function Bag({ left, aim, disabled, onUse }: { left: readonly Trick[]; ai
   )
 }
 
-/** Bottom left: how many of their turns until the special one, or the tricks Pi has learned from you. */
+/** Bottom left: how many of their turns until the special one, or the tricks Ip has learned from you. */
 export function Coming({ r, until, copied }: { r: Rival; until: number; copied: readonly Trick[] }) {
   const box = 'pointer-events-none absolute bottom-2 left-2 w-20 rounded-2xl px-1.5 py-1.5 text-center text-xs font-extrabold leading-tight text-deep'
   if (until) return (
@@ -146,6 +147,6 @@ export function Coming({ r, until, copied }: { r: Rival; until: number; copied: 
       {r.id === 'swipe' ? (until === 1 ? 'Steals next turn!' : `Steals in ${until}`) : until === 1 ? 'Plays two next turn!' : `Plays two in ${until}`}
     </motion.div>
   )
-  if (copied.length) return <div className={`${box} flex flex-wrap items-center justify-center gap-1`} style={{ background: CREW.pi.light }}>Pi can use{copied.map((t, k) => <TrickIcon key={k} t={t} size={22} />)}</div>
+  if (copied.length) return <div className={`${box} flex flex-wrap items-center justify-center gap-1`} style={{ background: CREW.pi.light }}>Ip can use{copied.map((t, k) => <TrickIcon key={k} t={t} size={22} />)}</div>
   return null
 }

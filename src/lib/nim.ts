@@ -1,5 +1,5 @@
 /**
- * Nim: a duel against Pi with heaps of candies.
+ * Nim: a duel against Ip with heaps of candies.
  *
  * Players take turns taking any number of candies (at least one) from a
  * single heap. Whoever takes the last candy wins. A position is the list of
@@ -97,5 +97,5 @@ const LEVEL_XP: Record<Level, number> = { Easy: 20, Medium: 40, Hard: 70 }
 /** XP for beating Pi: harder levels are worth more, plus 20 for a win without Pi's coaching. */
 export const xpForWin = (level: Level, coached: boolean) => 30 + LEVEL_XP[level] + (coached ? 0 : 20)
 
-/** Best win streak against Pi, saved per level. */
+/** Best win streak against Ip, saved per level. */
 export const bestKey = (level: Level) => `nim:${level}`

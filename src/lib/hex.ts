@@ -1,7 +1,7 @@
 import type { Rng } from './rng'
 
 /**
- * Hex: a duel against Pi on a rhombus of hexagons. You are yellow and link the
+ * Hex: a duel against Ip on a rhombus of hexagons. You are yellow and link the
  * top side to the bottom side; Pi is purple and links left to right. You always
  * go first. A full board always has exactly one winner (no draws, the Hex
  * theorem), and the first player always has a winning plan (strategy
