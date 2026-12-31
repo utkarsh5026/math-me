@@ -2,8 +2,9 @@ import { AnimatePresence, motion, useAnimationControls } from 'motion/react'
 import { useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import confetti from 'canvas-confetti'
-import { comboMult, toNextMult, xpForAnswer } from '../lib/game'
+import { comboMult, FAST_MS, toNextMult, xpForAnswer } from '../lib/game'
 import type { Answer } from '../lib/play'
+import { digit, drillSound } from '../lib/drillSound'
 import { buzz, sfx } from '../lib/sound'
 import {
   BANK_GAIN, BANK_LOSS, BLITZ_MS, card as deal, chainable, check, flashMs, ghostAt, isRight, KINDS, maybeTwist, nextKind, points, ramp, solution,
@@ -64,6 +65,8 @@ const fresh = (clock: Clock): Run => ({
   answers: [], review: [],
 })
 
+/** Sprint's strip is a running track. */
+const SOUND = drillSound('track')
 const REVEAL_MS = 1300
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
 const TWIST_STYLE: Record<Twist, string> = {
@@ -174,13 +177,13 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
     const before = Math.floor(r.level)
     r.level = ramp(r.level, c.kind, true, ms, r.placing)
     r.peak = Math.max(r.peak, r.level)
-    if (Math.floor(r.level) > before) { sfx.stepUp(); popUp(`Level ${Math.floor(r.level)}!`) }
+    if (Math.floor(r.level) > before) { SOUND.cue('level'); popUp(`Level ${Math.floor(r.level)}!`) }
     else if (comboMult(r.run) > comboMult(r.run - 1)) {
-      sfx.combo()
+      SOUND.right(r.run, ms < FAST_MS)
       popUp(`COMBO x${comboMult(r.run)}!`)
       confetti({ particleCount: 30 + 15 * comboMult(r.run), spread: 70, origin: { y: 0.45 }, colors: ['#ffc83d', '#ff8fb8', '#6fd3ff', '#22c493', '#7b61ff'], scalar: 0.9, disableForReducedMotion: true })
-    } else sfx.correct(r.run)
-    react(comboMult(r.run) > comboMult(r.run - 1) ? 'cheer' : ms < 1500 ? 'impressed' : 'correct')
+    } else SOUND.right(r.run, ms < FAST_MS)
+    react(comboMult(r.run) > comboMult(r.run - 1) ? 'cheer' : ms < FAST_MS ? 'impressed' : 'correct')
     cardCtl.start({ scale: [1, 1.04, 1], transition: { duration: 0.25 } })
     scene.current?.leap(r.run)
     after()
@@ -190,12 +193,12 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
     const r = S.current, c = r.card
     if (r.lock || r.over || !c) return
     record(c, false, performance.now() - r.shownAt, given, 0)
+    SOUND.miss(comboMult(r.run) > 1)
     r.run = 0
     r.placing = false
     if (bank) r.left = Math.max(0, r.left - BANK_LOSS)
     r.level = ramp(r.level, c.kind, false, 0, false)
     r.lock = true
-    sfx.wrong()
     buzz()
     scene.current?.stumble()
     react(given === '' ? 'shrug' : 'oops')
@@ -302,11 +305,11 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
     transition: { type: 'spring' as const, stiffness: 800, damping: 30 },
   })
   const key = (k: string, label: ReactNode, onPress: () => void, aria?: string) => (
-    <motion.button key={k} type="button" aria-label={aria} onClick={() => { sfx.tap(); onPress() }} {...press(k)} style={{ '--shade': 'var(--color-side)' } as CSSProperties}
+    <motion.button key={k} type="button" aria-label={aria} onClick={() => { digit(); onPress() }} {...press(k)} style={{ '--shade': 'var(--color-side)' } as CSSProperties}
       className="h-14 rounded-2xl border-2 border-line bg-card font-display text-2xl font-semibold text-ink sm:h-16 short:h-12 tiny:h-11">{label}</motion.button>
   )
   const big = (k: string, label: ReactNode, onPress: () => void, cls: string, shade: string) => (
-    <motion.button key={k} type="button" data-testid={`pick-${k}`} onClick={() => { sfx.tap(); onPress() }} {...press(k)} style={{ '--shade': shade } as CSSProperties}
+    <motion.button key={k} type="button" data-testid={`pick-${k}`} onClick={() => { digit(); onPress() }} {...press(k)} style={{ '--shade': shade } as CSSProperties}
       className={`flex min-h-24 flex-col items-center justify-center rounded-3xl px-2 font-display font-bold short:min-h-20 ${cls}`}>{label}</motion.button>
   )
 
@@ -371,7 +374,7 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
 
       {/* The race. It takes exactly the room of the chips and the level meter it stands in for, so the question is where it always was. */}
       {roomy ? (
-        <DrillScene make={sprintStrip} ref={scene}>
+        <DrillScene make={sprintStrip} ref={scene} hear={c => SOUND.cue(c, S.current.run)}>
           <span className="flex min-w-0">{comboChip}</span>
           {ghostChip}
         </DrillScene>

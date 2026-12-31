@@ -46,7 +46,7 @@ export default function Zen() {
   const toggle = (op: Op) => { const n = ops.includes(op) ? ops.filter(o => o !== op) : [...ops, op]; if (n.length) setOps(n) }
 
   if (phase === 'play') return (
-    <Drill key={run} next={next} onAnswer={onAnswer} onDone={done} endable scene={scene}
+    <Drill key={run} place="garden" next={next} onAnswer={onAnswer} onDone={done} endable scene={scene}
       status={shown && <>{OPS.find(o => o.id === shown.op)?.symbol} level <span className="num text-ink">{shown.level.toFixed(1)}</span></>} />
   )
   if (phase === 'done' && out) return (

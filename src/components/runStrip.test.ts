@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from '../lib/rng'
 import { GROUND, HURDLE, RunStrip, TRIP } from './runStrip'
-import { CHASE, SprintStrip, spread, type Tell } from './sprintStrip'
+import type { Cue } from '../lib/drillSound'
+import { CHASE, SprintStrip, spread } from './sprintStrip'
 
 // The strips show what was scored and decide nothing. These run them with no
 // canvas and look at where Pi and the ghost are.
@@ -108,7 +109,7 @@ describe('the plain strip', () => {
 })
 
 describe("Sprint's race", () => {
-  const race = (calm = false) => { const told: Tell[] = []; return { told, s: new SprintStrip({ dark: false, calm }, e => told.push(e), seeded(1)) } }
+  const race = (calm = false) => { const told: Cue[] = []; return { told, s: new SprintStrip({ dark: false, calm, say: c => { if (c === 'passed' || c === 'overtaken') told.push(c) } }, seeded(1)) } }
 
   it('puts the ghost on the right side, farther for a bigger gap, and never off the strip', () => {
     let last = 0

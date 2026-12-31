@@ -21,7 +21,8 @@ function oak(at: number, v: number) { tone(330, at, 0.09, 'triangle', v, 120); t
 /** Balance: a coin's ring. The same for every coin. */
 const coinRing = (at = 0, v = 1) => { tone(1900, at, 0.09, 'triangle', 0.05 * v); tone(2860, at, 0.16, 'sine', 0.028 * v) }
 
-const on = () => { try { return getData().sound && typeof window !== 'undefined' } catch { return false } }
+/** Whether the player has the sound on. */
+export const on = () => { try { return getData().sound && typeof window !== 'undefined' } catch { return false } }
 
 /** Dominoes: wood on a wooden table. A dry click, the block's own note, and a short breath of table. */
 function block(f: number, vol = 1, at = 0) { hiss(at, 0.03, 0.12 * vol, 5200, 900); tone(f, at, 0.07, 'triangle', 0.13 * vol, f * 0.86); tone(f * 2.76, at, 0.03, 'sine', 0.05 * vol) }
@@ -641,6 +642,12 @@ export const sfx = {
   glowLand() { if (!on()) return; tone(2093, 0, 0.03, 'sine', 0.012) },
   /** Glow: round in a circle, this board has been here before: a step down and back up to the same note. */
   glowCircle() { if (!on()) return; tine(659, 0, 0.6, 0.3); tine(587, 0.13, 0.6, 0.3); tine(659, 0.26, 0.6, 0.4) },
+  /** Glow: the cord of a blind, down and click. The window's note comes with it. */
+  glowClick() { if (!on()) return; hiss(0, 0.018, 0.05, 5200, 2400); hiss(0.045, 0.022, 0.06, 3600, 1500); hiss(0.07, 0.12, 0.018, 1400, 3200) },
+  /** Glow, one left awake: the others turn over in their sheets. */
+  glowStir() { if (!on()) return; hiss(0, 0.22, 0.018, 900, 1900); hiss(0.3, 0.26, 0.014, 1700, 800) },
+  /** Glow, a tap when everyone is asleep: shh. */
+  glowShush() { if (!on()) return; hiss(0, 0.32, 0.025, 4200, 2200) },
   /** Glow, after a solve: a light that counted sings goodnight, softer as the music box winds down (`left` goes 1 to 0, see `goodnight` in glow.ts). */
   glowNight(r: number, c: number, n: number, left = 0) { if (!on()) return; tine(glowHz(r, c, n), 0, 0.7 + 0.3 * left, 0.9) },
   /** Glow: the goodnight comes to rest, two notes down to C. With full marks the music box plays a line instead, rocking down to C over three low notes. */

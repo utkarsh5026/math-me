@@ -32,7 +32,7 @@ export default function Daily() {
   const today = dayKey()
   const set = useMemo(() => dailySet(today), [today])
   const [phase, setPhase] = useState<'intro' | 'play' | 'done'>('intro')
-  const [out, setOut] = useState<{ r: DrillResult; reward: Reward; time: number; isNew: boolean } | null>(null)
+  const [out, setOut] = useState<{ r: DrillResult; rang: boolean; reward: Reward; time: number; isNew: boolean } | null>(null)
   const [run, setRun] = useState(0)
   const idx = useRef(0)
   const soFar = useRef<boolean[]>([])
@@ -43,21 +43,21 @@ export default function Daily() {
   const start = () => { idx.current = 0; soFar.current = []; setRun(r => r + 1); setPhase('play') }
   const next = useCallback(() => set[idx.current++] ?? null, [set])
   const onAnswer = useCallback((a: Answer) => { soFar.current.push(a.correct) }, [])
-  const done = useCallback((r: DrillResult) => {
+  const done = useCallback((r: DrillResult, rang: boolean) => {
     const s = summarise(r)
     const t = r.durationMs + (s.n - s.correct) * PENALTY_MS
     let isNew = false
     if (s.n === COUNT) update(dd => { if (dd.daily[today] === undefined || t < dd.daily[today]) { dd.daily[today] = t; isNew = true } })
     const reward = completeDrill('daily', r, { score: Math.round(t), tag: today })
-    setOut({ r, reward, time: t, isNew }); setPhase('done')
+    setOut({ r, rang, reward, time: t, isNew }); setPhase('done')
   }, [today])
 
   const history = Object.entries(d.daily).sort(([a], [b]) => b.localeCompare(a)).slice(0, 7)
 
-  if (phase === 'play') return <Drill key={run} next={next} count={COUNT} onAnswer={onAnswer} onDone={done} scene={scene} outro={FINISH_MS} status="Daily Mix" avoidRepeat={false} />
+  if (phase === 'play') return <Drill key={run} place="lake" next={next} count={COUNT} onAnswer={onAnswer} onDone={done} scene={scene} outro={FINISH_MS} status="Daily Mix" avoidRepeat={false} />
   if (phase === 'done' && out) {
     const misses = out.r.answers.filter(a => !a.correct).length
-    return <DrillResults result={out.r} reward={out.reward} onAgain={start} againLabel="Try for a faster time" record={out.isNew} kicker={out.isNew ? 'NEW BEST TIME!' : `DAILY MIX · ${today}`}
+    return <DrillResults result={out.r} rang={out.rang} reward={out.reward} onAgain={start} againLabel="Try for a faster time" record={out.isNew} kicker={out.isNew ? 'NEW BEST TIME!' : `DAILY MIX · ${today}`}
       headline={formatMs(out.time)} sub={misses ? `includes +${misses * 5}s for ${misses} miss${misses > 1 ? 'es' : ''}` : 'Flawless, no penalties!'} />
   }
 

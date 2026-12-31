@@ -89,7 +89,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Past Me | 1 | 1 | 2 | 2 | 1 | 1 | 8 | [lift](games-2-lift.md#past-me) |
 | Curtain | 1 | 1 | 1 | 1 | 2 | 1 | 7 | [lift](games-2-lift.md#curtain) |
 | Dollar Game | 1 | 0 | 2 | 2 | 1 | 1 | 7 | [lift](games-2-lift.md#dollar-game) |
-| Glow | 1 | 0 | 2 | 2 | 2 | 0 | 7 | [lift](games-2-lift.md#glow) |
+| Glow | 2 | 1 | 2 | 2 | 2 | 1 | 10 | [done](games-2-lift.md#glow) |
 | Liars | 1 | 0 | 2 | 2 | 2 | 0 | 7 | [lift](games-2-lift.md#liars) |
 | Mines | 1 | 0 | 1 | 2 | 2 | 1 | 7 | [lift](games-2-lift.md#mines) |
 | Sum Trail | 1 | 0 | 1 | 2 | 2 | 1 | 7 | [lift](games-2-lift.md#sum-trail) |
@@ -218,6 +218,7 @@ Several agents work in this repo at once. What bites is always the same few file
 Newest first: date, branch or PR, what changed.
 
 - 2026-12-31 · #180 · **Chime** became a bell tower whose bells swing on the sound's own clock (picked from three lab looks: Bell tower, Music machine, Bell ringers), from 4 to 10 of 12 by the builder's own count. The faces were made softer at the user's ask: white eyes, brows and teeth had looked scared.
+- 2026-12-31 · #183 · **Glow** became a wall of bedroom windows at dusk that turns out to be a house, a tree or a ship (Neighbours at dusk, picked from three lab looks: Neighbours, Lanterns, Pond), from 7 to 10 of 12 by the builder's own count. The note asked for a board that gets darker as you win. Counting showed that darker isn't closer, so moonlight comes up where a pool closes. Count what a picture would teach before you paint it.
 - 2026-12-31 · #184 · **Loop** got a rope with some pull and a scoop for an ending (picked from three lab looks: Big scoop, Drawstring, Gummy worm), from 6 to 9 of 12 by the builder's own count. The rope isn't told the numbers, so its loose ends can't hint. A flat board that lifts only once there's nothing left to count is a way to give depth to the games under [Where 3D would hurt](#where-3d-would-hurt).
 - 2026-12-31 · #185 · **Pour** got real water in glass jugs that stand in a room, and the Flood run, with Pi in a cellar below (picked from three lab looks: Real water, Flood run, Pi's garden), from 9 to 12 of 12 by the builder's own count. The levels, the Café and Golf share one show, and so do their How to plays. Given more animation and depth at the user's ask.
 - 2026-12-30 · #186 · **The Drill scene** started: the plain strip on Tricks' practice and Sprint's race against your ghost, built straight from the user's note with no lab round, then given a real run cycle, tricks, a tumble and a crowd when they asked for much better animations. Then Survival's climb, Adaptive's garden, Daily Mix's path and Review's box, which makes all six. Not scored again until the user has seen it. No new sounds yet.
