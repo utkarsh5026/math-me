@@ -393,9 +393,21 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Groups
-**Status:** 💡 · **Wave:** 5 · **Today:** 5 of 12 · **Route:** D · **Size:** M
+**Status:** ✅ #PR · **Wave:** 5 · **Was:** 5 of 12, **now** 9 (a guess from the code, nobody has played it yet) · **Route:** D · **Size:** M
 
-**Today.** Sixteen words into four bins of four. After the user called it boring, words got acts: animals hop, ABC words climb like stairs (`Word` in `GroupsPieces.tsx`). The *words* are alive now. The bins are still rectangles, and they check themselves only when they hold four.
+**What it is now.** The bins are four hungry creatures, built straight from the note below (`Bin` in `GroupsPieces.tsx`). Each is a box with a lid for a mouth, with eyes on the lid, teeth and something on its head: a dome lid with round eyes and a tuft, a square one with sleepy eyes and cat ears, a peaked one with glasses and an antenna, a bumpy one with lashes and a bow. Who is who goes by the bin's place on the table, never its rule. Cheeks fill up with each word it's given.
+
+- **Holding a word:** every bin with room lifts its lid and looks down at it. The same for any word.
+- **Two or three in:** it licks its lips now and then and its eyes slide across to the other bins.
+- **The fourth word:** the lid shuts and it chews, three bites with a crunch in one second (`CHEW_MS` in `src/lib/groupsBin.ts`), eyes squeezed, cheeks wobbling. The page has the answer already and holds it back. A move made while it chews hurries it: the answer comes at once and the move goes ahead.
+- **Right:** a glug and a hop, the cheeks empty, a big grin, the old plucks and sparks, the sign flips up over its head (a **?** bin's paper bag flies off first), and the words come out on top of its head and do their act.
+- **Wrong:** > < eyes, tongue out, spit drops, the words go red and fly back to the pile with a raspberry, and a heart goes.
+
+**Careful, kept.** `binMood` takes only what's plain to see (how many words, a word in hand, chewing, the answer once out), and the chew time depends only on reduced motion. With reduced motion the faces still change but nothing loops, and the chew is 0.35 s.
+
+**Not seen in a browser by the builder, and nobody has listened to the new sounds** (`groupChew`, `groupGulp`, `groupSpit`).
+
+**Was.** Sixteen words into four bins of four. After the user called it boring, words got acts: animals hop, ABC words climb like stairs (`Word` in `GroupsPieces.tsx`). The *words* are alive now. The bins are still rectangles, and they check themselves only when they hold four.
 
 **Idea: the bins are creatures with tastes.** Each is a box with a lid for a mouth and its own face. It opens for the word in your hand, and holds what it's given in its cheeks.
 

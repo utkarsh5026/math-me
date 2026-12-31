@@ -32,7 +32,7 @@ function Board(step: GroupsStep, { demo: d }: Shot<GroupsDemo, GroupsTarget>, ai
           const rule = b.rules[bin.bin]
           return (
             <div key={k} ref={aim(`b${k}`)}>
-              <Bin still={still} name={named ? RULES[rule].name : null} hint={named ? RULES[rule].hint : undefined} tone={GROUP_TONES[bin.bin]}
+              <Bin still={still} name={named ? RULES[rule].name : null} hint={named ? RULES[rule].hint : undefined} tone={GROUP_TONES[bin.bin]} who={bin.bin}
                 state={d.bad === k ? 'bad' : bin.done ? 'done' : d.held ? 'open' : 'shut'} glow={!!d.held && !bin.done} solved={bin.done}
                 onClick={noop} words={bin.words.map(w => ({ w, rule, lit: bin.done }))} />
             </div>
