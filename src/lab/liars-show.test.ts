@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { generate, LEVELS, NAMES, refs } from '../lib/liars'
+import { generate, LEVELS, NAMES, refs, type Board } from '../lib/liars'
 import { seeded } from '../lib/rng'
-import { PEOPLE, type Pose } from './liars-cast'
+import { PEOPLE, REST, type Pose } from './liars-cast'
 import { LiarsShow, type Opts, type Tell } from './liars-show'
 import type { Look } from './liars-stage'
 
@@ -25,11 +25,15 @@ describe('the people of Liars', () => {
 })
 
 describe('nobody looks guilty', () => {
+  const KEYS = Object.keys(REST) as (keyof Pose)[]
+  /** The first place two lists differ, or -1. */
+  const differ = <T,>(a: readonly T[], b: readonly T[]) => (a.length !== b.length ? Math.min(a.length, b.length) : a.findIndex((v, i) => !Object.is(v, b[i])))
   /** Plays the same taps on a board, with everyone's kind as dealt or swapped, and writes down how everybody still unmarked stood in every frame. */
-  const film = (look: Look, seed: number, swap: boolean) => {
-    const b = generate('Hard', seeded(seed)), kind = (i: number) => (b.liars[i] !== swap ? 1 : 0) as 0 | 1, rng = seeded(seed + 50)
-    const s = show({ look, seed, marks: marksOf(20, { [b.start]: kind(b.start) }) }), frames: (Pose | null)[][] = [], acts: (string | null)[][] = []
-    const shoot = () => { frames.push(s.pose.map((p, i) => (s.marks[i] === -1 ? { ...p } : null))); acts.push(s.pose.map((_, i) => s.what(i))) }
+  const film = (b: Board, look: Look, seed: number, swap: boolean) => {
+    const kind = (i: number) => (b.liars[i] !== swap ? 1 : 0) as 0 | 1, rng = seeded(seed + 50)
+    const s = show({ look, seed, marks: marksOf(20, { [b.start]: kind(b.start) }) }), frames: number[] = [], acts: (string | null)[] = []
+    // Every number of every pose, one after another, so thousands of frames can be compared exactly and quickly.
+    const shoot = () => s.pose.forEach((p, i) => { acts.push(s.what(i)); for (const k of KEYS) frames.push(s.marks[i] === -1 ? p[k] : NaN) })
     run(s, 12, shoot)
     let n = 0
     for (const i of [3, 8, 12, 17, 6, 14].filter(i => i !== b.start)) {
@@ -43,11 +47,15 @@ describe('nobody looks guilty', () => {
     return { frames, acts }
   }
   it('everyone does exactly the same, frame by frame, on a board and on the same board with every kind swapped', () => {
-    for (const look of LOOKS) for (const seed of [1, 2, 3]) {
-      const a = film(look, seed, false), b = film(look, seed, true)
-      expect(b.acts).toEqual(a.acts)
-      expect(b.frames).toEqual(a.frames)
-      expect(new Set(a.acts.flat()).size).toBeGreaterThan(8)
+    for (const seed of [1, 2, 3]) {
+      const board = generate('Hard', seeded(seed))
+      for (const look of LOOKS) {
+        const a = film(board, look, seed, false), b = film(board, look, seed, true)
+        expect(a.frames.length).toBeGreaterThan(2000 * 20 * KEYS.length)
+        expect(differ(a.acts, b.acts)).toBe(-1)
+        expect(differ(a.frames, b.frames)).toBe(-1)
+        expect(new Set(a.acts).size).toBeGreaterThan(8)
+      }
     }
   })
   it('a pointed clue gives away who it speaks of and nothing more: each of them looks up the same way', () => {
