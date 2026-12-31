@@ -74,7 +74,7 @@ describe("Dots' How to play", () => {
     }
   })
 
-  it('the prism only shows clear on a real group, and that group always clears next', () => {
+  it('the lantern is only empty on a real group, and that group always clears next', () => {
     for (const st of DOTS_HOWTO) {
       const shots = replay(st).map(x => x.demo)
       shots.forEach((x, k) => {

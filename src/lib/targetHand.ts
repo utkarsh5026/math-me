@@ -13,8 +13,8 @@ export interface Choice { op: Op; first: Lump; second: Lump; label: string; valu
 export interface Pair { a: Lump; b: Lump }
 export interface Joined extends Pair { made: Lump }
 export type HandEvent =
-  | { kind: 'pick' } | { kind: 'never' } | { kind: 'wrong' }
-  | ({ kind: 'ask' } & Pair) | ({ kind: 'join' | 'undo' } & Joined) | { kind: 'proved'; value: Frac }
+  | { kind: 'pick' } | { kind: 'never' }
+  | ({ kind: 'ask' } & Pair) | ({ kind: 'join' | 'undo' } & Joined)
 
 /** A value as the lumps show it, with a real minus sign: "24", "−5", "8/3". */
 export const lumpText = ([n, d]: Frac) => `${n < 0 ? '−' : ''}${Math.abs(n)}${d === 1 ? '' : `/${d}`}`
@@ -27,8 +27,6 @@ export class TargetHand {
   ask: Pair | null = null
   /** The lump you tapped, waiting for another; and the one the keyboard is on. */
   picked: number | null = null; focus: number | null = null
-  /** The nearest these four can get, once it's settled that they can't make 24. */
-  proved: Frac | null = null
   /** Pi is showing how it's done, so no bell and no party. */
   watching = false
   private next = 0; private readonly ears = new Set<(e: HandEvent) => void>()
@@ -40,24 +38,21 @@ export class TargetHand {
   get last() { return this.lumps.length === 1 ? this.lumps[0] : null }
   /** All four make 24, each used once. */
   get hit() { const l = this.last, r = l && evaluate(l.expr); return !!r && r.ok && r.value[0] === 24 && r.value[1] === 1 && usesExactly(r.used, [...this.nums]) }
-  /** Nothing more to do with this one. */
-  get over() { return this.hit || this.proved !== null }
-  private get still() { return this.last !== null || this.proved !== null }
 
   /** Tap one, then another: the same as carrying the first to the second. */
   tap(id: number) {
-    if (this.still || !this.find(id)) return
+    if (this.last || !this.find(id)) return
     if (this.ask) this.never()
     if (this.picked === null || this.picked === id) { this.pick(this.picked === id ? null : id); return }
     this.touch(this.picked, id)
   }
-  pick(id: number | null) { if (this.still || this.picked === id) return; this.picked = id; this.tell({ kind: 'pick' }) }
+  pick(id: number | null) { if (this.last || this.picked === id) return; this.picked = id; this.tell({ kind: 'pick' }) }
   /** The keyboard moves to a lump, or off them. */
   look(id: number | null) { if (this.focus !== id) { this.focus = id; this.tell({ kind: 'pick' }) } }
   /** Puts one lump against another. */
   touch(a: number, b: number) {
     const p = this.find(a), q = this.find(b)
-    if (!p || !q || p === q || this.still) return
+    if (!p || !q || p === q || this.last) return
     this.picked = null; this.ask = { a: p, b: q }; this.tell({ kind: 'ask', a: p, b: q })
   }
   /** Lets go of everything. */
@@ -75,18 +70,14 @@ export class TargetHand {
     const made: Lump = { id: this.next++, expr: `(${c.first.expr} ${op} ${c.second.expr})`, value: c.value, slot: b.slot, from: [...a.from, ...b.from] }
     this.ask = this.picked = null; this.lumps = [...this.lumps.filter(l => l !== a && l !== b), made]; this.past.push({ a, b, made }); this.tell({ kind: 'join', a, b, made }); return true
   }
-  /** Lets go of a pair, or splits the last lump that was made. A hand that is over stays over. */
+  /** Lets go of a pair, or splits the last lump that was made. A 24 stays a 24. */
   undo() {
     if (this.ask) { this.never(); return }
-    if (this.over) return
+    if (this.hit) return
     const p = this.past.pop(); if (!p) return
     this.picked = null; this.lumps = [...this.lumps.filter(l => l !== p.made), p.a, p.b]; this.tell({ kind: 'undo', ...p })
   }
-  reset() { this.never(); while (this.past.length && !this.over) this.undo() }
-  /** It can't be done, and this is the nearest they get. */
-  prove(value: Frac) { this.reset(); this.proved = value; this.tell({ kind: 'proved', value }) }
-  /** "Can't be done", but it can. */
-  wrong() { this.tell({ kind: 'wrong' }) }
+  reset() { this.never(); while (this.past.length && !this.hit) this.undo() }
 }
 
 /** One join, by the lumps' ids: the hand's numbers are 0 to 3, what the first join makes is 4, and so on. */

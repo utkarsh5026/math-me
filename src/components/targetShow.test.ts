@@ -6,7 +6,7 @@ import cast from './buddies/buddies.bin?url&inline'
 import file from './targetDough.bin?url&inline'
 import { shapeOf, spotOf, type Lens, type V3 } from './show/solid3d'
 import { TargetShow } from './targetShow'
-import { closest, solve, type Frac } from '../lib/target'
+import { solve, type Frac } from '../lib/target'
 import { doStep, stepsOf, TargetHand } from '../lib/targetHand'
 import { seeded } from '../lib/rng'
 
@@ -57,9 +57,9 @@ describe('Make 24’s table', () => {
     // Nothing of the party for a miss, for one that Pi shows, or (flying bits) with reduced motion.
     for (const [sum, calm, watching] of [['9 × 6 × 3 × 2', false, false], ['(9 − 3) × (6 − 2)', false, true], ['(9 − 3) × (6 − 2)', true, false]] as const) { const g = play(sum, calm, watching); let n = 0; run(g.s, 5, () => { n = Math.max(n, g.w.bits.length) }); expect(n).toBe(0); expect(g.w.win >= 0).toBe(calm); expect(g.weighed()).toBe(1) }
   })
-  it('right that it can’t be done: all four go up together, and it can join a hand that is already over', () => {
-    const { h, s, log, weighed } = setUp([1, 1, 1, 1]); run(s, 1); h.prove(closest([1, 1, 1, 1])); run(s, 4); expect(weighed()).toBe(1); expect(log).toContain('proved'); expect(shown(s)).toEqual([-1])
-    const late = new TargetShow(h); let n = 0; late.onWeighed = () => { n++ }; run(late, 4); expect(n).toBe(1); expect(shown(late)).toEqual([-1])
+  it('can join a hand that has already begun, or is already over', () => {
+    const done = new TargetHand([2, 6, 3, 9]); for (const t of stepsOf('(9 − 3) × (6 − 2)', [2, 6, 3, 9])) doStep(done, t)
+    const late = new TargetShow(done); let n = 0; late.onWeighed = () => { n++ }; run(late, 4); expect(n).toBe(1); expect(shown(late)).toEqual([done.last!.id])
     const mid = new TargetHand([2, 6, 3, 9]); doStep(mid, { op: '+', first: 0, second: 1 }); const joined = new TargetShow(mid); run(joined, 1); expect(shown(joined)).toEqual([2, 3, 4])
   })
   it('gives nothing away: a good join and a bad one look and sound the same until the scale has weighed them', () => {

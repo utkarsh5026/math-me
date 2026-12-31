@@ -155,3 +155,9 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Big, and built again by src/lab/blender/build.py cakes. The packed src/components/pancakePicnic.bin is kept.
+src/lab/blender/cakes.bin
+# The same, with build.py curtain. The packed src/components/curtainTheatre.bin is kept.
+src/lab/blender/curtain.bin
+src/lab/blender/curtain-paper.webp

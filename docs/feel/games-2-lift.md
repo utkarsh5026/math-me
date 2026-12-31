@@ -58,7 +58,6 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **Merge:** they fly in, 85 ms freeze, squash, the answer pops up bigger than either.
 - **A fraction:** the ball comes out with a slice missing. It's allowed, and in a fraction trap it's the whole trick.
 - **Undo:** it splits back in two.
-- **"Can't be done", rightly:** the four numbers try each other in a quick blur, and the closest one Pi found lands beside the bell without ringing it.
 
 **Built** as a baker's table in 3D, which the user picked from three lab looks (that, a flat board under Pi's scale, and today's):
 
@@ -71,7 +70,6 @@ These games have a board that works. Most need one clear thing, not a new stage,
 | 24 | "= 24" turns green | The lights go down, it crouches and somersaults onto the scale and lands with all its weight. The needle locks, the bell strikes three times, and on each strike the golden 24 leaps in front of beams of light |
 | Any other last number | "= 13" | A small hop onto the scale, and the needle swings to where it is |
 | 23 | "= 23" | The needle stops a hair short and Pi winces |
-| "Can't be done", rightly | Straight to the results | The four spin together into the closest they can get, and that is weighed |
 | Waiting | Nothing | Pi looks about. It never hints whether 24 is still in reach |
 
 **This changed how you play,** from writing one long sum to joining two at a time, with the user's yes. Any sum of four numbers can be made either way, so nothing about the hands, XP or streaks changed. The sum still goes to the same exact evaluator.
@@ -120,36 +118,62 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Dots
-**Status:** 💡 · **Wave:** 4 · **Today:** 5 of 12 · **Route:** C · **Size:** M
+**Status:** ✅ #181 · **Wave:** 4 · **Today:** 10 of 12 · **Route:** A: one flat canvas with real buttons over the cards · **Size:** M
 
-**Today.** You pick cards so every colour turns up an even number of times. Cards are thick prism tiles (`DotsBoard`, `Stack` in `DotsPieces.tsx`), picked ones stack onto a big prism (`Prism.tsx`), a colour lights while it's odd, and two of a colour cancel with a pop. It spins when a group clears. Handsome and empty.
+**What it is now.** A glass lantern on a branch, in the *Fireflies* look the user picked from three in the lab, over the meadow the cards lie on. It has a room for every colour. A card's colours fly up as fireflies; one waits in its room, and when a second one of that colour comes they hold hands and fly out. Whoever is still in is odd. The note asked for a cut gem that wants to be clear, and its moments are all here: only what fills it has changed, because *they leave together* explains two that cancel without a word.
 
-**Idea: the big prism is a cut gem that wants to be clear.** It hangs over the table and turns a little to follow your finger. A picked card's colours shoot up into it as beams. An odd colour stays inside, glowing. A second beam of the same colour meets the first and both go out with a crack of light.
+| Moment | Before | Now |
+|---|---|---|
+| A new deck | Tiles popped in | The lantern comes down on its rope and the cards drop onto the grass |
+| Pick a card | It lifted and tilted, wedges popped on | It stays where it is and goes pale. Its fireflies are in the lantern 0.17 s later, 0.04 s apart, and fly under the other cards |
+| Two of a colour | A burst | A crack of light in that room, and the two fly round the lantern and off, a heart over them. The others wave |
+| One colour left | Nothing | It waves for company and hums. Only from two cards on |
+| Take a card back | A shake | The light flies back down, and whoever sat on the branch leaves |
+| A group | The prism turned flat | All the light leaves white over the meadow, the lantern turns right round, the used cards sink and the new ones drop in |
+| Groups in a row | A number | A couple on the branch for each, up to nine. They hop at the next one |
+| The deck runs out | A banner over the prism | Evening falls, and the last group lies in the lantern's light |
+| **The deck is clear** | A burst | Everybody dances: a big heart on the meadow if no hint was taken, a ring round the lantern if one was. A tap skips it. The clock stopped, and the result was saved, when the last group went |
+| Waiting | Nothing | They look about, blink and hop, never looking at a card. Hills and clouds slide behind as it leans after the finger, the mouse or the tilted phone |
 
-- **Only one colour left inside:** the gem hums. That's the near miss, and it's fair: it shows only what's lit already.
-- **Clear:** all the light leaves at once, white, across the table. The gem turns right round and the used cards fall away under it. The new ones drop into their places.
-- **A long combo:** the gem grows a facet for each group.
-- **The deck runs out:** the lights go down on the last group.
+**Read at a glance, and not only by colour.** Every colour has a shape: red heart, orange triangle, yellow star, green square, blue drop, purple moon. It also keeps its place, the same wedge on the card and in the lantern, and the furthest lean leaves more than a third of half a wedge to spare. Renders in grey and as somebody without red and green sees it were looked at by the builder, and the rooms can be told apart in both.
 
-**Files.** `DotsPieces.tsx`, `Prism.tsx`. Cards stay flat to you and don't move until they're used, because players scan them for colours against a clock. **Done when** the colours still odd can be read at a glance, and by shape or place as well as colour.
+**It's a race, so nothing waits.** The show turns a room over when a firefly lands in it. Turning over is the same sum the rules do, so however many are in the air, the lantern ends up showing exactly the odd colours. A card can be tapped in every frame it can be seen. After a group all the new cards can be tapped within 0.45 s; before, no tap was taken for 0.30 s.
+
+**Must not give anything away.** `DotsShow` is told what a tap did and nothing about groups. One colour left hums whether or not a card on the table would finish it. A test makes the same picks beside other cards and compares everything on show but the cards, frame for frame.
+
+**Drawing** takes 6.6 ms a frame at 540 pixels on a server with a full branch, a little over the guide of 6. **Not seen on a phone, and nobody has listened yet.**
+
+**Files.** `dotsShow.ts` with tests (what happens), `dotsArt.ts` (drawing), `DotsStage.tsx` (canvas, buttons, sounds, tilt), `Prism.tsx` (the colours, their shapes, a card as SVG), `DotsPieces.tsx`. How to play runs the same show. `src/lib/dots.ts` untouched.
+
+**Ideas left.** The two other looks are playable in the lab at `7a1de10`: *Cut gem*, a brilliant cut with splinters of light and a crystal on its rim for each group in a row, and *With a face*, a gem who holds on to the rope and giggles.
 
 ---
 
 ## Pop
-**Status:** 💡 · **Wave:** 4 · **Today:** 6 of 12 · **Route:** A, no camera needed, or D · **Size:** M
+**Status:** ✅ #182 · **Wave:** 4 · **Today:** 10 of 12 · **Route:** D: a flat canvas you look into, with a camera that leans · **Size:** M
 
-**Today.** Pi holds up a rule ("Multiples of 7") and bubbles with numbers rise in a tank (`Face`, `Sticker` in `PopPieces.tsx`). You pop the ones that fit. The pace is well worked out. The bubbles are discs.
+**What it is now.** A big tank with a small sea creature in every bubble, in the *Big tank* look the user picked from three in the lab. Ten kinds in seven colours, with their own eyes, mouths and hats. Whoever you let out joins a shoal that swims a ring behind a stone arch and in front of it. Sunny green water in the light theme, lantern light in the dark one, never dark blue. Tilt the phone, or move the mouse, to look round.
 
-**Idea: things live in the bubbles.** Each holds a small sea creature carrying its number. The bubbles wobble as they rise, with a shine that slides.
+| Moment | Before | Now |
+|---|---|---|
+| A bubble comes up | A disc sprang in | A creature in a wobbling bubble holds the number on a cream plate, and a shine slides round the glass. Same path, speed and sway |
+| Waiting | It swayed | They blink, glance, wave and turn, whoever they are. When one bubble pops, all the others look |
+| **A right one** | It swelled and faded, six dots | A ring and drops, a happy turn, and off to the shoal, which grows through the run |
+| **A wrong one** | It dimmed, with the reason under it | A dull thud. It sulks under a sign with the reason, then leaves in a huff |
+| A right one gets away | A chip at the top | Once it is out, it presses its face to the top from outside, with the reason |
+| A clean wave | A chip | The chip, and the shoal comes round past your nose |
+| Out of hearts | The rest shrank, results after 1 s | The light goes and the last bubbles sink, results after 1.7 s. A tap skips it |
+| A tap on plain water | Nothing | A ripple, and everybody looks |
 
-- **Pop a right one:** a ring, drops, and the creature swims off happily to join a shoal along the bottom, which grows through the run.
-- **A wrong one:** it pops with a dull thud, the creature inside sulks and holds up why ("91 = 7 × 13"), and a heart goes.
-- **A clean wave:** the shoal swims a loop round the tank.
-- **A right one gets away:** only once it's gone, it presses its face to the top from outside.
+**What nobody in a bubble may give away.** The tank is never told which bubbles fit: `Riser` in `popShow.ts` has no such field, and who is in a bubble comes from the tank's own dice. A test plays 800 runs and checks that no kind, colour, face, hat or habit goes with being right. The far bubbles are plain dots, never a number.
 
-**Careful.** Every bubble has to behave alike until it's popped or gone. If only the right ones look worried near the top, that's the answer. And scenery bubbles in the distance must never carry a number.
+**As easy to read as before.** Numbers are a touch bigger (25 px against 24 for two digits) and always dark on cream, 14 to 1 in contrast against 6 to 11 on the coloured discs. Whatever isn't a bubble you can still pop is drawn behind the ones you can: on 672 numbers read off rendered frames, none was covered.
 
-**Files.** `PopPieces.tsx`, `Pop.tsx`. **Done when** ten bubbles at once stay smooth in the frame budget and the number is as easy to read as now.
+**Drawing.** With ten bubbles up, the most the rules allow, and a full shoal, about 7 ms a frame in an offscreen render at a phone's width, 11 to 12 ms at double sharpness. That is over the kit's 6. When frames come late for a while, the tank draws fewer of the shoal, never fewer bubbles. **Not seen on a phone yet, and nobody has heard it.**
+
+**Files.** `popShow.ts` with tests (what happens), `popArt.ts` (the creatures), `popTank.ts` (the tank), `PopStage.tsx` (canvas, taps, sounds, tilt, the start screen's tank). How to play runs the same show. `src/lib/pop.ts` and `popHowto.ts` untouched.
+
+**Ideas left.** Two other looks are playable in the lab at `a0c4aa9`: *Lagoon*, a flat sunny tank, and *Balloons*, no glass, everyone puffed up and whizzing off when popped.
 
 ---
 
@@ -170,9 +194,9 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Slide
-**Status:** 💡 · **Wave:** 4 · **Today:** 4 of 12 · **Route:** D · **Size:** S
+**Status:** ✅ #195 · **Wave:** 4 · **Today:** 10 of 12 (was 4) · **Route:** D · **Size:** S
 
-**Today.** Springy tiles and a gap (`Tile`, `Gap`, `LastTile` in `SlidePieces.tsx`). A whole line follows your finger, finished rows shine, the last tile drops in at the end. Five sounds. Nobody around.
+**Before.** Springy tiles and a gap (`Tile`, `Gap`, `LastTile` in `SlidePieces.tsx`). A whole line follows your finger, finished rows shine, the last tile drops in at the end. Five sounds. Nobody around.
 
 **Idea: heavy wooden blocks in a tray.** Each has thickness, and slides with a scrape and a *tock* against its neighbour. Push a line and they knock on one after another instead of moving as one. The gap is a hole with someone in it, peeping out, who ducks when a tile comes and pops up in the new one.
 
@@ -180,12 +204,26 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **A finished row:** a deeper *tock* right along it.
 - **Solved:** the last tile drops in and the peeper, out of holes, climbs out on top.
 
-**Files.** `SlidePieces.tsx`, `Slide.tsx`. **Goes well with** [`slide-4`](../hooks/slide.md), other goals. **Done when** a line of three pushed together sounds like three blocks.
+**Built: the toy tray,** picked by the user from three playable looks (the others were a bakery and a music box, in #195's first commit).
+
+| Moment | What happens |
+|---|---|
+| A new shuffle | The blocks drop into the tray, and Pi comes up in the gap |
+| A tapped row | The front block shoots off, the rest follow and knock into it in turn, about 40 ms apart: a row of three sounds like three |
+| A dragged row | It follows your finger, each block pushed by the one behind. Let go too early and it springs back |
+| The gap | Pi ducks when a block comes and pops up in the new one. A poke makes it giggle |
+| A block that can't move | It shakes its head, and Pi winces |
+| A block is home | It sinks a hair with a low tock and a note that climbs as the board comes together. **Never in Maths mode while values are hidden** |
+| A finished row | Hops along it with a deep tock |
+| Solved | A wave of hops, the star block drops in, Pi climbs on top in a crown. A tap skips it |
+| New best | The wave runs again, faster |
+
+**Files.** `slideShow.ts`, `SlideTray.tsx`, `slidePrint.ts`, `SlideFlat.tsx`, `SlidePieces.tsx`. **Goes well with** [`slide-4`](../hooks/slide.md), other goals. **Done when** a line of three pushed together sounds like three blocks.
 
 ---
 
 ## Curtain
-**Status:** 💡 · **Wave:** 4 · **Today:** 7 of 12 · **Route:** C · **Size:** S
+**Status:** ✅ #203 · **Wave:** 4 · **Today:** 10 of 12 · **Route:** C · **Size:** S
 
 **Today.** You study a row of cards, they turn face down, Pi the magician does a trick on them, and you sort the row blind. The cards turn in 3D and fly in arcs, with a spotlight, a drum hit for each move and a drumroll at the reveal (`CardRow`, `Spotlight`, `TrickBanner`, `Magician` in `CurtainPieces.tsx`). It's the closest of this group. What it doesn't have is a curtain.
 
@@ -196,7 +234,21 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **Sorted:** the audience stands up, hats in the air, and Pi hands you the wand.
 - **Not sorted:** a gasp along the row at the first wrong card, and the curtain drops half way with Pi looking round it.
 
-**Files.** `CurtainPieces.tsx`, `Curtain.tsx`. **Don't** let the audience react to your moves before the reveal, or they'd be a hint. Cards must still be easy to follow, so nothing passes in front of them. **Done when** a second row starts as quickly as today.
+**Who does the trick:** Ip, not Pi (the user, 31 December 2026: it's the one setting the challenge). Pi watches with you and gives nothing away before the reveal.
+
+**Built:** Front row, picked by the user over a paper shadow play (its models are still in `curtain.py`). They asked for both of them to talk, so Ip and Pi have lines for every moment (`src/lib/curtainTalk.ts`), never told the row. With 3 stars Ip's hat flies to Pi.
+
+| Moment | Today | Front row | Shadow play |
+|---|---|---|---|
+| New row | Cards slide in | The curtain opens on it | The lantern goes out, then lights the next row |
+| Hide | Cards turn, a dark layer comes down | The house lights go down as they turn | A flap shuts the light out of each number |
+| Ip's trick | A soft oval of light, a banner | One spotlight finds the cards, Ip's wand dips | The lantern moves behind them |
+| Your move | Arcs | The one that goes furthest goes over the top | The same, on sticks |
+| Reveal | Drumroll, then the cards | Drumroll, a beat of silence, then the light goes from card to card | The same silence, then the numbers light up |
+| Sorted | Mint, a hop | House lights up, the audience jumps, hats fly, Pi flies up to cheer and Ip has a tantrum | Day breaks, and the paper turns to colour |
+| Not sorted | Coral, a shake | The light goes to the first wrong card, the curtain sinks in a little, and Ip gloats | The lantern burns red |
+
+**Files.** `curtainTheatre.ts`, `CurtainStage.tsx`, `curtainTalk.ts`, `Curtain.tsx`. **Don't** let the audience react to your moves before the reveal, or they'd be a hint. Cards must still be easy to follow, so nothing passes in front of them. **Done when** a second row starts as quickly as today.
 
 ---
 
@@ -392,19 +444,29 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Liars
-**Status:** 💡 · **Wave:** 5 · **Today:** 7 of 12 · **Route:** D · **Size:** S
+**Status:** ✅ #188 · **Wave:** 5 · **Today:** 9 of 12 · **Route:** A, one flat canvas with a real button over each person · **Size:** S
 
-**Today.** A grid of portraits, some honest, some liars. A right mark drops a halo or pops horns with a puff of smoke, and they say something (`Face`, `Person`, `SpeechBubble`, `Smoke` in `LiarsPieces.tsx`). Until you mark them they're still, and there are four hair styles dealt by position, so a 4×5 board is full of twins.
+**What it is now.** A wall of portraits that are alive, in the *Gallery* look the user picked from three in the lab (Gallery, House, Class photo). Twenty different people, one for each name, so Ada is always the ginger bob with round glasses. They are bored of waiting.
 
-**Idea: different people, bored of waiting.** Enough looks that no two on a board match (`Pal` can do it for nothing). While you think, they glance around, scratch, yawn, whisper to a neighbour. Point at a clue that's showing and everyone it speaks of looks up, so you see at once who's meant.
+**Twenty people, no twins.** `PEOPLE` in `liarsCast.ts`. A test says no two share more than one of face, hair, hat, extra and clothes, and each has a few words you'd use to point them out ("the red woolly hat with a bobble"), which a screen reader hears too. A head is a ball: the face slides round it as it turns, the hair in front a little and the hair behind the other way.
 
-**Careful, more than anywhere else:** nobody may look guilty. What they do while waiting is dealt at random and never depends on who's lying. Write that as a test: the same antics for a board and for the same board with every kind swapped.
+| Moment | Before | Now |
+|---|---|---|
+| Waiting | Nothing | Glance, peek, scratch, yawn (it's catching), whisper and listen, giggle, hum, nod off, wave, tidy hair or glasses, sneeze and be blessed, stretch, puff |
+| A clue pointed at | Nothing | Everyone it speaks of looks up, one after another, with a ring; the rest step back. Tapping somebody already found repeats their clue |
+| Picked | Lifted 4 pixels | Leans in and looks at you |
+| Not proven | A tilt | Stands up over the frame, folded arms, chin up |
+| Wrong | A shake | Shakes their head; those who had leaned over sink back |
+| Right | Halo or horns | Crouch, jump, halo or horns, and the ones nearby look, in the same way for both |
+| Three or more in a row | A higher note | Those already found hop, then lean out of their frames to whoever you pick next |
+| **Solved** | Confetti | Liars wave and slide down out of their frames in the order they were caught, the honest hold up what they said. Three stars: a word, paper and a wide chord. A tap skips it |
+| The chain on the results | Numbers | Everyone hops as they are counted, still fidgeting |
 
-- **"Prove it!":** folded arms, chin up.
-- **A long chain of right marks:** the ones already found lean over to watch the next.
-- **Solved:** the liars slide down out of their frames, and the honest ones hold up their clues.
+**Nobody may look guilty.** What they do is dealt by `scene()` in `src/lib/liarsAntics.ts`, which takes the board's shape, who has time and the dice, and has nowhere to pass who lies or who is marked. The stage is never given the answer either, only what has been proven. A halo and horns throw different sparks, so sparks have their own dice. `liarsShow.test.ts` plays a board and the same board with every kind swapped, with the same taps, and compares everybody still unmarked number by number, frame by frame. Nothing they do is what a cartoon does when it has something to hide: no sweating, no whistling, no shifty eyes.
 
-**Files.** `LiarsPieces.tsx`, and the picking part of `src/lib/hexAntics.ts` ([K6](kit.md#k6--a-cast-that-keeps-busy)). **Done when** you can point at anyone on a 4×5 board and describe them so someone else finds them.
+**Files.** `liarsShow.ts` (the show), `liarsCast.ts` (the people), `liarsArt.ts` (the wall and the frames), `LiarsStage.tsx`, `LiarsPieces.tsx` (the choice, the clue feed), `Liars.tsx`. `LiarsHowTo.tsx` plays on the same stage.
+
+**Ideas left.** The other two places, *House* (a neighbour at every window, and a caught liar pulls the blind down) and *Class photo* (everyone on the steps, and the last mark takes the picture), are playable in the lab at `ee5696a`. Recurring habits for each person ([liars-4](../hooks/liars.md)), as long as they never depend on lying.
 
 ---
 
