@@ -234,6 +234,16 @@ export const sfx = {
   nimClack(i = 0) { if (!on()) return; tone(430 + i * 38, 0, 0.045, 'triangle', 0.11, 300 + i * 30); tone(1700, 0, 0.012, 'square', 0.015) },
   /** Nim: Ip lands on the table, two soft feet. */
   nimHop() { if (!on()) return; tone(210, 0, 0.07, 'sine', 0.1, 130); tone(240, 0.035, 0.06, 'sine', 0.07, 150) },
+  /** Slide's tray: wood on wood, a dry click and the block's own hollow note (`own`, 0 to 1), as loud as the knock was hard. A row of three pushed together makes three of these. */
+  slideTock(own: number, k: number, low = 1) { if (!on()) return; const f = (290 + own * 110) * low, v = 0.35 + 0.65 * k; hiss(0, 0.025, 0.11 * v, 4800, 900); tone(f, 0, 0.08, 'triangle', 0.15 * v, f * 0.84); tone(f * 2.7, 0, 0.03, 'sine', 0.045 * v) },
+  /** Slide's tray: a block starts to slide, a short breath of wood. */
+  slideScrape() { if (!on()) return; hiss(0, 0.09, 0.045, 1500, 500) },
+  /** Slide's tray: a block sinks home, a low tock with a note on it that climbs as the board comes together (`done`, 0 to 1). */
+  slideHome(done: number) { if (!on()) return; sfx.slideTock(0.3, 0.7, 0.62); sfx.plink(Math.round(done * 12)) },
+  /** Slide's tray: a block of a finished row hops and comes down, deep. */
+  slideHop(own: number) { if (!on()) return; boom(170, 0, 0.12, 0.2, 80); sfx.slideTock(own, 0.7, 0.7) },
+  /** Slide's tray: Pi ducks into its hole, or peeps out of the next one. */
+  slidePi(up: boolean) { if (!on()) return; if (up) tone(420, 0, 0.1, 'sine', 0.045, 760); else tone(620, 0, 0.09, 'sine', 0.04, 380) },
   /** Nim: the last macaron gets eaten, four crunches and a swallow. */
   nimMunch() { if (!on()) return; for (let i = 0; i < 4; i++) { tone(330 - i * 25, i * 0.12, 0.045, 'square', 0.05, 150); tone(1300, i * 0.12, 0.02, 'triangle', 0.05, 500) } tone(300, 0.56, 0.12, 'sine', 0.12, 160) },
   /** Nim: candies taken, a short wooden clack for each one (up to 4). */

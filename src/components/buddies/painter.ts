@@ -33,6 +33,12 @@ export function loadModels(url: string, packed = false) {
   if (!asked.has(url)) asked.set(url, load(url, packed).catch((e: Error) => { asked.delete(url); throw e }))
   return asked.get(url)!
 }
+const pictures = new Map<string, ImageBitmap | HTMLCanvasElement>()
+/** Fetches a picture that a model can wear, such as wood grain (`pic` in a finish). It colours the model by being multiplied over it. */
+export async function loadPicture(name: string, url: string) { if (!pictures.has(name)) pictures.set(name, await createImageBitmap(await (await fetch(url)).blob())) }
+export const pictureOf = (name: string) => pictures.get(name)
+/** Hands over a picture made on the spot, in place of any older one by that name. */
+export const putPicture = (name: string, pic: HTMLCanvasElement) => { pictures.set(name, pic) }
 /** The triangles in a list of solids, whoever made them. */
 export const trianglesIn = (s: Solid) => cast.get(s)?.tris ?? (shapeOf(s)?.i.length ?? 0) / 3
 
@@ -40,11 +46,11 @@ const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[
 
 const VS = `#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec3 q; layout(location=2) in vec4 col; layout(location=3) in float wet;
-uniform mat4 M,VP,LP; uniform vec4 K; out vec3 w,n; out vec4 l,v; out float k,g;
-void main(){ vec4 a=M*vec4(p,1.); w=a.xyz; k=dot(K,vec4(p,1.)); v=col; g=wet; vec3 x=M[0].xyz,y=M[1].xyz,z=M[2].xyz; n=mat3(cross(y,z),cross(z,x),cross(x,y))*q; l=LP*vec4(w+normalize(n)*.03,1.); gl_Position=VP*a; }`
+uniform mat4 M,VP,LP; uniform vec4 K; out vec3 w,n,mp,mn; out vec4 l,v; out float k,g; uniform vec3 S3;
+void main(){ mp=p*S3; mn=q; vec4 a=M*vec4(p,1.); w=a.xyz; k=dot(K,vec4(p,1.)); v=col; g=wet; vec3 x=M[0].xyz,y=M[1].xyz,z=M[2].xyz; n=mat3(cross(y,z),cross(z,x),cross(x,y))*q; l=LP*vec4(w+normalize(n)*.03,1.); gl_Position=VP*a; }`
 const FS = `#version 300 es
-precision highp float; precision highp sampler2DShadow; in vec3 w,n; in vec4 l,v; in float k,g; out vec4 o;
-uniform vec3 C,E,L,SUN,SKY,FLOOR,FOG,IN; uniform vec4 U,B[2]; uniform vec2 R; uniform ivec2 T; uniform sampler2DShadow D; uniform sampler2D Z;
+precision highp float; precision highp sampler2DShadow; in vec3 w,n,mp,mn; in vec4 l,v; in float k,g; out vec4 o;
+uniform vec4 PU; uniform sampler2D P; uniform vec3 C,E,L,SUN,SKY,FLOOR,FOG,IN; uniform vec4 U,B[2]; uniform vec2 R; uniform ivec2 T; uniform sampler2DShadow D; uniform sampler2D Z;
 float noise(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 // Points on a sunflower, turned a little differently at every dot, so no edge shows.
 vec2 seed(int i,float n,float a){ float r=sqrt((float(i)+.5)/n), t=float(i)*2.39996+a; return vec2(cos(t),sin(t))*r; }
@@ -52,6 +58,8 @@ void main(){
   if(k<R.x||k>R.y) discard;
   vec3 N=normalize(n), c=C*v.rgb, V=normalize(E-w);
   if(!gl_FrontFacing){ if(U.w>.5){ c=IN; N=normalize(vec3(.35,.45,.8)); } else N=-N; }
+  // A picture, laid on from whichever side this spot faces most.
+  if(PU.x>0.){ vec3 a=abs(mn); vec2 q=a.y>=a.x&&a.y>=a.z?mp.xz:a.x>a.z?mp.yz:mp.yx; if(PU.w>.5&&(a.y<a.x||a.y<a.z)) c*=texture(P,vec2(.03)).rgb; else c*=texture(P,q*PU.x+PU.yz).rgb; }
   vec3 s=l.xyz/l.w*.5+.5; float grain=noise(gl_FragCoord.xy), turn=grain*6.2832, sh=1.;
   if(s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.&&s.z<1.){
     // How far away is whatever stands in the light? The further, the softer its shadow.
@@ -100,6 +108,15 @@ export class CastPainter implements Brush {
   /** The big heads in this picture, middle and size: they dim whatever is close to them. */
   private heads: number[] = []
   private size = 0
+  private readonly worn = new Map<string, { t: WebGLTexture; of: unknown }>()
+  private wear(name: string) {
+    const old = this.worn.get(name), img = pictures.get(name), gl = this.gl
+    if (!img || old?.of === img) return old?.t ?? null
+    if (old) gl.deleteTexture(old.t)
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D)
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT], [gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
+    this.worn.set(name, { t, of: img }); return t
+  }
   constructor() {
     const gl = this.cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'low-power' })
     if (!gl) throw new Error('no WebGL 2')
@@ -158,15 +175,19 @@ export class CastPainter implements Brush {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT)
     gl.useProgram(this.sky); gl.depthMask(false); gl.uniform3fv(this.u(this.sky, 'A'), mood.top); gl.uniform3fv(this.u(this.sky, 'B'), mood.low); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true)
     const p = this.main
-    gl.useProgram(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(this.u(p, 'D'), 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.bindSampler(1, this.plain); gl.uniform1i(this.u(p, 'Z'), 1); gl.activeTexture(gl.TEXTURE0)
+    gl.useProgram(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(this.u(p, 'D'), 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.bindSampler(1, this.plain); gl.uniform1i(this.u(p, 'Z'), 1); gl.uniform1i(this.u(p, 'P'), 2); gl.activeTexture(gl.TEXTURE2)
     gl.uniform4fv(this.u(p, 'B[0]'), Array.from({ length: 8 }, (_, i) => this.heads[i] ?? 0)); if (this.size < 1024) gl.uniform2i(this.u(p, 'T'), 4, 7); else gl.uniform2i(this.u(p, 'T'), 8, 14)
     gl.uniformMatrix4fv(this.u(p, 'VP'), false, lens.vp); gl.uniformMatrix4fv(this.u(p, 'LP'), false, LP)
     for (const [k, v] of [['E', lens.eye], ['L', L], ['SUN', mood.sun], ['SKY', mood.sky], ['FLOOR', mood.floor], ['FOG', mood.low]] as const) gl.uniform3fv(this.u(p, k), v)
-    const paint = (i: Item) => { gl.uniform3fv(this.u(p, 'C'), i.c); gl.uniform4f(this.u(p, 'U'), i.shine ?? 0.35, i.glow ?? 0, i.alpha ?? 1, i.slice ? 1 : 0); gl.uniform3fv(this.u(p, 'IN'), i.slice?.inside ?? i.c); gl.drawElements(gl.TRIANGLES, one(p, i), gl.UNSIGNED_SHORT, 0) }
+    const paint = (i: Item) => {
+      // Sizes are the model's own, so grain is as fine on a small block as on a big table.
+      const w = i.pic && this.wear(i.pic.name), len = (k: number) => Math.hypot(i.m[k], i.m[k + 1], i.m[k + 2])
+      if (w && i.pic) { gl.bindTexture(gl.TEXTURE_2D, w); gl.uniform3f(this.u(p, 'S3'), len(0), len(4), len(8)); gl.uniform4f(this.u(p, 'PU'), 1 / i.pic.size, ...i.pic.at, i.pic.top ? 1 : 0) } else gl.uniform4f(this.u(p, 'PU'), 0, 0, 0, 0)
+      gl.uniform3fv(this.u(p, 'C'), i.c); gl.uniform4f(this.u(p, 'U'), i.shine ?? 0.35, i.glow ?? 0, i.alpha ?? 1, i.slice ? 1 : 0); gl.uniform3fv(this.u(p, 'IN'), i.slice?.inside ?? i.c); gl.drawElements(gl.TRIANGLES, one(p, i), gl.UNSIGNED_SHORT, 0) }
     for (const i of this.list) if (i.alpha === undefined) paint(i)
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false)
     for (const i of this.list) if (i.alpha !== undefined) paint(i)
-    gl.depthMask(true); this.list = []; this.heads = []
+    gl.depthMask(true); gl.activeTexture(gl.TEXTURE0); this.list = []; this.heads = []
   }
 }
 let one: CastPainter | null | undefined

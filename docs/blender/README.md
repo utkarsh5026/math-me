@@ -82,7 +82,7 @@ Flat today, or already in 3D with the models half made. In this order.
 |---|---|---|---|---|
 | ✅ #193 | **Nim** | 11 | W | Macaron towers at Ip's own table |
 | 🧪 | **Kitchen** | 12 | W | The soft-toy cast the user liked is in the lab. Left: food to match, then into the real game (steps C1 and C2) |
-| 💡 | **Slide** | 4 | W | Chunky painted wood blocks in a tray, numbers carved in. Push a line and they knock on one after another. Somebody lives in the gap and ducks when a block comes |
+| ✅ #195 | **Slide** | 10 | W | A wooden toy tray: painted blocks with the numbers cut in, that knock into each other one after another, and Pi living in the gap |
 | ✅ #196 | **Make 24** | 2 | W or S | Four lumps of dough with their numbers pressed in. Squash two together and they become one. The last goes on Pi's scale, and 24 rings the bell. Numbers always face you |
 | 💡 | **Beat Tables** | 2 | W | A toy xylophone at your feet, notes rolling down a road to it, and a soft-toy band that arrives as you keep the beat |
 | 💡 | **Past Me** | 8 | W | A model stage seen from the front: crates with height, doors that sink, pads that give under your feet. Pi is the actor and its own past selves |
@@ -164,7 +164,7 @@ The user loves these as they are. Nothing starts here without their word.
 Nim is the example to copy: its lab version, its change of mind and its build are all in #193.
 
 1. **Find the idea.** Read the game, its section in `docs/feel/` and what the user has said about it. Say in one line what the player will want to touch.
-2. **Sculpt it in a script** in `src/lab/blender/`, never a hand-edited `.blend`. `table.py` is a short one to start from.
+2. **Sculpt it in a script** in `src/lab/blender/`, never a hand-edited `.blend`. `table.py` is a short one to start from; `slide.py` has carved numbers and a picture of wood painted by Blender (`picture`), which a model wears with `pic`. For words that change, print them on the spot as `slidePrint.ts` does.
 3. **Two or three playable looks** in `/lab`, on the real rules. **Stop and let the user choose.**
 4. **Rules in time, apart from the picture.** One file in `src/lib/` says what happens and when, with tests. The 3D only shows it (`nimDuel.ts` and `nimShow.ts`).
 5. **Build it on the shared parts:** `useBuddies` (it stops drawing when nothing moves or nobody can see it, simplifies on a slow phone, and fetches a game's own code and models through `also`) and `painter.ts` (light and shadow).
@@ -180,7 +180,7 @@ Build a shared part inside the first game that needs it, and share it on the sec
 
 | | At most | Nim, for scale |
 |---|---|---|
-| Models or pictures for one game | 400 KB zipped, and aim for far less | 18 KB, plus Pi and Ip (188 KB, shared by every game) |
+| Models or pictures for one game | 400 KB zipped, and aim for far less | 18 KB, plus Pi and Ip (188 KB, shared by every game). Slide: 120 KB |
 | First download of the app | Nothing. A game's models load when it opens | Nothing |
 | Time to the first move | A second or two, with the flat version until the 3D is ready | 1.5 s |
 
@@ -188,6 +188,7 @@ Build a shared part inside the first game that needs it, and share it on the sec
 
 ## Log
 
+- 2026-12-31 · #195 · **Slide** is a wooden toy tray, picked by the user from three playable looks (toy tray, bakery, music box). New shared parts: numbers cut through a face (`slide.py`), models that wear a picture (`loadPicture`, and `putPicture` for one made on the spot). A tablecloth that Blender let fall over a table, glazed cakes and a music box are in `slide.py` in #195's first commit, for whoever needs them (Curtain, Pancakes, Chime).
 - 2026-12-31 · #196 · **Make 24** is in the app as the baker's table, picked by the user from the three lab looks. Nobody has measured its speed on a phone.
 - 2026-12-31 · **Make 24** was in the lab in three looks: a baker's table, a flat board under Pi's scale, and today's. Two things to reuse: numbers pressed with the app's own font (`dough.py`), and two lumps becoming one, worked out in Blender as nine shapes and played like a flip book.
 - 2026-12-31 · On their phone the user saw Nim's ending cut off at the edges. The camera now measures what it must show, and step 9 above is new.

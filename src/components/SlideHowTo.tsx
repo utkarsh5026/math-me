@@ -2,7 +2,7 @@ import HowTo, { type Aim } from './HowTo'
 import Mascot from './Mascot'
 import { Icon } from './icons'
 import { Btn } from './ui'
-import { Gap, LastTile, ROW_COLOURS, Stat, Tile } from './SlidePieces'
+import { Gap, LastTile, ROW_COLOURS, Stat, Tile, TRAY } from './SlidePieces'
 import type { Shot } from '../lib/howto'
 import { SLIDE_HOWTO, type SlideDemo, type SlideStep, type SlideTarget } from '../lib/slideHowto'
 
@@ -35,7 +35,7 @@ function Board(step: SlideStep, { demo: d }: Shot<SlideDemo, SlideTarget>, aim: 
       </div>
       <div className="relative mx-auto w-fit">
         <div className="pointer-events-none absolute -top-7 -right-6 z-10"><Mascot mood={d.pi} size={48} /></div>
-        <div className="rounded-2xl bg-soft p-2 pb-3 shadow-[inset_0_3px_0_var(--color-side)]" style={{ width: SIDE, height: SIDE }}>
+        <div className="rounded-2xl p-2 pb-3" style={{ ...TRAY, width: SIDE, height: SIDE }}>
           <div className="relative h-full w-full">
             {!d.won && <Gap at={xy(gapAt)} w={cw} h={ch} />}
             {tiles.map(v => {

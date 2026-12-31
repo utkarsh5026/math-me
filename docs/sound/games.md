@@ -50,7 +50,7 @@ Read [`README.md`](README.md) first. **Every voice here is *proposed***: somethi
 | **Robots** | shared | rebuild | Beeps and little motors. Solved: Zip chirps home. Perfect: all of them answer in harmony | | 💡 |
 | **Roll** | own | done | Leave it. S2 for the thuds | | ✅ #160 |
 | **Rule** | shared | keep | A club door: knock, bouncer, music through the door. Perfect: the door opens and you hear the party | The bouncer's voice must only say yes or no | 💡 |
-| **Slide** | shared | lift | Wooden blocks: a row of three sounds like three. Solved: the last tile clicks home. New best: the row runs again, faster | Its record is fewest moves, and it has no stars | 💡 |
+| **Slide** | own | done | Shipped in #195: wooden blocks. A dry click and the block's own hollow note, as loud as the knock was hard, so a row of three sounds like three. Home: a low tock with a note that climbs as the board comes together. Solved: the last block drops in. New best: the wave runs again, faster | A block's note is drawn by lot for each shuffle, and home is silent in Maths mode, so no sound gives a value away. Its record is fewest moves, and it has no stars | ✅ #195, not yet heard by the user |
 | **Sum Trail** | shared | lift | Beads on a string, and a combination lock's click when a trail fits | It must not say that a longer trail exists | 💡 |
 | **Traffic** | shared | keep | Horns and engines. Solved: your car toots. Perfect: the whole car park toots a short tune | Loud and frequent, so keep horns soft | 💡 |
 | **Untangle** | half | keep | Keep the singing bands. Perfect: the net strums once, low to high | | 💡 |
