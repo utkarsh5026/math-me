@@ -193,7 +193,7 @@ function Shift({ deal, kicker, onNext, held }: { deal: Deal; kicker: string; onN
   const mood = cross ? 'no' : canServe(0) || canServe(1) ? 'ready' : 'next'
 
   if (phase === 'collect' && result) return (
-    <Celebrate rang reward={result.reward} kicker={kicker} mood={result.moves <= par && !result.helped ? 'party' : 'proud'}
+    <Celebrate stars={result.stars} rang reward={result.reward} kicker={kicker} mood={result.moves <= par && !result.helped ? 'party' : 'proud'}
       headline={result.moves <= par && !result.helped ? 'Perfect shift!' : 'Shift done!'}
       sub={result.newBest ? 'New best for this shift' : result.moves > par ? `Par is ${par}. Can you match it?` : 'Right on par'}
       onAgain={onNext} againLabel="Next shift"

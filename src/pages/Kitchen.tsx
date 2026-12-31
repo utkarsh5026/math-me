@@ -152,7 +152,7 @@ function Game({ board: b, kicker, paused, onHelp, onNext, retry, picker }: { boa
     // Minutes say little on their own: the sheet talks about the clock.
     const sub = t === null ? 'You counted the minutes.' : missed ? "This one couldn't be done." : t === b.par ? res.sub ?? 'As early as it can be' : `Ready at ${clock(b, t)}. Par is ${clock(b, b.par!)}.`
     return (
-      <Celebrate rang={phase !== 'cant'} perfect={false} reward={reward} kicker={kicker} mood={stars === 3 && !missed ? 'party' : late ? 'shrug' : 'proud'} party={!late && stars === 3}
+      <Celebrate stars={missed ? 0 : stars} rang={phase !== 'cant'} perfect={false} reward={reward} kicker={kicker} mood={stars === 3 && !missed ? 'party' : late ? 'shrug' : 'proud'} party={!late && stars === 3}
         headline={t === null ? "Can't be done!" : late ? 'Dinner was late' : 'Dinner is served!'} onAgain={onNext} againLabel="Next kitchen" {...res} {...(late ? { headline: 'Dinner was late' } : {})} sub={sub}
         tiles={<>
           <PopTile label="READY" tone="orange">{t === null ? '–' : clock(b, t)}</PopTile>

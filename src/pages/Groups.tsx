@@ -189,7 +189,7 @@ function Game({ board, level, kicker, onNext, onRetry, onHelp, picker }: {
   const traps = useMemo(() => board.traps.map(w => ({ w, home: board.groups.findIndex(g => g.includes(w)), also: board.rules.map((_, i) => i).filter(i => RULES[board.rules[i]].test(w) && !board.groups[i].includes(w)), two: twoMeanings(w, board.rules) })), [board])
 
   if (won && celebrate) return (
-    <Celebrate rang reward={won.reward} kicker={kicker} mood={won.stars === 3 ? 'starstruck' : 'party'}
+    <Celebrate stars={won.stars} rang reward={won.reward} kicker={kicker} mood={won.stars === 3 ? 'starstruck' : 'party'}
       headline="All sorted!"
       sub={slips === 0 ? 'No wrong bins and no peeks' : `${slips} ${slips === 1 ? 'slip' : 'slips'}. A wrong bin or a peek costs a star.`}
       onAgain={onNext} againLabel="Next board"

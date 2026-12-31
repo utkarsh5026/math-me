@@ -49,7 +49,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Make 24
-**Status:** 💡 · **Wave:** 4 · **Today:** 2 of 12 · **Route:** D · **Size:** M
+**Status:** ✅ #196 · **Wave:** 4 · **Was:** 2 of 12, now 10 · **Route:** D · **Size:** M
 
 **Today.** Four number tiles, a row of signs, and a line of text with the sum you've built (`ExprBox`, `ValueLine` in `TargetPieces.tsx`). Three sounds. The most screen-like of all the puzzles.
 
@@ -58,13 +58,25 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **Merge:** they fly in, 85 ms freeze, squash, the answer pops up bigger than either.
 - **A fraction:** the ball comes out with a slice missing. It's allowed, and in a fraction trap it's the whole trick.
 - **Undo:** it splits back in two.
-- **"Can't be done", rightly:** the four numbers try each other in a quick blur, and the closest one Pi found lands beside the bell without ringing it.
 
-**This changes how you play,** from writing one long sum to joining two at a time. Any sum of four numbers can be made either way, so nothing about the hands changes, but it feels different. **Show it in the lab beside today's and let the user choose.** If they keep today's: number tiles that jump into the line, brackets that hug what's in them, and Pi's scale at the end.
+**Built** as a baker's table in 3D, which the user picked from three lab looks (that, a flat board under Pi's scale, and today's):
 
-**Files.** `Target.tsx`, `TargetPieces.tsx`. The page still draws its own tiles and shares only a style (`TILE`) with the pieces the How to play uses: join them up first. `src/lib/target.ts` untouched. Typing must keep working for keyboard players.
+| Moment | Before | Now |
+|---|---|---|
+| Pick up a number | It goes into the line of text | The lump stretches and follows your finger; the one below it gives |
+| Two together | A sign is typed between them | They lean on each other and every way to join them is a button, with no answers shown |
+| Join | The text gets longer | They melt into one, and a stamp presses the answer in. More numbers, more dough, more golden |
+| Undo | One character goes | They spring apart |
+| 24 | "= 24" turns green | The lights go down, it crouches and somersaults onto the scale and lands with all its weight. The needle locks, the bell strikes three times, and on each strike the golden 24 leaps in front of beams of light |
+| Any other last number | "= 13" | A small hop onto the scale, and the needle swings to where it is |
+| 23 | "= 23" | The needle stops a hair short and Pi winces |
+| Waiting | Nothing | Pi looks about. It never hints whether 24 is still in reach |
 
-**Done when.** Someone new can make a first merge with no instructions.
+**This changed how you play,** from writing one long sum to joining two at a time, with the user's yes. Any sum of four numbers can be made either way, so nothing about the hands, XP or streaks changed. The sum still goes to the same exact evaluator.
+
+**Files.** `src/lib/targetHand.ts` (a hand, and typing), `targetShow.ts` (the 3D table), `TargetTable.tsx` (the page's table, 3D or flat, with keys), `TargetPieces.tsx` (the flat pieces, also used by How to play), `src/lab/blender/dough.py` (the models). `src/lib/target.ts` untouched.
+
+**Still to do.** Play it on a real phone, and listen to it: nobody has done either yet.
 
 ---
 
@@ -166,9 +178,9 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Slide
-**Status:** 💡 · **Wave:** 4 · **Today:** 4 of 12 · **Route:** D · **Size:** S
+**Status:** ✅ #195 · **Wave:** 4 · **Today:** 10 of 12 (was 4) · **Route:** D · **Size:** S
 
-**Today.** Springy tiles and a gap (`Tile`, `Gap`, `LastTile` in `SlidePieces.tsx`). A whole line follows your finger, finished rows shine, the last tile drops in at the end. Five sounds. Nobody around.
+**Before.** Springy tiles and a gap (`Tile`, `Gap`, `LastTile` in `SlidePieces.tsx`). A whole line follows your finger, finished rows shine, the last tile drops in at the end. Five sounds. Nobody around.
 
 **Idea: heavy wooden blocks in a tray.** Each has thickness, and slides with a scrape and a *tock* against its neighbour. Push a line and they knock on one after another instead of moving as one. The gap is a hole with someone in it, peeping out, who ducks when a tile comes and pops up in the new one.
 
@@ -176,7 +188,21 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **A finished row:** a deeper *tock* right along it.
 - **Solved:** the last tile drops in and the peeper, out of holes, climbs out on top.
 
-**Files.** `SlidePieces.tsx`, `Slide.tsx`. **Goes well with** [`slide-4`](../hooks/slide.md), other goals. **Done when** a line of three pushed together sounds like three blocks.
+**Built: the toy tray,** picked by the user from three playable looks (the others were a bakery and a music box, in #195's first commit).
+
+| Moment | What happens |
+|---|---|
+| A new shuffle | The blocks drop into the tray, and Pi comes up in the gap |
+| A tapped row | The front block shoots off, the rest follow and knock into it in turn, about 40 ms apart: a row of three sounds like three |
+| A dragged row | It follows your finger, each block pushed by the one behind. Let go too early and it springs back |
+| The gap | Pi ducks when a block comes and pops up in the new one. A poke makes it giggle |
+| A block that can't move | It shakes its head, and Pi winces |
+| A block is home | It sinks a hair with a low tock and a note that climbs as the board comes together. **Never in Maths mode while values are hidden** |
+| A finished row | Hops along it with a deep tock |
+| Solved | A wave of hops, the star block drops in, Pi climbs on top in a crown. A tap skips it |
+| New best | The wave runs again, faster |
+
+**Files.** `slideShow.ts`, `SlideTray.tsx`, `slidePrint.ts`, `SlideFlat.tsx`, `SlidePieces.tsx`. **Goes well with** [`slide-4`](../hooks/slide.md), other goals. **Done when** a line of three pushed together sounds like three blocks.
 
 ---
 

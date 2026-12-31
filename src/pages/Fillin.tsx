@@ -212,7 +212,7 @@ function Game({ board, level, kicker, onHelp, onNext, picker }: {
 
   if (won && celebrate) {
     return (
-      <Celebrate rang reward={won.reward} mood={won.stars === 3 ? 'party' : 'proud'} kicker={kicker}
+      <Celebrate stars={won.stars} rang reward={won.reward} mood={won.stars === 3 ? 'party' : 'proud'} kicker={kicker}
         headline="Every word in"
         sub={hints === 0 ? 'Solved by reasoning alone. No hints!' : `${hints} hint${hints > 1 ? 's' : ''}. Try the next one with fewer.`}
         onAgain={onNext} againLabel="Next grid"

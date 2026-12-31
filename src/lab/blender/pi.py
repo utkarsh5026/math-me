@@ -83,12 +83,21 @@ model('liner', hard(tube([[math.cos(a) * q, math.sin(a) * q, 0] for a, q in zip(
 # Blush: a thin dome whose light is really its strength, full in the middle and nothing at the edge.
 dome, df = lathe([[q, -q * q] for q in np.linspace(0, 1, 8)], 24)
 model('blush', hard((np.stack([dome[:, 0], dome[:, 2], dome[:, 1]], 1), [q[::-1] for q in df]), WHITE, 0), lit=lambda p: ss(1, 0.1, np.hypot(p[:, 0], p[:, 1])))
-model('palm', melt([(ball([0.145, 0.15, 0.13], 20), WHITE), (at(ball([0.05, 0.075, 0.055], 14), -0.125, -0.055, 0.02, rz=1.0), WHITE)], 0.018, 640, smooth=5, shine=0.12), lit=True)
+model('palm', melt([(ball([0.145, 0.155, 0.13], 28), WHITE), (at(ball([0.06, 0.085, 0.062], 18), -0.112, -0.03, 0.025, rz=0.85), WHITE)], 0.012, 800, smooth=14, shine=0.1), lit=True)
 model('lash', hard(tube([[math.cos(a), 0, math.sin(a)] for a in np.linspace(-0.12, math.pi + 0.12, 25)], [0.05, 0.12, 0.13, 0.12, 0.05], 8, 32), WHITE, 0.2), lit=True)
 model('cuff', hard(tube([[math.cos(a) * 0.125, 0, math.sin(a) * 0.125] for a in np.linspace(0, 2 * math.pi, 17)], 0.055, 9, 24), WHITE, 0.05), lit=True)
 rug = lambda x, z: np.hypot(x, z)
 model('stage', hard(lathe([[0, 0], [0.6, 0], [1.17, 0], [1.21, 0], [1.6, 0], [1.955, 0], [1.975, 0], [2.065, 0], [2.085, 0], [2.3, 0], [2.36, -0.02], [2.4, -0.08], [2.4, -0.3], [2.3, -0.36]], 96), '#fbe9f4', 0.1, [(lambda x, y, z: (np.abs(rug(x, z) - 2.02) < 0.05) * (y > -0.05), GOLD), (lambda x, y, z: (rug(x, z) < 1.92) * 1.0, '#cdb6f7'), (lambda x, y, z: (rug(x, z) < 1.2) * 1.0, '#e0d0ff'), (lambda x, y, z: (y < -0.05) * 1.0, '#9f86e6')]), lit=True)
-model('star', hard(puff_shape([[math.cos(a) * (1 if i % 2 == 0 else 0.58), math.sin(a) * (1 if i % 2 == 0 else 0.58)] for i, a in enumerate(np.arange(10) * math.pi / 5 + math.pi / 2)], 0.3, 0.25, 31, 1), GOLD, 0.4), lit=True)
+
+
+def puffy():
+    """A star like a cushion: it is shown very large on the results screen, so it has to be round."""
+    arms = [(at(tube([[0, 0.1, 0], [0, 0.45, 0], [0, 0.77, 0]], [0.36, 0.3, 0.17], 18, 12), rz=i * 2 * math.pi / 5), GOLD) for i in range(5)]
+    v = [(at(ball([0.5, 0.5, 0.42], 30)), GOLD)]
+    return melt([((p * [1, 1, 0.8], f), c) for (p, f), c in arms + v], 0.03, 1800, smooth=22, shine=0.55)
+
+
+model('star', puffy(), lit=True)
 # What stands on the islands.
 model('ring', hard(tube([[math.cos(a) * 0.42, math.sin(a) * 0.42, 0] for a in np.linspace(0, 2 * math.pi, 25)], 0.075, 12, 40), GOLD, 0.7), hard(tube([[0, -0.46, 0], [0, -0.98, 0]], [0.085, 0.11], 14, 6), PLUM, 0.4), lit=True)
 model('pane', hard(ball([0.4, 0.4, 0.06], 28), '#d6f0ff', 1.0), lit=True)
@@ -136,6 +145,8 @@ wing, edge = collar()
 model('cape2', hard(CAPE2, BERRY, 0.08), back_hem(CAPE2, 90, 0.02, '#ffb09f'), star_on(CAPE2, -0.17, -0.5, '#ffb347'), hard(wing, BERRY, 0.08), hard(tube(edge, 0.02, 7, 44), '#ffb09f', 0.1), hard(at(ball([0.17, 0.07, 0.17], 24), 0, 0.12, 0), BERRY, 0.08), near=[HEAD], reach=0.3)
 
 # What hangs in the sky over Home.
+# Takes the place of Kitchen's flatter cloud.
+model('cloud', melt([(at(ball([r, r * 0.92, r * 0.8], 26), x, y, z), WHITE) for x, y, z, r in ((-1.0, -0.12, 0, 0.42), (-0.45, 0.12, 0, 0.6), (0.2, 0.22, -0.05, 0.72), (0.8, -0.02, 0, 0.52), (1.25, -0.16, 0, 0.34), (0.1, -0.2, 0.1, 0.55))], 0.05, 1300, smooth=16, shine=0.03, paint=[(lambda x, y, z: ss(0.0, -0.55, y) * 0.6, '#ffe3ec')]), lit=True)
 model('sunny', hard(ball([1, 1, 0.6], 36), '#ffd34d', 0.2, [(lambda x, y, z: ss(-0.4, 0.9, y) * 0.6, '#fff0a0')]), *[hard(at(at(ball([0.17, 0.3, 0.15], 14), 0, 1.3 + 0.08 * (i % 2), 0), rz=i * math.pi / 6), '#ffb53c', 0.2) for i in range(12)], lit=True)
 model('moony', hard(tube([[math.cos(a) * 0.62, math.sin(a) * 0.62, 0] for a in np.linspace(1.05, 5.23, 25)], [0.02, 0.2, 0.33, 0.39, 0.33, 0.2, 0.02], 16, 44, 1.0), '#fff1c4', 0.15), lit=True)
 model('wing', hard(ball([0.5, 0.62, 0.05], 18), '#ffffff', 0.2, [(lambda x, y, z: (np.hypot(x / 0.3, (y - 0.15) / 0.3) < 1) * 1.0, '#fff2a8')]), lit=True)

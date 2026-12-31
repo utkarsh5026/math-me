@@ -81,49 +81,14 @@ export function hands(max: number): number[][] {
 
 const memo = new Map<string, number[][]>()
 const listOf = (key: string, make: () => number[][]) => { if (!memo.has(key)) memo.set(key, make()); return memo.get(key)! }
-/** Hands from 1 to `max` that can never make 24: 91 of 495 from 1–9, 458 of 1,820 from 1–13. */
-export const impossibleHands = (max: number) => listOf(`no:${max}`, () => hands(max).filter(h => solve(h) === null))
 /** Hands from 1 to `max` that make 24 only through a fraction: 7 from 1–9, 16 from 1–13. */
 export const fractionTraps = (max: number) => listOf(`trap:${max}`, () => hands(max).filter(h => needsFraction(h)))
 
-/**
- * Every value four numbers can make with + − × ÷ and brackets, each number
- * used once, as exact fractions. When 24 isn't among them, `closest` is the
- * nearest one (the smaller if two are as near), which the reveal shows.
- */
-export function closest(nums: number[], target = 24): Frac {
-  let best: Frac | null = null
-  const dist = (v: Frac) => Math.abs(v[0] / v[1] - target)
-  const seen = new Set<string>()
-  const rec = (vs: Frac[]) => {
-    if (vs.length === 1) {
-      const v = vs[0]
-      if (!best || dist(v) < dist(best) || (dist(v) === dist(best) && v[0] / v[1] < best[0] / best[1])) best = v
-      return
-    }
-    const key = vs.map(v => `${v[0]}/${v[1]}`).sort().join(',')
-    if (seen.has(key)) return
-    seen.add(key)
-    for (let i = 0; i < vs.length; i++) for (let j = 0; j < vs.length; j++) {
-      if (i === j) continue
-      const rest = vs.filter((_, k) => k !== i && k !== j), a = vs[i], b = vs[j]
-      const out = [sub(a, b), div(a, b)]
-      if (i < j) out.push(add(a, b), mul(a, b))
-      for (const c of out) if (c) rec([...rest, c])
-    }
-  }
-  rec(nums.map((n): Frac => [n, 1]))
-  return best!
-}
-
-/** Ways to write four numbers with + − × ÷ and brackets: 24 orders × 4³ signs × 5 bracket shapes. Pi checks them all before saying no. */
-export const WAYS = 7680
-
-/** What kind of hand was dealt: an ordinary one, a fraction trap, or one that can't make 24 (answer "Can't be done"). */
-export type HandKind = 'plain' | 'trap' | 'impossible'
-export interface Hand { nums: number[]; solution: string | null; kind: HandKind }
-/** How often a deal can't make 24, and how often it is a fraction trap, by range. 1–9 is the gentler one. */
-export const SHARES: Record<number, { impossible: number; trap: number }> = { 9: { impossible: 0.15, trap: 0.08 }, 13: { impossible: 0.25, trap: 0.1 } }
+/** What kind of hand was dealt: an ordinary one, or a fraction trap. Every hand can make 24. */
+export type HandKind = 'plain' | 'trap'
+export interface Hand { nums: number[]; solution: string; kind: HandKind }
+/** How often a deal is a fraction trap on purpose, by range. 1–9 is the gentler one. */
+export const TRAP_SHARE: Record<number, number> = { 9: 0.08, 13: 0.1 }
 
 const shuffled = (rng: Rng, xs: number[]) => {
   const a = xs.slice()
@@ -132,26 +97,19 @@ const shuffled = (rng: Rng, xs: number[]) => {
 }
 
 /**
- * The next hand: sometimes one that can't make 24 (the answer is "Can't be
- * done"), sometimes a fraction trap (it works, but only through a fraction,
- * which is when "Can't be done" is most tempting and wrong), otherwise a
- * random hand that works. Numbers come in a random order.
+ * The next hand, which can always make 24: sometimes a fraction trap (it works,
+ * but only through a fraction), otherwise a random hand that works. Numbers
+ * come in a random order.
  */
 export function deal(rng: Rng, max = 9): Hand {
-  const share = SHARES[max] ?? { impossible: 0, trap: 0 }
-  const r = rng()
-  const pick = (list: number[][]) => shuffled(rng, list[int(rng, 0, list.length - 1)])
-  if (r < share.impossible) return { nums: pick(impossibleHands(max)), solution: null, kind: 'impossible' }
-  if (r < share.impossible + share.trap && fractionTraps(max).length) {
-    const nums = pick(fractionTraps(max))
-    return { nums, solution: solve(nums), kind: 'trap' }
+  const traps = fractionTraps(max)
+  if (rng() < (TRAP_SHARE[max] ?? 0) && traps.length) {
+    const nums = shuffled(rng, traps[int(rng, 0, traps.length - 1)])
+    return { nums, solution: solve(nums)!, kind: 'trap' }
   }
   const { nums, solution } = newPuzzle(rng, max)
   return { nums, solution, kind: needsFraction(nums) ? 'trap' : 'plain' }
 }
-
-/** A fraction as text: "24", "47/2". */
-export const fracText = ([n, d]: Frac) => (d === 1 ? String(n) : `${n}/${d}`)
 
 export function newPuzzle(rng: Rng, max = 9, target = 24): { nums: number[]; solution: string } {
   for (;;) {

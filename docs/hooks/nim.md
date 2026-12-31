@@ -1,6 +1,6 @@
 # Nim
 
-> Mode `nim` · Page `src/pages/Nim.tsx` · Logic `src/lib/nim.ts` · How to play: none yet
+> Mode `nim` · Page `src/pages/Nim.tsx` · Logic `src/lib/nim.ts` · How to play `src/lib/nimHowto.ts`
 
 ## The fun
 
@@ -82,4 +82,5 @@ Every candy you take in a winning game drops into a jar on the Nim page that fil
 
 ## Log
 
+- 2026-12-31 · #193 · Nim moved to a 3D table with Ip across from you; the rules are the same. One duel in time is `src/lib/nimDuel.ts`, so nim-1's new rules now start there and in `nim.ts`.
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.

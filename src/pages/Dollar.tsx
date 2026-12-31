@@ -287,7 +287,7 @@ function Game({ board: b, kicker, onNext, onRestart, retry, climbTo, onHelp, pic
     const after = climbTo(nextRung(b.rung, won.stars, capped))
     const per = b.money.map((_, v) => log.filter(x => x === v).length)
     return (
-      <Celebrate rang={end === 'won'} perfect={end !== 'won' && won.stars === 3} reward={won.reward} kicker={kicker}
+      <Celebrate stars={won.stars} rang={end === 'won'} perfect={end !== 'won' && won.stars === 3} reward={won.reward} kicker={kicker}
         headline={end === 'cant' ? "Can't be done!" : 'Nobody is in debt!'}
         sub={end === 'cant' ? `The money adds up to ${fmt(total(b.money))}, and taps never change that.` : b.par !== null && taps > b.par ? `Par is ${b.par}. Can you match it?` : 'Right on par'}
         onAgain={() => onNext(after)} againLabel={after > b.rung ? 'Next board ▲' : 'Next board'}

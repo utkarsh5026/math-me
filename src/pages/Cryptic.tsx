@@ -247,7 +247,7 @@ function Game({ clue, isWord, daily, first, today, kicker, onHelp, onNext, picke
 
   if (won && celebrate) {
     return (
-      <Celebrate rang reward={won.reward} mood={won.stars === 3 ? 'party' : 'proud'} kicker={kicker} headline="Solved!"
+      <Celebrate stars={won.stars} rang reward={won.reward} mood={won.stars === 3 ? 'party' : 'proud'} kicker={kicker} headline="Solved!"
         sub={slips + hints === 0 ? 'Every part found with no slips and no hints.' : `${slips} slip${slips === 1 ? '' : 's'}, ${hints} hint${hints === 1 ? '' : 's'}. Fewer next time for 3 stars.`}
         onAgain={onNext} againLabel={daily ? 'Practice a clue' : 'Next clue'}
         tiles={<>
