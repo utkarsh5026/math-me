@@ -34,7 +34,7 @@ export class DemoTower implements Show {
   go(d: ChimeDemo) {
     const { show, d: was } = this, { notes } = d.groove, s = d.step
     this.d = d
-    if (d.pi === 'memorize' && was.pi !== 'memorize') show.begin()
+    if (d.pi === 'memorize' && was.pi !== 'memorize') { show.begin(); show.hub = '♪' }
     for (const i of d.pegs) if (!was.pegs.includes(i)) show.peg(notes[i].step, notes[i].bell, false)
     if (was.pegs.length && !d.pegs.length) show.clear()
     if (s === was.step) return
