@@ -1,9 +1,12 @@
-import type { ComponentProps, ReactNode, Ref, PointerEvent } from 'react'
-import { AnimatePresence, motion, type LegacyAnimationControls, type TargetAndTransition } from 'motion/react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type Ref, type PointerEvent } from 'react'
+import { createPortal } from 'react-dom'
+import { AnimatePresence, motion, useAnimationControls, type LegacyAnimationControls, type TargetAndTransition, type Transition } from 'motion/react'
 import Mascot from './Mascot'
 import { PALETTE, Ring, type Tone } from './ui'
 import { Icon } from './icons'
 import { dropRows, N, rungForWays, RUN, type Reveal } from '../lib/sumtrail'
+import { fallPlan, halves, jumpPx, knocks, landings, lineWidth, SETTLE, totalScale } from '../lib/sumtrailFeel'
+import { sfx } from '../lib/sound'
 
 /**
  * Sum Trail's pieces, shared by the game and its How to play: the target card
@@ -75,10 +78,17 @@ export interface Burst { key: number | string; clear: readonly number[]; pop: re
 /**
  * The board of number bubbles and the line through the trail, in its tray,
  * with the hint marks drawn on it. Bubbles are keyed by id and placed by a
- * spring, so after gravity a number slides down to its new cell, and a new
+ * spring. After gravity the numbers fall with weight: the low ones let go
+ * first, each lands with a bounce and knocks the one it lands on, and a new
  * number drops in from above the board.
+ *
+ * Given the `target` (a game, never How to play), the board also plays its
+ * part while you draw: the running total rides by your finger and swells as
+ * it nears the target, the line clicks tight when it makes the target, snaps
+ * in two when it goes past, and the tray jumps when a trail clears, harder for
+ * a longer trail. Each number that lands has its own tock.
  */
-export function TrailBoard({ board, ids, chain, over, tip, n = N, shake, svgRef, onDown, onMove, onUp, label, aim, still, faded, ring, next, src, burst, sparks, wouldPop }: {
+export function TrailBoard({ board, ids, chain, over, tip, n = N, shake, svgRef, onDown, onMove, onUp, label, aim, still, faded, ring, next, src, burst, sparks, wouldPop, target, par, lamp }: {
   board: readonly number[]; ids: readonly number[]
   /** The cells drawn so far, in order. */
   chain: readonly number[]
@@ -103,7 +113,7 @@ export function TrailBoard({ board, ids, chain, over, tip, n = N, shake, svgRef,
   ring?: number | null
   /** Hint 3: the number that trail goes to next, ringed with a dashed line from the start. */
   next?: number | null
-  /** After gravity: where each cell's number came from (fall in sumtrail.ts), so new numbers drop in from the right height. */
+  /** After gravity: where each cell's number came from (fall in sumtrail.ts), so each number falls the right height. */
   src?: readonly number[] | null
   /** A clear in progress: these bubbles leave, the popped ones with a burst. */
   burst?: Burst | null
@@ -111,53 +121,160 @@ export function TrailBoard({ board, ids, chain, over, tip, n = N, shake, svgRef,
   sparks?: Burst | null
   /** While drawing: what would pop if the line lifted now, ringed with a dashed line. */
   wouldPop?: readonly number[]
+  /** In a game: the target, so the board shows the total by the finger, clicks tight on the target and snaps past it. Leave out in How to play. */
+  target?: number
+  /** With `target`: par, so making the target with par numbers hums a note lower. */
+  par?: number
+  /** The hunt: the board drops in with a thud and the light goes down to one lamp over it. */
+  lamp?: boolean
 }) {
   const size = n * CELL
-  const line = [...chain.map(i => centre(i, n)), ...(tip && !over ? [tip] : [])].map(p => `${p.x},${p.y}`).join(' ')
+  const feel = target !== undefined && !still
+  const sum = chain.reduce((a, i) => a + (board[i] ?? 0), 0)
+  const locked = feel && !!tip && !over && chain.length >= 2 && sum === target
+  const atPar = locked && par !== undefined && chain.length >= par
+  const snapping = feel && over && chain.length >= 2
+  const w = feel ? lineWidth(chain.length) : 22
+  const pts = chain.map(i => centre(i, n))
+  // A line on the target pulls tight to its last number instead of following the finger.
+  const line = [...pts, ...(tip && !over && !locked ? [tip] : [])].map(p => `${p.x},${p.y}`).join(' ')
   const keyed = typeof shake === 'number'
+  const plan = useMemo(() => (src && !still ? fallPlan(src, n) : null), [src, n, still])
+  const knock = useMemo(() => (plan ? knocks(plan, n) : null), [plan, n])
+  const mid = snapping ? halves(pts)[0].at(-1)! : null
+  const jump = useAnimationControls()
+  const tray = useRef<HTMLDivElement>(null)
+  const boardNow = useRef(board)
+  boardNow.current = board
+
+  // Each number that falls lands with its own tock.
+  useEffect(() => {
+    if (!plan || !feel) return
+    for (const l of landings(plan)) sfx.trailTock(boardNow.current[l.cell], l.at)
+  }, [plan, feel])
+
+  // A trail clears: the tray jumps, harder the more numbers it had.
+  const burstKey = burst?.key
+  useEffect(() => {
+    if (!burst || !feel) return
+    const len = burst.clear.length, a = jumpPx(len), dur = 0.2 + a * 0.008
+    jump.start({ y: [0, -a, 0, a * 0.22, 0], transition: { duration: dur, times: [0, 0.35, 0.65, 0.82, 1], ease: ['easeOut', 'easeIn', 'easeOut', 'easeIn'] } })
+    sfx.trailJump(len, dur * 0.65)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [burstKey])
+
+  // The hunt: the last board drops in with a thud.
+  useEffect(() => {
+    if (!lamp || !feel) return
+    jump.start({ y: [-150, 0, -12, 0], transition: { duration: 0.6, times: [0, 0.5, 0.72, 1], ease: ['easeIn', 'easeOut', 'easeIn'] } })
+    sfx.trailHunt(0.3)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lamp])
+
+  // On the target: a click like a combination lock. Off it again, nothing.
+  const lockKey = locked ? chain.join() : ''
+  useEffect(() => { if (lockKey) sfx.trailLock(atPar) }, [lockKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (snapping) sfx.trailSnap() }, [snapping])
+
+  // The hunt's one lamp: where the tray is on screen, so the light falls on it.
+  const [spot, setSpot] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
+  const lit = !!lamp && feel
+  useLayoutEffect(() => {
+    if (!lit) return
+    const place = () => {
+      const r = tray.current?.getBoundingClientRect()
+      if (r) setSpot({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height })
+    }
+    place()
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true) }
+  }, [lit])
+
   return (
-    <motion.div key={keyed ? `shake${shake}` : undefined} animate={keyed ? (shake && !still ? { x: [0, -14, 14, -10, 10, -4, 0], transition: { duration: 0.45 } } : undefined) : shake}
+    <motion.div ref={tray} key={keyed ? `shake${shake}` : undefined} animate={keyed ? (shake && !still ? { x: [0, -14, 14, -10, 10, -4, 0], transition: { duration: 0.45 } } : undefined) : shake}
       className="relative mt-5 rounded-[28px] bg-soft p-2 shadow-[inset_0_3px_0_var(--color-side)]">
-      <svg ref={svgRef} viewBox={`0 0 ${size} ${size}`} className="block w-full cursor-crosshair touch-none overflow-hidden"
-        onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
-        role="img" aria-label={label}>
-        {chain.length > 0 && <polyline points={line} fill="none" stroke={over ? CORAL : VIOLET} strokeWidth={22} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />}
-        <AnimatePresence initial={!still}>
-          {board.map((v, i) => {
-            const c = centre(i, n), [face, side, text] = PALETTE[toneFor(v)], inChain = chain.includes(i)
-            const faint = !inChain && !!faded?.includes(i)
-            // A new number after gravity drops from above the board; one on a fresh board falls in a little way.
-            const drop = src && src[i] < 0 ? dropRows(src, i, n) * CELL + 20 : 60
-            const popping = !!burst?.pop.includes(i), leaving = popping || !!burst?.clear.includes(i)
-            const order = popping ? burst!.pop.indexOf(i) : (burst?.clear.indexOf(i) ?? 0)
+      {lit && (
+        <motion.div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[28px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3, duration: 0.8 }}
+          style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(255, 214, 140, 0.4), transparent 72%)' }} />
+      )}
+      {lit && spot && createPortal(
+        <motion.div aria-hidden="true" className="pointer-events-none fixed inset-0 z-30" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3, duration: 0.8 }}
+          style={{ background: `radial-gradient(ellipse ${spot.w * 0.95}px ${spot.h * 1.25}px at ${spot.x}px ${spot.y - spot.h * 0.1}px, transparent 55%, rgba(14, 10, 34, 0.55) 100%)` }} />,
+        document.body,
+      )}
+      <motion.div animate={jump} className="relative">
+        <svg ref={svgRef} viewBox={`0 0 ${size} ${size}`} className="block w-full cursor-crosshair touch-none overflow-hidden"
+          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+          role="img" aria-label={label}>
+          {chain.length > 0 && !snapping && (
+            <motion.polyline points={line} fill="none" stroke={over ? CORAL : locked ? (atPar ? GOLD : MINT) : VIOLET} strokeLinecap="round" strokeLinejoin="round" opacity={0.85}
+              initial={false} animate={{ strokeWidth: locked ? w - 7 : w }} transition={{ type: 'spring', stiffness: 700, damping: locked ? 9 : 30 }} />
+          )}
+          {locked && (
+            <motion.polyline points={line} fill="none" stroke="white" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" pointerEvents="none"
+              initial={{ opacity: 0 }} animate={{ opacity: [0.15, 0.6, 0.15] }} transition={{ duration: atPar ? 0.5 : 0.36, repeat: Infinity }} />
+          )}
+          {snapping && <Snap key={chain.join()} pts={pts} w={w} />}
+          <AnimatePresence initial={!still}>
+            {board.map((v, i) => {
+              const c = centre(i, n), [face, side, text] = PALETTE[toneFor(v)], inChain = chain.includes(i)
+              const faint = !inChain && !!faded?.includes(i)
+              const d = plan?.[i], falls = !!d && d.rows > 0, kn = knock?.[i] ?? null
+              // A new number after gravity drops from above the board; one on a fresh board falls in a little way.
+              const drop = src && src[i] < 0 ? (falls ? d.rows * CELL : dropRows(src, i, n) * CELL + 20) : 60
+              const popping = !!burst?.pop.includes(i), leaving = popping || !!burst?.clear.includes(i)
+              const order = popping ? burst!.pop.indexOf(i) : (burst?.clear.indexOf(i) ?? 0)
+              const spring: Transition = { type: 'spring', stiffness: 420, damping: 22, delay: !falls && src && src[i] < 0 ? (i % n) * 0.03 : 0 }
+              let rest: TargetAndTransition = { x: c.x, y: c.y, opacity: leaving ? 0 : faint ? 0.25 : 1, scale: inChain ? 1.12 : 1 }
+              let restT: Transition = spring
+              if (falls) {
+                // Falls faster and faster, lands, squashes, bounces once and settles.
+                const T = d.land - d.start + SETTLE, f = (d.land - d.start) / T, b = Math.min(16, 4 + d.rows * 3), at = { duration: T, delay: d.start }
+                rest = { ...rest, y: [null, c.y, c.y - b, c.y], scaleX: [1, 1, 1.12, 0.97, 1], scaleY: [1, 1, 0.82, 1.05, 1] }
+                const squash = { ...at, times: [0, f, f + (1 - f) * 0.3, f + (1 - f) * 0.65, 1] }
+                restT = { default: spring, y: { ...at, times: [0, f, f + (1 - f) * 0.45, 1], ease: ['easeIn', 'easeOut', 'easeIn'] }, scaleX: squash, scaleY: squash }
+              } else if (kn !== null) {
+                // Knocked by the number landing on it.
+                const T = kn + 0.22
+                rest = { ...rest, y: [c.y, c.y, c.y + 6, c.y] }
+                restT = { default: spring, y: { duration: T, times: [0, kn / T, (kn + 0.06) / T, 1], ease: ['linear', 'easeOut', 'easeOut'] } }
+              }
+              // When the line snaps, the numbers at its two ends are yanked outward as the halves whip back.
+              const kick = mid && (i === chain[0] || i === chain[chain.length - 1]) ? (() => { const dx = c.x - mid.x, dy = c.y - mid.y, l = Math.hypot(dx, dy) || 1; return { x: (dx / l) * 16, y: (dy / l) * 16 } })() : null
+              return (
+                <motion.g key={ids[i]}
+                  initial={{ x: c.x, y: c.y - drop, opacity: src && src[i] < 0 ? 1 : 0, scale: 1 }}
+                  animate={leaving && !still
+                    ? { x: c.x, y: c.y, scale: popping ? [1, 1.35, 0] : [1.12, 0], opacity: popping ? [1, 1, 0] : [1, 0] }
+                    : rest}
+                  exit={{ scale: 0, opacity: 0, transition: { duration: 0.18 } }}
+                  transition={leaving
+                    ? { duration: popping ? 0.26 : 0.18, delay: popping ? 0.06 + order * 0.035 : order * 0.015, ease: 'easeOut' }
+                    : restT}>
+                  <motion.g initial={false} animate={kick ? { x: [0, 0, kick.x, 0], y: [0, 0, kick.y, 0] } : { x: 0, y: 0 }}
+                    transition={kick ? { duration: 0.4, times: [0, 0.3, 0.45, 1], ease: ['linear', 'easeOut', 'easeInOut'] } : { duration: 0.15 }}>
+                    <circle cx={0} cy={5} r={R} fill={side} />
+                    <circle cx={0} cy={0} r={R} fill={face} stroke={inChain ? (over ? CORAL : VIOLET) : 'none'} strokeWidth={6} />
+                    <text x={0} y={13} textAnchor="middle" fontFamily="Fredoka" fontWeight={700} fontSize={v >= 10 ? 32 : 38} fill={text} style={{ pointerEvents: 'none' }}>{v}</text>
+                  </motion.g>
+                </motion.g>
+              )
+            })}
+          </AnimatePresence>
+          {wouldPop?.map(i => {
+            const c = centre(i, n)
             return (
-              <motion.g key={ids[i]}
-                initial={{ x: c.x, y: c.y - drop, opacity: src && src[i] < 0 ? 1 : 0, scale: 1 }}
-                animate={leaving && !still
-                  ? { x: c.x, y: c.y, scale: popping ? [1, 1.35, 0] : [1.12, 0], opacity: popping ? [1, 1, 0] : [1, 0] }
-                  : { x: c.x, y: c.y, opacity: leaving ? 0 : faint ? 0.25 : 1, scale: inChain ? 1.12 : 1 }}
-                exit={{ scale: 0, opacity: 0, transition: { duration: 0.18 } }}
-                transition={leaving
-                  ? { duration: popping ? 0.26 : 0.18, delay: popping ? 0.06 + order * 0.035 : order * 0.015, ease: 'easeOut' }
-                  : { type: 'spring', stiffness: 420, damping: 22, delay: src && src[i] < 0 ? (i % n) * 0.03 : 0 }}>
-                <circle cx={0} cy={5} r={R} fill={side} />
-                <circle cx={0} cy={0} r={R} fill={face} stroke={inChain ? (over ? CORAL : VIOLET) : 'none'} strokeWidth={6} />
-                <text x={0} y={13} textAnchor="middle" fontFamily="Fredoka" fontWeight={700} fontSize={v >= 10 ? 32 : 38} fill={text} style={{ pointerEvents: 'none' }}>{v}</text>
-              </motion.g>
+              <motion.circle key={`pv${i}`} cx={c.x} cy={c.y} r={R + 8} fill="none" stroke={GOLD} strokeWidth={5} strokeDasharray="9 7" pointerEvents="none"
+                initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: [1, 1.08, 1] }} transition={{ scale: { duration: 0.8, repeat: Infinity }, opacity: { duration: 0.12 } }}
+                style={{ originX: `${c.x}px`, originY: `${c.y}px` }} />
             )
           })}
-        </AnimatePresence>
-        {wouldPop?.map(i => {
-          const c = centre(i, n)
-          return (
-            <motion.circle key={`pv${i}`} cx={c.x} cy={c.y} r={R + 8} fill="none" stroke={GOLD} strokeWidth={5} strokeDasharray="9 7" pointerEvents="none"
-              initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: [1, 1.08, 1] }} transition={{ scale: { duration: 0.8, repeat: Infinity }, opacity: { duration: 0.12 } }}
-              style={{ originX: `${c.x}px`, originY: `${c.y}px` }} />
-          )
-        })}
-        {sparks && !still && <Sparks b={sparks} n={n} />}
-        <HintMarks ring={ring} next={next} n={n} />
-      </svg>
+          {sparks && !still && <Sparks b={sparks} n={n} />}
+          <HintMarks ring={ring} next={next} n={n} />
+          {feel && tip && !over && chain.length > 0 && <FingerTotal tip={tip} sum={sum} target={target} locked={locked} atPar={atPar} size={size} />}
+        </svg>
+      </motion.div>
       {aim && (
         <div className="pointer-events-none absolute inset-2" aria-hidden="true">
           {board.map((_, i) => (
@@ -168,6 +285,36 @@ export function TrailBoard({ board, ids, chain, over, tip, n = N, shake, svgRef,
     </motion.div>
   )
 }
+
+/** The running total, riding just above the finger (below it near the top edge), swelling as it nears the target. Mint on the target, gold at par. */
+function FingerTotal({ tip, sum, target, locked, atPar, size }: { tip: { x: number; y: number }; sum: number; target: number; locked: boolean; atPar: boolean; size: number }) {
+  const above = tip.y - 82 >= 40
+  const x = Math.min(Math.max(tip.x, 64), size - 64), y = above ? tip.y - 82 : tip.y + 82
+  const wd = 40 + 22 * String(sum).length
+  const fill = locked ? (atPar ? GOLD : MINT) : VIOLET
+  return (
+    <motion.g pointerEvents="none" aria-hidden="true" initial={{ x, y, scale: 0.5, opacity: 0 }} animate={{ x, y, scale: totalScale(sum, target), opacity: 1 }}
+      transition={{ x: { type: 'spring', stiffness: 900, damping: 50 }, y: { type: 'spring', stiffness: 900, damping: 50 }, scale: { type: 'spring', stiffness: 600, damping: locked ? 10 : 22 }, opacity: { duration: 0.1 } }}>
+      <rect x={-wd / 2} y={-30} width={wd} height={60} rx={30} fill={fill} stroke="white" strokeWidth={5} />
+      <text y={14} textAnchor="middle" fontFamily="Fredoka" fontWeight={700} fontSize={40} fill={locked && atPar ? '#4a2c00' : 'white'}>{sum}</text>
+    </motion.g>
+  )
+}
+
+/** A line that went past the target: it stretches thin, breaks halfway along, and each half whips back to its own end. */
+function Snap({ pts, w }: { pts: { x: number; y: number }[]; w: number }) {
+  const poly = (p: { x: number; y: number }[]) => p.map(q => `${q.x},${q.y}`).join(' ')
+  return (
+    <g pointerEvents="none" aria-hidden="true">
+      {halves(pts).map((h, k) => (
+        <motion.polyline key={k} points={poly(h)} fill="none" stroke={CORAL} strokeLinecap="round" strokeLinejoin="round"
+          initial={{ pathLength: 1, strokeWidth: w, opacity: 0.9 }} animate={{ pathLength: [1, 1, 0], strokeWidth: [w, 7, 5], opacity: [0.9, 1, 0.5] }}
+          transition={{ duration: 0.38, times: [0, 0.3, 1], ease: ['easeOut', [0.6, 0, 0.85, 0.45]] }} />
+      ))}
+    </g>
+  )
+}
+const MINT = '#22c493'
 
 /** A pop: seven dots in the number's own colour fly out of each popped bubble, and its value floats up in pink. */
 function Sparks({ b, n }: { b: Burst; n: number }) {

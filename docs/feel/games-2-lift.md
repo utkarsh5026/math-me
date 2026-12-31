@@ -429,17 +429,22 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Sum Trail
-**Status:** 💡 · **Wave:** 5 · **Today:** 7 of 12 · **Route:** D · **Size:** S
+**Status:** ✅ PRNUM · **Wave:** 5 · **Was:** 7 of 12 · **Route:** D, flat as it was · **Size:** S
 
-**Today.** Lively already: you draw a trail that adds up to the target, it clears, matching numbers pop with it, and the rest fall (`TrailBoard`, `Sparks`, `Stamp` in `SumTrailPieces.tsx`).
+**What it is now.** The numbers have weight, on the board shared by the climb and the ladder. The board stays flat and faces you: it's many numbers to read at once.
 
-**Idea: give the balls weight.** When a trail clears, the ones above drop, knock and settle, the low ones first, each with its own tock. The longer the trail, the harder the board jumps. While you draw, the running total rides by your finger and swells as it nears the target.
+| Moment | Before | Now |
+|---|---|---|
+| A trail clears | The tray stood still | The tray jumps, harder for every number in the trail: a nudge for three, a slam for seven, with a thump to match |
+| The numbers above fall | One spring each | They fall faster and faster, the low ones letting go first, land with a squash and one bounce, and knock the number they land on. Each landing has its own tock, lower for a bigger number |
+| Drawing | The total only on the MAKE card | The running total rides just above your finger and swells as it nears the target. The line gets thicker with every number |
+| **Exactly there** | A ping at par length | A combination-lock click, the line pulls tight off your finger to its last number and hums, waiting for you to let go. Mint on the target, gold and a note lower at par |
+| **Too much** | The line turned coral | It stretches thin, breaks halfway, and each half whips back to its own end, yanking the end numbers outward. A creak, a crack and two whips |
+| **The hunt** | A new board | The last board drops in with a thud and the light goes down to one lamp over it. The rest of the screen dims, the board and the target stay lit |
 
-- **Exactly there:** a click, like a combination lock, and the trail tightens, waiting for you to let go. At par it hums a note lower.
-- **Too much:** it stretches, goes thin, and *snaps*, each half whipping back.
-- **The hunt:** the last board drops in with a thud and the light goes down to one lamp.
+**Never in the way.** A fall, bounce included, is over in under a second, and the pen is free as soon as the next target is dealt. Nothing about the falls or the lock depends on anything but the board the player can see.
 
-**Files.** `SumTrailPieces.tsx`. **Don't** put it in perspective: it's many numbers to read at once. **Done when** a seven-number trail can't be mistaken for a three-number one with your eyes half shut.
+**Files.** `sumtrailFeel.ts` with tests (fall times and order, knocks, landings, jump height, line width, the total's size, where a line snaps), `SumTrailPieces.tsx` (`TrailBoard`, `FingerTotal`, `Snap`), sounds `trailTock`, `trailJump`, `trailLock`, `trailSnap`, `trailHunt` in `sound.ts`. Clear the board has its own board and is unchanged. How to play is unchanged: it passes no target, so its demos stay quiet and play as before.
 
 ---
 
