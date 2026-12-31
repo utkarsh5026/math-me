@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'hive-bee-meadow', date: '2026-12-31', kind: 'update', to: '/hive', title: 'Hive: a bee and a meadow',
+    text: 'A bee flies from letter to letter as you spell, and every word you find comes up as a flower. Fill a board and look at the meadow you made.' },
   { id: 'groups-hungry-bins', date: '2026-12-31', kind: 'update', to: '/groups', title: 'Groups: the bins are hungry',
     text: 'Each bin has a face now and chews on its fourth word for a second before it gulps it down or spits all four back. Feed them and see who grins.' },
   { id: 'curtain-theatre', date: '2026-12-31', kind: 'update', to: '/curtain', title: 'Curtain: Ip takes the stage',

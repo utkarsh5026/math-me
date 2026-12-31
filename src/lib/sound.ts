@@ -200,6 +200,10 @@ export const sfx = {
   ripple(n = 3) { if (!on()) return; const k = Math.min(n, 8); for (let i = 0; i < k; i++) tone(523 * Math.pow(2, (i * 2) / 12), i * 0.04, 0.09, 'triangle', 0.09); tone(1046, k * 0.04, 0.18, 'sine', 0.07) },
   /** Fill-in: a word locks into its gap. A low knock and a quick bright click a beat later, like a tile clicking into a frame. */
   snap() { if (!on()) return; tone(180, 0, 0.07, 'sine', 0.12, 120); tone(1320, 0.03, 0.05, 'triangle', 0.06) },
+  /** Hive: a found word comes up as a flower in the meadow, a soft pop and a little rising bud note, higher for a longer word. */
+  hiveBloom(len: number) { if (!on()) return; const f = 520 * 2 ** (Math.min(Math.max(len - 4, 0), 5) * 2 / 12); hiss(0, 0.03, 0.04, 3000, 900); tone(f, 0.01, 0.12, 'sine', 0.07, f * 1.5); tone(f * 2, 0.06, 0.1, 'sine', 0.025) },
+  /** Hive: the pollen falls off the bee, four tiny grains ticking down. */
+  hivePollen() { if (!on()) return; [0, 0.05, 0.1, 0.15].forEach((at, i) => tone(1800 - i * 220, at, 0.03, 'sine', 0.03)) },
   /** Hive: a word that uses all seven letters. Seven quick notes up a major scale, then a bright chord. */
   seven() { if (!on()) return; [523, 587, 659, 698, 784, 880, 988].forEach((f, i) => tone(f, i * 0.045, 0.12, 'sine', 0.1)); [1046, 1318, 1568].forEach(f => tone(f, 0.34, 0.5, 'triangle', 0.09)) },
   /** Slide: a quick run of clicks, one per tile in the line that moved. */
