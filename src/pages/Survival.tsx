@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import Drill, { type Answer, type DrillResult } from '../components/Drill'
 import DrillResults from '../components/Results'
+import { climbStrip } from '../components/climbStrip'
 import { Btn, Card, PageTitle } from '../components/ui'
 import { Icon } from '../components/icons'
 import Mascot from '../components/Mascot'
@@ -44,7 +45,7 @@ export default function Survival() {
     setOut({ r, reward, isNew }); setPhase('done')
   }, [])
 
-  if (phase === 'play') return <Drill key={run} next={next} lives={LIVES} onAnswer={onAnswer} onDone={done} status={`Level ${level}`} quitTo="/survival" />
+  if (phase === 'play') return <Drill key={run} next={next} lives={LIVES} onAnswer={onAnswer} onDone={done} status={`Level ${level}`} quitTo="/survival" scene={climbStrip} level={level} />
   if (phase === 'done' && out) {
     const score = out.r.answers.filter(a => a.correct).length
     return <DrillResults result={out.r} reward={out.reward} onAgain={start} againLabel="Try again" record={out.isNew} kicker={out.isNew ? 'NEW RECORD!' : 'YOU SURVIVED'} headline={score}
