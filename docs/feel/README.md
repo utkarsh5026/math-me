@@ -103,7 +103,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Nim | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#nim) |
 | Sprint | 0 | 0 | 1 | 1 | 1 | 2 | 5 | [rebuild](games-1-rebuild.md#the-drill-scene) |
 | Keys ✅ | 2 | 2 | 1 | 2 | 1 | 2 | 10 | [lift](games-2-lift.md#keys) |
-| Dots | 1 | 1 | 0 | 1 | 1 | 1 | 5 | [lift](games-2-lift.md#dots) |
+| Dots | 2 | 1 | 2 | 2 | 2 | 1 | 10 | [done](games-2-lift.md#dots) |
 | Hive | 1 | 0 | 0 | 1 | 2 | 1 | 5 | [lift](games-2-lift.md#hive) |
 | Trace | 1 | 0 | 0 | 1 | 2 | 1 | 5 | [lift](games-2-lift.md#trace) |
 | Groups | 1 | 0 | 0 | 1 | 2 | 1 | 5 | [lift](games-2-lift.md#groups) |
@@ -218,6 +218,7 @@ Several agents work in this repo at once. What bites is always the same few file
 Newest first: date, branch or PR, what changed.
 
 - 2026-12-31 · #188 · **Liars** became a gallery of twenty different people who fidget while you think (picked from three lab looks: Gallery, House, Class photo), from 7 to 9 of 12 by the builder's own count. What they do can't depend on who lies: the show is never told, and a test swaps every kind and compares the frames. When a character mustn't give something away, don't promise it, leave it nowhere to come in.
+- 2026-12-31 · #181 · **Dots** became a lantern with a room for every colour, and its colours became fireflies (Fireflies, picked from three lab looks: Cut gem, With a face, Fireflies), from 5 to 10 of 12 by the builder's own count. Two of a colour cancel, and *they leave together* says that without a word. Every colour got a shape and keeps its place, so nothing needs colour alone. In a race the player is faster than any scene: each firefly turns its own room over when it lands, so however many are in the air the picture ends up right, and no tap ever waits.
 - 2026-12-31 · #182 · **Pop** got a sea creature in every bubble and a tank you look into, from 6 to 10 of 12 by the builder's own count. Picked from three lab looks (Big tank, Lagoon, Balloons).
 - 2026-12-31 · #195 · **Slide** became a wooden toy tray in 3D with Pi living in the gap, picked from three playable looks, from 4 to 10 of 12 by the builder's own count. Blocks that touch pass a push on in an instant, so a row would sound like one block: sending the front one off first is what makes it three.
 - 2026-12-31 · #196 · **Make 24** on a baker's table in 3D: you squash two numbers into one instead of typing a sum (picked by the user from three playable lab looks). From 2 to 10 of 12 by the builder's own count.
