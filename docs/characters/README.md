@@ -2,7 +2,7 @@
 
 A plan for giving MathMe's games better characters with Blender, written so an agent can take one step and build it. Started 31 December 2026.
 
-**Status: a plan.** Only the Kitchen lab exists (`/lab/kitchen-blender`, `src/lab/blender/`). Nothing here is in the real app yet. Numbers marked *proposed* are starting points, not measurements.
+**Status: Pi and Ip are in the app** (Home, the opening, Nim and Hex), from a kit any game can use: see [Using Pi and Ip in a game](#using-pi-and-ip-in-a-game). The Kitchen cast is still only in the lab (`/lab/kitchen-blender`). Numbers marked *proposed* are starting points, not measurements.
 
 **How this fits.** [`docs/feel/`](../feel/README.md) plans each game's stage and moments. This folder is about who stands on it. When a game is lifted, do its characters with it. `CLAUDE.md` always wins.
 
@@ -67,7 +67,7 @@ When a game has an opponent, it's Ip (Pi backwards), never Pi. So you always kno
 
 ## Acting with the whole body
 
-A feeling is a small performance, not a face. The lab's are in `src/lab/blender/piMoves.ts`, one short function each.
+A feeling is a small performance, not a face. They are in `src/components/buddies/moves.ts`, one short function each.
 
 - **Use the room.** Joy leaps and skips round in a ring, giggles fall on their back, a tantrum drums on the floor, a sulk stomps off and peeks back.
 - **Weight.** Crouch before a jump, stretch on the way up, squash and dust on landing.
@@ -75,6 +75,42 @@ A feeling is a small performance, not a face. The lab's are in `src/lab/blender/
 - **Leave a face to read.** Turn away for a joke, never for long.
 - **Room to suit the place.** The stage gets all of it. At a table or beside a board Pi keeps to its spot, and in the middle of a puzzle it stays small and quiet.
 - **Reduced motion:** the face and hands change, nothing travels.
+
+## Using Pi and Ip in a game
+
+`/add-character <game>` walks through it. The short version:
+
+```tsx
+import Buddy, { BuddyFace } from '../components/buddies/Buddy'
+
+<Buddy who="ip" feel="think" back="#7c56bd" className="size-28 rounded-3xl" />   // alive, acts the feeling out
+<BuddyFace who="pi" feel="happy" size={64} />                                     // a still face
+```
+
+- **`Buddy`** for the one who is talking, 80 points or bigger, one on a screen. `crown` puts the crown on. The page shows the still face until it is ready, and for good where 3D can't run.
+- **`BuddyFace`** for anything smaller, for several at once, and in How to play. It has the 16 feelings in `faces.ts`; `feelOf(mood)` turns one of the drawn Pi's moods into a feeling.
+- **Who:** Pi helps, Ip opposes. A game without an opponent never has Ip.
+- **What it costs:** nothing until a screen shows one, then about 200 KB once for all of them together (models 175 KB, code about 20 KB), and about 90 KB for a sheet of still faces.
+- **How it stays quick:** `useBuddies.ts` draws only while the canvas is on screen and nothing covers it, at half the frames while they only wait, and `pace.ts` makes the picture simpler when frames come too slowly.
+
+After changing a model: `build.py` (needs Blender's Python), then `pack.py` (needs only numpy), then `pictures.mjs` for the still ones, all in `src/lab/blender/`. `buddies.test.ts` acts out every feeling and scene, and fails if one draws a model the app doesn't ship.
+
+## Next
+
+**The other games.** They still show the drawn Pi (`Mascot.tsx`), so today the app has two Pis. Take them a few at a time, the ones where Pi talks first: Balance, One Lie, Pi Cheats and Boss Battle. **Cut** is played against Pi too, so there it should become Ip, on the building site. The results screen (`Celebrate.tsx`) is on every game, so it is worth the most.
+
+**More idle scenes, for a branch of their own.** Try them at `/lab/scenes`; each is a list of cues in `scenes.ts`. Ideas:
+
+1. **Kite.** Pi flies the π on a string; Ip lets go of it.
+2. **Rain.** Pi puts up a leaf; Ip jumps in the puddle, and both end up soaked.
+3. **Hide and seek.** Pi counts with its eyes shut. Ip hides behind a tree that is much too thin.
+4. **Snowballs.** Ip builds a big pile. Pi throws one, and wins.
+5. **Paper plane.** It goes round the sky twice and lands on Ip's head.
+6. **Fireflies** (night). Pi catches them gently, one, two, three, and lets them go in a π.
+7. **Telescope** (night). Pi looks at the moon; Ip's eye looks back.
+8. **Balance.** Ip stacks apples from the tree on Pi's head without waking it.
+9. **Truce.** They share a biscuit. Ip takes the bigger half, then swaps.
+10. **Birthday.** On a streak of 7, 30 or 100, Ip carries in the cake and pretends it wasn't its idea.
 
 ## Two ways into a game
 
@@ -124,8 +160,8 @@ Pi is on nearly every screen, so this is the biggest win and the biggest risk. I
 
 | | Step | Done when | Size |
 |---|---|---|---|
-| **C7** 🧪 | **Pi as a soft toy, in the lab.** Three versions beside today's Pi, and a small world where Pi shows you round | The user picks one, or keeps today's Pi | M |
-| **C8** 💡 | **Nim, the first game with the new Pi.** It is waiting for its rebuild, and its plan is already "you and Pi at the same table" ([section](../feel/games-1-rebuild.md#nim)) | Nim meets its own list in `docs/feel`, and its sweets are still real buttons | L |
+| **C7** ✅ | **Pi as a soft toy, in the lab.** Three versions beside today's Pi, and a small world where Pi shows you round | The user picks one, or keeps today's Pi | M |
+| **C8** 🔨 | **Nim, the first game with the new Pi.** It is waiting for its rebuild, and its plan is already "you and Pi at the same table" ([section](../feel/games-1-rebuild.md#nim)) | Nim meets its own list in `docs/feel`, and its sweets are still real buttons. *So far: Ip sits across from you; the table itself is still to do* | L |
 
 If the user picks a new one, the same Pi can then walk onto the stages that already draw Pi on a canvas: Chaser, Gate Runner, Balance, Checkout, Deck Run, Pancakes, Keys and Digit span. They share two drawings today (`drawPi` in `chaserArt.ts` and `stampedeArt.ts`), so most of that work is done twice, not eight times.
 
@@ -190,6 +226,7 @@ Reduced motion: no bobbing or breathing, but faces still change, because they te
 
 ## Log
 
+- 2026-12-31 · **Pi and Ip are in the app.** The user: "insanely good... start building now this version in the app", without slowing it down. Home's hill with the sunset and seven scenes, the opening, a "Beat Ip" card, and Ip as the opponent in Nim and Hex. The models went from about 520 KB zipped to 175 KB. On a test machine slowed to a quarter, Home is on screen just as soon as before; the code takes 2 to 5 ms a picture, and nothing once you scroll past. **Not measured: a real phone's graphics chip.** That is still C3. They asked for more idle scenes on another branch and for the characters to be usable in every game: see [Next](#next) and `/add-character`.
 - 2026-12-31 · Second round on `/lab/home-pi`. The user loves the design and asked for four things. **The theme switch is a sunset:** the sun sinks behind the hill, the moon rises, stars and fireflies come out, and the page fades with it. **Idle scenes** (`src/lab/blender/scenes.ts`): seven little stories played in turn while nobody touches anything, each a list of cues, so a new one is a few lines. They stop at once when the player does something, and never start with reduced motion. **A new feeling, `cross`** (fed up, hands on hips), because Pi looked thoughtful when Ip turned up. **The opening is a conversation:** they turn to each other, answer and react. The rule from this: *the two know each other; neither does anything the other doesn't notice.*
 - 2026-12-31 · `/lab/home-pi`: Home with both of them, waiting for the user's word. Pi greets you on a hill and Ip peeps out behind the next one; "Beat Pi" becomes "Beat Ip" with its own card; and an opening of three taps says who is who (Pi guides you, Ip plays against you), once, with a Skip. The old crown "looks like bananas", so it was rebuilt: one gold band with five points, gems, pearls, a velvet cap and sparkles, worn on Ip's head. If this goes in: the text about playing Pi in Nim and Hex has to say Ip, and a browser without WebGL 2 keeps the drawn Pi.
 - 2026-12-31 · Second polish, from close-ups: eyes set into the face with a lash line, blush that fades at its edge, real mittens with a thumb, crisp ears, stitching you can see, a standing collar for Ip, warmer shade on skin and a soft edge on cloth. Heads turn towards what they look at. The model file came down to about 435 KB zipped; the aim is 400. Look at every new part close up and from the side: most of these faults didn't show at thumbnail size.

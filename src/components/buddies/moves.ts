@@ -1,11 +1,11 @@
-import { clamp, ease } from '../../components/show/clock'
-import type { Feel } from './piBody'
+import { clamp, ease } from '../show/clock'
+import type { Feel } from './body'
 
 /**
- * Lab only: how Pi and Ip act with their whole body. Each feeling is a small
+ * How Pi and Ip act with their whole body. Each feeling is a small
  * dance: given the seconds since it began, where the body is (x right, y up, z
  * towards you), how it is turned (yaw round, pitch over, roll to the side) and
- * how stretched it is. Springs in piBody.ts smooth one into the next, and the
+ * how stretched it is. Springs in body.ts smooth one into the next, and the
  * feet, cape, ears and cords follow from the movement.
  */
 export interface Move { x?: number; y?: number; z?: number; yaw?: number; pitch?: number; roll?: number; sq?: number; /** Kicks the feet in the air. */ kick?: number }

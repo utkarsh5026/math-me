@@ -1,9 +1,9 @@
-import { clamp, lerp } from '../../components/show/clock'
-import { mul, put, rgb, turnX, turnZ, type Finish, type Mat, type Mood, type Solid, type V3 } from '../../components/show/solid3d'
-import { between } from './paint'
-import { MOVES } from './piMoves'
+import { clamp, lerp } from '../show/clock'
+import { mul, put, rgb, turnX, turnZ, type Finish, type Mat, type Mood, type Solid, type V3 } from '../show/solid3d'
+import { between } from './painter'
+import { MOVES } from './moves'
 
-/** Lab only: Pi in its cosy hood. Blender makes the pieces; every feeling is a row of numbers here, and springs carry Pi from one to the next. */
+/** Pi in its cosy hood. Blender makes the pieces; every feeling is a row of numbers here, and springs carry Pi from one to the next. */
 export interface Pen { draw(s: Solid, m: Mat, c?: V3 | string, f?: Finish): void }
 
 export const LIGHT: Mood = { sun: [0.52, 0.47, 0.42], sky: [0.66, 0.64, 0.68], floor: [0.62, 0.52, 0.56], top: rgb('#cfeaff'), low: rgb('#fff0f4'), light: [-0.5, 1, 0.75] }

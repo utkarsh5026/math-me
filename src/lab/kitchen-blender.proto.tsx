@@ -7,7 +7,8 @@ import { makeCanvas, useShow } from '../components/show/stage'
 import { Btn, PageTitle, Segmented } from '../components/ui'
 import { busyAt, canSend, clock, generate, START, wait, type Board, type State } from '../lib/kitchen'
 import { useTheme } from '../lib/theme'
-import { loadCast } from './blender/paint'
+import { loadModels } from '../components/buddies/painter'
+import castUrl from './blender/cast.bin?url'
 import { CastScene, comeClose, weigh, type Close } from './blender/scene'
 
 /**
@@ -22,7 +23,7 @@ const make = (look: Look, board: Board, state: State, dark: boolean, calm: boole
 
 export default function KitchenBlender() {
   const [ready, setReady] = useState<boolean | string>(false)
-  useEffect(() => { loadCast().then(() => setReady(true), (e: Error) => setReady(e.message)) }, [])
+  useEffect(() => { loadModels(castUrl).then(() => setReady(true), (e: Error) => setReady(e.message)) }, [])
   return (
     <div className="mx-auto max-w-2xl">
       <PageTitle title="Kitchen, by Blender" sub="The same game with sculpted cooks, guests, table and island." back="/lab" />

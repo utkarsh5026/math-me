@@ -4,7 +4,8 @@ import { Btn, Card, PageTitle, Segmented } from '../components/ui'
 import { HoldBtn } from '../components/PuzzleKit'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
-import Mascot, { type Mood } from '../components/Mascot'
+import Buddy from '../components/buddies/Buddy'
+import type { Feel } from '../components/buddies/body'
 import { bestKey, columns, deal, heapOf, isCold, isEmpty, LEVEL, LEVELS, moundRows, piMove, winningMoves, xpForWin, type Level } from '../lib/nim'
 import { markTried, setBest, useData } from '../lib/storage'
 import { completeOther } from '../lib/play'
@@ -16,20 +17,20 @@ import NimHowTo from '../components/NimHowTo'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 
 /**
- * Nim, direction C of the Corner prototypes: a duel against Pi with heaps of
+ * Nim, direction C of the Corner prototypes: a duel against Ip with heaps of
  * candies. Tap a candy to take it and every candy above it. Whoever takes
- * the last candy wins. The logic and Pi's play live in src/lib/nim.ts.
+ * the last candy wins. The logic and Ip's play live in src/lib/nim.ts.
  *
  * The look is direction A of the Nim piles prototypes: wrapped sweets heaped
  * in brick-pattern mounds on plates. Hover or focus a candy and everything a
  * tap would take lifts together. What you take arcs down into your bowl;
- * Pi first lights up what it is about to take, then it floats up into Pi's
+ * Ip first lights up what it is about to take, then it floats up into Ip's
  * bowl. Each candy keeps an id so motion can fly it from mound to bowl.
  */
 
 type Phase = 'ask' | 'you' | 'pi' | 'won' | 'lost'
 const PI_THINK_MS = 700
-/** How long Pi's pick stays lit before the candies leave, so you always see Pi's move. */
+/** How long Ip's pick stays lit before the candies leave, so you always see Ip's move. */
 const PI_AIM_MS = 520
 
 export default function Nim() {
@@ -45,7 +46,7 @@ export default function Nim() {
 
   return (
     <div className="mx-auto max-w-xl">
-      <PageTitle title="Nim" sub="Take the last candy to beat Pi." action={<HowToBtn onClick={help.show} />} />
+      <PageTitle title="Nim" sub="Take the last candy to beat Ip." action={<HowToBtn onClick={help.show} />} />
       <div className="mb-4 flex justify-center">
         <Segmented value={level} onChange={l => { setLevel(l); setStreak(0); next() }} options={LEVELS.map(l => ({ v: l, label: l }))} />
       </div>
@@ -53,8 +54,8 @@ export default function Nim() {
         onResult={won => { setStreak(s => (won ? s + 1 : 0)); if (!won) markTried('nim') }} onNext={() => next()} onTricky={() => next(true)} />
 
       <Strategy mode="nim">
-        <p className="mt-2 font-semibold leading-relaxed text-body">Start small. With two heaps, copying Pi wins: keep the heaps equal and Pi always has to break them. So what is the "equal" for three heaps?</p>
-        <p className="mt-2 font-semibold leading-relaxed text-body">Split every heap into 8s, 4s, 2s and 1s, the way you'd write it in binary. Look at the 8-4-2-1 view after Pi moves: Pi always leaves an even number in every column.</p>
+        <p className="mt-2 font-semibold leading-relaxed text-body">Start small. With two heaps, copying Ip wins: keep the heaps equal and Ip always has to break them. So what is the "equal" for three heaps?</p>
+        <p className="mt-2 font-semibold leading-relaxed text-body">Split every heap into 8s, 4s, 2s and 1s, the way you'd write it in binary. Look at the 8-4-2-1 view after Ip moves: Ip always leaves an even number in every column.</p>
       </Strategy>
       <AnimatePresence>{help.open && <NimHowTo onClose={help.close} />}</AnimatePresence>
     </div>
@@ -74,7 +75,7 @@ function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
   const [hover, setHover] = useState<{ heap: number; from: number } | null>(null)
   const [popped, setPopped] = useState(-1)
   const [phase, setPhase] = useState<Phase>(tricky ? 'ask' : 'you')
-  const [mood, setMood] = useState<Mood>('idle')
+  const [mood, setMood] = useState<Feel>('hello')
   const [said, setSaid] = useState(tricky ? 'Who should start this one?' : 'Your move. Tap a candy to take it and the ones above it.')
   const [bits, setBits] = useState(false)
   const [coach, setCoach] = useState<[number, number] | null>(null)
@@ -111,29 +112,29 @@ function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
       sfx.take(gone.length); sfx.swish(who === 'pi')
       if (who === 'you') {
         if (isEmpty(left)) {
-          setPhase('won'); setMood('dizzy'); setSaid('You took the last candy!'); sfx.win()
+          setPhase('won'); setMood('fume'); setSaid('You took the last candy!'); sfx.win()
           later(finish, 500)
           later(() => setCelebrate(true), 1300)
           return
         }
-        if (isCold(left)) { setMood('worried'); sfx.gulp() }
+        if (isCold(left)) { setMood('shock'); sfx.gulp() }
         later(() => piTurn(next), 350)
       } else if (isEmpty(left)) {
-        setPhase('lost'); setMood('smug'); setSaid('Pi took the last candy!'); sfx.piWins(); buzz(60); setBits(true); onResult(false)
-      } else if (isCold(left)) { setPhase('you'); setMood('idle'); setSaid('Your move.') }
-      else { setPhase('you'); setMood('worried'); setSaid('Pi looks worried. Your move.') }
+        setPhase('lost'); setMood('gloat'); setSaid('Ip took the last candy!'); sfx.piWins(); buzz(60); setBits(true); onResult(false)
+      } else if (isCold(left)) { setPhase('you'); setMood('wait'); setSaid('Your move.') }
+      else { setPhase('you'); setMood('oops'); setSaid('Ip looks worried. Your move.') }
     }, who === 'pi' ? PI_AIM_MS : 40)
   }
 
   function piTurn(cur: string[][]) {
-    setPhase('pi'); setMood('think'); setSaid('Pi is thinking…')
+    setPhase('pi'); setMood('think'); setSaid('Ip is thinking…')
     later(() => {
       const from = cur.map(h => h.length)
       const to = piMove(from, slip)
       if (!to) return
       const heap = heapOf(from, to)
       const n = from[heap] - to[heap]
-      setSaid(`Pi takes ${n} from heap ${heap + 1}.`); sfx.aim()
+      setSaid(`Ip takes ${n} from heap ${heap + 1}.`); sfx.aim()
       take(heap, to[heap], 'pi', cur)
     }, PI_THINK_MS)
   }
@@ -148,14 +149,14 @@ function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
   const doCoach = () => {
     const m = winningMoves(sizes)[0]
     coached.current = true
-    if (!m) { setCoach(null); setSaid('No move wins from here. Take one candy and hope Pi slips.'); return }
+    if (!m) { setCoach(null); setSaid('No move wins from here. Take one candy and hope Ip slips.'); return }
     const i = heapOf(sizes, m)
     setCoach([i, m[i]])
     setSaid(`Pi coaches: tap the glowing candy to leave ${m[i]} in that heap.`)
   }
 
   if (won && celebrate) return (
-    <Celebrate rang reward={won.reward} mood="dizzy" party kicker={`${level.toUpperCase()} · DUEL`} headline="You beat Pi!"
+    <Celebrate rang reward={won.reward} mood="party" kicker={`${level.toUpperCase()} · DUEL`} headline="You beat Ip!"
       sub={won.newBest ? 'New best streak' : won.coached ? 'Win one without coaching for 20 more XP' : 'A clean win, no coaching'}
       onAgain={onNext} againLabel="Next duel"
       tiles={<>
@@ -171,7 +172,7 @@ function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
   const size = heaps.length > 3 ? 24 : 30
   const rise = size * 0.78
   const moundHeight = (moundRows(max) - 1) * rise + size + 8
-  /** What lights up: Pi's (or your) take while it happens, else the hover preview on your turn. */
+  /** What lights up: Ip's (or your) take while it happens, else the hover preview on your turn. */
   const lit = (heap: number, i: number) => taking
     ? taking.heap === heap && i >= taking.from
     : phase === 'you' && !!hover && hover.heap === heap && i >= hover.from
@@ -180,7 +181,7 @@ function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
     <Card>
       <LayoutGroup>
         <div className="flex items-center gap-3">
-          <Mascot mood={mood} size={64} />
+          <Buddy who="ip" feel={mood} crown={phase === 'lost'} back="#7c56bd" className="size-28 rounded-3xl" />
           <div className="flex-1 rounded-2xl bg-soft px-3 py-2 font-bold" aria-live="polite">{said}</div>
         </div>
         <div className="mt-3 flex items-center gap-3">
@@ -188,7 +189,7 @@ function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
             <span>Streak <b className="num font-display text-lg text-ink">{streak}</b></span>
             <span>Best <b className="num font-display text-lg text-ink">{best}</b></span>
           </div>
-          <div className="w-1/2"><Bowl ids={tray.pi} label="Pi's bowl" batch={batch} size={size} /></div>
+          <div className="w-1/2"><Bowl ids={tray.pi} label="Ip's bowl" batch={batch} size={size} /></div>
         </div>
 
         <div className={`mt-4 flex items-end justify-center ${heaps.length > 3 ? 'gap-3' : 'gap-5'}`}>
@@ -204,7 +205,7 @@ function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
 
       {bits && (
         <div className="mt-4 rounded-2xl bg-soft p-3">
-          <p className="mb-2 text-center text-sm font-bold text-muted">Each heap split into {cols.join('s, ')}s. Pi always leaves an even count in every column.</p>
+          <p className="mb-2 text-center text-sm font-bold text-muted">Each heap split into {cols.join('s, ')}s. Ip always leaves an even count in every column.</p>
           <table className="num mx-auto font-display font-bold">
             <thead><tr><th className="px-2 text-muted">heap</th>{cols.map(c => <th key={c} className="px-3 text-muted">{c}</th>)}</tr></thead>
             <tbody>
@@ -221,7 +222,7 @@ function Duel({ level, tricky, streak, best, onResult, onNext, onTricky }: {
       {phase === 'ask' && (
         <div className="mt-4 flex gap-3">
           <Btn tone="white" depth={5} className="flex-1 px-3 text-base" onClick={() => { setPhase('you'); setSaid('Your move. Tap a candy to take it and the ones above it.') }}>I'll start</Btn>
-          <Btn tone="violet" depth={5} className="flex-1 px-3 text-base" onClick={() => { started.current ??= performance.now(); piTurn(heaps) }}>You start, Pi</Btn>
+          <Btn tone="violet" depth={5} className="flex-1 px-3 text-base" onClick={() => { started.current ??= performance.now(); piTurn(heaps) }}>You start, Ip</Btn>
         </div>
       )}
 

@@ -1,5 +1,6 @@
 import HowTo, { type Aim } from './HowTo'
-import Mascot from './Mascot'
+import { BuddyFace } from './buddies/Buddy'
+import { feelOf } from './buddies/faces'
 import { HexBoard, RaceMeter } from './HexPieces'
 import { chain, PI, race, YOU } from '../lib/hex'
 import type { Shot } from '../lib/howto'
@@ -15,7 +16,7 @@ function Board(_: HexStep, { demo: d }: Shot<HexDemo, HexTarget>, aim: Aim<HexTa
   const you = race(n, cells, YOU)
   return (
     <div style={{ minHeight: 330 }}>
-      <div className="mb-1 flex min-h-8 items-center"><Mascot mood={d.mood} size={44} /></div>
+      <div className="mb-1 flex min-h-8 items-center"><BuddyFace who="ip" feel={feelOf(d.mood)} size={56} /></div>
       <div className="mx-auto w-[min(100%,15rem)]">
         <HexBoard n={n} cells={cells} aiming={d.aiming} still={still}
           route={d.won ? [] : you.route.filter(i => cells[i] === 0)}

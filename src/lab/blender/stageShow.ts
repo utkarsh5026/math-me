@@ -1,7 +1,7 @@
 import { clamp, ease, lerp } from '../../components/show/clock'
 import { I, put, type V3 } from '../../components/show/solid3d'
-import { near, PiBody, WHITE, type Feel, type Pen } from './piBody'
-import { PiShow } from './piShow'
+import { near, PiBody, WHITE, type Feel, type Pen } from '../../components/buddies/body'
+import { PiShow } from '../../components/buddies/shows'
 
 /** Lab only: a round stage where Pi and Ip act with their whole body, alone, together, or in a short play. */
 export type Who = 'pi' | 'ip' | 'both'

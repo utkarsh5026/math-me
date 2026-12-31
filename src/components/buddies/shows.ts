@@ -1,8 +1,48 @@
-import { clamp, ease, lerp } from '../../components/show/clock'
-import { I, mix, put, rgb, type Mood, type V3 } from '../../components/show/solid3d'
-import { DARK, LIGHT, near, PiBody, WHITE, type Feel, type Pen } from './piBody'
-import { PiShow } from './piShow'
+import { clamp, ease, lerp } from '../show/clock'
+import { copyTo, I, Lens, mix, put, rgb, type Mood, type Painter, type V3 } from '../show/solid3d'
+import { DARK, LIGHT, near, PiBody, WHITE, type Feel, type Pen } from './body'
+import { castPainter } from './painter'
+import type { BuddyShow } from './useBuddies'
 import { flutterAt, follow, HILL, props, SCENES, SPOT, type Scene, type SceneName } from './scenes'
+
+/** Can this browser draw them at all? Building the painter answers that. */
+export const canDraw = () => castPainter() !== null
+/** How fine the shadows are; see pace.ts. */
+export const setShadows = (size: number) => { castPainter()?.shadows(size) }
+
+/** One of them by itself, up close. The other shows build on this. */
+export class PiShow implements BuddyShow {
+  readonly pi = new PiBody(); dark = false; at: readonly [number, number] | null = null
+  protected readonly lens = new Lens()
+  get resting() { return this.pi.calm && this.pi.since > 1 }
+  update(dt: number) { this.pi.look = this.at ?? [0, 0]; this.pi.update(dt) }
+  protected aim(aspect: number) { this.lens.look([0, 0.06, 0], 0, 0.08, 5.5, 0.52, aspect) }
+  protected solids(P: Pen) { this.pi.draw(P, I) }
+  draw(c: CanvasRenderingContext2D, w: number, h: number) {
+    const P = castPainter()
+    if (!P) return
+    this.aim(w / h); this.solids(P); P.flush(this.lens, c.canvas.width, c.canvas.height, this.mood); copyTo(c, P as unknown as Painter, c.canvas.width, c.canvas.height, w, h)
+    if (this.pi.feel === 'sleep') { const s = this.lens.see(this.head()), u = h * s.s; for (const i of [0, 1, 2]) { const k = this.pi.calm ? 0.3 + i * 0.25 : (this.pi.t * 0.35 + i / 3) % 1; c.globalAlpha = Math.sin(k * Math.PI); c.font = `700 ${u * (0.14 + k * 0.16)}px Fredoka, sans-serif`; c.fillStyle = this.dark ? '#f0e4ff' : '#8f74dc'; c.fillText('z', w * s.x + u * (0.6 + k * 0.4), h * s.y - u * (0.35 + k * 0.6)) } c.globalAlpha = 1 }
+  }
+  protected get mood(): Mood { return this.dark ? DARK : LIGHT }
+  protected head(): V3 { return [0, 0, 0] }
+}
+
+/** Pi or Ip in front of one plain colour, for any game to put beside its words. Buddy.tsx is how a page uses it. */
+export class SoloShow extends PiShow {
+  private readonly plain: Mood
+  constructor(who: 'pi' | 'ip', back: string) { super(); this.pi.sly = who === 'ip'; this.pi.room = 0.16; this.plain = { ...LIGHT, top: rgb(back), low: rgb(back) } }
+  protected override get mood() { return this.plain }
+  /** At rest between two feelings. Asleep or waiting, there's little to see. */
+  get quiet() { return this.pi.feel === 'wait' || this.pi.feel === 'sleep' }
+  feel(f: Feel) { if (f !== this.pi.feel) this.pi.set(f) }
+  /** 0 to 1: how far back to stand, to fit the crown in. */
+  private back = 0
+  override update(dt: number) { super.update(dt); this.back = this.pi.calm ? +this.pi.crown : near(this.back, +this.pi.crown, 6, dt) }
+  /** The crown goes to whoever just won. */
+  crown(on: boolean) { this.pi.crown = on }
+  protected override aim(aspect: number) { this.lens.look([0, 0.14 + this.back * 0.24, 0], 0, 0.06, (4.7 + this.back) * (aspect < 1 ? 1 / aspect : 1), 0.52, aspect) }
+}
 
 /** The sky as the sun goes down: day, a peach evening, then a warm night. */
 const blend = (a: readonly number[], b: readonly number[], k: number) => a.map((x, i) => lerp(x, b[i], k)) as unknown as V3
@@ -11,7 +51,7 @@ const NIGHT: Mood = { ...DARK, top: rgb('#4b3a72'), low: rgb('#a37196') }
 const skyAt = (k: number): Mood => { const [a, b, q] = k < 0.5 ? [LIGHT, EVENING, k * 2] : [EVENING, NIGHT, k * 2 - 1]; return { sun: blend(a.sun, b.sun, q), sky: blend(a.sky, b.sky, q), floor: blend(a.floor, b.floor, q), top: blend(a.top, b.top, q), low: blend(a.low, b.low, q), light: blend(a.light, b.light, q) } }
 const SECS = 3.2
 
-/** Lab only: the top of Home. Pi stands on a hill to greet you, Ip is never far away, and the sky follows the theme. */
+/** The top of Home. Pi stands on a hill to greet you, Ip is never far away, and the sky follows the theme. */
 export class HomeShow extends PiShow {
   readonly twin = new PiBody()
   /** 0 by day, 1 by night, in between while it changes. */
@@ -22,7 +62,10 @@ export class HomeShow extends PiShow {
   onBusy?: (busy: false | 'scene' | 'sky') => void
   /** The sun or the moon has arrived. */
   onSky?: (night: boolean) => void
-  constructor() { super(); this.twin.sly = true; this.twin.room = 0; this.pi.room = 0.12; this.stand(); this.pi.set('hello'); this.until = 3.2 }
+  constructor(hello: Feel = 'hello') { super(); this.twin.sly = true; this.twin.room = 0; this.pi.room = 0.12; this.stand(); this.pi.set(hello); this.until = 3.2 }
+  get quiet() { return !this.scene && !this.changing && !this.until && this.puff > 0.7 }
+  /** Left alone, Pi has a nap until somebody comes back. */
+  doze(asleep: boolean) { if (asleep) { this.stop(1e9); this.until = 0; this.pi.set('sleep') } else this.say('hello') }
   override get resting() { return super.resting && !this.changing && !this.until && !this.scene && this.drawn === this.night }
   /** The sky as last drawn: with reduced motion it changes in one step, and that step still has to be painted. */
   private drawn = -1
@@ -94,9 +137,10 @@ export class HomeShow extends PiShow {
   }
 }
 
-/** Lab only: Ip on the card for the games you play against it. The sky is the card's own purple. */
+/** Ip on the card for the games you play against it. The sky is the card's own purple. */
 const PURPLE: Mood = { ...LIGHT, top: rgb('#7c56bd'), low: rgb('#7c56bd') }
 export class RivalShow extends PiShow {
+  get quiet() { return this.pi.since > 2 }
   private t = 0; private next = 4; private i = 0
   constructor() { super(); this.pi.sly = true; this.pi.room = 0.25; this.pi.set('hello') }
   protected override get mood() { return PURPLE }
@@ -124,7 +168,7 @@ const TALK: readonly { beats: readonly Beat[]; again: readonly Beat[]; every: nu
     every: 8, again: [{ at: 0, who: 'pi', feel: 'cross', face: -0.95 }, { at: 0, who: 'ip', feel: 'cross', face: 0.95 }, { at: 3, who: 'pi', feel: 'hello', face: 0 }, { at: 3.4, who: 'ip', feel: 'cheeky', face: 0 }] },
 ]
 
-/** Lab only: the first thing a player sees. */
+/** The first thing a player sees. */
 export class MeetShow extends PiShow {
   readonly twin = new PiBody()
   step = 0
@@ -132,8 +176,8 @@ export class MeetShow extends PiShow {
   /** Somebody says something. */
   onSay?: (who: 'pi' | 'ip', text: string) => void
   constructor() { super(); this.twin.sly = true; for (const b of [this.pi, this.twin]) { b.floor = true; b.room = 0.3 } this.pi.room = 1; this.go(0) }
-  go(step: number) { this.step = step; this.start = this.t; this.todo = [...TALK[step].beats]; if (!step) this.ipIn = 0; this.quiet() }
-  private quiet() { this.pi.talking = this.twin.talking = false }
+  go(step: number) { this.step = step; this.start = this.t; this.todo = [...TALK[step].beats]; if (!step) this.ipIn = 0; this.hushed() }
+  private hushed() { this.pi.talking = this.twin.talking = false }
   poke(right: boolean) { const b = this.step && !right ? this.twin : this.pi; b.set(b.sly ? 'fume' : 'giggle') }
   override get resting() { return false }
   override update(dt: number) {
@@ -141,9 +185,9 @@ export class MeetShow extends PiShow {
     let t = this.t - this.start
     for (const b of this.todo) if (b.at <= t) {
       const who = b.who === 'pi' ? pi : twin; if (b.feel) who.set(b.feel); if (b.face !== undefined) this.face[b.who] = b.face
-      if (b.say) { this.quiet(); who.talking = true; this.hush = this.t + 0.5 + b.say.length * 0.052; this.onSay?.(b.who, b.say) }
+      if (b.say) { this.hushed(); who.talking = true; this.hush = this.t + 0.5 + b.say.length * 0.052; this.onSay?.(b.who, b.say) }
     }
-    this.todo = this.todo.filter(b => b.at > t); if (this.t > this.hush) this.quiet()
+    this.todo = this.todo.filter(b => b.at > t); if (this.t > this.hush) this.hushed()
     if (!this.todo.length && !calm) { const last = Math.max(...TALK[step].beats.map(b => b.at)) + 4; t -= last; if (t > 0) { this.start += TALK[step].every; this.todo = TALK[step].again.map(b => ({ ...b, at: b.at + last - TALK[step].every + t + 0.01 })) } }
     // Ip tiptoes in from the wings, right up behind Pi's shoulder, then steps back to its own place.
     this.ipIn = step ? (calm ? 1 : Math.min(1, this.ipIn + dt / 1.5)) : 0

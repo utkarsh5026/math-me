@@ -1,9 +1,9 @@
-import { clamp, ease, lerp } from '../../components/show/clock'
-import { I, put, type V3 } from '../../components/show/solid3d'
-import { WHITE, type Feel, type PiBody, type Pen } from './piBody'
+import { clamp, ease, lerp } from '../show/clock'
+import { I, put, type V3 } from '../show/solid3d'
+import { WHITE, type Feel, type PiBody, type Pen } from './body'
 
 /**
- * Lab only: the little things Pi and Ip get up to at the top of Home while
+ * The little things Pi and Ip get up to at the top of Home while
  * nobody touches anything. A scene is data: for each of them, where to be when,
  * in what mood and facing which way; plus whatever they carry. HomeShow plays
  * one after another with a rest in between.

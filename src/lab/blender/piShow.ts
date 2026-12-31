@@ -1,27 +1,8 @@
-import type { Show } from '../../components/show/stage'
 import { clamp, ease, lerp } from '../../components/show/clock'
-import { box, copyTo, I, Lens, put, type Mood, type Painter, type Solid, type V3 } from '../../components/show/solid3d'
+import { box, I, put, type Solid, type V3 } from '../../components/show/solid3d'
 import { GROUPS } from '../../lib/home'
-import { castPainter } from './paint'
-import { DARK, LIGHT, near, PiBody, SWEETS, WHITE, type Feel, type Pen } from './piBody'
-
-/** Lab only: Pi by itself, up close, to turn round. */
-export class PiShow implements Show {
-  readonly pi = new PiBody(); dark = false; at: readonly [number, number] | null = null
-  protected readonly lens = new Lens()
-  get resting() { return this.pi.calm && this.pi.since > 1 }
-  update(dt: number) { this.pi.look = this.at ?? [0, 0]; this.pi.update(dt) }
-  protected aim(aspect: number) { this.lens.look([0, 0.06, 0], 0, 0.08, 5.5, 0.52, aspect) }
-  protected solids(P: Pen) { this.pi.draw(P, I) }
-  draw(c: CanvasRenderingContext2D, w: number, h: number) {
-    const P = castPainter()
-    if (!P) return
-    this.aim(w / h); this.solids(P); P.flush(this.lens, c.canvas.width, c.canvas.height, this.mood); copyTo(c, P as unknown as Painter, c.canvas.width, c.canvas.height, w, h)
-    if (this.pi.feel === 'sleep') { const s = this.lens.see(this.head()), u = h * s.s; for (const i of [0, 1, 2]) { const k = this.pi.calm ? 0.3 + i * 0.25 : (this.pi.t * 0.35 + i / 3) % 1; c.globalAlpha = Math.sin(k * Math.PI); c.font = `700 ${u * (0.14 + k * 0.16)}px Fredoka, sans-serif`; c.fillStyle = this.dark ? '#f0e4ff' : '#8f74dc'; c.fillText('z', w * s.x + u * (0.6 + k * 0.4), h * s.y - u * (0.35 + k * 0.6)) } c.globalAlpha = 1 }
-  }
-  protected get mood(): Mood { return this.dark ? DARK : LIGHT }
-  protected head(): V3 { return [0, 0, 0] }
-}
+import { PiShow } from '../../components/buddies/shows'
+import { near, SWEETS, WHITE, type Feel, type Pen } from '../../components/buddies/body'
 
 /** Where each region floats. */
 const SPOT: readonly V3[] = GROUPS.map((_, i) => [i * 4.1, Math.sin(i * 1.7) * 0.35, i % 2 ? -1 : 0]), TREE = '#ffffff'

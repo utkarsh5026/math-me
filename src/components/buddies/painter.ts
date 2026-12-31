@@ -1,27 +1,33 @@
-import { mul, rgb, shapeOf, sub, type Brush, type Finish, type Lens, type Mat, type Mood, type Solid, type V3 } from '../../components/show/solid3d'
-import castUrl from './cast.bin?url'
+import { mul, rgb, shapeOf, sub, type Brush, type Finish, type Lens, type Mat, type Mood, type Solid, type V3 } from '../show/solid3d'
+import { unpack, type Model } from './pack'
 
 /**
- * Lab only: the app's painter (src/components/show/solid3d.ts) with one thing
- * added. Models made in Blender carry a colour, a shine and a share of light
- * for every corner, so one solid can have many colours and soft shadows in its
- * creases. Solids made in code are painted as before. If the Blender look is
- * picked, this belongs in solid3d.ts.
+ * Paints models made in Blender: the app's painter (src/components/show/solid3d.ts)
+ * with a colour, a shine and a share of light for every corner, so one solid
+ * can have many colours and soft shadows in its creases. Solids made in code
+ * are painted as before.
  */
-interface Model { name: string; mid: V3; half: number; verts: number; tris: number }
 interface Item extends Finish { s: Solid; m: Mat; c: V3 }
 interface Mesh { a: WebGLVertexArrayObject; n: number; model?: Model }
 
 const cast = new Map<string, Model & { v: number; i: number; bin: ArrayBuffer }>(), asked = new Map<string, Promise<void>>()
-async function load(url: string) {
-  const got = await fetch(url)
-  if (!got.ok) throw new Error(`models: ${got.status}`)
-  const bin = await got.arrayBuffer(), size = new DataView(bin).getUint32(0, true)
+/** Hands over models: a list of them, then 16 bytes a corner and three numbers a triangle for each. */
+export function addModels(bin: ArrayBuffer) {
+  const size = new DataView(bin).getUint32(0, true)
   let at = 4 + size
   for (const m of JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, size))) as Model[]) { const i = at + m.verts * 16; cast.set(m.name, { ...m, v: at, i, bin }); at = i + Math.ceil((m.tris * 6) / 4) * 4 }
 }
-/** Fetches a file of models once. */
-export function loadCast(url = castUrl) { if (!asked.has(url)) asked.set(url, load(url)); return asked.get(url)! }
+export const hasModel = (name: string) => cast.has(name)
+async function load(url: string, packed: boolean) {
+  const got = await fetch(url)
+  if (!got.ok || !got.body) throw new Error(`models: ${got.status}`)
+  addModels(packed ? unpack(await new Response(got.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : await got.arrayBuffer())
+}
+/** Fetches a file of models once. `packed` is what the app ships (pack.ts); the lab's own files come as they are. */
+export function loadModels(url: string, packed = false) {
+  if (!asked.has(url)) asked.set(url, load(url, packed).catch((e: Error) => { asked.delete(url); throw e }))
+  return asked.get(url)!
+}
 /** The triangles in a list of solids, whoever made them. */
 export const trianglesIn = (s: Solid) => cast.get(s)?.tris ?? (shapeOf(s)?.i.length ?? 0) / 3
 
@@ -63,21 +69,29 @@ export class CastPainter implements Brush {
   readonly cv = document.createElement('canvas')
   private readonly gl: WebGL2RenderingContext
   private readonly main: WebGLProgram; private readonly dark: WebGLProgram; private readonly sky: WebGLProgram
-  private readonly fb: WebGLFramebuffer; private readonly tex: WebGLTexture
+  private readonly fb: WebGLFramebuffer; private tex: WebGLTexture | null = null
   private readonly meshes = new Map<Solid, Mesh>()
   private readonly locs = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>()
   private list: Item[] = []
-  private readonly SIZE = 1536
+  private size = 0
   constructor() {
     const gl = this.cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'low-power' })
     if (!gl) throw new Error('no WebGL 2')
     this.gl = gl
-    const prog = (v: string, f: string) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]] as const) { const h = gl.createShader(t)!; gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(h) ?? 'shader'); gl.attachShader(p, h) } gl.linkProgram(p); this.locs.set(p, new Map()); return p }
+    // Start all three before asking about any: a phone can build them side by side, and asking makes it wait.
+    const prog = (v: string, f: string) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]] as const) { const h = gl.createShader(t)!; gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h) } gl.linkProgram(p); this.locs.set(p, new Map()); return p }
     this.main = prog(VS, FS); this.dark = prog(SV, SF); this.sky = prog(BV, BF)
-    this.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, this.SIZE, this.SIZE)
-    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
-    this.fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.tex, 0); gl.drawBuffers([gl.NONE]); gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    for (const p of [this.main, this.dark, this.sky]) if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p) || 'shader')
+    this.fb = gl.createFramebuffer(); this.shadows(1536)
     gl.vertexAttrib4f(2, 1, 1, 1, 1); gl.vertexAttrib1f(3, 1)
+  }
+  /** How fine the shadows are, in points across. Fewer is faster. */
+  shadows(size: number) {
+    if (size === this.size) return
+    this.size = size; const gl = this.gl
+    gl.deleteTexture(this.tex); this.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, size, size)
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.tex, 0); gl.drawBuffers([gl.NONE]); gl.bindFramebuffer(gl.FRAMEBUFFER, null)
   }
   private u(p: WebGLProgram, name: string) { const m = this.locs.get(p)!; if (!m.has(name)) m.set(name, this.gl.getUniformLocation(p, name)); return m.get(name)! }
   private mesh(s: Solid): Mesh {
@@ -110,7 +124,7 @@ export class CastPainter implements Brush {
     const gl = this.gl, L = unit(mood.light), r = unit(cross([0, 1, 0], L)), up = cross(L, r), S = 1 / 6.4, Z = 1 / 14, c: V3 = [0, 0.8, -0.6]
     const LP = new Float32Array([r[0] * S, up[0] * S, -L[0] * Z, 0, r[1] * S, up[1] * S, -L[1] * Z, 0, r[2] * S, up[2] * S, -L[2] * Z, 0, -dot(r, c) * S, -dot(up, c) * S, dot(L, c) * Z, 1])
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.viewport(0, 0, this.SIZE, this.SIZE); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(this.dark); gl.uniformMatrix4fv(this.u(this.dark, 'LP'), false, LP)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.viewport(0, 0, this.size, this.size); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(this.dark); gl.uniformMatrix4fv(this.u(this.dark, 'LP'), false, LP)
     const one = (p: WebGLProgram, i: Item) => { const q = i.slice; gl.uniformMatrix4fv(this.u(p, 'M'), false, i.m); gl.uniform4fv(this.u(p, 'K'), q?.by ?? [0, 0, 0, 0]); gl.uniform2f(this.u(p, 'R'), q?.from ?? -1, q?.to ?? 1); const g = this.mesh(i.s); gl.bindVertexArray(g.a); return g.n }
     for (const i of this.list) if (i.shadow !== false) gl.drawElements(gl.TRIANGLES, one(this.dark, i), gl.UNSIGNED_SHORT, 0)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT)

@@ -7,11 +7,12 @@ import { GROUPS, WHY } from '../lib/home'
 import { deal, heapOf, isCold, isEmpty, LEVEL, piMove, taken, type Heaps } from '../lib/nim'
 import { sfx } from '../lib/sound'
 import { useTheme } from '../lib/theme'
-import { castPainter, loadCast } from './blender/paint'
-import type { Feel } from './blender/piBody'
+import { castPainter, loadModels } from '../components/buddies/painter'
+import type { Feel } from '../components/buddies/body'
 import { GuideShow } from './blender/piShow'
 import { StageShow, STORY, type Who } from './blender/stageShow'
 import { DuelShow } from './blender/duelShow'
+import castUrl from './blender/cast.bin?url'
 import piUrl from './blender/pi.bin?url'
 
 /** Step C7 of docs/characters: Pi in a cosy hood, who shows you round and gets up to things. */
@@ -32,7 +33,7 @@ const nameOf = (m: string) => ALL_PUZZLES.find(g => g.mode === m)?.title ?? m
 
 export default function PiBlender() {
   const [ready, setReady] = useState<boolean | string>(false)
-  useEffect(() => { Promise.all([loadCast(), loadCast(piUrl)]).then(() => setReady(castPainter() ? true : 'this browser has no WebGL 2'), (e: Error) => setReady(e.message)) }, [])
+  useEffect(() => { Promise.all([loadModels(castUrl), loadModels(piUrl)]).then(() => setReady(castPainter() ? true : 'this browser has no WebGL 2'), (e: Error) => setReady(e.message)) }, [])
   return (
     <div className="mx-auto max-w-2xl">
       <PageTitle title="Pi and Ip" sub="Pi is on your side. Ip is its naughty twin. Now they act with their whole body." back="/lab" />

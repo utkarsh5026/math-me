@@ -2,7 +2,7 @@ import { busyAt, STATIONS, type Station } from '../../lib/kitchen'
 import { KitchenScene, type Options } from '../../components/kitchenScene'
 import { clamp, lerp } from '../../components/show/clock'
 import { copyTo, I, mix, put, rgb, type Finish, type Mat, type Mood, type Painter, type Solid, type V3 } from '../../components/show/solid3d'
-import { between, castPainter, trianglesIn } from './paint'
+import { between, castPainter, trianglesIn } from '../../components/buddies/painter'
 
 /**
  * Lab only: Kitchen's scene with its cast sculpted in Blender. It is the same
