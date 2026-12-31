@@ -1,6 +1,6 @@
 """
 Packs the models the app itself uses: Pi and Ip into src/components/buddies/buddies.bin, Nim's table into src/components/nimTable.bin, Make 24's dough into src/components/targetDough.bin,
-Pancakes' picnic into src/components/pancakePicnic.bin.
+Pancakes' picnic into src/components/pancakePicnic.bin, and Curtain's theatre into src/components/curtainTheatre.bin.
 
     python src/lab/blender/pack.py        (needs numpy, not Blender)
 
@@ -57,5 +57,8 @@ slide = read('slide')
 pack(list(slide), slide, 'slideTray.bin')
 dough = read('dough')
 pack(list(dough), dough, 'targetDough.bin')
-# Too big to keep, so build.py cakes comes first.
+# Too big to keep, so build.py cakes, or build.py curtain, comes first.
 if os.path.exists(os.path.join(HERE, 'cakes.bin')): cakes = read('cakes'); pack(list(cakes), cakes, 'pancakePicnic.bin')
+if os.path.exists(os.path.join(HERE, 'curtain.bin')):
+    # Curtain's script makes a paper shadow play too, which the app doesn't use.
+    curtain = {k: v for k, v in read('curtain').items() if not k.startswith(('paper', 'hill', 'cHole')) and k not in ('cFlap', 'cRim', 'chick')}; pack(list(curtain), curtain, 'curtainTheatre.bin')

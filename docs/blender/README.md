@@ -63,6 +63,7 @@ What it doesn't give: feelings, sound, a good idea. Those are still ours.
 | **Slide** | A toy tray on a playroom floor | The shared soft daylight | Painted wood | From high above | Mint, with yellow, pink and blue blocks |
 | **Make 24** | A baker's table | The shared soft daylight | Dough, a wooden board, cloth | Down at the table | Cream and pale blue |
 | **Pancakes** | A picnic on a hill, trees and clouds | The shared soft daylight | Thick, soft pancakes | From the side, low | Sky blue, green, gold |
+| **Curtain** | A small theatre, from the stalls | A dark house, one spotlight and warm footlights | Velvet, brass, old boards | Straight on, from behind the audience | Crimson, plum, gold |
 
 These four were made before the rule and share a light. That daylight is now used up: the next game brings its own.
 
@@ -122,7 +123,7 @@ Flat today, or already in 3D with the models half made. In this order.
 | ✅ #196 | **Make 24** | 2 | W or S | Four lumps of dough with their numbers pressed in. Squash two together and they become one. The last goes on Pi's scale, and 24 rings the bell. Numbers always face you |
 | 💡 | **Beat Tables** | 2 | W | A toy xylophone at your feet, notes rolling down a road to it, and a soft-toy band that arrives as you keep the beat |
 | 💡 | **Past Me** | 8 | W | A model stage seen from the front: crates with height, doors that sink, pads that give under your feet. Pi is the actor and its own past selves |
-| 🧪 | **Curtain** | 7 | W | Two worlds in the lab (`/lab/curtain`): a dark velvet theatre seen from behind the audience, and a paper shadow play lit by a lantern. Ip is the magician and Pi watches with you |
+| ✅ #203 | **Curtain** | 7 | W | A small dark velvet theatre seen from the stalls. Ip is the magician, Pi sits with you, and they both talk |
 | 💡 | **Wrap** | 6 | W or S | Belts over real rollers, so you see what leaves on the right travel under and come up on the left |
 | 💡 | **Dollar Game** | 7 | W | A village at evening. Out of debt, a window lights and the chimney smokes. Coins roll along the paths |
 
@@ -224,6 +225,7 @@ Build a shared part inside the first game that needs it, and share it on the sec
 
 ## Log
 
+- 2026-12-31 · #203 · **Curtain** is a velvet theatre in the app, picked by the user over the paper shadow play. 68 KB of models. New: a spotlight, small lamps and hanging cloth in the painter; a show that is handed the whole scene and works out the moves itself, so nothing can get out of step; and characters who talk (`curtainTalk.ts`). Learned from the user: Pi never sets the challenge, Ip does; and a face must have its own light in a dark place. Nobody has measured its speed on a phone.
 - 2026-12-31 · **Curtain** is in the lab in two worlds, waiting for the user to choose. Each fits the new rule: no finished game shares its light. Learned: a face with glowing eyes on a dark body is spooky, so Pi's shadow is a puppet of coloured paper; black cards that cross melt into one shape unless each has a lit rim; and a number that is hidden must not be drawn at all, or its edges show.
 - 2026-12-31 · The user: the Blender games were starting to feel the same. Added [A world of its own](#a-world-of-its-own): five choices for every game, and at most one shared with any finished game. "One look for the whole app" is now "one cast".
 - 2026-12-31 · #198 · **Pancakes** is a picnic with Pi on a flying spatula, picked by the user from two playable looks (the other was a kitchen). One show runs the game and two pictures paint it, so 3D can take over from the flat one in the middle of a flip. Nobody has measured its speed on a phone. New shared parts: a finish that bends a round soft model on the phone's graphics chip (`bend` in `show/solid3d.ts`), so one stiff model from Blender can flop in every way; `picture`, `outline` and `solid` moved from `slide.py` into `build.py` for every script; a rug dropped over a hill by Blender's cloth physics (`cakes.py`; a cloth over a round table, a plate, a jug and a glass are in that file in #198's lab commit). Learned: when you look down at round things of different widths, the band you press for each one doesn't meet the next unless both use the same edge. Sweep every pixel in the test, not only the numbers. And ask the camera at rest, not the one that has stepped back for a big flip, or fast players lose presses.

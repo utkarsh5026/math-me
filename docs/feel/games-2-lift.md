@@ -223,7 +223,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Curtain
-**Status:** 🧪 `claude/busy-heisenberg-38ddmt` · **Wave:** 4 · **Today:** 7 of 12 · **Route:** C · **Size:** S
+**Status:** ✅ #203 · **Wave:** 4 · **Today:** 10 of 12 · **Route:** C · **Size:** S
 
 **Today.** You study a row of cards, they turn face down, Pi the magician does a trick on them, and you sort the row blind. The cards turn in 3D and fly in arcs, with a spotlight, a drum hit for each move and a drumroll at the reveal (`CardRow`, `Spotlight`, `TrickBanner`, `Magician` in `CurtainPieces.tsx`). It's the closest of this group. What it doesn't have is a curtain.
 
@@ -234,9 +234,9 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **Sorted:** the audience stands up, hats in the air, and Pi hands you the wand.
 - **Not sorted:** a gasp along the row at the first wrong card, and the curtain drops half way with Pi looking round it.
 
-**Who does the trick:** Ip, not Pi (the user, 31 December 2026: it's the one setting the challenge). Pi watches with you and gives nothing away before the reveal. The build has to change "Pi's trick" to Ip's everywhere: the page, How to play, `README.md`.
+**Who does the trick:** Ip, not Pi (the user, 31 December 2026: it's the one setting the challenge). Pi watches with you and gives nothing away before the reveal.
 
-**In the lab:** `/lab/curtain`, on the real rules (`src/lab/blender/curtainShow.ts`, models in `curtain.py`).
+**Built:** Front row, picked by the user over a paper shadow play (its models are still in `curtain.py`). They asked for both of them to talk, so Ip and Pi have lines for every moment (`src/lib/curtainTalk.ts`), never told the row. With 3 stars Ip's hat flies to Pi.
 
 | Moment | Today | Front row | Shadow play |
 |---|---|---|---|
@@ -248,7 +248,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 | Sorted | Mint, a hop | House lights up, the audience jumps, hats fly, Pi flies up to cheer and Ip has a tantrum | Day breaks, and the paper turns to colour |
 | Not sorted | Coral, a shake | The light goes to the first wrong card, the curtain sinks in a little, and Ip gloats | The lantern burns red |
 
-**Files.** `CurtainPieces.tsx`, `Curtain.tsx`. **Don't** let the audience react to your moves before the reveal, or they'd be a hint. Cards must still be easy to follow, so nothing passes in front of them. **Done when** a second row starts as quickly as today.
+**Files.** `curtainTheatre.ts`, `CurtainStage.tsx`, `curtainTalk.ts`, `Curtain.tsx`. **Don't** let the audience react to your moves before the reveal, or they'd be a hint. Cards must still be easy to follow, so nothing passes in front of them. **Done when** a second row starts as quickly as today.
 
 ---
 

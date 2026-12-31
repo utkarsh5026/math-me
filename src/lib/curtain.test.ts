@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
-import { apply, applyAll, between, distances, generate, isSorted, LEVELS, levelKey, moveLabel, movesFor, PI_MOVES, pool, RULES, shuffleShow, solve, sortedRow, starsFor, undoes, xpForBoard, type Move } from './curtain'
+import { apply, applyAll, between, distances, generate, isSorted, LEVELS, levelKey, moveLabel, movesFor, TRICK_MOVES, pool, RULES, shuffleShow, solve, sortedRow, starsFor, undoes, xpForBoard, type Move } from './curtain'
 
 // Independent model: the four moves written by hand, card by card, and a plain BFS from each row
 // forward to sorted (no use of the "every move has an undo" shortcut the module relies on).
@@ -115,7 +115,7 @@ describe('curtain: par and the solver', () => {
   })
 })
 
-describe("curtain: Pi's trick", () => {
+describe("curtain: Ip's trick", () => {
   it('knows which move cancels the one before it', () => {
     expect(undoes({ k: 'swap', i: 1 }, { k: 'swap', i: 1 })).toBe(true)
     expect(undoes({ k: 'swap', i: 1 }, { k: 'swap', i: 2 })).toBe(false)
@@ -143,10 +143,10 @@ describe("curtain: Pi's trick", () => {
     for (const n of [4, 5, 6, 7]) for (const k of n === 7 ? [1, 2, 3, 4] : [1, 2, 3]) for (let t = 0; t < (n === 7 ? 8 : 25); t++) {
       const start = generate(n === 4 ? 'Learn' : n === 5 ? 'Easy' : n === 6 ? 'Hard' : 'Expert', rng).shown
       const tr = shuffleShow(start, k, rng)!
-      expect(tr.pi).toHaveLength(k)
-      expect(applyAll(start, tr.pi)).toEqual(tr.row)
+      expect(tr.trick).toHaveLength(k)
+      expect(applyAll(start, tr.trick)).toEqual(tr.row)
       expect(bruteMoves([...start], tr.row)).toBe(k)
-      for (let i = 1; i < k; i++) expect(undoes(tr.pi[i - 1], tr.pi[i])).toBe(false)
+      for (let i = 1; i < k; i++) expect(undoes(tr.trick[i - 1], tr.trick[i])).toBe(false)
       expect(isSorted(tr.row)).toBe(false)
     }
   })
@@ -169,9 +169,9 @@ describe('curtain: boards', () => {
         expect(b.par).toBeLessThanOrEqual(r.par[1])
         expect(isSorted(b.row)).toBe(false)
         expect(pool(level)).toContain(b.shown.join())
-        expect(b.pi).toHaveLength(PI_MOVES[level])
-        expect(applyAll(b.shown, b.pi)).toEqual(b.row)
-        expect(between(b.shown, b.row)).toBe(PI_MOVES[level])
+        expect(b.trick).toHaveLength(TRICK_MOVES[level])
+        expect(applyAll(b.shown, b.trick)).toEqual(b.row)
+        expect(between(b.shown, b.row)).toBe(TRICK_MOVES[level])
       }
     })
   }
@@ -198,8 +198,8 @@ describe('curtain: scoring', () => {
     expect([starsFor(3, 3, true), starsFor(6, 3, true)]).toEqual([2, 1])
   })
 
-  it("gives more XP on harder levels, 10 for each of Pi's moves and more for 3 stars, and tags levels", () => {
-    expect(PI_MOVES).toEqual({ Learn: 1, Easy: 2, Hard: 3, Expert: 4 })
+  it("gives more XP on harder levels, 10 for each of Ip's moves and more for 3 stars, and tags levels", () => {
+    expect(TRICK_MOVES).toEqual({ Learn: 1, Easy: 2, Hard: 3, Expert: 4 })
     expect([xpForBoard('Learn', 2), xpForBoard('Easy', 2), xpForBoard('Hard', 2), xpForBoard('Hard', 3)]).toEqual([40, 80, 130, 150])
     expect([xpForBoard('Expert', 2), xpForBoard('Expert', 3)]).toEqual([190, 210])
     expect(levelKey('Easy')).toBe('curtain:Easy')

@@ -628,13 +628,21 @@ export const sfx = {
   tada() { if (!on()) return; tone(392, 0, 0.16, 'triangle', 0.13); [523, 659, 784].forEach(f => tone(f, 0.14, 0.55, 'triangle', 0.1)); tone(1568, 0.2, 0.25, 'sine', 0.06) },
   /** Curtain: a wrong reveal, a soft two-note "wah-wah", gentler than `wrong`. */
   womp() { if (!on()) return; tone(330, 0, 0.24, 'triangle', 0.11, 290); tone(262, 0.24, 0.42, 'triangle', 0.11, 196) },
-  /** Curtain, Pi's trick starts: a sparkly rising run over a soft whoosh ("abracadabra"). */
+  /** Curtain: Ip or Pi says something, a few blips of babble, as many as the line is long. Ip is low and buzzy, Pi high and round. */
+  curtainSay(who: 'ip' | 'pi', letters: number) { if (!on()) return; const f = who === 'ip' ? 250 : 620; for (let i = 0; i < Math.min(7, 2 + Math.round(letters / 7)); i++) { const p = f * [1, 1.18, 0.92, 1.26, 1.05, 0.88, 1.15][i]; tone(p, i * 0.085, 0.07, who === 'ip' ? 'sawtooth' : 'triangle', who === 'ip' ? 0.028 : 0.06, p * (who === 'ip' ? 0.86 : 1.14)) } },
+  /** Curtain: heavy velvet sliding open. */
+  curtainCloth() { if (!on()) return; hiss(0, 0.55, 0.09, 500, 1800); hiss(0.1, 0.4, 0.045, 2600, 700) },
+  /** Curtain: the audience claps, longer and thicker with more stars. */
+  curtainClap(stars = 1) { if (!on()) return; const s = 0.7 + stars * 0.45, many = 10 + stars * 14; for (let i = 0; i < many; i++) { const t = (i / many) * s; hiss(t + Math.random() * 0.05, 0.03, 0.05 * (1 - (t / s) * 0.7), 1500 + Math.random() * 900, 900) } },
+  /** Curtain: with full marks Ip's hat flies over to Pi, a whistle up and a soft pop. */
+  curtainHat() { if (!on()) return; tone(520, 0, 0.42, 'sine', 0.08, 1240); tone(880, 0.55, 0.1, 'triangle', 0.12, 1320) },
+  /** Curtain, Ip's trick starts: a sparkly rising run over a soft whoosh ("abracadabra"). */
   curtainAbra() { if (!on()) return; [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, i * 0.06, 0.18, 'sine', 0.07)); tone(300, 0, 0.35, 'sine', 0.05, 900) },
-  /** Curtain, the stage lights go down for Pi's trick: a switch click and a low thump. */
+  /** Curtain, the stage lights go down for Ip's trick: a switch click and a low thump. */
   curtainLights() { if (!on()) return; tone(1800, 0, 0.02, 'square', 0.02); tone(120, 0.01, 0.2, 'sine', 0.14, 70) },
-  /** Curtain, a drum hit under each of Pi's moves. */
+  /** Curtain, a drum hit under each of Ip's moves. */
   curtainHit() { if (!on()) return; tone(150, 0, 0.12, 'sine', 0.2, 80); tone(95, 0, 0.05, 'square', 0.03) },
-  /** Curtain, Pi's trick is over and your turn starts: two rising notes. */
+  /** Curtain, Ip's trick is over and your turn starts: two rising notes. */
   curtainYours() { if (!on()) return; tone(784, 0, 0.1, 'triangle', 0.1); tone(1175, 0.09, 0.18, 'triangle', 0.1) },
   /** Sprint: the level steps up, a short major arpeggio (lighter than levelUp, which is for XP levels). */
   stepUp() { if (!on()) return; [523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.12, 'triangle', 0.1)) },

@@ -1,13 +1,12 @@
-import { useRef, type ComponentProps, type ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { Btn, PALETTE, type Tone } from './ui'
-import Mascot from './Mascot'
 import { moveLabel, type Move } from '../lib/curtain'
 
 /**
- * Curtain's pieces, shared by the game (src/pages/Curtain.tsx) and its How to
- * play sheet: the row of cards, the ⇄ swap handles, the three whole-row move
- * buttons and the move tape.
+ * Curtain's flat pieces, shared by the game (src/pages/Curtain.tsx) and its How
+ * to play sheet: the three whole-row move buttons, the move tape, and the row of
+ * cards for where the 3D theatre (curtainTheatre.ts) can't be shown.
  *
  * Cards turn face down in a wave when the row hides and face up left to right
  * on the reveal. Every move sends the cards that change place on an arc
@@ -95,24 +94,7 @@ export function CardRow({ row, down, wave = 'quick', verdict = null, glow = fals
       <div className="mx-auto mt-2 h-1.5" style={{ width: rowWidth(n) }}>
         {(verdict === 'ok' || glow) && <motion.div className="h-full origin-left rounded-full bg-mint" initial={{ scaleX: reduce ? 1 : 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.5, delay: 0.25, ease: 'easeOut' }} />}
       </div>
-      <div className="mt-2 min-h-10">{children}</div>
-    </div>
-  )
-}
-
-/** Round ⇄ buttons in the gaps between places. Places stay put while cards move, so a handle always means "these two places". */
-export function SwapHandles({ n, onSwap, onHover, disabled, aim }: {
-  n: number; onSwap: (i: number) => void; onHover?: (i: number | null) => void; disabled?: boolean; aim?: (i: number) => (el: HTMLElement | null) => void
-}) {
-  const w = W(n)
-  return (
-    <div className="relative mx-auto h-10" style={{ width: rowWidth(n) }}>
-      {Array.from({ length: n - 1 }, (_, i) => (
-        <motion.button key={i} ref={aim?.(i)} type="button" aria-label={`Swap places ${i + 1} and ${i + 2}`} disabled={disabled} onClick={() => onSwap(i)}
-          onPointerEnter={e => { if (e.pointerType === 'mouse') onHover?.(i) }} onPointerLeave={() => onHover?.(null)} onFocus={() => onHover?.(i)} onBlur={() => onHover?.(null)}
-          whileTap={{ scale: 0.85 }} className="absolute top-0 grid size-10 place-items-center rounded-full bg-soft font-display text-base font-bold text-violet shadow-[0_3px_0_var(--color-side)] disabled:opacity-50"
-          style={{ left: (i + 1) * w + i * gap(n) + gap(n) / 2 - 20 }}>⇄</motion.button>
-      ))}
+      {children && <div className="mt-2 min-h-10">{children}</div>}
     </div>
   )
 }
@@ -120,11 +102,11 @@ export function SwapHandles({ n, onSwap, onHover, disabled, aim }: {
 /** The three moves that take the whole row: Shift left, Reverse, Shift right. */
 export function RowMoves({ onMove, disabled, aim }: { onMove: (m: Move) => void; disabled?: boolean; aim?: (k: 'left' | 'rev' | 'right') => (el: HTMLElement | null) => void }) {
   const one = (k: 'left' | 'rev' | 'right', tone: Tone) => (
-    <span ref={aim?.(k)} className="grid">
-      <Btn tone={tone} depth={5} className="px-2 text-base" silent disabled={disabled} onClick={() => onMove({ k })}>{moveLabel({ k })}</Btn>
+    <span ref={aim?.(k)} className="grid min-w-0">
+      <Btn tone={tone} depth={5} className="whitespace-nowrap px-1 text-[15px]" silent disabled={disabled} onClick={() => onMove({ k })}>{moveLabel({ k })}</Btn>
     </span>
   )
-  return <div className="grid grid-cols-3 gap-3">{one('left', 'sky')}{one('rev', 'lilac')}{one('right', 'sky')}</div>
+  return <div className="grid grid-cols-[1fr_1.2fr_1fr] gap-2">{one('left', 'sky')}{one('rev', 'lilac')}{one('right', 'sky')}</div>
 }
 
 /** A list of moves as chips. `active` lights one chip (Pi's replay) and dims the ones still to come. */
@@ -146,53 +128,22 @@ export function Tape({ title, moves, tone, active, still }: { title: string; mov
 }
 
 /*
- * Pi's trick (hook curtain-1): after the row hides, Pi, in a top hat, does a
- * few moves on the face-down cards. The stage goes dark, a spotlight sits on
- * the cards Pi moves, and a banner names each move with a drum hit.
+ * Ip's trick (hook curtain-1), in the flat theatre: after the row hides, Ip
+ * does a few moves on the face-down cards. The stage goes dark and a
+ * spotlight sits on the cards Ip moves.
  */
 
 /** Where card i's centre sits, in px from the middle of the row, and how far down the card is. */
-const cardX = (n: number, i: number) => i * (W(n) + gap(n)) + W(n) / 2 - rowWidth(n) / 2
+export const cardX = (n: number, i: number) => i * (W(n) + gap(n)) + W(n) / 2 - rowWidth(n) / 2
 const CARD_TOP = 28
 
 /** The places a move changes: two for a swap, every place for a shift or Reverse. */
-const placesOf = (m: Move, n: number) => (m.k === 'swap' ? [m.i, m.i + 1] : [0, n - 1])
+export const placesOf = (m: Move, n: number): readonly [number, number] => (m.k === 'swap' ? [m.i, m.i + 1] : [0, n - 1])
 
-/** Lay over CardRow (in the same `relative` box): the stage goes dark while `on`, with a spotlight on the places `m` moves. */
-export function Spotlight({ on, m, n }: { on: boolean; m: Move | null; n: number }) {
-  const h = W(n) * 1.15, [a, b] = m ? placesOf(m, n) : [0, n - 1]
+/** Lay over CardRow (in the same `relative` box): the stage goes dark while `on`, with a spotlight from place `at[0]` to `at[1]`. */
+export function Spotlight({ on, at, n }: { on: boolean; at: readonly [number, number] | null; n: number }) {
+  const h = W(n) * 1.15, [a, b] = at ?? [0, n - 1]
   const cx = (cardX(n, a) + cardX(n, b)) / 2, rx = (cardX(n, b) - cardX(n, a)) / 2 + W(n) * 0.9
-  const bg = m ? `radial-gradient(ellipse ${rx}px ${h * 0.85}px at calc(50% + ${cx}px) ${CARD_TOP + h / 2}px, rgba(255,240,180,0.22) 0%, transparent 80%, rgba(14,8,40,0.68) 100%)` : 'rgba(14,8,40,0.55)'
+  const bg = at ? `radial-gradient(ellipse ${rx}px ${h * 0.85}px at calc(50% + ${cx}px) ${CARD_TOP + h / 2}px, rgba(255,240,180,0.22) 0%, transparent 80%, rgba(14,8,40,0.68) 100%)` : 'rgba(14,8,40,0.55)'
   return <motion.div aria-hidden className="pointer-events-none absolute inset-0 rounded-3xl" initial={false} animate={{ opacity: on ? 1 : 0 }} transition={{ duration: 0.3 }} style={{ background: bg }} />
-}
-
-/** The move Pi just made, big, for a moment. Put it in an AnimatePresence keyed by the move's number. */
-export function TrickBanner({ m, still = false }: { m: Move; still?: boolean }) {
-  const reduce = useReducedMotion()
-  return (
-    <motion.div role="status" className="pointer-events-none absolute left-1/2 top-0 z-20 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-2xl bg-sun px-4 py-1.5 font-display text-xl font-bold text-deep shadow-[0_4px_0_#d99a00]"
-      initial={still ? false : reduce ? { opacity: 0 } : { opacity: 0, scale: 0.4, rotate: -6 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} exit={{ opacity: 0, y: -10 }}
-      transition={{ type: 'spring', stiffness: 520, damping: 18 }}>{moveLabel(m)}</motion.div>
-  )
-}
-
-/** Pi in a top hat. The wand flicks with a star each time `wave` goes up (Pi's moves); 0 keeps it still. */
-export function Magician({ pi, wave = 0, size = 60 }: { pi: ComponentProps<typeof Mascot>; wave?: number; size?: number }) {
-  const k = size / 60
-  return (
-    <div className="relative shrink-0" style={{ width: 72 * k, height: 66 * k }}>
-      <Mascot {...pi} size={size} />
-      <svg aria-hidden viewBox="0 0 40 30" width={34 * k} className="pointer-events-none absolute" style={{ left: 13 * k, top: -14 * k, transform: 'rotate(-8deg)' }}>
-        <ellipse cx="20" cy="26" rx="18" ry="4" fill="#2a1f5c" stroke="#c9b8ff" strokeWidth="1.5" />
-        <rect x="9" y="3" width="22" height="22" rx="3" fill="#2a1f5c" stroke="#c9b8ff" strokeWidth="1.5" />
-        <rect x="9.75" y="17" width="20.5" height="5" fill="#7b61ff" />
-      </svg>
-      <motion.svg aria-hidden viewBox="0 0 30 30" width={26 * k} className="pointer-events-none absolute" style={{ right: -4 * k, top: 18 * k, originX: 0.15, originY: 0.85 }}
-        key={wave} animate={wave > 0 ? { rotate: [0, -40, 12, 0] } : { rotate: 0 }} transition={{ duration: 0.4 }}>
-        <line x1="4" y1="26" x2="22" y2="8" stroke="#2a1f5c" strokeWidth="4" strokeLinecap="round" />
-        <line x1="19" y1="11" x2="23" y2="7" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
-        {wave > 0 && <motion.path d="M25 1l1.6 3.4 3.4 1.6-3.4 1.6L25 11l-1.6-3.4L20 6l3.4-1.6z" fill="#ffc83d" initial={{ scale: 0, opacity: 1 }} animate={{ scale: [0, 1.3, 0], opacity: [1, 1, 0] }} transition={{ duration: 0.5 }} />}
-      </motion.svg>
-    </div>
-  )
 }
