@@ -148,7 +148,7 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
   })
 
   if (won && celebrate) return (
-    <Celebrate rang best={won.newBest} perfect={won.stars === 3} reward={won.reward} kicker={kicker} mood={won.newBest ? 'starstruck' : 'party'}
+    <Celebrate stars={won.stars} rang best={won.newBest} perfect={won.stars === 3} reward={won.reward} kicker={kicker} mood={won.newBest ? 'starstruck' : 'party'}
       headline="Everyone found!"
       sub={won.newBest ? `New best flawless time on ${level}` : mistakes ? `${mistakes} wrong ${mistakes === 1 ? 'mark' : 'marks'}. Can you solve one with none?` : 'Not one wrong mark'}
       onAgain={onNext} againLabel="Next board"

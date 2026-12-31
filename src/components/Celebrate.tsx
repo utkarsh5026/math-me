@@ -1,12 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import confetti from 'canvas-confetti'
-import Mascot, { type Mood } from './Mascot'
+import type { Mood } from './Mascot'
+import { BuddyFace } from './buddies/Buddy'
+import WinStage from './buddies/WinStage'
 import { Btn, BtnLink, CountUp } from './ui'
 import { Icon, type IconName } from './icons'
 import { SharedContext } from './shared'
 import { chestAvailable, levelInfo, openChest, titleLine, type Badge, type Reward } from '../lib/game'
-import { endingFor, type Ending, type EndingFacts } from '../lib/ending'
+import { endingFor, winShowFor, type Ending, type EndingFacts } from '../lib/ending'
 import { sfx } from '../lib/sound'
 import { useData } from '../lib/storage'
 
@@ -71,7 +73,7 @@ export function LevelUp({ level, onClose }: { level: number; onClose: () => void
         <motion.div className="absolute -top-40 left-1/2 size-[480px] -translate-x-1/2 opacity-25" animate={{ rotate: 360 }} transition={{ duration: 16, repeat: Infinity, ease: 'linear' }} aria-hidden="true"
           style={{ background: 'repeating-conic-gradient(#ffc83d 0 10deg, transparent 10deg 30deg)' }} />
         <div className="relative">
-          <div className="flex justify-center"><Mascot mood="levelup" loop size={84} /></div>
+          <div className="flex justify-center"><BuddyFace who="pi" feel="party" size={120} /></div>
           <div className="font-display text-xl font-bold tracking-wider text-sun">LEVEL UP!</div>
           <motion.div initial={{ scale: 0 }} animate={{ scale: [0, 1.3, 1] }} transition={{ delay: 0.25, duration: 0.6 }}
             className="mx-auto mt-3 grid size-32 place-items-center rounded-full bg-sun font-display text-6xl font-bold text-[#4a2c00] shadow-[0_6px_0_#d99a00]">{level}</motion.div>
@@ -117,7 +119,11 @@ const ENDINGS = { best: sfx.newBest, perfect: sfx.perfect, solved: sfx.win, over
 
 export interface CelebrateProps extends Omit<EndingFacts, 'party'> {
   reward: Reward; mood?: Mood
-  /** Confetti and an ending sound. On by default when Pi parties or is starstruck; beating Pi in a duel shows a dizzy Pi with the party still on. */
+  /** Stars earned out of three, in a game that gives them: Pi knocks them alight one by one. */
+  stars?: number
+  /** Ip was the opponent and lost, so it's there too. */
+  beatIp?: boolean
+  /** Confetti and an ending sound. On by default when Pi parties or is starstruck; when Pi itself was beaten (dizzy) the party is still on. */
   party?: boolean
   kicker: string; headline: ReactNode; sub?: ReactNode; tiles: ReactNode; children?: ReactNode
   onAgain: () => void; againLabel?: string; home?: string
@@ -130,25 +136,30 @@ export interface CelebrateProps extends Omit<EndingFacts, 'party'> {
 }
 
 /**
- * The end-of-game screen shared by every mode: mascot, headline, stat tiles,
+ * The end-of-game screen shared by every mode: Pi's little show, headline, stat tiles,
  * animated XP bar, level-up overlay, new badges and the daily chest. After a
  * shared board (the Daily Puzzle or a challenge) the score sits on its stamped
  * calendar page, with the challenge card under it.
  */
-export default function Celebrate({ reward, mood = 'party', party = mood === 'party' || mood === 'starstruck' || mood === 'cheer', kicker, headline, sub, tiles, children, onAgain, againLabel = 'Play again', onRetry, retryLabel = 'Retry this board', nailed = false, best, perfect, rang, over, voice, home = '/' }: CelebrateProps) {
+export default function Celebrate({ stars, beatIp, reward, mood = 'party', party = mood === 'party' || mood === 'starstruck' || mood === 'cheer', kicker, headline, sub, tiles, children, onAgain, againLabel = 'Play again', onRetry, retryLabel = 'Retry this board', nailed = false, best, perfect, rang, over, voice, home = '/' }: CelebrateProps) {
   const shared = useContext(SharedContext)
-  const [levelUp, setLevelUp] = useState(false)
-  const shownLevel = useRef(false)
+  const [levelUp, setLevelUp] = useState(false), [filled, setFilled] = useState(false)
+  const kind = winShowFor({ stars, best, party, beatIp, mood })
+  // The sound and the confetti come when the last star is caught. The score and the buttons never wait.
+  const [finale, setFinale] = useState(false), done = useCallback(() => setFinale(true), [])
   useEffect(() => {
-    if (party) blast(nailed ? 1.6 : 0.8)
-  }, [party, nailed])
+    if (finale && party) blast(nailed ? 1.6 : 0.8)
+  }, [finale, party, nailed])
+  // A new level waits for the stars too: its popup would cover Pi in mid-air.
+  const rise = finale && filled && reward.leveledUp
+  useEffect(() => { if (!rise) return; const t = setTimeout(() => setLevelUp(true), 700); return () => clearTimeout(t) }, [rise])
   const ending = endingFor({ party, best, perfect, rang, over })
   const played = useRef(false)
   useEffect(() => {
-    if (played.current) return
+    if (!finale || played.current) return
     played.current = true
     if (ending) (voice?.[ending] ?? ENDINGS[ending])()
-  }, [ending, voice])
+  }, [finale, ending, voice])
   // The keys as they are now, in a ref: a page that re-renders behind this screen must not restart the wait below.
   const keys = useRef({ onAgain, onRetry, levelUp })
   keys.current = { onAgain, onRetry, levelUp }
@@ -167,11 +178,9 @@ export default function Celebrate({ reward, mood = 'party', party = mood === 'pa
 
   const score = (
     <>
+      <WinStage kind={kind} stars={stars} held={levelUp} onDone={done} />
       <div className="text-center">
-        <motion.div initial={{ scale: 0.3, y: 40 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 14 }} className="inline-block">
-          <Mascot mood={mood} loop size={120} />
-        </motion.div>
-        <div className="mt-1 text-sm font-extrabold tracking-widest text-lilac-d">{kicker}</div>
+        <div className="mt-4 text-sm font-extrabold tracking-widest text-lilac-d">{kicker}</div>
         <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.15, type: 'spring', stiffness: 300, damping: 15 }}
           className="font-display text-5xl font-bold leading-tight text-violet-d">{headline}</motion.div>
         {sub && <div className="mt-1 font-bold text-muted">{sub}</div>}
@@ -188,7 +197,7 @@ export default function Celebrate({ reward, mood = 'party', party = mood === 'pa
       {onRetry && <Btn tone="sun" onClick={onRetry} className="mt-5 w-full text-xl"><Icon name="refresh" size={20} className="mr-1.5 inline" />{retryLabel}</Btn>}
       <div className="mt-4 space-y-3">
         {shared?.after}
-        <XpBar reward={reward} onFilled={() => { if (reward.leveledUp && !shownLevel.current) { shownLevel.current = true; setLevelUp(true) } }} />
+        <XpBar reward={reward} onFilled={() => setFilled(true)} />
         {reward.badges.map((b, i) => (
           <motion.div key={b.id} initial={{ rotateY: 90, opacity: 0 }} animate={{ rotateY: 0, opacity: 1 }} transition={{ delay: 1 + i * 0.25, duration: 0.5 }}
             className="flex items-center gap-3 rounded-3xl bg-violet p-4 text-white shadow-[0_5px_0_#4a2fc4]">

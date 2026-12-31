@@ -379,7 +379,7 @@ function Game({ board: b, level, park = false, kicker, onNext, onHelp, picker, r
   if (result && celebrate) {
     const res = parResult({ moves: result.moves, par: b.par, stars: result.stars, xp: xpForBoard(level, result.stars), unit: 'move', seen: looked }, retry, 'Retry this lot')
     return (
-    <Celebrate rang reward={result.reward} kicker={kicker} mood={result.stars === 3 ? 'party' : 'proud'}
+    <Celebrate stars={result.stars} rang reward={result.reward} kicker={kicker} mood={result.stars === 3 ? 'party' : 'proud'}
       headline={park ? 'Parked!' : "You're out!"}
       sub={result.moves <= b.par ? (helped ? 'Right on par, with a hint' : retry?.seen ? 'Right on par, with the route seen' : 'Right on par') : `Par is ${b.par}. Can you match it?`}
       onAgain={onNext} againLabel="Next lot"
