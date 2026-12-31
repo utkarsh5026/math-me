@@ -441,7 +441,7 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Sum Trail
-**Status:** ✅ PRNUM · **Wave:** 5 · **Was:** 7 of 12 · **Route:** D, flat as it was · **Size:** S
+**Status:** ✅ #209 · **Wave:** 5 · **Was:** 7 of 12 · **Route:** D, flat as it was · **Size:** S
 
 **What it is now.** The numbers have weight, on the board shared by the climb and the ladder. The board stays flat and faces you: it's many numbers to read at once.
 
