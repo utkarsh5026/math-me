@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Card, PageTitle } from '../components/ui'
 import { LevelBar } from '../components/PuzzleKit'
-import { ClueFeed, Choice, faceSize, Grid, Person, useChain, type Say } from '../components/LiarsPieces'
+import { ClueFeed, useChain } from '../components/LiarsPieces'
+import LiarsStage, { type End, type Say } from '../components/LiarsStage'
 import LiarsHowTo from '../components/LiarsHowTo'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import Strategy from '../components/Strategy'
-import Celebrate, { blast, PopTile } from '../components/Celebrate'
+import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import {
-  begin, generate, judge, learn, levelKey, LEVELS, lineFor, NAMES, PROVE_LINE, RULES, starsFor, unmarked, WRONG_LINE, xpForBoard,
+  begin, cardText, clueText, generate, judge, learn, levelKey, LEVELS, lineFor, NAMES, PROVE_LINE, refs, RULES, starsFor, unmarked, WRONG_LINE, xpForBoard,
   type Board, type Know, type Level,
 } from '../lib/liars'
 import { loadPref, savePref } from '../lib/onboarding'
@@ -18,20 +19,22 @@ import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useShared } from '../components/shared'
 import { useImmersive } from '../lib/immersive'
-import { buzz, sfx } from '../lib/sound'
+import { sfx } from '../lib/sound'
 
 /**
- * Liars, in the Portraits look: a grid of candy faces, each honest or a liar.
- * Mark someone only when the clues showing prove it; a right mark shows their
- * clue too. The rules, the exact checker and the board maker live in
- * src/lib/liars.ts; the faces, bubbles and clue feed in
- * src/components/LiarsPieces.tsx.
+ * Liars, in the Gallery look: a wall of portraits that are alive, each honest or
+ * a liar. Mark someone only when the clues showing prove it; a right mark shows
+ * their clue too. The rules, the exact checker and the board maker live in
+ * src/lib/liars.ts; the gallery in src/components/LiarsStage.tsx, which is told
+ * what has been proven and never who lies; the clue feed in LiarsPieces.tsx.
  */
 
 /** A first visit opens on Learn; after that, the last level picked. */
 const LEVEL_KEY = 'mathme:liars:level'
-/** How long a speech bubble stays up. */
-const SAY_MS = 1700
+/** How long a speech bubble stays up, and a clue somebody says again. */
+const SAY_MS = 1700, CLUE_MS = 3200
+/** The last person's own moment, before the end plays. */
+const LAST_MS = 900
 /** The fastest solve with no wrong marks, per level, in seconds. */
 const bestKey = (level: Level) => `liars:flawless:${level}`
 
@@ -58,7 +61,7 @@ export default function Liars() {
   useEffect(() => { if (!shared) prepare(level) }, [level, round, !shared])
 
   return <>
-    <Game key={round} board={board} level={level} kicker={shared?.kicker ?? `${level.toUpperCase()} · BOARD ${n}`} onHelp={help.show} onNext={shared?.leave ?? (() => deal(level, false))}
+    <Game key={round} board={board} level={level} kicker={shared?.kicker ?? `${level.toUpperCase()} · BOARD ${n}`} held={help.open} onHelp={help.show} onNext={shared?.leave ?? (() => deal(level, false))}
       picker={shared?.strip ?? <LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} onNew={() => { markTried('liars'); deal(level, false) }}
         info={<span className="whitespace-nowrap">{r.rows * r.cols} people · {r.rows}×{r.cols}{level === 'Hard' ? ' · odd counts' : ''}</span>} />} />
     <AnimatePresence>{help.open && <LiarsHowTo onClose={help.close} />}</AnimatePresence>
@@ -67,8 +70,8 @@ export default function Liars() {
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
-function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
-  board: Board; level: Level; kicker: string; onNext: () => void; onHelp: () => void; picker: ReactNode
+function Game({ board: b, level, kicker, held, onNext, onHelp, picker }: {
+  board: Board; level: Level; kicker: string; held: boolean; onNext: () => void; onHelp: () => void; picker: ReactNode
 }) {
   const shared = useShared('liars')
   const N = b.rows * b.cols
@@ -78,6 +81,10 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
   const [streak, setStreak] = useState(0)
   const [sel, setSel] = useState<number | null>(null)
   const [say, setSay] = useState<Say | null>(null)
+  /** The clue being pointed at, by whose it is: everyone it speaks of looks up. */
+  const [pointed, setPointed] = useState<number | null>(null)
+  const point = useMemo(() => (pointed === null ? null : { ids: refs(b, b.clues[pointed]), by: pointed }), [b, pointed])
+  const [end, setEnd] = useState<End | null>(null)
   /** What Pi says under the board. */
   const [msg, setMsg] = useState(`${NAMES[b.start]} is honest, so ${NAMES[b.start]}'s clue is true. Who does it prove?`)
   const [secs, setSecs] = useState(0)
@@ -93,32 +100,45 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   useEffect(() => { if (done) return; const t = setInterval(() => setSecs(s => s + 1), 1000); return () => clearInterval(t) }, [done])
   // A speech bubble goes away by itself.
-  useEffect(() => { if (!say) return; const t = setTimeout(() => setSay(s => (s === say ? null : s)), SAY_MS); return () => clearTimeout(t) }, [say])
+  useEffect(() => { if (!say) return; const t = setTimeout(() => setSay(s => (s === say ? null : s)), say.kind === 'clue' ? CLUE_MS : SAY_MS); return () => clearTimeout(t) }, [say])
   const sayN = useRef(0)
   const speak = (cell: number, kind: Say['kind'], text: string) => {
     setSay({ cell, kind, text, n: ++sayN.current })
-    later(() => sfx.liarsBabble(cell, kind === 'liar', text.split(' ').length + 1), kind === 'honest' || kind === 'liar' ? 260 : 120)
+    later(() => sfx.liarsBabble(cell, kind === 'liar', text.split(' ').length + 1), kind === 'honest' || kind === 'liar' ? 420 : 140)
+  }
+  // A clue that was tapped lets go by itself; one under the mouse or the keyboard stays.
+  const letGo = useRef(0)
+  useEffect(() => () => clearTimeout(letGo.current), [])
+  const aimAt = (i: number | null, tapped = false) => {
+    clearTimeout(letGo.current)
+    if (done) return
+    if (i !== null) setSel(null)
+    setPointed(i)
+    if (tapped) letGo.current = window.setTimeout(() => setPointed(null), CLUE_MS)
+  }
+  const tap = (i: number) => {
+    if (know.marks[i] === -1) { sfx.tap(); aimAt(null); setSay(null); setSel(sel === i ? null : i); return }
+    // Somebody already found says their clue again.
+    aimAt(i, true); speak(i, 'clue', clueText(b, b.clues[i], i))
   }
 
   const mark = (cell: number, liar: boolean) => {
-    setSel(null)
+    setSel(null); aimAt(null)
     if (done || know.marks[cell] !== -1) return
     const name = NAMES[cell], v = judge(know, cell, liar)
     if (v === 'unproven') {
-      sfx.liarsHmm(); react('shrug'); speak(cell, 'unproven', PROVE_LINE)
+      react('shrug'); speak(cell, 'unproven', PROVE_LINE)
       setMsg(`Not proven yet. No clue showing settles ${name} so far. Look for someone who is.`)
       return
     }
     if (v === 'wrong') {
-      sfx.wrong(); buzz(); react('oops'); speak(cell, 'wrong', WRONG_LINE); markTried('liars')
+      react('oops'); speak(cell, 'wrong', WRONG_LINE); markTried('liars')
       setMistakes(m => m + 1); setStreak(0)
       setMsg(`That clashes with the clues, so it's a mistake. Read what they say about ${name} again.`)
       return
     }
     const next = learn(b, know, cell, liar), run = streak + 1, nextOrder = [...order, cell]
     setKnow(next); setOrder(nextOrder); setStreak(run)
-    if (liar) sfx.liarsSly(run); else sfx.liarsHalo(run)
-    buzz(12)
     speak(cell, liar ? 'liar' : 'honest', lineFor(liar, order.length - 1))
     later(() => sfx.liarsFlick(), 520)
     setMsg(liar ? `${name} is a liar, so ${name}'s clue is false. Flip it to see what's true.` : `${name} is honest, so ${name}'s clue is true.`)
@@ -130,8 +150,7 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
     shared?.finish({ stars, ms }, xpForBoard(level, stars))
     setWon({ reward, stars, newBest })
     setMsg('Everyone found!')
-    later(() => { sfx.tada(); react('party'); blast(0.6) }, 600)
-    later(() => setCelebrate(true), 2000)
+    later(() => { setSay(null); react('party'); setEnd({ order: nextOrder, cards: b.clues.map(cardText), stars }) }, LAST_MS)
   }
 
   // Keyboard: H or L marks the picked person, Escape closes the choice.
@@ -148,7 +167,7 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
   })
 
   if (won && celebrate) return (
-    <Celebrate rang best={won.newBest} perfect={won.stars === 3} reward={won.reward} kicker={kicker} mood={won.newBest ? 'starstruck' : 'party'}
+    <Celebrate rang best={won.newBest} reward={won.reward} kicker={kicker} mood={won.newBest ? 'starstruck' : 'party'}
       headline="Everyone found!"
       sub={won.newBest ? `New best flawless time on ${level}` : mistakes ? `${mistakes} wrong ${mistakes === 1 ? 'mark' : 'marks'}. Can you solve one with none?` : 'Not one wrong mark'}
       onAgain={onNext} againLabel="Next board"
@@ -160,9 +179,6 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
       <Chain b={b} order={order} marks={know.marks} />
     </Celebrate>
   )
-
-  const size = faceSize(b.cols)
-  const popFor = (i: number) => (say && say.cell === i ? { kind: say.kind, n: say.n } : null)
 
   return (
     <div className="mx-auto max-w-xl">
@@ -176,13 +192,8 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
         </span>
       </div>
 
-      <div className="mt-12">
-        <Grid b={b} gap={b.cols > 4 ? 6 : 9} cell={i => (
-          <Person i={i} mark={know.marks[i]} size={size} selected={sel === i} pop={popFor(i)} say={say?.cell === i ? say : null}
-            onTap={done ? undefined : () => { sfx.tap(); setSel(sel === i ? null : i) }}>
-            <Choice open={sel === i} onPick={liar => mark(i, liar)} />
-          </Person>
-        )} />
+      <div className="mt-4">
+        <LiarsStage rows={b.rows} cols={b.cols} marks={know.marks} run={streak} sel={sel} say={say} point={point} end={end} held={held} onTap={done ? undefined : tap} onPick={mark} onEnd={() => setCelebrate(true)} />
       </div>
 
       <div className="mt-5 flex items-center gap-3">
@@ -190,8 +201,9 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
         <p className="min-h-12 flex-1 rounded-2xl bg-soft px-3 py-2 text-[15px] font-bold" aria-live="polite">{msg}</p>
       </div>
 
-      <h2 className="mb-2 mt-5 font-display text-lg font-bold">What they say</h2>
-      <ClueFeed b={b} order={order} marks={know.marks} flip={level === 'Learn'} />
+      <h2 className="mt-5 font-display text-lg font-bold">What they say</h2>
+      <p className="mb-2 text-sm font-bold text-muted">Tap a clue, or someone already found, to see who it's about.</p>
+      <ClueFeed b={b} order={order} marks={know.marks} flip={level === 'Learn'} pointed={pointed} onPoint={done ? undefined : aimAt} />
 
       <p className="mt-3 hidden text-center text-xs font-bold text-muted sm:block">Keys: pick someone, then H for honest or L for liar · Esc closes</p>
 
@@ -213,7 +225,7 @@ function Chain({ b, order, marks }: { b: Board; order: readonly number[]; marks:
     <Card className="text-left">
       <h2 className="font-display text-xl font-bold">The chain</h2>
       <p className="mb-3 text-sm font-bold text-muted">{liars} {liars === 1 ? 'liar' : 'liars'} among {order.length}. Each number is when that person was proven.</p>
-      <Grid b={b} gap={b.cols > 4 ? 5 : 7} cell={i => <Person i={i} mark={marks[i]} size={Math.round(faceSize(b.cols) * 0.7)} badge={chain.badge(i)} still />} />
+      <LiarsStage rows={b.rows} cols={b.cols} marks={marks} badge={chain.badge} hop={chain.at} quick demo />
       <button type="button" disabled={chain.playing} onClick={chain.play} className="mt-3 w-full text-center text-sm font-extrabold text-violet disabled:opacity-50">Replay the chain</button>
     </Card>
   )

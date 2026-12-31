@@ -1,8 +1,8 @@
-import { ball, INK, line, type Ctx } from '../components/chaserArt'
+import { ball, INK, line, type Ctx } from './chaserArt'
 
 /**
- * The people of Liars, for the lab: twenty different ones, one for each name,
- * drawn on a canvas. The middle of a head is at (0, 0), a head is 40 units
+ * The people of Liars: twenty different ones, one for each name, drawn on a
+ * canvas. The middle of a head is at (0, 0), a head is 40 units
  * across, and the shoulders start 17 below. A head is a ball: turning or
  * nodding moves the face round it, the hair in front a little and the hair
  * behind the other way, which is what makes it look solid.

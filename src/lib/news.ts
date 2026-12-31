@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'liars-gallery', date: '2026-12-31', kind: 'update', to: '/liars', title: 'Liars: bored of waiting',
+    text: 'Twenty different people now, and they yawn, whisper and nod off while you think. Tap a clue and everyone it\'s about looks up.' },
   { id: 'glow-windows', date: '2026-12-31', kind: 'update', to: '/glow', title: 'Glow: goodnight, everybody',
     text: 'Every light is somebody\'s bedroom window now. Pull the blinds, put them all to sleep, and find out what the wall belongs to. There are three to see.' },
   { id: 'loop-scoop', date: '2026-12-31', kind: 'update', to: '/loop', title: 'Loop: the big scoop',

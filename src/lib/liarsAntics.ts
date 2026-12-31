@@ -1,4 +1,5 @@
-import type { Rng } from './rng'
+import { alone, type Part as AnyPart } from './antics'
+import { pick, type Rng } from './rng'
 
 /**
  * What the people of Liars get up to while the player thinks: they glance
@@ -13,7 +14,7 @@ import type { Rng } from './rng'
 
 export type Antic = 'glance' | 'scratch' | 'yawn' | 'whisper' | 'listen' | 'giggle' | 'hum' | 'nod off' | 'wave' | 'tidy' | 'sneeze' | 'bless' | 'stretch' | 'puff' | 'peek'
 /** One person's part: who, what they do, who they do it to (themselves if nobody), when it starts and how long it lasts, in ms. */
-export type Part = { at: number; act: Antic; to: number; wait: number; ms: number }
+export type Part = AnyPart<Antic>
 type Shape = { rows: number; cols: number }
 
 /** Things to do alone. None of them is what a cartoon does when it has something to hide: no sweating, no whistling, no shifty eyes. */
@@ -26,7 +27,7 @@ const around = (b: Shape, i: number) => [...beside(b, i), ...(i >= b.cols ? [i -
 
 /** A little scene for people who have time (`free`), picked at random. No scene if nobody has. */
 export function scene(b: Shape, free: readonly number[], rng: Rng): Part[] {
-  const any = <T,>(xs: readonly T[]) => xs[Math.floor(rng() * xs.length)]
+  const any = <T,>(xs: readonly T[]) => pick(rng, xs)
   if (!free.length) return []
   const at = any(free), can = (xs: number[]) => xs.filter(j => free.includes(j)), roll = rng()
   const next = can(beside(b, at)), near = can(around(b, at)), others = free.filter(j => j !== at)
@@ -44,6 +45,5 @@ export function scene(b: Shape, free: readonly number[], rng: Rng): Part[] {
     const to = any(others)
     return [{ at, act: 'wave', to, wait: 0, ms: 1700 }, { at: to, act: 'wave', to: at, wait: 700, ms: 1500 }]
   }
-  const [act, ms] = any(ALONE)
-  return [{ at, act, to: others.length ? any(others) : at, wait: 0, ms }]
+  return alone(at, free, ALONE, rng, () => at)
 }

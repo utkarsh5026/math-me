@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { generate, LEVELS, NAMES, refs, type Board } from '../lib/liars'
 import { seeded } from '../lib/rng'
-import { PEOPLE, REST, type Pose } from './liars-cast'
-import { LiarsShow, type Opts, type Tell } from './liars-show'
-import type { Look } from './liars-stage'
+import { PEOPLE, REST, type Pose } from './liarsCast'
+import { LiarsShow, type Opts, type Tell } from './liarsShow'
 
-const LOOKS: Look[] = ['gallery', 'house', 'photo'], make = () => { throw Error('the show painted') }
+const make = () => { throw Error('the show painted') }
 const marksOf = (n: number, set: Record<number, number> = {}) => Array.from({ length: n }, (_, i) => set[i] ?? -1)
-const show = (o: Partial<Opts> = {}) => new LiarsShow({ look: 'gallery', rows: 4, cols: 5, marks: marksOf(20, { 0: 0 }), seed: 7, make, ...o })
+const show = (o: Partial<Opts> = {}) => new LiarsShow({ rows: 4, cols: 5, marks: marksOf(20, { 0: 0 }), seed: 7, make, ...o })
 const run = (s: LiarsShow, secs: number, each?: () => void) => { for (let k = 0; k < secs * 60; k++) { s.update(1 / 60); each?.() } }
 
 describe('the people of Liars', () => {
@@ -29,9 +28,9 @@ describe('nobody looks guilty', () => {
   /** The first place two lists differ, or -1. */
   const differ = <T,>(a: readonly T[], b: readonly T[]) => (a.length !== b.length ? Math.min(a.length, b.length) : a.findIndex((v, i) => !Object.is(v, b[i])))
   /** Plays the same taps on a board, with everyone's kind as dealt or swapped, and writes down how everybody still unmarked stood in every frame. */
-  const film = (b: Board, look: Look, seed: number, swap: boolean) => {
+  const film = (b: Board, seed: number, swap: boolean) => {
     const kind = (i: number) => (b.liars[i] !== swap ? 1 : 0) as 0 | 1, rng = seeded(seed + 50)
-    const s = show({ look, seed, marks: marksOf(20, { [b.start]: kind(b.start) }) }), frames: number[] = [], acts: (string | null)[] = []
+    const s = show({ seed, marks: marksOf(20, { [b.start]: kind(b.start) }) }), frames: number[] = [], acts: (string | null)[] = []
     // Every number of every pose, one after another, so thousands of frames can be compared exactly and quickly.
     const shoot = () => s.pose.forEach((p, i) => { acts.push(s.what(i)); for (const k of KEYS) frames.push(s.marks[i] === -1 ? p[k] : NaN) })
     run(s, 12, shoot)
@@ -47,15 +46,12 @@ describe('nobody looks guilty', () => {
     return { frames, acts }
   }
   it('everyone does exactly the same, frame by frame, on a board and on the same board with every kind swapped', () => {
-    for (const seed of [1, 2, 3]) {
-      const board = generate('Hard', seeded(seed))
-      for (const look of LOOKS) {
-        const a = film(board, look, seed, false), b = film(board, look, seed, true)
-        expect(a.frames.length).toBeGreaterThan(2000 * 20 * KEYS.length)
-        expect(differ(a.acts, b.acts)).toBe(-1)
-        expect(differ(a.frames, b.frames)).toBe(-1)
-        expect(new Set(a.acts).size).toBeGreaterThan(8)
-      }
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const board = generate('Hard', seeded(seed)), a = film(board, seed, false), b = film(board, seed, true)
+      expect(a.frames.length).toBeGreaterThan(2000 * 20 * KEYS.length)
+      expect(differ(a.acts, b.acts)).toBe(-1)
+      expect(differ(a.frames, b.frames)).toBe(-1)
+      expect(new Set(a.acts).size).toBeGreaterThan(8)
     }
   })
   it('a pointed clue gives away who it speaks of and nothing more: each of them looks up the same way', () => {
@@ -88,12 +84,11 @@ describe('the show', () => {
     run(s, 2.5); expect(s.pose[9].fold).toBeLessThan(0.05)
   })
   it('at the end the liars are gone and the honest are still there, however it is played, and it tells the end once', () => {
-    for (const calm of [false, true]) for (const look of LOOKS) for (const hurry of [false, true]) {
-      const b = generate('Hard', seeded(9)), told: Tell[] = [], s = show({ look, calm, quick: true, marks: marksOf(20, { [b.start]: 0 }), tell: e => told.push(e) }), order = [b.start]
+    for (const calm of [false, true]) for (const hurry of [false, true]) {
+      const b = generate('Hard', seeded(9)), told: Tell[] = [], s = show({ calm, quick: true, marks: marksOf(20, { [b.start]: 0 }), tell: e => told.push(e) }), order = [b.start]
       b.liars.forEach((l, i) => { if (i === b.start) return; order.push(i); s.right(i, l ? 1 : 0, order.length - 1); run(s, hurry ? 0.05 : 0.3) })
       const end = s.solve(order, b.clues.map(() => 'clue'), 3)
       expect(end).toBeLessThan(3.5)
-      if (hurry) s.rush()
       run(s, end + 2)
       b.liars.forEach((l, i) => { expect(s.marks[i]).toBe(l ? 1 : 0); if (l) expect(s.pose[i].y).toBeGreaterThan(95); else expect(Math.abs(s.pose[i].y)).toBeLessThan(12) })
       expect(told.filter(e => e === 'ahh')).toHaveLength(1)
@@ -101,14 +96,19 @@ describe('the show', () => {
       expect(told.filter(e => e === 'halo')).toHaveLength(b.liars.filter(l => !l).length - 1)
     }
   })
+  it('starts over at once: marks, halos and whatever was going on are gone', () => {
+    const s = show({ quick: true, busy: 0 }), before = marksOf(20, { 0: 0 })
+    s.right(1, 1, 1); s.choose(4); run(s, 0.1); s.reset(before); run(s, 2)
+    expect([...s.marks]).toEqual(before); expect(s.proof[1]).toBe(0); expect(s.proof[0]).toBe(1); expect(Math.abs(s.pose[1].y)).toBeLessThan(2)
+  })
   it('with reduced motion nobody fidgets, and a still board rests', () => {
     const s = show({ calm: true }); run(s, 20, () => s.pose.forEach((_, i) => expect(s.what(i)).toBeNull()))
     expect(s.resting).toBe(true)
     s.point([1, 2], 0); run(s, 0.1); expect(s.resting).toBe(false); run(s, 2); expect(s.resting).toBe(true); expect(s.pose[1].nod).toBeLessThan(-0.8)
   })
   it('has a button over each person, inside the board, none on top of another', () => {
-    for (const look of LOOKS) for (const [r, c] of [[3, 3], [4, 4], [4, 5]]) {
-      const { at } = LiarsShow.spots(look, r, c), n = (v: string) => parseFloat(v), box = at.map(a => ({ x: n(a.box.left), y: n(a.box.top), w: n(a.box.width), h: n(a.box.height) }))
+    for (const [r, c] of [[3, 3], [4, 4], [4, 5], [1, 3]]) {
+      const { at } = LiarsShow.spots(r, c), n = (v: string) => parseFloat(v), box = at.map(a => ({ x: n(a.box.left), y: n(a.box.top), w: n(a.box.width), h: n(a.box.height) }))
       expect(at).toHaveLength(r * c)
       box.forEach((a, i) => {
         expect(a.x).toBeGreaterThanOrEqual(0); expect(a.x + a.w).toBeLessThanOrEqual(100); expect(a.y + a.h).toBeLessThanOrEqual(100)

@@ -1,15 +1,15 @@
-import { type Ctx } from '../components/chaserArt'
-import { Bits, type Eye } from '../components/show/bits'
-import { clamp, Clock, ease, out } from '../components/show/clock'
-import type { Show } from '../components/show/stage'
+import { busyAt } from '../lib/antics'
 import { scene, type Part } from '../lib/liarsAntics'
 import { seeded, type Rng } from '../lib/rng'
-import { drawArms, drawPerson, PEOPLE, REST, topOf, type Pose } from './liars-cast'
-import { backdrop, behindOne, finder, frontOne, plan, ringOne, WIDE, type Look, type Plan } from './liars-stage'
+import type { Ctx } from './chaserArt'
+import { backOf, cardOf, frontOf, plan, ringOf, wall, WIDE, type Plan } from './liarsArt'
+import { drawArms, drawPerson, PEOPLE, REST, topOf, type Pose } from './liarsCast'
+import { Bits, type Eye } from './show/bits'
+import { clamp, Clock, ease, out } from './show/clock'
+import type { Show } from './show/stage'
 
 /**
- * The show of Liars, for the lab. It has no page in it, and it is never told
- * who lies: only the shape of the board, and then, mark by mark, what the
+ * The show of Liars. It has no page in it, and it is never told who lies: only the shape of the board, and then, mark by mark, what the
  * player has proven. Everything somebody does is worked out in `want`, and a
  * spring takes them there.
  *
@@ -17,20 +17,20 @@ import { backdrop, behindOne, finder, frontOne, plan, ringOne, WIDE, type Look, 
  * halo and a pair of horns, which throw different sparks, can't make anybody
  * else behave differently.
  */
-export type Tell = 'halo' | 'horns' | 'whisper' | 'yawn' | 'sneeze' | 'lean' | 'look' | 'prove' | 'nope' | 'slide' | 'card' | 'flash' | 'ahh' | 'in'
+export type Tell = 'halo' | 'horns' | 'whisper' | 'yawn' | 'sneeze' | 'lean' | 'look' | 'prove' | 'nope' | 'slide' | 'card' | 'ahh'
 export interface Opts {
-  look: Look; rows: number; cols: number; marks: ArrayLike<number>
-  night?: boolean; calm?: boolean; quick?: boolean; seed?: number
+  rows: number; cols: number; marks: ArrayLike<number>
+  night?: boolean; calm?: boolean; /** Everybody is there already, instead of popping up one after another. */ quick?: boolean; seed?: number
   /** How much they fidget: 1 a lot, 0.35 a little, 0 not at all. */ busy?: number
   make: (w: number, h: number) => HTMLCanvasElement
   tell?: (e: Tell, at?: number) => void
 }
 type Doing = Part & { t0: number }
-type Now = { act: 'honest' | 'liar' | 'prove' | 'wrong'; t0: number }
-const LONG = { honest: 1.1, liar: 1.1, prove: 1.8, wrong: 1.3 } as const
+type Now = { act: 'honest' | 'liar' | 'prove' | 'wrong' | 'hop'; t0: number }
+const LONG = { honest: 1.1, liar: 1.1, prove: 1.8, wrong: 1.3, hop: 0.5 } as const
 const BODY = ['x', 'y', 'lean', 'tip', 'turn', 'nod', 'grow'] as const
 const REST_KEYS = ['ex', 'ey', 'lid', 'brow', 'knit', 'smile', 'open', 'wide', 'puff', 'lx', 'ly', 'rx', 'ry', 'fold'] as const
-/** How long a clue has to be pointed at before the show counts as leaning: people look up one after another, this far apart. */
+/** Those a clue speaks of look up one after another, this many seconds apart. */
 const RIPPLE = 0.035
 const bump = (k: number) => Math.sin(clamp(k, 0, 1) * Math.PI)
 
@@ -57,7 +57,6 @@ export class LiarsShow implements Show {
   private cheer = -9
   private nextScene = 0.9
   private bye: { at: number[]; cards: readonly string[]; stars: number; t0: number } | null = null
-  private flash = 0
   private seen = { x: 0, y: 0 }
   private readonly dice: Rng
   private readonly blinks: number[]
@@ -72,7 +71,7 @@ export class LiarsShow implements Show {
   private readonly eye: Eye = { cos: 1, p: (x, y, z = 0) => ({ x, y: y - z * 40, f: 40 }) }
 
   constructor(o: Opts) {
-    this.o = o; this.plan = plan(o.look, o.rows, o.cols); this.busy = o.busy ?? 1; this.night = !!o.night
+    this.o = o; this.plan = plan(o.rows, o.cols); this.busy = o.busy ?? 1; this.night = !!o.night
     const n = o.rows * o.cols, seed = o.seed ?? Math.floor(Math.random() * 1e9)
     this.dice = seeded(seed); this.bits = new Bits(seeded(seed + 1)); this.clock.calm = this.bits.calm = !!o.calm
     this.marks = Int8Array.from(o.marks); this.proof = Array.from(this.marks, m => (m === -1 ? 0 : 1))
@@ -81,7 +80,6 @@ export class LiarsShow implements Show {
     this.v = Array.from({ length: n }, () => ({ x: 0, y: 0, lean: 0, tip: 0, turn: 0, nod: 0, grow: 0 }))
     this.now = Array(n).fill(null); this.noticed = Array.from({ length: n }, () => ({ to: -1, until: -1, from: 0 })); this.lit = Array(n).fill(0)
     this.blinks = Array.from({ length: n }, () => this.dice() * 4)
-    if (down) this.tell('in')
   }
   private tell(e: Tell, at?: number) { this.o.tell?.(e, at) }
   private get t() { return this.clock.t }
@@ -104,7 +102,7 @@ export class LiarsShow implements Show {
     this.clock.act(0.06, 0.26, k => { this.proof[i] = this.o.calm ? 1 : k < 1 ? out(k) * 1.12 : 1 }, () => this.tell(mark ? 'horns' : 'halo', run))
     this.clock.at(0.3, () => {
       this.proof[i] = 1; this.clock.freeze(0.06)
-      const up = (y - 24 * s) / 1
+      const up = y - 24 * s
       this.bits.ring(x, y, 0, 0.8 * s, mark ? '#ff8a86' : '#ffd95e', 0.45)
       if (mark) this.bits.spray('puff', 7, x, up, 0, 0.9, ['#cbbfe0', '#e4dcf0', '#b9abd6'], 0.2 * s, 0.8, 8)
       else this.bits.spray('star', 8, x, up, 0, 2.2, ['#ffc83d', '#ffe08a', '#22c493'], 0.17 * s, 0.7, 6)
@@ -133,18 +131,24 @@ export class LiarsShow implements Show {
     this.bye = { at, cards, stars, t0: this.t }; this.pick = null; this.meant = null; this.doing = []
     const end = then + kept.length * hold + 0.3
     this.clock.at(end, () => {
-      this.tell(this.plan.look === 'photo' ? 'flash' : 'ahh', stars)
-      if (this.plan.look === 'photo') { this.clock.act(0, 0.5, k => { this.flash = 1 - k }); this.tell('ahh', stars) }
+      this.tell('ahh', stars)
       const h = this.plan.h
       if (stars === 3) { this.bits.spray('paper', 46, WIDE / 2, h * 0.4, 0, 6.5, ['#ffc83d', '#ff8fb8', '#22c493', '#c9b8ff', '#ffa76b'], 0.18, 1.7, 90); this.bits.shout('Perfect!', WIDE / 2, h * 0.45, 0, 44, '#ffc83d', 1.5) }
       else if (stars === 2) this.bits.spray('paper', 20, WIDE / 2, h * 0.4, 0, 5, ['#ffc83d', '#ff8fb8', '#22c493'], 0.16, 1.4, 70)
     })
     return end
   }
-  /** Skips the end, or the way in. */
-  rush() { this.clock.hurry = true; if (this.bye) this.bye.t0 -= 0.6 }
+  /** A little hop: the chain is counted again. */
+  hop(i: number) { this.now[i] = { act: 'hop', t0: this.t } }
+  /** Back to an earlier board with these marks, at once (How to play starts over). */
+  reset(marks: ArrayLike<number>) {
+    this.pose.forEach((_, i) => { this.marks[i] = marks[i]; this.proof[i] = marks[i] === -1 ? 0 : 1; this.now[i] = null })
+    this.clock.clear(); this.run = 0; this.last = -1; this.bye = null; this.pick = null; this.meant = null
+  }
   /** What somebody is busy with, for tests. */
-  what(i: number) { return this.doing.find(d => d.at === i && this.t >= d.t0 + d.wait / 1000)?.act ?? null }
+  what(i: number) { return this.act(i)?.act ?? null }
+
+  private act(i: number) { return busyAt(this.doing, i, this.t) }
 
   private near(i: number, cells: number) {
     const a = this.plan.at[i], w = a.box.w * cells
@@ -187,13 +191,13 @@ export class LiarsShow implements Show {
     if (this.run >= 3 && mark !== -1 && this.last >= 0 && i !== this.last) { const q = t - this.cheer - this.to(i, this.last).d * 0.09; if (q > 0 && q < 0.6) { if (!this.o.calm) w.y -= bump(q / 0.34) * 10; w.smile = 1; w.open = 0.45; w.lx = -25; w.ly = -8; w.rx = 25; w.ry = -8; return w } }
     const see = this.noticed[i]
     if (t >= see.from && t < see.until) { const d = this.to(i, see.to); w.turn = d.x * 0.75; w.nod = d.y * 0.7; w.ex = d.x; w.ey = d.y; w.brow = 0.8; w.open = 0.22; w.smile = 0.6; w.lean = d.x * 0.08; return w }
-    const doing = this.doing.find(d => d.at === i && t >= d.t0 + d.wait / 1000)
+    const doing = this.act(i)
     if (doing) this.antic(w, i, doing, (t - doing.t0 - doing.wait / 1000) / (doing.ms / 1000))
     return w
   }
 
   private antic(w: Pose, i: number, p: Doing, u: number) {
-    const q = u * p.ms / 1000, d = p.to === i ? { x: 0, y: 0 } : this.to(i, p.to), side = i % 2 ? 1 : -1, hand = (x: number, y: number, s = side) => { if (s > 0) { w.rx = Math.abs(x) * Math.sign(x || 1); w.ry = y } else { w.lx = -Math.abs(x) * Math.sign(x || 1); w.ly = y } }
+    const q = u * p.ms / 1000, d = p.to === i ? { x: 0, y: 0 } : this.to(i, p.to), side = i % 2 ? 1 : -1, hand = (x: number, y: number, s = side) => { if (s > 0) { w.rx = x; w.ry = y } else { w.lx = -x; w.ly = y } }
     switch (p.act) {
       case 'glance': if (u < 0.78) { w.ex = d.x; w.ey = d.y; if (u > 0.1) { w.turn = d.x * 0.7; w.nod = d.y * 0.5 } } break
       case 'peek': w.lean = d.x * 0.24; w.x = d.x * 8; w.turn = d.x * 0.8; w.nod = d.y * 0.6; w.ex = d.x; w.ey = d.y; w.brow = 0.6; break
@@ -215,8 +219,9 @@ export class LiarsShow implements Show {
 
   private react(w: Pose, i: number, n: Now): Pose {
     const q = this.t - n.t0, calm = this.o.calm
-    if (n.act === 'prove') { w.fold = 1; w.y -= this.plan.look === 'photo' ? 3 : 15; w.nod = -0.8; w.lid = 1; w.brow = 0.6; w.smile = -0.3; w.tip = -0.07; w.grow = 0.05; if (q > 1.35) { w.lid = 0; w.nod = -0.3; w.smile = 0.2 } return w }
+    if (n.act === 'prove') { w.fold = 1; w.y -= this.plan.cols > 3 ? 15 : 12; w.nod = -0.8; w.lid = 1; w.brow = 0.6; w.smile = -0.3; w.tip = -0.07; w.grow = 0.05; if (q > 1.35) { w.lid = 0; w.nod = -0.3; w.smile = 0.2 } return w }
     if (n.act === 'wrong') { w.knit = 0.7; w.smile = -0.65; w.open = q < 0.5 ? 0.3 : 0; if (!calm) { w.turn = q < 0.75 ? Math.sin(q * 21) * 0.95 : 0; w.y += q < 0.12 ? 4 : 0 } return w }
+    if (n.act === 'hop') { if (!calm) w.y -= bump(q / 0.34) * 9; w.smile = 1; return w }
     // Proven. A crouch, a jump as it lands, and the same length whichever it is.
     if (!calm) { w.y += q < 0.12 ? 6 : -bump((q - 0.3) / 0.36) * 17; w.grow = q < 0.12 ? -0.12 : q < 0.5 ? 0.09 : 0 }
     if (n.act === 'honest') { w.smile = 1; w.open = 0.5; w.lid = q > 0.3 ? 1 : 0; w.lx = -26; w.ly = q > 0.24 ? -14 : 30; w.rx = 26; w.ry = w.ly }
@@ -286,14 +291,14 @@ export class LiarsShow implements Show {
   /** Paints the names again, once the letters have been loaded. */
   relabel() { this.fonts++ }
   /** A frame that is changing right now is painted as it goes; the rest are copied. */
-  private moving(i: number) { const g = this.gone(i); return (this.proof[i] !== 0 && this.proof[i] !== 1) || (g > 0 && g < 1) }
+  private moving(i: number) { return this.proof[i] !== 0 && this.proof[i] !== 1 }
   private layers(px: number) {
-    const { plan: p, night } = this, n = this.pose.map((_, i) => i), key = [px, night, this.fonts, ...n.map(i => `${this.marks[i]}${this.moving(i) ? 'm' : this.gone(i)}`)].join()
+    const { plan: p, night } = this, n = this.pose.map((_, i) => i), key = [px, night, this.fonts, ...n.map(i => `${this.marks[i]}${this.moving(i) ? 'm' : ''}`)].join()
     if (this.still?.key === key) return this.still
     const sheet = () => { const cv = this.o.make(Math.round(WIDE * px), Math.round(p.h * px)), q = cv.getContext('2d')!; q.scale(px, px); return [cv, q] as const }
     const [back, b] = sheet(), [front, f] = sheet()
-    backdrop(b, p, night)
-    if (p.look !== 'photo') for (const i of n) { behindOne(b, p, i, this.marks[i], this.moving(i) ? 0 : 1, night); if (!this.moving(i)) frontOne(f, p, i, this.marks[i], 0, night, this.gone(i)) }
+    wall(b, p, night)
+    for (const i of n) { const still = !this.moving(i); backOf(b, p, i, this.marks[i], still ? 1 : 0, night); if (still) frontOf(f, p, i, this.marks[i]) }
     return (this.still = { key, back, front })
   }
 
@@ -304,32 +309,25 @@ export class LiarsShow implements Show {
     c.save(); c.scale(k, k)
     if (this.clock.shake > 0) c.translate(Math.sin(this.t * 70) * this.clock.shake * 3, 0)
     copy(back, 0, p.h)
-    const { x: dx, y: dy } = this.seen, photo = p.look === 'photo'
+    const { x: dx, y: dy } = this.seen
     for (let r = 0; r < p.rows; r++) {
       const row = Array.from({ length: p.cols }, (_, q) => r * p.cols + q)
-      for (const i of row) {
-        if (photo) behindOne(c, p, i, this.marks[i], clamp(this.proof[i], 0, 1), this.night, this.gone(i))
-        else { if (this.moving(i)) behindOne(c, p, i, this.marks[i], clamp(this.proof[i], 0, 1), this.night); ringOne(c, p, i, this.lit[i], '#7b61ff', 5) }
-      }
+      for (const i of row) { if (this.moving(i)) backOf(c, p, i, this.marks[i], clamp(this.proof[i], 0, 1), this.night); ringOf(c, p, i, this.lit[i], 5) }
       // Whoever leans the furthest is drawn last, so they come in front of their neighbour.
       for (const i of [...row].sort((a, b) => Math.abs(this.pose[a].lean) - Math.abs(this.pose[b].lean))) this.person(c, i, dx, dy, px)
-      if (!photo) copy(front, p.at[row[0]].box.y, p.at[row[0]].box.y + (p.at[row[0]].box.h + 14))
+      copy(front, p.at[row[0]].box.y, p.at[row[0]].box.y + (p.at[row[0]].box.h + 14))
       for (const i of row) this.front(c, i, dx, dy)
     }
     // Everyone a pointed clue doesn't speak of steps back.
     if (this.dim > 0.01) for (let i = 0; i < this.pose.length; i++) { const a = this.dim * (1 - this.lit[i]) * 0.5; if (a < 0.01) continue; const { box } = p.at[i]; c.globalAlpha = a; c.fillStyle = this.night ? '#4a2c3a' : '#fff1e2'; c.beginPath(); c.roundRect(box.x - 1, box.y - 2, box.w + 2, box.h + 3, 10); c.fill(); c.globalAlpha = 1 }
     for (const f of this.floats) { const q = (this.t - f.t0) / 1.5; c.save(); c.globalAlpha = 1 - q; c.translate(f.x + Math.sin(q * 7) * 4, f.y - q * 22); c.font = `700 ${f.s === 'z' ? 13 + q * 5 : 17}px Fredoka, sans-serif`; c.textAlign = 'center'; c.fillStyle = this.night ? '#ffe3cd' : '#7b61ff'; c.fillText(f.s, 0, 0); c.restore() }
     this.bits.draw(c, this.eye)
-    finder(c, p, this.t, 1 - this.flash)
-    if (this.flash > 0) { c.globalAlpha = this.flash * 0.95; c.fillStyle = '#fff'; c.fillRect(0, 0, WIDE, p.h); c.globalAlpha = 1 }
     this.bits.drawWords(c, this.eye, WIDE, Math.min(p.h, h / k))
     c.restore()
   }
-  /** How far somebody caught has gone, 0 to 1. */
-  private gone(i: number) { const b = this.bye; return b && this.marks[i] === 1 ? ease(clamp((this.t - b.t0 - b.at[i] - 0.3) / 0.3, 0, 1)) : 0 }
   private place(c: Ctx, i: number, dx: number, dy: number) { const a = this.plan.at[i]; c.translate(a.x + dx * 2.2 * a.s, a.y + dy * 1.4 * a.s); c.scale(a.s, a.s) }
   private person(c: Ctx, i: number, dx: number, dy: number, px: number) {
-    const a = this.plan.at[i], q = this.pose[i], mark = this.marks[i], photo = this.plan.look === 'photo'
+    const a = this.plan.at[i], q = this.pose[i], mark = this.marks[i]
     if (q.y > 100) return
     // Below the sill they're hidden. Above it they may lean out past the frame.
     c.save(); c.beginPath(); c.rect(-20, a.box.y - 60, WIDE + 40, a.sill - a.box.y + 60); c.clip()
@@ -341,29 +339,24 @@ export class LiarsShow implements Show {
       let cv = this.quiet.get(key)
       if (!cv) { cv = this.o.make(Math.ceil(100 * u), Math.ceil(152 * u)); const g = cv.getContext('2d')!; g.scale(u, u); g.translate(50, 58); drawPerson(g, i, { ...REST, smile }, { mark, k: 1 }, false); this.quiet.set(key, cv) }
       c.translate(q.x, q.y + 42); c.rotate(q.lean + q.tip * 0.6); c.scale(1 - q.grow * 0.5, 1 + q.grow); c.drawImage(cv, -50, -100, 100, 152)
-    } else drawPerson(c, i, q, { mark, k: this.proof[i] }, photo)
+    } else drawPerson(c, i, q, { mark, k: this.proof[i] }, false)
     c.restore()
   }
   private front(c: Ctx, i: number, dx: number, dy: number) {
-    const p = this.plan, a = p.at[i], q = this.pose[i], b = this.bye, liar = this.marks[i] === 1
-    const since = b ? this.t - b.t0 - b.at[i] : -1
-    if (p.look === 'photo') ringOne(c, p, i, Math.max(this.lit[i], this.pick === i ? 1 : 0), '#7b61ff', 4)
-    if (p.look === 'photo') { if (q.y < 60 && q.fold < 0.98) { c.save(); c.globalAlpha = 1 - q.fold; c.translate(q.x * a.s * 0.4, q.y * a.s); frontOne(c, p, i, this.marks[i], this.pick === i ? 1 : 0, this.night); c.restore() } }
-    else if (this.pick === i || this.moving(i)) frontOne(c, p, i, this.marks[i], this.pick === i ? 1 : 0, this.night, this.gone(i))
-    if (this.pick === i && p.look !== 'photo') ringOne(c, p, i, 1, '#7b61ff', 4)
-    if (p.look !== 'photo' && q.y < 90 && (q.ly < 56 || q.ry < 56)) { c.save(); c.beginPath(); if (q.y > 12) c.rect(-20, a.box.y - 60, WIDE + 40, a.sill - a.box.y + 60); else c.rect(-20, a.box.y - 60, WIDE + 40, a.sill - a.box.y + 78); c.clip(); this.place(c, i, dx, dy); drawArms(c, i, q); c.restore() }
-    // What they said, held up in both hands.
-    if (b && !liar && since > 0) {
-      const g = this.o.calm ? 1 : Math.min(1.08, out(clamp(since / 0.2, 0, 1)) * 1.08), w = Math.min(a.box.w - 4, 62 * a.s), h2 = 21 * Math.min(1.25, a.s)
-      c.save(); c.translate(a.x, a.y + (27 + q.y) * a.s); c.rotate(((i % 3) - 1) * 0.04); c.scale(g, g)
-      c.fillStyle = '#138a66'; c.beginPath(); c.roundRect(-w / 2, -h2 / 2 + 2, w, h2, 5); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-w / 2, -h2 / 2, w, h2, 5); c.fill()
-      c.fillStyle = '#2a1f5c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${11.5 * Math.min(1.3, a.s)}px Fredoka, sans-serif`; c.fillText(b.cards[i], 0, 1, w - 8); c.restore()
+    const p = this.plan, a = p.at[i], q = this.pose[i], b = this.bye, picked = this.pick === i, since = b ? this.t - b.t0 - b.at[i] : -1
+    if (picked || this.moving(i)) frontOf(c, p, i, this.marks[i], picked)
+    if (picked) ringOf(c, p, i, 1, 4)
+    // Hands come over the rail, unless they are going down behind it.
+    if (q.y < 90 && (q.ly < 56 || q.ry < 56)) { c.save(); c.beginPath(); c.rect(-20, a.box.y - 60, WIDE + 40, a.sill - a.box.y + (q.y > 12 ? 60 : 78)); c.clip(); this.place(c, i, dx, dy); drawArms(c, i, q); c.restore() }
+    if (b && this.marks[i] !== 1 && since > 0) {
+      const g = this.o.calm ? 1 : Math.min(1.08, out(clamp(since / 0.2, 0, 1)) * 1.08)
+      c.save(); c.translate(a.x, a.y + (27 + q.y) * a.s); c.rotate(((i % 3) - 1) * 0.04); c.scale(g, g); cardOf(c, p, i, b.cards[i]); c.restore()
     }
   }
 
-  /** Where somebody's card is on the canvas, in percent, for a real button over it. */
-  static spots(look: Look, rows: number, cols: number) {
-    const p = plan(look, rows, cols), pc = (v: number, of: number) => `${(v / of) * 100}%`
-    return { ratio: `${WIDE} / ${p.h}`, at: p.at.map((a, i) => ({ box: { left: pc(a.box.x, WIDE), top: pc(a.box.y, p.h), width: pc(a.box.w, WIDE), height: pc(a.box.h, p.h) }, head: { x: (a.x / WIDE) * 100, top: pc(a.y - (topOf(i) + 4) * a.s, p.h), foot: pc(a.sill, p.h) } })) }
+  /** Where everybody is on the canvas, in percent, for a real button over each and a bubble over their head. */
+  static spots(rows: number, cols: number) {
+    const p = plan(rows, cols), pc = (v: number, of: number) => `${(v / of) * 100}%`
+    return { ratio: `${WIDE} / ${p.h}`, at: p.at.map((a, i) => ({ box: { left: pc(a.box.x, WIDE), top: pc(a.box.y, p.h), width: pc(a.box.w, WIDE), height: pc(a.box.h, p.h) }, x: (a.x / WIDE) * 100, head: pc(a.y - (topOf(i) + 4) * a.s, p.h), foot: pc(a.sill, p.h) })) }
   }
 }

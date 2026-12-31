@@ -668,10 +668,25 @@ export const sfx = {
   liarsFlick() { if (!on()) return; tone(1400, 0, 0.05, 'triangle', 0.05, 700); tone(660, 0.03, 0.08, 'sine', 0.06) },
   /** Liars: a mark the clues don't prove yet, a gentle "hm-mm". Never harsh: it isn't a mistake. */
   liarsHmm() { if (!on()) return; tone(392, 0, 0.12, 'sine', 0.08); tone(330, 0.14, 0.18, 'sine', 0.08, 370) },
-  /** Liars: an honest person proven, a bright chime that climbs with the run, and a sparkle on top. */
-  liarsHalo(run = 0) { if (!on()) return; const f = 523 * Math.pow(2, Math.min(run, 12) / 12); tone(f, 0, 0.12, 'triangle', 0.11); tone(f * 1.5, 0.07, 0.16, 'triangle', 0.1); tone(f * 3, 0.14, 0.12, 'sine', 0.04) },
+  /** Liars: an honest person proven, a bright chime that climbs with the run, and a small bell as the halo lands. */
+  liarsHalo(run = 0) { if (!on()) return; const f = 523 * Math.pow(2, Math.min(run, 12) / 12); tone(f, 0, 0.12, 'triangle', 0.11); tone(f * 1.5, 0.07, 0.16, 'triangle', 0.1); tone(f * 3, 0.14, 0.12, 'sine', 0.04); tone(2093, 0.24, 0.7, 'sine', 0.035); tone(2637, 0.24, 0.5, 'sine', 0.018) },
   /** Liars: a liar caught, the same climb falling a minor third so liars sound sly, with a little puff. */
-  liarsSly(run = 0) { if (!on()) return; const f = 520 * Math.pow(2, Math.min(run, 12) / 12); tone(f * 1.5, 0, 0.1, 'triangle', 0.11); tone(f * 1.26, 0.07, 0.14, 'triangle', 0.1); tone(900, 0.1, 0.12, 'sawtooth', 0.015, 300) },
+  liarsSly(run = 0) { if (!on()) return; const f = 520 * Math.pow(2, Math.min(run, 12) / 12); tone(f * 1.5, 0, 0.1, 'triangle', 0.11); tone(f * 1.26, 0.07, 0.14, 'triangle', 0.1); tone(900, 0.1, 0.12, 'sawtooth', 0.015, 300); hiss(0.24, 0.16, 0.03, 1800, 500) },
+  /** Liars: two neighbours whisper, too quiet to make out. Who whispers never says anything about who lies. */
+  liarsWhisper() { if (!on()) return; [0, 0.13, 0.21, 0.38, 0.5].forEach((at, k) => hiss(at, 0.07, k % 2 ? 0.01 : 0.016, 5200, 2600)) },
+  /** Liars: a small yawn, in the voice of who yawns. */
+  liarsYawn(who = 0) { if (!on()) return; tone(330 + (who % 5) * 25, 0, 0.7, 'sine', 0.018, 190 + (who % 5) * 12) },
+  /** Liars: a sneeze. */
+  liarsSneeze() { if (!on()) return; tone(520, 0, 0.09, 'triangle', 0.04, 760); hiss(0.08, 0.14, 0.05, 4200, 1200) },
+  /** Liars: a clue is pointed at and everyone it's about looks up, a soft "hm?". */
+  liarsLook() { if (!on()) return; tone(740, 0, 0.09, 'sine', 0.05, 990) },
+  /** Liars: at the end, the nth liar slides down out of the frame, each a little lower. */
+  liarsSlide(n = 0) { if (!on()) return; tone(620 - Math.min(n, 12) * 24, 0, 0.24, 'triangle', 0.06, 190) },
+  /** Liars: everyone is found and the whole room says "ahh", a wider chord with more stars. */
+  liarsAhh(stars = 1) {
+    if (!on()) return
+    ;[262, 330, 392, ...(stars > 1 ? [523] : []), ...(stars > 2 ? [659, 784] : [])].forEach((f, k) => { tone(f, k * 0.03, stars > 2 ? 1.5 : 0.9, 'triangle', 0.05, f * 0.985); tone(f * 2, k * 0.03, 0.5, 'sine', 0.012) })
+  },
   /**
    * Liars: someone talks in a speech bubble, a few chirps of babble pitched by
    * who they are. Honest babble lifts at the end; a liar's wobbles down.

@@ -378,38 +378,29 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Liars
-**Status:** 🧪 `claude/liars-people` (three places at `/lab/liars-people`, waiting for the user's pick) · **Wave:** 5 · **Today:** 7 of 12 · **Route:** A, one flat canvas with a real button over each person (D in the first plan: leaning out past a frame, sliding out of it and twenty faces that move at once are easier to paint) · **Size:** S
+**Status:** ✅ #188 · **Wave:** 5 · **Today:** 9 of 12 · **Route:** A, one flat canvas with a real button over each person · **Size:** S
 
-**Today.** A grid of portraits, some honest, some liars. A right mark drops a halo or pops horns with a puff of smoke, and they say something (`Face`, `Person`, `SpeechBubble`, `Smoke` in `LiarsPieces.tsx`). Until you mark them they're still, and there are four hair styles dealt by position, so a 4×5 board is full of twins.
+**What it is now.** A wall of portraits that are alive, in the *Gallery* look the user picked from three in the lab (Gallery, House, Class photo). Twenty different people, one for each name, so Ada is always the ginger bob with round glasses. They are bored of waiting.
 
-**Idea: different people, bored of waiting.** Enough looks that no two on a board match (`Pal` can do it for nothing). While you think, they glance around, scratch, yawn, whisper to a neighbour. Point at a clue that's showing and everyone it speaks of looks up, so you see at once who's meant.
+**Twenty people, no twins.** `PEOPLE` in `liarsCast.ts`. A test says no two share more than one of face, hair, hat, extra and clothes, and each has a few words you'd use to point them out ("the red woolly hat with a bobble"), which a screen reader hears too. A head is a ball: the face slides round it as it turns, the hair in front a little and the hair behind the other way.
 
-**Careful, more than anywhere else:** nobody may look guilty. What they do while waiting is dealt at random and never depends on who's lying. Write that as a test: the same antics for a board and for the same board with every kind swapped.
-
-- **"Prove it!":** folded arms, chin up.
-- **A long chain of right marks:** the ones already found lean over to watch the next.
-- **Solved:** the liars slide down out of their frames, and the honest ones hold up their clues.
-
-**In the lab.** Twenty people, one for each name, so Ada is always the ginger bob with round glasses (`PEOPLE` in `src/lab/liars-cast.ts`; a test says no two share more than one of face, hair, hat, extra and clothes). A head is a ball: the face slides round it as it turns. What they do is dealt by `scene()` in `src/lib/liarsAntics.ts`, which takes the board's shape, who has time and the dice, and has nowhere to pass who lies. `src/lab/liars-show.test.ts` plays a board and the same board with every kind swapped, with the same taps, and compares everybody frame by frame.
-
-| Look | What it is | Costs |
-|---|---|---|
-| **Gallery** (the builder's pick) | The plan above: portraits in frames. They lean out past the frame, stand up over it for "Prove it!", and caught liars slide down out of it | The clearest rows and columns. The least depth of the three |
-| **House** | A neighbour at every window. They whisper from window to window, and a caught liar pulls the blind down | A roof takes some height. The windows are narrower than the frames |
-| **Class photo** | Everyone stands on the steps, waiting for the picture. No frames, so they stand close and hide each other a little. The last mark takes the photo | The most crowd. Rows are harder to follow on a 4×5 |
-
-| Moment | Today | In the lab |
+| Moment | Before | Now |
 |---|---|---|
 | Waiting | Nothing | Glance, peek, scratch, yawn (it's catching), whisper and listen, giggle, hum, nod off, wave, tidy hair or glasses, sneeze and be blessed, stretch, puff |
 | A clue pointed at | Nothing | Everyone it speaks of looks up, one after another, with a ring; the rest step back. Tapping somebody already found repeats their clue |
-| Picked | Lifts 4 pixels | Leans in and looks at you |
-| Not proven | A tilt | Folded arms, chin up |
+| Picked | Lifted 4 pixels | Leans in and looks at you |
+| Not proven | A tilt | Stands up over the frame, folded arms, chin up |
 | Wrong | A shake | Shakes their head; those who had leaned over sink back |
 | Right | Halo or horns | Crouch, jump, halo or horns, and the ones nearby look, in the same way for both |
-| Three or more in a row | A higher note | Those already found hop, then lean over to whoever you pick next |
-| Solved | Confetti | Liars wave and slide away in the order they were caught, the honest hold up what they said. Three stars: a word, paper and a chord |
+| Three or more in a row | A higher note | Those already found hop, then lean out of their frames to whoever you pick next |
+| **Solved** | Confetti | Liars wave and slide down out of their frames in the order they were caught, the honest hold up what they said. Three stars: a word, paper and a wide chord. A tap skips it |
+| The chain on the results | Numbers | Everyone hops as they are counted, still fidgeting |
 
-**Files.** `LiarsPieces.tsx`, and the picking part of `src/lib/hexAntics.ts` ([K6](kit.md#k6--a-cast-that-keeps-busy)). **Done when** you can point at anyone on a 4×5 board and describe them so someone else finds them.
+**Nobody may look guilty.** What they do is dealt by `scene()` in `src/lib/liarsAntics.ts`, which takes the board's shape, who has time and the dice, and has nowhere to pass who lies or who is marked. The stage is never given the answer either, only what has been proven. A halo and horns throw different sparks, so sparks have their own dice. `liarsShow.test.ts` plays a board and the same board with every kind swapped, with the same taps, and compares everybody still unmarked number by number, frame by frame. Nothing they do is what a cartoon does when it has something to hide: no sweating, no whistling, no shifty eyes.
+
+**Files.** `liarsShow.ts` (the show), `liarsCast.ts` (the people), `liarsArt.ts` (the wall and the frames), `LiarsStage.tsx`, `LiarsPieces.tsx` (the choice, the clue feed), `Liars.tsx`. `LiarsHowTo.tsx` plays on the same stage.
+
+**Ideas left.** The other two places, *House* (a neighbour at every window, and a caught liar pulls the blind down) and *Class photo* (everyone on the steps, and the last mark takes the picture), are playable in the lab at `ee5696a`. Recurring habits for each person ([liars-4](../hooks/liars.md)), as long as they never depend on lying.
 
 ---
 
