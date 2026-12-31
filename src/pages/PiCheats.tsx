@@ -115,7 +115,9 @@ function Game({ board, level, kicker, onHelp, onNext, onRestart, picker }: {
   const started = useRef<number | null>(null)
   const timers = useRef<number[]>([])
   const settle = useRef<(() => void) | null>(null)
-  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  // The halo has its own timer: cutting the show short must not leave it on.
+  const haloT = useRef<number | undefined>(undefined)
+  useEffect(() => () => { timers.current.forEach(clearTimeout); clearTimeout(haloT.current) }, [])
   const later = (ms: number, fn: () => void) => { timers.current.push(window.setTimeout(fn, ms)) }
   useImmersive(turns.length > 0 && !celebrate)
   useEffect(() => { if (cornered) sfx.jarCover() }, [cornered])
@@ -189,7 +191,7 @@ function Game({ board, level, kicker, onHelp, onNext, onRestart, picker }: {
         if (count(j.mask) < count(mask)) later(reduce ? 500 : 650, () => sfx.piOut())
         if (sl === 0 && !t.swapped) react('oops')
       }
-      if (t.swapped) { setInnocent(k => k + 1); setHalo(true); later(1900, () => setHalo(false)) }
+      if (t.swapped) { setInnocent(k => k + 1); setHalo(true); clearTimeout(haloT.current); haloT.current = window.setTimeout(() => setHalo(false), 1900) }
       setSay(lastOne ? `${lineFor(j.f, now)} Uh oh, only one word fits now…` : line)
     }
     settle.current = () => land(false)
