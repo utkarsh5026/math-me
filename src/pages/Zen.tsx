@@ -1,6 +1,7 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import Drill, { type Answer, type DrillResult } from '../components/Drill'
 import DrillResults from '../components/Results'
+import { gardenStrip } from '../components/gardenStrip'
 import { Btn, Card, Chip, PageTitle } from '../components/ui'
 import { generate, OPS, type Op } from '../lib/problems'
 import { nextLevel } from '../lib/adaptive'
@@ -22,9 +23,13 @@ export default function Zen() {
   useImmersive(phase !== 'setup')
 
   const start = () => { levels.current = { ...getData().levels }; startLevels.current = { ...getData().levels }; setRun(r => r + 1); setPhase('play') }
+  const asking = useRef<Op | null>(null)
+  // A plant for each operation picked. The strip reads the levels here, so it can only show what the staircase says.
+  const scene = useMemo(() => gardenStrip({ ops: OPS.map(o => o.id).filter(o => ops.includes(o)), level: op => levels.current[op] ?? 2, asking: () => asking.current }), [ops])
   const next = useCallback(() => {
     const op = pick(Math.random, ops)
     const level = levels.current[op] ?? 2
+    asking.current = op
     setShown({ op, level })
     return generate(op, level)
   }, [ops])
@@ -41,7 +46,7 @@ export default function Zen() {
   const toggle = (op: Op) => { const n = ops.includes(op) ? ops.filter(o => o !== op) : [...ops, op]; if (n.length) setOps(n) }
 
   if (phase === 'play') return (
-    <Drill key={run} next={next} onAnswer={onAnswer} onDone={done} endable
+    <Drill key={run} next={next} onAnswer={onAnswer} onDone={done} endable scene={scene}
       status={shown && <>{OPS.find(o => o.id === shown.op)?.symbol} level <span className="num text-ink">{shown.level.toFixed(1)}</span></>} />
   )
   if (phase === 'done' && out) return (

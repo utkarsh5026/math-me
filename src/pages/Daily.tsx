@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
-import Drill, { type DrillResult } from '../components/Drill'
+import Drill, { type Answer, type DrillResult } from '../components/Drill'
 import DrillResults from '../components/Results'
 import { Btn, Card, PageTitle } from '../components/ui'
+import { FINISH_MS, pathStrip } from '../components/pathStrip'
 import Mascot from '../components/Mascot'
 import { generate, type Op, type Problem } from '../lib/problems'
 import { hashSeed, pick, seeded } from '../lib/rng'
@@ -34,11 +35,14 @@ export default function Daily() {
   const [out, setOut] = useState<{ r: DrillResult; reward: Reward; time: number; isNew: boolean } | null>(null)
   const [run, setRun] = useState(0)
   const idx = useRef(0)
+  const soFar = useRef<boolean[]>([])
+  const scene = useMemo(() => pathStrip({ ops: set.map(p => p.op as Op), soFar: () => soFar.current }), [set])
   useImmersive(phase !== 'intro')
 
   const best = d.daily[today]
-  const start = () => { idx.current = 0; setRun(r => r + 1); setPhase('play') }
+  const start = () => { idx.current = 0; soFar.current = []; setRun(r => r + 1); setPhase('play') }
   const next = useCallback(() => set[idx.current++] ?? null, [set])
+  const onAnswer = useCallback((a: Answer) => { soFar.current.push(a.correct) }, [])
   const done = useCallback((r: DrillResult) => {
     const s = summarise(r)
     const t = r.durationMs + (s.n - s.correct) * PENALTY_MS
@@ -50,7 +54,7 @@ export default function Daily() {
 
   const history = Object.entries(d.daily).sort(([a], [b]) => b.localeCompare(a)).slice(0, 7)
 
-  if (phase === 'play') return <Drill key={run} next={next} count={COUNT} onDone={done} status="Daily Mix" avoidRepeat={false} />
+  if (phase === 'play') return <Drill key={run} next={next} count={COUNT} onAnswer={onAnswer} onDone={done} scene={scene} outro={FINISH_MS} status="Daily Mix" avoidRepeat={false} />
   if (phase === 'done' && out) {
     const misses = out.r.answers.filter(a => !a.correct).length
     return <DrillResults result={out.r} reward={out.reward} onAgain={start} againLabel="Try for a faster time" record={out.isNew} kicker={out.isNew ? 'NEW BEST TIME!' : `DAILY MIX · ${today}`}
