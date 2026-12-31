@@ -1,6 +1,6 @@
 import { word, type Ctx, type Mood } from './chaserArt'
 import { archFar, archNear, mix, rays } from './runArt'
-import { DAY, GROUND, NIGHT, PI_SIZE, Runner, RunStrip, type Look, type MakeScene, type Palette } from './runStrip'
+import { DAY, GROUND, NIGHT, PI_SIZE, Runner, RunStrip, type MakeScene, type Palette } from './runStrip'
 import { clamp } from './show/clock'
 import { makeCanvas } from './show/stage'
 
@@ -31,14 +31,11 @@ const PLACES: readonly { day: Palette; night: Palette }[] = [
 ]
 const placeOf = (level: number) => PLACES[clamp(Math.floor((level - 1) / 2), 0, PLACES.length - 1)]
 
-export type Tell = 'passed' | 'overtaken'
-
 export class SprintStrip extends RunStrip {
   /** Points ahead of the ghost, or null with nobody to race. */
   gap: number | null = null
   /** Pixels Pi is ahead of the ghost on screen. */
   lead = 0
-  private readonly tell?: (e: Tell) => void
   /** Who was in front last: 1 is you. */
   private leader = 0
   private behindFor = 0
@@ -57,8 +54,6 @@ export class SprintStrip extends RunStrip {
   private layer: HTMLCanvasElement | null = null
   protected override readonly trackTop = 66
 
-  constructor(l: Look, tell?: (e: Tell) => void, dice?: () => number) { super(l, dice); this.tell = tell }
-
   override ghost(gap: number) {
     const was = this.gap
     if (gap === was) return
@@ -75,7 +70,7 @@ export class SprintStrip extends RunStrip {
     if (side > 0) this.behindFor = 0
   }
   private pass() {
-    this.tell?.('passed')
+    this.say('passed')
     this.rival = { mood: 'shock', left: 1.2 }; this.proud = 1.2
     if (this.behindFor < CHASE) return
     // The wind of it spins the ghost right round, and the whole stand goes up.
@@ -84,7 +79,7 @@ export class SprintStrip extends RunStrip {
     this.bits.spray('paper', 26, (this.dist + 30) / 34, 0, 1.6, 2.6, ['#ff6b6b', '#ffc83d', '#22c493', '#6fd3ff', '#ff8fb8'], 0.14, 1.5, 2.5)
     this.bits.spray('star', 12, this.dist / 34, 0, 0.7, 3, ['#ffc83d', '#ff8fb8', '#6fd3ff', '#ffffff'], 0.17, 0.8)
   }
-  private lose() { this.tell?.('overtaken'); this.rival = { mood: 'gotcha', left: 1 } }
+  private lose() { this.say('overtaken'); this.rival = { mood: 'gotcha', left: 1 } }
 
   override level(n: number) {
     if (n === this.lv) return

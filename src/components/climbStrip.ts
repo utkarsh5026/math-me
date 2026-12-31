@@ -1,3 +1,4 @@
+import type { Cue } from '../lib/drillSound'
 import { comboMult } from '../lib/game'
 import { ball, line, type Ctx, type Mood } from './chaserArt'
 import { balloon, chute, fan, flag, mix, orbit, prop, ribbon, type Prop } from './runArt'
@@ -24,6 +25,8 @@ const BACK = 25
 /** Pi's feet on screen while it waits. */
 const FEET = 82
 const SIZE = 0.37
+/** Seconds after the last balloon until the parachute opens. */
+const OPENS = 0.3
 /** Seconds in the air, by combo multiplier: a hot streak hangs longer and turns over more. */
 const HANG = [0.4, 0.44, 0.5, 0.56] as const
 const FALL = 0.5
@@ -85,8 +88,12 @@ export class ClimbStrip implements Scene {
   private shake = 0
   private left = 0
   private dirty = true
+  /** The newest level whose flag has been said. */
+  private flown = 1
 
-  constructor(l: Look, dice: () => number = Math.random) { this.dark = l.dark; this.calm = l.calm; this.bits = new Bits(dice); this.bits.calm = l.calm }
+  private readonly say: (c: Cue) => void
+
+  constructor(l: Look, dice: () => number = Math.random) { this.say = l.say ?? (() => {}); this.dark = l.dark; this.calm = l.calm; this.bits = new Bits(dice); this.bits.calm = l.calm }
 
   setLook({ dark, calm }: Look) {
     if (calm !== this.calm) { this.place(); this.view = { x: this.x, z: this.z }; this.pi.still('stand'); this.path = []; this.shake = this.trip = 0 }
@@ -106,7 +113,7 @@ export class ClimbStrip implements Scene {
     this.run = combo; this.at++; this.dirty = true; this.falling = false
     if (this.trip > 0) this.pi.upright()
     this.trip = 0; this.cheer = Math.max(this.cheer, 0.35 + m * 0.2)
-    if (this.calm) return
+    if (this.calm) { this.say('land'); return }
     if (this.air <= 0) this.dust(4 + m)
     this.throwTo(HANG[m]); this.pi.flip(Math.max(0, m - 1), HANG[m] * 0.94); this.pi.kick(5 + m)
   }
@@ -119,7 +126,7 @@ export class ClimbStrip implements Scene {
       this.shake = 0.8
     }
     this.at = Math.max(0, this.at - 1)
-    if (this.calm) return
+    if (this.calm) { this.say('thud'); return }
     this.pi.upright(); this.falling = true; this.throwTo(FALL)
   }
   heart(n: number) {
@@ -127,8 +134,9 @@ export class ClimbStrip implements Scene {
       const f = this.floats[--this.hearts], x = (this.x + f.x) / U, z = (this.z + f.z) / U
       this.bits.spray('paper', 9, x, 0, z, 2.6, HEARTS[this.hearts], 0.17, 0.9)
       this.bits.ring(x, 0, z, 0.8, '#ffffff', 0.3)
+      this.say('pop')
     }
-    if (n <= 0 && this.gone < 0) { this.gone = 0; this.vx = -95; this.vz = 190 }
+    if (n <= 0 && this.gone < 0) { this.gone = 0; this.vx = -95; this.vz = 190; if (this.calm) this.say('chute') }
     this.dirty = true
   }
   level(n: number) {
@@ -136,8 +144,11 @@ export class ClimbStrip implements Scene {
     if (n <= now.n) return
     this.look = { from: this.rocks[rockOf(now.n)], k: this.calm ? 1 : 0 }
     // The new rock starts on the ledge this answer jumps to.
-    if (now.ledge >= this.at) now.n = n
-    else this.levels.push({ ledge: this.at, n, up: this.calm ? 1 : 0 })
+    if (now.ledge >= this.at) now.n = this.flown = n
+    else {
+      this.levels.push({ ledge: this.at, n, up: this.calm ? 1 : 0 })
+      if (this.calm) this.say('level')
+    }
     this.cheer = 1; this.dirty = true
   }
   ghost(_gap: number) {}
@@ -192,13 +203,16 @@ export class ClimbStrip implements Scene {
   }
   /** The last balloon is gone: a short drop, then a parachute, over the ledges it climbed. */
   private glide(d: number) {
+    if (this.gone < OPENS && this.gone + d >= OPENS) this.say('chute')
     this.gone += d
     this.vz = this.gone < 0.32 ? this.vz - GRAVITY * d : this.vz + (-24 - this.vz) * Math.min(1, d * 9)
     this.x += this.vx * d; this.z += this.vz * d
     this.pi.upright()
   }
   private land() {
-    const fell = this.falling
+    const fell = this.falling, top = this.levels[this.levels.length - 1]
+    this.say(fell ? 'thud' : 'land')
+    if (!fell && top.ledge <= this.at && top.n > this.flown) { this.flown = top.n; this.say('level') }
     this.place(); this.pi.upright()
     this.pi.kick(-7 - this.heat); this.dust(fell ? 8 : 4 + this.heat)
     if (fell) { this.shake = 0.6; return }
@@ -228,7 +242,7 @@ export class ClimbStrip implements Scene {
     if (this.heat > 2 && !this.calm) ribbon(c, this.path.map(([a, b]) => [X(a), Y(b) - 19] as const), this.heat)
     if (this.gone < 0) { const under = this.air > 0 ? clamp(1 - (this.z - ledge(this.at).z) / 60, 0.4, 1) : 1; ball(c, x, Y(this.air > 0 ? Math.min(this.z, ledge(this.at).z) : this.z) + 1, 15 * under, 3.4 * under, '#2a1f5c33') }
     for (let i = this.hearts - 1; i >= 0; i--) { const f = this.floats[i], [px, pz] = FLOAT[i], q = this.calm ? { x: px, z: pz } : f; balloon(c, x + q.x, y - q.z, x - 9, y - 21, HEARTS[i][0], HEARTS[i][1], clamp((q.x - px) * 0.03, -0.5, 0.5)) }
-    const open = this.gone < 0 ? 0 : this.calm ? 1 : clamp((this.gone - 0.3) / 0.18, 0, 1), swing = open && !this.calm ? Math.sin(this.gone * 5) * 0.13 : 0
+    const open = this.gone < 0 ? 0 : this.calm ? 1 : clamp((this.gone - OPENS) / 0.18, 0, 1), swing = open && !this.calm ? Math.sin(this.gone * 5) * 0.13 : 0
     c.save()
     if (swing) { c.translate(x, y - 60); c.rotate(swing); c.translate(-x, 60 - y) }
     if (open) chute(c, x, y - 33, open)

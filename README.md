@@ -346,6 +346,7 @@ npx vercel --prod
 - `src/lib/puzzleStats.ts`: per-puzzle progress for Stats (solves, par rate, stars, proofs)
 - `src/lib/play.ts`: finishing a game (record session, queue misses for review, award XP and badges)
 - `src/lib/audio.ts`: what every sound is made from (a note, a puff of noise, a deep note that phones can play), and the one compressor they all go through
+- `src/lib/drillSound.ts`: the drills' own sounds, one material for each strip, and the quiet keypad
 - `src/lib/sound.ts`: the sound effects (no audio files); `src/lib/ending.ts` picks the one ending sound a results screen plays
 - `src/lib/pageLoad.ts`: loading a screen's code on demand: when the loading screen appears (200 ms) and how long it stays (450 ms at least), its stages as the wait grows (fact at 1.5 s, Pi thinking at 3 s, dozing at 8 s), quick-tap runs, the shared preload, and one retry then one reload for a chunk a new deploy removed; `src/routes.ts` lists the lazy screens for App and for Home's preloading
 - `src/lib/loadFacts.ts`: the one-line math fact a game's loading screen shows on a slow load
