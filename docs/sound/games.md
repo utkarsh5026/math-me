@@ -44,7 +44,7 @@ Read [`README.md`](README.md) first. **Every voice here is *proposed***: somethi
 | **Nim** | shared, duel | rebuild | Sweets rattling into bowls. Win: the last sweet lands alone, a beat, then Pi's groan | Pi's gulp already tells you it's losing. No more than that | 💡 |
 | **One Lie** | half | keep | Shells and Pi's nerves. Cornered: the card turns, then the nose grows | **Pi must never sound guilty before it's caught** | 💡 |
 | **Pancakes** | own | done | Shipped in #161: butter for a perfect, a plain "yum" for a solve | S2 may help the thuds. No "in the right place" notes (rule 3) | ✅ #161 |
-| **Past Me** | half | lift | A tape: rewind, clapperboard, all of you in step. Perfect: every you lands on one chord | | 💡 |
+| **Past Me** | own | done | A snowy garden: steps crunch over each self's own note, ice doors glint, a rewind sucks the footsteps back in and climbs, and the end lands every you on one chord. Everybody has Pi's voice, a snowman's with a cold echo | Nobody says anything about the puzzle | ✅ #208, not yet heard by the user |
 | **Pattern** | run, own | keep | Keep: the song is the game | | 💡 |
 | **Pour** | own | keep | Water and glass. The note of the air in a jug climbs as it fills. Solved: a finger round the rim of one glass after another; full marks adds the highest and lets it ring | Jugs are unmarked, so the note follows only how full a jug is, which is printed under it. In the Flood run: a drip that climbs with the bucket, a thump when the cellar rises, far thunder for the storm. Unheard by a person so far | ✅ #185 |
 | **Robots** | shared | rebuild | Beeps and little motors. Solved: Zip chirps home. Perfect: all of them answer in harmony | | 💡 |
