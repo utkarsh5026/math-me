@@ -116,7 +116,7 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 **Status:** ✅ #161 · **Wave:** 1 · **Was:** 5 of 12, **now** 9 · **Route:** A, the table camera almost from the side · **Size:** M
 
-**In Blender:** 🧪 two looks at `/lab/pancakes-blender`, see [below](#pancakes-in-blender-two-looks)
+**In Blender:** 🔨 `claude/intelligent-faraday-7krekc`, building **Flying spatula**, picked by the user on 31 December 2026, see [below](#pancakes-in-blender-two-looks)
 
 **Before.** `Pancake` in `PancakesPieces.tsx` is a rounded bar with a golden gradient. You press one, slide, let go, and the ones above hop over one at a time (`STEP` 55 ms apart, `HOP` 340 ms), a note higher each. A sorted stack gets syrup and butter, which is lovely.
 
