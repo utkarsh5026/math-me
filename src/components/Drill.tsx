@@ -1,11 +1,12 @@
 import { AnimatePresence, motion, useAnimationControls } from 'motion/react'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import confetti from 'canvas-confetti'
 import type { Problem } from '../lib/problems'
 import type { Answer, DrillResult } from '../lib/play'
-import { comboMult, toNextMult, xpForAnswer } from '../lib/game'
-import { buzz, sfx } from '../lib/sound'
+import { comboMult, FAST_MS, toNextMult, xpForAnswer } from '../lib/game'
+import { digit, drillSound, RINGS, type Cue, type Place } from '../lib/drillSound'
+import { buzz } from '../lib/sound'
 import DrillScene from './DrillScene'
 import Mascot, { usePi } from './Mascot'
 import type { MakeScene, SceneEvents } from './runStrip'
@@ -24,7 +25,10 @@ interface Props {
   /** Survival: start with this many hearts; a miss costs one; zero ends the game. */
   lives?: number
   onAnswer?: (a: Answer) => void
-  onDone: (r: DrillResult) => void
+  /** `rang` when the strip has already sounded the end of the run, so the results screen shouldn't. */
+  onDone: (r: DrillResult, rang: boolean) => void
+  /** What the strip is made of, which is how the answers sound. */
+  place: Place
   /** Small label in the chip row (e.g. current level). */
   status?: ReactNode
   /** Show an "End game" button (for endless modes). */
@@ -54,7 +58,7 @@ interface Floater { id: number; text: string; color: string }
  * x4 at 10, and each answer's XP is multiplied by it. A miss (Enter on a wrong
  * value, or Skip) breaks the combo, shows the answer, and goes to the review deck.
  */
-export default function Drill({ next, seconds, count, lives, onAnswer, onDone, status, endable, avoidRepeat = true, quitTo = '/', scene, level, outro = 0 }: Props) {
+export default function Drill({ next, seconds, count, lives, onAnswer, onDone, place, status, endable, avoidRepeat = true, quitTo = '/', scene, level, outro = 0 }: Props) {
   const [problem, setProblem] = useState<Problem | null>(null)
   const [idx, setIdx] = useState(0)
   const [input, setInput] = useState('')
@@ -85,6 +89,9 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
   useEffect(() => { if (level !== undefined) strip.current?.level(level) }, [level, make])
   // A strip that turns up in the middle of a run hears how many hearts are left.
   useEffect(() => { if (lives !== undefined) strip.current?.heart(live.current.hearts) }, [lives, make])
+  const sound = useMemo(() => drillSound(place), [place])
+  const rang = useRef(false)
+  const hear = useCallback((c: Cue) => { if (RINGS.includes(c)) rang.current = true; sound.cue(c, live.current.run) }, [sound])
   const wait = make ? outro : 0
   const props = useRef({ next, onAnswer, onDone, count, avoidRepeat, wait })
   props.current = { next, onAnswer, onDone, count, avoidRepeat, wait }
@@ -99,7 +106,7 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
       answers: answers.current, durationMs: performance.now() - startedAt.current,
       bestCombo: bestCombo.current, xp: live.current.xp, livesLeft: lives === undefined ? undefined : live.current.hearts,
     }
-    const leave = () => { if (ending.current) { ending.current = null; props.current.onDone(result) } }
+    const leave = () => { if (ending.current) { ending.current = null; props.current.onDone(result, rang.current) } }
     ending.current = leave
     if (complete && props.current.wait) setTimeout(leave, props.current.wait)
     else leave()
@@ -167,28 +174,27 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
     live.current.run = newRun
     setRun(newRun)
     setXp(x => x + gained)
+    sound.right(newRun, ms < FAST_MS)
     float(`+${gained}`, comboMult(newRun) > 1 ? '#d6702e' : '#138a66')
     if (comboMult(newRun) > comboMult(newRun - 1)) {
-      sfx.combo()
       setBurst(comboMult(newRun))
       setTimeout(() => setBurst(null), 1100)
       confetti({ particleCount: 40 + 20 * comboMult(newRun), spread: 70, origin: { y: 0.45 }, colors: ['#ffc83d', '#ff8fb8', '#6fd3ff', '#22c493', '#7b61ff'], scalar: 0.9, disableForReducedMotion: true })
       react('cheer')
     } else {
-      sfx.correct(newRun)
-      react(ms < 1500 ? 'impressed' : 'correct')
+      react(ms < FAST_MS ? 'impressed' : 'correct')
     }
     card.start({ scale: [1, 1.04, 1], transition: { duration: 0.25 } })
     strip.current?.leap(newRun)
     advance()
-  }, [problem, advance, card, react])
+  }, [problem, advance, card, react, sound])
 
   const miss = useCallback((given: string) => {
     if (!problem || reveal || finished.current) return
     const a: Answer = { problem, correct: false, ms: performance.now() - shownAt.current, given, xp: 0 }
     answers.current.push(a)
     props.current.onAnswer?.(a)
-    sfx.wrong()
+    sound.miss(comboMult(live.current.run) > 1)
     buzz()
     live.current.run = 0
     setRun(0)
@@ -209,7 +215,7 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
       if (dead) finish()
       else advance()
     }, REVEAL_MS)
-  }, [problem, reveal, advance, finish, card, lives, react])
+  }, [problem, reveal, advance, finish, card, lives, react, sound])
 
   const type = useCallback((v: string) => {
     if (reveal || !problem || finished.current) return
@@ -243,7 +249,7 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
   const key = (k: string, label: ReactNode, onPress: () => void, aria?: string) => (
     <motion.button
       key={k} type="button" aria-label={aria}
-      onClick={() => { sfx.tap(); onPress() }}
+      onClick={() => { digit(); onPress() }}
       animate={pressed === k ? { y: 3, boxShadow: '0 1px 0 var(--color-side)' } : { y: 0, boxShadow: '0 4px 0 var(--color-side)' }}
       whileTap={{ y: 3, boxShadow: '0 1px 0 var(--color-side)' }}
       transition={{ type: 'spring', stiffness: 800, damping: 30 }}
@@ -299,7 +305,7 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
 
       {/* The strip carries the chips. Without one, and on short screens, they have their own row. */}
       {make ? (
-        <DrillScene quiet={done} make={make} ref={strip}>
+        <DrillScene quiet={done} make={make} ref={strip} hear={hear}>
           <span className="flex min-w-0">{comboChip}</span>
           <span className="flex min-w-0 gap-1.5">{statusChip}{countChip}</span>
         </DrillScene>

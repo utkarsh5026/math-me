@@ -1,3 +1,4 @@
+import type { Cue } from '../lib/drillSound'
 import { comboMult } from '../lib/game'
 import { ball, line, type Ctx, type Mood } from './chaserArt'
 import { boxBack, boxFront, BOX_H, card, room, stack, zzz } from './boxArt'
@@ -70,8 +71,10 @@ export class BoxStrip implements Scene {
   private dirty = true
   private at = { pile: 48, pi: 150, box: 236 }
 
+  private readonly say: (c: Cue) => void
+
   constructor(deck: Deck, l: Look, dice: () => number = Math.random) {
-    this.deck = deck; this.dark = l.dark; this.calm = l.calm; this.bits = new Bits(dice); this.bits.calm = l.calm
+    this.deck = deck; this.say = l.say ?? (() => {}); this.dark = l.dark; this.calm = l.calm; this.bits = new Bits(dice); this.bits.calm = l.calm
     this.seen = deck.turn(); const now = deck.card(); if (now) this.held = { op: now.op, k: 1 }
   }
   setLook({ dark, calm }: Look) {
@@ -90,7 +93,7 @@ export class BoxStrip implements Scene {
     if (this.trip > 0) this.pi.upright()
     this.trip = 0
     this.let('box', TOSS, gold)
-    if (this.calm) { this.box.joy = 0.7; return }
+    if (this.calm) { this.box.joy = 0.7; this.say('land'); if (gold) this.say('gold'); return }
     if (this.air <= 0) this.bits.spray('puff', 3 + m, this.at.pi / U, 0, 0.05, 0.8, [this.dark ? '#d9b8c6' : '#ffffff'], 0.11, 0.35)
     // Up it goes with the throw.
     let secs: number = HANG[m]
@@ -114,7 +117,7 @@ export class BoxStrip implements Scene {
     const op = this.deck.card()?.op ?? this.held?.op
     this.held = null
     if (op === undefined) return
-    if (this.calm) { if (to === 'floor') this.aside.push(op); return }
+    if (this.calm) { if (to === 'floor') { this.aside.push(op); this.say('floor') } return }
     this.flights.push({ op, to, t: 0, secs, z: this.z, gold, heat: this.heat })
   }
 
@@ -134,6 +137,10 @@ export class BoxStrip implements Scene {
       else if (!this.calm) this.pile.v += 60
     }
     if (this.end >= 0) { this.end += d; if (this.end <= NOD + 0.1) this.dirty = true }
+    // With reduced motion Pi is on the lid as soon as it hops.
+    const lid = this.calm ? HOP : SHUT
+    if (end < lid && this.end >= lid) this.say('shut')
+    if (end < NOD && this.end >= NOD) this.say('nap')
     if (this.calm) { this.pi.still(this.trip > 0 || this.end > HOP ? 'sit' : 'stand'); return }
     this.t += d; this.bits.update(d)
     if (this.held) this.held.k = Math.min(1, this.held.k + d * 6)
@@ -153,8 +160,9 @@ export class BoxStrip implements Scene {
     const p = this.pile; p.v += (-140 * p.wob - 5 * p.v) * d; p.wob = clamp(p.wob + p.v * d, -9, 9)
   }
   private arrive(f: Flight) {
-    if (f.to === 'floor') { this.aside.push(f.op); return }
+    if (f.to === 'floor') { this.aside.push(f.op); this.say('floor'); return }
     if (f.to === 'pile') { this.pile.v += 90; return }
+    this.say('land'); if (f.gold) this.say('gold')
     const x = this.at.box / U, z = (BOX_H + 2) / U
     this.box.v -= 1.6 + f.heat * 0.5; this.box.joy = 0.6 + f.heat * 0.1
     this.bits.spray('puff', 3, x, 0, z, 1, ['#ffffff'], 0.1, 0.35)

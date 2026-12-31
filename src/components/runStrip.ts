@@ -1,3 +1,4 @@
+import type { Cue } from '../lib/drillSound'
 import { comboMult } from '../lib/game'
 import { ball, INK, line, type Ctx, type Mood } from './chaserArt'
 import { drawRunner, fan, limbs, orbit, prop, ribbon, thing, THINGS, type Limbs, type Prop, type Stance } from './runArt'
@@ -28,7 +29,7 @@ export interface SceneEvents {
   /** Points ahead of your best run at this moment, below 0 when behind. */
   ghost(gap: number): void
 }
-export interface Look { dark: boolean; calm: boolean }
+export interface Look { dark: boolean; calm: boolean; /** Hears what happens in the strip, on the frame it happens, for its sounds. Only the strip knows when that is. */ say?: (c: Cue) => void }
 export interface Scene extends Show, SceneEvents { setLook(l: Look): void }
 /** Makes a mode's strip. Handed to the play screen as its `scene`. */
 export type MakeScene = (l: Look) => Scene
@@ -141,7 +142,10 @@ export class RunStrip implements Scene {
   private path: [number, number][] = []
   private things = 0
 
+  protected readonly say: (c: Cue) => void
+
   constructor(l: Look, dice: () => number = Math.random) {
+    this.say = l.say ?? (() => {})
     this.dark = l.dark; this.calm = l.calm
     this.bits = new Bits(dice); this.bits.calm = l.calm
   }
@@ -159,7 +163,7 @@ export class RunStrip implements Scene {
     this.run = combo; this.dirty = true
     const sat = this.trip > 0
     this.trip = 0
-    if (this.calm) { this.slide += SLIDE; this.cheer = 0.6; return }
+    if (this.calm) { this.slide += SLIDE; this.cheer = 0.6; this.say('land'); return }
     if (sat) this.pi.upright()
     // From wherever Pi is: a quick answer in the air is a second push.
     this.vz = Math.max(60, Math.min(JUMP[m], Math.sqrt(2 * GRAVITY * Math.max(0, CEILING - this.z)))); this.v = SPEED[m] * CARRY
@@ -176,7 +180,8 @@ export class RunStrip implements Scene {
 
   stumble() {
     this.run = 0; this.trip = TRIP; this.dirty = true; this.gasp = 1; this.cheer = 0
-    if (this.calm) return
+    // With reduced motion nobody is ever in the air, so it is down at once.
+    if (this.calm) { this.say('thud'); return }
     this.vz = Math.min(this.vz, -260)
     this.v = Math.max(this.v, SPEED[0])
     this.shake = 1; this.path = []
@@ -228,6 +233,7 @@ export class RunStrip implements Scene {
   }
   private land() {
     this.z = this.vz = 0
+    this.say(this.trip > 0 ? 'thud' : 'land')
     if (this.trip > 0) return
     this.pi.upright(); this.pi.kick(-7 - this.heat); this.dust(4 + this.heat * 2)
     if (this.heat < 3) return

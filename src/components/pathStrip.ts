@@ -1,3 +1,4 @@
+import type { Cue } from '../lib/drillSound'
 import { comboMult } from '../lib/game'
 import type { Op } from '../lib/problems'
 import { ball, line, type Ctx, type Mood } from './chaserArt'
@@ -31,6 +32,8 @@ const HANG = [0.38, 0.42, 0.48, 0.52] as const
 const SLIP = 0.3
 /** Seconds after Pi is ashore: the flag goes up, then the view draws back. */
 const RAISE = 0.35, BACK = [0.4, 1] as const
+/** When the rainbow of a flawless set begins to show. */
+const BOW = BACK[1] - 0.22
 
 /** From dawn to sunset: the sky, the hills and the water. */
 const DAY = [
@@ -78,8 +81,10 @@ export class PathStrip implements Scene {
   private left = 0
   private dirty = true
 
+  private readonly say: (c: Cue) => void
+
   constructor(trail: Trail, l: Look, dice: () => number = Math.random) {
-    this.dark = l.dark; this.calm = l.calm; this.bits = new Bits(dice); this.bits.calm = l.calm
+    this.say = l.say ?? (() => {}); this.dark = l.dark; this.calm = l.calm; this.bits = new Bits(dice); this.bits.calm = l.calm
     const been = trail.soFar()
     this.stones = trail.ops.map((op, i) => ({ op, state: i < been.length ? (been[i] ? 'right' : 'missed') : 'ahead', dip: 0, v: 0 }))
     this.at = this.u = this.view = Math.min(been.length, this.stones.length); this.hour = this.time
@@ -104,7 +109,7 @@ export class PathStrip implements Scene {
     if (this.trip > 0) this.pi.upright()
     this.trip = 0; this.slipping = false
     this.stones[this.at++].state = 'right'
-    if (this.calm) return
+    if (this.calm) { this.say('land'); return }
     if (this.air <= 0) { this.splash(3 + m, 1.2); this.push(this.at - 1, -40) }
     this.throwTo(HANG[m]); this.pi.flip(Math.max(0, m - 1), this.air * 0.94)
     // On a hot streak a fish jumps along.
@@ -114,7 +119,7 @@ export class PathStrip implements Scene {
     if (this.at >= this.last) return
     this.run = 0; this.trip = TRIP; this.gasp = 1; this.cheer = 0; this.dirty = true; this.path = []
     this.stones[this.at++].state = 'missed'
-    if (this.calm) return
+    if (this.calm) { this.say('thud'); return }
     this.pi.upright(); this.slipping = true; this.throwTo(SLIP)
   }
   heart(_n: number) {}
@@ -146,6 +151,8 @@ export class PathStrip implements Scene {
       if (this.ashore) this.end = this.end < 0 ? 0 : this.end + d
       else { this.ashore = true; if (!this.calm) { this.push(this.last, -40); this.throwTo(HANG[0]) } }
     }
+    if (end < 0 && this.end >= 0) this.say('flag')
+    if (this.flawless && end < BOW && this.end >= BOW) this.say('rainbow')
     if (this.calm) {
       this.u = this.view = go(this.u, this.goal, d * 4 * Math.max(1, Math.abs(this.goal - this.u))); this.pi.still(this.trip > 0 ? 'sit' : this.end >= 0 ? 'star' : 'stand')
       if (this.end >= 0 && this.end <= BACK[1] + 0.1) this.dirty = true
@@ -175,6 +182,7 @@ export class PathStrip implements Scene {
   }
   private land() {
     const slip = this.slipping
+    this.say(slip ? 'thud' : 'land')
     this.air = this.z = this.vz = this.vu = 0; this.u = this.goal; this.slipping = false
     this.pi.upright(); this.pi.kick(-6 - this.heat); this.push(this.goal, slip ? -170 : -70 - this.heat * 12)
     this.splash(slip ? 16 : 4 + this.heat, slip ? 3 : 1.6)
