@@ -25,7 +25,7 @@ describe("Curtain's How to play", () => {
         const a = shots[k - 1], b = shots[k]
         if (same(a.demo.row, b.demo.row)) continue
         if (b.demo.trick.length > a.demo.trick.length) {
-          // Pi's trick: one real move on the face-down cards, with no tap and nothing on your tape.
+          // Ip's trick: one real move on the face-down cards, with no tap and nothing on your tape.
           const m = b.demo.trick.at(-1)!
           expect(b.demo.trick).toEqual([...a.demo.trick, m])
           expect(same(apply(a.demo.row, m), b.demo.row)).toBe(true)
@@ -49,7 +49,7 @@ describe("Curtain's How to play", () => {
     }
   })
 
-  it("the first step hides the row with the Hide button, then Pi's trick moves it face down, and you make no move", () => {
+  it("the first step hides the row with the Hide button, then Ip's trick moves it face down, and you make no move", () => {
     const [first] = CURTAIN_HOWTO, shots = replay(first)
     expect(first.hide).toBe(true)
     expect(shots[0].demo.down).toBe(false)

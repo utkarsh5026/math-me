@@ -27,10 +27,47 @@ To start a game: `/lift <game>`. Everything in the tables below is an **idea to 
 
 1. **Shapes that can't be drawn by hand:** cloth with folds, a biscuit's ruffled edge, a carved letter, dough.
 2. **Soft shade in every corner,** worked out once in Blender and stored in the model, so a phone does no work for it.
-3. **One look for the whole app.** The same light, the same softness, the same Pi.
+3. **One cast for the whole app.** The same Pi and Ip in every game. The world around them is each game's own: see [A world of its own](#a-world-of-its-own).
 4. **Pictures as well as models.** Blender can also render a thing once, for flat boards and for phones without 3D.
 
 What it doesn't give: feelings, sound, a good idea. Those are still ours.
+
+## A world of its own
+
+**Every game gets its own world. Pi and Ip are what they share.** The user, 31 December 2026, after the first four: the Blender games had started to feel the same, where the 2D ones each had a place of their own. Side by side it was plain. All four use the same sun from the same side, the same smooth, slightly shiny pastel, and two have the same hills and round trees.
+
+**Before any modelling, write down five choices for the game:**
+
+| Choice | Ask | Not only |
+|---|---|---|
+| **Place** | Where are we, and who lives here? | A table or a hill under a blue sky |
+| **Light** | What is the lamp, where does it stand, what time is it? | `LIGHT` and `DARK` with a new sky colour |
+| **Material** | What would it feel like in your hand? | Smooth and slightly shiny |
+| **Camera** | Where are you standing? | Looking down at a table |
+| **Colours** | Which two or three does the whole picture live in? | Every pastel at once |
+
+**The rule:**
+
+1. A new game may match any one finished game in **at most one** of the five. Check it against every row below.
+2. **The light is never the one that matches.** It changes a picture the most.
+3. **The lab looks differ from each other in the same way:** another world, not another colour.
+4. **The side-by-side test.** Put a phone screenshot of the game next to every finished one. With the title covered, you should know at once which game it is. Show the user that picture with the lab looks.
+
+**What never changes:** Pi and Ip and [their look](../characters/README.md#the-look-rules-for-a-character), smooth with no fur, cute and never scary (a dark place is cosy, not creepy), and a puzzle that is easy to read. Both themes still work: a world that is always night can stay night in the light theme, as long as it reads well in both.
+
+**Taken so far.** Add a row when a game ships.
+
+| Game | Place | Light | Material | Camera | Colours |
+|---|---|---|---|---|---|
+| **Nim** | Ip's garden table, hills and trees | The shared soft daylight | Macarons, cloth, smooth bowls | Across the table | Pink, lilac, sky blue |
+| **Slide** | A toy tray on a playroom floor | The shared soft daylight | Painted wood | From high above | Mint, with yellow, pink and blue blocks |
+| **Make 24** | A baker's table | The shared soft daylight | Dough, a wooden board, cloth | Down at the table | Cream and pale blue |
+| **Pancakes** | A picnic on a hill, trees and clouds | The shared soft daylight | Thick, soft pancakes | From the side, low | Sky blue, green, gold |
+| **Curtain** | A small theatre, from the stalls | A dark house, one spotlight and warm footlights | Velvet, brass, old boards | Straight on, from behind the audience | Crimson, plum, gold |
+
+These four were made before the rule and share a light. That daylight is now used up: the next game brings its own.
+
+**The painter has to learn some of this.** Today it has one sun and is best at soft things. Curtain's lab looks added a spotlight, up to four small lamps (`spot` and `lamps` in a mood), paper that a lamp shines through (`thin`) and hanging cloth (`hang`). Clear glass is still to be added. Build each inside the first game that needs it, then share it.
 
 ## Use all of Blender
 
@@ -86,7 +123,7 @@ Flat today, or already in 3D with the models half made. In this order.
 | ✅ #196 | **Make 24** | 2 | W or S | Four lumps of dough with their numbers pressed in. Squash two together and they become one. The last goes on Pi's scale, and 24 rings the bell. Numbers always face you |
 | 💡 | **Beat Tables** | 2 | W | A toy xylophone at your feet, notes rolling down a road to it, and a soft-toy band that arrives as you keep the beat |
 | 💡 | **Past Me** | 8 | W | A model stage seen from the front: crates with height, doors that sink, pads that give under your feet. Pi is the actor and its own past selves |
-| 💡 | **Curtain** | 7 | W | A small theatre with real cloth that sways, opens and falls. Pi the magician |
+| ✅ #203 | **Curtain** | 7 | W | A small dark velvet theatre seen from the stalls. Ip is the magician, Pi sits with you, and they both talk |
 | 💡 | **Wrap** | 6 | W or S | Belts over real rollers, so you see what leaves on the right travel under and come up on the left |
 | 💡 | **Dollar Game** | 7 | W | A village at evening. Out of debt, a window lights and the chimney smokes. Coins roll along the paths |
 
@@ -163,7 +200,7 @@ The user loves these as they are. Nothing starts here without their word.
 
 Nim is the example to copy: its lab version, its change of mind and its build are all in #193.
 
-1. **Find the idea.** Read the game, its section in `docs/feel/` and what the user has said about it. Say in one line what the player will want to touch.
+1. **Find the idea.** Read the game, its section in `docs/feel/` and what the user has said about it. Say in one line what the player will want to touch. Then write its five choices and check them against [A world of its own](#a-world-of-its-own).
 2. **Sculpt it in a script** in `src/lab/blender/`, never a hand-edited `.blend`. `table.py` is a short one to start from; `slide.py` has carved numbers and a picture of wood painted by Blender (`picture`), which a model wears with `pic`. For words that change, print them on the spot as `slidePrint.ts` does.
 3. **Two or three playable looks** in `/lab`, on the real rules. **Stop and let the user choose.**
 4. **Rules in time, apart from the picture.** One file in `src/lib/` says what happens and when, with tests. The 3D only shows it (`nimDuel.ts` and `nimShow.ts`).
@@ -172,7 +209,7 @@ Nim is the example to copy: its lab version, its change of mind and its build ar
 7. **A real button for every piece,** so keys and screen readers play the whole game.
 8. **Test the show against the rules:** it draws only models the app ships, a tap takes exactly what is under the finger, and nothing is lost (`nimShow.test.ts`).
 9. **Fit every phone.** A camera at a fixed distance cuts things off on a narrow or short screen, and worst at the end, when it moves in and everybody jumps. List what must stay in the picture and let the camera work out how far back to stand (`MUST` and `aim` in `nimShow.ts`). Test it with the real models through a whole game on five shapes of screen.
-10. **Finish** as `/lift` says, then set ✅ here and add to the Log.
+10. **Finish** as `/lift` says, then set ✅ here, add the game's row to "Taken so far" and add to the Log.
 
 Build a shared part inside the first game that needs it, and share it on the second. The likely ones: things that fall and settle (from Nim: Sum Trail, Mines, Pi cheats), cloth (Curtain), carved numbers and letters (Slide, Make 24, Word square).
 
@@ -188,6 +225,9 @@ Build a shared part inside the first game that needs it, and share it on the sec
 
 ## Log
 
+- 2026-12-31 · #203 · **Curtain** is a velvet theatre in the app, picked by the user over the paper shadow play. 68 KB of models. New: a spotlight, small lamps and hanging cloth in the painter; a show that is handed the whole scene and works out the moves itself, so nothing can get out of step; and characters who talk (`curtainTalk.ts`). Learned from the user: Pi never sets the challenge, Ip does; and a face must have its own light in a dark place. Nobody has measured its speed on a phone.
+- 2026-12-31 · **Curtain** is in the lab in two worlds, waiting for the user to choose. Each fits the new rule: no finished game shares its light. Learned: a face with glowing eyes on a dark body is spooky, so Pi's shadow is a puppet of coloured paper; black cards that cross melt into one shape unless each has a lit rim; and a number that is hidden must not be drawn at all, or its edges show.
+- 2026-12-31 · The user: the Blender games were starting to feel the same. Added [A world of its own](#a-world-of-its-own): five choices for every game, and at most one shared with any finished game. "One look for the whole app" is now "one cast".
 - 2026-12-31 · #198 · **Pancakes** is a picnic with Pi on a flying spatula, picked by the user from two playable looks (the other was a kitchen). One show runs the game and two pictures paint it, so 3D can take over from the flat one in the middle of a flip. Nobody has measured its speed on a phone. New shared parts: a finish that bends a round soft model on the phone's graphics chip (`bend` in `show/solid3d.ts`), so one stiff model from Blender can flop in every way; `picture`, `outline` and `solid` moved from `slide.py` into `build.py` for every script; a rug dropped over a hill by Blender's cloth physics (`cakes.py`; a cloth over a round table, a plate, a jug and a glass are in that file in #198's lab commit). Learned: when you look down at round things of different widths, the band you press for each one doesn't meet the next unless both use the same edge. Sweep every pixel in the test, not only the numbers. And ask the camera at rest, not the one that has stepped back for a big flip, or fast players lose presses.
 - 2026-12-31 · #195 · **Slide** is a wooden toy tray, picked by the user from three playable looks (toy tray, bakery, music box). New shared parts: numbers cut through a face (`slide.py`), models that wear a picture (`loadPicture`, and `putPicture` for one made on the spot). A tablecloth that Blender let fall over a table, glazed cakes and a music box are in `slide.py` in #195's first commit, for whoever needs them (Curtain, Pancakes, Chime).
 - 2026-12-31 · #196 · **Make 24** is in the app as the baker's table, picked by the user from the three lab looks. Nobody has measured its speed on a phone.
