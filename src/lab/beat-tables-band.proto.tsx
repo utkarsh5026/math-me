@@ -10,14 +10,13 @@ import { ac } from '../lib/audio'
 import { beatClock, buzz, on, sfx, tickAt } from '../lib/sound'
 import { useTheme } from '../lib/theme'
 import { BeatRun } from './blender/beatRun'
-import { BeatShow, loadBeat, type Look } from './blender/beatShow'
+import { BeatShow, loadBeat } from './blender/beatShow'
 
 /**
- * Beat Tables with a band, three ways to see it and today's, for the user to
- * choose from. The rules, the clock and the judge are the game's own. Nothing
+ * Beat Tables on a pier at sunset, with a band, beside today's. The rules, the clock and the judge are the game's own. Nothing
  * is saved, and there's no XP.
  */
-type Way = Look | 'today'
+type Way = 'pier' | 'today'
 const TRACKS: TrackId[] = ['x2', 'x5', 'x7', 'mix']
 interface Go { first: number; auto: boolean; /** The row the player who plays by itself gets wrong. */ slip?: number }
 const YOU: Go = { first: 0, auto: false }
@@ -40,14 +39,14 @@ function lastChord(full: number) { if (!on()) return; for (const [i, f] of [130.
 const myLag = () => { try { return Math.max(0, Math.min(250, Number(JSON.parse(localStorage.getItem('mathme:beat:lag') ?? '0')) || 0)) } catch { return 0 } }
 
 export default function BeatTablesBand() {
-  const [way, setWay] = useState<Way>('road'), [track, setTrack] = useState<TrackId>('x5'), [n, setN] = useState(0), [go, setGo] = useState<Go | null>(null), [busy, setBusy] = useState(false)
+  const [way, setWay] = useState<Way>('pier'), [track, setTrack] = useState<TrackId>('x5'), [n, setN] = useState(0), [go, setGo] = useState<Go | null>(null), [busy, setBusy] = useState(false)
   useImmersive(true)
   const begin = (g: Go | null) => { setGo(g); setN(k => k + 1); window.scrollTo({ top: 0 }) }
   return (
     <div className="mx-auto max-w-md select-none">
       {/* While you play, the lab's own things make room, so the keys fit on a short phone. */}
       {!busy && <><PageTitle title="Beat Tables" back="/lab" />
-      <div className="mb-3 flex justify-center"><Segmented value={way} onChange={v => { setWay(v); begin(null) }} options={[{ v: 'road', label: 'Road' }, { v: 'box', label: 'Music box' }, { v: 'stand', label: 'Bandstand' }, { v: 'today', label: 'Today' }]} /></div></>}
+      <div className="mb-3 flex justify-center"><Segmented value={way} onChange={v => { setWay(v); begin(null) }} options={[{ v: 'pier', label: 'Pier' }, { v: 'today', label: 'Today' }]} /></div></>}
       <Play key={`${way}${track}${n}`} way={way} track={track} go={go} onBusy={setBusy} onStart={() => { begin(YOU) }} />
       <Card className="mt-5">
         <p className="mb-2 font-bold text-muted">Watch</p>
@@ -62,8 +61,8 @@ export default function BeatTablesBand() {
 const LANE_OF: Record<string, number> = { '1': 0, '2': 1, '3': 2, j: 0, k: 1, l: 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 }
 function Play({ way, track, go, onBusy, onStart }: { way: Way; track: TrackId; go: Go | null; onBusy: (b: boolean) => void; onStart: () => void }) {
   const [run] = useState(() => new BeatRun(track, go?.first ?? 0)), calm = !!useReducedMotion(), dark = useTheme() === 'dark', [said, setSaid] = useState<Said | null>(null), [keys, setKeys] = useState<KeyHit[]>(() => [0, 1, 2].map(() => ({ n: 0, kind: 'open' }))), [, redraw] = useState(0)
-  const make = useCallback(() => new BeatShow(run, way as Look), [run, way]), { canvas, show, live, failed } = useBuddies(make, { now: true, dark, also: loadBeat })
-  const ready = way === 'today' || live || failed, flat = way === 'today' || way === 'stand', count = useRef(0)
+  const make = useCallback(() => new BeatShow(run), [run]), { canvas, show, live, failed } = useBuddies(make, { now: true, dark, also: loadBeat })
+  const ready = way === 'today' || live || failed, flat = way === 'today', count = useRef(0)
   useEffect(() => {
     if (!show) return
     if (import.meta.env.DEV) (window as unknown as { band: unknown }).band = { show, run }
@@ -102,7 +101,7 @@ function Play({ way, track, go, onBusy, onStart }: { way: Way; track: TrackId; g
   const tap = (l: number) => { if (go && !go.auto) run.tap(l) }, next = run.next, first = go ? run.beats.indexOf(run.from) : 0, left = go ? COUNT_IN - Math.max(0, Math.floor(run.beat()) - first) : 0, before = !!go && left > 0
   const rows = run.rows.map((r, i) => ({ i, y: run.along(i), opts: r.opts, lane: r.lane, mark: run.marks[i], hitLane: run.lanes[i] })).filter(r => go && r.y > -0.15 && r.y < 1.3)
   const stage = (cls: string) => (
-    <div className={`relative w-full overflow-hidden rounded-[28px] ${cls}`} style={{ background: dark ? 'linear-gradient(#3b2f63, #a37196)' : 'linear-gradient(#bfe6ff, #fff0e2)' }}>
+    <div className={`relative w-full overflow-hidden rounded-[28px] ${cls}`} style={{ background: dark ? 'linear-gradient(#153b52, #c0697a)' : 'linear-gradient(#f0846e, #ffd9a0)' }}>
       <canvas ref={canvas} aria-hidden className={`absolute inset-0 size-full ${live ? '' : 'opacity-0'}`} />
       {failed && <p className="p-4 font-semibold text-deep" role="status">This browser can't show the 3D part.</p>}
       {!flat && [0, 1, 2].map(l => (
@@ -119,9 +118,9 @@ function Play({ way, track, go, onBusy, onStart }: { way: Way; track: TrackId; g
         <div className="num font-bold text-muted">{trackById(track).label} · {bpmFor(run.level, Math.max(0, next))} bpm<br /><span className="text-ink">{run.right} of {ROWS}{run.run > 1 ? ` · ${run.run} in a row` : ''}</span></div>
         {go && <QuestionCard k={before ? `c${left}` : next} text={before ? String(left) : next >= 0 ? run.rows[next].q : 'Done!'} still={calm} />}
       </div>
-      {way === 'today' ? null : way === 'stand' ? stage('h-[min(26dvh,14rem)] min-h-40') : stage('h-[min(60dvh,33rem)] min-h-80')}
-      {flat && <div className="relative mt-3"><XyloStage rows={rows} keys={keys} said={said} onTap={tap} reduce={calm} height={way === 'today' ? 420 : 300} />
-        {way === 'today' && !go && <div className="absolute inset-0 grid place-items-center"><Btn tone="mint" className="px-10 py-4 text-2xl" onClick={onStart}>START</Btn></div>}</div>}
+      {!flat && stage('h-[min(60dvh,33rem)] min-h-80')}
+      {flat && <div className="relative mt-3"><XyloStage rows={rows} keys={keys} said={said} onTap={tap} reduce={calm} height={420} />
+        {!go && <div className="absolute inset-0 grid place-items-center"><Btn tone="mint" className="px-10 py-4 text-2xl" onClick={onStart}>START</Btn></div>}</div>}
       {run.over && <Btn tone="mint" className="mt-3 w-full" onClick={onStart}>Play again</Btn>}
       {go?.auto && !run.over && <p className="mt-2 text-center font-bold text-muted" role="status">Playing by itself</p>}
     </div>
