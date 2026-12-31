@@ -24,7 +24,8 @@ describe('the NEWS list', () => {
   })
 
   it('every card opens a game that exists, so its button never lands on a blank page', () => {
-    const routes = new Set([...ALL_PUZZLES, ...TRAINING].map(g => g.to))
+    // Home lists Daily Mix by itself, after the training games.
+    const routes = new Set([...[...ALL_PUZZLES, ...TRAINING].map(g => g.to), '/daily'])
     for (const n of NEWS) expect(routes, n.id).toContain(n.to)
   })
 

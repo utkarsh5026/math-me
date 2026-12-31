@@ -217,6 +217,7 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
+- 2026-12-30 · #186 · **The Drill scene** started: the plain strip on Tricks' practice and Sprint's race against your ghost, built straight from the user's note with no lab round, then given a real run cycle, tricks, a tumble and a crowd when they asked for much better animations. Then Survival's climb, Adaptive's garden, Daily Mix's path and Review's box, which makes all six. Not scored again until the user has seen it. No new sounds yet.
 - 2026-12-30 · #175 · **Dominoes** became real dominoes on a table that stand up and fall in one long run (Big run, picked from three lab looks), from 6 to 11 of 12 by the builder's own count.
 - 2026-12-30 · #178 · **Cut** moved to a building site (picked from three lab looks in #170: Building site, Balloons, Icicles; the falls come from #166), from 4 to 10 of 12 by the builder's own count. A flat SVG board whose duel runs on the kit's `Clock`, so a tap hurries Pi. The tap is never kept as a move: in a duel with no undo, a double tap would throw a beam away.
 - 2026-12-30 · #179 · **Balance**: Pi is the scales, a tray in each hand (picked from three lab looks: Playground, Pi is the scales, Splash), from 5 to 10 of 12 by the builder's own count. Tests hold the show to giving nothing away: the hush is the same frame for frame whichever way it will go. Then given more depth at the user's ask: a leaning camera, dishes, thick coins that tumble.

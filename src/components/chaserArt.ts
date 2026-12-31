@@ -30,7 +30,7 @@ export type Mood = 'ok' | 'scared' | 'terror' | 'brave' | 'happy' | 'squished'
 /** Where the eyes look, -1 to 1 each way, and whether they are shut in a blink. */
 export interface Look { x: number; y: number; shut?: boolean }
 
-function eye(c: Ctx, x: number, y: number, r: number, mood: Mood, look: Look, t: number, inner: number) {
+export function eye(c: Ctx, x: number, y: number, r: number, mood: Mood, look: Look, t: number, inner: number) {
   if (mood === 'splat' || mood === 'squished') { line(c, r * 0.45, INK, () => { c.moveTo(x - inner * r * 0.7, y - r * 0.6); c.lineTo(x + inner * r * 0.6, y); c.lineTo(x - inner * r * 0.7, y + r * 0.6) }); return }
   if (mood === 'happy' || mood === 'gotcha') { line(c, r * 0.5, INK, () => { c.moveTo(x - r * 0.8, y + r * 0.35); c.quadraticCurveTo(x, y - r, x + r * 0.8, y + r * 0.35) }); return }
   if (mood === 'brave' || mood === 'sleep' || look.shut) { line(c, r * 0.42, INK, () => { c.moveTo(x - r * 0.8, y); c.quadraticCurveTo(x, y + r * 0.6, x + r * 0.8, y) }); return }
@@ -49,7 +49,7 @@ function eye(c: Ctx, x: number, y: number, r: number, mood: Mood, look: Look, t:
   if (mood === 'scared' || mood === 'terror') line(c, r * 0.34, INK, () => { c.moveTo(x - inner * r * 1.1, y - r * 1.2 * big); c.lineTo(x + inner * r * 0.7, y - r * 1.75 * big) })
 }
 
-function mouth(c: Ctx, x: number, y: number, w: number, mood: Mood, t: number) {
+export function mouth(c: Ctx, x: number, y: number, w: number, mood: Mood, t: number) {
   const open = (h: number, tongue = true) => {
     c.save(); c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x, y - w * 0.18, x + w, y); c.quadraticCurveTo(x + w * 0.9, y + h, x, y + h); c.quadraticCurveTo(x - w * 0.9, y + h, x - w, y); c.closePath()
     c.fillStyle = '#4a1230'; c.fill(); c.clip()
