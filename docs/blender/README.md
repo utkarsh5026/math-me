@@ -99,7 +99,7 @@ Already lifted and liked. The show, its timings and its tests stay; Blender mode
 | ✅ #198 | **Pancakes** | 10 | W | A picnic: Pi flies a winged spatula beside thick, soft pancakes, and the lot slips off it one at a time, so you see why the order turns round |
 | 💡 | **Dominoes** | 11 | W | Real dominoes with sleepy faces. The camera still rises to straight above for the proof |
 | 💡 | **Borders** | 11 | W | A layer cake with cream, sponge and berries you could eat |
-| 💡 | **Pour** | 12 | W | Blown-glass jugs with moods. The levels stay exact to read |
+| 🔨 `claude/vigilant-gates-8y4423` | **Pour** | 12 | W | Blown-glass jugs with moods. The levels stay exact to read |
 | 💡 | **Roll** | 10 | W | A soft, heavy die on a felt tray. **Never eyes for pips:** the user found that scary |
 | 💡 | **Robots** | 11 | W | Zip, Bop and Pip as wind-up toys in a playroom |
 | 💡 | **Balance** | 10 | W | Pi is the scales, with real trays and thick coins that tumble |
