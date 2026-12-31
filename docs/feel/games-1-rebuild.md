@@ -211,7 +211,7 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 ## Beat Tables
 
-**Status:** 💡 · **Wave:** 2 · **Today:** 2 of 12 · **Route:** A, the road camera · **Size:** M
+**Status:** 🧪 three looks in the lab (`/lab/beat-tables-band`): the road, a music-box drum, and a bandstand over the flat lanes · **Wave:** 2 · **Today:** 2 of 12 · **Route:** A, the road camera · **Size:** M
 
 **Today.** `XyloStage` in `BeatPieces.tsx`: candy bars slide down three lanes at an even speed onto a line, and tapping the right one plays the tune's next note. The tune is good. The screen is three white columns.
 

@@ -84,7 +84,7 @@ Flat today, or already in 3D with the models half made. In this order.
 | 🧪 | **Kitchen** | 12 | W | The soft-toy cast the user liked is in the lab. Left: food to match, then into the real game (steps C1 and C2) |
 | 💡 | **Slide** | 4 | W | Chunky painted wood blocks in a tray, numbers carved in. Push a line and they knock on one after another. Somebody lives in the gap and ducks when a block comes |
 | ✅ #196 | **Make 24** | 2 | W or S | Four lumps of dough with their numbers pressed in. Squash two together and they become one. The last goes on Pi's scale, and 24 rings the bell. Numbers always face you |
-| 💡 | **Beat Tables** | 2 | W | A toy xylophone at your feet, notes rolling down a road to it, and a soft-toy band that arrives as you keep the beat |
+| 🧪 | **Beat Tables** | 2 | W | A toy xylophone at your feet, notes rolling down a road to it, and a soft-toy band that arrives as you keep the beat |
 | 💡 | **Past Me** | 8 | W | A model stage seen from the front: crates with height, doors that sink, pads that give under your feet. Pi is the actor and its own past selves |
 | 💡 | **Curtain** | 7 | W | A small theatre with real cloth that sways, opens and falls. Pi the magician |
 | 💡 | **Wrap** | 6 | W or S | Belts over real rollers, so you see what leaves on the right travel under and come up on the left |
