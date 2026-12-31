@@ -348,7 +348,7 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Trace
-**Status:** ✅ #PR · **Wave:** 5 · **Was:** 5 of 12, **now** 8 (a guess from the code, nobody has played it yet) · **Route:** D · **Size:** S
+**Status:** ✅ #210 · **Wave:** 5 · **Was:** 5 of 12, **now** 8 (a guess from the code, nobody has played it yet) · **Route:** D · **Size:** S
 
 **What it is now.** The line is a caterpillar, built straight from the note below (`Caterpillar`, `Leaving` and `Hopper` in `TracePieces.tsx`, its sums in `src/lib/traceCrawl.ts`). It is drawn *under* the tiles, one segment a letter, so it shows as a green band round each tile it's under and fills the gaps between them, and never covers a letter. Its head follows the finger and faces the way it's going; its eyes sit half a tile out, so they peek from the gap, and its feelers reach further. Stripes ripple along it from tail to head. Each traced tile dips under it (its shadow shortens by as much, so its foot stays put) and springs back up with a wobble when it leaves.
 
