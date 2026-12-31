@@ -28,14 +28,14 @@ const TIRED_MS = 90_000
  * with the first picture; until then, or for good when they can't be shown,
  * the page shows its still one.
  */
-export function useBuddies<S extends BuddyShow>(make: (b: Buddies) => S, { dark = false, held = false, now = false }: { dark?: boolean; held?: boolean; now?: boolean } = {}) {
+export function useBuddies<S extends BuddyShow, T = undefined>(make: (b: Buddies, extra: T) => S, { dark = false, held = false, now = false, also }: { dark?: boolean; held?: boolean; now?: boolean; /** What else this show needs first: its own code and models. The same function every time. */ also?: () => Promise<T> } = {}) {
   const mod = useRef<Buddies | null>(null), canvas = useRef<HTMLCanvasElement>(null), [show, setShow] = useState<S | null>(null), [live, setLive] = useState(false), [failed, setFailed] = useState(false), calm = !!useReducedMotion(), maker = useRef(make)
   useEffect(() => {
     let on = true
-    const go = () => { void buddies().then(b => { if (!on) return; if (b) { mod.current = b; b.setShadows(pace.now.shadow); setShow(maker.current(b)) } else setFailed(true) }) }
+    const go = () => { void Promise.all([buddies(), also?.() as Promise<T>]).then(([b, extra]) => { if (!on) return; if (b) { mod.current = b; b.setShadows(pace.now.shadow); setShow(maker.current(b, extra)) } else setFailed(true) }, () => { if (on) setFailed(true) }) }
     const off = now ? go() : whenIdle(go)
     return () => { on = false; off?.() }
-  }, [now])
+  }, [now, also])
   useEffect(() => { if (show) { show.dark = dark; show.pi.calm = calm } }, [show, dark, calm])
   useEffect(() => {
     const cv = canvas.current

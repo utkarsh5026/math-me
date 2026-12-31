@@ -1,8 +1,8 @@
 /**
- * Nim: a duel against Ip with heaps of candies.
+ * Nim: a duel against Ip with heaps of macarons.
  *
- * Players take turns taking any number of candies (at least one) from a
- * single heap. Whoever takes the last candy wins. A position is the list of
+ * Players take turns taking any number of macarons (at least one) from a
+ * single heap. Whoever takes the last macaron wins. A position is the list of
  * heap sizes.
  *
  * The secret is binary. Write every heap as 8s, 4s, 2s and 1s and count each
@@ -48,7 +48,7 @@ export function moves(h: Heaps): number[][] {
 /** The moves that leave every column even, smallest take first. */
 export const winningMoves = (h: Heaps) => moves(h).filter(isCold)
 
-/** How many candies a move takes. */
+/** How many macarons a move takes. */
 export const taken = (from: Heaps, to: Heaps) => from.reduce((s, v, i) => s + v - to[i], 0)
 
 /** Which heap a move takes from (the first that shrank). */
@@ -78,20 +78,6 @@ export function deal(level: Level, tricky: boolean, rng: Rng = Math.random): num
     if (isCold(h) === tricky) return h
   }
 }
-
-/**
- * Where candy `i` (0 = bottom left) sits in a mound: rows of 3, 2, 3, 2… from
- * the bottom, each 2-row nested in the gaps of the row below like bricks.
- * Returns the column offset in half-candies (0 to 4) and the row.
- */
-export function moundSpot(i: number): { half: number; row: number } {
-  let row = 0, k = i
-  while (k >= (row % 2 ? 2 : 3)) { k -= row % 2 ? 2 : 3; row++ }
-  return { half: (row % 2 ? 1 : 0) + 2 * k, row }
-}
-
-/** How many rows a mound of n candies needs. */
-export const moundRows = (n: number) => (n <= 0 ? 0 : moundSpot(n - 1).row + 1)
 
 const LEVEL_XP: Record<Level, number> = { Easy: 20, Medium: 40, Hard: 70 }
 /** XP for beating Pi: harder levels are worth more, plus 20 for a win without Pi's coaching. */

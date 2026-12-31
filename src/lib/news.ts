@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'nim-table', date: '2026-12-31', kind: 'update', to: '/nim', title: 'Sit down at Ip’s table',
+    text: 'Nim is played over towers of macarons now, and Ip hops across the table to grab its own. Can you eat the last one?' },
   { id: 'meet-ip', date: '2026-12-31', kind: 'update', to: '/nim', title: 'Uh-oh, Pi has a twin!',
     text: 'Pi lives on a hill on Home now, and naughty Ip plays against you in Nim and Hex. Can you make it stamp its feet?' },
   { id: 'glow-windows', date: '2026-12-31', kind: 'update', to: '/glow', title: 'Glow: goodnight, everybody',
