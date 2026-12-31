@@ -38,6 +38,12 @@ export interface NewsItem {
 export const NEWS: readonly NewsItem[] = [
   { id: 'sumtrail-weight', date: '2026-12-31', kind: 'update', to: '/sumtrail', title: 'Sum Trail: numbers with weight',
     text: 'The numbers knock and bounce as they fall now, and the longer your trail, the bigger the board jumps. Land right on the target and feel it click.' },
+  { id: 'trace-caterpillar', date: '2026-12-31', kind: 'update', to: '/trace', title: 'Trace: a caterpillar',
+    text: 'Your line is a caterpillar now. A word it likes, it curls up and hops into the garden. Find the hidden word and watch what it turns into.' },
+  { id: 'hive-bee-meadow', date: '2026-12-31', kind: 'update', to: '/hive', title: 'Hive: a bee and a meadow',
+    text: 'A bee flies from letter to letter as you spell, and every word you find comes up as a flower. Fill a board and look at the meadow you made.' },
+  { id: 'pastme-garden', date: '2026-12-31', kind: 'update', to: '/pastme', title: 'Past Me: out in the snow',
+    text: 'It\'s a snowy garden now, and every earlier you is a snowman that holds the door and has something to say. Tap Next take and watch the snow fall up.' },
   { id: 'groups-hungry-bins', date: '2026-12-31', kind: 'update', to: '/groups', title: 'Groups: the bins are hungry',
     text: 'Each bin has a face now and chews on its fourth word for a second before it gulps it down or spits all four back. Feed them and see who grins.' },
   { id: 'curtain-theatre', date: '2026-12-31', kind: 'update', to: '/curtain', title: 'Curtain: Ip takes the stage',
