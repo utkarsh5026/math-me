@@ -3,28 +3,31 @@ import { animate, motion } from 'motion/react'
 import { Icon } from './icons'
 
 /**
- * Slide's pieces: the tiles, the breathing gap, the star tile that drops in
- * on a solve, and the stat chips. Shared by the page (src/pages/Slide.tsx)
- * and its How to play (SlideHowTo.tsx), so the demo is the game itself.
+ * Slide's flat pieces, in the colours of the 3D toy tray (slideShow.ts): the
+ * wooden blocks, the hole, the star block that drops in on a solve, and the
+ * stat chips. Shared by the board without 3D (SlideFlat.tsx) and How to play
+ * (SlideHowTo.tsx).
  */
 
-/** Tiles take the colour of the row they belong in: face, 3D side, ink. */
+/** Tiles take the colour of the row they belong in: face, wooden side, ink. */
 export const ROW_COLOURS = [
-  ['#6fd3ff', '#2a9fd6', '#063a52'],
-  ['#ff8fb8', '#d65a8a', '#5c0f30'],
-  ['#ffc83d', '#d99a00', '#4a2c00'],
-  ['#22c493', '#138a66', '#0b3d2e'],
-  ['#c9b8ff', '#9a85e6', '#2a1f5c'],
+  ['#6fd3ff', '#e2bf8c', '#063a52'],
+  ['#ff8fb8', '#e2bf8c', '#5c0f30'],
+  ['#ffc83d', '#e2bf8c', '#4a2c00'],
+  ['#4fd6a8', '#e2bf8c', '#0b3d2e'],
+  ['#c9b8ff', '#e2bf8c', '#2a1f5c'],
 ]
+/** The wooden tray they lie in. */
+export const TRAY = { background: 'light-dark(#ffeccf, #a78d9e)', boxShadow: 'inset 0 0 0 3px light-dark(#efc88f, #c3a196), inset 0 6px 0 light-dark(#dfb277, #8b6f7d)' } as const
 export const SPRING = { type: 'spring', stiffness: 700, damping: 34 } as const
 
-/** The gap: a soft breathing outline that shows where tiles can go. */
+/** The gap: a round hole in the tray, breathing a little to show where blocks can go. */
 export function Gap({ at, w, h }: { at: { x: number; y: number }; w: number; h: number }) {
   return (
     <motion.div aria-hidden="true" initial={false} animate={at} transition={SPRING}
-      className="pointer-events-none absolute top-0 left-0" style={{ width: w, height: h }}>
-      <motion.div className="h-full w-full rounded-xl border-[3px] border-dashed border-side"
-        animate={{ opacity: [0.35, 0.85, 0.35], scale: [0.94, 0.98, 0.94] }} transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }} />
+      className="pointer-events-none absolute top-0 left-0 grid place-items-center" style={{ width: w, height: h }}>
+      <motion.div className="aspect-square h-[84%] rounded-full" style={{ background: '#3a2350', boxShadow: '0 0 0 3px #e2bf8c, inset 0 5px 0 #26163a' }}
+        animate={{ scale: [0.94, 1, 0.94] }} transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }} />
     </motion.div>
   )
 }

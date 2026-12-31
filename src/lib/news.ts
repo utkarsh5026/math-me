@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'slide-tray', date: '2026-12-31', kind: 'update', to: '/slide', title: 'Slide: a tray of toy blocks',
+    text: 'Real wooden blocks that knock into each other, and somebody living in the gap. Push a whole row, and watch who ducks.' },
   { id: 'nim-table', date: '2026-12-31', kind: 'update', to: '/nim', title: 'Sit down at Ip’s table',
     text: 'Nim is played over towers of macarons now, and Ip hops across the table to grab its own. Can you eat the last one?' },
   { id: 'meet-ip', date: '2026-12-31', kind: 'update', to: '/nim', title: 'Uh-oh, Pi has a twin!',

@@ -31,9 +31,12 @@ export function loadModels(url: string, packed = false) {
   if (!asked.has(url)) asked.set(url, load(url, packed).catch((e: Error) => { asked.delete(url); throw e }))
   return asked.get(url)!
 }
-const pictures = new Map<string, ImageBitmap>()
+const pictures = new Map<string, ImageBitmap | HTMLCanvasElement>()
 /** Fetches a picture that a model can wear, such as wood grain (`pic` in a finish). It colours the model by being multiplied over it. */
 export async function loadPicture(name: string, url: string) { if (!pictures.has(name)) pictures.set(name, await createImageBitmap(await (await fetch(url)).blob())) }
+export const pictureOf = (name: string) => pictures.get(name)
+/** Hands over a picture made on the spot, in place of any older one by that name. */
+export const putPicture = (name: string, pic: HTMLCanvasElement) => { pictures.set(name, pic) }
 /** The triangles in a list of solids, whoever made them. */
 export const trianglesIn = (s: Solid) => cast.get(s)?.tris ?? (shapeOf(s)?.i.length ?? 0) / 3
 
@@ -54,7 +57,7 @@ void main(){
   vec3 N=normalize(n), c=C*v.rgb, V=normalize(E-w);
   if(!gl_FrontFacing){ if(U.w>.5){ c=IN; N=normalize(vec3(.35,.45,.8)); } else N=-N; }
   // A picture, laid on from whichever side this spot faces most.
-  if(PU.x>0.){ vec3 a=abs(mn); vec2 q=a.y>=a.x&&a.y>=a.z?mp.xz:a.x>a.z?mp.yz:mp.yx; c*=texture(P,q*PU.x+PU.yz).rgb; }
+  if(PU.x>0.){ vec3 a=abs(mn); vec2 q=a.y>=a.x&&a.y>=a.z?mp.xz:a.x>a.z?mp.yz:mp.yx; if(PU.w>.5&&(a.y<a.x||a.y<a.z)) c*=texture(P,vec2(.03)).rgb; else c*=texture(P,q*PU.x+PU.yz).rgb; }
   vec3 s=l.xyz/l.w*.5+.5; float grain=noise(gl_FragCoord.xy), turn=grain*6.2832, sh=1.;
   if(s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.&&s.z<1.){
     // How far away is whatever stands in the light? The further, the softer its shadow.
@@ -103,13 +106,14 @@ export class CastPainter implements Brush {
   /** The big heads in this picture, middle and size: they dim whatever is close to them. */
   private heads: number[] = []
   private size = 0
-  private readonly worn = new Map<string, WebGLTexture>()
+  private readonly worn = new Map<string, { t: WebGLTexture; of: unknown }>()
   private wear(name: string) {
     const old = this.worn.get(name), img = pictures.get(name), gl = this.gl
-    if (old || !img) return old ?? null
+    if (!img || old?.of === img) return old?.t ?? null
+    if (old) gl.deleteTexture(old.t)
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D)
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT], [gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
-    this.worn.set(name, t); return t
+    this.worn.set(name, { t, of: img }); return t
   }
   constructor() {
     const gl = this.cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'low-power' })
@@ -176,7 +180,7 @@ export class CastPainter implements Brush {
     const paint = (i: Item) => {
       // Sizes are the model's own, so grain is as fine on a small block as on a big table.
       const w = i.pic && this.wear(i.pic.name), len = (k: number) => Math.hypot(i.m[k], i.m[k + 1], i.m[k + 2])
-      if (w && i.pic) { gl.bindTexture(gl.TEXTURE_2D, w); gl.uniform3f(this.u(p, 'S3'), len(0), len(4), len(8)); gl.uniform4f(this.u(p, 'PU'), 1 / i.pic.size, ...i.pic.at, 0) } else gl.uniform4f(this.u(p, 'PU'), 0, 0, 0, 0)
+      if (w && i.pic) { gl.bindTexture(gl.TEXTURE_2D, w); gl.uniform3f(this.u(p, 'S3'), len(0), len(4), len(8)); gl.uniform4f(this.u(p, 'PU'), 1 / i.pic.size, ...i.pic.at, i.pic.top ? 1 : 0) } else gl.uniform4f(this.u(p, 'PU'), 0, 0, 0, 0)
       gl.uniform3fv(this.u(p, 'C'), i.c); gl.uniform4f(this.u(p, 'U'), i.shine ?? 0.35, i.glow ?? 0, i.alpha ?? 1, i.slice ? 1 : 0); gl.uniform3fv(this.u(p, 'IN'), i.slice?.inside ?? i.c); gl.drawElements(gl.TRIANGLES, one(p, i), gl.UNSIGNED_SHORT, 0) }
     for (const i of this.list) if (i.alpha === undefined) paint(i)
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false)

@@ -110,7 +110,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Cipher | 1 | 1 | 0 | 1 | 2 | 0 | 5 | [lift](games-2-lift.md#cipher) |
 | Survival | 0 | 0 | 1 | 1 | 1 | 1 | 4 | [rebuild](games-1-rebuild.md#the-drill-scene) |
 | Chime | 0 | 0 | 0 | 2 | 1 | 1 | 4 | [lift](games-2-lift.md#chime) |
-| Slide | 1 | 0 | 1 | 1 | 1 | 0 | 4 | [lift](games-2-lift.md#slide) |
+| Slide | 2 | 2 | 2 | 2 | 1 | 1 | 10 | [done](games-2-lift.md#slide) |
 | Word square | 1 | 0 | 0 | 1 | 2 | 0 | 4 | [lift](games-2-lift.md#word-square) |
 | Adaptive | 0 | 0 | 1 | 1 | 1 | 0 | 3 | [rebuild](games-1-rebuild.md#the-drill-scene) |
 | Fill-in | 1 | 0 | 0 | 1 | 1 | 0 | 3 | [lift](games-2-lift.md#fill-in) |
@@ -217,6 +217,7 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
+- 2026-12-31 · #195 · **Slide** became a wooden toy tray in 3D with Pi living in the gap, picked from three playable looks, from 4 to 10 of 12 by the builder's own count. Blocks that touch pass a push on in an instant, so a row would sound like one block: sending the front one off first is what makes it three.
 - 2026-12-31 · #193 · **Nim** at Ip's table in 3D, from a playable lab prototype the user picked. From 5 to 11 of 12 by the builder's own count. It is the first of the [Blender redesigns](../blender/README.md), which now cover every game.
 - 2026-12-31 · #183 · **Glow** became a wall of bedroom windows at dusk that turns out to be a house, a tree or a ship (Neighbours at dusk, picked from three lab looks: Neighbours, Lanterns, Pond), from 7 to 10 of 12 by the builder's own count. The note asked for a board that gets darker as you win. Counting showed that darker isn't closer, so moonlight comes up where a pool closes. Count what a picture would teach before you paint it.
 - 2026-12-31 · #184 · **Loop** got a rope with some pull and a scoop for an ending (picked from three lab looks: Big scoop, Drawstring, Gummy worm), from 6 to 9 of 12 by the builder's own count. The rope isn't told the numbers, so its loose ends can't hint. A flat board that lifts only once there's nothing left to count is a way to give depth to the games under [Where 3D would hurt](#where-3d-would-hurt).

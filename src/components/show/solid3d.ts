@@ -125,7 +125,7 @@ precision mediump float; in float y; uniform vec3 A,B; out vec4 o; void main(){ 
 const seenRgb = new Map<string, V3>()
 export function rgb(hex: string): V3 { let v = seenRgb.get(hex); if (!v) { const n = parseInt(hex.slice(1), 16); v = [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; seenRgb.set(hex, v) } return v }
 export const mix = (a: V3, b: V3, k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
-export interface Finish { /** 0 matt to 1 wet. */ shine?: number; /** 0 lit by the sun, 1 lit from inside. */ glow?: number; shadow?: boolean; alpha?: number; /** A picture laid over it (loadPicture in buddies/painter.ts): which one, how many units it covers, and where it starts. */ pic?: { name: string; size: number; at: readonly [number, number] }; /** Shows only what lies between two distances along `by` (a row over the solid's own space). */ slice?: { by: readonly [number, number, number, number]; from: number; to: number; inside: V3 } }
+export interface Finish { /** 0 matt to 1 wet. */ shine?: number; /** 0 lit by the sun, 1 lit from inside. */ glow?: number; shadow?: boolean; alpha?: number; /** A picture laid over it (loadPicture in buddies/painter.ts): which one, how many units it covers, where it starts, and whether only what faces up shows it. */ pic?: { name: string; size: number; at: readonly [number, number]; top?: boolean }; /** Shows only what lies between two distances along `by` (a row over the solid's own space). */ slice?: { by: readonly [number, number, number, number]; from: number; to: number; inside: V3 } }
 interface Item extends Finish { s: Solid; m: Mat; c: V3 }
 export interface Mood { sun: V3; sky: V3; floor: V3; top: V3; low: V3; light: V3 }
 

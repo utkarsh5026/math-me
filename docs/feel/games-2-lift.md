@@ -156,9 +156,9 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Slide
-**Status:** 🧪 · **Wave:** 4 · **Today:** 4 of 12 · **Route:** D · **Size:** S
+**Status:** ✅ #195 · **Wave:** 4 · **Today:** 10 of 12 (was 4) · **Route:** D · **Size:** S
 
-**Today.** Springy tiles and a gap (`Tile`, `Gap`, `LastTile` in `SlidePieces.tsx`). A whole line follows your finger, finished rows shine, the last tile drops in at the end. Five sounds. Nobody around.
+**Before.** Springy tiles and a gap (`Tile`, `Gap`, `LastTile` in `SlidePieces.tsx`). A whole line follows your finger, finished rows shine, the last tile drops in at the end. Five sounds. Nobody around.
 
 **Idea: heavy wooden blocks in a tray.** Each has thickness, and slides with a scrape and a *tock* against its neighbour. Push a line and they knock on one after another instead of moving as one. The gap is a hole with someone in it, peeping out, who ducks when a tile comes and pops up in the new one.
 
@@ -166,19 +166,21 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **A finished row:** a deeper *tock* right along it.
 - **Solved:** the last tile drops in and the peeper, out of holes, climbs out on top.
 
-**In the lab (`/lab/slide-blender`), waiting for a pick.** One set of real rules and one set of physics under three looks:
+**Built: the toy tray,** picked by the user from three playable looks (the others were a bakery and a music box, in #195's first commit).
 
-| Moment | Toy tray | Bakery | Music box |
-|---|---|---|---|
-| A push | The front block shoots off, the rest follow and knock into it in turn (about 40 ms apart) | The same, and they squash | Each block rings its own note |
-| The gap | Pi peeps out, ducks, and pops up in the new one | A paper doily; Pi bakes behind the tray | Turning gears; Pi watches from the rim |
-| A block is home | Sinks a hair, a lower tock | Sprinkles | A high note floats off |
-| A finished row | Hops along it with a deep tock | A ring of icing and a cherry each | Plays its line of the tune |
-| Solved | The star block drops in and Pi climbs on top in a crown | The same, on the last cake | The whole tune in order, then Pi turns on a little stage |
+| Moment | What happens |
+|---|---|
+| A new shuffle | The blocks drop into the tray, and Pi comes up in the gap |
+| A tapped row | The front block shoots off, the rest follow and knock into it in turn, about 40 ms apart: a row of three sounds like three |
+| A dragged row | It follows your finger, each block pushed by the one behind. Let go too early and it springs back |
+| The gap | Pi ducks when a block comes and pops up in the new one. A poke makes it giggle |
+| A block that can't move | It shakes its head, and Pi winces |
+| A block is home | It sinks a hair with a low tock and a note that climbs as the board comes together. **Never in Maths mode while values are hidden** |
+| A finished row | Hops along it with a deep tock |
+| Solved | A wave of hops, the star block drops in, Pi climbs on top in a crown. A tap skips it |
+| New best | The wave runs again, faster |
 
-Not in the lab version: Maths mode, saved bests and undo. Maths must not sink, ring or ice a block that is home.
-
-**Files.** `SlidePieces.tsx`, `Slide.tsx`. **Goes well with** [`slide-4`](../hooks/slide.md), other goals. **Done when** a line of three pushed together sounds like three blocks.
+**Files.** `slideShow.ts`, `SlideTray.tsx`, `slidePrint.ts`, `SlideFlat.tsx`, `SlidePieces.tsx`. **Goes well with** [`slide-4`](../hooks/slide.md), other goals. **Done when** a line of three pushed together sounds like three blocks.
 
 ---
 
