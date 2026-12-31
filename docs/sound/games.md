@@ -39,7 +39,7 @@ Read [`README.md`](README.md) first. **Every voice here is *proposed***: somethi
 | **Keys** | own | done | Shipped in #174: wood and metal: keys click in, a bolt thuds back with a note that climbs lock by lock, a wrong pair rattles. The door creaks and light comes out as a chord. Perfect: three higher notes answer it | A key that's right for later must not sound special | ✅ #174 |
 | **Liars** | half (`tada`) | lift | Whispers and a bell for honest. Perfect: the whole room says "ahh" | Only sound what's been proved | 💡 |
 | **Loop** | own | done | Shipped in #184: strawberry rubber. A pluck for each piece, plucks running up the scale as the pull goes round, and a soft thump with a chord as the scoop lands. Perfect: round twice, and a wider chord that rings on. Sour: it pulls tight, then slides down and wobbles | Never hint at a loose end: the wriggle is silent | ✅ #184, not yet heard by the user |
-| **Make 24** | shared | lift | Numbers squash together with a thump. 24 rings a bell | **No "closer" sound** (see rule 3) | 💡 |
+| **Make 24** | own | done | Soft dough, a wooden stamp, a thin metal pan. 24 rings a shop bell twice, over a chord that comes home. One sound for every miss, however near | **No "closer" sound** (see rule 3) | ✅ #196, but the user hasn't picked it by ear |
 | **Mines** | shared, plus candy notes | lift | Candy shop: wrappers, a jar filling up. Perfect: the jar's lid pops | A dig must sound the same whether or not it was a guess | 💡 |
 | **Nim** | shared, duel | rebuild | Sweets rattling into bowls. Win: the last sweet lands alone, a beat, then Pi's groan | Pi's gulp already tells you it's losing. No more than that | 💡 |
 | **One Lie** | half | keep | Shells and Pi's nerves. Cornered: the card turns, then the nose grows | **Pi must never sound guilty before it's caught** | 💡 |
@@ -50,7 +50,7 @@ Read [`README.md`](README.md) first. **Every voice here is *proposed***: somethi
 | **Robots** | shared | rebuild | Beeps and little motors. Solved: Zip chirps home. Perfect: all of them answer in harmony | | 💡 |
 | **Roll** | own | done | Leave it. S2 for the thuds | | ✅ #160 |
 | **Rule** | shared | keep | A club door: knock, bouncer, music through the door. Perfect: the door opens and you hear the party | The bouncer's voice must only say yes or no | 💡 |
-| **Slide** | shared | lift | Wooden blocks: a row of three sounds like three. Solved: the last tile clicks home. New best: the row runs again, faster | Its record is fewest moves, and it has no stars | 💡 |
+| **Slide** | own | done | Shipped in #195: wooden blocks. A dry click and the block's own hollow note, as loud as the knock was hard, so a row of three sounds like three. Home: a low tock with a note that climbs as the board comes together. Solved: the last block drops in. New best: the wave runs again, faster | A block's note is drawn by lot for each shuffle, and home is silent in Maths mode, so no sound gives a value away. Its record is fewest moves, and it has no stars | ✅ #195, not yet heard by the user |
 | **Sum Trail** | shared | lift | Beads on a string, and a combination lock's click when a trail fits | It must not say that a longer trail exists | 💡 |
 | **Traffic** | shared | keep | Horns and engines. Solved: your car toots. Perfect: the whole car park toots a short tune | Loud and frequent, so keep horns soft | 💡 |
 | **Untangle** | half | keep | Keep the singing bands. Perfect: the net strums once, low to high | | 💡 |
