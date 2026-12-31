@@ -38,6 +38,8 @@ export interface NewsItem {
 export const NEWS: readonly NewsItem[] = [
   { id: 'sumtrail-weight', date: '2026-12-31', kind: 'update', to: '/sumtrail', title: 'Sum Trail: numbers with weight',
     text: 'The numbers knock and bounce as they fall now, and the longer your trail, the harder the board jumps. Land right on the target and feel it click.' },
+  { id: 'groups-hungry-bins', date: '2026-12-31', kind: 'update', to: '/groups', title: 'Groups: the bins are hungry',
+    text: 'Each bin has a face now and chews on its fourth word for a second before it gulps it down or spits all four back. Feed them and see who grins.' },
   { id: 'curtain-theatre', date: '2026-12-31', kind: 'update', to: '/curtain', title: 'Curtain: Ip takes the stage',
     text: 'A real theatre now, and Ip does the trick. It teases, Pi whispers back from the seat beside you. Sort a row in par and see what happens to the hat.' },
   { id: 'pancakes-picnic', date: '2026-12-31', kind: 'update', to: '/pancakes', title: 'Pancakes: Pi can fly!',
