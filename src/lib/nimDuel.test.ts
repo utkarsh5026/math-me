@@ -92,3 +92,14 @@ describe('Pi’s coaching', () => {
 
 it('stops telling whoever stops listening', () => { const d = new NimDuel('Easy', false, () => 0.5, [2]); let n = 0; const off = d.on(() => { n++ }); d.point({ heap: 0, from: 0 }); off(); d.point(null); expect(n).toBe(1) })
 it('ends just as well with reduced motion', () => { const d = new NimDuel('Easy', false, () => 0.5, [2]); d.calm = true; const seen = watch(d); d.play({ heap: 0, from: 0 }); run(d, 6); expect(d.phase).toBe('won'); expect(d.ip).toBe('sulk'); expect(seen.map(e => e.kind)).toEqual(expect.arrayContaining(['take', 'eat', 'over'])) })
+it('after a long pause, does what is due in the right order', () => {
+  const d = new NimDuel('Hard', false, () => 0.5, [1, 2, 4]), seen = watch(d); d.play({ heap: 2, from: 0 }); d.update(1); d.update(10); d.update(10)
+  // Going over, taking hold and taking were all due together.
+  expect(seen.flatMap(e => (e.kind === 'go' || e.kind === 'grip' || e.kind === 'take' ? [e.kind] : []))).toEqual(['take', 'go', 'grip', 'take', 'go']); expect(d.phase).toBe('you')
+})
+it('Pi comforts you after a loss', () => { const d = new NimDuel('Hard', false, () => 0.5, [1, 1]); d.play({ heap: 0, from: 0 }); until(d, () => d.phase === 'lost'); expect(d.pi).toBe('sad'); run(d, 4); expect(d.pi).toBe('love') })
+it('keeps pointing at a coached move while you think, however many it takes', () => {
+  const d = new NimDuel('Hard', false, () => 0.5, [5, 2, 2]); d.coach(); expect(d.tip).toBe('Take the 5 glowing ones!'); expect(d.hint).toEqual({ heap: 0, from: 0 })
+  // Asked for just after Ip's move, the hint outlasts the settling down.
+  const e = new NimDuel('Hard', false, () => 0.5, [1, 2, 4]); e.play({ heap: 2, from: 3 }); until(e, () => e.phase === 'you'); e.coach(); run(e, 3); expect(e.hint).not.toBeNull(); expect(e.pi).toBe('point')
+})
