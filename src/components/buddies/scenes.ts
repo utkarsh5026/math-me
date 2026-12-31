@@ -53,10 +53,12 @@ export const SCENES: readonly Scene[] = [
 /** The front hill: how high its grass is. The same numbers draw it. */
 export const HILL = { at: [-1, -3.05, 0.3], size: [4.6, 2, 2.4] } as const
 const ground = (x: number, z: number) => HILL.at[1] + HILL.size[1] * Math.sqrt(Math.max(0.02, 1 - ((x - HILL.at[0]) / HILL.size[0]) ** 2 - ((z - HILL.at[2]) / HILL.size[2]) ** 2))
-/** Walks a body along its cues. */
-export function follow(b: PiBody, cues: readonly Cue[], t: number, was: number, up?: number) {
+/** The far ends of a scene move out with the edge of a wide picture, so nobody pops up in plain sight. */
+const edge = (x: number, half: number) => { const a = Math.abs(x); return a < 3 ? x : Math.sign(x) * Math.max(a, half + 1 - (OFF - a)) }
+/** Walks a body along its cues; `half` is how far the picture reaches to either side. */
+export function follow(b: PiBody, cues: readonly Cue[], t: number, was: number, up?: number, half = 0) {
   let i = 0; while (i < cues.length - 1 && cues[i + 1][0] <= t) i++
-  const a = cues[i], c = cues[Math.min(i + 1, cues.length - 1)], k = c[0] > a[0] ? clamp((t - a[0]) / (c[0] - a[0]), 0, 1) : 1, x = lerp(a[1], c[1], k), z = lerp(a[2], c[2], k), speed = Math.hypot(c[1] - a[1], c[2] - a[2]) / Math.max(0.01, c[0] - a[0])
+  const a = cues[i], c = cues[Math.min(i + 1, cues.length - 1)], k = c[0] > a[0] ? clamp((t - a[0]) / (c[0] - a[0]), 0, 1) : 1, x = lerp(edge(a[1], half), edge(c[1], half), k), z = lerp(a[2], c[2], k), speed = Math.hypot(edge(c[1], half) - edge(a[1], half), c[2] - a[2]) / Math.max(0.01, c[0] - a[0])
   for (const q of cues) if (q[3] && q[0] > was && q[0] <= t) b.set(q[3])
   let face = 0; for (const q of cues) if (q[4] !== undefined && q[0] <= t) face = q[4]
   b.led = true; b.yaw = speed > 0.35 ? Math.atan2(c[1] - a[1], c[2] - a[2]) : face

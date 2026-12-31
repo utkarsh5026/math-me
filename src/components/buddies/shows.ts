@@ -54,6 +54,8 @@ const SECS = 3.2
 /** The top of Home. Pi stands on a hill to greet you, Ip is never far away, and the sky follows the theme. */
 export class HomeShow extends PiShow {
   readonly twin = new PiBody()
+  /** How far the picture reaches to either side, where they stand. The wider it is, the further off they have to come from. */
+  protected half = 2.3
   /** 0 by day, 1 by night, in between while it changes. */
   private night = -1
   private t = 0; private until = 0; private scene: Scene | null = null; private at0 = 0; private rest = 5; private left: SceneName[] = []; private puff = 9; private puffAt: V3 = [0, 0, 0]
@@ -73,7 +75,7 @@ export class HomeShow extends PiShow {
   private get changing() { return this.night >= 0 && this.night !== (this.dark ? 1 : 0) }
   /** Ip vanishes in a puff when something more important happens. */
   private stop(rest = 6) { if (this.scene) { if (this.shown) { this.puff = 0; this.puffAt = this.twin.at } this.scene = null; this.onBusy?.(false) } this.pi.bare = false; this.rest = this.t + rest; this.stand() }
-  private get shown() { return !!this.scene && Math.abs(this.twin.at[0]) < 2.9 && this.twin.at[1] > -2.2 }
+  private get shown() { return !!this.scene && Math.abs(this.twin.at[0]) < this.half + 0.6 && this.twin.at[1] > -2.2 }
   /** Pi feels something for a moment, then goes back to waiting for you. */
   say(f: Feel, secs = 3) { if (!this.changing) this.queued = null; this.stop(secs + 4); this.pi.set(f); this.until = this.t + secs }
   /** Plays one now, or as soon as the sky has finished changing. */
@@ -103,7 +105,7 @@ export class HomeShow extends PiShow {
     const s = this.scene
     if (s) {
       const t = this.t - this.at0, w = Math.max(-1, was - this.at0 || -1)
-      follow(pi, s.pi, t, w); follow(twin, s.ip, t, w, s.up?.(t))
+      follow(pi, s.pi, t, w, undefined, this.half); follow(twin, s.ip, t, w, s.up?.(t), this.half)
       if (s.name === 'steal') pi.bare = t > 2.7 && t < 7.3
       const seen = this.shown, sky = s.watch?.(t), bug = s.name === 'butterfly' ? flutterAt(t) : null, see = (b: PiBody, o: V3): readonly [number, number] => { const [x, y, z] = b.at; return [clamp(Math.atan2(o[0] - x, Math.max(0.3, o[2] - z + 1.2)) - b.yaw * 0.6, -1, 1), clamp((o[1] - y) * 0.9, -1, 1)] }
       pi.look = sky ?? (bug ? see(pi, bug) : seen ? see(pi, twin.at) : [0, 0]); twin.look = sky ?? (bug ? see(twin, bug) : see(twin, pi.at))
@@ -116,7 +118,9 @@ export class HomeShow extends PiShow {
   }
   /** Where the sun (or the moon) is: over the top from left to right, one down as the other comes up. */
   private orb(moon: boolean): V3 { const k = Math.max(0, this.night), a = moon ? lerp(3.8, 2.18, ease(k)) : lerp(2.22, -0.65, ease(k)), c = Math.cos(a); return [c * (c > 0 ? 3.5 : 6), Math.sin(a) * 3.6 - (moon ? 1.05 : 0.72 + 0.33 * k), -6.6] }
-  protected override aim(aspect: number) { this.lens.look([0.02, 0.16, 0], 0, 0.1, aspect < 1.9 ? 6.9 : 6.4, 0.52, aspect) }
+  protected override aim(aspect: number) { this.view(0.02, 0.16, 0.1, aspect < 1.9 ? 6.9 : 6.4, aspect) }
+  /** Points the camera, and notes how much of the hill is in the picture. */
+  protected view(x: number, y: number, pitch: number, far: number, aspect: number) { this.half = Math.tan(0.26) * far * aspect; this.lens.look([x, y, 0], 0, pitch, far, 0.52, aspect) }
   protected override head(): V3 { const [x, y, z] = this.pi.at; return [x, y, z] }
   protected override solids(P: Pen) {
     this.drawn = this.night
