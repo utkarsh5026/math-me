@@ -2,14 +2,19 @@ import { AnimatePresence, motion, useAnimationControls } from 'motion/react'
 import { useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import confetti from 'canvas-confetti'
-import { comboMult, toNextMult, xpForAnswer } from '../lib/game'
+import { comboMult, FAST_MS, toNextMult, xpForAnswer } from '../lib/game'
 import type { Answer } from '../lib/play'
+import { digit, drillSound } from '../lib/drillSound'
 import { buzz, sfx } from '../lib/sound'
 import {
   BANK_GAIN, BANK_LOSS, BLITZ_MS, card as deal, chainable, check, flashMs, ghostAt, isRight, KINDS, maybeTwist, nextKind, points, ramp, solution,
   SIGNS, startMs, toProblem, twistKind, TWISTS, type Sign, type Card, type Clock, type Given, type Kind, type Mark, type SprintOp, type Twist,
 } from '../lib/sprint'
+import DrillScene from './DrillScene'
 import Mascot, { usePi } from './Mascot'
+import type { SceneEvents } from './runStrip'
+import { sprintStrip } from './sprintStrip'
+import { useRoomy } from './useRoomy'
 import { Icon } from './icons'
 
 /** Everything a surprise run hands back when the clock runs out. */
@@ -60,6 +65,8 @@ const fresh = (clock: Clock): Run => ({
   answers: [], review: [],
 })
 
+/** Sprint's strip is a running track. */
+const SOUND = drillSound('track')
 const REVEAL_MS = 1300
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
 const TWIST_STYLE: Record<Twist, string> = {
@@ -95,6 +102,8 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
   const [pi, react] = usePi(s.left < 10000 ? 'nervous' : 'focus')
   const cardCtl = useAnimationControls()
   const floaterId = useRef(0)
+  const scene = useRef<SceneEvents>(null)
+  const roomy = useRoomy()
   const bank = clock === 'bank'
 
   const elapsed = () => performance.now() - S.current.startedAt
@@ -168,14 +177,15 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
     const before = Math.floor(r.level)
     r.level = ramp(r.level, c.kind, true, ms, r.placing)
     r.peak = Math.max(r.peak, r.level)
-    if (Math.floor(r.level) > before) { sfx.stepUp(); popUp(`Level ${Math.floor(r.level)}!`) }
+    if (Math.floor(r.level) > before) { SOUND.cue('level'); popUp(`Level ${Math.floor(r.level)}!`) }
     else if (comboMult(r.run) > comboMult(r.run - 1)) {
-      sfx.combo()
+      SOUND.right(r.run, ms < FAST_MS)
       popUp(`COMBO x${comboMult(r.run)}!`)
       confetti({ particleCount: 30 + 15 * comboMult(r.run), spread: 70, origin: { y: 0.45 }, colors: ['#ffc83d', '#ff8fb8', '#6fd3ff', '#22c493', '#7b61ff'], scalar: 0.9, disableForReducedMotion: true })
-    } else sfx.correct(r.run)
-    react(comboMult(r.run) > comboMult(r.run - 1) ? 'cheer' : ms < 1500 ? 'impressed' : 'correct')
+    } else SOUND.right(r.run, ms < FAST_MS)
+    react(comboMult(r.run) > comboMult(r.run - 1) ? 'cheer' : ms < FAST_MS ? 'impressed' : 'correct')
     cardCtl.start({ scale: [1, 1.04, 1], transition: { duration: 0.25 } })
+    scene.current?.leap(r.run)
     after()
   }
 
@@ -183,13 +193,14 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
     const r = S.current, c = r.card
     if (r.lock || r.over || !c) return
     record(c, false, performance.now() - r.shownAt, given, 0)
+    SOUND.miss(comboMult(r.run) > 1)
     r.run = 0
     r.placing = false
     if (bank) r.left = Math.max(0, r.left - BANK_LOSS)
     r.level = ramp(r.level, c.kind, false, 0, false)
     r.lock = true
-    sfx.wrong()
     buzz()
+    scene.current?.stumble()
     react(given === '' ? 'shrug' : 'oops')
     setSheet({ title: slipped ? 'Too slow!' : given === '' ? 'Skipped' : 'Not quite!', line: solution(c), cost: bank ? '−5s' : undefined })
     cardCtl.start({ x: [0, -14, 14, -10, 10, -4, 0], transition: { duration: 0.45 } })
@@ -283,6 +294,9 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
   const level = Math.floor(s.level)
   const kind = c ? KINDS[c.kind] : null
   const g = ghost?.length ? s.points - ghostAt(ghost, s.startedAt ? elapsed() : 0) : null
+  // The strip only hears what is already scored. The screen repaints ten times a second, so the ghost keeps running while you think.
+  useEffect(() => { if (g !== null) scene.current?.ghost(g) }, [g, roomy])
+  useEffect(() => { scene.current?.level(level) }, [level, roomy])
   const blitzLeft = s.twist === 'blitz' && c && !s.lock ? Math.max(0, 1 - (performance.now() - s.shownAt) / BLITZ_MS) : null
 
   const press = (k: string) => ({
@@ -291,11 +305,11 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
     transition: { type: 'spring' as const, stiffness: 800, damping: 30 },
   })
   const key = (k: string, label: ReactNode, onPress: () => void, aria?: string) => (
-    <motion.button key={k} type="button" aria-label={aria} onClick={() => { sfx.tap(); onPress() }} {...press(k)} style={{ '--shade': 'var(--color-side)' } as CSSProperties}
+    <motion.button key={k} type="button" aria-label={aria} onClick={() => { digit(); onPress() }} {...press(k)} style={{ '--shade': 'var(--color-side)' } as CSSProperties}
       className="h-14 rounded-2xl border-2 border-line bg-card font-display text-2xl font-semibold text-ink sm:h-16 short:h-12 tiny:h-11">{label}</motion.button>
   )
   const big = (k: string, label: ReactNode, onPress: () => void, cls: string, shade: string) => (
-    <motion.button key={k} type="button" data-testid={`pick-${k}`} onClick={() => { sfx.tap(); onPress() }} {...press(k)} style={{ '--shade': shade } as CSSProperties}
+    <motion.button key={k} type="button" data-testid={`pick-${k}`} onClick={() => { digit(); onPress() }} {...press(k)} style={{ '--shade': shade } as CSSProperties}
       className={`flex min-h-24 flex-col items-center justify-center rounded-3xl px-2 font-display font-bold short:min-h-20 ${cls}`}>{label}</motion.button>
   )
 
@@ -319,6 +333,29 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
   }
   const label = c?.kind === 'flash' && s.hidden ? 'WHAT WAS IT?' : s.twist === 'chain' && c?.kind === 'calc' ? 'START THE CHAIN · KEEP THIS ANSWER' : kind?.label
 
+  const comboChip = (
+    <AnimatePresence mode="popLayout">
+      {s.run > 0 && (
+        <motion.span key={mult} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }}
+          className="flex items-center gap-1 rounded-full bg-[light-dark(#ffe3d1,#3d2112)] px-3 py-1 text-[light-dark(#b8460c,#ffa76b)]">
+          <Icon name="flame" size={15} />{s.run} in a row{mult > 1 && <span className="ml-1 rounded-full bg-[#d6702e] px-1.5 text-white">x{mult}</span>}
+        </motion.span>
+      )}
+    </AnimatePresence>
+  )
+  const ghostChip = g !== null && (
+    <span className={`rounded-full px-3 py-1 ${g >= 0 ? 'bg-mint-l text-mint-d' : 'bg-coral-l text-bad'}`} data-testid="ghost">
+      {g === 0 ? 'Level with best' : g > 0 ? `${g} ahead of best` : `${-g} behind best`}
+    </span>
+  )
+  const bars = Array.from({ length: 10 }, (_, i) => (
+    <span key={i} className="relative w-3.5 overflow-hidden rounded-[4px] bg-line" style={{ height: 10 + i * 2.4 }}>
+      <motion.i className="absolute inset-x-0 bottom-0 block bg-violet" animate={{ height: `${Math.max(0, Math.min(1, s.level - i)) * 100}%` }} transition={{ type: 'spring', stiffness: 300, damping: 26 }} />
+    </span>
+  ))
+  const levelText = `Level ${level}${s.placing ? ' · finding your level' : ''}`
+  const comboText = s.run > 0 && toNextMult(s.run) > 0 ? `${toNextMult(s.run)} more for x${mult + 1}` : ''
+
   return (
     <div className="mx-auto flex max-w-md flex-col select-none">
       {/* Top bar: quit, clock, points */}
@@ -335,35 +372,30 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
         </div>
       </div>
 
-      {/* Chips: combo and ghost. One line of fixed height, so a chip appearing never pushes the keypad down. */}
-      <div className="mt-3 flex h-7 flex-nowrap items-center justify-center gap-2 text-sm font-extrabold whitespace-nowrap short:mt-2 tiny:mt-1.5">
-        <AnimatePresence mode="popLayout">
-          {s.run > 0 && (
-            <motion.span key={mult} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }}
-              className="flex items-center gap-1 rounded-full bg-[light-dark(#ffe3d1,#3d2112)] px-3 py-1 text-[light-dark(#b8460c,#ffa76b)]">
-              <Icon name="flame" size={15} />{s.run} in a row{mult > 1 && <span className="ml-1 rounded-full bg-[#d6702e] px-1.5 text-white">x{mult}</span>}
-            </motion.span>
-          )}
-        </AnimatePresence>
-        {g !== null && (
-          <span className={`rounded-full px-3 py-1 ${g >= 0 ? 'bg-mint-l text-mint-d' : 'bg-coral-l text-bad'}`} data-testid="ghost">
-            {g === 0 ? 'Level with best' : g > 0 ? `${g} ahead of best` : `${-g} behind best`}
-          </span>
+      {/* The race. It takes exactly the room of the chips and the level meter it stands in for, so the question is where it always was. */}
+      {roomy ? (
+        <DrillScene make={sprintStrip} ref={scene} hear={c => SOUND.cue(c, S.current.run)}>
+          <span className="flex min-w-0">{comboChip}</span>
+          {ghostChip}
+        </DrillScene>
+      ) : <>
+        {/* Short screens: the chips and the level meter instead. One line of fixed height, so a chip appearing never pushes the keypad down. */}
+        <div className="mt-2 flex h-7 flex-nowrap items-center justify-center gap-2 text-sm font-extrabold whitespace-nowrap tiny:mt-1.5">
+          {comboChip}
+          {ghostChip}
+        </div>
+        <div className="mt-2 flex items-end justify-center gap-1 tiny:mt-1.5" role="img" aria-label={`Level ${level} of 10`}>{bars}</div>
+        <div className="mt-1 h-4 text-center text-xs font-extrabold text-muted tiny:hidden">{levelText}{comboText && ` · ${comboText}`}</div>
+      </>}
+
+      {/* Twist banner. With the strip up, the level meter waits here between twists. */}
+      <div className="relative mt-2 h-12 short:mt-1 short:h-10 tiny:h-9">
+        {roomy && !s.twist && (
+          <div className="absolute inset-0 flex items-center justify-center gap-3">
+            <div className="flex items-end gap-1" role="img" aria-label={`Level ${level} of 10`}>{bars}</div>
+            <div className="w-40 text-xs font-extrabold whitespace-nowrap text-muted">{levelText}<div className="h-4">{comboText}</div></div>
+          </div>
         )}
-      </div>
-
-      {/* Level meter */}
-      <div className="mt-3 flex items-end justify-center gap-1 short:mt-2 tiny:mt-1.5" role="img" aria-label={`Level ${level} of 10`}>
-        {Array.from({ length: 10 }, (_, i) => (
-          <span key={i} className="relative w-3.5 overflow-hidden rounded-[4px] bg-line" style={{ height: 10 + i * 2.4 }}>
-            <motion.i className="absolute inset-x-0 bottom-0 block bg-violet" animate={{ height: `${Math.max(0, Math.min(1, s.level - i)) * 100}%` }} transition={{ type: 'spring', stiffness: 300, damping: 26 }} />
-          </span>
-        ))}
-      </div>
-      <div className="mt-1 h-4 text-center text-xs font-extrabold text-muted tiny:hidden">Level {level}{s.placing ? ' · finding your level' : ''}{s.run > 0 && toNextMult(s.run) > 0 ? ` · ${toNextMult(s.run)} more for x${mult + 1}` : ''}</div>
-
-      {/* Twist banner */}
-      <div className="mt-2 h-12 short:mt-1 short:h-10 tiny:h-9">
         <AnimatePresence mode="wait">
           {s.twist && (
             <motion.div key={s.lastTwistAt} initial={{ scale: 0.4, opacity: 0, rotate: -4 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} exit={{ scale: 0.8, opacity: 0 }}
@@ -377,7 +409,8 @@ export default function SurpriseRun({ ops, clock, mix, ghost, onDone, quitTo = '
 
       {/* Card */}
       <div className="relative mt-5 short:mt-4 tiny:mt-3">
-        <div className="absolute -top-8 -left-3 z-10"><Mascot {...pi} combo={mult} size={64} /></div>
+        {/* Pi is up in the strip; on short screens it watches from the card. */}
+        {!roomy && <div className="absolute -top-8 -left-3 z-10"><Mascot {...pi} combo={mult} size={64} /></div>}
         <motion.div animate={cardCtl}
           className={`relative rounded-[28px] bg-card px-5 pt-8 pb-6 text-center short:pt-6 short:pb-4 tiny:pt-5 tiny:pb-3 shadow-[0_6px_0_var(--color-side)] transition-[outline-color] ${c?.kind === 'boss' ? 'outline-4 outline-violet' : s.twist === 'double' ? 'outline-4 outline-sun' : 'outline-4 outline-transparent'}`}>
           {blitzLeft !== null && (

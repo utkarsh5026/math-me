@@ -7,7 +7,7 @@ import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot from '../components/Mascot'
 import { Icon } from '../components/icons'
-import { amounts, bestKey, capsOf, describe, gcdOf, generate, hasTarget, into, lastPour, LEVELS, pairReasons, RULES, solve, starsFor, step, targetOf, xpForBoard, type Board, type LastPour, type Level, type Move } from '../lib/pour'
+import { amounts, bestKey, capsOf, describe, gcdOf, generate, hasTarget, lastPour, LEVELS, pairReasons, RULES, solve, starsFor, step, targetOf, xpForBoard, type Board, type LastPour, type Level } from '../lib/pour'
 import { loadPref, savePref } from '../lib/onboarding'
 import { markTried, setBest } from '../lib/storage'
 import { completeOther } from '../lib/play'
@@ -15,38 +15,38 @@ import type { Reward } from '../lib/game'
 import { useShared } from '../components/shared'
 import { useImmersive } from '../lib/immersive'
 import { buzz, sfx } from '../lib/sound'
-import { Jug, Station } from '../components/PourPieces'
+import PourStage, { cannot } from '../components/PourStage'
+import { homesFor, type Pour as Pouring, type PourShow, type Tell } from '../components/pourShow'
+import { W } from '../components/pourArt'
 import PourHowTo from '../components/PourHowTo'
 import { HowToBtn, useHowTo } from '../components/HowTo'
+import PourFlood from '../components/PourFlood'
 import PourCafe from '../components/PourCafe'
 import PourGolf from '../components/PourGolf'
 
 /**
- * Pour, direction A ("tap to pour"): tap a jug to lift it, then tap where its
- * water goes: the tap above, the sink below, or another jug. Trio plays the
- * same way with three jugs. The logic, par and hints live in src/lib/pour.ts.
- * The Café level, a shift of customers, is src/components/PourCafe.tsx, and
- * Golf, today's nine-hole course, is src/components/PourGolf.tsx.
+ * Pour: tap a jug to lift it, then tap where its water goes (the tap above,
+ * the drain in the table, or another jug), or carry it there. Trio plays the
+ * same way with three jugs. The logic, par and hints live in src/lib/pour.ts
+ * and the picture in src/components/pourShow.ts, which only stages what the
+ * rules allowed. The other ways to play have a file each in src/components:
+ * PourFlood (Pi in the cellar), PourCafe (a shift of customers) and PourGolf
+ * (today's nine holes).
  */
 
 type End = null | 'won' | 'cant'
-const JUG_HEIGHT = 200
 /** A first visit opens on Learn; after that, the last level picked. */
 const LEVEL_KEY = 'mathme:pour:level'
 
-/**
- * Pour's levels, then the Café (src/components/PourCafe.tsx), a whole shift of
- * customers with the same two jugs, and Golf (src/components/PourGolf.tsx),
- * today's course of nine boards scored against par.
- */
-type Pick = Level | 'Café' | 'Golf'
-type Extra = Exclude<Pick, Level>
-const PICKS: readonly Pick[] = [...LEVELS, 'Café', 'Golf']
-const isLevel = (p: Pick): p is Level => p !== 'Café' && p !== 'Golf'
+/** Pour's levels, then the Flood run, the Café and Golf, which play by the same rules in their own way. */
+type Extra = 'Flood' | 'Café' | 'Golf'
+type Pick = Level | Extra
+const PICKS: readonly Pick[] = [...LEVELS, 'Flood', 'Café', 'Golf']
+const isLevel = (p: Pick): p is Level => (LEVELS as readonly Pick[]).includes(p)
 
 export default function Pour() {
   const shared = useShared('pour')
-  /** The Café or Golf when one of them is open, else null for an ordinary level. */
+  /** The Flood run, the Café or Golf when one of them is open, else null for an ordinary level. */
   const [extra, setExtra] = useState<Extra | null>(() => { if (shared) return null; const p = loadPref<Pick>(LEVEL_KEY, 'Learn', PICKS); return isLevel(p) ? null : p })
   // The level, the board being played and how many boards this run has dealt.
   const [run, setRun] = useState(() => {
@@ -68,10 +68,11 @@ export default function Pour() {
   const help = useHowTo('pour')
   const retry = useRetry(board, () => setRound(x => x + 1))
 
+  if (extra === 'Flood') return <PourFlood picks={PICKS} onPick={pick} />
   if (extra === 'Café') return <PourCafe picks={PICKS} onPick={pick} />
   if (extra === 'Golf') return <PourGolf picks={PICKS} onPick={pick} />
   return <>
-    <Game key={round} board={board} level={level} kicker={shared?.kicker ?? `${level.toUpperCase()} · BOARD ${n}`} onNext={shared?.leave ?? (() => deal(level, false))} onHelp={help.show}
+    <Game key={round} board={board} level={level} kicker={shared?.kicker ?? `${level.toUpperCase()} · BOARD ${n}`} onNext={shared?.leave ?? (() => deal(level, false))} onHelp={help.show} held={help.open}
       onRestart={() => { markTried('pour'); setRound(x => x + 1) }} retry={retry}
       picker={shared?.strip ?? <LevelBar levels={PICKS} level={level as Pick} onLevel={pick} className="mb-4" onNew={() => { deal(level, false) }}
         info={<span className="whitespace-nowrap">{level === 'Trio' ? 'Three jugs · ' : ''}Par {parRange(r.par)}{r.impossible > 0 ? " · some can't be done" : ''}</span>} />} />
@@ -79,23 +80,16 @@ export default function Pour() {
   </>
 }
 
-function Game({ board, level, kicker, onNext, onRestart, retry, onHelp, picker }: { board: Board; level: Level; kicker: string; onNext: () => void; onRestart: () => void; retry: Retry; onHelp: () => void; picker: ReactNode }) {
+function Game({ board, level, kicker, onNext, onRestart, retry, onHelp, held, picker }: { board: Board; level: Level; kicker: string; onNext: () => void; onRestart: () => void; retry: Retry; onHelp: () => void; held: boolean; picker: ReactNode }) {
   const caps = useMemo(() => capsOf(board), [board]), target = targetOf(board), empty = caps.map(() => 0)
   const shared = useShared('pour')
   const parMoves = useMemo(() => solve(caps, caps.map(() => 0), target)?.length ?? null, [caps, target])
-  const unit = JUG_HEIGHT / Math.max(...caps)
-  /** Three jugs sit closer together and a little narrower, so they fit a phone. */
   const trio = caps.length === 3
 
   const [s, setS] = useState<number[]>(empty)
   const [moves, setMoves] = useState(0)
   const [made, setMade] = useState<number[]>([])
   const [sel, setSel] = useState<number | null>(null)
-  /** The jug pouring and the jug it pours into, while the pour animates. */
-  const [pouring, setPouring] = useState<{ from: number; to: number } | null>(null)
-  const [nudge, setNudge] = useState(0)
-  /** The jug that just tried a move it can't make winces for a moment; `n` restarts the wince on a repeat. */
-  const [oops, setOops] = useState<{ i: number; n: number } | null>(null)
   const [hint, setHint] = useState(0)
   /** Hint 2: the pour that would make the target, kept as it was when asked for. */
   const [ending, setEnding] = useState<LastPour | null>(null)
@@ -113,7 +107,7 @@ function Game({ board, level, kicker, onNext, onRestart, retry, onHelp, picker }
   const cappedRef = useRef(false)
   const started = useRef<number | null>(null)
   const timers = useRef<number[]>([])
-  const winces = useRef(0)
+  const show = useRef<PourShow | null>(null)
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   const setEnd = (e: End) => { endRef.current = e; setEndState(e) }
@@ -129,14 +123,11 @@ function Game({ board, level, kicker, onNext, onRestart, retry, onHelp, picker }
     setWon({ reward, stars, newBest })
   }
 
-  function act(m: Move): boolean {
-    if (endRef.current) return false
+  function act(m: Pouring): boolean {
+    if (endRef.current || m.k === 'serve') return false
     const n = step(caps, live.current, m)
     if (!n) {
-      sfx.wrong(); buzz(40)
-      const w = ++winces.current
-      setOops({ i: m.i, n: w }); later(() => setOops(o => (o?.n === w ? null : o)), 700)
-      setMsg(m.k === 'fill' ? 'That jug is already full.' : m.k === 'empty' ? 'That jug is already empty.' : 'Nothing can move that way.')
+      show.current?.no(m.i); show.current?.select(null); setSel(null); setMsg(cannot(m))
       return false
     }
     started.current ??= performance.now()
@@ -145,28 +136,33 @@ function Game({ board, level, kicker, onNext, onRestart, retry, onHelp, picker }
     movesRef.current = count
     setS(n); setMoves(count); setSel(null); setMsg('')
     setMade(prev => [...new Set([...prev, ...n.filter(v => v > 0)])])
-    if (m.k === 'fill') sfx.fill()
-    else if (m.k === 'empty') sfx.empty()
-    else { const to = into(m); sfx.glug(); sfx.swallow(); setPouring({ from: m.i, to }); later(() => setPouring(null), 450); if (n[to] === caps[to]) sfx.brim() }
+    show.current?.play(m, n)
     if (hasTarget(n, target)) {
       endRef.current = 'won'
-      const stars = starsFor(count, parMoves, cappedRef.current)
-      const par = parMoves !== null && count <= parMoves && !cappedRef.current
-      later(() => { setEnd('won'); finish(stars, count, { par }) }, 500)
-      // Let the jug glow first, like Slide's victory wave. On Trio the bridges reveal plays instead, and the player moves on with "Collect stars".
-      if (!trio) later(() => setCelebrate(true), 1400)
+      // The picture says when the last drop has landed (see `hear`).
+      show.current?.win(n.indexOf(target), starsFor(count, parMoves, cappedRef.current))
     }
     return true
   }
 
+  /** The picture has got to the end of the board. */
+  const hear = (e: Tell) => {
+    if (e.k !== 'win') return
+    if (endRef.current === 'cant') { later(() => setEnd('cant'), 900); return }
+    const count = movesRef.current
+    setEnd('won'); finish(e.stars, count, { par: parMoves !== null && count <= parMoves && !cappedRef.current })
+    // On Trio the bridges reveal plays under the jugs instead, and the player moves on with "Collect stars".
+    if (!trio) later(() => setCelebrate(true), 1500)
+  }
+
   const tapJug = (i: number) => {
-    if (end) return
-    if (sel === null) { setSel(i); sfx.tap(); setMsg(`Now tap the tap, the sink or ${trio ? 'another' : 'the other'} jug. Tap it again to put it down.`) }
+    if (endRef.current) return
+    if (sel === null) { setSel(i); show.current?.select(i); setMsg(`Now tap the tap, the drain or ${trio ? 'another' : 'the other'} jug. Tap it again to put it down.`) }
     else if (sel === i) putDown()
     else act({ k: 'pour', i: sel, j: i })
   }
   /** Put a lifted jug back down: tap it again, tap anywhere that isn't a control, or press Escape. */
-  function putDown() { setSel(null); setMsg('') }
+  function putDown() { setSel(null); show.current?.select(null); setMsg('') }
   useEffect(() => {
     if (sel === null) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') putDown() }
@@ -174,8 +170,8 @@ function Game({ board, level, kicker, onNext, onRestart, retry, onHelp, picker }
     return () => window.removeEventListener('keydown', onKey)
   }, [sel])
   const station = (k: 'fill' | 'empty') => {
-    if (end) return
-    if (sel === null) { setNudge(x => x + 1); sfx.wrong(); setMsg('Pick a jug first.'); return }
+    if (endRef.current) return
+    if (sel === null) { sfx.wrong(); setMsg('Pick a jug first.'); return }
     act({ k, i: sel })
   }
 
@@ -183,9 +179,12 @@ function Game({ board, level, kicker, onNext, onRestart, retry, onHelp, picker }
   const claimCant = () => {
     if (endRef.current || wrongClaim) return
     markTried('pour')
-    if (parMoves === null) { setEnd('cant'); sfx.correct(); finish(starsFor(0, null, cappedRef.current), movesRef.current, { proved: true }) }
+    if (parMoves === null) {
+      const stars = starsFor(0, null, cappedRef.current)
+      endRef.current = 'cant'; setSel(null); finish(stars, movesRef.current, { proved: true }); show.current?.win(-1, stars)
+    }
     else {
-      sfx.wrong(); buzz(60); setWrongClaim(true); cappedRef.current = true; setSel(null)
+      sfx.wrong(); buzz(60); setWrongClaim(true); cappedRef.current = true; setSel(null); show.current?.select(null)
       setMsg(wrongClaimMsg(solve(caps, live.current, target)?.length ?? null, 'move'))
     }
   }
@@ -210,7 +209,7 @@ function Game({ board, level, kicker, onNext, onRestart, retry, onHelp, picker }
   const hidePar = RULES[level].impossible > 0 && !end && !wrongClaim && retry.stars === null
 
   if (won && celebrate) return (
-    <Celebrate perfect={won.stars === 3} reward={won.reward} kicker={kicker}
+    <Celebrate rang reward={won.reward} kicker={kicker}
       headline={end === 'cant' ? "Can't be done!" : `${target} ${target === 1 ? 'litre' : 'litres'}!`}
       sub={end === 'cant' ? `Every amount is a multiple of ${g}, so ${target} never comes up.` : won.newBest ? 'New best for this board' : parMoves !== null && moves > parMoves ? `Par is ${parMoves}. Can you match it?` : 'Right on par'}
       onAgain={onNext} againLabel="Next board"
@@ -236,28 +235,12 @@ function Game({ board, level, kicker, onNext, onRestart, retry, onHelp, picker }
           </div>
         </div>
 
-        <div className="mt-4 flex flex-col gap-4">
-          <Station kind="faucet" active={sel !== null} nudge={nudge} onClick={() => station('fill')} />
-          <div className={`flex items-end justify-center ${trio ? 'gap-3' : 'gap-8'}`} style={{ minHeight: JUG_HEIGHT + 30 }}>
-            {caps.map((_, i) => (
-              <button key={i} type="button" onClick={() => tapJug(i)} aria-pressed={sel === i}
-                aria-label={`${caps[i]} litre jug holding ${s[i]} litres${sel === i ? ', picked up' : ''}`} className="flex flex-col items-center rounded-2xl p-1">
-                <Jug cap={caps[i]} amount={s[i]} unit={unit} width={trio ? 72 : 84} lifted={sel === i} tilt={pouring?.from === i ? (pouring.to > i ? 24 : -24) : 0}
-                  glow={end === 'won' && (trio || s[i] === target)} pulse={false} look={i === 0 ? 1 : i === caps.length - 1 ? -1 : 0}
-                  flow={pouring?.from === i ? 'out' : pouring?.to === i ? 'in' : null} oops={oops?.i === i}
-                  end={end === 'won' ? (s[i] === target ? 'won' : 'cheer') : null} />
-                <span className="mt-1.5 text-center">
-                  <span className="num block font-display text-2xl font-bold leading-none">{s[i]} L</span>
-                  <span className="block text-sm font-bold text-muted">holds {caps[i]}</span>
-                </span>
-              </button>
-            ))}
-          </div>
+        <div className="-mx-2 mt-3">
+          <PourStage show={show} caps={caps} s={s} sel={sel} off={!!end || held} held={held} onTell={hear} onJug={tapJug} onStation={station} onMove={act} onHold={setSel} />
           {trio && end === 'won' && <Bridges caps={caps} target={target} />}
-          {!(trio && end === 'won') && <Station kind="sink" active={sel !== null} nudge={nudge} onClick={() => station('empty')} />}
         </div>
 
-        <p className="mt-3 min-h-6 text-center font-bold text-muted" aria-live="polite">{msg || (moves === 0 ? 'Tap a jug to pick it up.' : '')}</p>
+        <p className="mt-3 min-h-6 text-center font-bold text-muted" aria-live="polite">{msg || (moves === 0 ? 'Tap a jug to pick it up, or drag it.' : '')}</p>
 
         {trio && end === 'won' && won && <Btn tone="mint" onClick={() => setCelebrate(true)} className="mt-3 w-full">Collect stars</Btn>}
 
@@ -320,9 +303,6 @@ function Ladder({ caps, target }: { caps: number[]; target: number }) {
   )
 }
 
-/** Bridges layout: three jugs 72 px wide in buttons with 4 px padding, 12 px apart (the `gap-3` row above). */
-const CELL = 72 + 8 + 12
-
 /**
  * After a Trio solve, on the board itself: why it took all three jugs. An arc
  * draws under each pair of jugs with the reason that pair was stuck on its own
@@ -333,13 +313,13 @@ const CELL = 72 + 8 + 12
 function Bridges({ caps, target }: { caps: number[]; target: number }) {
   const rows = pairReasons(caps, target)
   const order: [number, number][] = [[0, 1], [1, 2], [0, 2]]
-  const x = (i: number) => i * CELL + (CELL - 12) / 2, top = 8
+  const homes = homesFor(caps), x = (i: number) => homes[i].x, top = 8, pct = (n: number) => `${(n / W) * 100}%`
   const depth = (i: number, j: number) => (j - i === 2 ? 70 : 26)
   const land = 0.3 + order.length * 0.35
   useEffect(() => { const t = setTimeout(() => sfx.trio(), land * 1000); return () => clearTimeout(t) }, [land])
   return (
-    <div className="relative mx-auto" style={{ width: CELL * 3 - 12, height: 136 }} aria-live="polite">
-      <svg className="absolute inset-0 overflow-visible" width="100%" height="136" aria-hidden>
+    <div className="relative mx-auto w-full" style={{ maxWidth: 430, height: 136 }} aria-live="polite">
+      <svg className="absolute inset-0 overflow-visible" width="100%" height="136" viewBox={`0 0 ${W} 136`} preserveAspectRatio="none" aria-hidden>
         {order.map(([i, j], k) => (
           <motion.path key={k} d={`M ${x(i)} ${top} Q ${(x(i) + x(j)) / 2} ${top + depth(i, j) * 2} ${x(j)} ${top}`} fill="none" stroke="#ff6b6b" strokeWidth={4} strokeLinecap="round"
             initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.3 + k * 0.35, duration: 0.3 }} />
@@ -351,7 +331,7 @@ function Bridges({ caps, target }: { caps: number[]; target: number }) {
           <motion.span key={k} initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.5 + k * 0.35, type: 'spring', stiffness: 500, damping: 20 }}
             aria-label={`${caps[i]} and ${caps[j]} litres: ${r.why === 'step' ? `only multiples of ${r.g}` : `${target} won't fit`}`}
             className="num absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border-2 bg-card px-2 text-sm font-bold text-ink"
-            style={{ left: (x(i) + x(j)) / 2, top: top + depth(i, j), borderColor: '#ff6b6b' }}>{r.why === 'step' ? `only ${r.g}s` : `${target} won't fit`}</motion.span>
+            style={{ left: pct((x(i) + x(j)) / 2), top: top + depth(i, j), borderColor: '#ff6b6b' }}>{r.why === 'step' ? `only ${r.g}s` : `${target} won't fit`}</motion.span>
         )
       })}
       <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: land, type: 'spring', stiffness: 400, damping: 16 }}

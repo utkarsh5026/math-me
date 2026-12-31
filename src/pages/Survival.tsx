@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import Drill, { type Answer, type DrillResult } from '../components/Drill'
 import DrillResults from '../components/Results'
+import { climbStrip } from '../components/climbStrip'
 import { Btn, Card, PageTitle } from '../components/ui'
 import { Icon } from '../components/icons'
 import Mascot from '../components/Mascot'
@@ -22,7 +23,7 @@ const OPS: Op[] = ['add', 'sub', 'mul', 'div', 'sq', 'pct']
 export default function Survival() {
   const d = useData()
   const [phase, setPhase] = useState<'intro' | 'play' | 'done'>('intro')
-  const [out, setOut] = useState<{ r: DrillResult; reward: Reward; isNew: boolean } | null>(null)
+  const [out, setOut] = useState<{ r: DrillResult; rang: boolean; reward: Reward; isNew: boolean } | null>(null)
   const [run, setRun] = useState(0)
   const solved = useRef(0)
   const [level, setLevel] = useState(1)
@@ -37,17 +38,17 @@ export default function Survival() {
     return generate(pick(Math.random, pool), Math.min(10, lv))
   }, [])
   const onAnswer = useCallback((a: Answer) => { if (a.correct) solved.current++ }, [])
-  const done = useCallback((r: DrillResult) => {
+  const done = useCallback((r: DrillResult, rang: boolean) => {
     const score = r.answers.filter(a => a.correct).length
     const isNew = score > 0 && setBest('survival', score)
     const reward = completeDrill('survival', r, { score })
-    setOut({ r, reward, isNew }); setPhase('done')
+    setOut({ r, rang, reward, isNew }); setPhase('done')
   }, [])
 
-  if (phase === 'play') return <Drill key={run} next={next} lives={LIVES} onAnswer={onAnswer} onDone={done} status={`Level ${level}`} quitTo="/survival" />
+  if (phase === 'play') return <Drill key={run} place="cliff" next={next} lives={LIVES} onAnswer={onAnswer} onDone={done} status={`Level ${level}`} quitTo="/survival" scene={climbStrip} level={level} />
   if (phase === 'done' && out) {
     const score = out.r.answers.filter(a => a.correct).length
-    return <DrillResults result={out.r} reward={out.reward} onAgain={start} againLabel="Try again" record={out.isNew} kicker={out.isNew ? 'NEW RECORD!' : 'YOU SURVIVED'} headline={score}
+    return <DrillResults result={out.r} rang={out.rang} reward={out.reward} onAgain={start} againLabel="Try again" record={out.isNew} kicker={out.isNew ? 'NEW RECORD!' : 'YOU SURVIVED'} headline={score}
       sub={`problems · reached level ${1 + Math.floor(score / 5)} · best ${getData().best.survival ?? score}`} />
   }
 
