@@ -109,5 +109,9 @@ describe("Word square's diagonal fold", () => {
     expect(diagonalFoldDeg(DIAGONAL_FOLD_MS.down + 1)).toBe(180)
     let last = -1
     for (let t = 0; t <= DIAGONAL_FOLD_MS.down; t += 20) { const d = diagonalFoldDeg(t); expect(d).toBeGreaterThanOrEqual(last); last = d }
+    // And it opens again the same way, back down to flat.
+    const shut = DIAGONAL_FOLD_MS.down + DIAGONAL_FOLD_MS.hold
+    for (let t = shut; t < DIAGONAL_FOLD_TOTAL; t += 20) { const d = diagonalFoldDeg(t); expect(d).toBeLessThanOrEqual(last); last = d }
+    expect(diagonalFoldDeg(shut + DIAGONAL_FOLD_MS.open / 2)).toBeCloseTo(90, 6)
   })
 })
