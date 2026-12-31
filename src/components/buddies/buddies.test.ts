@@ -7,7 +7,7 @@ import { unpack, type Model } from './pack'
 import { addModels, hasModel } from './painter'
 import { SCENES } from './scenes'
 import file from './buddies.bin?url&inline'
-import { HomeShow, MeetShow, RivalShow, SoloShow, WinShow } from './shows'
+import { HomeShow, MeetShow, RivalShow, SiteShow, SoloShow, WinShow } from './shows'
 
 const packed = await (await fetch(file)).arrayBuffer()
 const whole = unpack(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
@@ -62,6 +62,17 @@ describe('the end of a game', () => {
   it('takes under four seconds even for three stars', () => { const s = new WinShow('perfect', 3); let done = false; s.onDone = () => { done = true }; drawn(s, 3.8); expect(done).toBe(true) })
   it('has everything in place at once with reduced motion', () => { const s = new WinShow('best', 2); let done = 0; s.onDone = () => { done++ }; s.pi.calm = true; drawn(s, 2); expect([s.caught, done, s.pi.crown, s.resting]).toEqual([2, 1, true, true]) })
   it('gives the crown only for a record, and Ip only in a duel', () => { for (const kind of KINDS) { const s = new WinShow(kind, 0); drawn(s, 3); expect(s.pi.crown).toBe(kind === 'best'); expect(s.duo).toBe(kind === 'duel') } })
+})
+
+describe('Ip on the building site', () => {
+  it('walks to its beam in the time it is given, and stands still there', () => {
+    const s = new SiteShow(); drawn(s, 1); s.walk(100, 0.45); expect(s.walking).toBe(true); expect(s.quiet).toBe(false); drawn(s, 0.55); expect(s.walking).toBe(false); expect(s.spot).toBeCloseTo(100, 0)
+  })
+  it('has everything it draws, whatever it feels or does, hat or crown', () => {
+    for (const f of Object.keys(ACTS) as Feel[]) { const s = new SiteShow(); s.feel(f); s.aimSaw(true); s.saw(); s.hop(); const n = drawn(s, 1.2); known(n); expect(n.has('hardhat') && n.has('saw')).toBe(true); s.crown(true); expect(drawn(s, 1).has('hardhat')).toBe(false) }
+  })
+  it('is gone once the crane has it', () => { const s = new SiteShow(); s.lift(); drawn(s, 1.3); expect(drawn(s, 0.1).size).toBe(0) })
+  it('changes at once with reduced motion, and is painted again when it does', () => { const s = new SiteShow(); s.pi.calm = true; drawn(s, 2); expect(s.resting).toBe(true); s.walk(80, 0.45); expect(s.resting).toBe(false); drawn(s, 0.04); expect(s.spot).toBe(80) })
 })
 
 describe('the idle scenes', () => {

@@ -1,23 +1,17 @@
 /* Cut: the building site's colours by day and at dusk, and its small loops. Used by CutPieces.tsx. */
 .cut-site{--cut-sky:#e6f3fb;--cut-far:#d3e4ef;--cut-crane:#c0d5e3;--cut-dirt:#c98b52;--cut-dirt-top:#a86d3a;--cut-stone:#a8703d;--cut-dust:#dcc6a8;--cut-lamp:#ffffff}
 html.dark .cut-site{--cut-sky:#4b3742;--cut-far:#5a434d;--cut-crane:#6d525c;--cut-dirt:#8b5c38;--cut-dirt-top:#6d4526;--cut-stone:#704827;--cut-dust:#b89a7c;--cut-lamp:#ffd97a}
-/* Pi's shadow is drawn on the lot, so it stays behind when the crane lifts Pi. */
-.cut-pi .sh{display:none}
 /* The sway leans the whole frame about the ground line (y 250), so taller towers move more and joints never part. */
 .cut-sway{transform-box:view-box;transform-origin:0 250px;animation:cut-sway 3.4s ease-in-out infinite alternate}
 .cut-hook{transform-box:view-box;transform-origin:212px 34px;animation:cut-hook 4.2s ease-in-out infinite alternate}
 .cut-tremble{animation:cut-tremble .12s linear infinite}
-.cut-walk{animation:cut-walk .16s ease-in-out infinite alternate}
 .cut-crack{transform-box:fill-box;transform-origin:center;opacity:0;animation:cut-crack .3s ease-out both}
 .cut-build{animation:cut-build .34s cubic-bezier(.3,.8,.4,1.25) backwards}
 .cut-nope{animation:cut-nope .28s ease-out}
-.cut-hat{animation:cut-hat .42s ease-out}
 @keyframes cut-sway{from{transform:skewX(-.32deg)}to{transform:skewX(.32deg)}}
 @keyframes cut-hook{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
 @keyframes cut-tremble{0%,100%{transform:translate(0,0)}25%{transform:translate(.9px,-.4px)}50%{transform:translate(-.7px,.5px)}75%{transform:translate(.5px,.7px)}}
-@keyframes cut-walk{from{transform:translateY(0)}to{transform:translateY(-3px)}}
 @keyframes cut-crack{0%{opacity:1;transform:scale(.3) rotate(0deg)}40%{opacity:1;transform:scale(1.25) rotate(20deg)}100%{opacity:0;transform:scale(1.5) rotate(30deg)}}
 @keyframes cut-build{from{transform:translateY(-46px);opacity:0}60%{opacity:1}to{transform:translateY(0)}}
 @keyframes cut-nope{0%,100%{transform:translateX(0)}20%{transform:translateX(-3px)}50%{transform:translateX(3px)}80%{transform:translateX(-1.5px)}}
-@keyframes cut-hat{0%,100%{transform:translateY(0)}40%{transform:translateY(-22px)}80%{transform:translateY(3px)}}
-@media (prefers-reduced-motion:reduce){.cut-sway,.cut-hook,.cut-tremble,.cut-walk,.cut-build,.cut-nope,.cut-hat{animation:none}.cut-crack{display:none}}
+@media (prefers-reduced-motion:reduce){.cut-sway,.cut-hook,.cut-tremble,.cut-build,.cut-nope{animation:none}.cut-crack{display:none}}

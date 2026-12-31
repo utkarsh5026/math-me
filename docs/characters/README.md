@@ -2,7 +2,7 @@
 
 A plan for giving MathMe's games better characters with Blender, written so an agent can take one step and build it. Started 31 December 2026.
 
-**Status: Pi and Ip are in the app** (Home, the opening, Nim and Hex), from a kit any game can use: see [Using Pi and Ip in a game](#using-pi-and-ip-in-a-game). The Kitchen cast is still only in the lab (`/lab/kitchen-blender`). Numbers marked *proposed* are starting points, not measurements.
+**Status: Pi and Ip are in the app** (Home, the opening, Nim, Hex, Cut and every results screen), from a kit any game can use: see [Using Pi and Ip in a game](#using-pi-and-ip-in-a-game). The Kitchen cast is still only in the lab (`/lab/kitchen-blender`). Numbers marked *proposed* are starting points, not measurements.
 
 **How this fits.** [`docs/feel/`](../feel/README.md) plans each game's stage and moments. This folder is about who stands on it. When a game is lifted, do its characters with it. `CLAUDE.md` always wins.
 
@@ -97,7 +97,7 @@ After changing a model: `build.py` (needs Blender's Python), then `pack.py` (nee
 
 ## Next
 
-**The other games.** They still show the drawn Pi (`Mascot.tsx`), so today the app has two Pis. Take them a few at a time, the ones where Pi talks first: Balance, One Lie, Pi Cheats and Boss Battle. **Cut** is played against Pi too, so there it should become Ip, on the building site. The results screen is done.
+**The other games.** They still show the drawn Pi (`Mascot.tsx`), so today the app has two Pis. Take them a few at a time, the ones where Pi talks first: Balance, One Lie, Pi Cheats and Boss Battle. The results screen and Cut are done.
 
 **More idle scenes, for a branch of their own.** Try them at `/lab/scenes`; each is a list of cues in `scenes.ts`. Ideas:
 
@@ -226,6 +226,7 @@ Reduced motion: no bobbing or breathing, but faces still change, because they te
 
 ## Log
 
+- 2026-12-31 · **Cut** is played against Ip now, alive on the building site itself (`SiteShow`, over the board on a see-through canvas: `clear` in a `Mood`). Two new models, `hardhat` and `saw`. It stands on the dirt in front, so it never covers a beam while you think. Pi keeps the coaching. How to play uses the still faces.
 - 2026-12-31 · The user picked **Star catch**, and it's on the results screen of every game (`WinStage.tsx`, `WinShow`). A game passes `stars` to `Celebrate`, or `beatIp` for a duel; `winShowFor` picks the ending. The sound, confetti and level-up wait for the last star, at most four seconds; the score and buttons never do. The prototype is deleted.
 - 2026-12-31 · `/lab/win-screen`. Three ways to bring the soft-toy Pi to the results screen every game shares, each with five endings (perfect, solved, new best, beat Ip, not this time): On the page (Pi where the drawn one is today), Star catch (Pi leaps up and knocks the stars you earned alight) and Hilltop (a big scene with the score on a sheet). When you beat Ip it throws a tantrum beside a dancing Pi. The score and buttons never wait for the show.
 - 2026-12-31 · The user picked **Follow**, and it's on Home: on a phone the camera is close while Pi talks, then goes back to show both trees and whatever Ip is up to. Wide cards and reduced motion keep still. The prototype is deleted.

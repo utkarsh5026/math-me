@@ -13,7 +13,7 @@ export const PUZZLES: (Game & { mode: PuzzleMode })[] = [
   { mode: 'pour', to: '/pour', title: 'Pour', sub: 'Measure with two jugs', icon: 'jug', tone: 'sky' },
   { mode: 'nim', to: '/nim', title: 'Nim', sub: 'Take the last candy from Ip', icon: 'gem', tone: 'orange' },
   { mode: 'hex', to: '/hex', title: 'Hex', sub: 'Six rivals, one pond to cross', icon: 'hex', tone: 'sky' },
-  { mode: 'cut', to: '/cut', title: 'Cut', sub: 'Saw your beams, outlast Pi', icon: 'saw', tone: 'pink' },
+  { mode: 'cut', to: '/cut', title: 'Cut', sub: 'Saw your beams, outlast Ip', icon: 'saw', tone: 'pink' },
   { mode: 'onelie', to: '/onelie', title: 'One Lie', sub: 'Find the number. Pi lies once', icon: 'onelie', tone: 'pink' },
   { mode: 'balance', to: '/balance', title: 'Balance', sub: "Find Pi's fake coin", icon: 'scale', tone: 'lilac' },
   { mode: 'dots', to: '/dots', title: 'Dots', sub: 'Make every colour even', icon: 'prism', tone: 'lime' },

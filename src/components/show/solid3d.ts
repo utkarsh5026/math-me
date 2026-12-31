@@ -127,7 +127,7 @@ export function rgb(hex: string): V3 { let v = seenRgb.get(hex); if (!v) { const
 export const mix = (a: V3, b: V3, k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
 export interface Finish { /** 0 matt to 1 wet. */ shine?: number; /** 0 lit by the sun, 1 lit from inside. */ glow?: number; shadow?: boolean; alpha?: number; /** Shows only what lies between two distances along `by` (a row over the solid's own space). */ slice?: { by: readonly [number, number, number, number]; from: number; to: number; inside: V3 } }
 interface Item extends Finish { s: Solid; m: Mat; c: V3 }
-export interface Mood { sun: V3; sky: V3; floor: V3; top: V3; low: V3; light: V3 }
+export interface Mood { sun: V3; sky: V3; floor: V3; top: V3; low: V3; light: V3; /** No backdrop: whatever the page has behind the canvas shows through (the cast's painter only). */ clear?: boolean }
 
 /** The camera: where a point of the scene is on the picture, and back again for a finger. */
 export class Lens {
@@ -221,6 +221,6 @@ export function painter(): Painter | null {
   return one
 }
 /** Copies what was just painted onto a canvas on the page. */
-export function copyTo(c: CanvasRenderingContext2D, P: Painter, W: number, H: number, w: number, h: number) { c.drawImage(P.cv, 0, P.cv.height - H, W, H, 0, 0, w, h) }
+export function copyTo(c: CanvasRenderingContext2D, P: Painter, W: number, H: number, w: number, h: number) { c.clearRect(0, 0, w, h); c.drawImage(P.cv, 0, P.cv.height - H, W, H, 0, 0, w, h) }
 /** The triangles of a solid, for tests: six numbers a corner (place, then the way out). */
 export const shapeOf = (s: Solid) => made.get(s)?.()

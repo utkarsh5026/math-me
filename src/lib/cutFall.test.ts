@@ -218,7 +218,7 @@ describe('cutFall', () => {
     expect(CLEAR).toBeGreaterThan(2 * RADIUS)
   })
 
-  it('stands Pi under the beam it is about to saw, and never off the board', () => {
+  it('stands Ip under the beam it is about to saw, and never off the board', () => {
     for (const { d, i } of ALL.slice(0, 300)) {
       const s = d.sticks[i], x = standAt(d, i), ends = [d.nodes[s.a], d.nodes[s.b]]
       expect(x).toBeGreaterThanOrEqual(30)

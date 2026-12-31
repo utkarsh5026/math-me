@@ -4,6 +4,7 @@ import { DARK, LIGHT, near, PiBody, WHITE, type Feel, type Pen } from './body'
 import type { WinShowKind } from '../../lib/ending'
 import { castPainter } from './painter'
 import type { BuddyShow } from './useBuddies'
+import { SITE } from './site'
 import { flutterAt, follow, HILL, props, SCENES, SPOT, type Scene, type SceneName } from './scenes'
 
 /** Can this browser draw them at all? Building the painter answers that. */
@@ -43,6 +44,58 @@ export class SoloShow extends PiShow {
   /** The crown goes to whoever just won. */
   crown(on: boolean) { this.pi.crown = on }
   protected override aim(aspect: number) { this.lens.look([0, 0.14 + this.back * 0.24, 0], 0, 0.06, (4.7 + this.back) * (aspect < 1 ? 1 / aspect : 1), 0.52, aspect) }
+}
+
+/** Ip at work on Cut's building site, over the board itself: it walks to its beam with its saw, watches what falls, and leaves with the crane. */
+export class SiteShow extends PiShow {
+  /** Where it should be, in the board's points. */
+  private to = SITE.w - 50; private x = SITE.w - 50; private pace = 0; private up = 0; private gone = -1; private fresh = 0
+  constructor() { super(); const p = this.pi; p.sly = p.tools = p.floor = true; p.room = 0.3; this.place() }
+  private place() { this.pi.home = [(this.x - SITE.w / 2) / SITE.unit, this.up, 0] }
+  /** Walks there in so many seconds. */
+  walk(x: number, secs: number) { this.to = x; this.pace = Math.abs(x - this.x) / secs; this.fresh = 0 }
+  feel(f: Feel) { if (f !== this.pi.feel) { this.pi.set(f); this.fresh = 0 } }
+  /** Holds the saw out, or puts it back on its shoulder. */
+  aimSaw(on: boolean) { this.pi.aim = on ? 1 : 0; this.fresh = 0 }
+  saw(secs = 0.45) { this.pi.sawing = secs }
+  hop() { this.pi.hop = 0 }
+  crown(on: boolean) { this.pi.crown = on; this.fresh = 0 }
+  /** The crane has it: up and away, once the hook is on. */
+  lift() { if (this.gone < 0) this.gone = 0 }
+  get walking() { return Math.abs(this.to - this.x) > 0.5 }
+  get lifted() { return this.gone >= 0 }
+  get spot() { return this.x }
+  get quiet() { return (this.pi.feel === 'wait' || this.pi.feel === 'sleep') && !this.walking && !this.lifted && this.pi.hop > 0.5 && this.pi.sawing <= 0 }
+  /** With reduced motion a change still has to be painted once. */
+  override get resting() { return super.resting && this.fresh > 2 }
+  override update(dt: number) {
+    const p = this.pi, on = this.walking && !p.calm; this.fresh++
+    if (p.calm) this.x = this.to
+    else if (on) this.x += Math.sign(this.to - this.x) * Math.min(Math.abs(this.to - this.x), this.pace * dt)
+    if (this.gone >= 0) { this.gone += dt; this.up = Math.max(0, this.gone - 0.42) ** 2 * 17 }
+    p.led = on || this.lifted; p.yaw = on ? Math.sign(this.to - this.x) * 1.15 : 0
+    this.place(); super.update(dt)
+  }
+  protected override get mood(): Mood { return { ...(this.dark ? DARK : LIGHT), clear: true } }
+  protected override head(): V3 { return this.pi.at }
+  /** The hook that takes it: down in a third of a second, then up with Ip on it. */
+  override draw(c: CanvasRenderingContext2D, w: number, h: number) {
+    super.draw(c, w, h)
+    if (!this.lifted || this.up > 11) return
+    const k = h / SITE.h, y = SITE.floor - 84 - (1 - ease(Math.min(1, this.gone / 0.34))) * SITE.h - this.up * SITE.unit
+    c.save(); c.scale(k, k); c.translate(this.x, y); c.lineCap = 'round'; c.strokeStyle = '#7d8592'
+    c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, -14); c.lineTo(0, -SITE.h * 2); c.stroke()
+    c.lineWidth = 3.5; c.beginPath(); c.moveTo(0, -12); c.lineTo(0, -7); c.arc(0, -1, 6, -Math.PI / 2, Math.PI); c.stroke()
+    c.fillStyle = '#ffc83d'; c.strokeStyle = '#b87c08'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(-8, -22, 16, 10, 2.5); c.fill(); c.stroke(); c.restore()
+  }
+  /** Near enough that the painter's haze doesn't reach it. */
+  protected override aim(aspect: number) { const tall = SITE.h / SITE.unit; this.lens.look([0, tall / 2 - 1.12 - (SITE.h - SITE.floor) / SITE.unit, 0], 0, 0, tall / (2 * Math.tan(0.36)), 0.72, aspect) }
+  protected override solids(P: Pen) {
+    if (this.up > 9) return
+    const [x, y] = this.pi.at, k = 1 / (1 + Math.max(0, y) * 0.8)
+    P.draw('orb', put(I, x, -1.14, 0, 0, 0, 0, 0.55 * k, 0.09 * k, 0.3), '#3a1c08', { alpha: 0.28 * k, shadow: false, shine: 0 })
+    super.solids(P)
+  }
 }
 
 /** The sky as the sun goes down: day, a peach evening, then a warm night. */

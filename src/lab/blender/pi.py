@@ -139,3 +139,10 @@ model('cape2', hard(CAPE2, BERRY, 0.08), back_hem(CAPE2, 90, 0.02, '#ffb09f'), s
 model('sunny', hard(ball([1, 1, 0.6], 36), '#ffd34d', 0.2, [(lambda x, y, z: ss(-0.4, 0.9, y) * 0.6, '#fff0a0')]), *[hard(at(at(ball([0.17, 0.3, 0.15], 14), 0, 1.3 + 0.08 * (i % 2), 0), rz=i * math.pi / 6), '#ffb53c', 0.2) for i in range(12)], lit=True)
 model('moony', hard(tube([[math.cos(a) * 0.62, math.sin(a) * 0.62, 0] for a in np.linspace(1.05, 5.23, 25)], [0.02, 0.2, 0.33, 0.39, 0.33, 0.2, 0.02], 16, 44, 1.0), '#fff1c4', 0.15), lit=True)
 model('wing', hard(ball([0.5, 0.62, 0.05], 18), '#ffffff', 0.2, [(lambda x, y, z: (np.hypot(x / 0.3, (y - 0.15) / 0.3) < 1) * 1.0, '#fff2a8')]), lit=True)
+# Ip's things for the building site (Cut): a hard hat to wear between the ears, and a saw, its handle at 0 and its blade along x.
+HAT, HAT2 = '#ff9b4a', '#ffc48c'
+model('hardhat', hard(lathe(curve([[0.37, 0.0, 0], [0.365, 0.1, 0], [0.32, 0.23, 0], [0.2, 0.32, 0], [0, 0.35, 0]], 12)[:, :2], 36), HAT, 0.8),
+      hard(at(lathe(curve([[0.34, 0.0, 0], [0.46, -0.015, 0], [0.49, 0.01, 0], [0.46, 0.035, 0], [0.35, 0.05, 0]], 10)[:, :2], 36), 0, 0, 0.05, s=[1, 1, 1.12]), HAT, 0.8),
+      hard(tube([[0, 0.36 * math.sin(a) + 0.0, 0.375 * math.cos(a)] for a in np.linspace(0.18, math.pi - 0.18, 15)], 0.05, 8, 24), HAT2, 0.8), reach=0.2)
+TEETH = [[0.16, 0.13], [1.0, 0.07]] + [q for i in range(8) for q in ([1.0 - i * 0.105, -0.07 - i * 0.005], [0.95 - i * 0.105, -0.13 - i * 0.005])] + [[0.16, -0.11]]
+model('saw', hard(puff_shape(TEETH[::-1], 0.03, 0.01, 57, 1), '#eaf0f8', 1.0, crisp=40), hard(rbox(0.16, 0.17, 0.06, 0.06, 2, 3), '#927bff', 0.6), hard(at(rbox(0.07, 0.075, 0.068, 0.04, 2, 2), 0, 0, 0), '#e4dcff', 0.4), reach=0.15)
