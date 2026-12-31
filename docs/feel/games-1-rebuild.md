@@ -116,6 +116,8 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 **Status:** ✅ #161 · **Wave:** 1 · **Was:** 5 of 12, **now** 9 · **Route:** A, the table camera almost from the side · **Size:** M
 
+**In Blender:** 🔨 `claude/intelligent-faraday-7krekc`
+
 **Before.** `Pancake` in `PancakesPieces.tsx` is a rounded bar with a golden gradient. You press one, slide, let go, and the ones above hop over one at a time (`STEP` 55 ms apart, `HOP` 340 ms), a note higher each. A sorted stack gets syrup and butter, which is lovely.
 
 **What's flat.** They're bars, not pancakes. The stack doesn't care what lands on it. The biggest and the smallest fall the same way.

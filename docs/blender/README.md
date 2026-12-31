@@ -96,7 +96,7 @@ Already lifted and liked. The show, its timings and its tests stay; Blender mode
 
 | | Game | Today | Way | The idea |
 |---|---|---|---|---|
-| 💡 | **Pancakes** | 9 | W | Thick, soft pancakes that flop, butter that slides, syrup that runs |
+| 🔨 | **Pancakes** | 9 | W | Thick, soft pancakes that flop, butter that slides, syrup that runs |
 | 💡 | **Dominoes** | 11 | W | Real dominoes with sleepy faces. The camera still rises to straight above for the proof |
 | 💡 | **Borders** | 11 | W | A layer cake with cream, sponge and berries you could eat |
 | 💡 | **Pour** | 12 | W | Blown-glass jugs with moods. The levels stay exact to read |
