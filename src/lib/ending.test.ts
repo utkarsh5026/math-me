@@ -35,6 +35,12 @@ describe('winShowFor', () => {
     for (const mood of ['dizzy', 'beaten']) expect(winShowFor({ party: true, mood })).toBe('beaten')
     expect(winShowFor({ stars: 2, best: true, party: true, mood: 'starstruck' })).toBe('best')
   })
+  it('has something of its own to say for every ending, short enough for the bubble', () => {
+    const lines = (['duel', 'best', 'beaten', 'perfect', 'solved', 'cheer', 'over'] as const).map(k => winLine(k))
+    expect(new Set(lines).size).toBe(7)
+    for (const l of lines) { expect(l.length).toBeGreaterThan(8); expect(l.length).toBeLessThanOrEqual(40) }
+    expect(winLine('best')).toContain('crown'); expect(winLine('over')).toContain('again')
+  })
   it('only talks about stars where there are some', () => {
     expect(winLine('solved', 2)).toContain('One star'); expect(winLine('solved', 1)).toContain('Two stars'); expect(winLine('solved')).not.toContain('star')
   })
