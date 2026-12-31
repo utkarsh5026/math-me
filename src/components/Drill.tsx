@@ -1,12 +1,16 @@
 import { AnimatePresence, motion, useAnimationControls } from 'motion/react'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import confetti from 'canvas-confetti'
 import type { Problem } from '../lib/problems'
 import type { Answer, DrillResult } from '../lib/play'
-import { comboMult, toNextMult, xpForAnswer } from '../lib/game'
-import { buzz, sfx } from '../lib/sound'
+import { comboMult, FAST_MS, toNextMult, xpForAnswer } from '../lib/game'
+import { digit, drillSound, RINGS, type Cue, type Place } from '../lib/drillSound'
+import { buzz } from '../lib/sound'
+import DrillScene from './DrillScene'
 import Mascot, { usePi } from './Mascot'
+import type { MakeScene, SceneEvents } from './runStrip'
+import { useRoomy } from './useRoomy'
 import { Icon } from './icons'
 
 export type { Answer, DrillResult }
@@ -21,7 +25,10 @@ interface Props {
   /** Survival: start with this many hearts; a miss costs one; zero ends the game. */
   lives?: number
   onAnswer?: (a: Answer) => void
-  onDone: (r: DrillResult) => void
+  /** `rang` when the strip has already sounded the end of the run, so the results screen shouldn't. */
+  onDone: (r: DrillResult, rang: boolean) => void
+  /** What the strip is made of, which is how the answers sound. */
+  place: Place
   /** Small label in the chip row (e.g. current level). */
   status?: ReactNode
   /** Show an "End game" button (for endless modes). */
@@ -30,6 +37,12 @@ interface Props {
   avoidRepeat?: boolean
   /** Where the X button goes. */
   quitTo?: string
+  /** The strip above the question where the answers happen (`plainStrip`, or a mode's own). Drill only tells it what was scored. */
+  scene?: MakeScene
+  /** The whole level you're on, for a strip that shows it. */
+  level?: number
+  /** Milliseconds a strip keeps the screen after the last answer, for its finish. Only a run that came to its own end has one, not one stopped by hand. The clock has stopped by then, and a tap or a key skips it. */
+  outro?: number
 }
 
 const REVEAL_MS = 1400
@@ -45,7 +58,7 @@ interface Floater { id: number; text: string; color: string }
  * x4 at 10, and each answer's XP is multiplied by it. A miss (Enter on a wrong
  * value, or Skip) breaks the combo, shows the answer, and goes to the review deck.
  */
-export default function Drill({ next, seconds, count, lives, onAnswer, onDone, status, endable, avoidRepeat = true, quitTo = '/' }: Props) {
+export default function Drill({ next, seconds, count, lives, onAnswer, onDone, place, status, endable, avoidRepeat = true, quitTo = '/', scene, level, outro = 0 }: Props) {
   const [problem, setProblem] = useState<Problem | null>(null)
   const [idx, setIdx] = useState(0)
   const [input, setInput] = useState('')
@@ -70,27 +83,51 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
   const finished = useRef(false)
   const lastText = useRef('')
   const floaterId = useRef(0)
-  const props = useRef({ next, onAnswer, onDone, count, avoidRepeat })
-  props.current = { next, onAnswer, onDone, count, avoidRepeat }
+  const strip = useRef<SceneEvents>(null)
+  const roomy = useRoomy()
+  const make = roomy ? scene : undefined
+  useEffect(() => { if (level !== undefined) strip.current?.level(level) }, [level, make])
+  // A strip that turns up in the middle of a run hears how many hearts are left.
+  useEffect(() => { if (lives !== undefined) strip.current?.heart(live.current.hearts) }, [lives, make])
+  const sound = useMemo(() => drillSound(place), [place])
+  const rang = useRef(false)
+  const hear = useCallback((c: Cue) => { if (RINGS.includes(c)) rang.current = true; sound.cue(c, live.current.run) }, [sound])
+  const wait = make ? outro : 0
+  const props = useRef({ next, onAnswer, onDone, count, avoidRepeat, wait })
+  props.current = { next, onAnswer, onDone, count, avoidRepeat, wait }
   const live = useRef({ run, xp, hearts })
   live.current = { run, xp, hearts }
 
-  const finish = useCallback(() => {
+  const finish = useCallback((complete = false) => {
     if (finished.current) return
     finished.current = true
     setDone(true)
-    props.current.onDone({
+    const result: DrillResult = {
       answers: answers.current, durationMs: performance.now() - startedAt.current,
       bestCombo: bestCombo.current, xp: live.current.xp, livesLeft: lives === undefined ? undefined : live.current.hearts,
-    })
+    }
+    const leave = () => { if (ending.current) { ending.current = null; props.current.onDone(result, rang.current) } }
+    ending.current = leave
+    if (complete && props.current.wait) setTimeout(leave, props.current.wait)
+    else leave()
   }, [lives])
+  const ending = useRef<(() => void) | null>(null)
+  // Leaving early still counts the run.
+  useEffect(() => () => ending.current?.(), [])
+  useEffect(() => {
+    if (!done || !props.current.wait) return
+    const skip = () => ending.current?.()
+    // Not the tap that gave the last answer.
+    const id = setTimeout(() => { window.addEventListener('pointerdown', skip); window.addEventListener('keydown', skip) }, 350)
+    return () => { clearTimeout(id); window.removeEventListener('pointerdown', skip); window.removeEventListener('keydown', skip) }
+  }, [done])
 
   const advance = useCallback(() => {
     const { count, next, avoidRepeat } = props.current
-    if (count !== undefined && answers.current.length >= count) return finish()
+    if (count !== undefined && answers.current.length >= count) return finish(true)
     let p = next()
     for (let tries = 0; avoidRepeat && p && p.text === lastText.current && tries < 8; tries++) p = next()
-    if (!p) return finish()
+    if (!p) return finish(true)
     lastText.current = p.text
     setProblem(p)
     setIdx(i => i + 1)
@@ -137,37 +174,39 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
     live.current.run = newRun
     setRun(newRun)
     setXp(x => x + gained)
+    sound.right(newRun, ms < FAST_MS)
     float(`+${gained}`, comboMult(newRun) > 1 ? '#d6702e' : '#138a66')
     if (comboMult(newRun) > comboMult(newRun - 1)) {
-      sfx.combo()
       setBurst(comboMult(newRun))
       setTimeout(() => setBurst(null), 1100)
       confetti({ particleCount: 40 + 20 * comboMult(newRun), spread: 70, origin: { y: 0.45 }, colors: ['#ffc83d', '#ff8fb8', '#6fd3ff', '#22c493', '#7b61ff'], scalar: 0.9, disableForReducedMotion: true })
       react('cheer')
     } else {
-      sfx.correct(newRun)
-      react(ms < 1500 ? 'impressed' : 'correct')
+      react(ms < FAST_MS ? 'impressed' : 'correct')
     }
     card.start({ scale: [1, 1.04, 1], transition: { duration: 0.25 } })
+    strip.current?.leap(newRun)
     advance()
-  }, [problem, advance, card, react])
+  }, [problem, advance, card, react, sound])
 
   const miss = useCallback((given: string) => {
     if (!problem || reveal || finished.current) return
     const a: Answer = { problem, correct: false, ms: performance.now() - shownAt.current, given, xp: 0 }
     answers.current.push(a)
     props.current.onAnswer?.(a)
-    sfx.wrong()
+    sound.miss(comboMult(live.current.run) > 1)
     buzz()
     live.current.run = 0
     setRun(0)
     setReveal({ given })
+    strip.current?.stumble()
     card.start({ x: [0, -14, 14, -10, 10, -4, 0], transition: { duration: 0.45 } })
     let dead = false
     if (lives !== undefined) {
       const h = live.current.hearts - 1
       live.current.hearts = h
       setHearts(h)
+      strip.current?.heart(h)
       dead = h <= 0
     }
     react(dead ? 'deflated' : given ? 'oops' : 'shrug')
@@ -176,7 +215,7 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
       if (dead) finish()
       else advance()
     }, REVEAL_MS)
-  }, [problem, reveal, advance, finish, card, lives, react])
+  }, [problem, reveal, advance, finish, card, lives, react, sound])
 
   const type = useCallback((v: string) => {
     if (reveal || !problem || finished.current) return
@@ -200,7 +239,7 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
     return () => window.removeEventListener('keydown', onKey)
   }, [input, type, miss])
 
-  if (done) return null
+  if (done && !wait) return null
 
   const timed = !!seconds
   const progress = timed ? left / (seconds! * 1000) : count ? answers.current.length / count : 0
@@ -210,7 +249,7 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
   const key = (k: string, label: ReactNode, onPress: () => void, aria?: string) => (
     <motion.button
       key={k} type="button" aria-label={aria}
-      onClick={() => { sfx.tap(); onPress() }}
+      onClick={() => { digit(); onPress() }}
       animate={pressed === k ? { y: 3, boxShadow: '0 1px 0 var(--color-side)' } : { y: 0, boxShadow: '0 4px 0 var(--color-side)' }}
       whileTap={{ y: 3, boxShadow: '0 1px 0 var(--color-side)' }}
       transition={{ type: 'spring', stiffness: 800, damping: 30 }}
@@ -218,6 +257,23 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
       {label}
     </motion.button>
   )
+
+  const countChip = (
+    <span className={`num shrink-0 rounded-full px-3 py-1 ${low ? 'bg-coral-l text-bad' : 'bg-[light-dark(#fff3d1,#3a2d0d)] text-[light-dark(#8a5a00,#ffd36b)]'}`}>
+      {timed ? `${Math.ceil(left / 1000)}s` : count ? `${Math.min(answers.current.length + 1, count)} / ${count}` : `${answers.current.length} answered`}
+    </span>
+  )
+  const comboChip = (
+    <AnimatePresence mode="popLayout">
+      {run > 0 && (
+        <motion.span key={mult} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }}
+          className="flex items-center gap-1 rounded-full bg-[light-dark(#ffe3d1,#3d2112)] px-3 py-1 text-[light-dark(#b8460c,#ffa76b)]">
+          <Icon name="flame" size={15} />{run} in a row{mult > 1 && <span className="ml-1 rounded-full bg-[#d6702e] px-1.5 text-white">x{mult}</span>}
+        </motion.span>
+      )}
+    </AnimatePresence>
+  )
+  const statusChip = status && <span className="min-w-0 truncate rounded-full bg-card px-3 py-1 text-muted">{status}</span>
 
   return (
     <div className="mx-auto flex max-w-md flex-col select-none">
@@ -247,26 +303,24 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
         )}
       </div>
 
-      {/* Chips */}
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm font-extrabold">
-        <span className={`num rounded-full px-3 py-1 ${low ? 'bg-coral-l text-bad' : 'bg-[light-dark(#fff3d1,#3a2d0d)] text-[light-dark(#8a5a00,#ffd36b)]'}`}>
-          {timed ? `${Math.ceil(left / 1000)}s` : count ? `${Math.min(answers.current.length + 1, count)} / ${count}` : `${answers.current.length} answered`}
-        </span>
-        <AnimatePresence mode="popLayout">
-          {run > 0 && (
-            <motion.span key={mult} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }}
-              className="flex items-center gap-1 rounded-full bg-[light-dark(#ffe3d1,#3d2112)] px-3 py-1 text-[light-dark(#b8460c,#ffa76b)]">
-              <Icon name="flame" size={15} />{run} in a row{mult > 1 && <span className="ml-1 rounded-full bg-[#d6702e] px-1.5 text-white">x{mult}</span>}
-            </motion.span>
-          )}
-        </AnimatePresence>
-        {status && <span className="rounded-full bg-card px-3 py-1 text-muted">{status}</span>}
-      </div>
+      {/* The strip carries the chips. Without one, and on short screens, they have their own row. */}
+      {make ? (
+        <DrillScene quiet={done} make={make} ref={strip} hear={hear}>
+          <span className="flex min-w-0">{comboChip}</span>
+          <span className="flex min-w-0 gap-1.5">{statusChip}{countChip}</span>
+        </DrillScene>
+      ) : (
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm font-extrabold">
+          {countChip}
+          {comboChip}
+          {statusChip}
+        </div>
+      )}
       <div className="mt-1 h-4 text-center text-xs font-bold text-muted">{run > 0 && toNextMult(run) > 0 ? `${toNextMult(run)} more for x${mult + 1}` : ''}</div>
 
       {/* Problem card */}
-      <div className="relative mt-5">
-        <div className="absolute -top-8 -left-3 z-10"><Mascot {...pi} combo={mult} size={64} /></div>
+      <div className={`relative ${make ? 'mt-3' : 'mt-5'}`}>
+        {!make && <div className="absolute -top-8 -left-3 z-10"><Mascot {...pi} combo={mult} size={64} /></div>}
         <motion.div animate={card} className="relative rounded-[28px] bg-card px-5 pt-8 pb-6 text-center shadow-[0_6px_0_var(--color-side)]">
           <div className="text-xs font-extrabold tracking-widest text-lilac-d">WHAT IS</div>
           <AnimatePresence mode="popLayout" initial={false}>
@@ -311,7 +365,7 @@ export default function Drill({ next, seconds, count, lives, onAnswer, onDone, s
         {key('del', <Icon name="del" size={26} className="mx-auto text-muted" />, () => type(input.slice(0, -1)), 'Delete')}
       </div>
       <p className="mt-3 hidden text-center text-xs font-bold text-muted sm:block">Type on your keyboard · correct answers score instantly · Enter checks · Esc skips</p>
-      {endable && <button onClick={finish} className="mx-auto mt-2 rounded-xl px-3 py-2 font-extrabold text-muted hover:text-ink">End game</button>}
+      {endable && <button onClick={() => finish()} className="mx-auto mt-2 rounded-xl px-3 py-2 font-extrabold text-muted hover:text-ink">End game</button>}
 
       {/* Miss sheet */}
       <AnimatePresence>

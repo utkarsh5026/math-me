@@ -4,7 +4,7 @@ import { PALETTE, type Tone } from './ui'
  * Tiny still pictures for the Training banners on Home, in the same plain
  * shapes as the puzzles' (MiniArt): Sprint's ticking card, Survival's last
  * heart, Adaptive's staircase, Bigger?'s two sides, Memory's flashing digits,
- * Gate Runner's two gates, Checkout's dartboard, Shopkeeper's coins and bill, Boss Battle's blob and a Tricks shortcut worked out, plus the Daily Mix's calendar page.
+ * Gate Runner's two gates, Checkout's dartboard, Shopkeeper's coins and bill, Boss Battle's blob, Deck Run's line of cards and a Tricks shortcut worked out, plus the Daily Mix's calendar page.
  * Kept apart from the modes so Home doesn't load them.
  */
 
@@ -98,6 +98,15 @@ export const MiniCheckout = () => (
     }} />
     <span className="absolute left-[19px] top-[1px] block size-[6px] rounded-full border-[1.5px] border-[#2a1f5c] bg-white" />
     <span className={`${chip} absolute bottom-0 right-0 h-[16px] text-[10px]`} style={tile('sun')}>D20</span>
+  </span>
+)
+
+/** Deck Run: two number cards and a × token, fanned like a hand. */
+export const MiniDeckRun = () => (
+  <span className="flex shrink-0 items-center gap-[3px]">
+    <span className={`${chip} h-[30px] w-[21px] -rotate-6 rounded-[6px] text-[13px]`} style={tile('lilac')}>6</span>
+    <span className={`${chip} size-[17px] rounded-full text-[12px]`} style={tile('pink')}>×</span>
+    <span className={`${chip} h-[30px] w-[21px] rotate-6 rounded-[6px] text-[13px]`} style={WHITE}>4</span>
   </span>
 )
 

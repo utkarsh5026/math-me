@@ -5,11 +5,13 @@ import { HoldBtn } from './PuzzleKit'
 import Celebrate, { blast, Burst, PopTile } from './Celebrate'
 import Mascot from './Mascot'
 import { Icon } from './icons'
-import { Jug, Station } from './PourPieces'
+import PourStage, { cannot } from './PourStage'
+import { LAYS } from './pourArt'
+import type { Pour, PourShow, Tell } from './pourShow'
 import { CourseMap, Cup, Fairway, ScoreStamp } from './GolfPieces'
 import GolfHowTo from './GolfHowTo'
 import { HowToBtn } from './HowTo'
-import { capsOf, hasTarget, into, solve, starsFor, step, targetOf, xpForBoard, type Move } from '../lib/pour'
+import { capsOf, hasTarget, into, solve, starsFor, step, targetOf, xpForBoard } from '../lib/pour'
 import {
   counts, course, coursePar, holeKey, holeScore, HOLES, mergeRewards, nextHole, parseProgress, record, replay, roundTotal,
   shareLine, totalLabel, type Card as Scores, type Hole, type Progress,
@@ -20,7 +22,7 @@ import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { dayKey } from '../lib/dates'
 import { useImmersive } from '../lib/immersive'
-import { buzz, sfx } from '../lib/sound'
+import { sfx } from '../lib/sound'
 
 /**
  * Pour's Golf level (docs/hooks/pour.md, pour-2), the Course look: today's
@@ -82,7 +84,7 @@ export default function PourGolf<P extends string>({ picks, onPick }: { picks: r
   const atEnd = showing >= HOLES
 
   if (collect && merged) return (
-    <Celebrate reward={merged} kicker={`POUR GOLF · ${day}`} mood={roundTotal(holes, prog.scored ?? prog.card) === 0 ? 'party' : 'proud'}
+    <Celebrate rang reward={merged} kicker={`POUR GOLF · ${day}`} mood={roundTotal(holes, prog.scored ?? prog.card) === 0 ? 'party' : 'proud'}
       headline={totalLabel(roundTotal(holes, prog.scored ?? prog.card))} sub="Today's round is on the card. A new course comes tomorrow."
       onAgain={() => { setCollect(false); setRewards([]) }} againLabel="Back to the card"
       tiles={<>
@@ -107,7 +109,7 @@ export default function PourGolf<P extends string>({ picks, onPick }: { picks: r
         ? <RoundEnd holes={holes} card={prog.card as number[]} scored={prog.scored} practice={practice} day={day}
             canCollect={!!merged && !practice} onCollect={() => setCollect(true)} onAgain={again} />
         : <HolePlay key={round} hole={holes[showing]} n={showing} overs={overs} practice={practice}
-            onHoled={(s, helped, ms) => holed(showing, s, helped, ms)} onNext={walk} />}
+            onHoled={(s, helped, ms) => holed(showing, s, helped, ms)} onNext={walk} held={help} />}
 
       <AnimatePresence>{help && <GolfHowTo onClose={closeHelp} />}</AnimatePresence>
     </div>
@@ -116,70 +118,68 @@ export default function PourGolf<P extends string>({ picks, onPick }: { picks: r
 
 // ---------- one hole ----------
 
-const JUG_HEIGHT = 160
-
-function HolePlay({ hole, n, overs, practice, onHoled, onNext }: {
+function HolePlay({ hole, n, overs, practice, onHoled, onNext, held }: {
   hole: Hole; n: number; overs: (number | null)[]; practice: boolean
-  onHoled: (strokes: number, helped: boolean, ms: number) => void; onNext: () => void
+  onHoled: (strokes: number, helped: boolean, ms: number) => void; onNext: () => void; held: boolean
 }) {
   const { board, par: p, level } = hole
   const caps = useMemo(() => capsOf(board), [board]), target = targetOf(board)
-  const unit = JUG_HEIGHT / Math.max(...caps), trio = caps.length === 3
 
   const [s, setS] = useState<number[]>(caps.map(() => 0))
   const [moves, setMoves] = useState(0)
   const [penalty, setPenalty] = useState(0)
   const [sel, setSel] = useState<number | null>(null)
-  const [pouring, setPouring] = useState<{ from: number; to: number } | null>(null)
-  const [oops, setOops] = useState<{ i: number; n: number } | null>(null)
-  const [nudge, setNudge] = useState(0)
   const [hint, setHint] = useState(false)
   const [msg, setMsg] = useState('')
   /** 'glow' while the target jug shines, 'cup' once the ball drops. */
   const [stage, setStage] = useState<null | 'glow' | 'cup'>(null)
   const [final, setFinal] = useState(0)
-  const live = useRef(s), over = useRef(false), timers = useRef<number[]>([]), winces = useRef(0)
+  const live = useRef(s), over = useRef(false), timers = useRef<number[]>([]), show = useRef<PourShow | null>(null)
   const started = useRef<number | null>(null), helped = useRef(false), count = useRef({ moves: 0, penalty: 0 })
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   const strokes = stage === 'cup' ? final : moves + penalty
   useImmersive(strokes > 0 && stage === null)
 
-  function act(m: Move, pi = false) {
-    if (over.current) return
+  function act(m: Pour, pi = false): boolean {
+    if (over.current || m.k === 'serve') return false
     const nx = step(caps, live.current, m)
     if (!nx) {
-      sfx.wrong(); buzz(40)
-      const w = ++winces.current; setOops({ i: m.i, n: w }); later(() => setOops(o => (o?.n === w ? null : o)), 700)
-      setMsg(m.k === 'fill' ? 'That jug is already full.' : m.k === 'empty' ? 'That jug is already empty.' : 'Nothing can move that way.')
-      return
+      show.current?.no(m.i); show.current?.select(null); setSel(null); setMsg(cannot(m))
+      return false
     }
     started.current ??= performance.now()
     live.current = nx; setS(nx); setSel(null); setMsg(pi ? 'Pi played that one: +1 penalty stroke.' : '')
     const c = count.current
     c.moves += 1; if (pi) c.penalty += 1
     setMoves(c.moves); setPenalty(c.penalty)
-    if (m.k === 'fill') sfx.fill(); else if (m.k === 'empty') sfx.empty()
-    else { sfx.glug(); sfx.swallow(); setPouring({ from: m.i, to: into(m) }); later(() => setPouring(null), 450); if (nx[into(m)] === caps[into(m)]) sfx.brim() }
+    show.current?.play(m, nx)
     if (hasTarget(nx, target)) {
       over.current = true
-      const total = c.moves + c.penalty, ms = performance.now() - (started.current ?? performance.now())
-      setFinal(total); setStage('glow')
-      later(() => {
-        setStage('cup'); sfx.cup(); onHoled(total, helped.current, ms)
-        if (total <= p) later(() => { sfx.par(); blast(0.35) }, 350)
-      }, 700)
+      setFinal(c.moves + c.penalty); setStage('glow')
+      show.current?.win(nx.indexOf(target), starsFor(c.moves + c.penalty, p, helped.current))
     }
+    return true
+  }
+  /** The last drop has landed: the jugs cheer, then the ball drops in the cup. */
+  const hear = (e: Tell) => {
+    if (e.k !== 'win') return
+    const { moves, penalty } = count.current, total = moves + penalty, ms = performance.now() - (started.current ?? performance.now())
+    later(() => {
+      setStage('cup'); sfx.cup(); onHoled(total, helped.current, ms)
+      if (total <= p) later(() => { sfx.par(); blast(0.35) }, 350)
+    }, 1000)
   }
   const tapJug = (i: number) => {
     if (stage) return
-    if (sel === null) { setSel(i); sfx.tap(); setMsg('Now tap the tap, the sink or the other jug.') }
-    else if (sel === i) { setSel(null); setMsg('') }
+    if (sel === null) { setSel(i); show.current?.select(i); setMsg('Now tap the tap, the drain or the other jug.') }
+    else if (sel === i) putDown()
     else act({ k: 'pour', i: sel, j: i })
   }
+  function putDown() { setSel(null); show.current?.select(null); setMsg('') }
   const station = (k: 'fill' | 'empty') => {
     if (stage) return
-    if (sel === null) { setNudge(x => x + 1); sfx.wrong(); setMsg('Pick a jug first.'); return }
+    if (sel === null) { sfx.wrong(); setMsg('Pick a jug first.'); return }
     act({ k, i: sel })
   }
   const piMove = () => {
@@ -190,20 +190,25 @@ function HolePlay({ hole, n, overs, practice, onHoled, onNext }: {
   }
   const restart = () => {
     if (stage) return
-    sfx.tap(); live.current = caps.map(() => 0); setS(live.current); setSel(null)
+    sfx.tap(); live.current = caps.map(() => 0); setS(live.current); setSel(null); show.current?.clearJugs()
     setMsg('Jugs back to empty. Your strokes stay on the card.')
   }
   useEffect(() => {
     if (sel === null) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setSel(null); setMsg('') } }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') putDown() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [sel])
 
   const next = hint && !stage ? solve(caps, s, target)?.[0] ?? null : null
+  const clue = next ? `${next.k} ${next.i} ${next.k === 'pour' ? into(next) : ''}` : ''
+  useEffect(() => {
+    const [k, i, j] = clue.split(' ')
+    show.current?.hint(clue ? { jugs: [Number(i), ...(j ? [Number(j)] : [])], tap: k === 'fill', drain: k === 'empty' } : null)
+  }, [clue])
   const d = holeScore(strokes, p)
   return (
-    <div onClick={e => { if (sel !== null && !(e.target as Element).closest('button')) { setSel(null); setMsg('') } }}>
+    <div onClick={e => { if (sel !== null && !(e.target as Element).closest('button')) putDown() }}>
       <CourseMap overs={overs} current={n} />
       <Card className="relative mt-3">
         <div className="flex items-center justify-between gap-2">
@@ -219,26 +224,12 @@ function HolePlay({ hole, n, overs, practice, onHoled, onNext }: {
         </div>
         <Fairway strokes={strokes} par={p} />
 
-        <div className="mt-3 flex flex-col gap-3">
-          <Station kind="faucet" active={sel !== null || next?.k === 'fill'} nudge={nudge} onClick={() => station('fill')} />
-          <div className={`flex items-end justify-center ${trio ? 'gap-3' : 'gap-8'}`} style={{ minHeight: JUG_HEIGHT + 30 }}>
-            {caps.map((c, i) => (
-              <button key={i} type="button" onClick={() => tapJug(i)} aria-pressed={sel === i}
-                aria-label={`${c} litre jug holding ${s[i]} litres${sel === i ? ', picked up' : ''}`} className="flex flex-col items-center rounded-2xl p-1">
-                <Jug cap={c} amount={s[i]} unit={unit} width={trio ? 68 : 80} lifted={sel === i} tilt={pouring?.from === i ? (pouring.to > i ? 24 : -24) : 0}
-                  glow={!!stage && s[i] === target} pulse={!!next && sel === null && (next.i === i || (next.k === 'pour' && into(next) === i))}
-                  look={i === 0 ? 1 : i === caps.length - 1 ? -1 : 0} flow={pouring?.from === i ? 'out' : pouring?.to === i ? 'in' : null} oops={oops?.i === i}
-                  end={stage ? (s[i] === target ? 'won' : 'cheer') : null} />
-                <span className="num mt-1 font-display text-xl font-bold leading-none">{s[i]} L</span>
-                <span className="text-sm font-bold text-muted">holds {c}</span>
-              </button>
-            ))}
-          </div>
-          <Station kind="sink" active={sel !== null || next?.k === 'empty'} nudge={nudge} onClick={() => station('empty')} />
+        <div className="-mx-2 mt-3">
+          <PourStage show={show} caps={caps} s={s} sel={sel} off={!!stage || held} held={held} scene="golf" lay={LAYS.mid} onTell={hear} onJug={tapJug} onStation={station} onMove={m => act(m)} onHold={setSel} />
         </div>
 
         <p className="mt-2 min-h-6 text-center font-bold text-muted" aria-live="polite">
-          {msg || (strokes === 0 ? `Make ${target} L in any jug. Tap a jug, then the tap, the sink or the other jug.` : '')}
+          {msg || (strokes === 0 ? `Make ${target} L in any jug. Tap a jug, then the tap, the drain or the other jug.` : '')}
         </p>
 
         {!stage && <div className="mt-2 flex gap-3">
@@ -289,7 +280,8 @@ function RoundEnd({ holes, card, scored, practice, day, canCollect, onCollect, o
   useEffect(() => {
     if (played.current) return
     played.current = true
-    if (sum === 0) { sfx.levelUp(); if (!still) blast(1.2) } else sfx.win()
+    sfx.solved(sum === 0)
+    if (sum === 0 && !still) blast(1.2)
   }, [sum, still])
   const copy = async () => {
     try { await navigator.clipboard.writeText(line); setCopied('ok') } catch { setCopied('no') }

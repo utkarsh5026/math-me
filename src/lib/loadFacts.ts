@@ -11,6 +11,7 @@ export const LOAD_FACTS: Readonly<Record<string, string>> = {
   '/pour': 'Two jugs only ever make multiples of their gcd: 4 L and 6 L can never make 5 L.',
   '/nim': 'Write each heap in binary. Leave Pi heaps whose bits pair up evenly and you can always win.',
   '/hex': 'Hex can never end in a draw: once the board is full, someone has always linked their sides.',
+  '/cut': 'A yellow stick with a purple one on top is worth exactly half a move to you.',
   '/balance': 'Each weighing has three outcomes, so three weighings can tell apart at most 27 cases.',
   '/dominoes': 'Every domino covers one light and one dark square, so unequal colours mean no tiling.',
   '/code': 'A yes-or-no answer can at best halve the codes still possible.',

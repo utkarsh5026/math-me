@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, t
 import { AnimatePresence, animate, motion, useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle } from '../components/ui'
 import { BoardView, FAMILY, Goal, LOOP_COLOURS, mod, type Drag, type Mood } from '../components/WrapPieces'
-import { CantBtn, HintBtn, LevelBar } from '../components/PuzzleKit'
+import { CantBtn, HintBtn, LevelBar, parResult, type Retry, useRetry } from '../components/PuzzleKit'
 import { gaveMove, HINT_STEPS, parRange, wrongClaimMsg } from '../lib/puzzle'
 import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
@@ -18,6 +18,7 @@ import { loadPref, savePref } from '../lib/onboarding'
 import { markTried } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
+import { useShared } from '../components/shared'
 import { useImmersive } from '../lib/immersive'
 import { buzz, sfx } from '../lib/sound'
 
@@ -52,7 +53,9 @@ const LINES = {
 } as const
 
 export default function Wrap() {
+  const shared = useShared('wrap')
   const [run, setRun] = useState(() => {
+    if (shared) return { level: shared.level, board: shared.board, n: 1 }
     const l = loadPref<Level>(LEVEL_KEY, 'Learn', LEVELS)
     return { level: l, board: generate(l), n: 1 }
   })
@@ -64,17 +67,19 @@ export default function Wrap() {
   }
   const { level, board, n } = run, r = RULES[level]
   const help = useHowTo('wrap')
+  const retry = useRetry(board, () => setRound(x => x + 1))
 
   return <>
-    <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onNext={() => deal(level, false)} onHelp={help.show}
-      onRestart={() => { markTried('wrap'); setRound(x => x + 1) }}
-      picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} onNew={() => { markTried('wrap'); deal(level, false) }} tone="lime"
+    <Game key={round} board={board} level={level} kicker={shared?.kicker ?? `${level.toUpperCase()} · BOARD ${n}`} onNext={shared?.leave ?? (() => deal(level, false))} onHelp={help.show}
+      onRestart={() => { markTried('wrap'); setRound(x => x + 1) }} retry={retry}
+      picker={shared?.strip ?? <LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} onNew={() => { markTried('wrap'); deal(level, false) }} tone="lime"
         info={<span className="whitespace-nowrap">{r.n}×{r.n} · par {parRange(r.par)}{r.impossible > 0 ? " · some can't be done" : ''}</span>} />} />
     <AnimatePresence>{help.open && <WrapHowTo onClose={help.close} />}</AnimatePresence>
   </>
 }
 
-function Game({ board: b, level, kicker, onNext, onRestart, onHelp, picker }: { board: Board; level: Level; kicker: string; onNext: () => void; onRestart: () => void; onHelp: () => void; picker: ReactNode }) {
+function Game({ board: b, level, kicker, onNext, onRestart, retry, onHelp, picker }: { board: Board; level: Level; kicker: string; onNext: () => void; onRestart: () => void; retry: Retry; onHelp: () => void; picker: ReactNode }) {
+  const shared = useShared('wrap')
   const reduce = !!useReducedMotion()
   const n = b.n
   const [tiles, setTiles] = useState<number[]>(() => [...b.tiles])
@@ -160,7 +165,8 @@ function Game({ board: b, level, kicker, onNext, onRestart, onHelp, picker }: { 
 
   function finish(stars: number, how: { par?: boolean; proved?: boolean }, count = moves) {
     const ms = started.current === null ? 0 : performance.now() - started.current
-    const reward = completeOther('wrap', { correct: 1, attempted: 1, durationMs: ms, score: count, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: capped, ...how })
+    const reward = completeOther('wrap', { paid: shared ? shared.paid : retry.paid, correct: 1, attempted: 1, durationMs: ms, score: count, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: capped, ...how })
+    shared?.finish({ stars, ms, ...(how.proved ? { proved: true } : { moves: count }) }, xpForBoard(level, stars))
     setWon({ reward, stars })
   }
 
@@ -191,7 +197,7 @@ function Game({ board: b, level, kicker, onNext, onRestart, onHelp, picker }: { 
       setEnd('won')
       const stars = starsFor(count, b.par, capped)
       later(() => {
-        sfx.win(); react(stars === 3 ? 'party' : 'proud')
+        sfx.solved(stars === 3); react(stars === 3 ? 'party' : 'proud')
         mood(next, 'cheer', 4000)
         next.forEach(t => hop(t, (Math.floor(t / n) + (t % n)) * 70, 30))
         const shout = [...next].sort(() => Math.random() - 0.5).slice(0, 3)
@@ -328,10 +334,11 @@ function Game({ board: b, level, kicker, onNext, onRestart, onHelp, picker }: { 
   })
 
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} kicker={kicker}
+    <Celebrate stars={won.stars} rang reward={won.reward} kicker={kicker}
       headline={end === 'cant' ? "Can't be done!" : 'Everyone’s home!'}
       sub={end === 'cant' ? 'This board needs an odd number of swaps, and slides only ever add an even number.' : b.par !== null && moves > b.par ? `Par is ${b.par}. Can you match it?` : 'Right on par'}
       onAgain={onNext} againLabel="Next board"
+      {...parResult({ moves, par: b.par, stars: won.stars, xp: xpForBoard(level, won.stars), unit: 'move' }, retry)}
       tiles={<>
         <PopTile label="MOVES" tone="sun">{end === 'cant' ? '–' : moves}</PopTile>
         <PopTile label="PAR" tone="sky">{b.par ?? '–'}</PopTile>

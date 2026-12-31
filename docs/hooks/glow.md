@@ -94,3 +94,5 @@ Levels with different wires: wrap-around edges (a torus), X wires (diagonals), k
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created. Hidden pictures limited to unique shortest solutions (quiet patterns on 4×4 and 5×5).
 - 2026-12-19 · `claude/glow-notes` · glow-2 claimed and specced (🧪); prototype at /lab/glow-notes.
 - 2026-12-19 · `claude/glow-notes` · glow-2 built (✅, #87): direction C (note + encore) picked in the lab; prototype removed; What's new card `glow-notes`.
+- 2026-12-29 · #169 · The bulb's notes and the encore now play on a music box and wind down. The darkness chime is gone: darker isn't closer (`docs/sound/games.md`).
+- 2026-12-31 · #183 · The board is a wall of bedroom windows now ([`docs/feel`](../feel/games-2-lift.md#glow)). Rules, par and stars unchanged. For glow-1, a picture would be made of lit windows, and the page already remembers which place comes next.

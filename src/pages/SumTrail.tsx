@@ -93,7 +93,7 @@ export default function SumTrail() {
   if (phase === 'done' && out?.way === 'climb') {
     const best = getData().best[BEST_KEY] ?? out.r.stars
     return (
-      <Celebrate reward={out.reward} mood={out.isNew ? 'starstruck' : out.r.stars >= 24 ? 'party' : 'proud'} kicker={out.isNew ? 'NEW BEST!' : 'SUM TRAIL'}
+      <Celebrate best={out.isNew} reward={out.reward} mood={out.isNew ? 'starstruck' : out.r.stars >= 24 ? 'party' : 'proud'} kicker={out.isNew ? 'NEW BEST!' : 'SUM TRAIL'}
         headline={`${out.r.stars} stars!`}
         sub={out.isNew ? (out.prev !== undefined ? `Beat your old best of ${out.prev}` : 'Your first full run') : `Best: ${best} of ${RUN * 3} · ${formatMs(out.r.durationMs)}`}
         onAgain={start}
@@ -113,7 +113,7 @@ export default function SumTrail() {
     const best = getData().best[ladderKey(out.r.clock)] ?? out.r.reached
     const why = out.r.why === 'time' ? 'Time ran out' : out.r.why === 'over' ? 'The last line went past' : 'The last line came up short'
     return (
-      <Celebrate reward={out.reward} mood={out.isNew ? 'starstruck' : out.r.reached >= 25 ? 'party' : 'proud'} kicker={out.isNew ? 'NEW BEST!' : 'THE LADDER'}
+      <Celebrate best={out.isNew} reward={out.reward} mood={out.isNew ? 'starstruck' : out.r.reached >= 25 ? 'party' : 'proud'} kicker={out.isNew ? 'NEW BEST!' : 'THE LADDER'}
         headline={out.r.reached ? `Up to ${out.r.reached}!` : 'Not up yet'}
         sub={out.isNew ? (out.prev !== undefined ? `Beat your old best of ${out.prev}` : `${why}. Your first ladder.`) : `${why}. Best: ${best}`}
         onAgain={start} againLabel="Again from 10"
@@ -133,7 +133,7 @@ export default function SumTrail() {
   if (phase === 'done' && out?.way === 'clear') {
     const best = getData().best[CLEAR_KEY] ?? out.r.stars
     return (
-      <Celebrate reward={out.reward} mood={out.isNew ? 'starstruck' : out.r.atPar === CLEAR_RUN ? 'party' : 'proud'} kicker={out.isNew ? 'NEW BEST!' : 'CLEAR THE BOARD'}
+      <Celebrate best={out.isNew} reward={out.reward} mood={out.isNew ? 'starstruck' : out.r.atPar === CLEAR_RUN ? 'party' : 'proud'} kicker={out.isNew ? 'NEW BEST!' : 'CLEAR THE BOARD'}
         headline={`${out.r.stars} stars!`}
         sub={out.isNew ? (out.prev !== undefined ? `Beat your old best of ${out.prev}` : 'Your first four boards') : `Best: ${best} of ${CLEAR_RUN * 3} · ${formatMs(out.r.durationMs)}`}
         onAgain={start}

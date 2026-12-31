@@ -1,11 +1,19 @@
+import MEANING from '../data/groups-meaning.json'
 import { boardXp, type Stars } from './puzzle'
 import { shuffle, type Rng } from './rng'
 
 /**
- * Groups: sort 16 words into 4 bins of 4. Each bin is a letter rule the code
- * can check (double letters, mirror words, a number spelled inside, letters
- * in ABC order...). Some words fit two of the board's rules: traps. Easy names
- * all four bins, Medium two, Hard none, so on Hard you find the rules too.
+ * Groups: sort 16 words into 4 bins of 4. Each bin is a rule the code can
+ * check: most are about letters (double letters, mirror words, a number spelled
+ * inside, letters in ABC order...), and some are about what
+ * the word means (Is an animal, You can wear it...). Some words fit two of the
+ * board's rules: traps. Easy names all four bins, Medium two, Hard none, so on
+ * Hard you find the rules too.
+ *
+ * A meaning rule is a fixed word list (src/data/groups-meaning.json), so its
+ * test is plain membership. A list can't cover every opinion, so words someone
+ * could argue about (is a TANK a vehicle?) are on a `never` list and are left
+ * out of the pool: they are never dealt, in the bin or outside it.
  *
  * Fair by check, not by hope: every board is tested against the whole rule
  * book, not just its own four rules. We list every set of 4 board words that
@@ -19,7 +27,11 @@ import { shuffle, type Rng } from './rng'
  * src/components/GroupsPieces.tsx.
  */
 
-export type RuleId = 'double' | 'mirror' | 'bookend' | 'number' | 'animal' | 'body' | 'abc' | 'zyx' | 'novowel' | 'zigzag'
+export type LetterId = 'double' | 'mirror' | 'bookend' | 'number' | 'animal' | 'body' | 'abc' | 'zyx' | 'novowel' | 'zigzag'
+/** Rules about what a word means. `creature` is "Is an animal"; `animal` is the letter rule "Hides an animal". */
+export const MEANING_IDS = ['creature', 'wear', 'vehicle', 'weather'] as const
+export type MeaningId = (typeof MEANING_IDS)[number]
+export type RuleId = LetterId | MeaningId
 export const LEVELS = ['Easy', 'Medium', 'Hard'] as const
 export type Level = (typeof LEVELS)[number]
 
@@ -31,7 +43,7 @@ export interface Rule {
   /** An example word for the rule book. */
   example: string
   test(w: string): boolean
-  /** Letter positions that show the rule (for highlighting after a solve). */
+  /** Letter positions that show the rule (for highlighting after a solve). None for a meaning rule: it's the whole word. */
   marks(w: string): number[]
 }
 
@@ -43,12 +55,15 @@ const all = (w: string) => range(0, w.length)
 const FORMS = ['', 's', 'es', 'ed', 'd', 'ing', 'er', 'ers', 'y']
 const NUMBER_FORMS = ['', 's', 'h', 'r', 'y', 'th', 'ths', 'ty', 'teen', 'fold', 'some']
 
+/** Words that look like an animal with an ending but aren't: CODED is from code, not cod. These do hide it. */
+const LOOKALIKES = new Set(['cater', 'coded', 'coding', 'crowd', 'rated', 'rating'])
+
 /** The first place `w` hides one of `xs`, or null. A word that is just x with an ending (CATS, SIXTY) doesn't count. */
 export function hidden(w: string, xs: readonly string[], forms: readonly string[] = FORMS): { word: string; at: number } | null {
   for (const x of xs) {
     const at = w.indexOf(x)
     if (at < 0) continue
-    if (at === 0 && forms.includes(w.slice(x.length))) continue
+    if (at === 0 && forms.includes(w.slice(x.length)) && !LOOKALIKES.has(w)) continue
     return { word: x, at }
   }
   return null
@@ -56,13 +71,30 @@ export function hidden(w: string, xs: readonly string[], forms: readonly string[
 
 export const NUMBERS = ['three', 'seven', 'eight', 'four', 'five', 'nine', 'one', 'two', 'six', 'ten'] as const
 export const ANIMALS = ['bear', 'deer', 'goat', 'hare', 'lion', 'mole', 'mule', 'seal', 'swan', 'toad', 'wasp', 'wolf',
-  'ant', 'ape', 'bat', 'bee', 'cat', 'cow', 'dog', 'eel', 'elk', 'emu', 'ewe', 'fox', 'hen', 'hog', 'owl', 'pig', 'ram', 'rat', 'yak'] as const
+  'buck', 'carp', 'crow', 'lice', 'stag', 'tick',
+  'ant', 'ape', 'bat', 'bee', 'boa', 'bug', 'cat', 'cod', 'cow', 'cub', 'dog', 'eel', 'elk', 'emu', 'ewe', 'fox', 'hen', 'hog', 'owl', 'pig', 'pup', 'ram',
+  'rat', 'ray', 'yak', 'ox'] as const
+/** Animals few players know, or words with a commoner meaning. Hiding one (the ASS in GRASS) doesn't count, so a board with the hidden-animal bin leaves those words out. */
+export const RARE_ANIMALS = ['egret', 'sable', 'hake', 'hart', 'hind', 'ling', 'pike', 'rail', 'sole', 'teal', 'asp', 'ass', 'cur', 'kid', 'moa', 'nag', 'nit', 'tit'] as const
 export const BODY = ['chin', 'hand', 'knee', 'neck', 'nose', 'shin', 'foot', 'head', 'arm', 'ear', 'eye', 'hip', 'jaw', 'leg', 'lip', 'rib', 'toe'] as const
 
 const hide = (xs: readonly string[], forms = FORMS) => ({
   test: (w: string) => hidden(w, xs, forms) !== null,
   marks: (w: string) => { const h = hidden(w, xs, forms); return h ? range(h.at, h.at + h.word.length) : [] },
 })
+
+/** Each meaning bin's words, and the arguable ones that are never dealt. */
+export const MEANING_LISTS: Record<MeaningId, { in: readonly string[]; never: readonly string[] }> = MEANING.bins
+/** Every arguable word, from all the bins. */
+export const NEVER: ReadonlySet<string> = new Set(MEANING_IDS.flatMap(id => MEANING_LISTS[id].never))
+/** Words with a second everyday meaning: the bin's meaning first, then the other one. */
+export const TWO_MEANINGS: Readonly<Record<string, readonly string[]>> = MEANING.two
+export const isMeaning = (id: RuleId): id is MeaningId => (MEANING_IDS as readonly RuleId[]).includes(id)
+
+const means = (id: MeaningId, name: string, hint: string, example: string): Rule => {
+  const words = new Set(MEANING_LISTS[id].in)
+  return { id, name, hint, example, test: w => words.has(w), marks: () => [] }
+}
 
 export const RULES: Record<RuleId, Rule> = {
   double: {
@@ -79,7 +111,7 @@ export const RULES: Record<RuleId, Rule> = {
     test: w => w.length >= 3 && w[0] === w[w.length - 1], marks: w => [0, w.length - 1],
   },
   number: { id: 'number', name: 'Hides a number', hint: 'A number is spelled inside', example: 'BONE', ...hide(NUMBERS, NUMBER_FORMS) },
-  animal: { id: 'animal', name: 'Hides an animal', hint: 'An animal is spelled inside', example: 'PLANT', ...hide(ANIMALS) },
+  animal: { id: 'animal', name: 'Hides an animal', hint: 'An animal is spelled inside a longer word', example: 'PLANT', ...hide(ANIMALS) },
   body: { id: 'body', name: 'Hides a body part', hint: 'A body part is spelled inside', example: 'HEART', ...hide(BODY) },
   abc: {
     id: 'abc', name: 'ABC order', hint: 'Every letter comes later in the alphabet (or same)', example: 'GHOST',
@@ -98,14 +130,18 @@ export const RULES: Record<RuleId, Rule> = {
     test: w => w.length >= 5 && [...w].every((c, i) => i === 0 || VOWELS.has(c) !== VOWELS.has(w[i - 1])),
     marks: w => all(w).filter(i => VOWELS.has(w[i])),
   },
+  creature: means('creature', 'Is an animal', 'Beasts, birds, fish and bugs', 'TIGER'),
+  wear: means('wear', 'You can wear it', 'Clothes, and things like a ring', 'SCARF'),
+  vehicle: means('vehicle', 'Is a vehicle', 'Built to take you places', 'TRAIN'),
+  weather: means('weather', 'Weather', 'You’d hear it in a forecast', 'STORM'),
 }
 
 export const RULE_IDS = Object.keys(RULES) as RuleId[]
 
 /** Which rules each level draws from, how many of a board's rules it shows, and how many trap words it wants. */
 export const RULES_FOR: Record<Level, { rules: readonly RuleId[]; shown: number; traps: readonly [number, number] }> = {
-  Easy: { rules: ['double', 'mirror', 'bookend', 'number', 'animal', 'body'], shown: 4, traps: [1, 2] },
-  Medium: { rules: ['double', 'mirror', 'bookend', 'number', 'animal', 'body', 'abc', 'novowel'], shown: 2, traps: [2, 3] },
+  Easy: { rules: ['double', 'mirror', 'bookend', 'number', 'animal', 'body', ...MEANING_IDS], shown: 4, traps: [1, 2] },
+  Medium: { rules: ['double', 'mirror', 'bookend', 'number', 'animal', 'body', 'abc', 'novowel', ...MEANING_IDS], shown: 2, traps: [2, 3] },
   Hard: { rules: RULE_IDS, shown: 0, traps: [3, 5] },
 }
 
@@ -130,12 +166,12 @@ export const SKIP = new Set(`
 /** Extra everyday puzzle words the list is missing (mostly mirror words). */
 export const EXTRA = ['civic', 'kayak', 'madam', 'rotor', 'tenet', 'stats', 'toot', 'peep', 'pup', 'tot', 'dad', 'mom', 'gag', 'pip', 'bib']
 
-/** The word pool: 3–6 letters, no plurals of another word, nothing in SKIP. */
+/** The word pool: 3–6 letters, no plurals of another word, nothing in SKIP or on a never list. */
 export function makePool(words: readonly string[]): string[] {
   const set = new Set(words)
   const out = new Set<string>()
   for (const w of [...words, ...EXTRA]) {
-    if (!/^[a-z]{3,6}$/.test(w) || SKIP.has(w)) continue
+    if (!/^[a-z]{3,6}$/.test(w) || SKIP.has(w) || NEVER.has(w)) continue
     if (w.endsWith('s') && (set.has(w.slice(0, -1)) || (w.endsWith('es') && set.has(w.slice(0, -2))))) continue
     out.add(w)
   }
@@ -200,6 +236,9 @@ export function decoys(b: Board): string[][] {
   return out
 }
 
+/** Could a player argue this word hides an animal when the rule says it doesn't? */
+export const arguablyHides = (w: string) => !RULES.animal.test(w) && hidden(w, RARE_ANIMALS) !== null
+
 const pickOne = <T,>(rng: Rng, xs: readonly T[]) => xs[Math.floor(rng() * xs.length)]
 
 /** No two board words where one is inside the other or they share their first four letters (BEAR, BEARD): too samey. */
@@ -220,7 +259,8 @@ export function makeBoard(level: Level, pool: readonly string[], rng: Rng = Math
     const on = (w: string) => rules.filter(r => RULES[r].test(w))
     const groups: string[][] = rules.map(() => [])
     const used: string[] = []
-    const ok = (w: string) => !used.some(u => clash(u, w))
+    const animals = rules.includes('animal')
+    const ok = (w: string) => !used.some(u => clash(u, w)) && !(animals && arguablyHides(w))
     const want = L.traps[0] + Math.floor(rng() * (L.traps[1] - L.traps[0] + 1))
     // Trap words first: each fits its own rule and at least one other on the board.
     for (let k = 0, guard = 0; k < want && guard < 60; guard++) {
@@ -302,4 +342,9 @@ export function nextPeek(b: Board, sorted: readonly number[], peeked: readonly n
 /** Board words that fit more than one rule in the whole book, with those rules (for the end screen's "traps"). */
 export function doubleFits(b: Board): { word: string; rules: RuleId[] }[] {
   return b.words.map(w => ({ word: w, rules: RULE_IDS.filter(id => RULES[id].test(w)) })).filter(x => x.rules.length > 1)
+}
+
+/** The two meanings of a word, when one of its rules here is about meaning and it has a second everyday one; else null. */
+export function twoMeanings(w: string, rules: readonly RuleId[]): readonly string[] | null {
+  return rules.some(id => isMeaning(id) && RULES[id].test(w)) ? TWO_MEANINGS[w] ?? null : null
 }

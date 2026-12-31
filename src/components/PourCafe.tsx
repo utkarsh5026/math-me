@@ -5,11 +5,13 @@ import { HoldBtn, LevelBar } from './PuzzleKit'
 import Celebrate, { blast, Burst, PopTile } from './Celebrate'
 import Mascot from './Mascot'
 import { Icon } from './icons'
-import { Jug, Station } from './PourPieces'
+import PourStage, { cannot } from './PourStage'
+import { LAYS } from './pourArt'
+import type { Pour, PourShow } from './pourShow'
 import { Guest, guestName, Queue } from './CafePieces'
 import CafeHowTo from './CafeHowTo'
 import { HowToBtn } from './HowTo'
-import { CAFE_LEVELS, CAFE_RULES, cafeStep, isServe, makeShift, piByOrder, sayMove, shiftKey, solveShift, START, xpForShift, type CafeLevel, type CafeMove, type CafeState, type Deal } from '../lib/pourCafe'
+import { CAFE_LEVELS, CAFE_RULES, cafeStep, makeShift, piByOrder, sayMove, shiftKey, solveShift, START, xpForShift, type CafeLevel, type CafeState, type Deal } from '../lib/pourCafe'
 import { starsFor } from '../lib/pour'
 import { parRange } from '../lib/puzzle'
 import { loadPref, savePref } from '../lib/onboarding'
@@ -17,12 +19,14 @@ import { markTried, setBest } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
-import { buzz, sfx } from '../lib/sound'
+import { sfx } from '../lib/sound'
 
 /**
  * Pour's Café level (docs/hooks/pour.md, pour-1), the Counter look: customers
  * queue at the counter, each with an order on their cup. Pick a jug up and tap
- * the front customer to serve them; water stays in the jugs between orders.
+ * the front customer to serve them, or carry the jug to their cup on the
+ * counter; water stays in the jugs between orders. The jugs, the cup and the
+ * counter are the picture in pourShow.ts, and the customers stand above it.
  * The rules, par and shift generator live in src/lib/pourCafe.ts.
  */
 
@@ -53,7 +57,7 @@ export default function PourCafe<P extends string>({ picks, onPick }: { picks: r
           {CAFE_LEVELS.map(l => <Chip key={l} on={l === level} onClick={() => deal(l, true)}>{l}</Chip>)}
           <span className="whitespace-nowrap">{r.orders} customers · Par {parRange(r.par)}</span>
         </>} />
-      <Shift key={round} deal={run.deal} kicker={`CAFÉ · ${level.toUpperCase()} · SHIFT ${n}`} onNext={() => deal(level, false)} />
+      <Shift key={round} deal={run.deal} kicker={`CAFÉ · ${level.toUpperCase()} · SHIFT ${n}`} onNext={() => deal(level, false)} held={help} />
       <AnimatePresence>{help && <CafeHowTo onClose={closeHelp} />}</AnimatePresence>
     </div>
   )
@@ -61,23 +65,17 @@ export default function PourCafe<P extends string>({ picks, onPick }: { picks: r
 
 type Phase = 'play' | 'end' | 'replay' | 'collect'
 type Result = { moves: number; at: number[]; stars: number; helped: boolean; reward: Reward; newBest: boolean }
-const JUG_HEIGHT = 170
 
-function Shift({ deal, kicker, onNext }: { deal: Deal; kicker: string; onNext: () => void }) {
+function Shift({ deal, kicker, onNext, held }: { deal: Deal; kicker: string; onNext: () => void; held: boolean }) {
   const { shift, par, path, greedy } = deal, { caps, orders } = shift
-  const unit = JUG_HEIGHT / Math.max(...caps)
 
   const [st, setSt] = useState<CafeState>(START)
   const [moves, setMoves] = useState(0)
   const [sel, setSel] = useState<number | null>(null)
-  const [pouring, setPouring] = useState<number | null>(null)
-  const [serving, setServing] = useState<number | null>(null)
   /** The customer just served, sipping at the counter; the line steps up once they leave. */
   const [happy, setHappy] = useState<number | null>(null)
   const [shown, setShown] = useState(0)
   const [cross, setCross] = useState(0)
-  const [oops, setOops] = useState<{ i: number; n: number } | null>(null)
-  const [nudge, setNudge] = useState(0)
   const [msg, setMsg] = useState('')
   const [phase, setPhase] = useState<Phase>('play')
   const [result, setResult] = useState<Result | null>(null)
@@ -88,7 +86,7 @@ function Shift({ deal, kicker, onNext }: { deal: Deal; kicker: string; onNext: (
   const replaying = useRef(false)
   const started = useRef<number | null>(null)
   const timers = useRef<number[]>([])
-  const marks = useRef(0)
+  const marks = useRef(0), show = useRef<PourShow | null>(null)
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   useImmersive(moves > 0 && phase === 'play')
@@ -96,7 +94,8 @@ function Shift({ deal, kicker, onNext }: { deal: Deal; kicker: string; onNext: (
   function reset() {
     timers.current.forEach(clearTimeout); timers.current = []
     live.current = { st: START, moves: 0, at: [] }
-    setSt(START); setMoves(0); setSel(null); setPouring(null); setServing(null); setHappy(null); setShown(0); setCross(0); setMsg('')
+    show.current?.clearJugs(); show.current?.order(`${orders[0]} L`); show.current?.shine([false, false])
+    setSt(START); setMoves(0); setSel(null); setHappy(null); setShown(0); setCross(0); setMsg('')
   }
 
   function finish(count: number, at: number[]) {
@@ -107,62 +106,59 @@ function Shift({ deal, kicker, onNext }: { deal: Deal; kicker: string; onNext: (
     setResult({ moves: count, at, stars, helped: helped.current, reward, newBest })
   }
 
-  function act(m: CafeMove): boolean {
-    const L = live.current
+  function act(m: Pour): boolean {
+    const L = live.current, serve = m.k === 'serve'
     const n = cafeStep(shift, L.st, m)
     if (!n) {
       if (L.st.served >= orders.length) return false
-      sfx.wrong(); buzz(40)
-      if (isServe(m)) {
+      show.current?.no(m.i); show.current?.select(null); setSel(null)
+      if (serve) {
         sfx.villager(L.st.served, false)
         const c = ++marks.current; setCross(c); later(() => setCross(x => (x === c ? 0 : x)), 800)
         setMsg(`${guestName(L.st.served)} wants ${orders[L.st.served]} L. That jug holds ${L.st.s[m.i]} L.`)
-      } else {
-        const w = ++marks.current; setOops({ i: m.i, n: w }); later(() => setOops(o => (o?.n === w ? null : o)), 700)
-        setMsg(m.k === 'fill' ? 'That jug is already full.' : m.k === 'empty' ? 'That jug is already empty.' : 'Nothing can move that way.')
-      }
+      } else setMsg(cannot(m))
       return false
     }
     if (!replaying.current) started.current ??= performance.now()
     L.st = n
-    setSt(n); setSel(null)
-    if (isServe(m)) {
-      const k = n.served - 1
+    setSt(n); setSel(null); show.current?.play(m, n.s); show.current?.shine(n.s.map(v => v === orders[n.served]))
+    if (serve) {
+      const k = n.served - 1, last = n.served === orders.length
       L.at = [...L.at, L.moves]
       if (!replaying.current) setMsg(`${guestName(k)}: “Thanks!”`)
-      sfx.glug(); sfx.bell(); later(() => sfx.villager(k, true), 250)
-      setServing(m.i); later(() => setServing(null), 450)
-      setHappy(k); later(() => { setHappy(h => (h === k ? null : h)); setShown(k + 1) }, 900)
-      if (n.served === orders.length) {
+      show.current?.order(last ? null : `${orders[n.served]} L`)
+      later(() => sfx.villager(k, true), 800)
+      // The cup is filled and off to them before they drink.
+      later(() => setHappy(k), 620); later(() => { setHappy(h => (h === k ? null : h)); setShown(k + 1) }, 1500)
+      if (last) {
         const count = L.moves, at = L.at
-        if (replaying.current) later(() => { replaying.current = false; setPhase('end') }, 1600)
-        else later(() => { finish(count, at); setPhase('end') }, 1300)
+        if (replaying.current) later(() => { replaying.current = false; setPhase('end') }, 2000)
+        else later(() => { finish(count, at); setPhase('end') }, 1900)
       }
       return true
     }
     L.moves += 1
     setMoves(L.moves); if (!replaying.current) setMsg('')
-    if (m.k === 'fill') sfx.fill()
-    else if (m.k === 'empty') sfx.empty()
-    else { sfx.glug(); sfx.swallow(); setPouring(m.i); later(() => setPouring(null), 450); if (n.s[1 - m.i] === caps[1 - m.i]) sfx.brim() }
     return true
   }
 
   const busy = phase !== 'play'
+  /** Someone is being served: the next one can't be until they have gone. */
+  const waiting = shown < st.served
   const tapJug = (i: number) => {
     if (busy) return
-    if (sel === null) { setSel(i); sfx.tap(); setMsg(`Tap the tap, the sink, the other jug, or ${guestName(live.current.st.served)} to serve.`) }
+    if (sel === null) { setSel(i); show.current?.select(i); setMsg(`Tap the tap, the drain, the other jug, or ${guestName(live.current.st.served)} to serve.`) }
     else if (sel === i) putDown()
     else act({ k: 'pour', i: sel })
   }
-  function putDown() { setSel(null); setMsg('') }
+  function putDown() { setSel(null); show.current?.select(null); setMsg('') }
   const station = (k: 'fill' | 'empty') => {
     if (busy) return
-    if (sel === null) { setNudge(x => x + 1); sfx.wrong(); setMsg('Pick a jug first.'); return }
+    if (sel === null) { sfx.wrong(); setMsg('Pick a jug first.'); return }
     act({ k, i: sel })
   }
   const tapGuest = (k: number) => {
-    if (busy || happy !== null) return
+    if (busy || waiting) return
     const front = live.current.st.served
     if (k !== front) { sfx.tap(); setMsg(`${guestName(front)} is first in line.`); return }
     if (sel === null) { sfx.tap(); setMsg(`Pick up the jug holding ${orders[front]} L, then tap ${guestName(front)}.`); return }
@@ -177,7 +173,7 @@ function Shift({ deal, kicker, onNext }: { deal: Deal; kicker: string; onNext: (
 
   /** Pi makes the next move of a shortest shift from here. Caps the stars at 2. */
   const piMove = () => {
-    if (busy || happy !== null) return
+    if (busy || waiting) return
     const m = solveShift(shift, live.current.st)?.path[0]
     if (!m) return
     markTried('pour'); helped.current = true
@@ -187,15 +183,17 @@ function Shift({ deal, kicker, onNext }: { deal: Deal; kicker: string; onNext: (
   /** Pi plays the whole shift from empty jugs, a move every 0.7 s, then the receipt comes back. */
   function watchPi() {
     reset(); replaying.current = true; setPhase('replay')
-    path.forEach((m, k) => later(() => act(m), 700 + k * 700))
+    let t = 700
+    // A served customer gets a moment to drink before the next jug moves.
+    for (const m of path) { later(() => act(m), t); t += m.k === 'serve' ? 1650 : 760 }
   }
 
   const want = orders[st.served]
-  const canServe = (i: number) => st.served < orders.length && happy === null && st.s[i] === want
+  const canServe = (i: number) => st.served < orders.length && !waiting && st.s[i] === want
   const mood = cross ? 'no' : canServe(0) || canServe(1) ? 'ready' : 'next'
 
   if (phase === 'collect' && result) return (
-    <Celebrate reward={result.reward} kicker={kicker} mood={result.moves <= par && !result.helped ? 'party' : 'proud'}
+    <Celebrate stars={result.stars} rang reward={result.reward} kicker={kicker} mood={result.moves <= par && !result.helped ? 'party' : 'proud'}
       headline={result.moves <= par && !result.helped ? 'Perfect shift!' : 'Shift done!'}
       sub={result.newBest ? 'New best for this shift' : result.moves > par ? `Par is ${par}. Can you match it?` : 'Right on par'}
       onAgain={onNext} againLabel="Next shift"
@@ -228,24 +226,9 @@ function Shift({ deal, kicker, onNext }: { deal: Deal; kicker: string; onNext: (
           look={sel === null ? 0 : sel === 0 ? -1 : 1} down={sel !== null} ring={sel !== null && !busy} />
       </div>
 
-      <div className="mt-3 flex flex-col gap-3">
-        <Station kind="faucet" active={sel !== null} nudge={nudge} onClick={() => station('fill')} />
-        <div className="flex items-end justify-center gap-8" style={{ minHeight: JUG_HEIGHT + 30 }}>
-          {caps.map((cap, i) => (
-            <button key={i} type="button" onClick={() => tapJug(i)} aria-pressed={sel === i}
-              aria-label={`${cap} litre jug holding ${st.s[i]} litres${sel === i ? ', picked up' : ''}${canServe(i) ? `, just right for ${guestName(st.served)}` : ''}`}
-              className="flex flex-col items-center rounded-2xl p-1">
-              <Jug cap={cap} amount={st.s[i]} unit={unit} lifted={sel === i} tilt={pouring === i ? (i === 0 ? 24 : -24) : serving === i ? -30 : 0}
-                glow={canServe(i)} pulse={false} look={i === 0 ? 1 : -1} oops={oops?.i === i}
-                flow={pouring === i || serving === i ? 'out' : pouring === 1 - i ? 'in' : null} />
-              <span className="mt-1.5 text-center">
-                <span className="num block font-display text-2xl font-bold leading-none">{st.s[i]} L</span>
-                <span className="block text-sm font-bold text-muted">holds {cap}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-        <Station kind="sink" active={sel !== null} nudge={nudge} onClick={() => station('empty')} />
+      <div className="-mx-2 mt-3">
+        <PourStage show={show} caps={caps} s={st.s} sel={sel} off={busy || held} held={held} scene="cafe" lay={LAYS.mid} serves onStart={p => p.order(`${orders[0]} L`)}
+          onJug={tapJug} onStation={station} onMove={m => (m.k === 'serve' && waiting ? false : act(m))} onHold={setSel} jugNote={i => (canServe(i) ? `, just right for ${guestName(st.served)}` : '')} />
       </div>
 
       <p className="mt-3 min-h-6 text-center font-bold text-muted" aria-live="polite">
@@ -286,12 +269,12 @@ function ShiftEnd({ orders, caps, result, par, greedy, pi, onCollect, onWatch, o
   const [clink, setClink] = useState(false)
 
   useEffect(() => {
-    if (still) { if (perfect) sfx.par(); else sfx.win(); return }
+    if (still) { sfx.solved(perfect); return }
     const ids = [
       window.setTimeout(() => { sfx.brim(); setClink(true) }, t.toast * 1000),
       ...orders.map((_, k) => window.setTimeout(() => sfx.plink(k), t.row(k) * 1000)),
       ...Array.from({ length: result.stars }, (_, j) => window.setTimeout(() => sfx.reach(), t.star(j) * 1000)),
-      window.setTimeout(() => { sfx.thud(); if (perfect) { sfx.par(); blast(0.7) } }, t.stamp * 1000),
+      window.setTimeout(() => { sfx.thud(); if (perfect) { sfx.perfect(); blast(0.7) } }, t.stamp * 1000),
     ]
     return () => ids.forEach(clearTimeout)
   }, [still, perfect, orders, result.stars, t])

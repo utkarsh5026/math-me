@@ -1,5 +1,5 @@
-import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'motion/react'
-import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { useEffect, useRef, useState, type KeyboardEvent as RKeyboardEvent, type PointerEvent as RPointerEvent, type ReactNode, type RefObject } from 'react'
 import { Btn, Card, PageTitle, PALETTE } from '../components/ui'
 import { HoldBtn, LevelBar } from '../components/PuzzleKit'
 import { Icon } from '../components/icons'
@@ -8,38 +8,43 @@ import Celebrate, { blast, PopTile } from '../components/Celebrate'
 import Strategy from '../components/Strategy'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import LoopHowTo from '../components/LoopHowTo'
+import { edgeXY, HintGap, HintRing, hintText, mid, Ray, Tray, viewW, xy, YUM, YumWord, type Hint, type HintStep } from '../components/LoopPieces'
+import { P, S } from '../components/loopRope'
+import { LoopCanvas, loopSounds, useLoopShow } from '../components/LoopStage'
+import type { Tell } from '../components/loopShow'
 import {
-  Candy, Cross, edgeXY, Gumball, Gumdrop, HintGap, hintText, mid, P, RAINBOW, Ray, ROPE, Rope, S, SOUR, SprinklePuff, Sweet, Tray, viewW, xy, YUM, YumWord,
-  type Hint, type HintStep, type SweetState,
-} from '../components/LoopPieces'
-import {
-  check, CROSS, crossings, edgeCount, edgeEnds, generate, hEdge, levelKey, LEVELS, LINE, nextStep, rings, starsFor, UNKNOWN, vEdge, xpForBoard,
+  check, CROSS, crossings, edgeCount, edgeEnds, generate, hEdge, levelKey, LEVELS, LINE, nextStep, starsFor, UNKNOWN, vEdge, xpForBoard,
   type Board, type Check, type Level,
 } from '../lib/loop'
 import { loadPref, savePref } from '../lib/onboarding'
 import { markTried, setBest } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
+import { useShared } from '../components/shared'
 import { useImmersive } from '../lib/immersive'
 import { useTheme } from '../lib/theme'
-import { buzz, sfx } from '../lib/sound'
+import { sfx } from '../lib/sound'
 
 /**
  * Loop (Slitherlink): draw one closed loop along the dots; each number counts
  * how many of its four sides the loop uses. Every board has exactly one
  * answer. The board maker, the solvers and the scoring live in
- * src/lib/loop.ts; the candy shop pieces in components/LoopPieces.tsx.
+ * src/lib/loop.ts; the show in components/loopShow.ts.
  *
  * Drag from gumdrop to gumdrop to lay strawberry licorice (drag back to take it
- * up), or tap a gap: rope, ✕, empty. A closed loop that's wrong turns sour and
- * costs a star. The hint's last step does a move for you and caps the stars
+ * up), or tap a gap: rope, ✕, empty. On the keyboard the arrows walk from
+ * gumdrop to gumdrop, Space takes the rope along and X marks a ✕. A closed
+ * loop that's wrong turns sour and costs a star. One that's right is scooped
+ * up off the tray. The hint's last step does a move for you and caps the stars
  * at 2.
  */
 
 const LEVEL_KEY = 'mathme:loop:level'
 
 export default function Loop() {
+  const shared = useShared('loop')
   const [run, setRun] = useState(() => {
+    if (shared) return { level: shared.level, board: shared.board, n: 1 }
     const level = loadPref<Level>(LEVEL_KEY, 'Easy', LEVELS)
     return { level, board: generate(level), n: 1 }
   })
@@ -51,11 +56,13 @@ export default function Loop() {
   }
   const { level, board, n } = run
   const help = useHowTo('loop')
+  const paused = useRef(false)
+  useEffect(() => { paused.current = help.open })
   const shown = board.clues.filter(v => v !== null).length
 
   return <>
-    <Game key={round} board={board} level={level} kicker={`${level.toUpperCase()} · BOARD ${n}`} onHelp={help.show} onNext={() => deal(level, false)}
-      picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} tone="pink" onNew={() => deal(level, false)}
+    <Game key={round} board={board} level={level} kicker={shared?.kicker ?? `${level.toUpperCase()} · BOARD ${n}`} onHelp={help.show} paused={paused} onNext={shared?.leave ?? (() => deal(level, false))}
+      picker={shared?.strip ?? <LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} tone="pink" onNew={() => deal(level, false)}
         info={<span>{board.w}×{board.h} · {shown} sweets · one answer{level === 'Hard' ? '' : ', no guessing needed'}</span>} />} />
     <AnimatePresence>{help.open && <LoopHowTo onClose={help.close} />}</AnimatePresence>
   </>
@@ -63,116 +70,102 @@ export default function Loop() {
 
 type Moment = 'met' | 'over' | 'crowd' | 'sour' | 'won' | null
 interface Snap { marks: Int8Array; from: Int16Array }
+/** Where the keyboard stands, and what it has in hand. */
+type Keys = { r: number; c: number; hand: 'rope' | 'cross' | null }
 type Yum = { cell: number; word: string; id: number }
-type Puff = { x: number; y: number; id: number }
 
-function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
-  board: Board; level: Level; kicker: string; onNext: () => void; onHelp: () => void; picker: ReactNode
+function Game({ board: b, level, kicker, onNext, onHelp, paused, picker }: {
+  paused: RefObject<boolean>; board: Board; level: Level; kicker: string; onNext: () => void; onHelp: () => void; picker: ReactNode
 }) {
+  const shared = useShared('loop')
   const { w, h, clues } = b
   const E = edgeCount(w, h)
   const dark = useTheme() === 'dark'
   const reduce = useReducedMotion()
-  const ring = useMemo(() => rings(w, h, b.inside), [b, w, h])
-  const maxRing = Math.max(0, ...ring)
   const candies = b.inside.filter(Boolean).length
 
   // Lines and ✕s, plus the dot each line was drawn from (so it grows the right way).
-  const [snap, setSnap] = useState<Snap>(() => ({ marks: new Int8Array(E), from: new Int16Array(E).fill(-1) }))
+  const blank = (): Snap => ({ marks: new Int8Array(E), from: new Int16Array(E).fill(-1) })
+  const [snap, setSnap] = useState<Snap>(blank)
   const [hist, setHist] = useState<Snap[]>([])
   const { marks } = snap
-  const info = useMemo(() => check(b, marks), [b, marks])
+  const [info, setInfo] = useState<Check>(() => check(b, marks))
   const solved = info.solved
 
-  const [sours, setSours] = useState(0)
+  // The tally lives in a ref, so moves that come faster than the page draws are all counted. `tally` is the copy on screen.
+  const [tally, setTally] = useState({ sours: 0, streak: 0, best: 0, capped: false })
+  const count = useRef(tally)
+  const add = (x: Partial<typeof tally>) => { count.current = { ...count.current, ...x }; setTally(count.current) }
+  const { sours, streak, best, capped: hintCap } = tally
   const [hint, setHint] = useState<Hint | null>(null)
-  const [hintCap, setHintCap] = useState(false)
-  const [streak, setStreak] = useState(0)
-  const [best, setBestRun] = useState(0)
   const [moment, setMoment] = useState<{ m: Moment; n: number }>({ m: null, n: 0 })
   const fire = (m: Moment) => setMoment(x => ({ m, n: x.n + 1 }))
   const [note, setNote] = useState<string | null>(null)
   const [yums, setYums] = useState<Yum[]>([])
-  const [puffs, setPuffs] = useState<Puff[]>([])
   const ids = useRef(0)
   const [ray, setRay] = useState<{ r: number; c: number; n: number } | null>(null)
   const [acted, setActed] = useState(false)
   const [won, setWon] = useState<null | { reward: Reward; stars: number; newBest: boolean }>(null)
   const [celebrate, setCelebrate] = useState(false)
+  /** The scoop has been shown to the end. */
+  const [scooped, setScooped] = useState(false)
   const [pi, react] = usePi('focus')
-  const shake = useAnimationControls()
   const started = useRef(Date.now())
   const timers = useRef<number[]>([])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   useImmersive(acted && !celebrate)
 
-  const lap = reduce ? 0 : Math.min(1.6, 0.5 + info.path.length * 0.035)
-  const jarDone = lap + 0.3 + maxRing * 0.14
-  const sour = moment.m === 'sour' && info.closed && !solved
+  const { show, cv } = useLoopShow(b, () => prev.current, (e: Tell) => {
+    loopSounds(e)
+    if (e.k === (reduce ? 'hit' : 'thud')) { react('party'); if (e.stars >= 3) blast(1) }
+    if (e.k === 'done') setScooped(true)
+  }, paused)
 
   // ----- editing -----
-  const lines = (m: ArrayLike<number>) => { let k = 0; for (let e = 0; e < E; e++) if (m[e] === LINE) k++; return k }
-  function puff(r: number, c: number) {
-    if (reduce) return
-    const id = ++ids.current, [x, y] = xy(r, c)
-    setPuffs(ps => [...ps.slice(-6), { x, y, id }])
-    later(() => setPuffs(ps => ps.filter(p => p.id !== id)), 600)
-  }
   /** Is a hint's move still waiting to be made on these marks? */
   const open = (s: HintStep, m: ArrayLike<number>) =>
     s.kind === 'rule' ? s.step.edges.some(e => m[e] === UNKNOWN)
       : s.kind === 'wrong' ? m[s.edge] === (s.was === 'line' ? LINE : CROSS)
       : m[s.edge] === UNKNOWN
-  function commit(next: Snap, base: Snap = snap, byHint = false) {
+  function commit(next: Snap, byHint = false) {
+    const base = prev.current
     setHist(hs => [...hs.slice(-60), base])
-    setSnap(next)
-    setRay(null)
     setActed(true)
+    lay(next)
     if (!byHint) setHint(x => (x && x.level < 3 && open(x.step, next.marks) ? x : null))
   }
-  /** Set edge e, with its sound; a new line remembers the dot it came from. */
-  function put(s: Snap, e: number, v: number, from = -1) {
-    s.marks[e] = v
-    s.from[e] = v === LINE ? from : -1
-    if (v === LINE) {
-      sfx.loopDraw(lines(s.marks))
-      const [a, z] = edgeEnds(w, h, e), far = from === a[0] * (w + 1) + a[1] ? z : a
-      puff(far[0], far[1])
-    } else if (v === CROSS) sfx.loopCross()
-    else sfx.loopErase()
-  }
+  /** Set edge e; a new line remembers the dot it came from. */
+  function put(s: Snap, e: number, v: number, from = -1) { s.marks[e] = v; s.from[e] = v === LINE ? from : -1 }
   const copy = (s: Snap): Snap => ({ marks: new Int8Array(s.marks), from: new Int16Array(s.from) })
 
-  // ----- reactions to each change -----
-  const prev = useRef<Check>(info)
-  useEffect(() => {
-    const was = prev.current
-    prev.current = info
-    if (solved && !was.solved) { win(); return }
-    if (info.closed && !was.closed && !solved) {
-      sfx.loopSour(); buzz(80); setSours(s => s + 1); setStreak(0); fire('sour')
-      if (!reduce) void shake.start({ scaleX: [1, 1.04, 0.97, 1.02, 1], scaleY: [1, 0.95, 1.03, 0.98, 1], transition: { duration: 0.5 } })
-      return
-    }
+  // ----- every change: ask the rules, tell the show, then the tally and the words -----
+  const prev = useRef<Snap & { info: Check }>({ ...snap, info })
+  function lay(next: Snap) {
+    const was = prev.current.info, now = check(b, next.marks)
+    prev.current = { ...next, info: now }
+    setSnap(next); setInfo(now); setRay(null)
+    show.current?.sync(next.marks, next.from, now, starsFor(count.current.sours, count.current.capped))
+    if (now.solved && !was.solved) { win(); return }
+    if (now.closed && !was.closed) { add({ sours: count.current.sours + 1, streak: 0 }); fire('sour'); return }
     const met: number[] = []
     let over = false
     clues.forEach((v, i) => {
       if (v === null) return
-      const a = was.count[i], z = info.count[i]
+      const a = was.count[i], z = now.count[i]
       if (z === v && a !== v) met.push(i)
       if (z > v && a <= v) over = true
     })
-    const crowd = info.deg.some((x, i) => x > 2 && was.deg[i] <= 2)
-    if (over || crowd) { sfx.loopOver(); buzz(30); setStreak(0); fire(crowd ? 'crowd' : 'over'); return }
+    const crowd = now.deg.some((x, i) => x > 2 && was.deg[i] <= 2)
+    if (over || crowd) { add({ streak: 0 }); fire(crowd ? 'crowd' : 'over'); return }
     if (met.length) {
-      const s = streak + met.length
-      setStreak(s); setBestRun(x => Math.max(x, s)); sfx.loopMet(s); fire('met')
-      const add = met.map((cell, k) => ({ cell, word: YUM[(s + k) % YUM.length], id: ++ids.current }))
-      setYums(ys => [...ys, ...add])
-      later(() => setYums(ys => ys.filter(y => !add.some(a => a.id === y.id))), 1000)
+      const n = count.current.streak + met.length
+      add({ streak: n, best: Math.max(count.current.best, n) }); fire('met')
+      const said = met.map((cell, k) => ({ cell, word: YUM[(n + k) % YUM.length], id: ++ids.current }))
+      setYums(ys => [...ys, ...said])
+      later(() => setYums(ys => ys.filter(y => !said.some(a => a.id === y.id))), 1000)
     }
-  }, [info]) // eslint-disable-line react-hooks/exhaustive-deps
+  }
 
   useEffect(() => {
     const m = moment.m
@@ -180,20 +173,20 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
     if (m === 'over') { react('oops'); setNote('That sweet has too many sides now.') }
     if (m === 'crowd') { react('oops'); setNote('A gumdrop can only hold two ropes: one in, one out.') }
     if (m === 'met') { setNote(null); if (streak >= 3 && streak % 3 === 0) react('cheer') }
-    if (m === 'won') { later(() => react('party'), lap * 1000); setNote(null) }
+    if (m === 'won') setNote(null)
   }, [moment.n]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function win() {
-    sfx.loopZip(lap); buzz(40); fire('won'); setHint(null)
-    later(() => blast(1), lap * 1000)
-    for (let i = 0; i <= maxRing; i++) later(() => sfx.loopRing(i), (lap + 0.15 + i * 0.14) * 1000)
-    const stars = starsFor(sours, hintCap)
+    const { sours, best, capped } = count.current, stars = starsFor(sours, capped)
+    fire('won'); setHint(null)
     const tag = levelKey(level)
     const newBest = setBest(tag, stars)
+    const ms = Date.now() - started.current
     const reward = completeOther('loop', {
-      correct: 1, attempted: 1, durationMs: Date.now() - started.current, score: stars, xp: xpForBoard(level, stars),
-      bestCombo: best, tag, stars, helped: hintCap,
+      paid: shared?.paid, correct: 1, attempted: 1, durationMs: ms, score: stars, xp: xpForBoard(level, stars),
+      bestCombo: best, tag, stars, helped: capped,
     })
+    shared?.finish({ stars, ms }, xpForBoard(level, stars))
     setWon({ reward, stars, newBest })
   }
 
@@ -203,7 +196,7 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
     markTried('loop')
     if (hint && hint.level < 3 && open(hint.step, marks)) {
       const lv = (hint.level + 1) as 2 | 3
-      if (lv === 3) { setHintCap(true); doHint(hint.step) }
+      if (lv === 3) { add({ capped: true }); doHint(hint.step) }
       setHint({ step: hint.step, level: lv })
       return
     }
@@ -221,21 +214,22 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
     if (step) { setNote(null); setHint({ step, level: 1 }) }
   }
   function doHint(s: HintStep) {
-    const next = copy(snap)
+    const next = copy(prev.current)
     const near = (e: number) => { const [a] = edgeEnds(w, h, e); return a[0] * (w + 1) + a[1] }
     if (s.kind === 'rule') s.step.edges.forEach(e => { if (next.marks[e] === UNKNOWN) put(next, e, s.step.mark, near(e)) })
     else if (s.kind === 'wrong') put(next, s.edge, s.was === 'line' ? UNKNOWN : LINE, near(s.edge))
     else put(next, s.edge, s.line ? LINE : CROSS, near(s.edge))
-    commit(next, snap, true)
+    commit(next, true)
   }
 
   // ----- pointer: drag from dot to dot, or tap a gap to cycle -----
-  const svg = useRef<SVGSVGElement>(null)
+  const box = useRef<HTMLDivElement>(null)
   const drag = useRef<{ dot: [number, number] | null; tap: number | null; moved: boolean; base: Snap; cur: Snap } | null>(null)
   const VW = viewW(w), VH = h * S + 2 * P
   const toGrid = (ev: RPointerEvent) => {
-    const r = svg.current!.getBoundingClientRect()
+    const r = box.current!.getBoundingClientRect()
     const vx = ((ev.clientX - r.left) / r.width) * VW, vy = ((ev.clientY - r.top) / r.height) * VH
+    if (show.current) show.current.finger = { x: vx, y: vy }
     return [(vy - P) / S, (vx - P) / S] as const
   }
   const inDots = (r: number, c: number) => r >= 0 && r <= h && c >= 0 && c <= w
@@ -248,17 +242,17 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
     return null
   }
   function down(ev: RPointerEvent) {
-    if (solved) return
-    ev.currentTarget.setPointerCapture(ev.pointerId)
     const [gr, gc] = toGrid(ev)
+    setKeys(null)
+    if (solved) { if (scooped) tapCell(Math.floor(gr), Math.floor(gc)); else show.current?.hurry(); return }
+    ev.currentTarget.setPointerCapture(ev.pointerId)
     const dr = Math.round(gr), dc = Math.round(gc)
     const onDot = inDots(dr, dc) && Math.hypot(gr - dr, gc - dc) < 0.3
-    drag.current = { dot: onDot ? [dr, dc] : null, tap: onDot ? null : nearestEdge(gr, gc), moved: false, base: snap, cur: snap }
+    drag.current = { dot: onDot ? [dr, dc] : null, tap: onDot ? null : nearestEdge(gr, gc), moved: false, base: prev.current, cur: prev.current }
   }
   function move(ev: RPointerEvent) {
-    const dg = drag.current
+    const dg = drag.current, [gr, gc] = toGrid(ev)
     if (!dg) return
-    const [gr, gc] = toGrid(ev)
     const dr = Math.round(gr), dc = Math.round(gc)
     if (!dg.dot) {
       // A tap that wanders onto a dot becomes a drag from there.
@@ -273,30 +267,60 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
     put(next, e, next.marks[e] === LINE ? UNKNOWN : LINE, r0 * (w + 1) + c0)
     if (!dg.moved) { setHist(hs => [...hs.slice(-60), dg.base]); setActed(true) }
     dg.moved = true; dg.cur = next; dg.dot = [dr, dc]
-    setSnap(next); setRay(null)
+    lay(next)
+    if (prev.current.info.solved) drag.current = null
     setHint(x => (x && x.level < 3 && open(x.step, next.marks) ? x : null))
   }
-  function up() {
+  function up(ev: RPointerEvent) {
     const dg = drag.current
     drag.current = null
+    if (ev.pointerType !== 'mouse') away()
     if (!dg || dg.moved || dg.tap === null) return
     const e = dg.tap, cur = marks[e]
-    const next = copy(snap)
+    const next = copy(prev.current)
     const [a] = edgeEnds(w, h, e)
     put(next, e, cur === UNKNOWN ? LINE : cur === LINE ? CROSS : UNKNOWN, a[0] * (w + 1) + a[1])
     commit(next)
   }
+  const away = () => { if (show.current) show.current.finger = null }
   function undo() {
-    if (!hist.length) return
-    setSnap(hist[hist.length - 1]); setHist(hs => hs.slice(0, -1)); setRay(null); sfx.loopErase()
+    if (!hist.length || solved) return
+    setHist(hs => hs.slice(0, -1)); lay(hist[hist.length - 1])
   }
   function clear() {
-    if (!marks.some(v => v !== UNKNOWN)) return
-    sfx.loopErase(); commit({ marks: new Int8Array(E), from: new Int16Array(E).fill(-1) })
+    if (solved || !marks.some(v => v !== UNKNOWN)) return
+    commit(blank())
+  }
+
+  // ----- keyboard: a finger that walks from gumdrop to gumdrop -----
+  const [keys, setKeys] = useState<Keys | null>(null)
+  const [said, setSaid] = useState('')
+  useEffect(() => { if (show.current) show.current.cursor = keys && { dot: keys.r * (w + 1) + keys.c, holds: keys.hand === 'rope', cross: keys.hand === 'cross' } })
+  const where = (r: number, c: number) => `Row ${r + 1}, column ${c + 1}`
+  function key(ev: RKeyboardEvent) {
+    if (solved || ev.metaKey || ev.ctrlKey || ev.altKey) return
+    const at = keys ?? { r: 0, c: 0, hand: null }, k = ev.key.toLowerCase()
+    const way = { arrowup: [-1, 0], arrowdown: [1, 0], arrowleft: [0, -1], arrowright: [0, 1] }[k]
+    if (way) {
+      ev.preventDefault()
+      const r = at.r + way[0], c = at.c + way[1]
+      if (!inDots(r, c)) { setSaid('The edge of the board.'); return }
+      if (!at.hand) { setKeys({ ...at, r, c }); setSaid(`${where(r, c)}.`); return }
+      const e = r === at.r ? hEdge(w, r, Math.min(c, at.c)) : vEdge(w, h, Math.min(r, at.r), c), was = prev.current.marks[e], next = copy(prev.current)
+      const v = at.hand === 'rope' ? (was === LINE ? UNKNOWN : LINE) : was === CROSS ? UNKNOWN : CROSS
+      put(next, e, v, at.r * (w + 1) + at.c); commit(next)
+      // A ✕ is marked from where you stand. The rope comes along.
+      if (at.hand === 'rope') setKeys({ ...at, r, c }); else setKeys({ ...at, hand: null })
+      setSaid(`${v === LINE ? 'Rope to' : v === CROSS ? '✕ towards' : 'Cleared to'} ${where(r, c).toLowerCase()}.`)
+    } else if (k === ' ' || k === 'enter') { ev.preventDefault(); const hand = at.hand === 'rope' ? null : 'rope'; setKeys({ ...at, hand }); setSaid(hand ? 'Rope in hand.' : 'Let go of the rope.') }
+    else if (k === 'x') { const hand = at.hand === 'cross' ? null : 'cross'; setKeys({ ...at, hand }); setSaid(hand ? 'Press an arrow to mark that side ✕.' : 'No ✕.') }
+    else if (k === 'z' || k === 'backspace') { ev.preventDefault(); undo(); setSaid('Undone.') }
+    else if (k === 'escape' && at.hand) setKeys({ ...at, hand: null })
   }
 
   function tapCell(r: number, c: number) {
-    if (!solved) return
+    if (r < 0 || r >= h || c < 0 || c >= w) return
+    show.current?.tap(r, c)
     sfx.loopPop()
     const n = crossings(w, h, marks, r, c).length
     setRay(x => ({ r, c, n: (x?.n ?? 0) + 1 }))
@@ -305,7 +329,7 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
   }
 
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} kicker={kicker} headline="One sweet loop!"
+    <Celebrate stars={won.stars} rang perfect={won.stars === 3} reward={won.reward} kicker={kicker} headline="One sweet loop!"
       sub={won.newBest ? `New best on ${level}` : sours ? 'Can you close one without a sour loop?' : 'Not a single sour loop'}
       onAgain={onNext} againLabel="Next board"
       tiles={<>
@@ -349,77 +373,40 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
         <button type="button" aria-label="Clear the board" onClick={clear} className="grid h-11 w-11 place-items-center rounded-xl text-muted hover:text-ink"><Icon name="refresh" size={20} /></button>
       </div>
 
-      <div className="relative mx-auto w-full max-w-[440px]">
+      <div className="relative mx-auto w-full max-w-[max(260px,min(440px,52svh))]">
         <AnimatePresence>{streak >= 2 && !solved && <motion.span key={streak} className="absolute -top-4 right-0 z-10 rounded-full px-2.5 py-0.5 font-display text-sm font-bold"
           style={{ background: PALETTE.mint[0], color: PALETTE.mint[2], boxShadow: `0 3px 0 ${PALETTE.mint[1]}` }}
           initial={reduce ? false : { scale: 0, rotate: -15, y: 8 }} animate={{ scale: reduce ? 1 : [0, 1.4, 1], rotate: 0, y: 0 }} exit={{ scale: 0, opacity: 0 }} transition={{ duration: 0.35 }}>
           {streak} sweets in a row
         </motion.span>}</AnimatePresence>
-        <motion.div animate={shake}>
-          <Tray dark={dark}>
-            <svg ref={svg} viewBox={`0 0 ${VW} ${VH}`} className="block w-full touch-none select-none" role="img" aria-label={`Loop board, ${w} by ${h}`}
-              onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null }}>
-              {/* the candy jar: the inside fills ring by ring after a solve */}
-              {solved && b.inside.map((isIn, i) => {
-                if (!isIn) return null
-                const r = Math.floor(i / w), c = i % w, [x, y] = mid(r, c)
-                return <Candy key={`in${i}`} x={x} y={y} kind={(r * 3 + c * 5) % 4} color={RAINBOW[(r + c * 2) % RAINBOW.length]}
-                  delay={lap + 0.12 + ring[i] * 0.14} bump={ray && ray.r === r && ray.c === c ? ray.n : 0} />
-              })}
-
-              {/* tap targets for the ray, after a solve */}
-              {solved && b.inside.map((_, i) => {
-                const r = Math.floor(i / w), c = i % w
-                return <rect key={`t${i}`} x={P + c * S} y={P + r * S} width={S} height={S} fill="transparent" style={{ cursor: 'pointer' }} onPointerDown={ev => { ev.stopPropagation(); tapCell(r, c) }} />
-              })}
-
+        <Tray dark={dark}>
+          <div ref={box} tabIndex={0} role="application" aria-label={`Loop board, ${w} by ${h}. ${happy} of ${total} sweets happy.`} aria-describedby="loop-keys"
+            className="relative w-full touch-none select-none rounded-[20px]" style={{ aspectRatio: `${VW} / ${VH}`, cursor: solved ? 'pointer' : undefined }}
+            onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; away() }} onPointerLeave={ev => { if (ev.pointerType === 'mouse') away() }}
+            onKeyDown={key} onFocus={ev => { if (!solved && ev.currentTarget.matches(':focus-visible')) setKeys(k => k ?? { r: 0, c: 0, hand: null }) }} onBlur={() => setKeys(null)}>
+            {/* under the canvas: the ring round what a hint means */}
+            <svg viewBox={`0 0 ${VW} ${VH}`} className="pointer-events-none absolute inset-0 size-full" aria-hidden>
+              {[...glowCells].map(i => { const [x, y] = mid(Math.floor(i / w), i % w); return <HintRing key={`c${i}`} x={x} y={y - 1.5} /> })}
+              {[...glowDots].map(i => { const [x, y] = xy(Math.floor(i / (w + 1)), i % (w + 1)); return <HintRing key={`d${i}`} x={x} y={y} r={13} /> })}
+            </svg>
+            <LoopCanvas cv={cv} w={w} h={h} />
+            {/* over it: gaps a hint points at, Yum!, and the ray after a solve */}
+            <svg viewBox={`0 0 ${VW} ${VH}`} className="pointer-events-none absolute inset-0 z-20 size-full" aria-hidden>
               {gaps.map(g => <HintGap key={`g${g.e}`} {...edgeXY(w, h, g.e)} mark={g.mark} />)}
-
-              {Array.from(marks, (v, e) => {
-                if (v !== CROSS) return null
-                const { x1, y1, x2, y2 } = edgeXY(w, h, e)
-                return <Cross key={`x${e}`} x={(x1 + x2) / 2} y={(y1 + y2) / 2} dark={dark} />
-              })}
-
-              <motion.g animate={sour && !reduce ? { y: [0, -3, 2, -1, 0] } : { y: 0 }} transition={{ duration: 0.45 }}>
-                {Array.from(marks, (v, e) => {
-                  if (v !== LINE) return null
-                  const [a, z] = edgeEnds(w, h, e), from = snap.from[e]
-                  const o = from === z[0] * (w + 1) + z[1] ? z : a, far = o === a ? z : a
-                  const [x1, y1] = xy(o[0], o[1]), [x2, y2] = xy(far[0], far[1])
-                  return <Rope key={`l${e}`} x1={x1} y1={y1} x2={x2} y2={y2} col={sour ? SOUR : ROPE} />
-                })}
-              </motion.g>
-
-              {solved && !reduce && info.path.length > 0 && <Gumball path={info.path} lap={lap} />}
-
-              {info.deg.map((deg, i) => {
-                const r = Math.floor(i / (w + 1)), c = i % (w + 1), [x, y] = xy(r, c)
-                return <Gumdrop key={`d${i}`} x={x} y={y} deg={deg} col={deg ? (sour ? SOUR : ROPE) : null} dark={dark} glow={glowDots.has(i)} />
-              })}
-
-              {puffs.map(p => <SprinklePuff key={p.id} x={p.x} y={p.y} seed={p.id} />)}
-
-              {clues.map((v, i) => {
-                if (v === null) return null
-                const r = Math.floor(i / w), c = i % w, [x, y] = mid(r, c), k = info.count[i]
-                const state: SweetState = k === v ? 'met' : k > v ? 'over' : 'open'
-                return <Sweet key={`c${i}`} x={x} y={y} v={v} state={state} dark={dark} hidden={solved && b.inside[i]} glow={glowCells.has(i)} />
-              })}
-
               <AnimatePresence>
                 {yums.map(y => { const [x, yy] = mid(Math.floor(y.cell / w), y.cell % w); return <YumWord key={y.id} x={x} y={yy - S / 2 + 6} word={y.word} /> })}
               </AnimatePresence>
-
               <AnimatePresence>{ray && <Ray key={`ray${ray.n}`} r={ray.r} c={ray.c} w={w} h={h} marks={marks} />}</AnimatePresence>
             </svg>
-          </Tray>
-        </motion.div>
+          </div>
+        </Tray>
+        <p id="loop-keys" className={keys ? 'mt-3 text-center text-sm font-semibold text-muted' : 'sr-only'}>Arrows move from gumdrop to gumdrop. Space takes the rope along, and again lets go. X, then an arrow, marks a ✕. Z undoes.</p>
+        <span className="sr-only" aria-live="polite">{said}</span>
       </div>
 
       <AnimatePresence>
-        {solved && (
-          <motion.div initial={reduce ? false : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 16, delay: reduce ? 0 : jarDone }}
+        {scooped && (
+          <motion.div initial={reduce ? false : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 16 }}
             className="mx-auto mt-3 w-fit rounded-full px-4 py-1.5 font-display text-lg font-bold" style={{ background: PALETTE.sun[0], color: PALETTE.sun[2], boxShadow: `0 4px 0 ${PALETTE.sun[1]}` }}>
             You boxed in {candies} {candies === 1 ? 'candy' : 'candies'}!
           </motion.div>
@@ -447,11 +434,12 @@ function Game({ board: b, level, kicker, onNext, onHelp, picker }: {
           <HoldBtn onDone={askHint}>{hint && hint.level < 3 && open(hint.step, marks) ? (hint.level === 2 ? 'Hold: do it (max 2 stars)' : 'Hold: show me where') : 'Hold for a hint'}</HoldBtn>
         </div>
       ) : (
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : jarDone + 0.3, type: 'spring', stiffness: 400, damping: 26 }}>
+        // It holds its place from the start, so nothing jumps while the scoop plays.
+        <motion.div inert={!scooped} initial={{ opacity: 0, y: 20 }} animate={scooped ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }} transition={{ delay: reduce || !scooped ? 0 : 0.3, type: 'spring', stiffness: 400, damping: 26 }}>
           <Card className="mt-3 text-center">
             <p className="font-display text-2xl font-bold text-ink">One loop, every sweet happy!</p>
             <div className="my-2 flex justify-center gap-1">{[0, 1, 2].map(s => (
-              <motion.span key={s} initial={reduce ? false : { scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: reduce ? 0 : jarDone + 0.5 + s * 0.15, type: 'spring', stiffness: 500, damping: 14 }}>
+              <motion.span key={s} initial={reduce ? false : { scale: 0, rotate: -30 }} animate={scooped || reduce ? { scale: 1, rotate: 0 } : { scale: 0, rotate: -30 }} transition={{ delay: reduce ? 0 : 0.5 + s * 0.15, type: 'spring', stiffness: 500, damping: 14 }}>
                 <Icon name="star" size={34} className={s < (won?.stars ?? stars) ? 'text-sun' : 'text-line'} fill="currentColor" />
               </motion.span>))}</div>
             <p className="mb-3 text-sm font-semibold text-muted">

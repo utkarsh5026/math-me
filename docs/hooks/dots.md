@@ -1,10 +1,10 @@
 # Dots
 
-> Mode `dots` · Page `src/pages/Dots.tsx` · Logic `src/lib/dots.ts` · How to play: none yet
+> Mode `dots` · Page `src/pages/Dots.tsx` · Logic `src/lib/dots.ts` · Show `src/components/dotsShow.ts` · How to play `src/lib/dotsHowto.ts`
 
 ## The fun
 
-Picked tiles stacking onto the prism, colours cancelling with a pop, the table clearing and refilling.
+Fireflies flying up from a card, two of a colour leaving the lantern hand in hand, the table clearing and refilling.
 
 ## Why people stop
 
@@ -45,7 +45,7 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 **Status:** 💡 · **Pull:** personal best
 
-**What the player sees.** A thin bar under the prism: where you were at this card in your best deck.
+**What the player sees.** A thin bar under the lantern: where you were at this card in your best deck.
 
 **Fairness.** Your own past run.
 
@@ -79,4 +79,5 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ## Log
 
+- 2026-12-31 · #181 · The prism is a lantern full of fireflies now ([`docs/feel`](../feel/games-2-lift.md#dots)). Rules, clock, hints and XP unchanged. For dots-3 and dots-4, the couples on the branch already count groups in a row, and the last dance already differs with and without a hint.
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.

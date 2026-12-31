@@ -536,7 +536,7 @@ export default function BossBattle() {
     const answered = r.hits + r.misses
     const fresh = out.end.looks
     return (
-      <Celebrate reward={out.reward} mood={out.record ? 'party' : r.beaten > 0 ? 'cheer' : 'encourage'} party={out.record}
+      <Celebrate best={out.record} reward={out.reward} mood={out.record ? 'party' : r.beaten > 0 ? 'cheer' : 'encourage'} party={out.record}
         kicker={out.record ? 'NEW BEST FLOOR!' : `${bossAt(r.boss).name.toUpperCase()} WON THIS ONE`}
         headline={r.beaten === 0 ? 'Floor 1' : `${r.beaten} floor${r.beaten === 1 ? '' : 's'} cleared`} sub={style === 'clock' ? 'Clock' : 'No clock'}
         onAgain={start} againLabel="Climb again"

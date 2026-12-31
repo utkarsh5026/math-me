@@ -170,7 +170,7 @@ Checked out of tree on 2026-12-17 against today's word lists: of about 150 candi
 **Rules.**
 - A word's cost is 1 + the change in exact distance to the goal: 0, 1 or 2. The costs add up to the steps over par (`review`, tested on random walks).
 - The look back only talks about words the player used, so a retry is still a real solve. Seeing a shortest ladder ends the retries.
-- The better result is kept (`bestLeg`). A retry pays only the difference in XP (`retryXp`), records no session, and never earns the relay bonus. Pi's word stays used.
+- The better result is kept (`bestLeg`). A retry pays only the difference in XP (`retryXp`), records no session, and never earns the relay bonus. Hints count for that try only, as in G1, so a clean retry can still earn 3 stars.
 
 ---
 

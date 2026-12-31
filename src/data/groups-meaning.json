@@ -1,0 +1,66 @@
+{
+  "_about": "Word lists for Groups' meaning bins (groups-1 in docs/hooks/groups.md), written by hand and checked by a person. `in`: every everyday word (3 to 6 letters) that belongs in the bin. `never`: words someone could argue about, so Groups never deals them at all. `two`: words with a second everyday meaning, the bin's meaning first, shown on the end screen when the word was a trap. src/lib/groups.test.ts holds the lists to the rules.",
+  "bins": {
+    "creature": {
+      "in": ["bat", "bear", "bird", "bug", "bull", "cat", "cattle", "cow", "cuckoo", "doe", "dog", "duck", "eagle", "fish", "fly", "frog", "goat", "hog", "horse", "insect", "lark", "lion", "mice", "mole", "monkey", "mouse", "parrot", "pig", "pigeon", "pup", "python", "rabbit", "ram", "rat", "seal", "sheep", "snail", "tiger", "toad", "weasel", "whale", "wolf", "wombat", "worm", "wren"],
+      "never": ["animal", "bass", "beast", "buck", "dragon", "flies", "guinea", "herd", "human", "kid", "kit", "leach", "pet", "ray", "sole", "steer", "tick", "yeti"]
+    },
+    "wear": {
+      "in": ["anorak", "belt", "bib", "boot", "cap", "coat", "crown", "dress", "glove", "gown", "hat", "helmet", "jacket", "jeans", "mask", "ring", "scarf", "shirt", "shoe", "skirt", "sock", "suit", "tie", "watch"],
+      "never": ["badge", "band", "beard", "bow", "brief", "button", "cast", "chain", "clip", "clog", "cloth", "clothe", "collar", "cotton", "fur", "gear", "glass", "heel", "lens", "pad", "pant", "patch", "pin", "pocket", "pump", "ribbon", "short", "slip", "spur", "stole", "top", "wear", "wore", "worn", "wrap"]
+    },
+    "vehicle": {
+      "in": ["boat", "bus", "car", "coach", "jet", "kayak", "lorry", "metro", "plane", "rocket", "ship", "subway", "taxi", "train", "truck", "van"],
+      "never": ["craft", "cruise", "cycle", "engine", "estate", "fleet", "flight", "float", "junk", "launch", "lift", "motor", "punt", "rail", "ride", "sail", "tank", "tube", "vessel"]
+    },
+    "weather": {
+      "in": ["breeze", "cloud", "fog", "hail", "mist", "rain", "shower", "snow", "storm", "sun", "sunny", "wind"],
+      "never": ["autumn", "bolt", "bright", "calm", "clear", "cold", "cool", "damp", "draft", "dreary", "dry", "dull", "fair", "fine", "flood", "foul", "freeze", "front", "frozen", "hazy", "heat", "hot", "ice", "mild", "rained", "spring", "summer", "warm", "wet", "winter"]
+    }
+  },
+  "two": {
+    "bat": ["an animal that flies at night", "a stick for hitting a ball"],
+    "bear": ["a big furry animal", "to put up with something"],
+    "bug": ["a small insect", "a mistake in a computer program"],
+    "bull": ["a male cow", "the middle of a dartboard"],
+    "duck": ["a bird that swims", "to bend down quickly"],
+    "fly": ["a small buzzing insect", "to move through the air"],
+    "hog": ["a big pig", "to keep more than your share"],
+    "lark": ["a small singing bird", "a bit of silly fun"],
+    "mole": ["an animal that digs tunnels", "a small dark spot on your skin"],
+    "mouse": ["a small animal with a long tail", "the thing you slide to point on a computer"],
+    "parrot": ["a bright bird that can copy speech", "to repeat words without thinking"],
+    "python": ["a long snake that squeezes", "a language for writing computer programs"],
+    "ram": ["a male sheep", "to crash into something hard"],
+    "seal": ["a sea animal with flippers", "to close something tightly"],
+    "wolf": ["a wild animal like a big dog", "to eat very fast"],
+    "belt": ["a band you wear round your waist", "to hit something hard"],
+    "boot": ["a tall, strong shoe", "to start up a computer"],
+    "cap": ["a soft hat with a peak", "the lid of a bottle"],
+    "coat": ["what you wear to keep warm outside", "a layer of paint"],
+    "crown": ["what a king or queen wears", "the top of your head"],
+    "dress": ["clothing with a top and skirt in one", "to clean and cover a cut"],
+    "jacket": ["a short coat", "the paper cover on a book"],
+    "mask": ["what you wear over your face", "to hide something"],
+    "ring": ["a small band for your finger", "the sound a bell makes"],
+    "skirt": ["clothing that hangs from your waist", "to go round the edge of something"],
+    "sock": ["what you wear inside a shoe", "to punch hard"],
+    "suit": ["a jacket and trousers that match", "hearts, clubs, diamonds or spades"],
+    "tie": ["a strip of cloth worn round the neck", "a game that ends level"],
+    "watch": ["a small clock on your wrist", "to look at something for a while"],
+    "coach": ["a big bus for long trips", "someone who trains a team"],
+    "jet": ["a very fast plane", "a thin, strong spray of water"],
+    "plane": ["a flying machine with wings", "a perfectly flat surface"],
+    "rocket": ["what carries people into space", "a salad leaf with a peppery taste"],
+    "ship": ["a very big boat", "to send goods to someone"],
+    "subway": ["a train that runs underground", "a path that goes under a road"],
+    "taxi": ["a car you pay to ride in", "to roll along the runway, as a plane does"],
+    "train": ["carriages that run on rails", "to practise for a sport"],
+    "breeze": ["a light wind", "something very easy to do"],
+    "cloud": ["a white or grey puff in the sky", "computers that keep your files online"],
+    "hail": ["small balls of ice that fall from the sky", "to call or wave to a taxi"],
+    "shower": ["a short fall of rain", "a spray of water you wash under"],
+    "storm": ["strong wind with heavy rain", "to rush off angrily"],
+    "wind": ["moving air", "to twist something round and round"]
+  }
+}

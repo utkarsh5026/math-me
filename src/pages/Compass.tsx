@@ -156,7 +156,7 @@ function Game({ level, onAgain, onHelp, picker }: { level: Level; onAgain: () =>
   if (won && celebrate) {
     const total = RUN * count
     return (
-      <Celebrate reward={won.reward} kicker={`${level.toUpperCase()} · COMPASS`} mood={won.stars === 3 ? 'starstruck' : 'party'}
+      <Celebrate stars={won.stars} perfect={won.stars === 3} reward={won.reward} kicker={`${level.toUpperCase()} · COMPASS`} mood={won.stars === 3 ? 'starstruck' : 'party'}
         headline={won.placed === total ? 'Every buddy found!' : `${won.placed} of ${total} found`}
         sub={won.placed === total ? 'Five skies, not one buddy lost.' : 'Miss two or fewer in a run for 2 stars, none for 3.'}
         onAgain={onAgain} againLabel="New run"

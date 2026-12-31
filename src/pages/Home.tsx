@@ -1,15 +1,19 @@
 import { Link } from 'react-router-dom'
-import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useState } from 'react'
-import Mascot from '../components/Mascot'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import HomeHero from '../components/buddies/HomeHero'
+import Meet, { haveMet } from '../components/buddies/Meet'
+import RivalCard from '../components/buddies/RivalCard'
 import { Chip, Pill, Ring, type Tone } from '../components/ui'
 import { Icon, type IconName } from '../components/icons'
 import MiniArt from '../components/MiniArt'
 import { MiniDaily } from '../components/MiniTraining'
 import { ALL_PUZZLES, TRAINING, type Game } from '../components/games'
 import { PALETTE } from '../components/ui'
+import { DailyCard } from '../components/DailyPieces'
 import WhatsNew from '../components/WhatsNew'
-import { freezesUsedOnOpen, markNewsSeen, streak, update, useData } from '../lib/storage'
+import GameSearch, { SearchDoor, useGameSearch } from '../components/GameSearch'
+import { freezesUsedOnOpen, markNewsSeen, playedOn, streak, update, useData } from '../lib/storage'
 import { NEWS, newsOnOpen, recentNews, unseenNews, type NewsItem } from '../lib/news'
 import { dayKey, dayNumber } from '../lib/dates'
 import { chestAvailable, levelInfo } from '../lib/game'
@@ -38,6 +42,9 @@ const LOOK: Record<Kind, { icon: IconName; tone: Tone }> = {
   shapes: { icon: 'fold', tone: 'sky' },
   words: { icon: 'ladder', tone: 'mint' },
 }
+
+/** The games against Ip, for its card. */
+const RIVALS = GROUPS.find(g => g.k === 'pi')!.modes
 
 const BY_MODE = new Map<string, Game & { mode: PuzzleMode }>(ALL_PUZZLES.map(g => [g.mode, g]))
 const gameOf = (m: PuzzleMode) => BY_MODE.get(m)
@@ -92,7 +99,7 @@ function Picker({ newcomer, answer, seed, played, fresh, onPick, onReset }: {
             if (!g) return null
             return (
               <motion.div key={m} variants={{ h: { x: i % 2 ? 60 : -60, opacity: 0, rotate: i % 2 ? 4 : -4 }, s: { x: 0, opacity: 1, rotate: 0, transition: { type: 'spring', stiffness: 260, damping: 18 } } }}>
-                {i === 0 && <div className="mb-1.5 ml-2 text-xs font-extrabold tracking-widest text-muted">PI'S PICK</div>}
+                {i === 0 && <div className="mb-1.5 ml-2 text-xs font-extrabold tracking-widest text-muted">{answer === 'pi' ? 'IP DARES YOU' : 'PI\'S PICK'}</div>}
                 <GameBanner g={{ ...g, sub: WHY[m] ?? g.sub }} fresh={fresh.has(m)} still />
               </motion.div>
             )
@@ -144,7 +151,7 @@ export default function Home() {
   const d = useData()
   const theme = useTheme()
   const today = dayKey()
-  const played = d.sessions.filter(s => s.day === today).length
+  const played = playedOn(d.sessions, today)
   const goal = d.dailyGoal
   const st = streak(d.sessions, today, d.frozenDays)
   const due = Object.values(d.cards).filter(c => c.due <= dayNumber()).length
@@ -164,29 +171,50 @@ export default function Home() {
   const pick = (a: Answer) => { sfx.pick(); setAnswer(a); setSeed(x => x + 1); setCheer(c => c + 1) }
   const extra = ungrouped()
 
+  const finder = useGameSearch()
   // What's new: opens by itself for a returning player with unseen news; the sparkle button opens recent news any time.
   const recent = recentNews(today)
   const unseen = unseenNews(d.news, today)
-  const [news, setNews] = useState<readonly NewsItem[] | null>(() => newsOnOpen(d.sessions.length > 0, d.news, today) ? unseen : null)
+  const [news, setNews] = useState<readonly NewsItem[] | null>(() => haveMet() && newsOnOpen(d.sessions.length > 0, d.news, today) ? unseen : null)
+  // The opening comes once, before anything else; news waits for the next visit, so nobody closes two things in a row.
+  const [meet, setMeet] = useState(() => !haveMet()), met = useCallback(() => setMeet(false), [])
   // Closing means caught up: older news the sheet had no room for doesn't come back next visit.
   const closeNews = () => { markNewsSeen(NEWS.map(n => n.id)); setNews(null) }
   // A brand-new player starts with everything; only what ships after today is news to them.
   useEffect(() => { if (!d.sessions.length && unseen.length) markNewsSeen(NEWS.map(n => n.id)) }, [d.sessions.length, unseen.length])
 
-  const title = answer !== null ? (answer === 'surprise' ? 'Ooh, try one of these!' : 'Then you\'ll like these!')
-    : newcomer ? 'What sounds fun right now?'
+  const title = answer !== null ? (answer === 'surprise' ? 'Ooh, try one of these!' : answer === 'pi' ? 'You want to take on Ip?' : 'Then you\'ll like these!')
+    : newcomer ? 'What sounds fun?'
     : played === 0 ? 'Puzzle time!' : played < goal ? 'Nice, keep going!' : 'You did it today!'
-  const line = answer !== null ? 'The top one is my favourite to start with.'
-    : freezesUsedOnOpen() ? `Phew! A streak freeze saved your ${st}-day streak.`
-    : newcomer ? 'Hi, I\'m Pi! Pick one and I\'ll find you a game. No rules to read: the first boards show you how.'
-    : played === 0 ? (st ? `Keep your ${st}-day streak alive with one puzzle.` : 'Pick a puzzle and see how far you get. Ready?')
-    : played < goal ? `${played} of ${goal} games done today. ${goal - played} more completes your goal and opens a chest!`
-    : chest ? 'Goal complete! Your chest is waiting at the end of your next game.'
-    : 'Daily goal smashed. Anything more is bonus XP!'
+  const line = answer !== null ? (answer === 'pi' ? 'It\'s sneaky. I\'m with you!' : 'Start with the top one.')
+    : freezesUsedOnOpen() ? `Phew! A freeze saved your ${st}-day streak.`
+    : newcomer ? 'Pick one and I\'ll find you a game.'
+    : played === 0 ? (st ? `One puzzle keeps your ${st}-day streak going.` : 'See how far you get. Ready?')
+    : played < goal ? `${goal - played} more and today\'s chest opens!`
+    : chest ? 'Your chest is waiting at the end of your next game.'
+    : 'Anything more is bonus XP!'
+
+  // The page goes to sleep and wakes up with the sky instead of snapping. Only what's on screen fades: a long list would make a phone stutter.
+  const page = useRef<HTMLDivElement>(null), was = useRef(theme), calm = !!useReducedMotion()
+  useLayoutEffect(() => {
+    if (was.current === theme) return
+    was.current = theme
+    if (calm || !page.current) return
+    const near = [...page.current.querySelectorAll<HTMLElement>('[data-fade], [data-fade] > *')].filter(e => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight }), all = [document.body, ...near]
+    for (const e of all) e.classList.add('dusk')
+    const off = () => { for (const e of all) e.classList.remove('dusk') }, t = window.setTimeout(off, 1700)
+    return () => { clearTimeout(t); off() }
+  }, [theme, calm])
+
+  const covered = finder.open || !!news?.length || meet
+  const door = <SearchDoor show={finder.show} quiet={covered} className="mt-6" />
+
+  const rival = <RivalCard games={RIVALS.map(gameOf).filter(g => g !== undefined)} held={covered} />
 
   return (
-    <div>
-      <div className="flex items-center justify-between gap-2">
+    <>
+    <div ref={page} inert={finder.open || meet}>
+      <div data-fade className="flex items-center justify-between gap-2">
         <div className="flex gap-2">
           {/* Counters start to mean something once they move, so a zero stays hidden. */}
           {st > 0 && <Pill icon="flame" color="light-dark(#e8590c, #ff8a4c)" title="Day streak">{st}</Pill>}
@@ -219,15 +247,14 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="mt-5 flex items-center gap-3">
-        <Mascot mood={cheer ? (answer === 'surprise' ? 'party' : 'cheer') : freezesUsedOnOpen() ? 'relieved' : played >= goal ? 'proud' : 'greet'} play={cheer} size={104} tappable dozes />
-        <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 18, delay: 0.1 }}
-          key={title} className="relative flex-1 rounded-3xl bg-card px-4 py-3.5 shadow-[0_4px_0_var(--color-side)]">
-          <span className="absolute top-1/2 -left-2 size-4 -translate-y-1/2 rotate-45 bg-card" aria-hidden="true" />
-          <div className="relative font-display text-xl font-bold leading-tight">{title}</div>
-          <div className="relative mt-0.5 font-semibold text-muted">{line}</div>
-        </motion.div>
-      </div>
+      <HomeHero title={title} line={line} dark={theme === 'dark'} held={covered} cheer={cheer} feel={answer === 'surprise' ? 'party' : answer === 'pi' ? 'shock' : 'happy'}
+        hello={played >= goal ? 'proud' : freezesUsedOnOpen() ? 'love' : 'hello'} />
+
+      {/* The Daily Puzzle leads for anyone who has played. A first-time player meets it after Pi's question, which starts them on something easier. */}
+      {!newcomer && <div data-fade className="mt-6"><DailyCard today={today} /></div>}
+
+      {/* A newcomer has Pi's question first, so for them the search waits by the full list. */}
+      {!newcomer && door}
 
       {lastGame && answer === null && (
         <div className="mt-6">
@@ -236,9 +263,16 @@ export default function Home() {
         </div>
       )}
 
+      {!newcomer && rival}
+
       <Picker newcomer={newcomer} answer={answer} seed={seed} played={playedModes} fresh={fresh} onPick={pick} onReset={() => setAnswer(null)} />
 
-      <button type="button" onClick={() => { sfx.tap(); setAll(x => !x) }} aria-expanded={all}
+      {newcomer && rival}
+
+      {newcomer && <div data-fade className="mt-9"><DailyCard today={today} /></div>}
+
+      {newcomer && door}
+      <button type="button" onClick={() => { sfx.tap(); setAll(x => !x) }} aria-expanded={all} data-fade
         className="mt-9 flex w-full items-center justify-between gap-3 rounded-3xl bg-card px-4 py-3 shadow-[0_4px_0_var(--color-side)]">
         <span className="font-display text-2xl font-bold">{all ? 'All games' : `See all ${ALL_PUZZLES.length + TRAINING.length + 1} games`}</span>
         <span className="flex items-center gap-3 font-bold text-muted">
@@ -295,7 +329,10 @@ export default function Home() {
       )}
       </AnimatePresence>
 
-      <AnimatePresence>{news && news.length > 0 && <WhatsNew items={news} onClose={closeNews} />}</AnimatePresence>
+      <AnimatePresence>{news && news.length > 0 && !finder.open && <WhatsNew items={news} onClose={closeNews} />}</AnimatePresence>
     </div>
+    <AnimatePresence>{meet && <Meet key="meet" dark={theme === 'dark'} onDone={met} />}</AnimatePresence>
+    <AnimatePresence>{finder.open && <GameSearch key="find" close={finder.close} />}</AnimatePresence>
+    </>
   )
 }

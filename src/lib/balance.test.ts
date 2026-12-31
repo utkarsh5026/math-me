@@ -37,7 +37,7 @@ describe('balance rules', () => {
     expect(LEVELS.every(l => startHyps(l).length <= capacity(LEVEL[l].weighs))).toBe(true)
   })
 
-  it('reads the seesaw: a heavy coin on the left sends it down, a light one sends it up', () => {
+  it('reads the trays: a heavy coin on the left sends it down, a light one sends it up', () => {
     const p: Place = ['L', 'R', null]
     expect(outOf({ c: 0, d: 1 }, p)).toBe(1)
     expect(outOf({ c: 0, d: -1 }, p)).toBe(-1)
@@ -177,7 +177,7 @@ describe("Pi's lines (balance-2)", () => {
     expect(PI_CORNERED.length).toBeGreaterThanOrEqual(3)
   })
 
-  it('only names the end that went down, and never says the fake is on the seesaw after an even result', () => {
+  it('only names the tray that went down, and never says the fake is on a tray after an even result', () => {
     for (const l of PI_LINES[1]) { expect(l.text).toMatch(/left/i); expect(l.text).not.toMatch(/right/i) }
     for (const l of PI_LINES[-1]) { expect(l.text).toMatch(/right/i); expect(l.text).not.toMatch(/left/i) }
     for (const l of PI_LINES[0]) expect(l.text).not.toMatch(/left|right|down|dips|sinks/i)

@@ -9,10 +9,12 @@ import { formatMs } from '../lib/dates'
 import { CountUp } from './ui'
 
 /** Celebrate, filled in for drill-based games: tiles, missed problems, and a tip about the weakest operation. */
-export default function DrillResults({ result, reward, kicker, headline, sub, onAgain, againLabel, extra, record }: {
+export default function DrillResults({ result, reward, kicker, headline, sub, onAgain, againLabel, extra, record, rang }: {
   result: DrillResult; reward: Reward; kicker: string; headline: ReactNode; sub?: ReactNode; onAgain: () => void; againLabel?: string; extra?: ReactNode
   /** A new best: Pi is starstruck. */
   record?: boolean
+  /** The strip has already sounded the end of the run. */
+  rang?: boolean
 }) {
   const s = summarise(result)
   const missed = result.answers.filter(a => !a.correct)
@@ -22,7 +24,7 @@ export default function DrillResults({ result, reward, kicker, headline, sub, on
   const mood = s.n === 0 ? 'shrug' : record ? 'starstruck' : s.accuracy >= 0.8 ? 'party' : s.accuracy >= 0.5 ? 'proud' : 'encourage'
 
   return (
-    <Celebrate reward={reward} mood={mood} kicker={kicker} headline={headline} sub={sub} onAgain={onAgain} againLabel={againLabel}
+    <Celebrate best={record} rang={rang} over reward={reward} mood={mood} kicker={kicker} headline={headline} sub={sub} onAgain={onAgain} againLabel={againLabel}
       tiles={<>
         <PopTile label="ACCURACY" tone="mint"><CountUp to={Math.round(s.accuracy * 100)} format={n => `${Math.round(n)}%`} /></PopTile>
         <PopTile label="BEST COMBO" tone="orange">{result.bestCombo}</PopTile>

@@ -64,11 +64,26 @@ describe('puzzle stats', () => {
     expect(puzzleTotals(puzzleStats(getData()))).toEqual({ solves: 4, parHit: 1, parOf: 2, proved: 2 })
   })
 
+  it("Pour counts every board of a Flood run and shows the best run", () => {
+    update(d => { d.best['flood:run'] = 6; d.sessions = [s('pour', { par: true, stars: 3 }), s('pour', { correct: 6, attempted: 7, tag: 'flood:run' }), s('pour', { correct: 0, attempted: 1, tag: 'flood:run' })] })
+    expect(stat('pour')).toMatchObject({ solves: 7, par: { hit: 1, of: 1 }, notes: [{ label: 'Best Flood run', text: '6 boards' }] })
+    update(d => { d.best['flood:run'] = 1 })
+    expect(stat('pour').notes).toEqual([{ label: 'Best Flood run', text: '1 board' }])
+  })
+
   it('Nim: wins, the hardest level beaten and the best streak there', () => {
     update(d => { d.best['nim:Easy'] = 4; d.sessions = [s('nim', { tag: 'nim:Easy' }), s('nim', { tag: 'nim:Easy' })] })
     expect(stat('nim')).toMatchObject({ solves: 2, notes: [{ label: 'Beaten on', text: 'Easy' }, { label: 'Best streak', text: '4' }] })
     update(d => { d.sessions.push(s('nim', { tag: 'nim:Hard' })) })
     expect(stat('nim').notes).toEqual([{ label: 'Beaten on', text: 'Hard' }, { label: 'Best streak', text: '1' }]) // no saved best yet
+  })
+
+  it('Cut: wins, the hardest level beaten and the best streak there', () => {
+    expect(stat('cut')).toMatchObject({ solves: 0, notes: [] })
+    update(d => { d.best['cut:Easy'] = 3; d.sessions = [s('cut', { tag: 'cut:Learn' }), s('cut', { tag: 'cut:Easy' })] })
+    expect(stat('cut')).toMatchObject({ solves: 2, notes: [{ label: 'Beaten on', text: 'Easy' }, { label: 'Best streak', text: '3' }] })
+    update(d => { d.sessions.push(s('cut', { tag: 'cut:Hard' })) })
+    expect(stat('cut').notes).toEqual([{ label: 'Beaten on', text: 'Hard' }, { label: 'Best streak', text: '1' }]) // no saved best yet
   })
 
   it('Hex: wins, the biggest board beaten and the best streak at full strength', () => {
@@ -78,6 +93,13 @@ describe('puzzle stats', () => {
     expect(stat('hex')).toMatchObject({ solves: 3, notes: [{ label: 'Biggest board beaten', text: '5×5' }] })
     update(d => { d.best['hex:full'] = 2; d.sessions.push(s('hex', { tag: 'hex:5' })) })
     expect(stat('hex').notes).toEqual([{ label: 'Biggest board beaten', text: 'Full strength' }, { label: 'Full strength streak', text: '2' }])
+  })
+
+  it('Hex: a road counts each rival beaten, next to the plain boards', () => {
+    update(d => { d.best['hex:road'] = 2; d.sessions = [s('hex', { tag: 'hex:road:2', correct: 2, attempted: 5 }), s('hex', { tag: 'hex:road:0', correct: 0, attempted: 3 }), s('hex')] })
+    expect(stat('hex')).toMatchObject({ solves: 3, notes: [{ label: 'Furthest on the road', text: '2 of 6' }] })
+    update(d => { d.best['hex:road'] = 6; d.best['hex:crown'] = 1; d.sessions.push(s('hex', { tag: 'hex:road:6', correct: 6, attempted: 8 })) })
+    expect(stat('hex')).toMatchObject({ solves: 9, notes: [{ label: 'Furthest on the road', text: '6 of 6' }, { label: 'Hearts kept', text: '1 of 3' }] })
   })
 
   it('Balance: fakes found, the hardest level won and the best streak there', () => {
@@ -155,6 +177,14 @@ describe('puzzle stats', () => {
     expect(stat('pattern').par).toBeUndefined()
     update(d => { d.sessions = [] })
     expect(stat('pattern')).toMatchObject({ solves: 0, notes: [] })
+    // The Band: the hardest start that got a part in, with the old pads' notes after it.
+    update(d => {
+      d.sessions = [s('pattern', { tag: 'pattern:band:Warm-up', correct: 9, score: 9 }), s('pattern', { tag: 'pattern:band:Normal', correct: 1, score: 1 }), s('pattern', { tag: 'pattern:band:Tough', correct: 0, score: 0 })]
+      d.best = { 'pattern:band:Warm-up': 9, 'pattern:band:Normal': 1 }
+    })
+    expect(stat('pattern')).toMatchObject({ solves: 2, notes: [{ label: 'Best band, Normal', text: '1 part' }] })
+    update(d => { d.sessions = [...d.sessions.slice(0, 1), s('pattern', { tag: 'pattern:Learn', correct: 4, score: 6 })]; d.best = { 'pattern:band:Warm-up': 9 } })
+    expect(stat('pattern').notes).toEqual([{ label: 'Best band, Warm-up', text: '9 parts' }, { label: 'Hardest level', text: 'Learn' }])
   })
 
   it('Chime: grooves locked, the hardest level locked, and grooves locked in the first loop', () => {
@@ -205,6 +235,12 @@ describe('puzzle stats', () => {
     update(d => { d.sessions = [s('traffic', { tag: 'traffic:rush', correct: 2 })]; d.best['traffic:rush'] = 2 })
     expect(stat('traffic')).toMatchObject({ solves: 2, notes: [{ label: 'Best Rush hour', text: '2 at par' }] })
     update(d => { d.sessions = []; delete d.best['traffic:rush'] })
+  })
+
+  it('Traffic: Park it lots count as lots and towards par, with a hardest level of their own', () => {
+    update(d => { d.sessions = [s('traffic', { tag: 'traffic:Easy', par: true }), s('traffic', { tag: 'traffic:park:Easy', par: true }), s('traffic', { tag: 'traffic:park:Normal', par: false }), s('traffic', { tag: 'traffic:park:Hard', correct: 0 })] })
+    expect(stat('traffic')).toMatchObject({ solves: 3, par: { hit: 2, of: 3 }, notes: [{ label: 'Hardest level', text: 'Easy' }, { label: 'Hardest Park it', text: 'Normal' }] })
+    update(d => { d.sessions = [] })
   })
 
   it('Wrap: boards solved, par over solvable ones only, proofs, and the hardest level cleared', () => {
@@ -365,6 +401,19 @@ describe('Groups stats', () => {
   })
 })
 
+describe('Rule stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts rules proved, the hardest level proved and 3-star rules', () => {
+    expect(stat('rule')).toMatchObject({ solves: 0, notes: [] })
+    update(d => { d.sessions = [s('rule', { tag: 'rule:Easy', stars: 3 }), s('rule', { tag: 'rule:Medium', stars: 2 }), s('rule', { tag: 'rule:Hard', correct: 0 })] })
+    // Hard was tried but not proved, so the hardest level is Medium.
+    expect(stat('rule')).toMatchObject({ solves: 2, notes: [{ label: 'Hardest level', text: 'Medium' }, { label: '3-star rules', text: '1' }] })
+    update(d => { d.sessions = [s('rule', { tag: 'rule:Hard', stars: 1 })] })
+    expect(stat('rule').notes).toEqual([{ label: 'Hardest level', text: 'Hard' }])
+  })
+})
+
 describe('Keys stats', () => {
   beforeEach(() => resetAll())
 
@@ -439,5 +488,137 @@ describe('Gears stats', () => {
       ]
     })
     expect(stat('gears')).toMatchObject({ solves: 3, par: { hit: 1, of: 2 }, proved: 1, notes: [{ label: 'Hardest level', text: 'Easy' }] })
+  })
+})
+
+describe('Past Me stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts escapes and proofs, par over the escapes only, and the hardest level cleared', () => {
+    expect(stat('pastme')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, proved: 0, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('pastme', { tag: 'pastme:Easy', par: true }),
+        s('pastme', { tag: 'pastme:Medium', par: false }),
+        s('pastme', { tag: 'pastme:Medium', proved: true }),
+        s('pastme', { tag: 'pastme:Hard', correct: 0 }),
+      ]
+    })
+    expect(stat('pastme')).toMatchObject({ solves: 3, par: { hit: 1, of: 2 }, proved: 1, notes: [{ label: 'Hardest level', text: 'Medium' }] })
+  })
+})
+
+describe('Bridges stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts boards linked up and proved, the hardest level, and flawless boards, with no par', () => {
+    expect(stat('bridges')).toMatchObject({ solves: 0, proved: 0, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('bridges', { tag: 'bridges:Easy', stars: 3 }),
+        s('bridges', { tag: 'bridges:Medium', stars: 2, proved: true }),
+        s('bridges', { tag: 'bridges:Hard', correct: 0 }),
+      ]
+    })
+    expect(stat('bridges')).toMatchObject({ solves: 2, proved: 1, notes: [{ label: 'Hardest level', text: 'Medium' }, { label: 'Flawless boards', text: '1' }] })
+    expect(stat('bridges').par).toBeUndefined()
+  })
+})
+
+describe('Achoo stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts solved boards, par over them, and the hardest level cleared', () => {
+    expect(stat('achoo')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('achoo', { tag: 'achoo:Learn', par: true }),
+        s('achoo', { tag: 'achoo:Medium', par: false }),
+        s('achoo', { tag: 'achoo:Hard', correct: 0 }),
+      ]
+    })
+    expect(stat('achoo')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Medium' }] })
+  })
+})
+
+describe('Chaser stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts escapes, par over them, the hardest level escaped and the monsters you got away from', () => {
+    expect(stat('chaser')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('chaser', { tag: 'chaser:Learn', par: true }),
+        s('chaser', { tag: 'chaser:Easy', par: false }),
+        s('chaser', { tag: 'chaser:Learn:gobb', par: false }),
+        s('chaser', { tag: 'chaser:Hard', correct: 0 }),
+        s('chaser', { tag: 'chaser:Hard:floss', correct: 0 }),
+      ]
+    })
+    expect(stat('chaser')).toMatchObject({ solves: 3, par: { hit: 1, of: 3 }, notes: [{ label: 'Hardest level', text: 'Easy' }, { label: 'Monsters escaped', text: '2 of 5' }] })
+  })
+})
+
+describe('Cryptic stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts clues solved, no-slip no-hint ones as par, and how many were the day’s clue', () => {
+    expect(stat('cryptic')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('cryptic', { tag: 'cryptic:daily', par: true }),
+        s('cryptic', { tag: 'cryptic:practice', par: false }),
+        s('cryptic', { tag: 'cryptic:daily', correct: 0 }),
+      ]
+    })
+    expect(stat('cryptic')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Daily clues', text: '1' }] })
+  })
+})
+
+describe('Alibi stats', () => {
+  beforeEach(() => resetAll())
+
+  it('counts cases solved, clean ones as par, and the hardest level solved', () => {
+    expect(stat('alibi')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('alibi', { tag: 'alibi:easy', par: true }),
+        s('alibi', { tag: 'alibi:medium', par: false }),
+        s('alibi', { tag: 'alibi:hard', correct: 0 }),
+      ]
+    })
+    expect(stat('alibi')).toMatchObject({ solves: 2, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'medium' }] })
+  })
+})
+
+describe('Borders stats', () => {
+  beforeEach(() => resetAll())
+  it('counts cakes won and proved, par over the ones won, and the hardest level', () => {
+    expect(stat('borders')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, proved: 0, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('borders', { tag: 'borders:Easy', par: true }),
+        s('borders', { tag: 'borders:Medium', par: false }),
+        s('borders', { tag: 'borders:Medium', proved: true }),
+        s('borders', { tag: 'borders:Hard', correct: 0 }),
+      ]
+    })
+    expect(stat('borders')).toMatchObject({ solves: 3, proved: 1, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Medium' }] })
+  })
+})
+
+describe('Kitchen stats', () => {
+  beforeEach(() => resetAll())
+  it('counts dinners served and proved, par over the ones served, and the hardest level', () => {
+    expect(stat('kitchen')).toMatchObject({ solves: 0, par: { hit: 0, of: 0 }, proved: 0, notes: [] })
+    update(d => {
+      d.sessions = [
+        s('kitchen', { tag: 'kitchen:Easy', par: true }),
+        s('kitchen', { tag: 'kitchen:Medium', par: false }),
+        s('kitchen', { tag: 'kitchen:Medium', proved: true }),
+        s('kitchen', { tag: 'kitchen:Hard', correct: 0 }),
+      ]
+    })
+    expect(stat('kitchen')).toMatchObject({ solves: 3, proved: 1, par: { hit: 1, of: 2 }, notes: [{ label: 'Hardest level', text: 'Medium' }] })
   })
 })

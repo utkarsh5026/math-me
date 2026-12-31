@@ -1,53 +1,75 @@
+import { useEffect, useRef } from 'react'
 import HowTo, { type Aim } from './HowTo'
-import Mascot from './Mascot'
-import { Card } from './ui'
 import { CantBtn } from './PuzzleKit'
-import { Board, ProofCard, Tray } from './CheckoutPieces'
+import { ProofCard } from './CheckoutPieces'
+import { segmentSpot } from './CheckoutStage'
+import { HOUSE } from './checkoutHouse'
+import { CheckoutShow, type Hit, type Options } from './checkoutShow'
+import { makeCanvas, paint, useShow } from './show/stage'
 import type { Shot } from '../lib/howto'
-import { dartByLabel, par, spotOf } from '../lib/checkout'
-import { CHECKOUT_HOWTO, dartsOf, type CheckoutDemo, type CheckoutStep, type CheckoutTarget } from '../lib/checkoutHowto'
+import { dartByLabel, SPECS, spotOf } from '../lib/checkout'
+import { useTheme } from '../lib/theme'
+import { CHECKOUT_HOWTO, type CheckoutDemo, type CheckoutStep, type CheckoutTarget } from '../lib/checkoutHowto'
 
-/** Checkout's How to play: the steps in src/lib/checkoutHowto.ts, drawn with the game's own board. */
+/** Checkout's How to play: the steps in src/lib/checkoutHowto.ts, played by the real game. */
 export default function CheckoutHowTo({ onClose }: { onClose: () => void }) {
   return <HowTo<CheckoutDemo, CheckoutTarget, CheckoutStep> title="Checkout" steps={CHECKOUT_HOWTO} board={Sheet} onClose={onClose} />
 }
 
-const SAY: Record<string, { head: string; tone: 'mint' | 'coral' | 'sky' | 'orange' }> = {
-  par: { head: 'Checkout at par!', tone: 'mint' }, over: { head: 'Out, over par', tone: 'sky' },
-  bust: { head: 'Bust!', tone: 'coral' }, noout: { head: 'No checkout', tone: 'orange' }, proof: { head: 'Proved!', tone: 'mint' },
+const hit = (label: string): Hit => { const d = dartByLabel(label)!, [x, y] = spotOf(d); return { d, x, y } }
+const options = (demo: CheckoutDemo, dark: boolean): Options => ({ level: demo.card >= SPECS.Hard.lo ? 'Hard' : 'Easy', card: demo.card, quick: true, dark, make: makeCanvas })
+/** Seconds after the last dart that say the most: Pi is out, or the gate has rattled. */
+const TELLING = 0.7
+type Part = { demo: CheckoutDemo; hand: CheckoutTarget | null; dark: boolean }
+
+/** The house and the board, playing: each tap the demo makes is a real throw in the show. */
+function Moving({ demo, hand, dark }: Part) {
+  const show = useRef<CheckoutShow | null>(null), was = useRef<CheckoutDemo | null>(null), cv = useShow(show)
+  useEffect(() => {
+    const last = was.current
+    was.current = demo
+    // A loop starting over deals the card again.
+    if (!show.current || !last || demo.darts.length < last.darts.length || (last.verdict && !demo.verdict)) show.current = new CheckoutShow(options(demo, dark))
+    const s = show.current
+    s.setLook(dark, false)
+    for (const l of demo.darts.slice(s.darts.length)) s.throwAt(hit(l))
+    if (demo.verdict === 'proof') s.prove()
+  }, [demo, dark])
+  useEffect(() => { const s = show.current, h = hand?.startsWith('d:') ? hit(hand.slice(2)) : null; if (s) s.aim(h && !demo.verdict ? h : null) }, [hand, demo.verdict])
+  return <canvas ref={cv} className="block size-full" />
 }
 
-function Sheet(step: CheckoutStep, { demo, hand, taps }: Shot<CheckoutDemo, CheckoutTarget>, aim: Aim<CheckoutTarget>, still: boolean) {
-  const darts = dartsOf(demo)
-  const left = demo.card - darts.reduce((s, d) => s + d.v, 0)
-  const labels = [...new Set(step.frames.flatMap(f => (f.hand && f.hand.startsWith('d:') ? [f.hand.slice(2)] : [])))]
+/** One moment of it, for reduced motion. */
+function Still({ demo, dark }: Part) {
+  const cv = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const s = new CheckoutShow({ ...options(demo, dark), calm: true }), run = (sec: number) => { for (let t = 0; t < sec; t += 1 / 30) s.update(1 / 30) }
+    demo.darts.forEach((l, i) => { if (i) run(1); s.throwAt(hit(l)) })
+    run(TELLING); paint(cv.current, s)
+  }, [demo, dark])
+  return <canvas ref={cv} className="block size-full" />
+}
+
+function Sheet(step: CheckoutStep, shot: Shot<CheckoutDemo, CheckoutTarget>, aim: Aim<CheckoutTarget>, still: boolean) {
+  return <Game step={step} shot={shot} aim={aim} still={still} />
+}
+function Game({ step, shot: { demo, hand }, aim, still }: { step: CheckoutStep; shot: Shot<CheckoutDemo, CheckoutTarget>; aim: Aim<CheckoutTarget>; still: boolean }) {
+  const part = { demo, hand, dark: useTheme() === 'dark' }
+  const labels = [...new Set(step.frames.flatMap(f => (f.hand?.startsWith('d:') ? [f.hand.slice(2)] : [])))]
   const claims = step.frames.some(f => f.hand === 'cant')
-  const lit = hand?.startsWith('d:') && !demo.verdict ? dartByLabel(hand.slice(2)) : null
-  const say = demo.verdict ? SAY[demo.verdict] : null
   return (
     <div style={{ minHeight: 430 }} className="pt-1">
-      <div className="flex items-center justify-center gap-3">
-        <Mascot mood={demo.pi} rest="focus" play={taps} size={46} />
-        <div className="text-center">
-          <div className="text-[10px] font-extrabold tracking-widest text-muted">{darts.length ? `FROM ${demo.card} · LEFT` : 'LEFT'}</div>
-          <div className="num font-display text-4xl font-bold leading-none">{demo.verdict === 'bust' ? demo.card : left}</div>
-        </div>
-        <div className="text-center">
-          <div className="text-[10px] font-extrabold tracking-widest text-muted">PAR</div>
-          <div className="num font-display text-xl font-bold">{par(demo.card) <= 3 ? par(demo.card) : '?'}</div>
-        </div>
-      </div>
-      <div className="mt-2 scale-90"><Tray darts={darts} /></div>
-      <div className="mt-1 h-9">
-        {say && <Card tone={say.tone} className="!py-1 text-center font-display text-lg font-bold">{say.head}</Card>}
-      </div>
-      {demo.verdict === 'proof'
+      {demo.why
         ? <div className="mt-2"><ProofCard score={demo.card} still={still} compact /></div>
-        : <Board small still={still} lit={lit} thrown={darts.map(d => { const [x, y] = spotOf(d); return { d, x, y } })}
-            marks={labels.map(l => { const [x, y] = spotOf(dartByLabel(l)!); return { key: l, x, y, ref: aim(`d:${l}`) } })} />}
+        : (
+          <div className="relative mx-auto w-full overflow-hidden rounded-3xl" style={{ aspectRatio: `360 / ${HOUSE.H}`, maxWidth: claims ? 236 : 262 }} role="img" aria-label={`${step.caption}. ${step.sub.replace(/[*_]/g, '')}`}>
+            {still ? <Still {...part} /> : <Moving {...part} />}
+            {labels.map(l => <span key={l} ref={aim(`d:${l}`)} className="absolute size-px" style={segmentSpot(l)} />)}
+          </div>
+        )}
       {claims && (
         <div className="mt-2 flex justify-center">
-          <span ref={aim('cant')} className="pointer-events-none inline-block"><CantBtn onClick={() => {}} disabled={demo.verdict === 'proof'} /></span>
+          <span ref={aim('cant')} className="inline-block"><CantBtn onClick={() => {}} disabled={demo.verdict === 'proof'} /></span>
         </div>
       )}
     </div>

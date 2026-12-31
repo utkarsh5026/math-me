@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import Mascot from './Mascot'
+import { BuddyFace } from './buddies/Buddy'
 import MiniArt from './MiniArt'
 import { Btn, PALETTE, type Tone } from './ui'
 import { Icon, type IconName } from './icons'
@@ -46,7 +46,7 @@ function BigArt({ to }: { to: string }) {
 function Hero({ n, still }: { n: NewsItem; still: boolean }) {
   const g = gameOf(n.to)
   const [face, side, text] = PALETTE[g.tone]
-  const tag = n.kind === 'game' ? 'NEW GAME' : `NEW IN ${g.title.toUpperCase()}`
+  const tag = n.open ? 'NEW EVERY DAY' : n.kind === 'game' ? 'NEW GAME' : `NEW IN ${g.title.toUpperCase()}`
   return (
     <div className="relative h-44 overflow-hidden rounded-3xl" style={{ background: face, color: text, boxShadow: `inset 0 -6px 0 ${side}` }}>
       {/* soft rays so the picture looks like it's being unwrapped */}
@@ -90,7 +90,7 @@ export default function WhatsNew({ items, onClose }: { items: readonly NewsItem[
     sfx.swish(d > 0)
     setI([k, d])
   }
-  const play = () => { onClose(); navigate(n.to) }
+  const play = () => { onClose(); navigate(n.open ?? n.to) }
 
   useEffect(() => { sfx.chest() }, [])
   useEffect(() => {
@@ -111,8 +111,8 @@ export default function WhatsNew({ items, onClose }: { items: readonly NewsItem[
       <motion.div className="relative w-full max-w-md" onClick={e => e.stopPropagation()}
         initial={{ y: 80, scale: 0.94 }} animate={{ y: 0, scale: 1 }} exit={{ y: 80, opacity: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 28 }}>
         {/* Pi peeks over the top of the card */}
-        <div className="pointer-events-none absolute -top-14 left-1/2 z-10 -translate-x-1/2">
-          <Mascot mood="party" loop={!still} size={84} />
+        <div className="pointer-events-none absolute -top-[88px] left-1/2 z-10 -translate-x-1/2">
+          <BuddyFace who="pi" feel="party" size={104} />
         </div>
         <div className="overflow-hidden rounded-3xl bg-card p-5 pt-8 shadow-[0_6px_0_var(--color-side)]">
           <div className="mb-3 flex items-center justify-between">

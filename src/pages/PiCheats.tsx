@@ -130,7 +130,7 @@ function Game({ board, level, kicker, onHelp, onNext, onRestart, picker }: {
       const stars = starsFor(now, par, false)
       const ms = performance.now() - started.current
       const reward = completeOther('picheats', { correct: 1, attempted: 1, durationMs: ms, score: now, xp: xpForBoard(level, stars), tag: levelKey(level), stars, helped: false, par: now <= par })
-      later(330, () => sfx.win())
+      later(330, () => sfx.solved(stars === 3))
       if (!reduce) later(300, () => blast(now <= par ? 1.2 : 0.7))
       later(200, () => setWon({ reward, stars }))
       later(reduce ? 900 : 1900, () => setCelebrate(true))
@@ -156,7 +156,7 @@ function Game({ board, level, kicker, onHelp, onNext, onRestart, picker }: {
     const slip = firstSlip(s, turns)
     const swaps = turns.filter(t => t.swapped).length
     return (
-      <Celebrate reward={won.reward} kicker={kicker} headline="You cornered Pi!"
+      <Celebrate stars={won.stars} rang reward={won.reward} kicker={kicker} headline="You cornered Pi!"
         sub={turns.length <= par ? 'Right on par' : `Par is ${par}. Can you match it?`}
         onAgain={onNext} againLabel="Next table"
         tiles={<>

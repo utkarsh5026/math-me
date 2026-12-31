@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { replay, stepProblems, stillShot, STEP_RANGE } from './howto'
 import { checkBin, RULES, splits } from './groups'
-import { DEMO_EASY, DEMO_HARD, DEMO_TRAP, GROUPS_HOWTO, groupsScript, START_EASY, START_HARD } from './groupsHowto'
+import { DEMO_EASY, DEMO_HARD, DEMO_MEANING, DEMO_TRAP, GROUPS_HOWTO, groupsScript, START_EASY, START_HARD } from './groupsHowto'
 
 // The demos must never show something the real game wouldn't do: every tap is
 // replayed, and every bin that fills is checked with Groups' own checkBin.
@@ -16,7 +16,7 @@ describe("Groups' How to play", () => {
   })
 
   it('uses real boards that sort only one way, against the whole rule book', () => {
-    for (const b of [DEMO_EASY, DEMO_TRAP]) {
+    for (const b of [DEMO_EASY, DEMO_TRAP, DEMO_MEANING]) {
       b.groups.forEach((g, i) => { for (const w of g) expect(RULES[b.rules[i]].test(w), w).toBe(true) })
       const s = splits(b.words)
       expect(s.length).toBe(1)
@@ -86,13 +86,19 @@ describe("Groups' How to play", () => {
       expect(last.demo.held).toBeNull()
       expect(last.demo.bad).toBeNull()
     }
-    expect(snaps).toBe(4)
+    expect(snaps).toBe(6)
     expect(bounces).toBe(1)
   })
 
   it('the trap step really is a trap: PEEP in the double bin can\'t be finished', () => {
     expect(checkBin(DEMO_TRAP, 0, ['apple', 'book', 'add', 'peep'], []).ok).toBe(false)
     expect(checkBin(DEMO_TRAP, 1, ['level', 'noon', 'eye', 'peep'], [0]).ok).toBe(true)
+  })
+
+  it('the meaning step is true to the rules: BAT is an animal, BATH only hides one', () => {
+    expect([RULES.creature.test('bat'), RULES.animal.test('bat')]).toEqual([true, false])
+    expect([RULES.creature.test('bath'), RULES.animal.test('bath')]).toEqual([false, true])
+    expect(checkBin(DEMO_MEANING, 0, ['tiger', 'frog', 'duck', 'bath'], []).ok).toBe(false)
   })
 
   it('every still frame is a moment the demo really reaches', () => {

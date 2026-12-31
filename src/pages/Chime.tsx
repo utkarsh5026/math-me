@@ -171,7 +171,7 @@ function Game({ level, onNew, onHelp, picker }: { level: Level; onNew: () => voi
   const countLeft = pos === null ? 4 : 4 - Math.floor(Math.max(0, pos) / 2)
 
   if (end && celebrate) return (
-    <Celebrate reward={end.reward} kicker={`${level.toUpperCase()} · GROOVE LOCKED`} mood={end.stars === 3 ? 'party' : 'proud'}
+    <Celebrate stars={end.stars} rang best={end.isNew} perfect={end.stars === 3} reward={end.reward} kicker={`${level.toUpperCase()} · GROOVE LOCKED`} mood={end.stars === 3 ? 'party' : 'proud'}
       headline={`${'★'.repeat(end.stars)}${'☆'.repeat(3 - end.stars)}`}
       sub={`All ${groove.notes.length} notes in loop ${(end.wonLoop ?? 0) + 1}${slips ? `, ${slips} slip${slips > 1 ? 's' : ''}` : ', no slips'}.${end.isNew ? ' A new best on this level.' : ''}`}
       onAgain={onNew} againLabel="New groove"

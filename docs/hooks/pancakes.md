@@ -4,7 +4,7 @@
 
 ## The fun
 
-Press, slide, flip: pancakes hopping over one at a time, a note higher for each, syrup and butter on a sorted stack.
+Press, slide, flip: soft, heavy pancakes that hang over the spatula and go over in one big throw with Pi on top, and butter in slow motion on a stack sorted at par.
 
 ## Why people stop
 
@@ -85,6 +85,8 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ## Log
 
+- 2026-12-28 · `claude/nice-mayer-c211km` · A longer, livelier ending (roll call, leap, berries, dance, strawberry on top) after the user found the old one too short and simple. Every ★★★ stack now gets the fruit, so pancakes-1 needs other toppings, or a pile that grows.
+- 2026-12-29 · #161 · Rebuilt as soft, heavy pancakes on a canvas (`docs/feel/`), with the Big toss look. Left as ideas: **Cook** (Pi behind the plate, pancakes turning over one after another) and **Waiter** (Pi holds the plate up from below).
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
 - 2026-12-20 · `claude/pancakes-orders` · pancakes-3 specced; ticket solver in `pancakes.ts` with tests; three looks at `/lab/pancakes-orders`.
 - 2026-12-20 · `claude/pancakes-orders` · Rail picked and built as the Orders level (6 pancakes, par 4–6); prototype removed.

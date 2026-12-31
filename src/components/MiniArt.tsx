@@ -2,7 +2,7 @@ import { PALETTE, type Tone } from './ui'
 import MiniFlower from './MiniFlower'
 import MiniGrid from './MiniGrid'
 import MiniTrace from './MiniTrace'
-import { MiniAdaptive, MiniBoss, MiniCheckout, MiniShop, MiniCompare, MiniGates, MiniPop, MiniBeat, MiniMemory, MiniSprint, MiniSurvival, MiniTricks } from './MiniTraining'
+import { MiniAdaptive, MiniBoss, MiniCheckout, MiniDeckRun, MiniShop, MiniCompare, MiniGates, MiniPop, MiniBeat, MiniMemory, MiniSprint, MiniSurvival, MiniTricks } from './MiniTraining'
 
 /**
  * The little picture on each Home banner: a tiny, still board of the game in
@@ -63,6 +63,20 @@ const Nim = () => (
       </span>
     ))}
   </span>
+)
+
+/** Three frames of bolted beams on a strip of dirt: yellow ones, and purple ones on top. */
+const Cut = () => (
+  <svg viewBox="0 0 54 40" width={54} height={40} className="shrink-0" aria-hidden>
+    <rect x={2} y={33} width={50} height={5} rx={1.5} fill="#a86d3a" />
+    {([[10, 33, 10, 19, 'sun'], [10, 19, 10, 6, 'violet'], [27, 33, 27, 17, 'sun'], [27, 17, 18, 7, 'violet'], [27, 17, 36, 7, 'sun'], [44, 33, 44, 17, 'violet']] as const).map(([x1, y1, x2, y2, t], k) => (
+      <g key={k}>
+        <path d={`M${x1} ${y1 + 1}L${x2} ${y2 + 1}`} stroke={PALETTE[t][1]} strokeWidth={5.5} />
+        <path d={`M${x1} ${y1}L${x2} ${y2}`} stroke={PALETTE[t][0]} strokeWidth={5} />
+      </g>
+    ))}
+    {[[10, 19], [10, 6], [27, 17], [18, 7], [36, 7], [44, 17]].map(([x, y]) => <circle key={`${x},${y}`} cx={x} cy={y} r={2.8} fill="#eef1f6" stroke="#7d8592" strokeWidth={1.2} />)}
+  </svg>
 )
 
 /** A 3×3 rhombus of hexes with your yellow chain running top to bottom and two of Pi's purple hexes. */
@@ -197,14 +211,18 @@ const Keys = () => (
   </svg>
 )
 
-const NET_SQS: [number, number, Tone][] = [[1, 0, 'sun'], [0, 1, 'mint'], [1, 1, 'pink'], [2, 1, 'sky'], [1, 2, 'violet'], [1, 3, 'coral']]
-/** Fold: a flat cross of six coloured squares next to the cube it folds into, showing pink in front, yellow on top and blue on the right. */
+const NET_SQS: [number, number][] = [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2], [1, 3]]
+/** Fold: a flat cross of paper with a sleeping face in the middle, next to the box pal it folds into, wide awake with its ears up. */
 const Fold = () => (
   <svg width={44} height={32} viewBox="0 0 44 32" className="shrink-0" aria-hidden>
-    {NET_SQS.map(([x, y, t]) => <rect key={t} x={2 + x * 6.5} y={3 + y * 6.5} width={6} height={6} rx={1.2} fill={PALETTE[t][0]} stroke={PALETTE[t][1]} strokeWidth={0.8} />)}
-    <path d="M32 6.5l8.5 4.5-8.5 4.5-8.5-4.5z" fill={PALETTE.sun[0]} stroke={PALETTE.sun[1]} strokeWidth={0.8} strokeLinejoin="round" />
-    <path d="M23.5 11l8.5 4.5v10L23.5 21z" fill={PALETTE.pink[0]} stroke={PALETTE.pink[1]} strokeWidth={0.8} strokeLinejoin="round" />
-    <path d="M40.5 11L32 15.5v10l8.5-4.5z" fill={PALETTE.sky[0]} stroke={PALETTE.sky[1]} strokeWidth={0.8} strokeLinejoin="round" />
+    {NET_SQS.map(([x, y]) => <rect key={`${x}${y}`} x={1 + x * 6.5} y={3 + y * 6.5} width={6} height={6} rx={1.2} fill={PALETTE.coral[0]} stroke={PALETTE.coral[1]} strokeWidth={0.8} />)}
+    <path d="M8.6 12.2q0.7 0.8 1.4 0M11.1 12.2q0.7 0.8 1.4 0" fill="none" stroke="#2a1f5c" strokeWidth={0.7} strokeLinecap="round" />
+    <path d="M25 13l1.5-6.5 4 4.5zM40 13l-1.5-6.5-4 4.5z" fill={PALETTE.coral[0]} stroke={PALETTE.coral[1]} strokeWidth={0.8} strokeLinejoin="round" />
+    <rect x={24} y={10} width={17} height={17} rx={3.6} fill={PALETTE.coral[0]} stroke={PALETTE.coral[1]} strokeWidth={0.9} />
+    <circle cx={29} cy={17} r={2.1} fill="#fff" /><circle cx={36} cy={17} r={2.1} fill="#fff" />
+    <circle cx={29.4} cy={17} r={1.1} fill="#2a1f5c" /><circle cx={35.6} cy={17} r={1.1} fill="#2a1f5c" />
+    <path d="M30.2 21.4q2.3 2.6 4.6 0z" fill="#8a2b57" />
+    <path d="M27 27.4v1.8M38 27.4v1.8" stroke={PALETTE.coral[1]} strokeWidth={2.4} strokeLinecap="round" />
   </svg>
 )
 
@@ -227,7 +245,9 @@ const Pattern = () => (
   <span className="grid shrink-0 grid-cols-3 gap-[3px] rounded-md p-[3px]" style={{ background: '#2a1f5c' }}>
     {Array.from({ length: 9 }, (_, i) => {
       const [face, side] = PALETTE[(['pink', 'sun', 'mint'] as Tone[])[Math.floor(i / 3)]]
-      return <span key={i} className="size-[13px] rounded-[3px]" style={{ background: face, boxShadow: PAD_LIT.has(i) ? `0 1.5px 0 ${side}, 0 0 5px ${face}` : `0 1.5px 0 ${side}`, opacity: PAD_LIT.has(i) ? 1 : 0.35 }} />
+      return <span key={i} className="size-[13px] rounded-[3px]" style={{ background: face, boxShadow: PAD_LIT.has(i) ? `0 1.5px 0 ${side}, 0 0 5px ${face}` : `0 1.5px 0 ${side}`, opacity: PAD_LIT.has(i) ? 1 : 0.35 }}>
+        {PAD_LIT.has(i) && <svg viewBox="0 0 13 13" className="block"><path d="M4.200 5v.1M8.800 5v.1M4.200 8.200q2.300 2 4.600 0" fill="none" stroke="#2a1f5c" strokeWidth={1.5} strokeLinecap="round" /></svg>}
+      </span>
     })}
   </span>
 )
@@ -370,6 +390,20 @@ const Compass = () => (
   </span>
 )
 
+/** Rule: 2, 4 and 6 in a row, each as tall as its number, and the club door. */
+const Rule = () => (
+  <svg viewBox="0 0 66 48" width={64} height={47} className="shrink-0">
+    <path d="M44 45V19a10 10 0 0 1 20 0v26z" fill="#ffc83d" /><path d="M46.5 45V19a7.5 7.5 0 0 1 15 0v26z" fill="#138a66" /><path d="M48.5 45V19a5.5 5.5 0 0 1 11 0v26z" fill="#22c493" /><circle cx={51} cy={32} r={1.4} fill="#ffc83d" />
+    {([[2, 'sky', 22], [4, 'mint', 28], [6, 'lilac', 34]] as [number, Tone, number][]).map(([v, t, h], i) => (
+      <g key={v} transform={`translate(${1 + i * 14} ${45 - h})`}>
+        <rect y={1.5} width={12.5} height={h} rx={5} fill={PALETTE[t][1]} /><rect width={12.5} height={h} rx={5} fill={PALETTE[t][0]} />
+        <circle cx={4} cy={6.5} r={1.9} fill="#fff" /><circle cx={8.5} cy={6.5} r={1.9} fill="#fff" /><circle cx={4.3} cy={6.5} r={1} fill="#2a1f5c" /><circle cx={8.8} cy={6.5} r={1} fill="#2a1f5c" />
+        <text x={6.25} y={h - 3} textAnchor="middle" fontFamily="Fredoka,sans-serif" fontWeight="700" fontSize={10} fill="#2a1f5c">{v}</text>
+      </g>
+    ))}
+  </svg>
+)
+
 /** Groups: four rule bins, each with a letter clue on it. */
 const Groups = () => (
   <span className="grid shrink-0 grid-cols-2 gap-[3px]">
@@ -389,7 +423,46 @@ const Cipher = () => (
   </span>
 )
 
-/** Gears: a big orange gear driving a small sun one, the small one with its pointer. */
+/** Alibi: three candy visit bars on a timeline, two overlapping and one caught. */
+const Alibi = () => (
+  <span className="flex flex-col gap-[3px]">
+    <span className="ml-[2px] h-[7px] w-[26px] rounded-[3px]" style={tile('pink')} />
+    <span className="ml-[16px] h-[7px] w-[24px] rounded-[3px]" style={tile('sky')} />
+    <span className="ml-[8px] h-[7px] w-[20px] rounded-[3px]" style={{ ...tile('mint'), outline: '2px solid #ff6b6b', outlineOffset: '1px' }} />
+  </span>
+)
+
+/** Kitchen: the hungry oven with something in its mouth, and the sleeping pan. */
+const Kitchen = () => (
+  <svg width={54} height={46} viewBox="0 0 54 46" aria-hidden>
+    <rect x={24} y={3} width={28} height={40} rx={6} fill="#ff8fb8" stroke="#d65a8a" strokeWidth={1.5} /><circle cx={32} cy={13} r={2.4} fill="#2a1f5c" /><circle cx={44} cy={13} r={2.4} fill="#2a1f5c" />
+    <rect x={28} y={20} width={20} height={18} rx={5} fill="#ff9a3d" stroke="#b03a6a" strokeWidth={1.5} /><circle cx={38} cy={30} r={6} fill="#ffd84d" stroke="#a8621c" strokeWidth={1.2} /><circle cx={36} cy={29} r={1.4} fill="#c23a2b" /><circle cx={40} cy={32} r={1.4} fill="#c23a2b" />
+    <path d="M31 20h4v3h-4zM41 20h4v3h-4z" fill="#fff" />
+    <rect x={2} y={29} width={20} height={14} rx={4} fill="#fff1dc" stroke="#d6a05c" strokeWidth={1.5} /><path d="M7 36q2 2 4 0M14 36q2 2 4 0" fill="none" stroke="#2a1f5c" strokeWidth={1.4} strokeLinecap="round" />
+    <path d="M3 23h17v2q0 4-4 4H7q-4 0-4-4zM20 23l5-3" fill="#4a3d70" stroke="#4a3d70" strokeWidth={2} strokeLinecap="round" />
+  </svg>
+)
+
+/** Borders: a cake cut into pink and blue areas, with a berry and a blueberry on it. */
+const Borders = () => (
+  <svg width={52} height={42} viewBox="0 0 52 42" aria-hidden>
+    <path d="M4 14h44v18q0 4-4 4H8q-4 0-4-4z" fill="#dda45c" /><path d="M4 24h44v4H4z" fill="#fffaf0" />
+    <path d="M8 6h14v12h8v8H4V10q0-4 4-4z" fill="#ffb4ce" stroke="#ff82ae" strokeWidth={1.5} /><path d="M24 6h20q4 0 4 4v16H32V16h-8z" fill="#aedcff" stroke="#6cb7f4" strokeWidth={1.5} />
+    <path d="M13 22c-5-1-8-8-7-11q7-4 14 0c1 3-2 10-7 11z" fill="#ff5277" stroke="#c92b52" strokeWidth={1.2} /><path d="M13 7l-5 3h10z" fill="#4fbf5f" />
+    <circle cx={38} cy={14} r={7} fill="#5b86f0" stroke="#3558b8" strokeWidth={1.2} />
+    <g fill="#2a1f5c"><circle cx={11} cy={14} r={1.2} /><circle cx={15} cy={14} r={1.2} /><circle cx={36} cy={14} r={1.2} /><circle cx={40} cy={14} r={1.2} /></g>
+  </svg>
+)
+
+/** Cryptic: the signal chip over the letters it works on. */
+const Cryptic = () => (
+  <span className="flex flex-col items-center gap-[3px]">
+    <span className="rounded-[4px] px-[5px] font-display text-[8px] font-bold leading-[13px] text-deep" style={tile('sun')}>MIX</span>
+    <span className="flex gap-[2px]">{[...'NOTES'].map((c, i) => <span key={i} className={`${sq} font-display`} style={tile('mint')}>{c}</span>)}</span>
+  </span>
+)
+
+/** Gears: a sky gear with a happy rider, turning a small sun one. */
 const cog = (cx: number, cy: number, r: number, n: number, t: Tone, rot = 0) => {
   const pts = Array.from({ length: n * 4 }, (_, i) => {
     const a = (i / (n * 4)) * 2 * Math.PI + rot, d = i % 4 < 2 ? r + 2 : r - 1.5
@@ -399,17 +472,73 @@ const cog = (cx: number, cy: number, r: number, n: number, t: Tone, rot = 0) => 
 }
 const Gears = () => (
   <svg viewBox="0 0 56 52" width={56} height={52}>
-    {cog(20, 30, 14, 10, 'orange')}
-    {cog(37, 18, 7, 5, 'sun', 0.3)}
+    {cog(20, 30, 14, 10, 'sky')}
+    {cog(38, 17, 8, 6, 'sun', 0.3)}
+    <circle cx={20} cy={30} r={9.5} fill="#ffd3e3" stroke={PALETTE.pink[1]} strokeWidth={1.5} />
+    <path d="M14.5 29q2-3.5 4 0M21.5 29q2-3.5 4 0M16.5 32.5q3.5 4 7 0" fill="none" stroke="#2a1f5c" strokeWidth={1.8} strokeLinecap="round" />
+  </svg>
+)
+
+/** Chaser: a biscuit tray, a licorice stick, big Pi stuck behind it, and the mint gumdrop off to the door. */
+const Chaser = () => (
+  <svg viewBox="0 0 54 54" width={52} height={52} className="shrink-0">
+    <rect x={2} y={2} width={50} height={50} rx={8} fill="#ffe8c4" stroke="#ff8fb8" strokeWidth={3} />
+    <path d="M27 3.5v47M3.5 27h47" stroke="#8a2a5c" strokeWidth={1.2} opacity={0.5} />
+    {[[10, 12, '#7b61ff'], [40, 40, '#22c493'], [14, 42, '#ffc83d']].map(([x, y, c]) => <rect key={String(c)} x={Number(x)} y={Number(y)} width={6} height={2.5} rx={1.2} fill={String(c)} transform={`rotate(30 ${x} ${y})`} />)}
+    <rect x={38} y={30} width={12} height={20} rx={3} fill="#6fd3ff" stroke="#2a9fd6" strokeWidth={1.5} />
+    <line x1={8} y1={27} x2={30} y2={27} stroke="#1c0d14" strokeWidth={5} strokeLinecap="round" />
+    <line x1={8} y1={26} x2={30} y2={26} stroke="#3b1f2b" strokeWidth={5} strokeLinecap="round" />
+    <line x1={8} y1={26} x2={30} y2={26} stroke="#ff6b6b" strokeWidth={1.2} strokeDasharray="3 3" />
+    <circle cx={19} cy={15} r={7} fill="#ff8fb8" stroke="#d65a8a" strokeWidth={1.5} />
+    <path d="M15 44c0-10 3-14 7-14s7 4 7 14z" fill="#22c493" stroke="#138a66" strokeWidth={1.5} />
+  </svg>
+)
+
+/** Past Me: a strip of film with two takes of Pi in the snow, the earlier one a snowman, and the red playhead. */
+const PastMe = () => (
+  <svg viewBox="0 0 58 50" width={58} height={50} className="shrink-0">
+    <rect x={1} y={4} width={56} height={42} rx={6} fill="#2a1f5c" />
+    {[8, 39].map(y => <line key={y} x1={6} y1={y + 1.5} x2={54} y2={y + 1.5} stroke="#fff" strokeWidth={3} strokeDasharray="4 4" opacity={0.7} />)}
+    <rect x={5} y={14} width={23} height={22} rx={3} fill="#c9b9ee" /><rect x={31} y={14} width={22} height={22} rx={3} fill="#c9b9ee" />
+    <path d="M12 18l-3-4M21 18l3-4" stroke="#8a5a48" strokeWidth={1.6} strokeLinecap="round" /><circle cx={16.5} cy={24} r={7.5} fill="#fff" stroke="#a99bd8" strokeWidth={1.5} /><path d="M15.5 25.5h5l-5 2z" fill="#ff8a3c" />
+    <circle cx={42} cy={24} r={7.5} fill="#ff8fb8" stroke="#d65a8a" strokeWidth={1.5} />
+    {[14, 19, 39.5, 44.5].map(x => <circle key={x} cx={x} cy={23.5} r={1.3} fill="#2a1f5c" />)}
+    <line x1={29.5} y1={2} x2={29.5} y2={48} stroke="#ff6b6b" strokeWidth={3} strokeLinecap="round" />
+  </svg>
+)
+
+/** Bridges: a cat, a bear and a pig on their islands, joined by planks. */
+const Bridges = () => (
+  <svg viewBox="0 0 58 50" width={58} height={50} className="shrink-0">
+    <rect x={1} y={1} width={56} height={46} rx={9} fill="#bdeaff" />
+    <g stroke="#8a3f12" strokeWidth={5}><path d="M14 11.5h30M14 18.5h30M14 15v20" /></g>
+    <g stroke="#ffa76b" strokeWidth={5} strokeDasharray="3 1"><path d="M14 11.5h30M14 18.5h30M14 15v20" /></g>
+    {([[14, 14, 'orange', 'M-8 -3l1 -8l6 3zM8 -3l-1 -8l-6 3z'], [44, 14, 'sun', 'M-9.5 -6a3.5 3.5 0 1 1 7 0a3.5 3.5 0 1 1 -7 0zM2.5 -6a3.5 3.5 0 1 1 7 0a3.5 3.5 0 1 1 -7 0z'], [14, 37, 'pink', 'M-8 -2l-1 -7l7 2zM8 -2l1 -7l-7 2z']] as const).map(([x, y, t, ears]) => <g key={`${x},${y}`} transform={`translate(${x} ${y})`}>
+      <circle cy={2} r={10} fill={PALETTE.mint[1]} /><path d={ears} fill={PALETTE[t][0]} stroke={PALETTE[t][1]} strokeWidth={1} strokeLinejoin="round" />
+      <circle cy={1.5} r={8.5} fill={PALETTE[t][1]} /><circle r={8.5} fill={PALETTE[t][0]} />
+      <g fill="#2a1f5c"><circle cx={-3} cy={-1} r={1.4} /><circle cx={3} cy={-1} r={1.4} /></g><path d="M-3 2.5q3 3 6 0" fill="none" stroke="#2a1f5c" strokeWidth={1.4} strokeLinecap="round" />
+    </g>)}
+  </svg>
+)
+
+/** Achoo: a pig mid-sneeze in a comic panel, and a cake in the way. */
+const Achoo = () => (
+  <svg viewBox="0 0 58 50" width={58} height={50} className="shrink-0">
+    <rect x={2} y={4} width={54} height={42} rx={7} fill="#fff" stroke="#2a1f5c" strokeWidth={3} />
+    <g stroke="#2a1f5c" strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round">
+      <path d="M9 19l-1-7 6 3M21 19l1-7-6 3" fill="#ff8fb8" /><circle cx={15} cy={25} r={9} fill="#ff8fb8" /><rect x={20} y={22} width={6} height={7} rx={2.5} fill="#ffc0d8" />
+      <path d="M12 21l4 2-4 2M29 25h3" fill="none" /><circle cx={35} cy={25} r={2.5} fill="#e6fbd2" />
+      <path d="M40 27h12v9H40z" fill="#ffe3ae" /><path d="M39 27q0-6 7-6t7 6q-2 4-4 0-3 4-6 0-2 4-4 0z" fill="#ff8fb8" /><circle cx={46} cy={18} r={2.6} fill="#ff6b6b" />
+    </g>
   </svg>
 )
 
 const ART: Record<string, () => React.ReactNode> = {
-  '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/balance': Balance,
-  '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code,
-  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/loop': Loop, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/gears': Gears, '/target': Target,
-  '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/picheats': PiCheats, '/onelie': OneLie, '/groups': Groups,
-  '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/shop': MiniShop, '/boss': MiniBoss, '/memory': MiniMemory, '/tricks': MiniTricks,
+  '/slide': Slide, '/glow': Glow, '/sumtrail': SumTrail, '/pour': Pour, '/nim': Nim, '/hex': Hex, '/cut': Cut, '/balance': Balance,
+  '/dots': Dots, '/roll': Roll, '/pancakes': Pancakes, '/robots': Robots, '/dollar': Dollar, '/code': Code, '/rule': Rule,
+  '/wrap': Wrap, '/mines': Mines, '/liars': Liars, '/alibi': Alibi, '/loop': Loop, '/bridges': Bridges, '/curtain': Curtain, '/pattern': Pattern, '/compass': Compass, '/chime': Chime, '/untangle': Untangle, '/dominoes': Dominoes, '/keys': Keys, '/fold': Fold, '/traffic': Traffic, '/chaser': Chaser, '/pastme': PastMe, '/achoo': Achoo, '/borders': Borders, '/kitchen': Kitchen, '/gears': Gears, '/target': Target,
+  '/ladder': Ladder, '/hive': MiniFlower, '/fillin': MiniGrid, '/trace': MiniTrace, '/wordsquare': WordSquare, '/cipher': Cipher, '/cryptic': Cryptic, '/picheats': PiCheats, '/onelie': OneLie, '/groups': Groups,
+  '/sprint': MiniSprint, '/survival': MiniSurvival, '/zen': MiniAdaptive, '/compare': MiniCompare, '/pop': MiniPop, '/gates': MiniGates, '/beat': MiniBeat, '/checkout': MiniCheckout, '/shop': MiniShop, '/boss': MiniBoss, '/deckrun': MiniDeckRun, '/memory': MiniMemory, '/tricks': MiniTricks,
 }
 
 /** The picture for a game's banner, by its route; nothing for a game without one. */

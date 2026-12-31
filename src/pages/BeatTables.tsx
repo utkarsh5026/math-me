@@ -76,7 +76,7 @@ export default function BeatTables() {
     const perfect = f.marks.filter(m => m === 'perfect').length, good = f.marks.filter(m => m === 'good').length
     const missed = f.rows.filter((_, i) => f.marks[i] === 'miss')
     return (
-      <Celebrate reward={out.reward} mood={out.isNew ? 'starstruck' : stars === 3 ? 'party' : stars ? 'proud' : 'encourage'}
+      <Celebrate stars={stars} best={out.isNew} perfect={stars === 3} reward={out.reward} mood={out.isNew ? 'starstruck' : stars === 3 ? 'party' : stars ? 'proud' : 'encourage'}
         kicker={out.isNew ? 'NEW BEST!' : trackById(f.track).label.toUpperCase()} headline={starText(stars)}
         sub={`${perfect + good} of ${f.rows.length} right · best run ${f.best}`} onAgain={start}
         tiles={<>

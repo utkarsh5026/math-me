@@ -177,7 +177,6 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
   // The word network is open. Once a shortest ladder has been seen, trying the leg again would only be copying.
   const [net, setNet] = useState(false)
   const [sawNet, setSawNet] = useState(false)
-  const [wordUsed, setWordUsed] = useState(false)
   const short = useUnder(SHORT), tight = useUnder(TIGHT)
   const hop = useAnimationControls()
   const rungs = useRef<HTMLDivElement>(null)
@@ -195,8 +194,8 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
   // An opposite board opens with its two-note chime.
   useEffect(() => { if (board.tones) sfx.pair() }, [board])
 
-  // Pi's word stays used on a retry: the player has seen part of the answer.
-  const helped = wordUsed || hint >= 3
+  // Hints count for this try only (G1), so a clean retry can still earn 3 stars.
+  const helped = hint >= 3
   useEffect(() => { if (steps && !reduce) void hop.start({ y: [22, 0] }, { type: 'spring', stiffness: 400, damping: 14 }) }, [steps, reduce, hop])
   // Keep the newest word in view; on the look back, the rung where par slipped.
   useEffect(() => {
@@ -233,7 +232,7 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
       let reward: Reward, gained: number
       if (won) {
         // Another try only adds what its new stars are worth; the leg already counted as a game.
-        gained = retryXp(RULES[level].xp, starsFor(won.result.steps, board.par, won.result.helped), stars)
+        gained = retryXp(xpForBoard(level, starsFor(won.result.steps, board.par, won.result.helped)), xpForBoard(level, stars))
         reward = awardRetry(gained, won.reward)
       } else {
         // The relay bonus comes with the last leg, so the end screen shows it in the XP.
@@ -264,7 +263,7 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
   const again = () => {
     timers.current.forEach(clearTimeout); timers.current = []
     started.current = null
-    setWordUsed(helped); setHint(0); setPath([board.start]); setSel(null); setDraft(''); setMsg(''); setDone(false); setStage('play'); setNet(false)
+    setHint(0); setPath([board.start]); setSel(null); setDraft(''); setMsg(''); setDone(false); setStage('play'); setNet(false)
     react('encourage')
   }
   // Mid-retry, a restart must stay in this retry: starting over from outside would pay for the leg twice.
@@ -339,7 +338,7 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
     const score = relayScore(relay.legs, results)
     const over = score.steps - score.par
     return (
-      <Celebrate reward={won.reward} kicker={kicker} headline={score.perfect ? 'A perfect relay!' : 'Relay done!'}
+      <Celebrate stars={score.stars} rang reward={won.reward} kicker={kicker} headline={score.perfect ? 'A perfect relay!' : 'Relay done!'}
         sub={`${relay.legs[0].start.toUpperCase()} to ${board.goal.toUpperCase()} in ${relay.legs.length} legs`}
         onAgain={onNext} againLabel="Next relay"
         tiles={<>
@@ -507,7 +506,7 @@ function LegCard({ board, leg, last, path, look, won, net, canRetry, stillPerfec
     <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }} className="mt-2 shrink-0">
       <Card tone={atPar ? 'sun' : 'lilac'} className="grid gap-1.5 px-4 pb-1.5 pt-3">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="font-display text-xl font-bold leading-tight">{nearMiss(steps, board.par, 'step') ?? (won.better ? 'Nailed it!' : `Leg ${leg + 1} at par!`)}</h2>
+          <h2 className="font-display text-xl font-bold leading-tight">{nearMiss(steps, board.par, 'step')?.line ?? (won.better ? 'Nailed it!' : `Leg ${leg + 1} at par!`)}</h2>
           <p className="whitespace-nowrap font-display font-bold" aria-label={`${stars} stars, ${won.gained} XP`}>{'★'.repeat(stars)}<span className="opacity-30">{'★'.repeat(3 - stars)}</span>{won.gained > 0 && ` +${won.gained}`}</p>
         </div>
         <p className="text-sm font-bold leading-snug" aria-live="polite">

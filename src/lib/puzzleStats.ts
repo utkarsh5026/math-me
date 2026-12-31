@@ -1,14 +1,18 @@
 import type { Data, Mode, Session } from './storage'
 import { FULL_MARKS, LEVELS as POUR_LEVELS, pool, threeStars } from './pour'
+import { FLOOD_KEY } from './pourFlood'
 import { needsFraction } from './target'
 import { bestKey as nimKey, LEVELS as NIM_LEVELS } from './nim'
+import { bestKey as cutKey, LEVELS as CUT_LEVELS } from './cut'
 import { boardLabel as hexBoard, FULL_KEY as HEX_FULL, LADDER as HEX_LADDER, levelKey as hexKey, TOP as HEX_TOP } from './hex'
+import { CROWN_KEY, HEARTS, RIVALS, ROAD_KEY } from './hexRivals'
 import { bestKey as balanceKey, LEVELS as BALANCE_LEVELS } from './balance'
 import { bestKey as dotsKey, LEVELS as DOTS_LEVELS } from './dots'
 import { levelKey as rollKey, LEVELS as ROLL_LEVELS } from './roll'
 import { levelKey as pancakesKey, LEVELS as PANCAKES_LEVELS, ORDERS_KEY as PANCAKES_ORDERS } from './pancakes'
 import { levelKey as curtainKey, LEVELS as CURTAIN_LEVELS } from './curtain'
 import { levelKey as patternKey, LEVELS as PATTERN_LEVELS } from './pattern'
+import { bandKey, STARTS as BAND_STARTS } from './patternBand'
 import { levelKey as chimeKey, LEVELS as CHIME_LEVELS } from './chime'
 import { bestKey as untangleBest, levelKey as untangleKey, LEVELS as UNTANGLE_LEVELS } from './untangle'
 import { bestKey as dominoesBest, levelKey as dominoesKey, LEVELS as DOMINOES_LEVELS } from './dominoes'
@@ -22,7 +26,7 @@ import { LEVELS as LOOP_LEVELS } from './loop'
 import { levelKey as keysKey, LEVELS as KEYS_LEVELS } from './keys'
 import { levelKey as groupsKey, LEVELS as GROUPS_LEVELS } from './groups'
 import { levelKey as foldKey, LEVELS as FOLD_LEVELS } from './fold'
-import { levelKey as trafficKey, LEVELS as TRAFFIC_LEVELS, RUSH_KEY as TRAFFIC_RUSH } from './traffic'
+import { levelKey as trafficKey, LEVELS as TRAFFIC_LEVELS, parkKey as trafficPark, RUSH_KEY as TRAFFIC_RUSH } from './traffic'
 import { levelKey as ladderKey, LEVELS as LADDER_LEVELS } from './ladder'
 import { levelKey as hiveKey, LEVELS as HIVE_LEVELS } from './hive'
 import { levelKey as fillinKey, LEVELS as FILLIN_LEVELS } from './fillin'
@@ -31,8 +35,16 @@ import { levelKey as picheatsKey, LEVELS as PICHEATS_LEVELS } from './picheats'
 import { ALL_LEVELS as ONELIE_LEVELS, levelKey as onelieKey } from './onelie'
 import { levelKey as wordsquareKey, LEVELS as WORDSQUARE_LEVELS } from './wordsquare'
 import { levelKey as cipherKey, LEVELS as CIPHER_LEVELS } from './cipher'
+import { levelKey as kitchenKey, LEVELS as KITCHEN_LEVELS } from './kitchen'
+import { levelKey as bordersKey, LEVELS as BORDERS_LEVELS } from './borders'
+import { levelKey as alibiKey, LEVELS as ALIBI_LEVELS } from './alibi'
 import { levelKey as gearsKey, LEVELS as GEARS_LEVELS } from './gears'
 import { levelKey as compassKey, LEVELS as COMPASS_LEVELS } from './compass'
+import { KINDS as CHASER_KINDS, levelKey as chaserKey, LEVELS as CHASER_LEVELS } from './chaser'
+import { levelKey as achooKey, LEVELS as ACHOO_LEVELS } from './achoo'
+import { levelKey as bridgesKey, LEVELS as BRIDGES_LEVELS } from './bridges'
+import { levelKey as pastmeKey, LEVELS as PASTME_LEVELS } from './pastme'
+import { levelKey as ruleKey, LEVELS as RULE_LEVELS } from './rule'
 import { formatMs } from './dates'
 import { BEST_KEY as SUMTRAIL_RUN, LADDER_CLOCK_KEY as SUMTRAIL_LADDER_CLOCK, LADDER_KEY as SUMTRAIL_LADDER, RUN as SUMTRAIL_TARGETS } from './sumtrail'
 import { CLEAR_KEY as SUMTRAIL_CLEAR, CLEAR_RUN as SUMTRAIL_CLEAR_LEVELS } from './sumtrailClear'
@@ -49,7 +61,7 @@ const SUMTRAIL_STARS = 3 * SUMTRAIL_TARGETS
  * left out of the rate rather than counted as misses.
  */
 
-export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'onelie', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats', 'groups', 'cipher', 'gears', 'compass'] as const
+export const PUZZLE_MODES = ['slide', 'glow', 'sumtrail', 'pour', 'nim', 'hex', 'cut', 'onelie', 'balance', 'dots', 'roll', 'pancakes', 'robots', 'dollar', 'code', 'wrap', 'mines', 'liars', 'loop', 'curtain', 'pattern', 'chime', 'untangle', 'dominoes', 'keys', 'fold', 'traffic', 'target', 'ladder', 'hive', 'fillin', 'trace', 'wordsquare', 'picheats', 'groups', 'cipher', 'gears', 'compass', 'borders', 'kitchen', 'chaser', 'rule', 'cryptic', 'pastme', 'achoo', 'bridges', 'alibi'] as const
 export type PuzzleMode = (typeof PUZZLE_MODES)[number]
 
 export interface PuzzleStat {
@@ -64,8 +76,9 @@ export interface PuzzleStat {
   notes: { label: string; text: string }[]
 }
 
+/** Retries are left out: the rate is about boards met fresh. */
 const parOf = (ss: Session[]) => {
-  const known = ss.filter(s => s.par !== undefined)
+  const known = ss.filter(s => s.par !== undefined && !s.retry)
   return { hit: known.filter(s => s.par).length, of: known.length }
 }
 
@@ -110,23 +123,33 @@ export function puzzleStats(d: Data): PuzzleStat[] {
       case 'pour': {
         // Boards are generated, so there is no fixed total of stars: count the boards finished with 3.
         const all = new Set(POUR_LEVELS.flatMap(l => [...pool(l).keys]).filter(k => (d.best[k] ?? 0) >= 3)).size
-        const hard = threeStars(d.best, 'Hard')
+        const hard = threeStars(d.best, 'Hard'), flood = d.best[FLOOD_KEY] ?? 0
         const notes = [
           ...(all ? [{ label: '3-star boards', text: `${all}` }] : []),
           ...(hard ? [{ label: 'Hard 3-star boards', text: `${Math.min(hard, FULL_MARKS)}/${FULL_MARKS}${hard > FULL_MARKS ? ` (${hard})` : ''}` }] : []),
+          ...(flood ? [{ label: 'Best Flood run', text: `${flood} board${flood > 1 ? 's' : ''}` }] : []),
         ]
-        return { mode, solves: ss.length, par: parOf(ss.filter(s => !s.proved)), proved: ss.filter(s => s.proved).length, notes }
+        // A Flood run is one session of many boards.
+        return { mode, solves: ss.reduce((a, s) => a + (s.tag === FLOOD_KEY ? s.correct : 1), 0), par: parOf(ss.filter(s => !s.proved)), proved: ss.filter(s => s.proved).length, notes }
       }
       case 'nim': {
         // Wins against Pi; the hardest level beaten and the longest win streak there.
         const top = [...NIM_LEVELS].reverse().find(l => ss.some(s => s.tag === nimKey(l)))
         return { mode, solves: ss.length, notes: top ? [{ label: 'Beaten on', text: top }, { label: 'Best streak', text: `${d.best[nimKey(top)] ?? 1}` }] : [] }
       }
+      case 'cut': {
+        // Duels won against Pi; the hardest level beaten and the longest win streak there.
+        const top = [...CUT_LEVELS].reverse().find(l => ss.some(s => s.tag === cutKey(l)))
+        return { mode, solves: ss.length, notes: top ? [{ label: 'Beaten on', text: top }, { label: 'Best streak', text: `${d.best[cutKey(top)] ?? 1}` }] : [] }
+      }
       case 'hex': {
-        // Duels won, the biggest board beaten, and the best streak against Pi at full strength.
+        // Matches won: one for each plain board, and one for each rival beaten on a road. Then the
+        // furthest road and what was left of it, the biggest plain board, and the streak at full strength.
+        const roads = ss.filter(s => s.tag?.startsWith('hex:road:')), far = d.best[ROAD_KEY], hearts = d.best[CROWN_KEY]
+        const solves = ss.length - roads.length + roads.reduce((a, s) => a + s.correct, 0)
         const top = HEX_LADDER.map((_, k) => k).reverse().find(k => ss.some(s => s.tag === hexKey(k)))
         const full = d.best[HEX_FULL]
-        return { mode, solves: ss.length, notes: [...(top !== undefined ? [{ label: 'Biggest board beaten', text: top === HEX_TOP ? 'Full strength' : hexBoard(top) }] : []), ...(full ? [{ label: 'Full strength streak', text: `${full}` }] : [])] }
+        return { mode, solves, notes: [...(far ? [{ label: 'Furthest on the road', text: `${far} of ${RIVALS.length}` }] : []), ...(hearts ? [{ label: 'Hearts kept', text: `${hearts} of ${HEARTS}` }] : []), ...(top !== undefined ? [{ label: 'Biggest board beaten', text: top === HEX_TOP ? 'Full strength' : hexBoard(top) }] : []), ...(full ? [{ label: 'Full strength streak', text: `${full}` }] : [])] }
       }
       case 'balance': {
         // Fakes found against Pi; the hardest level won and the best streak there.
@@ -167,10 +190,13 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
       }
       case 'pattern': {
-        // Runs that cleared a pattern, the hardest level played that far, and the longest pattern there.
+        // Runs that got somewhere, the hardest start of the Band and the most parts from it, then the old
+        // light-up pads for anyone who played them: the hardest level that cleared a pattern, and the longest there.
+        const start = [...BAND_STARTS].reverse().find(l => ss.some(s => s.tag === bandKey(l))), parts = start ? (d.best[bandKey(start)] ?? 0) : 0
+        const band = start ? [{ label: `Best band, ${start}`, text: parts === 1 ? '1 part' : `${parts} parts` }] : []
         const top = [...PATTERN_LEVELS].reverse().find(l => ss.some(s => s.tag === patternKey(l)))
         const longest = top ? (d.best[patternKey(top)] ?? 0) : 0
-        return { mode, solves: ss.length, notes: top ? [{ label: 'Hardest level', text: top }, ...(longest ? [{ label: 'Longest pattern', text: `${longest} pads` }] : [])] : [] }
+        return { mode, solves: ss.length, notes: [...band, ...(top ? [{ label: 'Hardest level', text: top }, ...(longest ? [{ label: 'Longest pattern', text: `${longest} pads` }] : [])] : [])] }
       }
       case 'chime': {
         // Grooves locked, the hardest level locked, and grooves locked in the first loop with at most two slips.
@@ -197,23 +223,56 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         return { mode, solves: ss.length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(flawless ? [{ label: 'Flawless vaults', text: `${flawless}` }] : [])] }
       }
       case 'fold': {
-        // Runs of six cubes finished, the hardest level finished, and runs with no wrong net.
+        // Parades of five pals finished, the hardest level finished, and parades with no silly fold.
         const top = [...FOLD_LEVELS].reverse().find(l => ss.some(s => s.tag === foldKey(l)))
         const flawless = ss.filter(s => s.stars === 3).length
         return { mode, solves: ss.length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(flawless ? [{ label: 'Flawless runs', text: `${flawless}` }] : [])] }
       }
       case 'traffic': {
-        // Lots cleared (a Rush hour run counts each of its lots at par), par over the single lots, the hardest level cleared and the best run.
+        // Lots cleared (a Rush hour run counts each of its lots at par), par over the single lots, the hardest level cleared, the hardest Park it level and the best run.
         const lots = ss.filter(s => s.tag !== TRAFFIC_RUSH), runs = ss.filter(s => s.tag === TRAFFIC_RUSH)
         const top = [...TRAFFIC_LEVELS].reverse().find(l => lots.some(s => s.tag === trafficKey(l)))
+        const parked = [...TRAFFIC_LEVELS].reverse().find(l => lots.some(s => s.tag === trafficPark(l)))
         const run = d.best[TRAFFIC_RUSH]
         return { mode, solves: lots.length + runs.reduce((t, s) => t + s.correct, 0), par: parOf(lots),
-          notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(run ? [{ label: 'Best Rush hour', text: `${run} at par` }] : [])] }
+          notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(parked ? [{ label: 'Hardest Park it', text: parked }] : []), ...(run ? [{ label: 'Best Rush hour', text: `${run} at par` }] : [])] }
       }
       case 'robots': {
         // Boards solved, par over them, and the hardest level cleared.
         const top = [...ROBOTS_LEVELS].reverse().find(l => ss.some(s => s.tag === robotsKey(l)))
         return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+      }
+      case 'chaser': {
+        // Escapes, par over them, the hardest level escaped, and how many of the monsters you have got away from.
+        const from = (l: (typeof CHASER_LEVELS)[number]) => CHASER_KINDS.filter(k => ss.some(s => s.tag === chaserKey(l, k)))
+        const top = [...CHASER_LEVELS].reverse().find(l => from(l).length), who = new Set(CHASER_LEVELS.flatMap(from)).size
+        return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }, { label: 'Monsters escaped', text: `${who} of ${CHASER_KINDS.length}` }] : [] }
+      }
+      case 'bridges': {
+        // Boards linked up or proved impossible, the hardest level cleared, and boards with all three stars.
+        const top = [...BRIDGES_LEVELS].reverse().find(l => ss.some(s => s.tag === bridgesKey(l)))
+        const flawless = ss.filter(s => s.stars === 3).length
+        return { mode, solves: ss.length, proved: ss.filter(s => s.proved).length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(flawless ? [{ label: 'Flawless boards', text: `${flawless}` }] : [])] }
+      }
+      case 'achoo': {
+        // Boards kept dry, par over them, and the hardest level cleared.
+        const top = [...ACHOO_LEVELS].reverse().find(l => ss.some(s => s.tag === achooKey(l)))
+        return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+      }
+      case 'pastme': {
+        // Rooms escaped or proved impossible; par over the escaped ones, and the hardest level cleared.
+        const top = [...PASTME_LEVELS].reverse().find(l => ss.some(s => s.tag === pastmeKey(l)))
+        return { mode, solves: ss.length, par: parOf(ss.filter(s => !s.proved)), proved: ss.filter(s => s.proved).length, notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+      }
+      case 'kitchen': {
+        // Dinners served or proved impossible; par over the ones served, and the hardest level cleared.
+        const top = [...KITCHEN_LEVELS].reverse().find(l => ss.some(s => s.tag === kitchenKey(l)))
+        return { mode, solves: ss.length, par: parOf(ss.filter(s => !s.proved)), proved: ss.filter(s => s.proved).length, notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+      }
+      case 'borders': {
+        // Cakes won or proved impossible; par over the ones won, and the hardest level cleared.
+        const top = [...BORDERS_LEVELS].reverse().find(l => ss.some(s => s.tag === bordersKey(l)))
+        return { mode, solves: ss.length, par: parOf(ss.filter(s => !s.proved)), proved: ss.filter(s => s.proved).length, notes: top ? [{ label: 'Hardest level', text: top }] : [] }
       }
       case 'dollar': {
         // Villages cleared or proved impossible; par over the cleared ones, and the hardest level cleared.
@@ -252,6 +311,12 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         const top = [...COMPASS_LEVELS].reverse().find(l => ss.some(s => s.tag === compassKey(l)))
         const perfect = ss.filter(s => s.stars === 3).length
         return { mode, solves: ss.length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(perfect ? [{ label: 'Perfect runs', text: `${perfect}` }] : [])] }
+      }
+      case 'rule': {
+        // Rules found and proved, the hardest level, and rules worth all three stars.
+        const top = [...RULE_LEVELS].reverse().find(l => ss.some(s => s.tag === ruleKey(l)))
+        const sharp = ss.filter(s => s.stars === 3).length
+        return { mode, solves: ss.length, notes: [...(top ? [{ label: 'Hardest level', text: top }] : []), ...(sharp ? [{ label: '3-star rules', text: `${sharp}` }] : [])] }
       }
       case 'groups': {
         // Boards sorted, the hardest level sorted, and boards with no wrong bin or peek.
@@ -300,10 +365,20 @@ export function puzzleStats(d: Data): PuzzleStat[] {
         const top = [...WORDSQUARE_LEVELS].reverse().find(l => ss.some(s => s.tag === wordsquareKey(l)))
         return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
       }
+      case 'alibi': {
+        // Cases solved, par as no slips (no wrong accusation, no hint), and the hardest level solved.
+        const top = [...ALIBI_LEVELS].reverse().find(l => ss.some(s => s.tag === alibiKey(l)))
+        return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+      }
       case 'cipher': {
         // Sayings cracked, par as no hints used, and the hardest level cracked.
         const top = [...CIPHER_LEVELS].reverse().find(l => ss.some(s => s.tag === cipherKey(l)))
         return { mode, solves: ss.length, par: parOf(ss), notes: top ? [{ label: 'Hardest level', text: top }] : [] }
+      }
+      case 'cryptic': {
+        // Clues solved, par as no slips and no hints, and how many were the day's clue.
+        const days = ss.filter(s => s.tag === 'cryptic:daily').length
+        return { mode, solves: ss.length, par: parOf(ss), notes: days ? [{ label: 'Daily clues', text: `${days}` }] : [] }
       }
       case 'target': {
         const traps = ss.filter(s => s.tag && needsFraction(s.tag.split(',').map(Number))).length

@@ -1,38 +1,54 @@
-import { useId, useState, type CSSProperties } from 'react'
-import { reach } from '../lib/glow'
+import { useReducedMotion } from 'motion/react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { litCount, windDown } from '../lib/glow'
+import { buzz, sfx } from '../lib/sound'
+import { PLACE_NAMES, type Place } from './glowArt'
+import { FACE, GlowShow, LAND, type Tell } from './glowShow'
+import { makeCanvas, mayPlay, useShow } from './show/stage'
+import { useTilt } from './show/tilt'
 import './glow.css'
 
 /**
- * Glow's board: round lights with tiny faces on a night sky, joined by
- * threads. Shared by the Glow page and its How to play (GlowHowTo.tsx), so
- * both play exactly the same pieces and animations.
+ * Glow's board: the canvas its show runs on (glowShow.ts), real buttons over
+ * the windows, and the marks of a hint or a proof. Shared by the Glow page and
+ * its How to play (GlowHowTo.tsx), so both play exactly the same windows.
  *
- * It only draws: the page owns the game. A tap's animations come from `last`
- * (the light just tapped) and `presses` (its parity picks the …0 / …1 copy of
- * each keyframe so the same light re-animates on the next tap). `solved`
- * plays the "good job" ending: every sleepy face, in a wave across the board,
- * opens one eye, winks the other (a curved ^), grins and hops with a sparkle.
+ * It only draws: the page owns the game and hands over `board`. One more press
+ * than before is a tap on `last`, and anything else that changes (a restart,
+ * Pi giving yours back) runs over in a wave.
  */
 
-/** How long a spark takes to reach a neighbour; the neighbour switches as it lands (matches --glow-land in glow.css). */
-export const LAND_MS = 170
-/** When the faces start their "good job" wink after a solve; each light adds 70ms per step from the top-left corner (--wd in glow.css). */
-export const FACE_MS = 800
-/** The good-job wave's delay per step from the top-left corner (row + column); Glow's encore keeps time with it. */
-export const WAVE_MS = 70
+/** How long a spark takes to reach a neighbour; the neighbour switches as it lands. */
+export const LAND_MS = LAND * 1000
+/** When the faces start their "good job" wink after a solve; each waits for `windDown` of its steps from the top-left corner, in time with its note. */
+export const FACE_MS = FACE * 1000
 
-const pct = (x: number) => `${x * 100}%`
-/** Spark direction class for a neighbour 1 to the right or left (up and down depend on the board size). */
-const DIR: Record<number, string> = { 1: 'R', [-1]: 'L' }
+/** What the show's own moments sound like. The notes, the goodnight and the last chord are the page's. */
+function hear(e: Tell) {
+  if (e === 'click') buzz(10)
+  if (!mayPlay()) return
+  if (e === 'click') sfx.glowClick()
+  else if (e === 'stir') sfx.glowStir()
+  else if (e === 'shush') sfx.glowShush()
+}
 
 export interface GlowBoardProps {
   n: number
   board: readonly number[]
   last: number | null
   presses: number
+  /** The board is over: every light is asleep, or it was rightly called undoable. */
   solved: boolean
-  /** The ending's bubble says "Perfect par! Good job!" instead of "Good job!". */
+  /** The ending's bubble says "Perfect par!", and the moon puts a nightcap on. */
   perfect?: boolean
+  /** The lights that counted, which say good job the loudest. */
+  counted?: readonly number[]
+  /** How long the good-job wave goes on, in ms (see `goodnight`). */
+  rest?: number
+  /** Where the windows turn out to be. */
+  place?: Place
+  /** Pull back at the end to show it. */
+  reveal?: boolean
   /** A light to ring (a hint or Pi's next tap), with what a screen reader hears about it. */
   ring?: number | null
   ringLabel?: string
@@ -42,106 +58,78 @@ export interface GlowBoardProps {
   odd?: readonly number[] | null
   /** Lights to shade (a quiet pattern: the proof that a board can't be cleared), or null for none. */
   shade?: readonly number[] | null
-  /** Changes with every new board, so its lights pop in one after another. */
+  /** Changes with every new board, so its windows pop in one after another. */
   deal?: number
+  /** Changes when a tap brings back an earlier board. */
+  circle?: number | null
   /** Lets How to play's ghost hand point at a light. */
   lightRef?: (pos: number) => (el: HTMLElement | null) => void
   onTap?: (pos: number) => void
+  /** A tap while the ending plays. */
+  onSkip?: () => void
   disabled?: boolean
+  /** Nothing moves (How to play is open on top). */
+  held?: boolean
+  /** A demo: silent, and it doesn't follow the phone's tilt. */
+  demo?: boolean
 }
 
-export default function GlowBoard({ n, board, last, presses, solved, perfect = false, ring = null, ringLabel = '', band = null, odd = null, shade = null, deal = 0, lightRef, onTap, disabled }: GlowBoardProps) {
-  const [aim, setAim] = useState<number | null>(null)
-  const lit = board.reduce((s, v) => s + v, 0)
-  const parity = presses % 2
-  const changed = last === null ? [] : reach(last, n)
-  // Threads join each light to the one to its right and the one below. A thread glows while you aim at either end.
-  const wires = board.flatMap((_, pos) => {
-    const r = Math.floor(pos / n), c = pos % n, out: { key: string; hot: boolean; style: CSSProperties }[] = []
-    const hot = (q: number) => !solved && aim !== null && (aim === pos || aim === q)
-    if (c < n - 1) out.push({ key: `h${pos}`, hot: hot(pos + 1), style: { left: pct((c + 0.5) / n), top: pct((r + 0.5) / n), width: pct(1 / n), height: 6, marginTop: -3 } })
-    if (r < n - 1) out.push({ key: `v${pos}`, hot: hot(pos + n), style: { left: pct((c + 0.5) / n), top: pct((r + 0.5) / n), height: pct(1 / n), width: 6, marginLeft: -3 } })
-    return out
-  })
+export default function GlowBoard({ n, board, last, presses, solved, perfect = false, counted = [], rest = 0, place = 'town', reveal = true, ring = null, ringLabel = '', band = null, odd = null, shade = null, deal = 0, circle = null, lightRef, onTap, onSkip, disabled, held = false, demo = false }: GlowBoardProps) {
+  const calm = !!useReducedMotion(), dark = litCount(board) === 0
+  const show = useRef<GlowShow | null>(null), hold = useRef(held), cv = useShow(show, hold), spots = useMemo(() => GlowShow.spots(n), [n])
+  const seen = useRef({ presses, solved: false, circle })
+  const [placed, setPlaced] = useState(false)
+  useEffect(() => { hold.current = held })
+  const tilt = useTilt(at => { if (show.current && !demo) show.current.tilt = at }, calm || demo)
+
+  // A new board is a new show.
+  useEffect(() => {
+    const s = new GlowShow({ place, n, board, calm, make: makeCanvas, tell: e => { if (e === 'place') setPlaced(true); else if (!demo) hear(e) } })
+    show.current = s; seen.current = { presses, solved: false, circle }; setPlaced(false)
+    return () => { if (show.current === s) show.current = null }
+    // Everything that happens to a board after it is dealt is handed over below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [n, deal, place, demo])
+  useEffect(() => { show.current?.setCalm(calm) }, [calm])
+  useEffect(() => {
+    const s = show.current, was = seen.current
+    if (!s) return
+    seen.current = { presses, solved, circle }
+    if (presses === was.presses + 1 && last !== null) s.tap(last, board)
+    else if ((s.over && !solved) || board.some((v, i) => v !== s.board[i])) { s.set(board); setPlaced(false) }
+    if (circle !== null && circle !== was.circle) s.circle()
+    if (solved && !was.solved) { if (dark) s.solve({ counted, full: perfect, wave: windDown, rest, reveal }); else s.cheer(windDown) }
+    // The rest only matters at the moment one of these changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [board, presses, solved, circle, n, deal, place])
+
+  const aim = (pos: number | null) => { if (show.current) show.current.aim = pos }
+  // The bubble waits for the place, and says goodnight to it. A proof has its own words, under the board.
+  const bubble = !solved || !dark || (reveal && !placed) ? null : perfect ? 'Perfect par! Good job!' : 'Good job!'
   return (
     <div className="relative">
-      {solved && <div aria-hidden className="glow-bubble">{perfect ? 'Perfect par! Good job!' : 'Good job!'}</div>}
-      <div role="group" aria-label={`Lights, ${n} by ${n}, ${lit} awake${solved ? ', all asleep, and every face winks and grins: good job' : ''}`} onPointerLeave={() => setAim(null)}
-        className={`glow-board mx-auto aspect-square w-full max-w-md select-none rounded-2xl${solved ? ' won' : ''}`}>
-        <span aria-hidden className="glow-moon" />
-        <div className="absolute inset-[3%]">
-          {band !== null && <span key={`band-${band}`} aria-hidden className="glow-band" style={{ top: pct(band / n), height: pct(1 / n) }} />}
-          {shade?.map(pos => <span key={`shade-${pos}`} aria-hidden className="glow-shade" style={{ left: pct((pos % n) / n), top: pct(Math.floor(pos / n) / n), width: pct(1 / n), height: pct(1 / n), animationDelay: `${(Math.floor(pos / n) + (pos % n)) * 50}ms` }} />)}
-          {wires.map(w => <span key={w.key} aria-hidden className={`glow-wire${w.hot ? ' hot' : ''}`} style={w.style} />)}
-          {board.map((on, pos) => {
-            const r = Math.floor(pos / n), c = pos % n
-            const hit = changed.includes(pos), pressed = pos === last
-            let cls = `glow-bulb ${on ? 'on' : 'off'}`
-            if (hit) cls += ` ${on ? 'ign' : 'out'}${parity} ${pressed ? `press${parity}` : 'late'}`
-            if (!solved && pos === aim) cls += ' aim'
-            if (solved) cls += ' win'
-            if (pos === ring) cls += ' hint'
-            // The lights a tap here would flip react while you aim: awake ones look over, sleeping ones stir.
-            const near = !solved && aim !== null && aim !== pos && Math.abs(aim - pos) === (Math.floor(aim / n) === r ? 1 : n) ? aim : null
-            if (near !== null) cls += ' near'
-            return (
-              <div key={`${deal}-${n}-${pos}`} className="glow-slot" style={{ left: pct(c / n), top: pct(r / n), width: pct(1 / n), height: pct(1 / n), animationDelay: `${(r + c) * 40}ms` }}>
-                <button type="button" ref={lightRef?.(pos)} className={cls} onClick={() => onTap?.(pos)} disabled={disabled}
-                  style={{ '--d': `${-((pos * 0.37) % 1.6).toFixed(2)}s`, ...(near !== null ? { '--lx': `${(near % n - c) * 4}px`, '--ly': `${(Math.floor(near / n) - r) * 4}px` } : {}), ...(solved ? { '--wd': `${FACE_MS + (r + c) * WAVE_MS}ms`, animationDelay: `${(r + c) * 60 + LAND_MS}ms` } : {}) } as CSSProperties}
-                  onPointerEnter={e => { if (e.pointerType === 'mouse') setAim(pos) }}
-                  onFocus={() => setAim(pos)} onBlur={() => setAim(null)}
-                  aria-label={`Row ${r + 1}, column ${c + 1}, ${on ? 'awake' : 'asleep'}${odd?.[pos] ? ', tapped an odd number of times' : ''}${shade?.includes(pos) ? ', shaded' : ''}${pos === ring && ringLabel ? `, ${ringLabel}` : ''}`} aria-pressed={!!on}>
-                  <span className="fly-hop"><span className="fly-bob"><Face /></span></span>
-                  <span aria-hidden className="fly-say fly-pop">!</span><span aria-hidden className="fly-say fly-z">z</span><span aria-hidden className="fly-say fly-star">✦</span>
-                  {odd?.[pos] === 1 && <span className="glow-mark" />}
-                </button>
-              </div>
-            )
-          })}
-          {last !== null && (
-            <span key={`ripple-${presses}`} aria-hidden className={`glow-ripple ${board[last] ? 'on' : 'off'}`}
-              style={{ left: pct((last % n) / n), top: pct(Math.floor(last / n) / n), width: pct(1 / n), height: pct(1 / n) }} />
-          )}
-          {last !== null && changed.filter(q => q !== last).map(q => (
-            <span key={`${presses}-${q}`} aria-hidden className={`glow-spark ${DIR[q - last] ?? (q - last === n ? 'D' : 'U')}${parity}`}
-              style={{ left: pct((last % n) / n), top: pct(Math.floor(last / n) / n), width: pct(1 / n), height: pct(1 / n) }} />
+      <div role="group" aria-label={`Lights, ${n} by ${n}, ${litCount(board)} awake${solved && dark ? ', all asleep, and every face winks and grins: good job' : ''}`} onPointerLeave={() => aim(null)}
+        onPointerMove={e => { if (e.pointerType !== 'mouse' || demo || calm || !show.current) return; const r = e.currentTarget.getBoundingClientRect(); show.current.tilt = { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: ((e.clientY - r.top) / r.height) * 2 - 1 } }}
+        onClick={() => { if (!solved) return; show.current?.hush(); onSkip?.() }}
+        className="glow-board mx-auto aspect-square w-full max-w-md select-none rounded-2xl">
+        <canvas ref={cv} aria-hidden className="absolute inset-0 size-full" />
+        {!(solved && dark) && <>
+          {band !== null && <span key={`band-${band}`} aria-hidden className="glow-band" style={{ top: spots[band * n].top, height: spots[0].height }} />}
+          {shade?.map(pos => <span key={`shade-${pos}`} aria-hidden className="glow-shade" style={{ ...spots[pos], animationDelay: `${(Math.floor(pos / n) + (pos % n)) * 50}ms` }} />)}
+          {board.map((on, pos) => (
+            <button key={`${deal}-${n}-${pos}`} type="button" ref={lightRef?.(pos)} className={`glow-window${pos === ring ? ' hint' : ''}`} style={spots[pos] as CSSProperties} onClick={() => onTap?.(pos)} disabled={disabled}
+              onPointerEnter={e => { if (e.pointerType === 'mouse') aim(pos) }} onFocus={() => aim(pos)} onBlur={() => aim(null)}
+              aria-label={`Row ${Math.floor(pos / n) + 1}, column ${(pos % n) + 1}, ${on ? 'awake' : 'asleep'}${odd?.[pos] ? ', tapped an odd number of times' : ''}${shade?.includes(pos) ? ', shaded' : ''}${pos === ring && ringLabel ? `, ${ringLabel}` : ''}`} aria-pressed={!!on}>
+              {odd?.[pos] === 1 && <span className="glow-mark" />}
+            </button>
           ))}
-        </div>
+        </>}
       </div>
+      {bubble && <div className={`glow-bubble${reveal ? '' : ' above'}`}>{bubble}{reveal && <span className="block text-sm">Goodnight, {PLACE_NAMES[place]}.</span>}</div>}
+      {!demo && tilt.can && <button type="button" onClick={() => { sfx.tap(); void tilt.toggle() }}
+        className="absolute -bottom-2.5 right-2 min-h-9 rounded-full border-2 border-line bg-card px-3 font-display text-sm font-bold text-ink shadow-[0_3px_0_var(--color-side)]">
+        <span role="status">{tilt.refused ? 'Your phone said no' : tilt.on ? 'Tilt: on' : 'Tilt to look round'}</span>
+      </button>}
     </div>
   )
 }
-
-/** One light: a round glowing blob with a tiny face (dot eyes and a smile awake, closed eyes asleep) that cross-fade, plus the "good job" face (a wink and a grin) it makes on a solve. Colours come from CSS. */
-function Face() {
-  const halo = useId()
-  return (
-    <svg className="fly" viewBox="0 0 100 100" aria-hidden>
-      <defs>
-        <radialGradient id={halo}><stop offset="0" stopColor="#fff3a6" stopOpacity=".9" /><stop offset=".55" stopColor="#ffc83d" stopOpacity=".35" /><stop offset="1" stopColor="#ffc83d" stopOpacity="0" /></radialGradient>
-      </defs>
-      <circle className="fly-halo" cx="50" cy="52" r="50" fill={`url(#${halo})`} />
-      <circle className="fly-side" cx="50" cy="56" r="34" />
-      <circle className="fly-body" cx="50" cy="51" r="34" />
-      <ellipse className="fly-shine" cx="37" cy="35" rx="7" ry="4.5" transform="rotate(-30 37 35)" />
-      {/* The face shifts a little to look toward a light you aim at (--lx, --ly). */}
-      <g className="fly-face">
-        <g className="fly-awake">
-          <g className="fly-eyes"><circle className="fly-ink" cx="41" cy="50" r="4.2" /><circle className="fly-ink" cx="59" cy="50" r="4.2" /></g>
-          <path className="fly-line" d="M45 59 Q50 64 55 59" />
-        </g>
-        <g className="fly-asleep">
-          <g className="fly-shut"><path className="fly-line" d="M36 51 Q41 55 46 51" /><path className="fly-line" d="M54 51 Q59 55 64 51" /></g>
-          <ellipse className="fly-ink fly-yawn" cx="50" cy="61" rx="3.6" ry="4.6" />
-        </g>
-        {/* "Good job!": one eye open, the other winking as a ^ that draws itself on, and a big grin that pops in. Only shown on a solve. */}
-        <g className="fly-proud">
-          <circle className="fly-ink" cx="41" cy="49" r="4.4" />
-          <path className="fly-line proud-wink" d="M54 51 Q59 44 64 51" pathLength={1} />
-          <path className="fly-ink proud-grin" d="M40 57 Q50 57 60 57 Q58 69 50 69 Q42 69 40 57 Z" />
-        </g>
-      </g>
-    </svg>
-  )
-}
-

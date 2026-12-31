@@ -126,7 +126,7 @@ function Game({ board, level, kicker, onHelp, onNext, picker }: {
       correct: 1, attempted: 1, durationMs: ms, score: Object.keys(next).length, xp: xpFor(level, stars), tag: levelKey(level),
       stars, helped: hints > 0, par: hints === 0,
     })
-    later(() => { sfx.win(); react('party'); if (!reduce) blast(1) }, 420)
+    later(() => { sfx.solved(stars === 3); react('party'); if (!reduce) blast(1) }, 420)
     later(() => setWon({ reward, stars }), 200)
     later(() => setCelebrate(true), reduce ? 600 : 1600)
   }
@@ -212,7 +212,7 @@ function Game({ board, level, kicker, onHelp, onNext, picker }: {
 
   if (won && celebrate) {
     return (
-      <Celebrate reward={won.reward} mood={won.stars === 3 ? 'party' : 'proud'} kicker={kicker}
+      <Celebrate stars={won.stars} rang reward={won.reward} mood={won.stars === 3 ? 'party' : 'proud'} kicker={kicker}
         headline="Every word in"
         sub={hints === 0 ? 'Solved by reasoning alone. No hints!' : `${hints} hint${hints > 1 ? 's' : ''}. Try the next one with fewer.`}
         onAgain={onNext} againLabel="Next grid"

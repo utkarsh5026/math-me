@@ -1,0 +1,8 @@
+/* Pattern's Band: loops that run without React. All of them rest with reduced motion. */
+.pb-blink { transform-box: fill-box; transform-origin: 50% 50%; animation: pb-blink 4.2s infinite; }
+.pb-beam { transform-origin: 0 0; animation: pb-beam 5.2s ease-in-out infinite alternate; }
+.pb-sway { transform-origin: 50% 100%; animation: pb-sway 1.3s ease-in-out infinite alternate; }
+@keyframes pb-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+@keyframes pb-beam { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+@keyframes pb-sway { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-5px) rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .pb-blink, .pb-beam, .pb-sway { animation: none; } }

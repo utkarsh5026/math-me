@@ -1,14 +1,14 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
 import Strategy from '../components/Strategy'
-import { CantBtn, HoldBtn } from '../components/PuzzleKit'
+import { CantBtn, HoldBtn, parResult, useRetry } from '../components/PuzzleKit'
 import { wrongClaimMsg } from '../lib/puzzle'
 import GlowHowTo from '../components/GlowHowTo'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import { AnimatePresence, motion } from 'motion/react'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import { Icon } from '../components/icons'
-import { bestKey, canBeUnclearable, chasePlan, deal, encore, hint as hintFrom, isDark, litCount, loopBack, par, press, proof, SIZES, starsFor, xpForBoard, type ChaseStep, type Size } from '../lib/glow'
+import { bestKey, canBeUnclearable, chasePlan, deal, goodnight, hint as hintFrom, isDark, litCount, loopBack, par, press, proof, SIZES, starsFor, xpForBoard, type ChaseStep, type Size } from '../lib/glow'
 import Mascot from '../components/Mascot'
 import { markTried, setBest, useData } from '../lib/storage'
 import { loadPref, savePref } from '../lib/onboarding'
@@ -16,16 +16,23 @@ import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
 import { buzz, sfx } from '../lib/sound'
-import GlowBoard, { FACE_MS, LAND_MS, WAVE_MS } from '../components/GlowBoard'
+import GlowBoard, { FACE_MS, LAND_MS } from '../components/GlowBoard'
+import { PLACES, type Place } from '../components/glowArt'
+import { seenAt } from '../components/glowShow'
 
 /** `seen` is every board of this attempt (the start first), to spot a player going round in circles; `odd` marks the bulbs pressed an odd number of times. `par` is null on a board that can't be cleared (4×4 and 5×5 deal some). */
-interface Game { n: Size; start: number[]; board: number[]; par: number | null; presses: number; startedAt: number | null; last: number | null; seen: number[][]; odd: number[]; deal: number }
-/** Counts boards dealt, so each new board's lights pop in (a restart keeps the same deal). */
+interface Game { n: Size; start: number[]; board: number[]; par: number | null; presses: number; startedAt: number | null; last: number | null; seen: number[][]; odd: number[]; deal: number; /** Where these windows turn out to be, once everyone is asleep. */ place: Place }
+/** The next place to be found: each solve moves it on, so the board after always hides another one. */
+const PLACE_KEY = 'mathme:glow:place'
+/** Counts boards dealt, so each new board's windows pop in (a restart keeps the same deal). */
 let deals = 0
 const newGame = (n: Size): Game => {
   const board = deal(Math.random, n)
-  return { n, start: board, board, par: par(board, n), presses: 0, startedAt: null, last: null, seen: [board], odd: Array(n * n).fill(0), deal: ++deals }
+  return { n, start: board, board, par: par(board, n), presses: 0, startedAt: null, last: null, seen: [board], odd: Array(n * n).fill(0), deal: ++deals, place: loadPref(PLACE_KEY, PLACES[0], PLACES) }
 }
+
+/** Full marks after a proof, in the music box's own voice. */
+const VOICE = { perfect: () => sfx.glowRest(true) }
 
 /** Pi's solve: one press every DEMO_MS, after a longer first pause to read how it chose the top row. */
 const DEMO_MS = 950, DEMO_FIRST_MS = 1800
@@ -33,6 +40,8 @@ const DEMO_MS = 950, DEMO_FIRST_MS = 1800
 interface Demo { steps: ChaseStep[]; i: number; tried: number; working: number; playing: boolean; from: Game }
 /** A first visit opens on 3×3; after that, the last size you picked. */
 const SIZE_KEY = 'mathme:glow:size'
+/** How long after the last tap a tap on the board can skip the ending. */
+const SKIP_MS = 900
 
 
 export default function Glow() {
@@ -49,6 +58,11 @@ export default function Glow() {
   const [claimMsg, setClaimMsg] = useState('')
   const [celebrate, setCelebrate] = useState(false)
   const solved = won !== null || proved !== null
+  // The ending is a few seconds long, so leaving the page stops it.
+  const timers = useRef<number[]>([])
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
+  const skip = useRef<(() => void) | null>(null)
   useImmersive(g.startedAt !== null && !celebrate)
 
   // Starting over on a board you've pressed is a try, so the strategy card opens.
@@ -62,6 +76,7 @@ export default function Glow() {
   const [watched, setWatched] = useState(false)
   const fresh = (n = g.n) => { tried(); if (n !== g.n) savePref(SIZE_KEY, n); setG(newGame(n)); setWon(null); setProved(null); setWrongClaim(false); setClaimMsg(''); setCelebrate(false); setHintLevel(0); setLoop(null); setDemo(null); setWatched(false) }
   const atStart = (x: Game): Game => ({ ...x, board: x.start, presses: 0, startedAt: null, last: null, seen: [x.start], odd: Array(x.n * x.n).fill(0) })
+  const retry = useRetry(g.start, () => { setG(atStart(g)); setWon(null); setWrongClaim(false); setClaimMsg(''); setCelebrate(false); setHintLevel(0); setLoop(null); setDemo(null); setWatched(false) })
   const restart = () => { sfx.tap(); tried(); setLoop(null); setDemo(null); setG(atStart(g)) }
   // Pi carries on from the board as it is now, not from the start: it shows the way out of where you are.
   // On a board that can't be cleared, Pi's search is the proof: every top row tried, none ends dark.
@@ -72,7 +87,7 @@ export default function Glow() {
     setDemo({ ...plan, i: 0, playing: plan.steps.length > 0, from: g })
   }
   const backToMine = () => { if (!demo) return; sfx.tap(); setG(demo.from); setDemo(null) }
-  // Pi's presses: the same sparks and chimes as yours, but no score, clock or loop check.
+  // Pi's presses: the same sparks and notes as yours, but no score, clock or loop check.
   const demoStep = () => {
     if (!demo || demo.i >= demo.steps.length) return
     const pos = demo.steps[demo.i].pos, board = press(g.board, g.n, pos)!
@@ -80,9 +95,8 @@ export default function Glow() {
     setG({ ...g, board, presses: g.presses + 1, last: pos, odd })
     const done = demo.i + 1 === demo.steps.length
     setDemo({ ...demo, i: demo.i + 1, playing: demo.playing && !done })
-    sfx.glowNote(Math.floor(pos / g.n), pos % g.n, g.n)
-    const level = Math.max(0, 12 - Math.round((litCount(board) / board.length) * 12))
-    window.setTimeout(() => (done ? sfx.win() : sfx.glowChime(level)), LAND_MS)
+    sfx.glowTap(Math.floor(pos / g.n), pos % g.n, g.n, board[pos] === 1)
+    window.setTimeout(() => sfx.glowLand(), LAND_MS)
   }
   useEffect(() => {
     if (!demo?.playing || demo.i >= demo.steps.length) return
@@ -92,7 +106,7 @@ export default function Glow() {
   const takeHint = () => { markTried('glow'); sfx.aim(); buzz(10); setHintLevel(h => Math.min(3, h + 1)) }
   // Only the last step (a single press, or on a board that can't be cleared the conclusion) caps the stars; seeing the mod 2 idea or where to look still leaves the thinking to you.
   const helped = hintLevel >= 3 || watched
-  const capped = helped || wrongClaim
+  const capped = helped || wrongClaim || retry.seen
   // "Can't be done": right, and the proof shows on the board; wrong, and the board carries on with the stars capped.
   const claimCant = () => {
     if (solved || demo || wrongClaim) return
@@ -101,9 +115,9 @@ export default function Glow() {
     if (g.par === null) {
       const p = proof(g.board, g.n)!
       const stars = starsFor(0, null, capped)
-      const reward = completeOther('glow', { correct: 1, attempted: 1, durationMs: ms, score: g.presses, xp: xpForBoard(g.n, stars), tag: `${g.n}`, stars, proved: true, helped: hintLevel > 0 || capped })
+      const reward = completeOther('glow', { correct: 1, attempted: 1, durationMs: ms, score: g.presses, xp: xpForBoard(g.n, stars), paid: retry.paid, tag: `${g.n}`, stars, proved: true, helped: hintLevel > 0 || capped })
       setProved(p); setWon({ ms, reward, newBest: false, stars }); setLoop(null)
-      sfx.correct(); buzz(30)
+      sfx.glowProved(); buzz(30)
     } else {
       sfx.wrong(); buzz(60); setWrongClaim(true); setLoop(null)
       setClaimMsg(wrongClaimMsg(par(g.board, g.n), 'press'))
@@ -126,21 +140,30 @@ export default function Glow() {
     const next: Game = { ...g, board, presses: g.presses + 1, startedAt: g.startedAt ?? t, last: pos, seen: [...g.seen, board], odd }
     setG(next); setNow(t)
     setLoop(back === null ? null : { back, key: next.presses })
-    if (back !== null) window.setTimeout(() => sfx.retract(), LAND_MS)
-    // The bulb's own note now (glow-2), then a soft chime as the sparks land, pitched higher the darker the board gets.
-    sfx.glowNote(Math.floor(pos / g.n), pos % g.n, g.n); buzz(15)
-    const level = Math.max(0, 12 - Math.round((litCount(board) / board.length) * 12))
-    window.setTimeout(() => sfx.glowChime(level), LAND_MS)
+    if (back !== null) window.setTimeout(() => sfx.glowCircle(), LAND_MS)
+    // The bulb's own note now (glow-2), up if it wakes and down if it falls asleep, then a tick as the sparks land.
+    sfx.glowTap(Math.floor(pos / g.n), pos % g.n, g.n, board[pos] === 1); buzz(15)
+    window.setTimeout(() => sfx.glowLand(), LAND_MS)
     if (isDark(board) && g.par !== null) {
       const ms = t - (next.startedAt ?? t)
       const stars = starsFor(next.presses, g.par, capped)
       const atPar = next.presses <= g.par && !capped
       const newBest = !capped && setBest(bestKey(g.n), next.presses, true)
-      const reward = completeOther('glow', { correct: 1, attempted: 1, durationMs: ms, score: next.presses, xp: xpForBoard(g.n, stars), tag: `${g.n}`, stars, par: atPar, helped: hintLevel > 0 || capped })
-      // Everyone nods off, then the faces wink "good job" in a wave, and the bulbs that counted sing their notes again as it reaches them (the encore), then the results.
-      setWon({ ms, reward, newBest, stars }); window.setTimeout(() => sfx.win(), LAND_MS + 150)
-      window.setTimeout(() => { sfx.glowEncore(encore(next.odd, g.n), g.n, WAVE_MS / 1000); buzz(40) }, FACE_MS); window.setTimeout(() => { sfx.clink(); buzz(20) }, FACE_MS + 550)
-      window.setTimeout(() => setCelebrate(true), FACE_MS + 2000)
+      const reward = completeOther('glow', { correct: 1, attempted: 1, durationMs: ms, score: next.presses, xp: xpForBoard(g.n, stars), paid: retry.paid, tag: `${g.n}`, stars, par: atPar, helped: hintLevel > 0 || capped })
+      // Everyone nods off, then the faces wink "good job" in a wave, and the bulbs that counted sing their notes again as it reaches them (the encore), slower and slower like a music box winding down. It comes to rest, then the results.
+      setWon({ ms, reward, newBest, stars })
+      const { notes, rest } = goodnight(next.odd, g.n), full = stars === 3
+      notes.forEach(x => later(() => sfx.glowNight(Math.floor(x.pos / g.n), x.pos % g.n, g.n, x.left), FACE_MS + x.ms))
+      savePref(PLACE_KEY, PLACES[(PLACES.indexOf(g.place) + 1) % PLACES.length])
+      later(() => buzz(40), FACE_MS)
+      // The last chord, once: when the wave comes to rest, or when a tap cuts the ending short.
+      let rung = false
+      const chord = () => { if (rung) return; rung = true; sfx.glowRest(full); buzz(20) }
+      later(chord, FACE_MS + rest)
+      // The camera pulls back while they wink, and there is a moment to look at the place before the results.
+      later(() => setCelebrate(true), FACE_MS + seenAt(rest) * 1000 + (full ? 1700 : 1100))
+      // A tap skips the rest, but not the tap that comes a blink too late.
+      skip.current = () => { if (performance.now() - t < SKIP_MS) return; timers.current.forEach(clearTimeout); chord(); setCelebrate(true) }
     }
   }
 
@@ -148,7 +171,7 @@ export default function Glow() {
   const atPar = g.par !== null && g.presses <= g.par
   const perfect = atPar && !capped
   if (won && celebrate && proved) return (
-    <Celebrate reward={won.reward} mood={won.stars === 3 ? 'party' : 'proud'} party kicker={`${g.n}×${g.n} GLOW · PROVED`} headline="Can't be done!"
+    <Celebrate stars={won.stars} rang perfect={won.stars === 3} voice={VOICE} reward={won.reward} mood={won.stars === 3 ? 'party' : 'proud'} party kicker={`${g.n}×${g.n} GLOW · PROVED`} headline="Can't be done!"
       sub={`Every press flips an even number of the ${proved.cells.length} shaded lights, so how many of them are awake only ever changes by 2 or 0. It started odd (${proved.awake}), so it can never reach 0.`}
       onAgain={() => fresh()} againLabel="Next board"
       tiles={<>
@@ -158,9 +181,10 @@ export default function Glow() {
       </>} />
   )
   if (won && celebrate) return (
-    <Celebrate reward={won.reward} mood={perfect ? 'party' : 'proud'} party kicker={`${g.n}×${g.n} GLOW · ALL ASLEEP`} headline={perfect ? 'Perfect par!' : 'Sweet dreams!'}
+    <Celebrate stars={won.stars} rang reward={won.reward} mood={perfect ? 'party' : 'proud'} party kicker={`${g.n}×${g.n} GLOW · ALL ASLEEP`} headline={perfect ? 'Perfect par!' : 'Sweet dreams!'}
       sub={perfect ? `Everyone asleep in the fewest presses possible: ${g.par}.` : atPar ? `Par with help. Try the next one on your own!` : won.stars === 2 ? `Par was ${g.par}, so close! Can you find the shorter way?` : `Par was ${g.par}. Can you find the shorter way?`}
       onAgain={() => fresh()} againLabel="Next board"
+      {...parResult({ moves: g.presses, par: g.par, stars: won.stars, xp: xpForBoard(g.n, won.stars), unit: 'press', seen: watched }, retry)}
       tiles={<>
         <PopTile label="PRESSES" tone="sun">{g.presses}</PopTile>
         <PopTile label="PAR" tone="mint">{g.par}</PopTile>
@@ -182,11 +206,12 @@ export default function Glow() {
   const next = demo && demo.i < demo.steps.length ? demo.steps[demo.i] : null
   const ring = next ? next.pos : tip && hintLevel >= 3 ? tip.cell : null
   const band = next ? (next.kind === 'seed' ? 0 : Math.floor(next.pos / n) - 1) : tip && hintLevel >= 2 ? tip.row : null
+  const counted = g.odd.flatMap((v, i) => (v ? [i] : []))
   const shade = proved ? proved.cells : stuckProof && hintLevel >= 2 ? stuckProof.cells : null
   return (
     <div className="mx-auto max-w-xl">
       <AnimatePresence>{help.open && <GlowHowTo onClose={help.close} />}</AnimatePresence>
-      <PageTitle title="Glow" sub="Put every light to sleep in as few taps as you can." action={<HowToBtn onClick={help.show} />} />
+      <PageTitle title="Glow" sub="Every window is a light. Put everyone to sleep in as few taps as you can." action={<HowToBtn onClick={help.show} />} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Segmented value={n} onChange={v => fresh(v)} options={[{ v: 3, label: '3×3' }, { v: 4, label: '4×4' }, { v: 5, label: '5×5' }]} />
         <span className="num rounded-2xl bg-card px-3 py-1.5 text-sm font-bold text-muted shadow-[0_3px_0_var(--color-side)]"><Bump value={lit} /> awake · {formatClock(elapsed)}</span>
@@ -199,6 +224,7 @@ export default function Glow() {
       </div>
       <Card className="p-4">
         <GlowBoard n={n} board={g.board} last={g.last} presses={g.presses} solved={solved} perfect={perfect}
+          counted={counted} rest={goodnight(g.odd, n).rest} place={g.place} circle={loop?.key ?? null} held={help.open} onSkip={proved ? undefined : () => skip.current?.()}
           ring={ring} ringLabel={demo ? 'Pi taps this next' : 'hint: press this'} band={band} odd={markOdd ? g.odd : null} shade={shade}
           deal={g.deal} onTap={tap} disabled={solved || demo !== null} />
         <div className="mt-5 flex gap-3">
@@ -210,7 +236,7 @@ export default function Glow() {
           </Btn>
           {mayBeStuck && <CantBtn className="flex-1" disabled={solved || demo !== null || wrongClaim} onClick={claimCant} />}
         </div>
-        {proved && <ProofPanel n={n} cells={proved.cells.length} awake={proved.awake} onCollect={() => { sfx.win(); setCelebrate(true) }} />}
+        {proved && <ProofPanel n={n} cells={proved.cells.length} awake={proved.awake} onCollect={() => setCelebrate(true)} />}
         {proved ? null : demo ? <DemoPanel demo={demo} n={n} par={g.par}
           onPlay={() => setDemo({ ...demo, playing: !demo.playing })} onStep={demoStep}
           onBack={backToMine} onRestart={restart} /> : (

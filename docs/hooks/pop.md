@@ -66,3 +66,4 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
 - 2026-12-20 · `claude/pop-howto` · Built with `/add-howto pop`: `popHowto.ts`, its test, `PopPieces.tsx`, `PopHowTo.tsx`.
+- 2026-12-31 · #182 · A sea creature in every bubble, and a tank you look into ([feel](../feel/games-2-lift.md#pop)). The rules, waves and points didn't change.

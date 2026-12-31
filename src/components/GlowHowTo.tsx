@@ -4,7 +4,7 @@ import { par } from '../lib/glow'
 import type { Shot } from '../lib/howto'
 import { GLOW_HOWTO, type GlowDemo, type GlowStep, type GlowTarget } from '../lib/glowHowto'
 
-/** Glow's How to play: the steps in src/lib/glowHowto.ts, drawn with the game's own board and faces. */
+/** Glow's How to play: the steps in src/lib/glowHowto.ts, played by the game's own windows. It doesn't show where they turn out to be: that is for the first board. */
 export default function GlowHowTo({ onClose }: { onClose: () => void }) {
   return <HowTo<GlowDemo, GlowTarget, GlowStep> title="Glow" steps={GLOW_HOWTO} board={Board} onClose={onClose} />
 }
@@ -19,9 +19,8 @@ function Board(step: GlowStep, { demo }: Shot<GlowDemo, GlowTarget>, aim: Aim<Gl
           <span>Par <b className="num font-display text-lg text-ink">{best}</b></span>
         </>}
       </div>
-      {/* Room above the board for the "Good job!" bubble. With reduced motion the still frame shows no tap animation. */}
       <div className="mx-auto mt-3 w-full max-w-60">
-        <GlowBoard n={step.n} board={demo.b} last={still ? null : demo.last} presses={demo.taps} solved={demo.solved}
+        <GlowBoard demo reveal={false} n={step.n} board={demo.b} last={still ? null : demo.last} presses={demo.taps} solved={demo.solved}
           perfect={best !== null && demo.taps === best} lightRef={pos => aim(`l${pos}`)} onTap={() => {}} />
       </div>
     </div>

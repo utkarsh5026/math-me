@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
-import { bestKey, chasePlan, darkBoard, encore, hint, isDark, litCount, loopBack, par, press, reach, scramble, SIZES, solve, xpForBoard, quietPatterns, proof, unclearable, deal, canBeUnclearable, starsFor } from './glow'
+import { bestKey, chasePlan, darkBoard, encore, goodnight, windDown, hint, isDark, litCount, loopBack, par, press, reach, scramble, SIZES, solve, xpForBoard, quietPatterns, proof, unclearable, deal, canBeUnclearable, starsFor } from './glow'
 
 /**
  * Independent check: for small boards, try every set of presses (2^n² of
@@ -279,6 +279,20 @@ describe('Glow: the encore after a solve', () => {
       expect(encore(tally(long), n)).toEqual(encore(tally(s), n))
       expect(encore(tally(s), n).map(e => e.pos).sort((p, q) => p - q)).toEqual([...s].sort((p, q) => p - q))
     }
+  })
+  it('winds down like a music box: every step waits longer than the one before', () => {
+    expect(windDown(0)).toBe(0)
+    const gaps = Array.from({ length: 8 }, (_, k) => windDown(k + 1) - windDown(k))
+    expect(gaps[0]).toBeCloseTo(90)
+    gaps.slice(1).forEach((g, i) => expect(g / gaps[i]).toBeCloseTo(1.2))
+  })
+  it('sings goodnight in time with the wave, softer and softer, and rests after the last light', () => {
+    const { notes, rest } = goodnight([1, 1, 0, 1, 0, 0, 0, 0, 1], 3)
+    expect(notes).toEqual([{ pos: 0, ms: 0, left: 1 }, { pos: 1, ms: windDown(1), left: 0.75 }, { pos: 3, ms: windDown(1), left: 0.75 }, { pos: 8, ms: windDown(4), left: 0 }])
+    expect(rest).toBeGreaterThan(windDown(4))
+    // One tap in the first corner, and a board nobody had to tap.
+    expect(goodnight([1, 0, 0, 0, 0, 0, 0, 0, 0], 3).notes).toEqual([{ pos: 0, ms: 0, left: 1 }])
+    expect(goodnight(Array(9).fill(0), 3).notes).toEqual([])
   })
 })
 

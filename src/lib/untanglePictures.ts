@@ -185,10 +185,10 @@ export const pictureById = (id: string | null | undefined) => PICTURES.find(p =>
  * The picture for a new board on the level: one not in the gallery yet when
  * there is one, so the gallery keeps filling, otherwise any.
  */
-export function pickPicture(level: Level, rng: Rng, found: ReadonlySet<string> = new Set()): Picture {
+export function pickPicture(level: Level, rng: Rng, found: ReadonlySet<string> = new Set()): Picture | null {
   const all = picturesFor(level), fresh = all.filter(p => !found.has(p.id))
   const from = fresh.length ? fresh : all
-  return from[Math.floor(rng() * from.length)]
+  return from[Math.floor(rng() * from.length)] ?? null
 }
 
 /** "a house", "an owl". */
