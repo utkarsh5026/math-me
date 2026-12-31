@@ -31,6 +31,13 @@ function tine(f: number, at = 0, vol = 1, dur = 0.7) { tone(f, at, dur, 'sine', 
 /** Glow: every light's own note, from C5 up. */
 const glowHz = (r: number, c: number, n: number) => 523 * 2 ** (pentatonic(r, c, n) / 12)
 
+/** Dots: each colour's note, from red to purple. */
+const DOT_NOTES = [523, 587, 659, 784, 880, 1047]
+/** Dots: the lantern's glass, touched lightly. A clear note, a crooked overtone and a tick. */
+function glass(f: number, at = 0, v = 1, dur = 0.32) { tone(f, at, dur, 'sine', 0.075 * v); tone(f * 2.76, at, dur * 0.35, 'sine', 0.022 * v); tone(f * 5.4, at, 0.025, 'sine', 0.012 * v) }
+/** Dots: a firefly says hello, a quick upward flick. */
+function chirp(f: number, at = 0, v = 1) { tone(f, at, 0.06, 'triangle', 0.06 * v, f * 1.32); tone(f * 1.5, at + 0.05, 0.05, 'sine', 0.035 * v, f * 1.8) }
+
 /** Gets the audio going on the first touch. Called once, when the app starts. */
 export const startSound = () => wakeOnTouch(on)
 
@@ -300,9 +307,25 @@ export const sfx = {
   },
   /** A springy hop: Achoo's sneezed friends, and your coin in Balance's plan tree. */
   boing() { if (!on()) return; tone(300, 0, 0.22, 'sine', 0.07, 900) },
-  /** Dots: two of a colour cancel, a bright pop falling an octave, pitched by the colour's slot so a double cancel is a chord. */
-  cancel(colour = 0) { if (!on()) return; const p = Math.pow(2, colour / 12); tone(1320 * p, 0, 0.07, 'sine', 0.09, 660 * p); tone(2640 * p, 0, 0.03, 'triangle', 0.03) },
-  /** Dots: a colour turns odd as a wedge lights up, a soft rising blip with a little bounce. */
+  /** Dots: a firefly settles in its room and waits, a chirp on its colour's note. */
+  dotsOdd(colour: number) { if (!on()) return; chirp(DOT_NOTES[colour]) },
+  /** Dots: a second one of its colour comes and they leave together, a clear ping on the glass and two chirps a third apart. */
+  dotsPair(colour: number) { if (!on()) return; const f = DOT_NOTES[colour]; glass(f * 2, 0, 1, 0.42); hiss(0, 0.03, 0.05, 7500, 3000); chirp(f, 0.03, 0.8); chirp(f * 1.25, 0.09, 0.8) },
+  /** Dots: only one is left waiting. Two notes that almost agree, so the sound itself trembles. */
+  dotsAlone() { if (!on()) return; for (const f of [330, 336]) tone(f, 0.02, 0.6, 'sine', 0.05); tone(660, 0.02, 0.45, 'triangle', 0.014) },
+  /** Dots: a group is out. The glass rings a chord that climbs with every group in a row, with one more note for four cards or more. */
+  dotsClear(combo = 1, cards = 3) { if (!on()) return; const up = 2 ** ([0, 2, 4, 7, 9, 12, 14, 16][Math.min(Math.max(combo, 1), 8) - 1] / 12); [523, 784, 1047].forEach((f, i) => glass(f * up, i * 0.05, 1.1, 0.5)); if (cards >= 4) glass(1568 * up, 0.16, 0.8, 0.6) },
+  /** Dots: new cards land in the grass. */
+  dotsDeal(cards: number) { if (!on()) return; for (let i = 0; i < Math.min(cards, 4); i++) { hiss(0.2 + i * 0.05, 0.02, 0.05, 3600, 1200); tone(620 + i * 60, 0.2 + i * 0.05, 0.03, 'triangle', 0.035, 420) } },
+  /** Dots: a card is taken back and its fireflies fly home. */
+  dotsBack() { if (!on()) return; tone(784, 0, 0.14, 'sine', 0.06, 440) },
+  /** Dots: the row of groups is over and the couples leave the branch. */
+  dotsLost() { if (!on()) return; [1047, 880, 698, 587].forEach((f, i) => glass(f, 0.06 + i * 0.055, 0.5, 0.14)) },
+  /** Dots: the deck has run out and evening falls. Two notes, settling. */
+  dotsDusk() { if (!on()) return; glass(659, 0, 0.9, 0.5); glass(494, 0.18, 0.9, 0.8) },
+  /** An ending in Dots' own voice: the deck is clear and the lantern rings. Without a hint it rings higher and longer. */
+  dotsRing(full = false) { if (!on()) return; [523, 784, 1047, 1319, ...(full ? [1568, 2093] : [])].forEach((f, i) => glass(f, i * 0.09, 1.2, full ? 1.5 : 0.8)) },
+  /** Bridges: the proof adds up to an odd number, a soft rising blip with a little bounce. */
   odd(colour = 0) { if (!on()) return; const p = Math.pow(2, colour / 12); tone(520 * p, 0, 0.05, 'triangle', 0.06, 780 * p); tone(780 * p, 0.07, 0.03, 'triangle', 0.03) },
   /** Robots: a short wooden knock (a low thud and a click). */
   knock() { if (!on()) return; tone(210, 0, 0.09, 'sine', 0.14, 120); tone(1400, 0, 0.025, 'triangle', 0.04) },
@@ -402,7 +425,7 @@ export const sfx = {
     else if (robot === 1) { tone(unhappy ? 260 : 330, 0, 0.16, 'sine', 0.12, unhappy ? 170 : 240); if (!unhappy) tone(300, 0.17, 0.12, 'sine', 0.09, 380) }
     else for (let k = 0; k < (unhappy ? 2 : 4); k++) tone(k % 2 ? 1500 : 1180, k * 0.035, 0.03, 'square', 0.025)
   },
-  /** Dots: the deck has run out, so everything left on the table is one group. A shimmering rise. */
+  /** Pop: every right bubble popped and no wrong one. A shimmering rise. */
   /** Gate Runner: the crowd grows through a gate, a quick rising pair: a fifth for +, an octave for ×, so you hear which grew more. */
   grow(mult = false) { if (!on()) return; tone(523, 0, 0.08, 'triangle', 0.11); tone(mult ? 1046 : 784, 0.06, 0.12, 'triangle', 0.11) },
   /** Gate Runner: the crowd shrinks through − or ÷, a falling glide, then a few tiny ticks as the stragglers drop off. */

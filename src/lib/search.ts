@@ -26,7 +26,7 @@ export const EXTRA: Readonly<Record<string, Extra>> = {
   '/cut': { about: 'building site, beams, wood, saw, crane, timber, duel, versus, two player' },
   '/onelie': { ways: ['Two lies', 'Runs only'], about: 'questions, guess, liar' },
   '/balance': { about: 'coins, money, weigh, scales, seesaw, weight' },
-  '/dots': { about: 'cards, colours, colors, prism, light' },
+  '/dots': { about: 'cards, colours, colors, prism, light, lantern, fireflies' },
   '/roll': { about: 'dice, cube, rolling' },
   '/pancakes': { ways: ['Orders'], about: 'food, cooking, sort, sorting, kitchen' },
   '/robots': { ways: ['Portals', 'Bumpers', 'Sticky pads', 'One-way doors'], about: 'robot, bounce, maze' },

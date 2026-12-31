@@ -103,7 +103,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Nim | 1 | 1 | 1 | 1 | 0 | 1 | 5 | [rebuild](games-1-rebuild.md#nim) |
 | Sprint | 0 | 0 | 1 | 1 | 1 | 2 | 5 | [rebuild](games-1-rebuild.md#the-drill-scene) |
 | Keys ✅ | 2 | 2 | 1 | 2 | 1 | 2 | 10 | [lift](games-2-lift.md#keys) |
-| Dots | 1 | 1 | 0 | 1 | 1 | 1 | 5 | [lift](games-2-lift.md#dots) |
+| Dots | 2 | 1 | 2 | 2 | 2 | 1 | 10 | [done](games-2-lift.md#dots) |
 | Hive | 1 | 0 | 0 | 1 | 2 | 1 | 5 | [lift](games-2-lift.md#hive) |
 | Trace | 1 | 0 | 0 | 1 | 2 | 1 | 5 | [lift](games-2-lift.md#trace) |
 | Groups | 1 | 0 | 0 | 1 | 2 | 1 | 5 | [lift](games-2-lift.md#groups) |
@@ -217,6 +217,7 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
+- 2026-12-31 · #181 · **Dots** became a lantern with a room for every colour, and its colours became fireflies (Fireflies, picked from three lab looks: Cut gem, With a face, Fireflies), from 5 to 10 of 12 by the builder's own count. Two of a colour cancel, and *they leave together* says that without a word. Every colour got a shape and keeps its place, so nothing needs colour alone. In a race the player is faster than any scene: each firefly turns its own room over when it lands, so however many are in the air the picture ends up right, and no tap ever waits.
 - 2026-12-31 · #183 · **Glow** became a wall of bedroom windows at dusk that turns out to be a house, a tree or a ship (Neighbours at dusk, picked from three lab looks: Neighbours, Lanterns, Pond), from 7 to 10 of 12 by the builder's own count. The note asked for a board that gets darker as you win. Counting showed that darker isn't closer, so moonlight comes up where a pool closes. Count what a picture would teach before you paint it.
 - 2026-12-31 · #184 · **Loop** got a rope with some pull and a scoop for an ending (picked from three lab looks: Big scoop, Drawstring, Gummy worm), from 6 to 9 of 12 by the builder's own count. The rope isn't told the numbers, so its loose ends can't hint. A flat board that lifts only once there's nothing left to count is a way to give depth to the games under [Where 3D would hurt](#where-3d-would-hurt).
 - 2026-12-31 · #185 · **Pour** got real water in glass jugs that stand in a room, and the Flood run, with Pi in a cellar below (picked from three lab looks: Real water, Flood run, Pi's garden), from 9 to 12 of 12 by the builder's own count. The levels, the Café and Golf share one show, and so do their How to plays. Given more animation and depth at the user's ask.

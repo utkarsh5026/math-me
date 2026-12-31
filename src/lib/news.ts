@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'dots-fireflies', date: '2026-12-31', kind: 'update', to: '/dots', title: 'Dots: let the fireflies out',
+    text: 'Every colour is a firefly with its own shape now. Two of a kind fly off together. Empty the whole deck without a hint and see how they dance.' },
   { id: 'glow-windows', date: '2026-12-31', kind: 'update', to: '/glow', title: 'Glow: goodnight, everybody',
     text: 'Every light is somebody\'s bedroom window now. Pull the blinds, put them all to sleep, and find out what the wall belongs to. There are three to see.' },
   { id: 'loop-scoop', date: '2026-12-31', kind: 'update', to: '/loop', title: 'Loop: the big scoop',

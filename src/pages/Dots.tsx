@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, useAnimate } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { Btn, Card, PALETTE, PageTitle, Ring } from '../components/ui'
 import Strategy from '../components/Strategy'
-import Celebrate, { PopTile, blast } from '../components/Celebrate'
+import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
 import { DOT_COLOURS, Prism } from '../components/Prism'
-import { Banner, CardSlot, ClockPill, clock, DECK_EMPTY, DotsBoard, HintBulb, prismLine, ROWS, Stack } from '../components/DotsPieces'
+import { ClockPill, clock, DotsBoard, HintBulb, waiting } from '../components/DotsPieces'
+import DotsStage from '../components/DotsStage'
+import type { DotsShow, Tell } from '../components/dotsShow'
 import DotsHowTo from '../components/DotsHowTo'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import { bestKey, coloursOf, deal, hintFor, HINT_MS, isOver, LEVELS, nextHint, SPEC, tap, xpForClear, type Level, type Run } from '../lib/dots'
@@ -14,17 +16,16 @@ import { markTried, setBest, useData } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
-import { buzz, sfx } from '../lib/sound'
-
+import { sfx } from '../lib/sound'
 
 interface Done { ms: number; reward: Reward; newBest: boolean; run: Run }
 
 /**
- * Dots: pick cards so every colour shows up an even number of times. Each card is a prism
- * tile cut into colour wedges; picked tiles stack onto the big prism, where two wedges of a
- * colour cancel. Clear the prism to take the group. The rules and the maths are in src/lib/dots.ts;
- * the board, prism, card slots, clock and banner are in src/components/DotsPieces.tsx, shared with
- * How to play (DotsHowTo.tsx), which opens from the menu.
+ * Dots: pick cards so every colour shows up an even number of times. Each card is a tile cut
+ * into colour wedges; a picked card's colours fly up as fireflies into a lantern with a room for
+ * every colour. One waits, two leave together, and when nobody is in the group goes. The rules and
+ * the maths are in src/lib/dots.ts; the lantern and the cards are a canvas show (dotsShow.ts) on
+ * DotsStage.tsx, which How to play (DotsHowTo.tsx) runs too.
  */
 export default function Dots() {
   const d = useData()
@@ -37,7 +38,7 @@ export default function Dots() {
   const start = (lv = level) => { setLevel(lv); setDone(null); setRun(deal(Math.random, lv)) }
 
   if (done) return (
-    <Celebrate best={done.newBest} reward={done.reward} mood={done.newBest ? 'starstruck' : done.run.hints ? 'proud' : 'party'} party
+    <Celebrate rang best={done.newBest} reward={done.reward} mood={done.newBest ? 'starstruck' : done.run.hints ? 'proud' : 'party'} party
       kicker={done.newBest ? 'NEW BEST TIME!' : `${done.run.level.toUpperCase()} · DECK CLEARED`} headline={clock(done.ms)}
       sub={done.run.hints ? `${done.run.hints} hint${done.run.hints > 1 ? 's' : ''} (+${(done.run.hints * HINT_MS) / 1000}s)` : 'No hints: pure deduction.'}
       onAgain={() => start(done.run.level)}
@@ -68,13 +69,13 @@ export default function Dots() {
         <div className="text-center font-display text-xl font-bold">These three make a group</div>
         <div className="mt-3 flex items-end justify-center gap-3">
           {[0b0101, 0b0110, 0b0011].map((m, i) => (
-            <motion.div key={m} className="w-[24%]" initial={{ y: -30, opacity: 0, rotate: -8 }} animate={{ y: 0, opacity: 1, rotate: [-4, 0, 4][i] }}
+            <motion.div key={m} className="grid w-[24%] place-items-center" initial={{ y: -30, opacity: 0, rotate: -8 }} animate={{ y: 0, opacity: 1, rotate: [-4, 0, 4][i] }}
               transition={{ delay: 0.1 * i, type: 'spring', stiffness: 400, damping: 14 }}>
               <Prism k={4} mask={m} size={76} />
             </motion.div>
           ))}
         </div>
-        <p className="mt-4 text-center font-bold text-white/90">Red, orange and yellow each show up <b className="text-sun">twice</b>. There is always a group on the table: find it!</p>
+        <p className="mt-4 text-center font-bold">Red, orange and yellow each show up <b>twice</b>, so everybody has a partner. There is always a group on the table: find it!</p>
       </DotsBoard>
       <div className="grid grid-cols-3 gap-2.5">
         {LEVELS.map(lv => {
@@ -95,7 +96,7 @@ export default function Dots() {
       <Strategy mode="dots" className="mt-5">
         <p className="mt-2 font-semibold leading-relaxed text-body">Only odd or even matters, so two of a colour cancel. A colour that is on just one card can never pair up, so that card is out. A colour on exactly two cards means take both or neither. Keep cancelling and the group appears.</p>
       </Strategy>
-      <p className="mt-3 text-center text-sm font-bold text-muted">Tap a card again to take it back (it breaks your combo). Hints cost 5 seconds each. Keys: <b>1</b>–<b>7</b> pick cards, <b>H</b> for a hint.</p>
+      <p className="mt-3 text-center text-sm font-bold text-muted">Every colour has its own shape too. Tap a card again to take it back (it breaks your combo). Hints cost 5 seconds each. Keys: <b>1</b>–<b>7</b> pick cards, <b>H</b> for a hint.</p>
     </div>
   )
 }
@@ -106,84 +107,49 @@ function Play({ initial, onQuit, onDone }: { initial: Run; onQuit: () => void; o
   const [startedAt, setStartedAt] = useState<number | null>(null)
   const [now, setNow] = useState(0)
   const [pi, react] = usePi('focus')
-  const [pops, setPops] = useState<{ id: number; c: number }[]>([])
-  const [float, setFloat] = useState<{ id: number; text: string; good: boolean } | null>(null)
-  const [banner, setBanner] = useState<string | null>(null)
-  const [shake, animateShake] = useAnimate<HTMLDivElement>()
-  const [big, animateBig] = useAnimate<HTMLDivElement>()
-  const runRef = useRef(run); runRef.current = run
-  const ids = useRef(0)
-  const finished = useRef(false)
-  /** True during the short beat between completing a group and clearing it, so extra taps don't land on the old table. */
-  const busy = useRef(false)
+  const show = useRef<DotsShow | null>(null)
+  const runRef = useRef(run), began = useRef<number | null>(null), ended = useRef<Done | null>(null)
 
-  useEffect(() => { const t = setInterval(() => setNow(performance.now()), 250); return () => clearInterval(t) }, [])
-  useEffect(() => { if (!banner) return; const t = setTimeout(() => setBanner(null), 2200); return () => clearTimeout(t) }, [banner])
+  useEffect(() => { const t = setInterval(() => { if (!ended.current) setNow(performance.now()) }, 250); return () => clearInterval(t) }, [])
 
-  const say = (text: string, good: boolean) => { const id = ++ids.current; setFloat({ id, text, good }); setTimeout(() => setFloat(f => (f?.id === id ? null : f)), 900) }
-  const penalty = run.hints * HINT_MS
-  const elapsed = (startedAt === null ? 0 : now - startedAt) + penalty
+  const set = (r: Run) => { runRef.current = r; setRun(r) }
+  const elapsed = (startedAt === null ? 0 : Math.max(0, now - startedAt)) + run.hints * HINT_MS
 
   const press = useCallback((slot: number) => {
-    const r = runRef.current
-    if (finished.current || busy.current) return
+    const r = runRef.current, s = show.current
+    if (isOver(r)) { s?.skip(); return }
+    // A card that is still on its way can't be meant by anybody. Every other card can be tapped at any time.
+    if (!s?.ready(slot)) return
     const t = tap(r, slot)
     if (t.kind === 'none') return
-    const t0 = startedAt ?? performance.now()
-    if (startedAt === null) setStartedAt(t0)
-    sfx.tap(); buzz(10)
-    if (t.kind === 'unpick') {
-      if (r.combo > 0) { sfx.bump(); react('oops'); say('combo lost', false); if (shake.current) animateShake(shake.current, { x: [0, -8, 8, -5, 5, 0] }, { duration: 0.3 }) }
-      setRun(t.run); runRef.current = t.run
-      return
-    }
-    // Each wedge of the new card lands with its own note: a pop where a pair cancels, a blip where a colour turns odd.
-    coloursOf(r.table[slot]!, k).forEach((c, j) => setTimeout(() => (t.cancelled.includes(c) ? sfx.cancel(c) : sfx.odd(c)), 70 + j * 30))
-    if (t.cancelled.length) {
-      const fresh = t.cancelled.map(c => ({ id: ++ids.current, c }))
-      setTimeout(() => setPops(p => [...p, ...fresh]), 120)
-      setTimeout(() => setPops(p => p.filter(x => !fresh.includes(x))), 600)
-    }
-    if (t.kind === 'pick') { setRun(t.run); runRef.current = t.run; return }
-
-    // A group: show the prism clear for a beat, then take the cards and deal new ones.
-    const picked = { ...r, sel: [...r.sel, slot] }
-    setRun(picked); runRef.current = picked
-    busy.current = true
-    if (isOver(t.run)) finished.current = true
-    setTimeout(() => {
-      busy.current = false
-      const c = t.run.combo, size = t.cleared.length
-      sfx.correct(c); buzz(30)
-      if (c % 3 === 0) { setTimeout(() => sfx.combo(), 120); react('cheer'); blast(0.35) } else react(size >= 4 ? 'impressed' : 'correct')
-      say(size >= 4 ? `${size} cards!` : c >= 2 ? `×${c}` : 'Group!', true)
-      if (big.current) animateBig(big.current, { rotate: [0, 360], scale: [1, 1.12, 1] }, { duration: 0.55, ease: 'easeOut' })
-      const dealt = t.cleared.filter(s => t.run.table[s] !== null).length
-      if (dealt) setTimeout(() => sfx.slide(dealt), 220)
-      if (t.deckEmptied) setTimeout(() => { sfx.allLeft(); react('aha'); setBanner(DECK_EMPTY) }, 380)
-      setRun(t.run); runRef.current = t.run
-      if (isOver(t.run)) {
-        const ms = performance.now() - t0 + t.run.hints * HINT_MS
-        setTimeout(() => {
-          const newBest = setBest(bestKey(t.run.level), Math.round(ms), true)
-          const reward = completeOther('dots', {
-            correct: 1, attempted: 1, durationMs: ms, score: t.run.groups, xp: xpForClear(t.run.level, t.run.hints),
-            bestCombo: t.run.best, tag: bestKey(t.run.level), helped: t.run.hints > 0,
-          })
-          onDone({ ms, reward, newBest, run: t.run })
-        }, 700)
-      }
-    }, 300)
-  }, [startedAt, k, react, shake, animateShake, big, animateBig, onDone])
+    if (began.current === null) { began.current = performance.now(); setStartedAt(began.current); setNow(began.current) }
+    if (t.kind === 'unpick' && r.combo > 0) { react('oops'); s.shout('combo lost', false) }
+    s.full = t.run.hints === 0
+    set(t.run); s.play(slot, t)
+  }, [react])
 
   const hint = useCallback(() => {
-    const r = runRef.current
-    if (busy.current) return
-    const next = nextHint(r)
+    const r = runRef.current, next = nextHint(r)
     if (next === r) return
-    sfx.aim(); react('encourage'); say(`+${HINT_MS / 1000}s`, false)
-    setRun(next); runRef.current = next
+    sfx.aim(); react('encourage'); show.current?.shout(`+${HINT_MS / 1000}s`, false); show.current?.lose()
+    set(next)
   }, [react])
+
+  const told = (e: Tell) => {
+    if (e.k === 'dusk') react('aha')
+    else if (e.k === 'done' && ended.current) onDone(ended.current)
+    else if (e.k === 'clear') {
+      react(e.combo % 3 === 0 ? 'cheer' : e.size >= 4 ? 'impressed' : 'correct')
+      const r = runRef.current
+      if (!isOver(r) || ended.current) return
+      // The deck is clear and the clock stops. It is saved now, whatever happens during the last scene.
+      const at = performance.now(), ms = at - (began.current ?? at) + r.hints * HINT_MS
+      const newBest = setBest(bestKey(r.level), Math.round(ms), true)
+      const reward = completeOther('dots', { correct: 1, attempted: 1, durationMs: ms, score: r.groups, xp: xpForClear(r.level, r.hints), bestCombo: r.best, tag: bestKey(r.level), helped: r.hints > 0 })
+      ended.current = { ms, reward, newBest, run: r }
+      setNow(at); react('cheer')
+    }
+  }
 
   // Keyboard: 1–7 pick the cards in reading order, H asks for a hint.
   useEffect(() => {
@@ -192,22 +158,21 @@ function Play({ initial, onQuit, onDone }: { initial: Run; onQuit: () => void; o
       const i = Number(e.key)
       if (Number.isInteger(i) && i >= 1 && i <= n) press(i - 1)
       else if (e.key.toLowerCase() === 'h') hint()
+      else if ((e.key === 'Enter' || e.key === ' ') && ended.current) show.current?.skip()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [press, hint, n])
 
-  const x = run.sel.reduce((a, s) => a ^ run.table[s]!, 0)
+  const odd = coloursOf(run.sel.reduce((a, s) => a ^ run.table[s]!, 0), k).length
   const h = hintFor(run.table, k)
   const ruledOut = run.step >= 2 ? h.ruledOut : -1
   const glow = run.step >= 3 && !run.sel.includes(h.start) ? h.start : -1
-  const hintText = run.step === 1 ? (h.lonely ? 'A colour on just ONE card can never pair up. That card is out.' : h.paired ? 'A colour on exactly two cards? Take both, or neither.' : 'Pick any card, then cancel its colours one by one.')
+  const hintText = run.step === 1 ? (h.lonely ? 'A colour on just ONE card can never pair up. That card is out.' : h.paired ? 'A colour on exactly two cards? Take both, or neither.' : 'Pick any card, then find partners for its colours one by one.')
     : run.step === 2 ? (h.ruledOut >= 0 ? "The faded card can't be in any group." : 'Every card is in some group here. Start anywhere!')
     : run.step === 3 ? 'The glowing card is in a group. Build from it.' : null
   const deckSize = 2 ** k - 1
   const left = run.deck.length + run.table.filter(c => c !== null).length
-  const slots = Array.from({ length: n }, (_, i) => i)
-  const rows = ROWS[n].reduce<number[][]>((acc, len) => { const s = acc.flat().length; acc.push(slots.slice(s, s + len)); return acc }, [])
 
   return (
     <div className="mx-auto max-w-md select-none">
@@ -220,7 +185,7 @@ function Play({ initial, onQuit, onDone }: { initial: Run; onQuit: () => void; o
             <Icon name="flame" size={18} />×{run.combo}</motion.span>}
         </AnimatePresence>
         <div className="ml-auto flex items-center gap-2">
-          <HintBulb onClick={hint} disabled={run.step === 3} />
+          <HintBulb onClick={hint} disabled={run.step === 3 || !left} />
           <Ring value={1 - left / deckSize} size={62} stroke={6} color={PALETTE.lime[0]} track="rgba(123,97,255,0.2)"><Mascot {...pi} size={42} /></Ring>
         </div>
       </div>
@@ -232,29 +197,7 @@ function Play({ initial, onQuit, onDone }: { initial: Run; onQuit: () => void; o
         </motion.div>}
       </AnimatePresence>
 
-      <div ref={shake} className="relative">
-        <DotsBoard>
-          <Stack k={k} mask={x} picked={run.sel.length} pops={pops} spin={big} />
-          <p className="mb-3 text-center font-display text-lg font-bold" aria-live="polite">{prismLine(run.sel.length, x)}</p>
-          <div className="flex flex-col items-center gap-3">
-            {rows.map((row, ri) => (
-              <div key={ri} className="flex w-full justify-center gap-2.5">
-                {row.map(slot => <CardSlot key={slot} slot={slot} card={run.table[slot]} k={k} sel={run.sel.includes(slot)} out={slot === ruledOut} glow={slot === glow} onPress={() => press(slot)} />)}
-              </div>
-            ))}
-          </div>
-        </DotsBoard>
-
-        <div className="pointer-events-none absolute inset-x-0 top-1/3 z-10 flex justify-center">
-          <AnimatePresence>
-            {float && <motion.span key={float.id} initial={{ y: 10, opacity: 0, scale: 0.6 }} animate={{ y: -30, opacity: [0, 1, 1, 0], scale: 1.15 }} transition={{ duration: 0.85 }}
-              className="absolute font-display text-4xl font-bold" style={{ color: float.good ? '#fff' : '#ffe1e1', textShadow: `0 3px 0 ${float.good ? PALETTE.mint[1] : PALETTE.coral[1]}` }}>{float.text}</motion.span>}
-          </AnimatePresence>
-        </div>
-        <AnimatePresence>
-          {banner && <Banner>{banner}</Banner>}
-        </AnimatePresence>
-      </div>
+      <DotsStage show={show} run={run} k={k} out={ruledOut} glow={glow} line={waiting(odd, run.sel.length, !run.deck.length, left)} onTell={told} onCard={press} />
       <p className="mt-4 text-center text-sm font-bold text-muted"><span className="num">{left}</span> cards left · {run.groups} groups</p>
     </div>
   )
