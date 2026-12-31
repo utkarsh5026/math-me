@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from './rng'
 import {
-  begin, clueText, colCells, compile, generate, holds, judge, learn, LEVELS, levelKey, nbrs, proven, refs, rowCells, RULES,
+  begin, cardText, clueText, colCells, compile, generate, holds, judge, learn, LEVELS, levelKey, nbrs, proven, refs, rowCells, RULES,
   starsFor, truthText, unmarked, waves, xpForBoard, type Board, type Clue, lineFor, HONEST_LINES, LIAR_LINES, PROVE_LINE, WRONG_LINE,
 } from './liars'
 
@@ -43,6 +43,18 @@ function bruteProven(b: Board, marks: ReadonlyMap<number, boolean>): (boolean | 
 }
 
 const g33 = { rows: 3, cols: 3 }, g45 = { rows: 4, cols: 5 }
+
+describe('liars: the card held up at the end', () => {
+  it('says each clue in a few letters, and "me" for its speaker', () => {
+    const cards: [Clue, number, string][] = [
+      [{ k: 'is', t: 1, liar: true }, 0, 'Ben: liar'], [{ k: 'is', t: 7, liar: false }, 0, 'Hana: honest'],
+      [{ k: 'same', a: 0, b: 2, same: true }, 0, 'me = Cleo'], [{ k: 'same', a: 3, b: 2, same: false }, 0, 'Dev ≠ Cleo'],
+      [{ k: 'nb', t: 4, n: 2 }, 4, 'by me: 2'], [{ k: 'nb', t: 4, n: 0 }, 1, 'by Eli: 0'], [{ k: 'odd', t: 6 }, 1, 'by Gus: odd'],
+      [{ k: 'row', r: 1, n: 3 }, 1, 'row 2: 3'], [{ k: 'col', c: 4, n: 1 }, 1, 'col E: 1'],
+    ]
+    for (const [cl, s, text] of cards) { expect(cardText(cl, s)).toBe(text); expect(text.length).toBeLessThanOrEqual(13) }
+  })
+})
 
 describe('liars: the grid', () => {
   it('counts 8-way neighbours: 3 in a corner, 5 on an edge, 8 inside', () => {

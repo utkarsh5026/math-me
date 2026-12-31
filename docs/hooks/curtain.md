@@ -4,7 +4,7 @@
 
 ## The fun
 
-A magic trick: sort cards you can't see, then the drumroll and the reveal, card by card.
+A magic show with Ip on stage and Pi beside you: sort cards you can't see, then the drumroll and the reveal, card by card.
 
 ## Why people stop
 
@@ -27,7 +27,7 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ## curtain-1 · Pi the magician shuffles
 
-**Status:** ✅ PR #80 (Spotlight look) · **Pull:** new skill
+**Status:** ✅ PR #80 (Spotlight look). Since #203 the magician is Ip, in a 3D theatre · **Pull:** new skill
 
 **What the player sees.** You study the row as before and press Hide. The cards turn face down, the stage goes dark, and Pi, in a top hat with a wand, does a short trick on the face-down cards with Curtain's own moves. A spotlight sits on the cards each move changes, a sun banner names the move with a drum hit, and the cards arc as usual. Then the lights come up and you sort what the trick left, blind, and reveal. After a wrong reveal, Watch it face up replays Pi's trick and then Pi's shortest sort from the row you studied, so you see where you lost track.
 

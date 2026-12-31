@@ -141,6 +141,19 @@ export function clueText(b: Shape, cl: Clue, s: number): string {
   }
 }
 
+/** The clue in a few letters, for the little card its speaker holds up at the end. */
+export function cardText(cl: Clue, s: number): string {
+  const who = (t: number) => (t === s ? 'me' : NAMES[t])
+  switch (cl.k) {
+    case 'is': return `${who(cl.t)}: ${cl.liar ? 'liar' : 'honest'}`
+    case 'same': return `${who(cl.a)} ${cl.same ? '=' : '≠'} ${who(cl.b)}`
+    case 'nb': return `by ${who(cl.t)}: ${cl.n}`
+    case 'odd': return `by ${who(cl.t)}: odd`
+    case 'row': return `${rowName(cl.r)}: ${cl.n}`
+    case 'col': return `col ${COLS[cl.c]}: ${cl.n}`
+  }
+}
+
 /** What a liar's clue really tells you: its opposite, in the narrator's words. */
 export function truthText(b: Shape, cl: Clue): string {
   switch (cl.k) {

@@ -22,7 +22,7 @@ The five monsters along the trail are the model for new characters too: each has
 
 **Protect.** The warm mix of backgrounds (the user turned down dark blue), eight rivals who don't share a face, antics that never stop, one sound for each kind of moment.
 
-**One small thing.** `src/lib/hexAntics.ts` is the best answer in the app to "nothing moves while you think". Pull its general half out for the others ([K6](kit.md#k6--a-cast-that-keeps-busy)). Nothing in Hex should look different.
+**One small thing.** Done in #188: the general half of `src/lib/hexAntics.ts` is in `src/lib/antics.ts` for the others ([K6](kit.md#k6--a-cast-that-keeps-busy)). Nothing in Hex looks different.
 
 ## Boss Battle
 

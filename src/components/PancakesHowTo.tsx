@@ -1,10 +1,12 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import HowTo, { type Aim } from './HowTo'
 import { Icon } from './icons'
-import { PancakeShow, placeSpot, showHeight, type Options } from './pancakeShow'
+import { boxOn } from './pancakePlace'
+import { PancakeShow, type Options } from './pancakeShow'
+import PancakeView from './PancakeView'
 import { restLine } from './PancakesPieces'
-import { makeCanvas, paint, useShow } from './show/stage'
+import { makeCanvas } from './show/stage'
 import type { Shot } from '../lib/howto'
 import { isSorted, solve, starsFor } from '../lib/pancakes'
 import { PANCAKES_HOWTO, type PancakesDemo, type PancakesStep, type PancakesTarget } from '../lib/pancakesHowto'
@@ -15,44 +17,45 @@ export default function PancakesHowTo({ onClose }: { onClose: () => void }) {
   return <HowTo<PancakesDemo, PancakesTarget, PancakesStep> title="Pancakes" steps={PANCAKES_HOWTO} board={Board} onClose={onClose} />
 }
 
-type Part = { step: PancakesStep; demo: PancakesDemo; dark: boolean }
+type Part = { step: PancakesStep; demo: PancakesDemo; dark: boolean; children: ReactNode }
 const options = (stack: readonly number[], dark: boolean): Options => {
   const par = solve(stack).length
   return { stack, goal: stack.map((_, i) => i + 1), par, stars: n => starsFor(n, par, false), quick: true, dark }
 }
 
 /** The stack, playing: each press the demo makes is a real press in the show, and each flip a real flip. */
-function Moving({ step, demo, dark }: Part) {
-  const show = useRef<PancakeShow | null>(null), was = useRef<PancakesDemo | null>(null), cv = useShow(show)
+function Moving({ step, demo, dark, children }: Part) {
+  const fresh = () => new PancakeShow({ ...options(step.start.stack, dark), make: makeCanvas }), [game, setGame] = useState(fresh), run = useRef(game), was = useRef<PancakesDemo | null>(null)
   useEffect(() => {
     const last = was.current
     was.current = demo
     // A loop starting over puts the stack back.
-    if (!show.current || !last || demo.flips < last.flips) show.current = new PancakeShow({ ...options(step.start.stack, dark), make: makeCanvas })
-    const s = show.current
+    if (last && demo.flips < last.flips) { run.current = new PancakeShow({ ...options(step.start.stack, dark), make: makeCanvas }); setGame(run.current) }
+    const s = run.current
     s.setLook(dark, false)
     if (last && demo.flips > last.flips && demo.last !== null) s.go(demo.last); else s.lift(demo.lift)
   }, [step, demo, dark])
-  return <canvas ref={cv} className="block size-full" />
+  return <PancakeView game={game}>{children}</PancakeView>
 }
 
 /** One moment of it, for reduced motion. */
-function Still({ demo, dark }: Part) {
-  const cv = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
+function Still({ demo, dark, children }: Part) {
+  const game = useMemo(() => {
     const s = new PancakeShow({ ...options(demo.stack, dark), calm: true, served: demo.served })
     // One tick puts the spatula where it is wanted.
     s.lift(demo.lift); s.update(0.02)
-    paint(cv.current, s)
+    return s
   }, [demo, dark])
-  return <canvas ref={cv} className="block size-full" />
+  return <PancakeView game={game}>{children}</PancakeView>
 }
 
 function Board(step: PancakesStep, shot: Shot<PancakesDemo, PancakesTarget>, aim: Aim<PancakesTarget>, still: boolean) {
   return <Counter step={step} demo={shot.demo} aim={aim} still={still} />
 }
 function Counter({ step, demo: d, aim, still }: { step: PancakesStep; demo: PancakesDemo; aim: Aim<PancakesTarget>; still: boolean }) {
-  const n = d.stack.length, dark = useTheme() === 'dark', part = { step, demo: d, dark }
+  const dark = useTheme() === 'dark', part = { step, demo: d, dark }
+  // Where the hand presses: on the front of each pancake, a little to the right of its number.
+  const spots = d.stack.map((_, i) => { const b = boxOn(d.stack, i); return <span key={i} ref={aim(`p${i}`)} className="absolute size-px" style={{ left: `${b.left + b.width / 2 + 9}%`, top: `${b.top + b.height / 2}%` }} /> })
   const par = solve(step.start.stack).length
   const stars = d.served ? starsFor(d.flips, par, false) : 0
 
@@ -72,9 +75,8 @@ function Counter({ step, demo: d, aim, still }: { step: PancakesStep; demo: Panc
         <span className="text-sm font-extrabold text-muted">Par <b className="num font-display text-lg text-ink">{par}</b></span>
       </div>
 
-      <div className="relative mx-auto mt-3 w-full max-w-[290px] overflow-hidden rounded-3xl" style={{ aspectRatio: `1000 / ${showHeight(1000, n)}` }} role="img" aria-label={`${step.caption}. ${step.sub.replace(/[*_]/g, '')}`}>
-        {still ? <Still {...part} /> : <Moving key={step.caption} {...part} />}
-        {Array.from({ length: n }, (_, i) => <span key={i} ref={aim(`p${i}`)} className="absolute size-px" style={placeSpot(n, i)} />)}
+      <div className="mx-auto mt-3 w-full max-w-[330px]" role="img" aria-label={`${step.caption}. ${step.sub.replace(/[*_]/g, '')}`}>
+        {still ? <Still {...part}>{spots}</Still> : <Moving key={step.caption} {...part}>{spots}</Moving>}
       </div>
 
       <p className="mt-3 min-h-[60px] rounded-2xl bg-soft px-3 py-2 text-sm font-bold">{restLine(isSorted(d.stack), d.flips)}</p>
