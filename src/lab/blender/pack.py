@@ -56,3 +56,5 @@ slide = read('slide')
 pack(list(slide), slide, 'slideTray.bin')
 dough = read('dough')
 pack(list(dough), dough, 'targetDough.bin')
+# Still in the lab, so it stays here.
+if os.path.exists(os.path.join(HERE, 'cakes.bin')): cakes = read('cakes'); pack(list(cakes), cakes, '../lab/blender/cakesLab.bin')

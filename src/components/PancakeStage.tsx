@@ -8,7 +8,7 @@ import { useTheme } from '../lib/theme'
 /** Pancakes on a page: the canvas a show runs on, presses turned into lifts and flips, and the sound of every moment. */
 
 /** What each moment sounds and feels like. */
-function play(e: Tell) {
+export function play(e: Tell) {
   if (!mayPlay()) return
   switch (e.k) {
     case 'deal': sfx.pancakeDeal(e.i); break

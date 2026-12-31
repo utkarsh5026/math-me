@@ -96,7 +96,7 @@ Already lifted and liked. The show, its timings and its tests stay; Blender mode
 
 | | Game | Today | Way | The idea |
 |---|---|---|---|---|
-| 🔨 | **Pancakes** | 9 | W | Thick, soft pancakes that flop, butter that slides, syrup that runs |
+| 🧪 | **Pancakes** | 9 | W | Thick, soft pancakes that flop, butter that slides, syrup that runs. In the lab in two looks, breakfast and a flying spatula; waiting for the user to pick |
 | 💡 | **Dominoes** | 11 | W | Real dominoes with sleepy faces. The camera still rises to straight above for the proof |
 | 💡 | **Borders** | 11 | W | A layer cake with cream, sponge and berries you could eat |
 | 💡 | **Pour** | 12 | W | Blown-glass jugs with moods. The levels stay exact to read |
@@ -188,6 +188,7 @@ Build a shared part inside the first game that needs it, and share it on the sec
 
 ## Log
 
+- 2026-12-31 · **Pancakes** is in the lab at `/lab/pancakes-blender` in two playable looks, beside today's. New shared parts: a finish that bends a round soft model on the phone's graphics chip (`bend` in `show/solid3d.ts`), so one stiff model from Blender can flop in every way; `picture`, `outline` and `solid` moved from `slide.py` into `build.py` for every script; two cloths dropped by Blender's physics, over a table and over a hill (`cakes.py`). Learned: when you look down at round things of different widths, the band you press for each one doesn't meet the next unless both use the same edge. Sweep every pixel in the test, not only the numbers.
 - 2026-12-31 · #195 · **Slide** is a wooden toy tray, picked by the user from three playable looks (toy tray, bakery, music box). New shared parts: numbers cut through a face (`slide.py`), models that wear a picture (`loadPicture`, and `putPicture` for one made on the spot). A tablecloth that Blender let fall over a table, glazed cakes and a music box are in `slide.py` in #195's first commit, for whoever needs them (Curtain, Pancakes, Chime).
 - 2026-12-31 · #196 · **Make 24** is in the app as the baker's table, picked by the user from the three lab looks. Nobody has measured its speed on a phone.
 - 2026-12-31 · **Make 24** was in the lab in three looks: a baker's table, a flat board under Pi's scale, and today's. Two things to reuse: numbers pressed with the app's own font (`dough.py`), and two lumps becoming one, worked out in Blender as nine shapes and played like a flip book.

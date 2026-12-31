@@ -116,7 +116,7 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 **Status:** ✅ #161 · **Wave:** 1 · **Was:** 5 of 12, **now** 9 · **Route:** A, the table camera almost from the side · **Size:** M
 
-**In Blender:** 🔨 `claude/intelligent-faraday-7krekc`
+**In Blender:** 🧪 two looks at `/lab/pancakes-blender`, see [below](#pancakes-in-blender-two-looks)
 
 **Before.** `Pancake` in `PancakesPieces.tsx` is a rounded bar with a golden gradient. You press one, slide, let go, and the ones above hop over one at a time (`STEP` 55 ms apart, `HOP` 340 ms), a note higher each. A sorted stack gets syrup and butter, which is lovely.
 
@@ -152,6 +152,28 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 **Files.** `src/components/pancakeShow.ts` (the show), `pancakeArt.ts` (a pancake any way up, the plate, the syrup, Pi in the hat) and `PancakeStage.tsx` (the page's side), on the kit in `src/components/show/`. The ticket rail (`Ticket` in `Pancakes.tsx`) and `src/lib/pancakes.ts` are untouched.
 
 **Learned.** The folds on Pi's head look like cracks when a hat covers most of them, so `drawPi` can leave them out (`smooth`). What hangs over a narrow pancake or the spatula is worked out from the plate up, each one taking the shape of the one below, and that is most of what makes them look soft. The score is the builder's own; nobody has played it on a phone at the time of writing, and the sounds were written without hearing them.
+
+### Pancakes in Blender: two looks
+
+Both play on today's show (`PancakeShow`), so the rules, par, hints and stars are the ones in the app. Only the drawing changes, and in the second look the flight too.
+
+| Moment | Today | **Breakfast** | **Flying spatula** |
+|---|---|---|---|
+| The place | A drawn table | A kitchen: a window with the sun or the moon, a gingham cloth, a syrup bottle and a jug | A picnic hill, trees and a basket, under a day or night sky |
+| Pi | Rides on top, drawn flat | Rides on top in a cook's hat, as a soft toy | Flies a spatula with wings beside the stack |
+| Press | The spatula slides in | The same, and soft pancakes sag over its ends | Pi swings in at the level your finger is on |
+| Let go | The lot turns over as one | The same, for real: they flop, trail and squash | The lot goes up and slips off the top one at a time, each turning over and landing under the next |
+| Only the top one | It flops on the spot, Pi shrugs | The same | The same |
+| Sorted at par | Roll call, leap, butter, syrup, berries, strawberry | The same, and the butter lands on Pi's hat, slides off and melts, and the bottle flies over to pour | The same, and Pi gets off the spatula and stands on top |
+| Sorted over par | Roll call, syrup, a short dance | The same | The same |
+| Reduced motion | Pancakes change place | The same | The same |
+
+| Look | What it teaches | Costs |
+|---|---|---|
+| **Breakfast** | You see the order turn round | Pi is in front of the pancakes while they turn, as today |
+| **Flying spatula** | You see *why* it turns round: the top one comes off first, so it lands lowest | Pancakes 16 to 17% smaller, to leave room for Pi. The biggest flip takes about 1.2 seconds, not 0.9. A pancake on its way down covers the stack for a moment. One soft thud more for each landing |
+
+Either one adds at most 165 KB to download (the models of both looks together, and they hardly compress) and is drawn by the same painter as Nim and Slide. Nobody has measured its speed on a phone. Not in the lab: the ticket rail, saving, rewards and How to play, which come with the build. The lab's models hold both looks; the build keeps only what the picked one needs.
 
 **Goes well with** Pancake Tower (from the research Doc): eight stacks with three spare flips to last them all. The tower would grow behind Pi.
 

@@ -155,3 +155,6 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Big, and built again by src/lab/blender/build.py cakes. The packed cakesLab.bin is kept.
+src/lab/blender/cakes.bin
