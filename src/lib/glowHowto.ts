@@ -63,15 +63,15 @@ const goal = press(press(dark, N, 0)!, N, 8)!
 export const GLOW_HOWTO: GlowStep[] = [
   {
     n: N,
-    caption: 'Tap a light: it and its neighbours flip',
-    sub: 'Awake ones nod off, sleeping ones wake.',
+    caption: 'Tap a window: it and its neighbours flip',
+    sub: 'Awake ones nod off, sleeping ones wake. The pipes show who is joined.',
     start: empty(first),
     frames: script().tap(4, plus).tap(0, plusCorner).rest(1200).frames,
     still: { b: plus, hand: at(4) },
   },
   {
     n: N, showPar: true,
-    caption: 'Put every light to sleep',
+    caption: 'Put everybody to sleep',
     sub: 'Fewest taps is **par**. Match it for bonus XP.',
     start: empty(goal),
     frames: script().tap(0, press(goal, N, 0)!).tap(8, dark, { solved: true }).rest(2800).frames,

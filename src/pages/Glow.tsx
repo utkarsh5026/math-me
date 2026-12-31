@@ -17,14 +17,18 @@ import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
 import { buzz, sfx } from '../lib/sound'
 import GlowBoard, { FACE_MS, LAND_MS } from '../components/GlowBoard'
+import { PLACES, type Place } from '../components/glowArt'
+import { seenAt } from '../components/glowShow'
 
 /** `seen` is every board of this attempt (the start first), to spot a player going round in circles; `odd` marks the bulbs pressed an odd number of times. `par` is null on a board that can't be cleared (4×4 and 5×5 deal some). */
-interface Game { n: Size; start: number[]; board: number[]; par: number | null; presses: number; startedAt: number | null; last: number | null; seen: number[][]; odd: number[]; deal: number }
-/** Counts boards dealt, so each new board's lights pop in (a restart keeps the same deal). */
+interface Game { n: Size; start: number[]; board: number[]; par: number | null; presses: number; startedAt: number | null; last: number | null; seen: number[][]; odd: number[]; deal: number; /** Where these windows turn out to be, once everyone is asleep. */ place: Place }
+/** The next place to be found: each solve moves it on, so the board after always hides another one. */
+const PLACE_KEY = 'mathme:glow:place'
+/** Counts boards dealt, so each new board's windows pop in (a restart keeps the same deal). */
 let deals = 0
 const newGame = (n: Size): Game => {
   const board = deal(Math.random, n)
-  return { n, start: board, board, par: par(board, n), presses: 0, startedAt: null, last: null, seen: [board], odd: Array(n * n).fill(0), deal: ++deals }
+  return { n, start: board, board, par: par(board, n), presses: 0, startedAt: null, last: null, seen: [board], odd: Array(n * n).fill(0), deal: ++deals, place: loadPref(PLACE_KEY, PLACES[0], PLACES) }
 }
 
 /** Full marks after a proof, in the music box's own voice. */
@@ -36,6 +40,8 @@ const DEMO_MS = 950, DEMO_FIRST_MS = 1800
 interface Demo { steps: ChaseStep[]; i: number; tried: number; working: number; playing: boolean; from: Game }
 /** A first visit opens on 3×3; after that, the last size you picked. */
 const SIZE_KEY = 'mathme:glow:size'
+/** How long after the last tap a tap on the board can skip the ending. */
+const SKIP_MS = 900
 
 
 export default function Glow() {
@@ -56,6 +62,7 @@ export default function Glow() {
   const timers = useRef<number[]>([])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
+  const skip = useRef<(() => void) | null>(null)
   useImmersive(g.startedAt !== null && !celebrate)
 
   // Starting over on a board you've pressed is a try, so the strategy card opens.
@@ -147,8 +154,16 @@ export default function Glow() {
       setWon({ ms, reward, newBest, stars })
       const { notes, rest } = goodnight(next.odd, g.n), full = stars === 3
       notes.forEach(x => later(() => sfx.glowNight(Math.floor(x.pos / g.n), x.pos % g.n, g.n, x.left), FACE_MS + x.ms))
-      later(() => buzz(40), FACE_MS); later(() => { sfx.glowRest(full); buzz(20) }, FACE_MS + rest)
-      later(() => setCelebrate(true), FACE_MS + rest + (full ? 2000 : 1500))
+      savePref(PLACE_KEY, PLACES[(PLACES.indexOf(g.place) + 1) % PLACES.length])
+      later(() => buzz(40), FACE_MS)
+      // The last chord, once: when the wave comes to rest, or when a tap cuts the ending short.
+      let rung = false
+      const chord = () => { if (rung) return; rung = true; sfx.glowRest(full); buzz(20) }
+      later(chord, FACE_MS + rest)
+      // The camera pulls back while they wink, and there is a moment to look at the place before the results.
+      later(() => setCelebrate(true), FACE_MS + seenAt(rest) * 1000 + (full ? 1700 : 1100))
+      // A tap skips the rest, but not the tap that comes a blink too late.
+      skip.current = () => { if (performance.now() - t < SKIP_MS) return; timers.current.forEach(clearTimeout); chord(); setCelebrate(true) }
     }
   }
 
@@ -191,11 +206,12 @@ export default function Glow() {
   const next = demo && demo.i < demo.steps.length ? demo.steps[demo.i] : null
   const ring = next ? next.pos : tip && hintLevel >= 3 ? tip.cell : null
   const band = next ? (next.kind === 'seed' ? 0 : Math.floor(next.pos / n) - 1) : tip && hintLevel >= 2 ? tip.row : null
+  const counted = g.odd.flatMap((v, i) => (v ? [i] : []))
   const shade = proved ? proved.cells : stuckProof && hintLevel >= 2 ? stuckProof.cells : null
   return (
     <div className="mx-auto max-w-xl">
       <AnimatePresence>{help.open && <GlowHowTo onClose={help.close} />}</AnimatePresence>
-      <PageTitle title="Glow" sub="Put every light to sleep in as few taps as you can." action={<HowToBtn onClick={help.show} />} />
+      <PageTitle title="Glow" sub="Every window is a light. Put everyone to sleep in as few taps as you can." action={<HowToBtn onClick={help.show} />} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Segmented value={n} onChange={v => fresh(v)} options={[{ v: 3, label: '3×3' }, { v: 4, label: '4×4' }, { v: 5, label: '5×5' }]} />
         <span className="num rounded-2xl bg-card px-3 py-1.5 text-sm font-bold text-muted shadow-[0_3px_0_var(--color-side)]"><Bump value={lit} /> awake · {formatClock(elapsed)}</span>
@@ -208,6 +224,7 @@ export default function Glow() {
       </div>
       <Card className="p-4">
         <GlowBoard n={n} board={g.board} last={g.last} presses={g.presses} solved={solved} perfect={perfect}
+          counted={counted} rest={goodnight(g.odd, n).rest} place={g.place} circle={loop?.key ?? null} held={help.open} onSkip={proved ? undefined : () => skip.current?.()}
           ring={ring} ringLabel={demo ? 'Pi taps this next' : 'hint: press this'} band={band} odd={markOdd ? g.odd : null} shade={shade}
           deal={g.deal} onTap={tap} disabled={solved || demo !== null} />
         <div className="mt-5 flex gap-3">
