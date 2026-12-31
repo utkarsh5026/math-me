@@ -20,7 +20,8 @@ function oak(at: number, v: number) { tone(330, at, 0.09, 'triangle', v, 120); t
 /** Balance: a coin's ring. The same for every coin. */
 const coinRing = (at = 0, v = 1) => { tone(1900, at, 0.09, 'triangle', 0.05 * v); tone(2860, at, 0.16, 'sine', 0.028 * v) }
 
-const on = () => { try { return getData().sound && typeof window !== 'undefined' } catch { return false } }
+/** Whether the player has the sound on. */
+export const on = () => { try { return getData().sound && typeof window !== 'undefined' } catch { return false } }
 
 /** Dominoes: wood on a wooden table. A dry click, the block's own note, and a short breath of table. */
 function block(f: number, vol = 1, at = 0) { hiss(at, 0.03, 0.12 * vol, 5200, 900); tone(f, at, 0.07, 'triangle', 0.13 * vol, f * 0.86); tone(f * 2.76, at, 0.03, 'sine', 0.05 * vol) }

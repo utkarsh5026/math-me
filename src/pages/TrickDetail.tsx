@@ -37,7 +37,7 @@ export default function TrickDetail() {
   const nextTrick = TRICKS[(TRICKS.indexOf(trick) + 1) % TRICKS.length]
   const steps = trick.example.steps
 
-  if (phase === 'play') return <Drill key={run} next={next} count={COUNT} onDone={done} status={trick.title} scene={plainStrip} />
+  if (phase === 'play') return <Drill key={run} place="track" next={next} count={COUNT} onDone={done} status={trick.title} scene={plainStrip} />
   if (phase === 'done' && out) {
     const s = summarise(out.r)
     const best = getData().best[`trick:${id}`]

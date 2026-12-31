@@ -1,3 +1,4 @@
+import type { Cue } from '../lib/drillSound'
 import { comboMult } from '../lib/game'
 import type { Op } from '../lib/problems'
 import { ball, line, type Ctx, type Mood } from './chaserArt'
@@ -74,8 +75,10 @@ export class GardenStrip implements Scene {
   private cell = 88
   private x0 = 60
 
+  private readonly say: (c: Cue) => void
+
   constructor(g: Garden, l: Look, dice: () => number = Math.random) {
-    this.g = g; this.dark = l.dark; this.calm = l.calm; this.bits = new Bits(dice); this.bits.calm = l.calm
+    this.g = g; this.say = l.say ?? (() => {}); this.dark = l.dark; this.calm = l.calm; this.bits = new Bits(dice); this.bits.calm = l.calm
     this.plants = g.ops.map(op => { const v = g.level(op); return { op, level: v, best: v, tall: v, bug: v, wob: 0, wobV: 0, lean: 0, joy: 0, worry: 0, badge: -1 } })
     this.at = this.u = this.asked()
   }
@@ -97,7 +100,7 @@ export class GardenStrip implements Scene {
     const was = p.best
     p.level = this.g.level(p.op); p.best = Math.max(was, p.level)
     if (Math.floor(p.best) > Math.floor(was)) { p.badge = 0; this.won++ }
-    if (this.calm) { p.tall = p.best; p.bug = p.level; p.joy = 0.8; return }
+    if (this.calm) { p.tall = p.best; p.bug = p.level; p.joy = 0.8; this.say('land'); if (p.badge === 0) this.say('level'); return }
     this.water.push({ to: i, from: this.u, z: this.z, t: 0, big: m }); this.pouring = 0.22
     if (m === 3) { this.dance = 1; this.sun = 1 }
     this.throwTo(this.at, m)
@@ -107,7 +110,7 @@ export class GardenStrip implements Scene {
     this.run = 0; this.trip = TRIP; this.dirty = true; this.dance = 0
     if (!p) return
     p.level = this.g.level(p.op); p.worry = 1.3; p.joy = 0
-    if (this.calm) { p.bug = p.level; return }
+    if (this.calm) { p.bug = p.level; this.say('thud'); return }
     this.shake = 0.7; this.pi.upright(); this.pi.kick(-6)
     // In the air it drops, but still comes down where it was going.
     if (this.air > 0) { this.air = Math.max(0.12, Math.sqrt((2 * this.z) / GRAVITY)); this.vu = (this.at - this.u) / this.air; this.vz = -this.z / this.air + (GRAVITY * this.air) / 2 }
@@ -154,7 +157,7 @@ export class GardenStrip implements Scene {
     }
     if (this.air > 0) {
       this.air -= d; this.u += this.vu * d; this.z += this.vz * d - (GRAVITY * d * d) / 2; this.vz -= GRAVITY * d
-      if (this.air <= 1e-9) { this.air = this.z = this.vz = this.vu = 0; this.u = this.at; this.pi.upright(); this.pi.kick(-6 - this.heat); this.dust(3 + this.heat); this.plants[this.at].wobV -= 30 }
+      if (this.air <= 1e-9) { this.air = this.z = this.vz = this.vu = 0; this.u = this.at; this.say(this.trip > 0 ? 'thud' : 'land'); this.pi.upright(); this.pi.kick(-6 - this.heat); this.dust(3 + this.heat); this.plants[this.at].wobV -= 30 }
     }
     const m = this.heat, down = this.trip > 0
     this.pi.step(d, this.air > 0 ? (down ? 'flail' : m === 1 ? 'leap' : m === 2 ? 'star' : 'tuck') : down ? (this.trip > RISE ? 'sit' : 'star') : 'stand', this.t * 11, 0, this.vz)
@@ -176,7 +179,7 @@ export class GardenStrip implements Scene {
     p.wobV += 95 + big * 25; p.joy = 0.9 + big * 0.1
     this.bits.spray('chip', 7 + big * 3, x, 0, top, 1.6 + big * 0.3, ['#8fe0ff', '#ffffff', '#6fd3ff'], 0.09, 0.5)
     if (big > 1) this.bits.spray('star', big * 2, x, 0, top, 1.9, ['#ffc83d', '#ffffff'], 0.12, 0.6)
-    if (p.badge >= 0 && p.badge < POUR + 0.05) { p.wobV += 60; this.bits.ring(x, 0, top, 0.9, '#ffffff', 0.4); this.bits.spray('paper', 16, x, 0, top, 2.4, ['#ff8fb8', '#ffc83d', '#7b61ff', '#8fe0a6'], 0.14, 1.1) }
+    if (p.badge >= 0 && p.badge < POUR + 0.05) { this.say('level'); p.wobV += 60; this.bits.ring(x, 0, top, 0.9, '#ffffff', 0.4); this.bits.spray('paper', 16, x, 0, top, 2.4, ['#ff8fb8', '#ffc83d', '#7b61ff', '#8fe0a6'], 0.14, 1.1) }
   }
   private dust(n: number) { this.bits.spray('puff', n, this.X(this.u) / U, 0, 0.08, 0.8, [this.dark ? '#b9a3b4' : '#ffffff'], 0.12, 0.35) }
 
