@@ -597,6 +597,12 @@ export const sfx = {
   },
   /** Ladder: a letter tile turns over like a split-flap board, two tiny clicks and a soft card thud, a little lower for each letter along. */
   flap(i = 0) { if (!on()) return; tone(1900 - i * 80, 0, 0.018, 'square', 0.03); tone(1300 - i * 60, 0.024, 0.018, 'square', 0.025); tone(260, 0.012, 0.05, 'sine', 0.08, 160) },
+  /** Ladder: a new rung slots into the rails, a dry wooden knock that sits a little higher for each rung up. */
+  rungKnock(step = 0) { if (!on()) return; const n = Math.min(step, 12); hiss(0, 0.025, 0.07, 2600, 700); tone(240 + n * 9, 0, 0.07, 'triangle', 0.12, 150 + n * 6); tone(115, 0, 0.11, 'sine', 0.13, 60) },
+  /** Ladder: a rung that isn't a word snaps, a dry crack, the two halves falling away, and Pi's hand catching the rung below. */
+  rungSnap() { if (!on()) return; hiss(0, 0.05, 0.13, 4200, 1300); tone(880, 0, 0.03, 'square', 0.035, 320); tone(330, 0.06, 0.2, 'triangle', 0.06, 110); tone(170, 0.26, 0.07, 'sine', 0.11, 130) },
+  /** Ladder: Pi plants a flag on the goal, a thud into the ground, the cloth flapping open, and one bright note. */
+  flagPlant() { if (!on()) return; boom(150, 0, 0.12, 0.16, 60); hiss(0.08, 0.22, 0.045, 1800, 3200); tone(1046, 0.14, 0.3, 'triangle', 0.07) },
   /** Ladder, opposite ladders: a pair is dealt, a low note for the start word and the octave above for its opposite (G4 then G5). */
   pair() { if (!on()) return; tone(392, 0, 0.14, 'triangle', 0.12); tone(784, 0.12, 0.2, 'triangle', 0.12) },
   /** Ladder, opposite ladders: the two words meet on a solve, the pair's two notes again and then a C chord. */

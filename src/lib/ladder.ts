@@ -401,3 +401,14 @@ export const xpForBoard = (level: Level, stars: number) => boardXp(RULES[level].
 
 /** The session tag that marks which level a solve was on. */
 export const levelKey = (level: Level) => `ladder:${level}`
+
+/** The sky behind the ladder, bottom to top: one band for each leg of a relay (RELAY_LEGS of them). The page adds one more of night above the last. */
+export const SKY_BANDS = ['grass', 'roofs', 'clouds', 'high', 'stars'] as const
+
+/**
+ * How far the sky behind the ladder has sunk, in bands: one per leg, and a
+ * little more for each rung of this leg, never more than half a band, so a
+ * leg's sky is never reached early. It takes only the leg and the rung count:
+ * nothing about how near the goal you are, so it can't give a way away.
+ */
+export const skyDepth = (leg: number, steps: number) => leg + Math.min(Math.max(steps, 0), 8) * 0.06

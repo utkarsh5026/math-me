@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import data from '../data/words.json'
 import { seeded } from './rng'
 import { makeDict, parseWords, type WordData } from './words'
-import { bestLeg, changedAt, dealRelay, deck, floor, fromGoal, generate, legGoals, legPar, LEVELS, levelKey, loadRelay, network, nextWord, oppositeLevels, opposites, PAIR_TONES, pairPar, PAIRS, relay, RELAY_BONUS, RELAY_LEGS, relayScore, review, RULES, saveRelay, shortestLadders, starsFor, xpForBoard, type Board, type Level, type Pair } from './ladder'
+import { bestLeg, changedAt, dealRelay, deck, floor, fromGoal, generate, legGoals, legPar, LEVELS, levelKey, loadRelay, network, nextWord, oppositeLevels, opposites, PAIR_TONES, pairPar, PAIRS, relay, RELAY_BONUS, RELAY_LEGS, relayScore, review, RULES, saveRelay, shortestLadders, SKY_BANDS, skyDepth, starsFor, xpForBoard, type Board, type Level, type Pair } from './ladder'
 
 // Independent model: one-letter neighbours by scanning the list, and the
 // fewest steps by growing the reached set a layer at a time (no queue, no buckets).
@@ -453,5 +453,21 @@ describe('looking back over a leg', () => {
     const saved = JSON.parse(JSON.stringify(saveRelay(legs, results, 1)))
     expect(loadRelay(DICTS[3], '3', saved)).toEqual({ legs, results, n: 1 })
     expect(loadRelay(DICTS[3], '3', { ...saved, results: [{ ...results[0], retried: 'yes' }] })).toBeNull()
+  })
+})
+
+describe('the sky behind the ladder', () => {
+  it('has a band for every leg of a relay', () => {
+    expect(SKY_BANDS).toHaveLength(RELAY_LEGS)
+  })
+
+  it('sinks a band per leg and a little per rung, never reaching the next leg early', () => {
+    for (let leg = 0; leg < RELAY_LEGS; leg++) {
+      expect(skyDepth(leg, 0)).toBe(leg)
+      for (let steps = 1; steps <= 20; steps++) {
+        expect(skyDepth(leg, steps)).toBeGreaterThanOrEqual(skyDepth(leg, steps - 1))
+        expect(skyDepth(leg, steps)).toBeLessThanOrEqual(leg + 0.5)
+      }
+    }
   })
 })

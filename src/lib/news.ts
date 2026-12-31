@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'ladder-climb', date: '2027-01-01', kind: 'update', to: '/ladder', title: 'Ladder goes up, up, up',
+    text: 'Pi hauls itself onto every rung while the grass, the roof tops and the clouds sink away. Get to the top of a relay and you\'re up with the stars.' },
   { id: 'ladder-retry', date: '2027-01-01', kind: 'update', to: '/ladder', title: 'Try that ladder again',
     text: 'Missed par in Ladder? See the exact word where it slipped, then climb the same leg again for three stars.' },
   { id: 'trace-caterpillar', date: '2026-12-31', kind: 'update', to: '/trace', title: 'Trace: a caterpillar',
