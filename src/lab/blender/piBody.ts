@@ -1,100 +1,165 @@
 import { clamp, lerp } from '../../components/show/clock'
-import { put, rgb, type Finish, type Mat, type Mood, type Solid, type V3 } from '../../components/show/solid3d'
+import { mul, put, rgb, turnX, turnZ, type Finish, type Mat, type Mood, type Solid, type V3 } from '../../components/show/solid3d'
 import { between } from './paint'
 
-/** Lab only: Pi the guide. Blender makes the shapes; this floats them, moves the hands and draws every feeling. */
-export type Kind = 'round' | 'little' | 'hood'
-export type Feel = 'wait' | 'think' | 'happy' | 'oops' | 'party' | 'sleep' | 'hello' | 'point'
+/** Lab only: Pi in its cosy hood. Blender makes the pieces; every feeling is a row of numbers here, and springs carry Pi from one to the next. */
+export type Eyes = 'dark' | 'white'
 export interface Pen { draw(s: Solid, m: Mat, c?: V3 | string, f?: Finish): void }
 
 export const LIGHT: Mood = { sun: [0.52, 0.47, 0.42], sky: [0.66, 0.64, 0.68], floor: [0.62, 0.52, 0.56], top: rgb('#cfeaff'), low: rgb('#fff0f4'), light: [-0.5, 1, 0.75] }
 export const DARK: Mood = { sun: [0.5, 0.42, 0.42], sky: [0.54, 0.5, 0.58], floor: [0.48, 0.4, 0.46], top: rgb('#5a4470'), low: rgb('#a06f8c'), light: [-0.5, 1, 0.75] }
 export const SWEETS = ['#ff9db5', '#ffd27a', '#a5e3b8', '#a9d8ff', '#cdb8ff'], WHITE = '#ffffff'
-const INK = '#3b2857', IRIS = '#8a63d8', LIP = '#8a4468', SKIN = '#ffc4da', FLAT: Finish = { shadow: false }
+const INK = '#3b2857', IRIS = '#8a63d8', LIP = '#7c3d62', SKIN = '#ffc4da', LID = '#ffb9d3', SLEEVE = '#ffe3f0', FLAT: Finish = { shadow: false }, LIT: Finish = { shadow: false, glow: 0.35 }
 export const near = (a: number, b: number, k: number, dt: number) => lerp(a, b, 1 - Math.exp(-k * dt))
 
-interface Shape { r: V3; gap: number; y: number; eye: number; shoulder: V3; arm: number; hands: Record<Feel, readonly [V3, V3]> }
-const R0: V3 = [0.74, 0.69, 0.68], R1: V3 = [0.657, 0.601, 0.589]
-/** Where the two hands go for each feeling: its right one, then its left (across, up, out). */
-const ROUND: Shape = { r: R0, gap: 0.27, y: -0.06, eye: 0.115, shoulder: [0.62, -0.2, 0.14], arm: 0.62, hands: {
-  wait: [[-0.82, -0.34, 0.24], [0.82, -0.34, 0.24]], think: [[-0.8, -0.34, 0.26], [0.26, -0.44, 0.7]], happy: [[-0.9, 0.05, 0.25], [0.9, 0.05, 0.25]], oops: [[-0.4, -0.4, 0.68], [0.4, -0.4, 0.68]],
-  party: [[-0.88, 0.45, 0.1], [0.88, 0.45, 0.1]], sleep: [[-0.62, -0.44, 0.42], [0.62, -0.44, 0.42]], hello: [[-0.82, -0.34, 0.24], [0.93, 0.36, 0.2]], point: [[-0.72, -0.4, 0.35], [1.08, 0.06, 0.02]] } }
-const SMALL: Shape = { r: R1, gap: 0.245, y: -0.08, eye: 0.118, shoulder: [0.19, -0.6, 0.04], arm: 0.46, hands: {
-  wait: [[-0.42, -0.78, 0.16], [0.42, -0.78, 0.16]], think: [[-0.4, -0.76, 0.18], [0.2, -0.5, 0.56]], happy: [[-0.52, -0.52, 0.22], [0.52, -0.52, 0.22]], oops: [[-0.3, -0.5, 0.5], [0.3, -0.5, 0.5]],
-  party: [[-0.84, -0.12, 0.2], [0.84, -0.12, 0.2]], sleep: [[-0.14, -0.72, 0.36], [0.14, -0.72, 0.36]], hello: [[-0.42, -0.78, 0.16], [0.86, -0.18, 0.3]], point: [[-0.36, -0.76, 0.2], [0.76, -0.42, 0.1]] } }
-const SHAPE: Record<Kind, Shape> = { round: ROUND, little: SMALL, hood: SMALL }
+type Pair = readonly [number, number]
+type Look = 'open' | 'glad' | 'shut' | 'star' | 'heart' | 'swirl' | 'pinch'
+type Lips = 'smile' | 'grin' | 'laugh' | 'smirk' | 'blep' | 'wavy' | 'o' | 'pout'
+/** One feeling. Pairs are Pi's right side, then its left. */
+interface Act {
+  eyes?: Look | readonly [Look, Look]
+  /** How far the lids are down, 0 to 1, and how much they and the brows slant: up is cheeky or cross, down is sad. */ lid?: Pair; slant?: number
+  /** Cheeks pushing up under the eyes. */ low?: number
+  size?: Pair
+  /** Brows: how high each one is. Left out, there are none. */ brow?: Pair
+  mouth: Lips; wide?: number; /** Slides the mouth to one side. */ aside?: number
+  look?: Pair; blush?: number
+  /** Ears: 0 up and round, 1 flat down, below 0 straight up. */ ears?: Pair; /** The hood pulled down over the eyes. */ hood?: number
+  tilt?: number; nod?: number; turn?: number; up?: number; hands: readonly [V3, V3]
+}
+const DOWN: readonly [V3, V3] = [[-0.42, -0.78, 0.16], [0.42, -0.78, 0.16]], HIPS: readonly [V3, V3] = [[-0.36, -0.66, 0.2], [0.36, -0.66, 0.2]]
+export const ACTS = {
+  wait: { mouth: 'smile', hands: DOWN },
+  hello: { mouth: 'grin', wide: 0.13, brow: [0.02, 0.05], ears: [0, -0.3], tilt: -0.12, hands: [DOWN[0], [0.86, -0.18, 0.3]] },
+  point: { mouth: 'laugh', wide: 0.095, look: [0.8, 0.05], brow: [0.02, 0.05], ears: [-0.2, 0.1], tilt: -0.06, hands: [[-0.36, -0.76, 0.2], [0.76, -0.42, 0.1]] },
+  think: { mouth: 'o', wide: 0.028, aside: 0.06, look: [0.8, 0.9], lid: [0.16, 0], brow: [-0.01, 0.08], ears: [0.35, -0.1], tilt: -0.12, hands: [[-0.4, -0.76, 0.18], [0.2, -0.5, 0.56]] },
+  cheeky: { mouth: 'smirk', wide: 0.14, aside: 0.04, look: [0.75, 0.1], lid: [0.46, 0.34], slant: 0.16, low: 0.12, brow: [-0.03, 0.12], ears: [0.5, -0.15], tilt: 0.13, turn: -0.28, blush: 1.15, hands: HIPS },
+  plot: { mouth: 'grin', wide: 0.15, lid: [0.4, 0.4], slant: 0.25, low: 0.2, brow: [-0.05, -0.05], ears: [0.3, 0.3], nod: 0.14, up: -0.06, hands: [[-0.09, -0.56, 0.56], [0.09, -0.52, 0.56]] },
+  giggle: { eyes: 'glad', mouth: 'laugh', wide: 0.09, ears: [0.15, 0.15], nod: 0.1, tilt: 0.1, blush: 1.4, hands: [[-0.14, -0.72, 0.36], [0.13, -0.36, 0.64]] },
+  tease: { eyes: ['open', 'glad'], mouth: 'blep', wide: 0.17, size: [1.08, 1], look: [0, 0.1], brow: [0.09, 0.02], ears: [-0.35, -0.35], tilt: 0.16, hands: [[-0.8, 0.02, 0.24], [0.8, 0.02, 0.24]] },
+  happy: { eyes: 'glad', mouth: 'grin', wide: 0.16, ears: [-0.3, -0.3], blush: 1.3, hands: [[-0.74, -0.3, 0.24], [0.74, -0.3, 0.24]] },
+  party: { eyes: 'glad', mouth: 'grin', wide: 0.19, ears: [-0.4, -0.4], blush: 1.4, hands: [[-0.84, -0.12, 0.2], [0.84, -0.12, 0.2]] },
+  star: { eyes: 'star', mouth: 'laugh', wide: 0.14, brow: [0.12, 0.12], ears: [-0.5, -0.5], up: 0.08, blush: 1.5, hands: [[-0.42, -0.36, 0.54], [0.42, -0.36, 0.54]] },
+  love: { eyes: 'heart', mouth: 'smile', wide: 0.09, ears: [0.2, 0.2], tilt: 0.12, blush: 1.7, hands: [[-0.1, -0.6, 0.46], [0.1, -0.6, 0.46]] },
+  aha: { mouth: 'grin', wide: 0.15, size: [1.16, 1.16], look: [0, 0.6], brow: [0.12, 0.12], ears: [-0.6, -0.6], up: 0.12, hands: [HIPS[0], [0.72, 0.12, 0.34]] },
+  proud: { eyes: 'glad', mouth: 'smirk', wide: 0.11, nod: -0.2, ears: [-0.2, -0.2], up: 0.04, hands: HIPS },
+  shock: { mouth: 'o', wide: 0.085, size: [1.24, 1.24], brow: [0.16, 0.16], slant: -0.1, ears: [-0.8, -0.8], up: 0.14, blush: 0.6, hands: [[-0.7, -0.34, 0.34], [0.7, -0.34, 0.34]] },
+  oops: { mouth: 'wavy', wide: 0.12, look: [-0.7, -0.2], brow: [0.05, 0.05], slant: -0.42, ears: [0.75, 0.75], up: -0.05, hands: [[-0.3, -0.5, 0.5], [0.3, -0.5, 0.5]] },
+  sulk: { mouth: 'pout', wide: 0.06, aside: -0.05, look: [-0.8, 0], lid: [0.36, 0.36], slant: 0.3, brow: [-0.05, -0.05], ears: [0.8, 0.8], turn: 0.62, nod: 0.05, blush: 2.1, hands: [[0.15, -0.64, 0.36], [-0.15, -0.69, 0.38]] },
+  sad: { mouth: 'pout', wide: 0.06, look: [0, -0.5], lid: [0.24, 0.24], slant: -0.45, brow: [0.04, 0.04], ears: [1, 1], nod: 0.14, up: -0.08, blush: 0.7, hands: [[-0.14, -0.74, 0.34], [0.14, -0.74, 0.34]] },
+  dizzy: { eyes: 'swirl', mouth: 'wavy', wide: 0.11, ears: [0.9, 0.1], hands: [[-0.55, -0.62, 0.2], [0.55, -0.62, 0.2]] },
+  shy: { mouth: 'smile', wide: 0.06, look: [0.4, -0.4], hood: 1, brow: [0.02, 0.02], slant: -0.25, ears: [0.7, 0.7], nod: 0.08, tilt: 0.08, blush: 2, hands: [[-0.5, -0.02, 0.62], [0.5, -0.02, 0.62]] },
+  sleep: { eyes: 'shut', mouth: 'o', wide: 0.03, ears: [0.75, 0.6], tilt: 0.14, nod: 0.16, up: -0.05, hands: [[-0.14, -0.72, 0.36], [0.14, -0.72, 0.36]] },
+} as const satisfies Record<string, Act>
+export type Feel = keyof typeof ACTS
+
+const R: V3 = [0.657, 0.601, 0.589], GAP = 0.235, EY = -0.07, RIGHT: Pair = [1, 1], NONE: Pair = [0, 0]
+/** What the springs carry, in order. */
+const goal = (a: Act, look: Pair) => [...(a.lid ?? NONE), a.slant ?? 0, a.low ?? 0, ...(a.size ?? RIGHT), ...(a.brow ?? NONE), a.brow ? 1 : 0, ...(a.look ?? look), a.blush ?? 1, ...(a.ears ?? NONE), a.hood ?? 0, a.tilt ?? 0, a.nod ?? 0, a.turn ?? 0, a.up ?? 0, ...a.hands[0], ...a.hands[1]]
 
 export class PiBody {
-  feel: Feel = 'wait'; since = 9; t = 0; calm = false
-  /** Where Pi looks, from -1 to 1 across and up. */
-  look: readonly [number, number] = [0, 0]
+  feel: Feel = 'wait'; since = 9; t = 0; calm = false; eyes: Eyes = 'dark'
+  /** Where Pi looks, from -1 to 1 across and up, when its feeling leaves its eyes free. */
+  look: Pair = [0, 0]
   /** Which way it faces and how much it leans into its flight. */
   yaw = 0; lean = 0
   /** The golden pi shines when Pi has something to tell you. */
   bright = 0
-  readonly kind: Kind
-  private lx = 0; private ly = 0; private y = 0; private gold = 0; private hands: [V3, V3]
-  constructor(kind: Kind) { this.kind = kind; this.hands = [...SHAPE[kind].hands.wait] }
+  /** How much bigger its left eye looks (through a magnifying glass). */
+  lens = 0
+  /** Lifts the golden pi out of the way of a hat. */
+  hat = 0
+  private n = goal(ACTS.wait, NONE); private v = this.n.map(() => 0)
+  private y = 0; private gold = 0; private zoom = 0; private sway = 0; private swayV = 0; private lastLean = 0
   set(f: Feel) { this.feel = f; this.since = 0 }
   update(dt: number) {
     this.t += dt; this.since += dt
-    const k = this.calm ? 40 : 11, to = SHAPE[this.kind].hands[this.feel], look = this.feel === 'think' ? [0.8, 0.9] : this.feel === 'point' ? [0.7, 0.05] : this.look
-    this.hands = this.hands.map((h, i) => h.map((x, j) => near(x, to[i][j], k, dt)) as unknown as V3) as [V3, V3]
-    this.lx = near(this.lx, clamp(look[0], -1, 1), 9, dt); this.ly = near(this.ly, clamp(look[1], -1, 1), 9, dt); this.y = near(this.y, this.yaw, 9, dt); this.gold = near(this.gold, this.bright, 7, dt)
+    const to = goal(ACTS[this.feel], this.look), h = Math.min(dt, 1 / 30)
+    // Left to itself Pi glances about and twitches an ear.
+    if (this.feel === 'wait' && !this.calm) { const a = this.t % 7; if (a > 4.4 && a < 5.6 && !this.look[0]) to[9] = a < 5 ? -0.9 : 0.9; if (a > 2 && a < 2.12) to[12] = 0.7; if (a > 6 && a < 6.12) to[13] = 0.7 }
+    if (this.feel === 'plot' && !this.calm) to[9] = Math.sin(this.t * 2.6) > 0 ? 0.85 : -0.85
+    for (let i = 0; i < to.length; i++) { if (this.calm) { this.n[i] = to[i]; continue } const k = i >= 19 ? 150 : 230, c = i === 9 || i === 10 ? 26 : i >= 12 && i <= 13 ? 11 : 17; this.v[i] += ((to[i] - this.n[i]) * k - this.v[i] * c) * h; this.n[i] += this.v[i] * h }
+    this.y = near(this.y, this.yaw, 9, dt); this.gold = near(this.gold, this.feel === 'aha' ? 1.6 : this.bright, 7, dt); this.zoom = near(this.zoom, this.lens, 9, dt)
+    // The cords swing after whatever the body does.
+    this.swayV += ((this.lean - this.lastLean) * 30 - this.sway * 60 - this.swayV * 3.5 + (this.feel === 'party' ? Math.sin(this.t * 7) * 14 : 0)) * h; this.sway += this.swayV * h; this.lastLean = this.lean
   }
   /** Draws Pi floating with the middle of its head at the middle of `p`. */
   draw(P: Pen, p: Mat) {
-    const { feel, calm, since: s, kind } = this, T = calm ? 0 : this.t, q = SHAPE[kind], round = kind === 'round', bounce = feel === 'party' ? Math.sin(T * 7) : 0
-    const spin = feel === 'happy' && !calm && s < 0.6 ? (1 - (1 - s / 0.6) ** 2) * Math.PI * 2 : 0, hop = calm ? 0 : feel === 'happy' ? Math.sin(clamp(s / 0.6, 0, 1) * Math.PI) * 0.3 : bounce * 0.09
-    const flinch = feel === 'oops' && !calm ? Math.exp(-s * 5) : 0, sq = Math.sin(T * (feel === 'sleep' ? 1.5 : 2.4)) * 0.012 - flinch * 0.08 + bounce * 0.02
-    const tilt = feel === 'think' ? -0.12 : feel === 'party' ? Math.sin(T * 3.5) * 0.14 : feel === 'sleep' ? 0.14 : feel === 'hello' ? -0.1 : feel === 'point' ? -0.06 : Math.sin(T * 1.2) * 0.03
-    const G = put(p, Math.sin(s * 45) * flinch * 0.05, Math.sin(T * 1.9) * 0.055 + hop - (feel === 'sleep' ? 0.05 : 0), 0, 0, this.y + spin, tilt - this.lean), kick = Math.sin(T * 1.9 - 0.8), H = put(G, 0, 0, 0, feel === 'sleep' ? 0.16 : 0, 0, 0, 1 - sq * 0.6, 1 + sq, 1 - sq * 0.6)
-    if (round) {
-      P.draw('roundPi', H); P.draw('tail', put(H, 0, -0.26, -0.68, 0, 0, Math.sin(T * 7) * (feel === 'happy' || feel === 'party' ? 0.4 : 0.05)))
-      for (const k of [-1, 1]) P.draw('foot', put(G, k * 0.27, -0.69 + k * kick * 0.015, 0.1, 0.35 + kick * 0.12 * k, k * 0.2))
-    } else {
-      P.draw(kind === 'hood' ? 'hood' : 'head', H); if (kind === 'hood') P.draw('head', H)
-      const B = put(G, 0, -0.6, 0, kick * 0.03); P.draw('coat', B, kind === 'hood' ? '#ffeef6' : WHITE); P.draw('cape', put(B, 0, 0, 0, 0.1 + kick * 0.06 + Math.abs(this.lean) * 0.5), kind === 'hood' ? '#f0eaff' : WHITE)
-      P.draw('star', put(B, 0, -0.12, -0.44, -0.3, Math.PI, 0, 0.085))
-      for (const k of [-1, 1]) P.draw('foot', put(G, k * 0.12, -1.02 + k * kick * 0.02, 0.05, 0.45 + kick * 0.15 * k, 0, 0, 0.62))
-    }
-    if (kind !== 'hood') P.draw('curl', put(H, 0, q.r[1] - 0.03, 0, 0, 0, Math.sin(T * 2.6) * 0.07 + (feel === 'sleep' ? 0.3 : 0) + bounce * 0.12, 1, feel === 'oops' ? 0.78 : 1, 1))
-    const g = this.gold; P.draw('goldPi', put(G, 0, q.r[1] + (kind === 'hood' ? 0.32 : 0.5) + Math.sin(T * 1.9 - 0.7) * 0.03 - (feel === 'sleep' ? 0.05 : 0), 0, 0, Math.sin(T * 1.1) * 0.35 + (calm ? 0 : g * Math.sin(T * 5) * 0.3), Math.sin(T * 1.4) * 0.06, 0.92 + g * 0.3), WHITE, { shadow: false, glow: 0.12 + g * 0.5 })
-    this.hands.forEach((h, i) => {
-      const k = i ? 1 : -1, wave = feel === 'hello' && i ? Math.sin(T * 9) * 0.12 : feel === 'party' ? Math.sin(T * 13 + i) * 0.05 : feel === 'point' && i ? Math.max(0, Math.sin(T * 5)) * 0.05 : 0, to: V3 = [h[0] + wave, h[1] + Math.sin(T * 1.9 - 0.5) * 0.02, h[2]], [x, y, z] = q.shoulder
-      P.draw('arm', between(G, [k * x, y, z], to, q.arm), kind === 'hood' ? '#ffe3f0' : round ? SKIN : '#fff4ea'); P.draw('paw', put(G, ...to, 0, 0, 0, round ? 0.76 : 0.56), round ? '#ffb4cf' : SKIN)
+    const { feel, calm, since: s, n } = this, T = calm ? 0 : this.t, go = (a: number) => (calm ? 0 : a), sin = Math.sin
+    const earR = n[12], earL = n[13], pull = n[14], giggle = feel === 'giggle' ? go(sin(T * 22) * 0.022) : feel === 'plot' ? go(Math.abs(sin(T * 9)) * 0.03) : 0, beat = feel === 'party' ? go(sin(T * 7)) : 0
+    const spin = calm ? 0 : feel === 'happy' && s < 0.6 ? (1 - (1 - s / 0.6) ** 2) * Math.PI * 2 : feel === 'party' ? (((T % 3.4) < 0.7 ? (T % 3.4) / 0.7 : 0) * Math.PI * 2) : 0
+    const hop = calm ? 0 : feel === 'happy' ? sin(clamp(s / 0.6, 0, 1) * Math.PI) * 0.3 : feel === 'shock' ? sin(clamp(s / 0.35, 0, 1) * Math.PI) * 0.35 : feel === 'aha' ? sin(clamp(s / 0.4, 0, 1) * Math.PI) * 0.22 : feel === 'party' ? Math.abs(beat) * 0.16 : 0
+    const shake = calm ? 0 : feel === 'shock' ? Math.exp(-s * 3) * sin(s * 60) * 0.03 : feel === 'oops' ? Math.exp(-s * 5) * sin(s * 45) * 0.05 : feel === 'star' ? sin(T * 30) * 0.008 : 0
+    // Every change of feeling lands with a squash.
+    const pop = calm ? 0 : Math.exp(-s * 8) * sin(s * 26) * 0.12, sq = sin(T * (feel === 'sleep' ? 1.5 : 2.4)) * 0.012 + pop + Math.abs(beat) * 0.05 - (feel === 'sulk' ? 0.03 : 0) + giggle
+    const roll = n[15] + (feel === 'party' ? go(sin(T * 3.5) * 0.2) : feel === 'dizzy' ? go(sin(T * 2.6) * 0.2) : feel === 'tease' ? go(sin(T * 9) * 0.09) : feel === 'love' ? go(sin(T * 3) * 0.08) : sin(T * 1.2) * 0.025)
+    const G = put(p, shake + (feel === 'dizzy' ? go(Math.cos(T * 2.6) * 0.09) : 0), sin(T * 1.9) * 0.055 + hop + n[18] + giggle, 0, 0, this.y + n[17] + spin, roll - this.lean), kick = sin(T * 1.9 - 0.8), H = put(G, 0, 0, 0, n[16], 0, 0, 1 - sq * 0.6, 1 + sq, 1 - sq * 0.6)
+    P.draw('head', H)
+    const hood = put(H, 0, pull * 0.03, 0, pull * 0.3 - (feel === 'shock' ? 0.1 : 0))
+    P.draw('hood', hood)
+    for (const k of [-1, 1]) { const e = k < 0 ? earR : earL, wag = feel === 'tease' ? go(sin(T * 16 + k) * 0.18) : feel === 'party' || feel === 'star' ? go(sin(T * 14 + k) * 0.1) : 0; P.draw('ear', put(hood, k * (0.36 + Math.max(0, e) * 0.12), 0.45 - Math.max(0, e) * 0.13, -0.12, Math.max(0, e) * 0.25, k * 0.15, -k * (0.55 + e * (e > 0 ? 1.35 : 0.45)) + wag, 1 - Math.max(0, -e) * 0.12, 1 + Math.max(0, -e) * 0.45, 1)) }
+    for (const k of [-1, 1]) P.draw('cord', put(H, k * 0.44, -0.4, 0.3, sin(T * 1.9) * 0.05 + hop * 0.6, 0, this.sway + k * hop * 0.7 + k * 0.03, 1 * k, 1, 1))
+    const B = put(G, 0, -0.6, 0, kick * 0.03, 0, -beat * 0.12, 1 + sq * 0.5, 1 - sq * 0.4, 1 + sq * 0.5); P.draw('coat', B, '#ffeef6'); P.draw('cape', put(B, 0, 0, 0, 0.1 + kick * 0.06 + Math.abs(this.lean) * 0.5 + hop * 0.7), '#f0eaff')
+    P.draw('star', put(B, 0, -0.12, -0.44, -0.3, Math.PI, 0, 0.085))
+    for (const k of [-1, 1]) P.draw('foot', put(G, k * 0.12, -1.02 + k * kick * 0.02 + (feel === 'party' ? Math.max(0, k * beat) * 0.08 : 0), 0.05, 0.45 + kick * 0.15 * k + (feel === 'sulk' && k > 0 ? go(Math.max(0, sin(T * 9))) * 0.4 : 0), 0, 0, 0.62))
+    const g = this.gold; P.draw('goldPi', put(G, 0, R[1] + 0.34 + this.hat * 0.36 + sin(T * 1.9 - 0.7) * 0.03 + (feel === 'aha' ? hop * 0.5 : 0) - (feel === 'sleep' || feel === 'sad' ? 0.04 : 0), 0, 0, sin(T * 1.1) * 0.35 + (feel === 'aha' ? go(Math.min(1, s / 0.7) * Math.PI * 2) : 0), sin(T * 1.4) * 0.06 + (feel === 'sad' ? 0.3 : feel === 'dizzy' ? go(sin(T * 5) * 0.4) : 0), 0.92 + g * 0.25), feel === 'sad' ? '#e9dcc4' : WHITE, { shadow: false, glow: 0.12 + Math.min(1, g) * 0.5 })
+    ;[-1, 1].forEach((k, i) => {
+      const o = 19 + i * 3, d: V3 = [n[o], n[o + 1], n[o + 2]], w: V3 = feel === 'hello' && i ? [go(sin(T * 11) * 0.12), 0, 0] : feel === 'party' ? [0, go(k * beat) * 0.2, 0] : feel === 'plot' ? [go(sin(T * 10) * 0.045 * k), go(sin(T * 10) * 0.03 * k), 0] : feel === 'tease' ? [0, go(sin(T * 16 + i * 2) * 0.06), go(Math.cos(T * 16) * 0.05)] : feel === 'aha' && i ? [0, go(Math.max(0, sin(T * 7)) * 0.05), 0] : feel === 'point' && i ? [go(Math.max(0, sin(T * 5)) * 0.06), 0, 0] : [0, sin(T * 1.9 - 0.5) * 0.02, 0]
+      const to: V3 = [d[0] + w[0], d[1] + w[1], d[2] + w[2]]
+      P.draw('arm', between(G, [k * 0.19, -0.6, 0.04], to, 0.46), SLEEVE); P.draw('paw', put(G, ...to, 0, 0, 0, 0.58), SKIN)
     })
-    this.face(P, H, T, q)
-    if (feel === 'think') for (const [i, x, y, r] of [[0, 0.68, 0.5, 0.045], [1, 0.82, 0.66, 0.07], [2, 1.0, 0.86, 0.11]]) P.draw('egg', put(G, x, y + Math.sin(T * 2.4 - i) * 0.025, 0.1, 0, 0, 0, r), WHITE, { shadow: false, glow: 0.35 })
-    if (feel === 'oops') { const d = calm ? 0.4 : (this.t * 0.7) % 1; P.draw('egg', put(H, 0.46, 0.4 - d * 0.2, 0.42, 0, 0, 0.2, 0.036, 0.055 * Math.sin(d * Math.PI) + 0.012, 0.034), '#8fd8ff', { shadow: false, glow: 0.35 }) }
-    if (feel === 'happy' && s < 1.4 && !calm) for (const k of [-1, 1]) { const d = s / 1.4; P.draw('heart', put(p, k * (0.75 + d * 0.2), 0.3 + d * 0.7, 0.2, 0, 0, k * -0.2, 0.13 * Math.sin(d * Math.PI)), WHITE, { shadow: false, glow: 0.35 }) }
-    if (feel === 'party') for (let i = 0; i < 5; i++) { const a = T * 1.3 + (i / 5) * 6.283; P.draw('star', put(p, Math.cos(a) * 1.08, 0.1 + Math.sin(T * 3 + i * 2) * 0.15, Math.sin(a) * 0.95, 0, T * 2 + i, 0, 0.08), WHITE, { shadow: false, glow: 0.35 }) }
+    this.face(P, H, T); this.extras(P, p, G, H, T)
   }
   /** A place on the front of the head, facing straight out of it. */
-  private on(p: Mat, [a, b, c]: V3, x: number, y: number): Mat {
-    const z = c * Math.sqrt(Math.max(0.05, 1 - (x / a) ** 2 - (y / b) ** 2)), n = [x / a ** 2, y / b ** 2, z / c ** 2], l = Math.hypot(...n)
+  private on(p: Mat, x: number, y: number): Mat {
+    const [a, b, c] = R, z = c * Math.sqrt(Math.max(0.05, 1 - (x / a) ** 2 - (y / b) ** 2)), n = [x / a ** 2, y / b ** 2, z / c ** 2], l = Math.hypot(...n)
     return put(p, x, y, z, -Math.asin(n[1] / l), Math.atan2(n[0], n[2]))
   }
-  private face(P: Pen, H: Mat, T: number, { r: R, gap, y, eye: r }: Shape) {
-    const { feel } = this, blink = !this.calm && T % 3.6 < 0.12, glad = feel === 'happy' || feel === 'party' || (feel === 'hello' && T % 2.6 > 1.8), shut = feel === 'sleep' || blink, pinch = feel === 'oops' && this.since < 0.7
+  private face(P: Pen, H: Mat, T: number) {
+    const { feel, n, since: s, calm } = this, act: Act = ACTS[feel], [lidR, lidL, slant, low, sizeR, sizeL, browR, browL, browOn, lx, ly, blush] = n, spark: Finish = { glow: 1, shadow: false }
+    const blink = !calm && T % 3.7 < 0.11, pop = calm ? 1 : 1 + Math.exp(-s * 9) * Math.sin(s * 24 + 1) * 0.3
     for (const k of [-1, 1]) {
-      const e = this.on(H, R, k * gap, y), spark: Finish = { glow: 1, shadow: false }
-      if (pinch) for (const d of [-1, 1]) P.draw('arm', between(e, [k * 0.075, d * 0.065, 0.015], [-k * 0.06, 0, 0.03], 0.15), INK, FLAT)
-      else if (shut || glad) P.draw('shut', put(e, 0, 0, 0.02, 0, 0, glad ? Math.PI : 0, r * 1.05), INK, FLAT)
-      else {
-        // Tall, dark and wet, with some violet light at the bottom.
-        const g = put(e, this.lx * r * 0.28, this.ly * r * 0.22, 0)
-        P.draw('egg', put(g, 0, 0, 0, 0, 0, 0, r, r * 1.38, r * 0.42), INK, FLAT); P.draw('egg', put(g, 0, -r * 0.55, r * 0.2, 0, 0, 0, r * 0.7, r * 0.6, r * 0.24), IRIS, { glow: 0.5, shadow: false })
-        P.draw('bead', put(g, -r * 0.3, r * 0.55, r * 0.34, 0, 0, 0, r * 0.38, r * 0.42, r * 0.16), WHITE, spark); P.draw('bead', put(g, r * 0.34, -r * 0.5, r * 0.4, 0, 0, 0, r * 0.18, r * 0.18, r * 0.1), WHITE, spark)
-      }
-      P.draw('egg', put(this.on(H, R, k * (gap + 0.15), y - 0.2), 0, 0, 0, 0, 0, 0, 0.09, 0.055, 0.02), '#ff8fb0', { shine: 0, shadow: false })
-      if ((feel === 'oops' && !pinch) || feel === 'think') P.draw('shut', put(this.on(H, R, k * gap, y + r * 1.4 + (feel === 'think' && k > 0 ? 0.11 : 0.07)), 0, 0, 0.012, 0, 0, Math.PI - (feel === 'oops' ? k * 0.4 : 0), 0.055), LIP, FLAT)
+      const i = k < 0 ? 0 : 1, big = 1 + (k > 0 ? this.zoom * 0.75 : 0), r = 0.13 * (i ? sizeL : sizeR) * big, e = put(this.on(H, k * GAP, EY), 0, 0, this.zoom * (k > 0 ? 0.05 : 0)), of = act.eyes, own = Array.isArray(of) ? (of as readonly Look[])[i] : (of as Look | undefined) ?? 'open'
+      const eye: Look = feel === 'oops' && s < 0.6 && !calm ? 'pinch' : feel === 'hello' && k > 0 && T % 2.6 > 1.9 ? 'glad' : own === 'open' && blink ? 'shut' : own
+      if (eye === 'pinch') for (const d of [-1, 1]) P.draw('arm', between(e, [k * 0.085, d * 0.07, 0.015], [-k * 0.065, 0, 0.03], 0.17), INK, FLAT)
+      else if (eye === 'shut' || eye === 'glad') P.draw('shut', put(e, 0, eye === 'glad' ? 0.01 : -0.02, 0.02, 0, 0, eye === 'glad' ? Math.PI : 0, 0.125, 0.14, 0.12), INK, FLAT)
+      else if (eye === 'star' || eye === 'heart') { const b = 1 + (calm ? 0 : Math.sin(T * 9) * 0.08); P.draw(eye, put(e, 0, 0, 0.03, 0, 0, eye === 'star' ? T * 0.8 : 0, (eye === 'star' ? 0.165 : 0.135) * b * pop), WHITE, { shadow: false, glow: 0.3 }) }
+      else if (eye === 'swirl') P.draw('swirl', put(e, 0, 0, 0.02, 0, 0, -T * 5 * k, 0.14), WHITE, FLAT)
+      else this.eye(P, e, k, r, lx, ly, spark, i ? lidL : lidR, slant, low)
+      P.draw('egg', put(this.on(H, k * (GAP + 0.155), EY - 0.2), 0, 0, 0, 0, 0, 0, 0.088 * Math.sqrt(blush), 0.055 * Math.sqrt(blush), 0.02 + (feel === 'sulk' ? 0.035 : 0)), feel === 'sulk' ? '#ffa3bf' : '#ff8fb0', { shine: 0, shadow: false })
+      if (browOn > 0.05) P.draw('shut', put(this.on(H, k * GAP * 0.98, EY + 0.225 + (i ? browL : browR) - Math.max(0, slant) * 0.03), 0, 0, 0.02, 0, 0, Math.PI + k * slant * 1.05, 0.085 * browOn, 0.075 * browOn, 0.1), INK, FLAT)
     }
-    const m = this.on(H, R, 0, y - 0.18), w = 0.07
-    if (feel === 'happy' || feel === 'party' || feel === 'hello' || feel === 'point') P.draw('laugh', put(m, 0, 0.035, 0, 0, 0, 0, feel === 'happy' || feel === 'party' ? 0.115 : 0.088), WHITE, FLAT)
-    else if (feel === 'think') P.draw('egg', put(m, 0.05, 0.01, 0, 0, 0, 0, 0.026, 0.03, 0.015), LIP, FLAT)
-    else if (feel === 'sleep') P.draw('egg', put(m, 0, 0.01, 0, 0, 0, 0, 0.03 + Math.sin(T * 1.5) * 0.008, 0.032 + Math.sin(T * 1.5) * 0.012, 0.015), LIP, FLAT)
-    else if (feel === 'oops') P.draw('smile', put(m, 0, -0.03, 0.008, 0, 0, Math.PI, 0.045, 0.04, 0.05), LIP, FLAT)
-    else P.draw('smile', put(m, 0, w * 0.65, 0.005, 0, 0, 0, w, w * 0.85, w), LIP, FLAT)
+    const m = put(this.on(H, act.aside ?? 0, EY - 0.2), 0, 0, 0), w = (act.wide ?? 0.075) * pop, talk = calm ? 1 : 1 + Math.sin(T * 13) * (feel === 'point' && s < 1.6 ? 0.25 : feel === 'giggle' ? 0.12 : 0)
+    if (act.mouth === 'smile') P.draw('smile', put(m, 0, w * 0.65, 0.005, 0, 0, 0, w, w * 0.85, w), LIP, FLAT)
+    else if (act.mouth === 'pout') P.draw('smile', put(m, 0, -0.035, 0.01, 0, 0, Math.PI, w, w * 0.9, w), LIP, FLAT)
+    else if (act.mouth === 'o') { const b = feel === 'sleep' ? 1 + Math.sin(T * 1.5) * 0.3 : 1; P.draw('egg', put(m, 0, 0, 0, 0, 0, 0, w * b, w * 1.2 * b, 0.018), feel === 'shock' ? '#8f3a5c' : LIP, FLAT) }
+    else P.draw(act.mouth, put(m, 0, act.mouth === 'laugh' ? 0.035 : act.mouth === 'grin' ? 0.02 : 0, 0.005, 0, 0, 0, w, w * talk, Math.min(w, 0.1)), WHITE, FLAT)
+  }
+  /** An open eye with lids that close over it at a slant. */
+  private eye(P: Pen, e: Mat, k: number, r: number, lx: number, ly: number, spark: Finish, lid: number, slant: number, low: number) {
+    const white = this.eyes === 'white', h = r * (white ? 1.22 : 1.36), wide = white ? r * 1.12 : r, g = white ? e : put(e, lx * r * 0.42, ly * r * 0.26, 0), d = r * 0.4
+    if (white) {
+      P.draw('egg', put(e, 0, 0, 0, 0, 0, 0, wide, h, d), WHITE, { shadow: false, shine: 0.2 })
+      const q = put(e, clamp(lx, -1, 1) * r * 0.42 - k * r * 0.06, clamp(ly, -1, 1) * r * 0.4, r * 0.2), a = r * 0.66
+      P.draw('egg', put(q, 0, 0, 0, 0, 0, 0, a, a * 1.12, r * 0.28), INK, FLAT); P.draw('egg', put(q, 0, -a * 0.5, r * 0.12, 0, 0, 0, a * 0.65, a * 0.5, r * 0.17), IRIS, { glow: 0.5, shadow: false }); P.draw('bead', put(q, -a * 0.32, a * 0.42, r * 0.22, 0, 0, 0, a * 0.36, a * 0.38, r * 0.1), WHITE, spark)
+    } else {
+      P.draw('egg', put(g, 0, 0, 0, 0, 0, 0, wide, h, d), INK, FLAT); P.draw('egg', put(g, 0, -r * 0.52, r * 0.19, 0, 0, 0, r * 0.7, r * 0.6, r * 0.24), IRIS, { glow: 0.5, shadow: false })
+      P.draw('bead', put(g, -r * 0.3, r * 0.5, r * 0.32, 0, 0, 0, r * 0.38, r * 0.42, r * 0.16), WHITE, spark); P.draw('bead', put(g, r * 0.34, -r * 0.5, r * 0.38, 0, 0, 0, r * 0.18, r * 0.18, r * 0.1), WHITE, spark)
+    }
+    const half = (by: V3, from: number, to: number, s: number, c: string) => P.draw('egg', put(g, 0, 0, 0, 0, 0, 0, wide * s, h * s, r * 0.62 * s), c, { shadow: false, shine: 0.1, slice: { by: [...by, 0], from, to, inside: rgb(c) } })
+    if (lid > 0.03) { const by: V3 = [-k * Math.sin(slant), Math.cos(slant), 0], c = 1 - lid * 1.7; half(by, c, 3, 1.07, LID); half(by, c - 0.12, c + 0.02, 1.16, INK) }
+    if (low > 0.03) half([k * 0.1, -1, 0], 1 - low * 2, 3, 1.07, LID)
+  }
+  /** Things in the air round Pi. */
+  private extras(P: Pen, p: Mat, G: Mat, H: Mat, T: number) {
+    const { feel, calm, since: s } = this
+    if (feel === 'think') for (const [i, x, y, r] of [[0, 0.76, 0.5, 0.045], [1, 0.88, 0.66, 0.07], [2, 1.02, 0.86, 0.11]]) P.draw('egg', put(G, x, y + Math.sin(T * 2.4 - i) * 0.025, 0.1, 0, 0, 0, r), WHITE, LIT)
+    if (feel === 'oops' || feel === 'sad') { const d = calm ? 0.4 : (this.t * (feel === 'sad' ? 0.45 : 0.7)) % 1, tear = feel === 'sad', a = tear ? this.on(H, 0.27, EY - 0.16 - d * 0.18) : put(H, 0.5, 0.5 - d * 0.2, 0.46); P.draw('egg', put(a, 0, 0, tear ? 0.02 : 0, 0, 0, 0, 0.036, 0.055 * Math.sin(d * Math.PI) + 0.012, 0.03), '#8fd8ff', LIT) }
+    if ((feel === 'happy' || feel === 'love') && !calm) for (const i of [0, 1, 2, 3]) { const d = feel === 'love' ? (T * 0.5 + i / 4) % 1 : s / 1.4 - i * 0.08, k = i % 2 ? 1 : -1; if (d > 0 && d < 1) P.draw('heart', put(p, k * (0.72 + d * 0.25 + i * 0.03), d * 0.95, 0.2, 0, 0, k * -0.2, (0.08 + (i % 3) * 0.03) * Math.sin(d * Math.PI)), WHITE, LIT) }
+    if (feel === 'party' || feel === 'star' || feel === 'dizzy') for (let i = 0; i < 5; i++) { const a = T * (feel === 'dizzy' ? 3 : 1.3) + (i / 5) * 6.283, d = feel === 'dizzy'; P.draw('star', put(d ? H : p, Math.cos(a) * (d ? 0.62 : 1.08), d ? 0.72 : 0.1 + Math.sin(T * 3 + i * 2) * 0.15, Math.sin(a) * (d ? 0.5 : 0.95), 0, T * 2 + i, 0, d ? 0.06 : 0.085), WHITE, LIT) }
+    if (feel === 'party' && !calm) for (let i = 0; i < 20; i++) { const k = (T * 0.4 + i * 0.137) % 1, a = put(p, Math.sin(i * 12.9) * 1.35 + Math.sin(T * 2 + i) * 0.08, 1.3 - k * 2.5, Math.cos(i * 7.3) * 0.7); P.draw('bead', mul(mul(a, turnX(T * 4 + i)), mul(turnZ(i), put(I4, 0, 0, 0, 0, 0, 0, 0.05, 0.03, 0.012))), SWEETS[i % 5], FLAT) }
+    if (feel === 'shock' && s < 0.9) for (const k of [-1, 0, 1]) P.draw('arm', between(put(G, 0, 0.5, 0), [k * 0.42, 0.42 + (k ? 0 : 0.14), 0.2], [k * 0.56, 0.62 + (k ? 0 : 0.16), 0.2], 0.22), '#ffcf52', LIT)
+    if (feel === 'sulk') { const d = calm ? 0.4 : (T * 0.8) % 1; for (const k of [-1, 1]) P.draw('egg', put(G, k * (0.72 + d * 0.22), 0.12 + d * 0.16, 0.1, 0, 0, 0, 0.075 * Math.sin(d * Math.PI)), WHITE, LIT) }
   }
 }
+const I4: Mat = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])

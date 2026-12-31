@@ -1,4 +1,4 @@
-"""Pi, the guide, three ways. Run by build.py, which has the tools. Smooth all round: no brain folds, and something sweet to see on the back."""
+"""Pi, the guide, in its cosy hood. Run by build.py, which has the tools. Smooth all round, and in pieces: ears, cords and mouths move by themselves, since they do the acting."""
 SKIN, ROSE, MILK, LILAC, PLUM, GOLD = '#ffc4da', '#ff9dc0', '#fff8f0', '#cbb8ff', '#9c84ec', '#ffcf52'
 soft = lambda c, hi: [(lambda x, y, z: ss(-0.1, 0.7, y) * 0.7, hi)]
 
@@ -10,10 +10,7 @@ def bell(pts, n=48, back=False, folds=0.0, count=10):
     return v, f
 
 
-# 1. One round, smooth ball, with a white bobtail behind.
-model('roundPi', hard(ball([0.74, 0.69, 0.68], 64), SKIN, 0.12, soft(SKIN, '#ffe0ec')), lit=True)
-model('tail', melt([(at(ball(r, 14), x, y, z), MILK) for r, x, y, z in [(0.16, 0, 0, 0)] + [(0.075, math.cos(a) * 0.12, math.sin(a) * 0.12, -0.05) for a in np.arange(7) * 2 * math.pi / 7] + [(0.075, math.cos(a) * 0.06, math.sin(a) * 0.06, -0.13) for a in np.arange(3) * 2 * math.pi / 3]], 0.02, 900, smooth=3, shine=0.05), lit=True)
-# 2 and 3 share a big round head and a tiny body in a bell of a coat.
+# A big round head on a tiny body in a bell of a coat.
 S3 = np.array([1.06, 0.97, 0.95])
 model('head', hard(at(ball(0.62, 56), s=S3), SKIN, 0.12, soft(SKIN, '#ffe0ec')), lit=True)
 coat = lambda c, trim: hard(bell([[0.12, 0.12], [0.2, 0.05], [0.26, -0.12], [0.36, -0.32], [0.37, -0.38], [0.3, -0.39], [0, -0.36]]), c, 0.08, [(lambda x, y, z: ss(-0.285, -0.3, y), trim)])
@@ -23,17 +20,24 @@ model('cape', hard(bell([[0.16, 0.13], [0.3, 0.05], [0.4, -0.14], [0.52, -0.4], 
 c = np.array([0, 0.07, -0.16]); nrm = c / np.linalg.norm(c); d = (0.62 ** 2 - 0.69 ** 2 + c @ c) / 2 / np.linalg.norm(c)
 u = np.array([1.0, 0, 0]); w = np.cross(nrm, u); q = math.sqrt(0.62 ** 2 - d * d)
 ring = [(nrm * d + (u * math.cos(a) + w * math.sin(a)) * (q + 0.02)) * S3 for a in np.linspace(0, 2 * math.pi, 41)]
-cord = [(tube([[k * 0.44, -0.4, 0.3], [k * 0.47, -0.56, 0.36], [k * 0.46, -0.7, 0.36]], 0.028, 8, 8), MILK) for k in (-1, 1)]
-model('hood', hard(at(ball(0.69, 60), *c * S3, s=S3), LILAC, 0.06, [(lambda x, y, z: ss(-0.1, 0.8, y) * 0.6, '#e2d8ff')]), hard(tube(ring, 0.062, 12, 60), MILK, 0.05),
-      *[hard(s, k, 0.05) for s, k in cord], *[hard(at(ball(0.085, 16), k * 0.46, -0.74, 0.36), GOLD, 0.2) for k in (-1, 1)],
-      # Two round ears.
-      *[hard(at(ball([0.19, 0.2, 0.12], 24), k * 0.42, 0.56, -0.12, rz=-k * 0.5), LILAC, 0.05, [(lambda x, y, z: ss(-0.03, 0.0, z) * ss(0.5, 0.56, y) * 0.8, '#ffd3e4')]) for k in (-1, 1)], lit=True)
-# One curl on top, and the golden pi that floats over it.
-model('curl', hard(tube([[0, -0.06, 0], [-0.05, 0.1, 0], [0.0, 0.24, 0], [0.13, 0.28, 0], [0.2, 0.19, 0], [0.12, 0.14, 0]], [0.13, 0.11, 0.085, 0.07, 0.055, 0.045], 14, 26), ROSE, 0.15), lit=True)
+model('hood', hard(at(ball(0.69, 60), *c * S3, s=S3), LILAC, 0.06, [(lambda x, y, z: ss(-0.1, 0.8, y) * 0.6, '#e2d8ff')]), hard(tube(ring, 0.062, 12, 60), MILK, 0.05), lit=True)
+# One ear and one cord, each hanging from the place it turns about.
+model('ear', hard(at(ball([0.19, 0.22, 0.12], 24), 0, 0.15, 0), LILAC, 0.05, [(lambda x, y, z: ss(-0.0, 0.05, z) * ss(1.0, 0.8, np.hypot(x / 0.13, (y - 0.17) / 0.15)), '#ffc3da')]), lit=True)
+model('cord', hard(tube([[0, 0, 0], [0.03, -0.16, 0.05], [0.02, -0.3, 0.05]], 0.028, 8, 8), MILK, 0.05), hard(at(ball(0.085, 16), 0.02, -0.34, 0.05), GOLD, 0.2), lit=True)
+# Mouths, one across from the middle. A single little fang does all the mischief.
+MOUTH, TONGUE = '#8f3a5c', '#ff8fa8'
+fang = lambda x, y, s=1: hard(at(ball([0.13 * s, 0.24 * s, 0.1], 12), x, y, 0.12), WHITE, 0.4)
+model('grin', hard(puff_shape([[-1, 0.42], [-0.5, 0.2], [0, 0.13], [0.5, 0.2], [1, 0.42], [0.86, -0.2], [0.45, -0.62], [0, -0.74], [-0.45, -0.62], [-0.86, -0.2]], 0.14, 0.1, 46, 3), MOUTH, 0.1, [(lambda x, y, z: ss(0.62, 0.52, np.hypot(x * 0.9, (y + 0.85) * 1.15)) * (z > 0), TONGUE)]), fang(0.5, 0.06), lit=True)
+model('smirk', hard(tube([[-0.95, 0.08, 0], [-0.5, -0.16, 0], [0.1, -0.2, 0], [0.62, 0.05, 0], [0.95, 0.5, 0]], [0.1, 0.14, 0.15, 0.14, 0.11], 10, 18), '#7c3d62', 0.1), fang(0.42, -0.24, 0.9), lit=True)
+model('blep', hard(tube([[-1, 0.22, 0], [-0.5, -0.02, 0], [0, -0.06, 0], [0.5, -0.02, 0], [1, 0.22, 0]], 0.13, 10, 18), '#7c3d62', 0.1), hard(at(ball([0.42, 0.58, 0.2], 20), 0.12, -0.45, 0.06), TONGUE, 0.5, [(lambda x, y, z: ss(0.06, 0.02, np.abs(x - 0.12)) * (z > 0) * ss(-0.85, -0.6, y), '#ea6f90')]), lit=True)
+model('wavy', hard(tube([[x, 0.2 * math.sin(x * 7.5), 0] for x in np.linspace(-1, 1, 13)], 0.12, 9, 36), '#7c3d62', 0.1), lit=True)
+model('swirl', hard(tube([[math.cos(a) * a / 14, math.sin(a) * a / 14, 0] for a in np.linspace(0.6, 14, 34)], 0.085, 8, 60), '#5a3f86', 0.1), lit=True)
+# The golden pi that floats over it.
 model('goldPi', melt([(tube(p, r), GOLD) for p, r in (([[-0.2, 0.09, 0], [-0.12, 0.15, 0], [0.02, 0.13, 0], [0.2, 0.16, 0]], 0.045), ([[-0.07, 0.13, 0], [-0.075, 0, 0], [-0.1, -0.13, 0]], 0.042), ([[0.08, 0.13, 0], [0.08, -0.04, 0], [0.13, -0.13, 0]], 0.042))], 0.014, 1100, shine=0.7), lit=True)
 model('foot', hard(ball([0.15, 0.11, 0.18], 18), ROSE, 0.1), lit=True)
 model('star', hard(puff_shape([[math.cos(a) * (1 if i % 2 == 0 else 0.58), math.sin(a) * (1 if i % 2 == 0 else 0.58)] for i, a in enumerate(np.arange(10) * math.pi / 5 + math.pi / 2)], 0.3, 0.25, 31, 1), GOLD, 0.4), lit=True)
 # What stands on the islands.
-model('glass', hard(tube([[math.cos(a) * 0.42, math.sin(a) * 0.42, 0] for a in np.linspace(0, 2 * math.pi, 25)], 0.075, 12, 40), GOLD, 0.7), hard(ball([0.4, 0.4, 0.06], 28), '#d6f0ff', 1.0), hard(tube([[0, -0.46, 0], [0, -0.98, 0]], [0.085, 0.11], 14, 6), PLUM, 0.4), lit=True)
+model('ring', hard(tube([[math.cos(a) * 0.42, math.sin(a) * 0.42, 0] for a in np.linspace(0, 2 * math.pi, 25)], 0.075, 12, 40), GOLD, 0.7), hard(tube([[0, -0.46, 0], [0, -0.98, 0]], [0.085, 0.11], 14, 6), PLUM, 0.4), lit=True)
+model('pane', hard(ball([0.4, 0.4, 0.06], 28), '#d6f0ff', 1.0), lit=True)
 model('crown', hard(lathe([[0.42, 0], [0.47, 0.05], [0.47, 0.2], [0.42, 0.25], [0.3, 0.2], [0, 0.2]], 40), GOLD, 0.8), *[hard(at(ball([0.13, 0.27, 0.1], 14), math.cos(a) * 0.42, 0.3, math.sin(a) * 0.42, ry=-a), GOLD, 0.8) for a in np.arange(6) * math.pi / 3], *[hard(at(ball(0.07, 12), math.cos(a) * 0.46, 0.6, math.sin(a) * 0.46), '#ff9dc0', 0.9) for a in np.arange(6) * math.pi / 3], reach=0.4)
 model('bellToy', hard(lathe(curve([[0.04, 0.72, 0], [0.24, 0.68, 0], [0.33, 0.4, 0], [0.42, 0.14, 0], [0.55, 0.02, 0], [0.5, -0.03, 0], [0.3, 0.05, 0], [0, 0.1, 0]], 26)[:, :2], 40), '#ffb3cf', 0.6, [(lambda x, y, z: ss(0.13, 0.11, y), MILK)]), hard(at(ball(0.1, 14), 0, 0.78, 0), GOLD, 0.8), hard(at(ball(0.12, 14), 0, -0.02, 0), GOLD, 0.8), lit=True)

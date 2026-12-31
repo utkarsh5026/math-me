@@ -13,6 +13,7 @@ A plan for giving MathMe's games better characters with Blender, written so an a
 - First Blender cast for Kitchen, 30 December 2026: "The guests and the tools look scary to look at i want cuteness and welcoming feeling".
 - Second cast, the soft toys: "this is much better". Then the ask for this plan.
 - Pi with brain folds, 31 December 2026: "looks like a swollen walnut". Pi "should look properly cute, round, welcoming. Nobody should feel scared or disgusted by looking at it". They like Paimon in Genshin Impact, and how she helps you find your way: "I want our Pi to behave like that".
+- Cosy Pi, 31 December 2026: "I am loving the direction of the cosy pi but I feel like it does not have that much emotion". Today's Pi "feels like it can be mischievous, happy, party, everything but this one is too cute to do that".
 - From before: loves Hex's characters and Untangle's looks; dislikes characters who all share one face, faces that go still, and dark blue backgrounds. Found a die with eyes for pips scary (`rollArt.ts`).
 
 ---
@@ -24,8 +25,9 @@ Every character passes this list before the user sees it.
 | | Do | Never |
 |---|---|---|
 | **Shape** | A big, wide head, at least half the height. A tiny body, stubby arms, round paws | Shoulders, long arms, fingers, muscles |
-| **Eyes** | Dark, wet dots with one big light and one small. Low on the head and wide apart | White eyeballs, heavy lids, small pupils |
-| **Mouth** | Small, close under the eyes. Opens to a round laugh with a tongue | Big lips, rows of teeth, a gaping hole |
+| **Eyes** | Big and wet, with one big light and one small. Low on the head and wide apart. Lids and brows that move, for cheek and sulks | Bulging eyeballs, pinprick pupils, lids that stay half shut at rest |
+| **Range** | Can be naughty as well as nice: plots, teases, sulks, shows off. Cute alone goes flat | One sweet face for everything |
+| **Mouth** | Small, close under the eyes. Opens to a round laugh with a tongue | Big lips, rows of teeth (one little fang is fine), a gaping hole |
 | **Colour** | Pastel, with one stronger accent (a scarf, a bow) | Dark or dirty skin, strong red |
 | **Surface** | Smooth, round and matt | Folds, wrinkles, lumps or anything from inside a body. Shiny plastic, hard black shadows |
 | **The back** | As sweet as the front: a tail, a cape, a star | Whatever was left over |
@@ -47,6 +49,8 @@ Pi is our own character. From Paimon it takes the job, not the looks: a small fr
 - **Goes first.** It flies ahead to a place, points at it, and says one short, warm line about it.
 - **The golden π over its head** is Pi's own sign. It shines when Pi has something to tell you.
 - **Has company manners.** Never in the way of a board, never talks over your thinking, never waits to be tapped away. Left alone it says something small, then naps. Tap it and it giggles.
+- **A bit of a rascal.** It pinches the top block, wears the crown, hides behind a book. Poke it again and again and it teases, then sulks. The mischief is never aimed at the player's mistakes.
+- **Acts with all of it.** Lids, brows, mouth, ears, hands, cords and a squash of the body change together, on springs, so a feeling reads from across the room.
 - **Never gives a move away.** In a puzzle, Pi's help follows the hint rule in `CLAUDE.md`: a way of looking first, a single move only last.
 
 ## Two ways into a game
@@ -163,7 +167,8 @@ Reduced motion: no bobbing or breathing, but faces still change, because they te
 
 ## Log
 
-- 2026-12-31 · C7 again, from scratch: Round, Little and Cosy Pi, smooth all round, floating, with six islands (Home's six groups) that Pi flies you to and talks about. Waiting for the user's pick.
+- 2026-12-31 · C7: the hood was picked, and Pi learned to act: 20 feelings, a trick on every island, and a choice of dark eyes or today's white ones. Waiting for the user's word on the eyes.
+- 2026-12-31 · C7 again, from scratch: Round, Little and Cosy Pi, smooth all round, floating, with six islands (Home's six groups) that Pi flies you to and talks about. The user liked Cosy.
 - 2026-12-31 · C7, first try: Pi with brain folds. The user found the back like "a swollen walnut". Dropped.
 - 2026-12-31 · Plan written.
 - 2026-12-30 · Kitchen lab, second cast: soft toys. The user liked it.
