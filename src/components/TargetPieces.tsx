@@ -1,58 +1,110 @@
-import { motion } from 'motion/react'
-import { Icon } from './icons'
+import { useRef, type RefObject } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { BuddyFace } from './buddies/Buddy'
+import type { Face } from './buddies/faces'
+import type { Frac } from '../lib/target'
+import { lumpText, needleAt, type Choice, type Lump, type TargetHand } from '../lib/targetHand'
 
 /**
- * Make 24's pieces: the number tiles, the expression box, the value line and
- * the keypad. The tile colours are shared with the page (src/pages/Target.tsx);
- * the How to play (TargetHowTo.tsx) draws its mini board with these, which use
- * the page's exact markup and classes. `size="sm"` is a compact version for
- * the mini board.
- *
- * The page still draws its own tiles and keys inline: another change to
- * Target.tsx was in flight when these were made, so only the colours moved.
- * Switching the page over to these components is a pure lift for later.
+ * Make 24's flat pieces: the lumps on their board, Pi's scale, and the ways
+ * two numbers can go together. The page plays on these where the 3D table
+ * (targetShow.ts) can't be shown or isn't there yet, and How to play always does.
  */
 
-export const TILE = ['bg-sky shadow-[0_6px_0_#2a9fd6]', 'bg-pink shadow-[0_6px_0_#d65a8a]', 'bg-sun shadow-[0_6px_0_#d99a00]', 'bg-mint shadow-[0_6px_0_#138a66]']
-
-/** A number tile: pops in, and shrinks and fades once its number is in the expression. */
-export function NumTile({ i, n, used, disabled, onClick, still, size }: { i: number; n: number; used: boolean; disabled: boolean; onClick: () => void; still: boolean; size?: 'sm' }) {
-  return (
-    <motion.button onClick={onClick} disabled={disabled || used}
-      initial={still ? false : { scale: 0, rotate: -20 }} animate={{ scale: used ? 0.85 : 1, rotate: 0, opacity: used ? 0.35 : 1 }} whileTap={{ y: 6 }}
-      transition={{ type: 'spring', stiffness: 400, damping: 15, delay: i * 0.05 }}
-      className={`num grid ${size === 'sm' ? 'size-14 text-3xl' : 'size-16 text-4xl sm:size-20'} place-items-center rounded-2xl font-bold text-white ${TILE[i]}`}>{n}</motion.button>
-  )
+/** The four flavours, by place on the board. */
+export const TINTS = ['#8fd3ff', '#ff9fc0', '#ffd873', '#93e0b6'] as const
+const GOLD = [1, 203 / 255, 125 / 255] as const
+/** The colour of dough with these numbers in it, red, green and blue from 0 to 1. One number keeps its flavour; the more that's kneaded in, the more golden, so nothing goes grey. */
+export function golden(from: readonly number[], colours: readonly (readonly [number, number, number])[]): [number, number, number] {
+  const n = from.length, k = [0, 0, 0.6, 0.76, 0.92][n], at = (i: 0 | 1 | 2) => (colours.reduce((s, c) => s + c[i], 0) / n) * (1 - k) + GOLD[i] * k
+  return [at(0), at(1), at(2)]
 }
+const hex = (s: string) => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16) / 255) as [number, number, number]
+const css = (from: readonly number[]) => `rgb(${golden(from, from.map(k => hex(TINTS[k]))).map(x => Math.round(x * 255)).join(' ')})`
 
-/** The expression as typed, glowing mint once it makes 24 with every number. */
-export function ExprBox({ expr, hit, size }: { expr: string; hit: boolean; size?: 'sm' }) {
+/** A number as big as fits, a fraction as one over the other. */
+function Num({ v, size }: { v: Frac; size: number }) {
+  const top = lumpText([v[0], 1]), long = Math.max(top.length, v[1] === 1 ? 0 : String(v[1]).length)
+  if (v[1] === 1) return <span style={{ fontSize: `${size * Math.min(0.5, 1.25 / long)}rem` }}>{top}</span>
+  return <span className="grid justify-items-center leading-none" style={{ fontSize: `${size * Math.min(0.33, 0.95 / long)}rem` }}><span className="border-b-4 border-deep px-1 pb-0.5">{top}</span><span className="pt-1">{v[1]}</span></span>
+}
+const ball = (from: readonly number[], size: number) => ({ width: `${size}rem`, height: `${size}rem`, background: css(from), boxShadow: 'inset 0 -0.4rem 0 rgb(42 31 92 / .13), 0 4px 0 rgb(42 31 92 / .16)' })
+
+/** Pi's scale: a pan, and a needle that points straight up at 24. */
+function Scale({ value, from, still }: { value: Frac | null; from: readonly number[]; still: boolean }) {
+  const turn = needleAt(value ?? [0, 1])
   return (
-    <div className={`num flex ${size === 'sm' ? 'min-h-14 text-2xl' : 'min-h-16 text-3xl'} items-center justify-center rounded-2xl border-4 px-3 text-center font-bold ${hit ? 'border-mint bg-mint-l' : 'border-line bg-soft'}`}>
-      {expr || <span className="text-xl text-lilac-d">tap numbers and signs</span>}
+    <div className="relative grid h-full w-32 place-items-center" aria-hidden>
+      <svg viewBox="0 0 120 88" className="h-full w-full overflow-visible">
+        <rect x="20" y="80" width="80" height="8" rx="4" fill="#d65a8a" />
+        <circle cx="60" cy="46" r="38" fill="#ff8fb8" /><circle cx="60" cy="46" r="31" fill="#fff" />
+        <text x="60" y="30" textAnchor="middle" className="num" fontSize="13" fontWeight="700" fill="#2a1f5c">24</text>
+        <motion.g initial={false} animate={{ rotate: turn }} transition={still ? { duration: 0 } : { type: 'spring', stiffness: 70, damping: 7 }}>
+          {/* It turns around the middle of what's in here, so this keeps that at the middle of the dial. */}
+          <circle cx="60" cy="46" r="31" fill="none" />
+          <path d="M57 48 L60 34 L63 48 Z" fill="#7b61ff" /><circle cx="60" cy="46" r="5" fill="#7b61ff" />
+        </motion.g>
+      </svg>
+      <AnimatePresence>
+        {value && <motion.span key="on" className="num absolute left-full top-1/2 -ml-1 -mt-9 grid place-items-center rounded-full font-bold text-deep" style={ball(from, 4.5)}
+          initial={still ? false : { y: 90, scale: 0.6 }} animate={{ y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }}><Num v={value} size={4.5} /></motion.span>}
+      </AnimatePresence>
     </div>
   )
 }
 
-/** Under the box: what's wrong with the expression so far, or its value (a fraction as n/d). */
-export function ValueLine({ error, value, hit, usesAll }: { error: string | null; value: readonly [number, number] | null; hit: boolean; usesAll: boolean }) {
+const SPOT = [[25, 27], [75, 27], [25, 75], [75, 75]] as const
+/** The whole table, flat. Without `onDrop` nothing can be carried. The buttons are for fingers; keys and screen readers have their own in TargetTable.tsx. */
+export function FlatTable({ hand, feel, still, unit = 5, onTap, onDrop, aim }: {
+  hand: TargetHand; feel: Face; still: boolean; /** A single number, in rem. */ unit?: number
+  onTap: (id: number) => void; onDrop?: (id: number, on: number | null) => void; aim?: (id: number) => (el: HTMLElement | null) => void
+}) {
+  const box = useRef<HTMLDivElement>(null), els = useRef(new Map<number, HTMLElement>()), dragged = useRef(false), { ask, last, proved } = hand
+  const under = (id: number, x: number, y: number) => {
+    let best: number | null = null, near = 1e9
+    for (const [k, el] of els.current) { if (k === id) continue; const r = el.getBoundingClientRect(), d = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2); if (d < r.width * 1.05 && d < near) { near = d; best = k } }
+    return best
+  }
   return (
-    <div className="h-6 text-center font-bold">
-      {error ? <span className="text-muted">{error}</span>
-        : value ? <span className={hit ? 'text-mint-d' : 'text-muted'}>= <span className="num">{value[1] === 1 ? value[0] : `${value[0]}/${value[1]}`}</span>{!usesAll && ' · use each number once'}</span> : null}
+    <div className="flex h-full flex-col rounded-[28px] bg-soft p-2">
+      <div className="flex h-20 shrink-0 items-center gap-2 pl-2"><BuddyFace who="pi" feel={feel} size={72} /><Scale value={proved ?? last?.value ?? null} from={last?.from ?? [0, 1, 2, 3]} still={still} /></div>
+      <div ref={box} className="relative min-h-0 flex-1">
+        <AnimatePresence>
+          {(last || proved ? [] : hand.lumps).map(l => <Ball key={l.id} l={l} hand={hand} unit={unit} still={still} box={box} carry={!!onDrop}
+            ref={el => { if (el) els.current.set(l.id, el); else els.current.delete(l.id); aim?.(l.id)(el) }} z={ask?.a === l ? 4 : undefined}
+            onStart={() => { dragged.current = true }} onEnd={(x, y) => { onDrop?.(l.id, under(l.id, x, y)); window.setTimeout(() => { dragged.current = false }, 0) }}
+            onTap={() => { if (!dragged.current) onTap(l.id) }} />)}
+        </AnimatePresence>
+      </div>
     </div>
   )
 }
-
-/** A sign key: + − × ÷ ( ). */
-export function SignKey({ op, disabled, onClick, size }: { op: string; disabled: boolean; onClick: () => void; size?: 'sm' }) {
-  return <motion.button whileTap={{ y: 4 }} onClick={onClick} disabled={disabled} className={`num ${size === 'sm' ? 'h-11' : 'h-14'} w-full rounded-2xl bg-lilac text-2xl font-bold text-deep shadow-[0_4px_0_#9a85e6]`}>{op}</motion.button>
+function Ball({ l, hand, unit, still, box, carry, ref, z, onStart, onEnd, onTap }: {
+  l: Lump; hand: TargetHand; unit: number; still: boolean; box: RefObject<HTMLDivElement | null>; carry: boolean; ref: (el: HTMLButtonElement | null) => void; z?: number
+  onStart: () => void; onEnd: (x: number, y: number) => void; onTap: () => void
+}) {
+  const { ask, picked, focus } = hand, s = unit * Math.cbrt(l.from.length), on = ask?.a === l ? ask.b : null, to = SPOT[on?.slot ?? l.slot], left = to[0] + (on ? (SPOT[l.slot][0] < to[0] ? -1 : 1) * 15 : 0), up = picked === l.id
+  return (
+    <motion.button ref={ref} type="button" tabIndex={-1} aria-hidden drag={carry} dragSnapToOrigin dragElastic={0.6} dragConstraints={box} whileDrag={{ scale: 1.08, zIndex: 5 }}
+      onDragStart={onStart} onDragEnd={(_, i) => { onEnd(i.point.x - window.scrollX, i.point.y - window.scrollY) }} onClick={onTap}
+      initial={still ? false : { scale: 0.4 }} animate={{ scale: up ? 1.08 : 1, left: `${left}%`, top: `${to[1]}%` }} exit={{ scale: 0, opacity: 0, transition: { duration: still ? 0 : 0.1 } }} transition={still ? { duration: 0 } : { type: 'spring', stiffness: 480, damping: 17 }}
+      className="num absolute grid touch-none place-items-center rounded-full font-bold text-deep"
+      style={{ ...ball(l.from, s), marginLeft: `${-s / 2}rem`, marginTop: `${-s / 2}rem`, zIndex: z, outline: up || focus === l.id ? '4px solid var(--color-violet)' : undefined, outlineOffset: 2 }}>
+      <Num v={l.value} size={s} />
+    </motion.button>
+  )
 }
 
-/** Delete (takes back the last character) and Clear. */
-export function DelKey({ onClick, size }: { onClick: () => void; size?: 'sm' }) {
-  return <motion.button whileTap={{ y: 4 }} onClick={onClick} aria-label="Delete" className={`grid ${size === 'sm' ? 'h-11' : 'h-14'} w-full place-items-center rounded-2xl bg-card text-ink shadow-[0_4px_0_var(--color-side)]`}><Icon name="del" /></motion.button>
+/** The ways two numbers can go together, without the answers: working those out is the game. */
+export function Ways({ choices, onPick, aim, small }: { choices: readonly Choice[]; onPick: (c: Choice) => void; aim?: (c: Choice) => (el: HTMLElement | null) => void; small?: boolean }) {
+  return (
+    <div role="group" aria-label="How do they go together?" className={`grid gap-2 ${choices.length > 4 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+      {choices.map(c => <motion.button key={c.label} ref={aim?.(c)} type="button" whileTap={{ y: 4 }} onClick={() => { onPick(c) }}
+        className={`num whitespace-nowrap rounded-2xl bg-lilac px-1 font-bold text-deep shadow-[0_4px_0_#9a85e6] ${small ? 'h-11' : 'h-12'} ${c.label.length > 11 ? 'text-sm' : 'text-xl'}`}>{c.label}</motion.button>)}
+    </div>
+  )
 }
-export function ClearKey({ onClick, size }: { onClick: () => void; size?: 'sm' }) {
-  return <motion.button whileTap={{ y: 4 }} onClick={onClick} className={`${size === 'sm' ? 'h-11' : 'h-14'} w-full rounded-2xl bg-card font-bold text-muted shadow-[0_4px_0_var(--color-side)]`}>Clear</motion.button>
-}
+/** What's been joined so far. */
+export const Past = ({ lines }: { lines: readonly string[] }) => (
+  <div className="flex flex-wrap content-start justify-center gap-2">{lines.map((s, i) => <span key={i} className="num rounded-xl bg-soft px-3 py-1.5 text-lg font-bold text-body">{s}</span>)}</div>
+)

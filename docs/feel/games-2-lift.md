@@ -49,7 +49,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Make 24
-**Status:** 🧪 `claude/focused-franklin-fmhntp` · **Wave:** 4 · **Today:** 2 of 12 · **Route:** D · **Size:** M
+**Status:** ✅ #196 · **Wave:** 4 · **Was:** 2 of 12, now 10 · **Route:** D · **Size:** M
 
 **Today.** Four number tiles, a row of signs, and a line of text with the sum you've built (`ExprBox`, `ValueLine` in `TargetPieces.tsx`). Three sounds. The most screen-like of all the puzzles.
 
@@ -60,9 +60,9 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **Undo:** it splits back in two.
 - **"Can't be done", rightly:** the four numbers try each other in a quick blur, and the closest one Pi found lands beside the bell without ringing it.
 
-**In the lab** (`/lab/make24-dough`), on the real rules:
+**Built** as a baker's table in 3D, which the user picked from three lab looks (that, a flat board under Pi's scale, and today's):
 
-| Moment | Today | In the lab |
+| Moment | Before | Now |
 |---|---|---|
 | Pick up a number | It goes into the line of text | The lump stretches and follows your finger; the one below it gives |
 | Two together | A sign is typed between them | They lean on each other and every way to join them is a button, with no answers shown |
@@ -73,11 +73,11 @@ These games have a board that works. Most need one clear thing, not a new stage,
 | "Can't be done", rightly | Straight to the results | The four spin together into the closest they can get, and that is weighed |
 | Waiting | Nothing | Pi looks about. It never hints whether 24 is still in reach |
 
-**This changes how you play,** from writing one long sum to joining two at a time. Any sum of four numbers can be made either way, so nothing about the hands changes, but it feels different. **Show it in the lab beside today's and let the user choose.** If they keep today's: number tiles that jump into the line, brackets that hug what's in them, and Pi's scale at the end.
+**This changed how you play,** from writing one long sum to joining two at a time, with the user's yes. Any sum of four numbers can be made either way, so nothing about the hands, XP or streaks changed. The sum still goes to the same exact evaluator.
 
-**Files.** `Target.tsx`, `TargetPieces.tsx`. The page still draws its own tiles and shares only a style (`TILE`) with the pieces the How to play uses: join them up first. `src/lib/target.ts` untouched. Typing must keep working for keyboard players.
+**Files.** `src/lib/targetHand.ts` (a hand, and typing), `targetShow.ts` (the 3D table), `TargetTable.tsx` (the page's table, 3D or flat, with keys), `TargetPieces.tsx` (the flat pieces, also used by How to play), `src/lab/blender/dough.py` (the models). `src/lib/target.ts` untouched.
 
-**Done when.** Someone new can make a first merge with no instructions.
+**Still to do.** Play it on a real phone, and listen to it: nobody has done either yet.
 
 ---
 

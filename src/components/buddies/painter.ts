@@ -21,6 +21,8 @@ export function addModels(bin: ArrayBuffer) {
   for (const m of JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, size))) as Model[]) { const i = at + m.verts * 16; cast.set(m.name, { ...m, v: at, i, bin }); at = i + Math.ceil((m.tris * 6) / 4) * 4 }
 }
 export const hasModel = (name: string) => cast.has(name)
+/** A model's middle and half its size, for cutting it with a slice. */
+export const modelOf = (name: string): Model | undefined => cast.get(name)
 async function load(url: string, packed: boolean) {
   const got = await fetch(url)
   if (!got.ok || !got.body) throw new Error(`models: ${got.status}`)

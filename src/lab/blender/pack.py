@@ -1,5 +1,5 @@
 """
-Packs the models the app itself uses: Pi and Ip into src/components/buddies/buddies.bin, Nim's table into src/components/nimTable.bin.
+Packs the models the app itself uses: Pi and Ip into src/components/buddies/buddies.bin, Nim's table into src/components/nimTable.bin, Make 24's dough into src/components/targetDough.bin.
 
     python src/lab/blender/pack.py        (needs numpy, not Blender)
 
@@ -52,3 +52,5 @@ def pack(names, have, to):
 pack(SHIP, {**read('cast'), **read('pi')}, 'buddies/buddies.bin')
 table = read('table')
 pack(list(table), table, 'nimTable.bin')
+dough = read('dough')
+pack(list(dough), dough, 'targetDough.bin')

@@ -1,5 +1,5 @@
 """
-Make 24's kitchen, for the lab: dough with numbers pressed in, the shapes two lumps pass through as they
+Make 24's kitchen: dough with numbers pressed in, the shapes two lumps pass through as they
 become one, a board, Pi's scale and a bell. Run by build.py; also needs `pip install fonttools brotli shapely`,
 because the digits are pressed with the app's own font.
 """
