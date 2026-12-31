@@ -38,7 +38,7 @@ Read [`README.md`](README.md) first. **Every voice here is *proposed***: somethi
 | **Hex** | run, own | keep | Keep everything. S2 for the heartbeat | A user favourite | 💡 |
 | **Keys** | own | done | Shipped in #174: wood and metal: keys click in, a bolt thuds back with a note that climbs lock by lock, a wrong pair rattles. The door creaks and light comes out as a chord. Perfect: three higher notes answer it | A key that's right for later must not sound special | ✅ #174 |
 | **Liars** | half (`tada`) | lift | Whispers and a bell for honest. Perfect: the whole room says "ahh" | Only sound what's been proved | 💡 |
-| **Loop** | half | lift | The rope zips round. Perfect: the zip goes round twice | Never hint at a loose end | 💡 |
+| **Loop** | own | done | Shipped in #184: strawberry rubber. A pluck for each piece, plucks running up the scale as the pull goes round, and a soft thump with a chord as the scoop lands. Perfect: round twice, and a wider chord that rings on. Sour: it pulls tight, then slides down and wobbles | Never hint at a loose end: the wriggle is silent | ✅ #184, not yet heard by the user |
 | **Make 24** | shared | lift | Numbers squash together with a thump. 24 rings a bell | **No "closer" sound** (see rule 3) | 💡 |
 | **Mines** | shared, plus candy notes | lift | Candy shop: wrappers, a jar filling up. Perfect: the jar's lid pops | A dig must sound the same whether or not it was a guess | 💡 |
 | **Nim** | shared, duel | rebuild | Sweets rattling into bowls. Win: the last sweet lands alone, a beat, then Pi's groan | Pi's gulp already tells you it's losing. No more than that | 💡 |
