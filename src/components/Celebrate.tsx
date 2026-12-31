@@ -20,7 +20,7 @@ export const blast = (power = 1) => {
 }
 
 /** Every star earned: gold stars shoot up from both sides and rain down, on top of the confetti. */
-const starRain = () => {
+export const starRain = () => {
   for (const x of [0.15, 0.85]) confetti({ particleCount: 22, angle: x < 0.5 ? 70 : 110, spread: 50, startVelocity: 42, gravity: 0.7, ticks: 260, scalar: 1.5, shapes: ['star'], origin: { x, y: 0.45 }, colors: ['#ffc83d', '#ffe27a', '#ffb01f'], disableForReducedMotion: true })
 }
 
