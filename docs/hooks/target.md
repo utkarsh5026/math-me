@@ -1,6 +1,6 @@
 # Make 24
 
-> Mode `target` · Page `src/pages/Target.tsx` · Logic `src/lib/target.ts` · How to play: none yet
+> Mode `target` · Page `src/pages/Target.tsx` · Logic `src/lib/target.ts` · A hand: `src/lib/targetHand.ts` · How to play: `src/lib/targetHowto.ts`
 
 ## The fun
 

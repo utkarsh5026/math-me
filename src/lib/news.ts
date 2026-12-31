@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'make24-dough', date: '2026-12-31', kind: 'update', to: '/target', title: 'Make 24 at the baker’s table',
+    text: 'Your four numbers are lumps of dough now. Squash two into one, then the next, and see if the last one rings Pi’s bell.' },
   { id: 'nim-table', date: '2026-12-31', kind: 'update', to: '/nim', title: 'Sit down at Ip’s table',
     text: 'Nim is played over towers of macarons now, and Ip hops across the table to grab its own. Can you eat the last one?' },
   { id: 'meet-ip', date: '2026-12-31', kind: 'update', to: '/nim', title: 'Uh-oh, Pi has a twin!',
