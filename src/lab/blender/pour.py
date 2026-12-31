@@ -61,7 +61,7 @@ model('stone', hard(rk, WHITE, 0.85, [(lambda x, y, z: ss(-0.02, -0.16, y), '#6f
 
 def leafy(outline, bend, rib, tris=0, wave=0.0):
     """A big leaf growing up from 0, bent forward over its tip, with a pale rib."""
-    v, f = puff_shape(outline, 0.022, 0.02, 60, 7); hi = v[:, 1].max(); k = np.clip(v[:, 1] / hi, 0, 1)
+    v, f = puff_shape(outline, 0.022, 0.02, 30, 3); hi = v[:, 1].max(); k = np.clip(v[:, 1] / hi, 0, 1)
     v[:, 2] += bend * k ** 2 * hi - 0.35 * np.abs(v[:, 0]) + wave * np.sin(v[:, 1] * 9) * np.abs(v[:, 0]); v[:, 1] -= 0.35 * bend * k ** 2.5 * hi
     return hard((v, f), WHITE, 0.75, [(lambda x, y, z: ss(0.05, 0.012, np.abs(x)) * 0.7, rib), (lambda x, y, z: (np.abs(np.sin(y * 9 - np.abs(x) * 9)) < 0.13) * ss(0.02, 0.08, np.abs(x)) * 0.4, rib)])
 
@@ -70,7 +70,7 @@ broad = [(0, 0), (0.2, 0.22), (0.43, 0.7), (0.42, 1.2), (0.2, 1.7), (0, 1.95), (
 split = [(0, 0), (0.36, -0.12), (0.62, 0.18), (0.36, 0.34), (0.66, 0.52), (0.34, 0.66), (0.56, 0.92), (0.24, 0.96), (0, 1.35), (-0.24, 0.96), (-0.56, 0.92), (-0.34, 0.66), (-0.66, 0.52), (-0.36, 0.34), (-0.62, 0.18), (-0.36, -0.12)]
 model('broad', leafy(broad, 0.42, '#d6fff0', wave=0.12), lit=True); model('split', leafy(split, 0.3, '#d6fff0'), lit=True)
 pa = [(math.cos(a), math.sin(a)) for a in np.linspace(0.22, 2 * math.pi - 0.22, 20)] + [(0.12, 0)]
-pd = at(puff_shape(pa, 0.035, 0.03, 60, 5), rx=-math.pi / 2); pd[0][:, 1] += 0.09 * ss(0.8, 1, np.hypot(pd[0][:, 0], pd[0][:, 2]))
+pd = at(puff_shape(pa, 0.035, 0.03, 40, 3), rx=-math.pi / 2); pd[0][:, 1] += 0.09 * ss(0.8, 1, np.hypot(pd[0][:, 0], pd[0][:, 2]))
 model('lilypad', hard(pd, WHITE, 0.8, [(lambda x, y, z: ss(0.1, 0.0, np.abs(np.sin(np.arctan2(z, x) * 5))) * ss(0.95, 0.5, np.hypot(x, z)) * 0.5, '#d6fff0')]), lit=True)
 petal = [(0, 0), (0.13, 0.16), (0.12, 0.36), (0, 0.52), (-0.12, 0.36), (-0.13, 0.16)]
 pet = lambda a, t, k: at(puff_shape(petal, 0.022, 0.02, 12, 1), 0, 0, 0.05, rx=t, ry=a, s=k)
@@ -79,7 +79,7 @@ model('lotus', *[hard(pet(a + o, t, k), c, 0.4, [(lambda x, y, z: ss(0.12, 0.3, 
 bell = curve([[0.03, 0.74, 0], [0.13, 0.7, 0], [0.2, 0.56, 0], [0.2, 0.36, 0], [0.26, 0.16, 0], [0.42, 0.02, 0], [0.45, 0.04, 0], [0.38, 0.07, 0], [0.2, 0.22, 0], [0.15, 0.4, 0]], 30)[:, :2]
 model('bloom', hard(lathe(bell, 48, lambda a, k: 1 + 0.13 * math.exp(-((k - 17) / 6) ** 2) * math.cos(a * 6)), '#ff9a62', 0.55, [(lambda x, y, z: ss(0.3, 0.0, y) * 0.75, '#ffe0b0')]), *[hard(at(puff_shape([(0, 0), (0.09, 0.12), (0, 0.36), (-0.09, 0.12)], 0.02, 0.018, 20, 3), 0, 0.72, 0.03, rx=2.35, ry=a), '#2fb59a', 0.5) for a in np.arange(5) * 2 * math.pi / 5], lit=True)
 model('stamen', *[hard(tube([[math.cos(a) * 0.05, 0.3, math.sin(a) * 0.05], [math.cos(a) * 0.1, 0.0, math.sin(a) * 0.1]], 0.016, 6, 6), '#fff0b0', 0.4) for a in np.arange(4) * math.pi / 2 + 0.4], *[hard(at(ball(0.04, 10), math.cos(a) * 0.1, -0.01, math.sin(a) * 0.1), '#ffd34d', 0.4) for a in np.arange(4) * math.pi / 2 + 0.4], lit=True)
-vx = np.linspace(-4.2, 4.2, 15); model('branch', hard(tube([[x, 0.05 * math.sin(x * 1.7), 0.05 * math.cos(x * 2.3)] for x in vx], 0.075, 9, 60), '#8a5d86', 0.4), *[hard(at(puff_shape([(0, 0), (0.09, 0.14), (0, 0.36), (-0.09, 0.14)], 0.02, 0.016, 20, 3), x, 0.02, 0.05, rx=2.4 + 0.3 * math.sin(x * 5), ry=math.sin(x * 9) * 0.9), '#2f9f94', 0.6) for x in (-3.4, -2.6, -2.1, -1.5, -0.45, 0.5, 1.2, 1.75, 2.4, 3.1)], lit=True)
+vx = np.linspace(-4.2, 4.2, 15); model('branch', hard(tube([[x, 0.05 * math.sin(x * 1.7), 0.05 * math.cos(x * 2.3)] for x in vx], 0.075, 8, 32), '#8a5d86', 0.4), *[hard(at(puff_shape([(0, 0), (0.09, 0.14), (0, 0.36), (-0.09, 0.14)], 0.02, 0.016, 10, 1), x, 0.02, 0.05, rx=2.4 + 0.3 * math.sin(x * 5), ry=math.sin(x * 9) * 0.9), '#2f9f94', 0.6) for x in (-3.4, -2.6, -2.1, -1.5, -0.45, 0.5, 1.2, 1.75, 2.4, 3.1)], lit=True)
 
 
 def ripples(node, co):
