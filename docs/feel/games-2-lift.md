@@ -223,7 +223,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Curtain
-**Status:** 💡 · **Wave:** 4 · **Today:** 7 of 12 · **Route:** C · **Size:** S
+**Status:** ✅ #203 · **Wave:** 4 · **Today:** 10 of 12 · **Route:** C · **Size:** S
 
 **Today.** You study a row of cards, they turn face down, Pi the magician does a trick on them, and you sort the row blind. The cards turn in 3D and fly in arcs, with a spotlight, a drum hit for each move and a drumroll at the reveal (`CardRow`, `Spotlight`, `TrickBanner`, `Magician` in `CurtainPieces.tsx`). It's the closest of this group. What it doesn't have is a curtain.
 
@@ -234,7 +234,21 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **Sorted:** the audience stands up, hats in the air, and Pi hands you the wand.
 - **Not sorted:** a gasp along the row at the first wrong card, and the curtain drops half way with Pi looking round it.
 
-**Files.** `CurtainPieces.tsx`, `Curtain.tsx`. **Don't** let the audience react to your moves before the reveal, or they'd be a hint. Cards must still be easy to follow, so nothing passes in front of them. **Done when** a second row starts as quickly as today.
+**Who does the trick:** Ip, not Pi (the user, 31 December 2026: it's the one setting the challenge). Pi watches with you and gives nothing away before the reveal.
+
+**Built:** Front row, picked by the user over a paper shadow play (its models are still in `curtain.py`). They asked for both of them to talk, so Ip and Pi have lines for every moment (`src/lib/curtainTalk.ts`), never told the row. With 3 stars Ip's hat flies to Pi.
+
+| Moment | Today | Front row | Shadow play |
+|---|---|---|---|
+| New row | Cards slide in | The curtain opens on it | The lantern goes out, then lights the next row |
+| Hide | Cards turn, a dark layer comes down | The house lights go down as they turn | A flap shuts the light out of each number |
+| Ip's trick | A soft oval of light, a banner | One spotlight finds the cards, Ip's wand dips | The lantern moves behind them |
+| Your move | Arcs | The one that goes furthest goes over the top | The same, on sticks |
+| Reveal | Drumroll, then the cards | Drumroll, a beat of silence, then the light goes from card to card | The same silence, then the numbers light up |
+| Sorted | Mint, a hop | House lights up, the audience jumps, hats fly, Pi flies up to cheer and Ip has a tantrum | Day breaks, and the paper turns to colour |
+| Not sorted | Coral, a shake | The light goes to the first wrong card, the curtain sinks in a little, and Ip gloats | The lantern burns red |
+
+**Files.** `curtainTheatre.ts`, `CurtainStage.tsx`, `curtainTalk.ts`, `Curtain.tsx`. **Don't** let the audience react to your moves before the reveal, or they'd be a hint. Cards must still be easy to follow, so nothing passes in front of them. **Done when** a second row starts as quickly as today.
 
 ---
 
