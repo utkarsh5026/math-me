@@ -19,7 +19,7 @@ export class DuelShow extends PiShow {
   constructor() { super(); this.twin.sly = true }
   deal(h: Heaps) {
     this.heaps = h.length; this.sweets = h.flatMap((n, heap) => Array.from({ length: n }, (_, i) => ({ heap, i, col: SWEETS[(heap * 2 + i) % 5] })))
-    this.lost = -1; this.won = false; this.here = 0; this.later = []; this.raised = [-1, 0]
+    this.lost = -1; this.won = this.twin.crown = false; this.here = 0; this.later = []; this.raised = [-1, 0]
     this.twin.set('hello'); this.pi.set('shock'); this.soon(this.pi, 1.3, 'wait'); this.soon(this.twin, 2, 'wait')
   }
   private soon(who: PiBody, at: number, feel: Feel) { this.later = this.later.filter(l => l.who !== who || l.in < at); this.later.push({ who, in: at, feel }) }
@@ -38,7 +38,7 @@ export class DuelShow extends PiShow {
     return n
   }
   private over(mine: boolean) {
-    this.won = mine; this.lost = 0; this.later = []
+    this.won = mine; this.lost = 0; this.later = []; this.twin.crown = !mine
     if (mine) { this.twin.set('shock'); this.soon(this.twin, 0.7, 'fume'); this.pi.set('star'); this.soon(this.pi, 2.3, 'party') }
     else { this.twin.set('gloat'); this.pi.set('sad'); this.soon(this.pi, 2, 'love') }
   }
@@ -73,8 +73,6 @@ export class DuelShow extends PiShow {
     const come = calm ? 1 : clamp((this.here - 0.15) / 0.5, 0, 1), left = this.won ? (calm ? (this.lost > 2 ? 1 : 0) : clamp((this.lost - 2) / 0.9, 0, 1)) : 0, puff = (at: V3, t: number) => { if (t > 0 && t < 0.8 && !calm) for (let i = 0; i < 9; i++) { const a = i * 0.7, k = out(t / 0.8); P.draw('egg', put(I, at[0] + Math.cos(a) * k * 0.9, at[1] + Math.sin(a) * k * 0.75, at[2] + 0.4, 0, 0, 0, 0.26 * (1 - k) * (1 + (i % 3) * 0.3)), i % 2 ? '#f3d4f0' : '#d9bdf0', { shadow: false, glow: 0.3 }) } }
     puff(SEAT, this.here); if (this.won) puff(SEAT, this.lost - 1.95)
     if (come > 0 && left < 1) { const k = ease(left), s = (0.4 + 0.6 * out(come)) * (1 - k * 0.85); P.draw('can', put(I, SEAT[0], 0.45, SEAT[2], 0, 0, 0, 0.001), WHITE); this.twin.draw(P, put(I, SEAT[0] + k * 2.6, SEAT[1] + (1 - out(come)) * 1.6 + Math.sin(k * 2.2) * 1.5, SEAT[2] - k * 3, 0, k * 14, k * -0.8, s)) }
-    if (this.lost >= 0 && !this.won) { const k = calm ? 1 : clamp(this.lost / 0.5, 0, 1); P.draw('crown', put(I, SEAT[0], SEAT[1] + 0.58 + Math.sin(T * 1.9) * 0.055 + (1 - ease(k)) * 1.4, SEAT[2], 0, T * 0.6, 0.06, 0.85), WHITE) }
-    this.twin.hat = this.lost >= 0 && !this.won ? 1 : 0
     this.pi.draw(P, put(I, ...this.spot, 0, 0, 0, this.won && this.lost > 2.1 ? near(0.62, 0.95, 4, this.lost - 2.1) : 0.62))
   }
 }

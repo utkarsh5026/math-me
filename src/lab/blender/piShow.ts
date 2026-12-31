@@ -1,6 +1,6 @@
 import type { Show } from '../../components/show/stage'
 import { clamp, ease, lerp } from '../../components/show/clock'
-import { box, copyTo, I, Lens, put, type Painter, type Solid, type V3 } from '../../components/show/solid3d'
+import { box, copyTo, I, Lens, put, type Mood, type Painter, type Solid, type V3 } from '../../components/show/solid3d'
 import { GROUPS } from '../../lib/home'
 import { castPainter } from './paint'
 import { DARK, LIGHT, near, PiBody, SWEETS, WHITE, type Feel, type Pen } from './piBody'
@@ -16,9 +16,10 @@ export class PiShow implements Show {
   draw(c: CanvasRenderingContext2D, w: number, h: number) {
     const P = castPainter()
     if (!P) return
-    this.aim(w / h); this.solids(P); P.flush(this.lens, c.canvas.width, c.canvas.height, this.dark ? DARK : LIGHT); copyTo(c, P as unknown as Painter, c.canvas.width, c.canvas.height, w, h)
+    this.aim(w / h); this.solids(P); P.flush(this.lens, c.canvas.width, c.canvas.height, this.mood); copyTo(c, P as unknown as Painter, c.canvas.width, c.canvas.height, w, h)
     if (this.pi.feel === 'sleep') { const s = this.lens.see(this.head()), u = h * s.s; for (const i of [0, 1, 2]) { const k = this.pi.calm ? 0.3 + i * 0.25 : (this.pi.t * 0.35 + i / 3) % 1; c.globalAlpha = Math.sin(k * Math.PI); c.font = `700 ${u * (0.14 + k * 0.16)}px Fredoka, sans-serif`; c.fillStyle = this.dark ? '#f0e4ff' : '#8f74dc'; c.fillText('z', w * s.x + u * (0.6 + k * 0.4), h * s.y - u * (0.35 + k * 0.6)) } c.globalAlpha = 1 }
   }
+  protected get mood(): Mood { return this.dark ? DARK : LIGHT }
   protected head(): V3 { return [0, 0, 0] }
 }
 
@@ -87,7 +88,7 @@ export class GuideShow extends PiShow {
       const hop = here ? Math.abs(Math.sin(T * 3)) * 0.07 : 0, turn = Math.sin(T * 0.9 + i) * 0.25, k = GROUPS[i].k
       if (k === 'plan') { on(block, -0.05, 0.62, 0, 0.95, 0.2, SWEETS[4]); on(block, 0.55, 0.6, 0.15, 0.9, -0.2, SWEETS[3]); const [a, b, c] = i === this.place ? this.carry([0.25, 1.16 + hop, 0.05], [0.72, -0.05 + Math.sin(T * 5) * 0.05, 0.35]) : [0.25, 1.16, 0.05]; on(block, a, b, c, 0.85, 0.5 + turn + (i === this.place ? this.hold * T * 2 : 0), SWEETS[1]) }
       else if (k === 'detective') { const [a, b, c] = i === this.place ? this.carry([0.25, 1.3 + hop, 0.1], [0.24, -0.05, 0.86]) : [0.25, 1.3, 0.1], q = i === this.place ? this.hold : 0; on('ring', a, b, c, 0.95 - q * 0.28, turn * (1 - q), WHITE, -0.4 + q * 0.75); if (q < 0.5) on('pane', a, b, c, 0.95, turn, WHITE, -0.4) }
-      else if (k === 'pi') { P.draw('can', put(G, 0.25, 0.42, 0, 0, 0, 0, 0.6, 0.2, 0.6), SWEETS[4]); { const mine = i === this.place, [a, b, c] = mine ? this.carry([0.25, 0.63 + hop, 0], [0, 0.56 + Math.sin(T * 1.9) * 0.055 + (this.pi.feel === 'proud' ? 0.05 : 0), 0.02]) : [0.25, 0.63, 0]; on('crown', a, b, c, 1.1 - (mine ? this.hold * 0.25 : 0), turn) } }
+      else if (k === 'pi') { P.draw('can', put(G, 0.25, 0.42, 0, 0, 0, 0, 0.6, 0.2, 0.6), SWEETS[4]); { const mine = i === this.place, [a, b, c] = mine ? this.carry([0.25, 0.63 + hop, 0], [0, 0.56 + Math.sin(T * 1.9) * 0.055 + (this.pi.feel === 'proud' ? 0.05 : 0), 0.02]) : [0.25, 0.63, 0]; P.draw('crown', put(G, a, b, c, 0, turn, 0, 1.1 - (mine ? this.hold * 0.25 : 0)), WHITE, { shine: 2 }) } }
       else if (k === 'memory') on('bellToy', 0.25, 0.5 + hop, 0, 1.15, 0, WHITE, here ? Math.sin(T * (this.busy ? 13 : 6)) * (0.16 + this.hold * 0.42) : 0)
       else if (k === 'shapes') { ([[block, 0, 0.62, 0, 0.95, SWEETS[2]], ['egg', 0.62, 0.62, 0.2, 0.3, SWEETS[0]], ['star', 0.25, 1.28 + hop, 0.05, 0.36, WHITE]] as const).forEach(([m, a, b, c, z, col], j) => {
         // Juggled in a ring over Pi's head.

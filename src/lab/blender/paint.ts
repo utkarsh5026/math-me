@@ -45,7 +45,9 @@ void main(){
   vec3 soft=vec3(pow(ao,.8),pow(ao,1.15),pow(ao,1.05)), r=c*(mix(FLOOR,SKY,N.y*.5+.5)*soft+SUN*lit*mix(.55,1.,ao));
   // Skin and cloth let a little light through, so their dark side stays warm; cloth has a soft bloom at its edge.
   float dry=U.x<0.?0.:1.-smoothstep(.15,.4,U.x*g), edge=1.-max(dot(N,V),0.); r+=c*(vec3(.2,.07,.09)*(1.-lit)+SKY*edge*edge*.22)*dry*ao;
-  float wet=max(U.x,0.)*g, sp=pow(max(dot(N,normalize(L+V)),0.),46.)*wet*sh; r+=SUN*sp*.55*ao+c*pow(1.-max(dot(N,V),0.),3.)*.5*SKY*ao;
+  // Gold (a shine over 1): it mirrors a bright sky, a dark horizon and the lamp.
+  float metal=step(1.5,U.x)*smoothstep(.5,.8,g); vec3 Rf=reflect(-V,N); r=mix(r,c*(.5+smoothstep(-.3,.05,Rf.y)*.55+smoothstep(.35,.6,Rf.y)*.75)*mix(.6,1.,ao)+SUN*pow(max(dot(Rf,L),0.),14.)*.9,metal);
+  float wet=clamp(U.x,0.,1.)*g, sp=pow(max(dot(N,normalize(L+V)),0.),46.)*wet*sh; r+=SUN*sp*.55*ao+c*pow(1.-max(dot(N,V),0.),3.)*.5*SKY*ao;
   r=mix(r,c*1.35,U.y); r=mix(r,FOG*FOG,smoothstep(15.,34.,length(E-w))*(1.-U.y)); o=vec4(sqrt(min(r,vec3(1.))),1.)*U.z*soft1;
 }`
 const SV = `#version 300 es

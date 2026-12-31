@@ -190,6 +190,7 @@ Reduced motion: no bobbing or breathing, but faces still change, because they te
 
 ## Log
 
+- 2026-12-31 · `/lab/home-pi`: Home with both of them, waiting for the user's word. Pi greets you on a hill and Ip peeps out behind the next one; "Beat Pi" becomes "Beat Ip" with its own card; and an opening of three taps says who is who (Pi guides you, Ip plays against you), once, with a Skip. The old crown "looks like bananas", so it was rebuilt: one gold band with five points, gems, pearls, a velvet cap and sparkles, worn on Ip's head. If this goes in: the text about playing Pi in Nim and Hex has to say Ip, and a browser without WebGL 2 keeps the drawn Pi.
 - 2026-12-31 · Second polish, from close-ups: eyes set into the face with a lash line, blush that fades at its edge, real mittens with a thumb, crisp ears, stitching you can see, a standing collar for Ip, warmer shade on skin and a soft edge on cloth. Heads turn towards what they look at. The model file came down to about 435 KB zipped; the aim is 400. Look at every new part close up and from the side: most of these faults didn't show at thumbnail size.
 - 2026-12-31 · Eyes settled: white for both Pi and Ip ("I like white eyes for both of them"). Big pupils with two lights keep them from staring. The dark eyes are gone.
 - 2026-12-31 · Pi and Ip polished (hems, fluffy collars, boots, elbows, lashes, shade under the hood) and acting with the whole body: 22 performances, a stage, and a short play for two. The model file is now over the 400 KB limit above when zipped, so it needs slimming before a real game.

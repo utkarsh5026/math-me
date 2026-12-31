@@ -92,7 +92,26 @@ model('star', hard(puff_shape([[math.cos(a) * (1 if i % 2 == 0 else 0.58), math.
 # What stands on the islands.
 model('ring', hard(tube([[math.cos(a) * 0.42, math.sin(a) * 0.42, 0] for a in np.linspace(0, 2 * math.pi, 25)], 0.075, 12, 40), GOLD, 0.7), hard(tube([[0, -0.46, 0], [0, -0.98, 0]], [0.085, 0.11], 14, 6), PLUM, 0.4), lit=True)
 model('pane', hard(ball([0.4, 0.4, 0.06], 28), '#d6f0ff', 1.0), lit=True)
-model('crown', hard(lathe([[0.42, 0], [0.47, 0.05], [0.47, 0.2], [0.42, 0.25], [0.3, 0.2], [0, 0.2]], 40), GOLD, 0.8), *[hard(at(ball([0.13, 0.27, 0.1], 14), math.cos(a) * 0.42, 0.3, math.sin(a) * 0.42, ry=-a), GOLD, 0.8) for a in np.arange(6) * math.pi / 3], *[hard(at(ball(0.07, 12), math.cos(a) * 0.46, 0.6, math.sin(a) * 0.46), '#ff9dc0', 0.9) for a in np.arange(6) * math.pi / 3], reach=0.4)
+def crown_wall(n=70, tips=5):
+    """A gold band that rises into five points and leans outwards, with a thin wall you can see into."""
+    v, tops = [], []
+    for a in np.arange(n) * 2 * math.pi / n:
+        near = abs(((a * tips / (2 * math.pi)) + 0.5) % 1 - 0.5) * 2; h = 0.21 + 0.33 * (1 - near) ** 1.35; out = lambda y: 0.4 + 0.1 * (y / 0.54) ** 1.4
+        prof = [(out(y), y) for y in np.linspace(0, h, 9)] + [(out(h) - 0.018, h + 0.012)] + [(out(y) - 0.036, y) for y in np.linspace(h, 0, 6)]
+        v += [[math.sin(a) * r, y, math.cos(a) * r] for r, y in prof]
+    m = 16; return np.array(v), [(i * m + k, i * m + (k + 1) % m, ((i + 1) % n) * m + (k + 1) % m, ((i + 1) % n) * m + k) for i in range(n) for k in range(m)]
+
+
+hoop = lambda r, y, t: hard(tube([[math.cos(a) * r, y, math.sin(a) * r] for a in np.linspace(0, 2 * math.pi, 33)], t, 7, 40), '#ffd45e', 1.0)
+around = lambda r, y, turn, shape, col: hard(at(at(shape, 0, 0, r), 0, y, 0, ry=turn), col, 0.45 if col == '#fff6e6' else 1.0)
+FIFTH = 2 * math.pi / 5
+model('crown', hard(crown_wall(), '#ffc83d', 1.0), hoop(0.405, 0.015, 0.034), hoop(0.43, 0.185, 0.02),
+      *[around(0.505, 0.58, i * FIFTH, ball(0.056, 14), '#fff6e6') for i in range(5)],
+      *[around(0.42, 0.1, i * FIFTH, ball([0.062, 0.052, 0.03], 14), ('#ff4f8b', '#5a8cff')[i % 2] if i else '#ff4f8b') for i in range(5)],
+      *[around(0.42, 0.1, (i + 0.5) * FIFTH, ball([0.026, 0.026, 0.02], 10), '#fff6e6') for i in range(5)],
+      *[around(0.452, 0.31, i * FIFTH, ball([0.03, 0.042, 0.022], 10), '#7be0d0') for i in range(5)],
+      hard(lathe(curve([[0.375, 0.06, 0], [0.37, 0.16, 0], [0.27, 0.27, 0], [0.12, 0.31, 0], [0, 0.31, 0]], 12)[:, :2], 36), '#d9447a', 0.05), reach=0.18)
+model('glint', hard(puff_shape([[math.cos(a) * (1 if i % 2 == 0 else 0.24), math.sin(a) * (1 if i % 2 == 0 else 0.24)] for i, a in enumerate(np.arange(8) * math.pi / 4 + math.pi / 2)], 0.05, 0.04, 33, 1), WHITE, 0), lit=True)
 model('bellToy', hard(lathe(curve([[0.04, 0.72, 0], [0.24, 0.68, 0], [0.33, 0.4, 0], [0.42, 0.14, 0], [0.55, 0.02, 0], [0.5, -0.03, 0], [0.3, 0.05, 0], [0, 0.1, 0]], 26)[:, :2], 40), '#ffb3cf', 0.6, [(lambda x, y, z: ss(0.13, 0.11, y), MILK)]), hard(at(ball(0.1, 14), 0, 0.78, 0), GOLD, 0.8), hard(at(ball(0.12, 14), 0, -0.02, 0), GOLD, 0.8), lit=True)
 # ---------- the naughty twin: the same little body in a rascal's clothes ----------
 GRAPE, GRAPE2, CORAL, BERRY = '#7a52ab', '#9a70cc', '#ff9484', '#e2557f'

@@ -84,6 +84,8 @@ export class PiBody {
   lens = 0
   /** Lifts the golden pi out of the way of a hat. */
   hat = 0
+  /** Wearing the winner's crown. It drops in from above and stays on through everything. */
+  crown = false; private worn = 0
   /** Somebody has pinched its golden pi. */
   bare = false
   private n = goal(ACTS.wait, NONE); private v = this.n.map(() => 0)
@@ -112,7 +114,7 @@ export class PiBody {
     if (!this.calm) { const e = clamp(this.mv[1] * 0.2, -0.45, 0.6); to[12] += e; to[13] += e }
     for (let i = 0; i < to.length; i++) { if (this.calm) { this.n[i] = to[i]; continue } const k = i >= 19 ? 150 : 230, c = i === 9 || i === 10 ? 26 : i >= 12 && i <= 13 ? 11 : 17; this.v[i] += ((to[i] - this.n[i]) * k - this.v[i] * c) * h; this.n[i] += this.v[i] * h }
     this.travel(dt, h)
-    this.gold = near(this.gold, this.feel === 'aha' ? 1.6 : this.bright, 7, dt); this.zoom = near(this.zoom, this.lens, 9, dt)
+    this.worn = this.crown ? (this.calm ? 1 : Math.min(1, this.worn + dt / 0.55)) : 0; this.gold = near(this.gold, this.feel === 'aha' ? 1.6 : this.bright, 7, dt); this.zoom = near(this.zoom, this.lens, 9, dt)
   }
   private travel(dt: number, h: number) {
     const { calm, m, mv, home, led } = this, a = calm ? {} : MOVES[this.feel](this.since), room = led ? 0 : this.room
@@ -146,6 +148,12 @@ export class PiBody {
     const hood = put(H, 0, pull * 0.03, 0, pull * 0.3 - (feel === 'shock' ? 0.1 : 0))
     P.draw(D.hood, hood)
     for (const k of [-1, 1]) { const e = k < 0 ? earR : earL, wag = feel === 'tease' ? go(sin(T * 16 + k) * 0.18) : feel === 'party' || feel === 'star' ? go(sin(T * 14 + k) * 0.1) : 0; P.draw(D.ear, put(hood, k * (0.36 + Math.max(0, e) * 0.12), 0.45 - Math.max(0, e) * 0.13, -0.12, Math.max(0, e) * 0.25 - loose[2] * 0.5, k * 0.15, -k * (0.55 + e * (e > 0 ? 1.35 : 0.45)) + wag + loose[1] * 0.5, (this.sly ? k : 1) * (1 - Math.max(0, -e) * 0.12), 1 + Math.max(0, -e) * 0.45, 1)) }
+    if (this.worn) {
+      // Sits a little to one side, as a rascal would wear it, and bounces once as it lands.
+      const w = this.worn, fall = w < 0.6 ? 1 - (w / 0.6) ** 2 : Math.sin(((w - 0.6) / 0.4) * Math.PI) * 0.12, K = put(hood, 0.03, 0.6 + fall * 1.3, -0.1, 0.06 - loose[2] * 0.15, 0.3, -0.13 + loose[1] * 0.2, 0.74)
+      P.draw('crown', K, WHITE, { shine: 2 })
+      if (!calm) for (let i = 0; i < 9; i++) { const a = i * 2.4 + 0.4, q = Math.max(0, sin(T * 2.3 + i * 2.1)) ** 5; if (q > 0.02) P.draw('glint', put(K, sin(a) * 0.5, i % 3 ? 0.58 : 0.12, Math.abs(Math.cos(a)) * 0.45 + 0.1, 0, 0, T * 0.5, 0.34 * q), '#fffdf0', { glow: 1, shadow: false }) }
+    }
     for (const k of [-1, 1]) P.draw('cord', put(H, k * 0.27, -0.53, 0.33, sin(T * 1.9) * 0.05 + loose[2], 0, loose[1] + k * 0.05, k, 1, 1), D.cord)
     const B = put(G, 0, -0.6, 0, kick * 0.03 - n[16] * 0.4, sin(this.walk) * 0.12 * Math.min(1, speed), loose[1] * 0.25, 1 + sq * 0.3, 1, 1 + sq * 0.3); P.draw(D.coat, B, D.coatTint)
     // The cape: lifted by speed, with a ripple that never quite stops.
@@ -156,7 +164,7 @@ export class PiBody {
     }
     // The golden pi keeps its feet even when Pi doesn't, and lags a little behind.
     const g = this.gold, high = R[1] + 0.36 - 0.42 * (1 - Math.cos(m[4]) * Math.cos(m[5])), over = Math.sin(m[4]) * 0.42, trail = calm ? 0 : 0.07
-    if (!this.bare) P.draw('goldPi', put(O, clamp(-this.mv[0] * trail, -0.3, 0.3) - Math.sin(m[5]) * 0.42 * Math.cos(m[3]) + over * Math.sin(m[3]), high + this.hat * 0.36 + sin(T * 1.9 - 0.7) * 0.03 - clamp(this.mv[1] * trail * 0.6, -0.12, 0.2) + (feel === 'aha' ? 0.06 : 0), clamp(-this.mv[2] * trail, -0.3, 0.3) + over * Math.cos(m[3]) + Math.sin(m[5]) * 0.42 * Math.sin(m[3]), 0, m[3] * 0.5 + sin(T * 1.1) * 0.35 + (feel === 'aha' ? go(Math.min(1, s / 0.9) * Math.PI * 4) : 0), (this.sly ? Math.PI : 0) + sin(T * 1.4) * 0.06 + (feel === 'sad' ? 0.3 : feel === 'dizzy' ? go(sin(T * 5) * 0.4) : 0), 0.92 + g * 0.25), feel === 'sad' ? '#e9dcc4' : D.gold, { shadow: false, glow: 0.12 + Math.min(1, g) * 0.5 })
+    if (!this.bare) P.draw('goldPi', put(O, clamp(-this.mv[0] * trail, -0.3, 0.3) - Math.sin(m[5]) * 0.42 * Math.cos(m[3]) + over * Math.sin(m[3]), high + Math.max(this.hat, this.worn) * 0.36 + sin(T * 1.9 - 0.7) * 0.03 - clamp(this.mv[1] * trail * 0.6, -0.12, 0.2) + (feel === 'aha' ? 0.06 : 0), clamp(-this.mv[2] * trail, -0.3, 0.3) + over * Math.cos(m[3]) + Math.sin(m[5]) * 0.42 * Math.sin(m[3]), 0, m[3] * 0.5 + sin(T * 1.1) * 0.35 + (feel === 'aha' ? go(Math.min(1, s / 0.9) * Math.PI * 4) : 0), (this.sly ? Math.PI : 0) + sin(T * 1.4) * 0.06 + (feel === 'sad' ? 0.3 : feel === 'dizzy' ? go(sin(T * 5) * 0.4) : 0), 0.92 + g * 0.25), feel === 'sad' ? '#e9dcc4' : D.gold, { shadow: false, glow: 0.12 + Math.min(1, g) * 0.5 })
     ;[-1, 1].forEach((k, i) => {
       const o = 19 + i * 3, d: V3 = [n[o], n[o + 1], n[o + 2]], swing = Math.cos(this.walk + (k > 0 ? 0 : Math.PI)) * 0.13 * Math.min(1, speed) * (1 - air), fly = clamp(-this.mv[1] * 0.07, -0.12, 0.26), w: V3 = feel === 'hello' && i ? [go(sin(T * 11) * 0.12), 0, 0] : feel === 'party' ? [0, go(k * sin(T * 7)) * 0.2, 0] : feel === 'fume' ? [0, go(sin(T * 24 + i * Math.PI) * 0.12), 0] : feel === 'plot' ? [go(sin(T * 10) * 0.045 * k), go(sin(T * 10) * 0.03 * k), 0] : feel === 'tease' ? [0, go(sin(T * 16 + i * 2) * 0.06), go(Math.cos(T * 16) * 0.05)] : feel === 'aha' && i ? [0, go(Math.max(0, sin(T * 7)) * 0.05), 0] : feel === 'point' && i ? [go(Math.max(0, sin(T * 5)) * 0.06), 0, 0] : [0, sin(T * 1.9 - 0.5) * 0.02, 0]
       const to: V3 = [d[0] + w[0] + k * Math.abs(fly) * 0.5, d[1] + w[1] + fly, d[2] + w[2] + swing], from: V3 = [k * 0.19, -0.6, 0.04]
