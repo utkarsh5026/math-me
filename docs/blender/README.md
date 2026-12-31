@@ -134,7 +134,7 @@ What's to be read is the puzzle. Blender goes into who is watching, what you win
 | 💡 | **Mines** | 7 | S | The jar of sweets you saved |
 | 💡 | **Sum Trail** | 7 | S | A bowl the cleared balls tumble into (Nim's falling macarons, again) |
 | 💡 | **Liars** | 7 | P | Portraits. *#188 is redrawing them now; start after it* |
-| 💡 | **Dots** | 5 | S | *#181 is building a lantern of fireflies; start after it* |
+| 💡 | **Dots** | 10 | S | *#181 built a flat lantern of fireflies; start from that* |
 | 💡 | **Pop** | 6 | P | Sea creatures. *#182 built them in a flat tank; start from that* |
 | 💡 | **Chime** | 4 | W | Bells that swing. *#180 is building them now; start after it* |
 | 💡 | **Sprint**, **Survival**, **Adaptive**, **Tricks** | 1 to 5 | S | The strip above the card (#186), with the soft-toy Pi running along it. (Scores are from before #186) |

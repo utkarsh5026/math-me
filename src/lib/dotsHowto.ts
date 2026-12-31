@@ -6,7 +6,8 @@ import { isOver, tap, type Run } from './dots'
  * than the easiest level, so the whole deck is seven cards and the table
  * four: tap cards to stack their colours (two of a colour cancel, and a tap
  * takes a card back), make every colour even to clear a group, and clear the
- * whole deck against the clock. Plain data, so dotsHowto.test.ts can replay
+ * whole deck against the clock. On the board a colour is a firefly, and two of
+ * a kind leave the lantern together. Plain data, so dotsHowto.test.ts can replay
  * every demo against the real rules in src/lib/dots.ts. The board that draws
  * it is src/components/DotsHowTo.tsx.
  */
@@ -22,7 +23,7 @@ export type DotsDemo = {
   /** The picked slots, in the order they were picked. */
   sel: readonly number[]
   groups: number
-  /** Colours that cancelled with the last pick: they burst on the big prism. */
+  /** Colours that cancelled with the last pick: those fireflies leave together. */
   pops: readonly number[]
   /** "Deck empty! Everything left is one group." */
   banner: boolean
@@ -67,7 +68,7 @@ export function dotsScript(start: DotsDemo, running = false) {
       push({ hand: `c${slot}`, ms: GLIDE })
       on = true
       if (res.kind !== 'clear') { push({ tap: true, set: { sel: res.run.sel, pops: res.cancelled }, ms: TAP }); return s }
-      // A group: the prism shows clear for a beat, then the cards fly off and new ones drop into their slots.
+      // A group: the last pair leaves, then the cards go and new ones drop into their slots.
       push({ tap: true, set: { sel: [...d.sel, slot], pops: res.cancelled }, ms: CLEAR })
       const r = res.run, over = isOver(r)
       push({ hand: null, set: { table: r.table, deck: r.deck, sel: [], groups: r.groups, pops: [], pi: over ? 'party' : 'correct' }, ms: res.deckEmptied ? 400 : DEAL })
@@ -93,14 +94,14 @@ const step3 = dotsScript(AFTER_FIRST, true).pick(2).pick(0).pick(1).pick(3).rest
 
 export const DOTS_HOWTO: DotsStep[] = [
   {
-    caption: 'Tap cards to stack their colours',
-    sub: 'Two of a colour **cancel**. Tap a card again to take it back.',
+    caption: 'Tap a card: its fireflies fly up',
+    sub: 'Two of a colour **leave together**. Tap a card again to take it back.',
     start: step1.start, frames: step1.frames,
     still: { sel: [0, 1], secs: 1, hand: 'c1' },
   },
   {
-    caption: 'Make every colour even to clear',
-    sub: 'There is _always_ a group. New cards drop in for it.',
+    caption: 'Let everybody out in pairs',
+    sub: 'Then the cards go too. There is _always_ a group that does it.',
     start: step2.start, frames: step2.frames,
     still: { sel: [0, 1, 3], secs: 2, hand: 'c3' },
   },
