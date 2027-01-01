@@ -12,7 +12,39 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 **Status:** ✅ #160 · **Wave:** 1, the first one · **Was:** 3 of 12, **now** 10 · **Route:** A, the table camera · **Size:** L (it brings in the kit)
 
-**Blender redesign:** 🔨 `claude/lucid-clarke-vllxpi`
+**Blender redesign:** 🧪 two looks in the lab (`/lab/roll-blender`), waiting for the user to choose. Both run on the real show (`rollShow.ts`), so the rules, boards, par, stars and timing are the game's own, and Pi takes the sweet's place.
+
+Each look starts from the thing that makes Roll hard to read: **the number that faces away can't be seen**. Each place has its own honest way to show it, and neither shows more than today's mirror does.
+
+| | **Workbasket** | **Lamp house** |
+|---|---|---|
+| The far number | A mirror in an embroidery hoop on the lid. It is a real second picture of the die from behind | The die is a lantern. The pips on its back throw spots of light on the wall, and dark dots above the gold square show where they have to land |
+| Place | An open sewing basket on a window seat | A small bathhouse at night |
+| Light | Sun through a window, with the shadow of its bars across the board | The die itself. The light moves as you roll |
+| Material | Stuffed felt, stitching, woven cane, cotton reels | Brass, glazed tiles, plaster, soap foam |
+| Camera | From high up, turned a little to one side | Straight on and lower, so the wall is in view |
+| Colours | Moss green, oat, mustard, a red die | Jade, terracotta, amber on plum |
+| What Blender did | The die's sides were puffed up by its cloth simulation; the cane is really woven | The pips are cut through the brass, the foam is many balls melted into one |
+| Blocks | Cotton reels | Washtubs of foam, each with a shadow pointing away from the lamp |
+| Shares with a finished game | Nothing | Nothing. Curtain is dark too, but lit by a fixed spotlight |
+| Download | 117 KB and a 6 KB picture | 68 KB and a 2 KB picture |
+| Costs | The mirror draws the die a second time each frame. Nobody is in view while Pi pushes toward you, as today | Darker. You have to learn that the spots on the wall are the back of the die, so How to play must show it |
+
+| Moment | Now | In the lab looks |
+|---|---|---|
+| New board | Tiles pop up, blocks drop in, the die is tossed in | The same. The felt die squashes when it lands; the lamp lights the room as it arrives |
+| Press beside the die | The sweet runs round, the die leans, a ghost shows | Pi runs round and leans in with both hands |
+| Roll | Slow onto the edge, fast over, thud | The mirror turns with it, or the spots sweep over the wall |
+| Blocked | A bump and "Clack!" off the wall | The same, against a reel or a tub |
+| A tick turns on | The gold square warms | The tag in the lid turns green, or the dots on the wall fill with light |
+| On gold, wrong way up | Sits on the socket, a dull clack | The same, and Pi looks dizzy |
+| Home | A leap, a slam and light; the size follows the stars | The same, and the lamp flares |
+| Hints | Numbers and an arrow on the floor | Sewn in green thread, or glowing in the tiles |
+| "Can't be done", wrongly | The sweet stamps | Pi fumes |
+| "Can't be done", rightly | The chessboard count | The same, in felt or in tiles |
+| Waiting | The sweet looks about and yawns | Pi does |
+
+Pips are plain dots in both, with nothing round them: a ring round a dot is an eye. The lamp house first had brass rings round the dots on the wall, and they went for that reason.
 
 **Before.** The one game with a real solid in it. The old `Cube` was a proper six-sided die that tips over its edge in 260 ms (`partTurn`), on a board tilted with `rotateX(42deg)`. Everything around it is flat: pale squares, walls that are squares pushed up 14 pixels, `sfx.knock` for every roll, a line of text for a blocked one. Resting on gold gets a short pause and then the results screen.
 

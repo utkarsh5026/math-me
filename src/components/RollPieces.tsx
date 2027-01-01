@@ -12,12 +12,12 @@ import { checks, DIR_WORD, distance, far, mul, PIPS, top, transpose, turnParity,
  */
 
 /** The goal and the die now (or after the previewed roll), with a tick for each part that matches. */
-export function GoalStrip({ board, shown, previewing, moves, onRestart }: { board: Board; shown: Pos; previewing: boolean; moves: number; onRestart: () => void }) {
+export function GoalStrip({ board, shown, previewing, moves, onRestart, farLabel = 'In the mirror' }: { board: Board; shown: Pos; previewing: boolean; moves: number; onRestart: () => void; /** What shows the number facing away. */ farLabel?: string }) {
   const ck = checks(shown, board.goal), away = distance(shown, board.goal)
   const cells: { k: keyof typeof ck; label: string; want: ReactNode; have: ReactNode }[] = [
     { k: 'square', label: 'Square', want: <span className="block size-9 rounded-lg bg-sun shadow-[inset_0_0_0_3px_#d99a00]" />, have: <span className="num grid size-7 place-items-center rounded-md bg-card font-display text-sm font-bold text-muted shadow-[inset_0_0_0_2px_var(--color-line)]">{ck.square ? '' : away}</span> },
     { k: 'top', label: 'On top', want: <Pips n={top(board.goal.R)} className="size-9 rounded-lg bg-sun" />, have: <Pips n={top(shown.R)} className="size-7 rounded-md bg-white shadow-[inset_0_0_0_2px_#e2d9ff]" /> },
-    { k: 'far', label: 'In the mirror', want: <Pips n={far(board.goal.R)} className="size-9 rounded-lg bg-sun" />, have: <Pips n={far(shown.R)} className="size-7 rounded-md bg-white shadow-[inset_0_0_0_2px_#e2d9ff]" /> },
+    { k: 'far', label: farLabel, want: <Pips n={far(board.goal.R)} className="size-9 rounded-lg bg-sun" />, have: <Pips n={far(shown.R)} className="size-7 rounded-md bg-white shadow-[inset_0_0_0_2px_#e2d9ff]" /> },
   ]
   return (
     <div className="rounded-3xl bg-card px-3 pb-3 pt-1.5 shadow-[0_5px_0_var(--color-side)]">

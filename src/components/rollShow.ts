@@ -84,42 +84,42 @@ export class RollShow {
   pos: Pos
   hist: Pos[] = []
   state: 'play' | 'home' | 'cant' = 'play'
-  private aids: Aids | null = null
-  private readonly clock = new Clock()
-  private readonly bits: Bits
-  private cam: Cam
-  private dice = seeded(7)
-  private queue: Dir[] = []
+  protected aids: Aids | null = null
+  protected readonly clock = new Clock()
+  protected readonly bits: Bits
+  protected cam: Cam
+  protected dice = seeded(7)
+  protected queue: Dir[] = []
   // The die as it is drawn: the square it tips from, how it lies there, and how far over which edge it is.
-  private at: Pos
-  private d: Dir = 'E'
-  private deg = 0
-  private degV = 0
-  private z = 0
-  private yaw = 0
-  private air: Mat | null = null
-  private slide: { d: Dir; k: number } | null = null
-  private sq = 0
-  private sqv = 0
-  private hide = false
-  private sunk = 0
+  protected at: Pos
+  protected d: Dir = 'E'
+  protected deg = 0
+  protected degV = 0
+  protected z = 0
+  protected yaw = 0
+  protected air: Mat | null = null
+  protected slide: { d: Dir; k: number } | null = null
+  protected sq = 0
+  protected sqv = 0
+  protected hide = false
+  protected sunk = 0
   /** Where a press wants it to lean. */
-  private want: Dir | null = null
-  private tiles: { h: number; v: number; z: number; flip: number }[]
-  private blocks: Record<number, { x: number; v: number; z: number }> = {}
+  protected want: Dir | null = null
+  protected tiles: { h: number; v: number; z: number; flip: number }[]
+  protected blocks: Record<number, { x: number; v: number; z: number }> = {}
   /** The one who pushes: where it stands, and the hop it is in the middle of. */
-  private pal = { x: 0, y: 0, z: 0, key: '', k: 1, from: { x: 0, y: 0, z: 0 }, high: 0, dur: 0.16, still: 1 }
-  private jump = 0
-  private mood: Mood | null = null
-  private blink = 1.6
-  private quiet = 0
-  private fid: Fidget | null = null
-  private warm: number
-  private glow = 0
-  private glass: number
-  private awake = 1
-  private W = 1
-  private Hh = 1
+  protected pal = { x: 0, y: 0, z: 0, key: '', k: 1, from: { x: 0, y: 0, z: 0 }, high: 0, dur: 0.16, still: 1 }
+  protected jump = 0
+  protected mood: Mood | null = null
+  protected blink = 1.6
+  protected idle = 0
+  protected fid: Fidget | null = null
+  protected warm: number
+  protected glow = 0
+  protected glass: number
+  protected awake = 1
+  protected W = 1
+  protected Hh = 1
 
   constructor(o: Options) {
     this.o = o; const b = o.board
@@ -134,19 +134,22 @@ export class RollShow {
 
   // ---------- small helpers ----------
 
+  /** How high the box's sides, its near edge and a block stand, and how close to the back wall the sweet may go, and how far it keeps from the die's middle. Another picture of the same show has its own. */
+  protected get stands() { return { side: SIDE, near: NEAR, block: BLOCK, back: 0.02, reach: REACH } }
+
   get busy() { return this.clock.busy || this.queue.length > 0 }
   get n() { return this.o.board.n }
   /** With reduced motion there is nothing to repaint once everything has settled. */
   get resting() { return !!this.o.calm && this.awake <= 0 }
-  private tell(e: Tell) { this.awake = 1; this.o.tell?.(e) }
-  private match(p: Pos) { const c = checks(p, this.o.board.goal); return +c.square + +c.top + +c.far }
+  protected tell(e: Tell) { this.awake = 1; this.o.tell?.(e) }
+  protected match(p: Pos) { const c = checks(p, this.o.board.goal); return +c.square + +c.top + +c.far }
 
   /** The theme or the motion setting changed: carry on with the board as it stands. */
   setLook(dark: boolean, calm: boolean) { if (dark !== !!this.o.dark) this.back = null; this.o.dark = dark; this.o.calm = calm; this.clock.calm = calm; this.bits.calm = calm; this.awake = 1 }
   setAids(a: Aids | null) { this.aids = a; this.awake = 1 }
 
   /** Something heavy lands: the floor dips, the dip rolls outwards and blocks rattle. */
-  private land(x: number, y: number, w: number) {
+  protected land(x: number, y: number, w: number) {
     if (this.o.calm) return
     const c = clamp(Math.floor(x), 0, this.n - 1), r = clamp(Math.floor(y), 0, this.n - 1)
     this.tiles[r * this.n + c].v -= 11 * w
@@ -160,7 +163,7 @@ export class RollShow {
   /** A press beside the die: the sweet runs round and leans on it. Null lets go. */
   lean(d: Dir | null) {
     if (this.state !== 'play') return
-    if (d && d !== this.want) { this.tell({ k: 'lean' }); this.fid = null; this.quiet = 0 }
+    if (d && d !== this.want) { this.tell({ k: 'lean' }); this.fid = null; this.idle = 0 }
     this.want = d; this.awake = 1
   }
 
@@ -211,8 +214,8 @@ export class RollShow {
   }
 
   /** Drops every scene and puts the die down where it stands. */
-  private still() {
-    this.clock.clear(); this.queue = []; this.clock.hurry = false; this.bits.clear(); this.want = null; this.fid = null; this.quiet = 0
+  protected still() {
+    this.clock.clear(); this.queue = []; this.clock.hurry = false; this.bits.clear(); this.want = null; this.fid = null; this.idle = 0
     this.deg = this.degV = this.z = this.yaw = this.jump = this.sunk = 0; this.air = null; this.slide = null; this.mood = null; this.hide = false
     this.tiles.forEach(q => { q.z = 0 }); for (const b of Object.values(this.blocks)) b.z = 0
   }
@@ -220,7 +223,7 @@ export class RollShow {
   // ---------- the scenes ----------
 
   /** Tiles pop up, blocks drop in, and the die is tossed onto its square while the sweet looks on. */
-  private intro() {
+  protected intro() {
     const { n } = this, p = this.at, x = p.x + 0.5, y = p.y + 0.5, side: Dir = this.dice() < 0.5 ? 'E' : 'W'
     this.tiles.forEach((q, i) => { q.z = -1; const at = ((i % n) + Math.floor(i / n)) * 0.03; this.clock.act(at, 0.22, k => { q.z = -(1 - out(k)) + Math.sin(k * Math.PI) * 0.12 }); this.clock.at(at + 0.22, () => { q.z = 0 }) })
     Object.values(this.blocks).forEach((b, i) => { b.z = 5; this.clock.act(0.25 + i * 0.07, 0.18, k => { b.z = 2.4 * (1 - k * k) }); this.clock.at(0.43 + i * 0.07, () => { b.z = 0; b.v = 3 }) })
@@ -233,9 +236,9 @@ export class RollShow {
   }
 
   /** Works out a roll with the rules, then stages it. */
-  private play(d: Dir) {
+  protected play(d: Dir) {
     const b = this.o.board, from = this.pos, to = roll(b, from, d), deg0 = this.d === d ? this.deg : 0
-    this.fid = null; this.quiet = 0; this.mood = null; this.d = d; this.degV = 0
+    this.fid = null; this.idle = 0; this.mood = null; this.d = d; this.degV = 0
     if (!to) { this.bump(d, deg0); return }
     const before = this.match(from), home = atGoal(to, b.goal), x = to.x + 0.5, y = to.y + 0.5
     this.hist.push(from); this.pos = to
@@ -253,7 +256,7 @@ export class RollShow {
   }
 
   /** What the new square makes of it. */
-  private after(before: number, home: boolean) {
+  protected after(before: number, home: boolean) {
     const p = this.pos, g = this.o.board.goal, now = this.match(p)
     this.warm = now
     if (now > before) { this.tell({ k: 'tick', now }); if (!home) this.bits.spray('star', 3 * now, g.x + 0.5, g.y + 0.5, 0.1, 1.2, ['#ffc83d', '#fff2b8'], 0.08, 0.5, 0.3) }
@@ -262,7 +265,7 @@ export class RollShow {
   }
 
   /** Right square, wrong way up: it won't drop in. */
-  private misfit() {
+  protected misfit() {
     const { x, y } = this.pos
     this.tell({ k: 'misfit' })
     if (this.o.calm) return
@@ -272,7 +275,7 @@ export class RollShow {
   }
 
   /** Tips a little, meets a block or the side of the box, and falls back. */
-  private bump(d: Dir, deg0: number) {
+  protected bump(d: Dir, deg0: number) {
     const { x, y } = this.pos, [ux, uy] = STEP[d], inside = x + ux >= 0 && y + uy >= 0 && x + ux < this.n && y + uy < this.n, block = inside ? this.blocks[(y + uy) * this.n + x + ux] : undefined
     this.tell({ k: 'blocked' })
     if (this.o.calm) { this.deg = 0; return }
@@ -289,7 +292,7 @@ export class RollShow {
   }
 
   /** On gold with both numbers right. Three stars get the leap and the spin; fewer get less. */
-  private home() {
+  protected home() {
     const x = this.pos.x + 0.5, y = this.pos.y + 0.5, stars = clamp(this.o.stars(this.hist.length), 1, 3)
     if (this.o.calm) { this.sunk = 1; this.mood = 'happy'; this.tell({ k: 'home', stars }); this.bits.shout('Home!', x, y, 1.85, 28, '#ffc83d', 1.2); return }
     const high = [0.35, 0.75, 1.15][stars - 1], fly = [0.2, 0.32, 0.5][stars - 1], turns = stars - 1
@@ -316,7 +319,7 @@ export class RollShow {
     this.awake = this.busy ? 1.5 : this.awake - dt
   }
 
-  private springs(d: number) {
+  protected springs(d: number) {
     this.sqv += (-this.sq * 380 - this.sqv * 15) * d; this.sq = clamp(this.sq + this.sqv * d, -0.32, 0.22)
     const { n, tiles } = this
     const pull = tiles.map((q, i) => { const c = i % n, r = Math.floor(i / n); let sum = 0, k = 0; for (const j of [c ? i - 1 : -1, c < n - 1 ? i + 1 : -1, r ? i - n : -1, r < n - 1 ? i + n : -1]) if (j >= 0) { sum += tiles[j].h; k++ } return sum / k - q.h })
@@ -331,12 +334,12 @@ export class RollShow {
   }
 
   /** The glow, the blinks, the mirror, and what the sweet gets up to. */
-  private live(d: number) {
+  protected live(d: number) {
     const rest = !this.busy && this.state === 'play' && !this.want, { calm } = this.o
     this.glow += ((this.state === 'home' ? 3 : this.warm) / 3 - this.glow) * (calm ? 1 : Math.min(1, d * 6))
-    this.quiet = rest ? this.quiet + d : 0
-    if (rest && !calm && !this.fid && this.quiet > 2.6) this.fidget()
-    if (this.fid) { this.fid.t += d; if (this.fid.t > this.fid.dur || !rest) { this.fid = null; this.quiet = Math.min(this.quiet, 1.2 - this.dice()) } }
+    this.idle = rest ? this.idle + d : 0
+    if (rest && !calm && !this.fid && this.idle > 2.6) this.fidget()
+    if (this.fid) { this.fid.t += d; if (this.fid.t > this.fid.dur || !rest) { this.fid = null; this.idle = Math.min(this.idle, 1.2 - this.dice()) } }
     this.blink -= d; if (this.blink < -0.12) this.blink = 1.8 + this.dice() * 2.8
     const chess = this.aids?.chess ? 1 : 0
     if (this.state === 'play') for (const q of this.tiles) q.flip += (chess - q.flip) * (calm ? 1 : Math.min(1, d * 7))
@@ -344,10 +347,10 @@ export class RollShow {
   }
 
   /** The mirror hangs beside the die, on the side with more room, so the die never stands in front of what it shows. */
-  private beside() { const x = this.at.x + 0.5, k = this.n / 4; return clamp(x + (x > this.n / 2 ? -1.12 : 1.12) * k, 0.85 * k, this.n - 0.85 * k) }
+  protected beside() { const x = this.at.x + 0.5, k = this.n / 4; return clamp(x + (x > this.n / 2 ? -1.12 : 1.12) * k, 0.85 * k, this.n - 0.85 * k) }
 
-  private fidget() {
-    const r = this.dice(), k: Fidget['k'] = this.quiet > 11 && r < 0.5 ? 'yawn' : r < 0.35 ? 'glance' : r < 0.7 ? 'nudge' : 'hop'
+  protected fidget() {
+    const r = this.dice(), k: Fidget['k'] = this.idle > 11 && r < 0.5 ? 'yawn' : r < 0.35 ? 'glance' : r < 0.7 ? 'nudge' : 'hop'
     this.fid = { k, t: 0, dur: { glance: 1, hop: 0.55, nudge: 1, yawn: 1.8 }[k], x: this.dice() * 2 - 1 }
     if (k === 'yawn') this.tell({ k: 'yawn' }); else if (k === 'hop') this.tell({ k: 'patter' })
   }
@@ -355,17 +358,17 @@ export class RollShow {
   // ---------- the sweet ----------
 
   /** Where the sweet should stand now: behind the die while it pushes, beside it while you think, on top once it is home. */
-  private post(): { key: string; x: number; y: number; z: number } {
-    const { x, y } = this.at, b = this.o.board, g = b.goal, X = x + 0.5, Y = y + 0.5, [ux, uy] = STEP[this.d]
+  protected post(): { key: string; x: number; y: number; z: number } {
+    const { x, y } = this.at, up = this.stands, { reach } = up, b = this.o.board, g = b.goal, X = x + 0.5, Y = y + 0.5, [ux, uy] = STEP[this.d]
     if (this.state === 'home' && this.sunk) return { key: 'top', x: X, y: Y, z: H * 2 - DEEP * this.sunk }
     // On a block or on the side of the box, it stands up on it.
-    const spot = (px: number, py: number) => { const cx = Math.floor(px), cy = Math.floor(py); return { x: px, y: Math.max(py, 0.02), z: isFree(b, cx, cy) || cy < 0 ? 0 : cx < 0 || cx >= this.n ? SIDE : cy >= this.n ? NEAR : BLOCK } }
-    if (this.deg > 0.5 || (this.pal.still < 0.12 && this.pal.key.startsWith('push'))) return { key: `push${this.d}`, ...spot(X + ux * (this.deg / 90 - REACH), Y + uy * (this.deg / 90 - REACH)) }
+    const spot = (px: number, py: number) => { const cx = Math.floor(px), cy = Math.floor(py); return { x: px, y: Math.max(py, up.back), z: isFree(b, cx, cy) || cy < 0 ? 0 : cx < 0 || cx >= this.n ? up.side : cy >= this.n ? up.near : up.block } }
+    if (this.deg > 0.5 || (this.pal.still < 0.12 && this.pal.key.startsWith('push'))) return { key: `push${this.d}`, ...spot(X + ux * (this.deg / 90 - reach), Y + uy * (this.deg / 90 - reach)) }
     // Beside it: where it last pushed from if that is left or right, but never on the gold square's number.
     const last = this.hist.at(-1), ok = (s: number) => isFree(b, x + s, y) && !(g.x === x + s && g.y === y), first = last && last.x !== x ? last.x - x : -1, side = ok(first) ? first : ok(-first) ? -first : first
-    return { key: `rest${x},${y},${side}`, ...spot(X + side * REACH, Y + 0.12) }
+    return { key: `rest${x},${y},${side}`, ...spot(X + side * reach, Y + 0.12) }
   }
-  private follow(d: number) {
+  protected follow(d: number) {
     const p = this.pal; p.still = this.busy || this.deg > 0.5 ? 0 : p.still + d
     const to = this.post()
     if (!p.key || this.o.calm) { Object.assign(p, to, { k: 1 }); return }
@@ -381,7 +384,7 @@ export class RollShow {
   // ---------- where the die is drawn ----------
 
   /** The die with everything on top of it: a tip, a spin, a scene in the air, a nudge from the sweet. */
-  private body() {
+  protected body() {
     const { x, y } = this.at, f = this.fid?.k === 'nudge' && !this.deg ? this.fid : null
     const d: Dir = f ? (this.pal.x < x + 0.5 ? 'E' : 'W') : this.d, deg = f ? 6 * Math.max(0, Math.sin((f.t / f.dur) * Math.PI * 3)) : this.deg
     let M = deg ? mul(partTurn(d, deg), this.at.R) : this.at.R
@@ -421,8 +424,8 @@ export class RollShow {
     c.restore()
   }
 
-  private back: { w: number; h: number; cv: HTMLCanvasElement } | null = null
-  private backdrop(c: Ctx) {
+  protected back: { w: number; h: number; cv: HTMLCanvasElement } | null = null
+  protected backdrop(c: Ctx) {
     const { W: w, Hh: h } = this, { make } = this.o, paint = (c: Ctx) => {
       const [a, b] = SKY[this.o.dark ? 'night' : 'day'], g = c.createLinearGradient(0, 0, 0, h), r = c.createRadialGradient(w / 2, h * 0.5, 10, w / 2, h * 0.5, w * 0.7)
       g.addColorStop(0, a); g.addColorStop(1, b); r.addColorStop(0, this.o.dark ? '#ffffff22' : '#ffffff88'); r.addColorStop(1, '#ffffff00')
@@ -434,7 +437,7 @@ export class RollShow {
   }
 
   /** The box's bottom, its back wall and its two sides, which stand behind everything on the floor. */
-  private boxBack(c: Ctx) {
+  protected boxBack(c: Ctx) {
     const { n, cam } = this, a = -RIM, b = n + RIM
     c.fillStyle = '#2a103022'; slab(c, cam, a - 0.1, a + 0.1, b + 0.25, b + 0.3, -0.4, 0.4); c.fill()
     box(c, cam, a, a, b, b, -0.32, -0.06, { top: '#5c1a30', front: mix(BOX.front, '#2a1030', 0.2), side: BOX.side }, 0.1)
@@ -442,7 +445,7 @@ export class RollShow {
     box(c, cam, a, 0, 0, b, -0.06, SIDE, BOX, 0.06); box(c, cam, n, 0, b, b, -0.06, SIDE, BOX, 0.06)
   }
 
-  private floor(c: Ctx) {
+  protected floor(c: Ctx) {
     const { n, cam, tiles } = this, { goal } = this.o.board, aids = this.state === 'play' && !this.busy ? this.aids : null, beat = this.o.calm ? 0.85 : 0.7 + 0.3 * Math.sin(this.clock.t * 4)
     for (let i = 0; i < n * n; i++) {
       const x = i % n, y = Math.floor(i / n), q = tiles[i], z = q.z + q.h * 0.4, g = 0.02, odd = (x + y) % 2
@@ -466,7 +469,7 @@ export class RollShow {
   }
 
   /** The gold square: a hole just the die's size, with the number that has to be on top painted in it. It warms as more of the goal matches. */
-  private socket(c: Ctx, x: number, y: number, z: number) {
+  protected socket(c: Ctx, x: number, y: number, z: number) {
     const { cam } = this, h = H + 0.035, X = x + 0.5, Y = y + 0.5, R = this.o.board.goal.R, t = top(R), beat = this.o.calm ? 0.5 : 0.5 + 0.5 * Math.sin(this.clock.t * 3.4), [r, d] = FRAME[t]
     slab(c, cam, x + 0.01, y + 0.01, x + 0.99, y + 0.99, z + 0.006, 0.14); c.fillStyle = '#ffc83d'; c.fill()
     slab(c, cam, X - h, Y - h, X + h, Y + h, z + 0.006, 0.12); c.fillStyle = '#a86f00'; c.fill(); c.save(); c.clip()
@@ -475,27 +478,27 @@ export class RollShow {
     if (this.glow > 0.2) { slab(c, cam, x + 0.01, y + 0.01, x + 0.99, y + 0.99, z + 0.008, 0.14); c.strokeStyle = '#fff6c9'; c.globalAlpha = clamp(this.glow * (0.4 + beat * 0.5), 0, 1); c.lineWidth = cam.p(X, Y).f * 0.06; c.stroke(); c.globalAlpha = 1 }
   }
   /** The socket's near edge, in front of a die that has dropped in. */
-  private lip(c: Ctx) {
+  protected lip(c: Ctx) {
     if (!this.sunk || this.z > 0.1) return
     const { cam } = this, g = this.o.board.goal, q = this.tiles[g.y * this.n + g.x], z = q.z + q.h * 0.4 + 0.006, y = g.y + 0.5 + H + 0.02
     poly(c, [cam.p(g.x + 0.05, y, z), cam.p(g.x + 0.95, y, z), cam.p(g.x + 0.95, g.y + 0.99, z), cam.p(g.x + 0.05, g.y + 0.99, z)]); c.fillStyle = '#ffc83d'; c.fill()
   }
   /** A small gold board at the socket's far edge, with the number that has to be behind the die. */
-  private sign(c: Ctx) {
+  protected sign(c: Ctx) {
     const { cam } = this, g = this.o.board.goal, q = this.tiles[g.y * this.n + g.x], z = q.z + q.h * 0.4, x = g.x + 0.5, y = g.y + 0.03
     if (q.z < -0.5) return
     box(c, cam, x - 0.27, y - 0.06, x + 0.27, y, z, z + 0.3, { top: '#fff0a8', front: '#ffc83d', side: '#d99a00' }, 0.05)
     pips(c, cam, far(g.R), cam.world(x, y, z + 0.15), [1, 0, 0], [0, 0, -1], 0.15, '#5c3a00')
   }
 
-  private block(c: Ctx, i: number) {
+  protected block(c: Ctx, i: number) {
     const { cam } = this, b = this.blocks[i], x = (i % this.n) + b.x, y = Math.floor(i / this.n), q = this.tiles[i], z = b.z + q.z + q.h * 0.4, m = 0.07
     if (b.z > 4 || q.z < -0.9) return
     box(c, cam, x + m, y + m, x + 1 - m, y + 1 - m, z, z + BLOCK, WOOD, 0.09)
     slab(c, cam, x + 0.22, y + 0.22, x + 0.78, y + 0.78, z + BLOCK, 0.1); c.strokeStyle = WOOD.front; c.lineWidth = cam.p(x, y).f * 0.05; c.stroke()
   }
 
-  private drawPal(c: Ctx) {
+  protected drawPal(c: Ctx) {
     const p = this.pal, { cam } = this, { calm } = this.o, g = this.o.board.goal, f = this.fid, t = calm ? 0 : this.clock.t, z = p.z + (p.key === 'top' ? this.z : 0) + this.jump, q = cam.p(p.x, p.y, z), s = cam.p(p.x, p.y, 0.02)
     const push = p.key.startsWith('push') && this.deg > 0.5, strain = push && this.deg < 48, party = this.state === 'home' || (this.state === 'cant' && this.mood === 'happy')
     const mood: Mood = this.mood ?? (push ? (strain ? 'brave' : 'happy') : f?.k === 'yawn' ? 'sleep' : f?.k === 'nudge' ? 'brave' : this.state === 'play' && this.warm === 2 ? 'happy' : 'ok')
@@ -511,14 +514,14 @@ export class RollShow {
   }
 
   /** Where the die would land, and the numbers it would show. */
-  private ghost(c: Ctx) {
+  protected ghost(c: Ctx) {
     const to = this.want && roll(this.o.board, this.pos, this.want)
     if (!to) return
     c.save(); c.globalAlpha = 0.5; drawDie(c, this.cam, [to.x + 0.5, to.y + 0.5, H], to.R, H, 0, 0, GHOST); c.restore()
   }
 
   /** Light standing up out of the socket's edges. */
-  private rays(c: Ctx) {
+  protected rays(c: Ctx) {
     if (this.sunk < 1 || this.o.calm) return
     const { cam } = this, g = this.o.board.goal, x = g.x + 0.5, y = g.y + 0.5
     c.globalAlpha = 0.5
@@ -527,7 +530,7 @@ export class RollShow {
   }
 
   /** The mirror on the back wall. It slides along beside the die and shows it from behind, with a tag of the number it has to show. */
-  private mirror(c: Ctx, b: { at: Vec; M: Mat }) {
+  protected mirror(c: Ctx, b: { at: Vec; M: Mat }) {
     const { cam, n } = this, y = 0.001, k = n / 4, H2 = wallHeight(n), want = far(this.o.board.goal.R)
     for (let i = 0; i < n; i++) { poly(c, ([[i + 0.08, 0.2], [i + 0.92, 0.2], [i + 0.92, H2 - 0.14], [i + 0.08, H2 - 0.14]] as const).map(([x, z]) => cam.p(x, y, z))); c.fillStyle = BOX.side; c.globalAlpha = 0.55; c.fill(); c.globalAlpha = 1 }
     const mid = cam.p(this.glass, y, 0.86 * k), R = mid.f * 0.68 * k
