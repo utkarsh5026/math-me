@@ -63,7 +63,7 @@ Quiet and tidy. Letters need concentration, so the lightest hand in the app.
 | Game | Endings today | Look | Voice to try | Watch out for | Status |
 |---|---|---|---|---|---|
 | **Cipher** | half | lift | A lock and paper tape. Perfect: the message taps out in full | | 💡 |
-| **Cryptic** | half | lift | The machine: a lever clunk, the drum's rumble, the track's clacks or the belt's ticks, a cough at a slip. Perfect: it adds a bell | | ✅ #215 |
+| **Cryptic** | shared | lift | The machine: a lever clunk, the drum's rumble, the track's clacks or the belt's ticks, a cough at a slip. Perfect: it adds a bell | | ✅ #215 |
 | **Fill-in** | shared | lift | Metal type: each letter knocks into place. Solved: the press comes down once | Don't mark cards that fit only one gap | 💡 |
 | **Groups** | shared | lift | Four bins that chew and swallow. Perfect: four happy burps, tuned | The chewing must be the same before a yes and a no | 💡 |
 | **Hive** | shared | lift | Garden: petals and bees. Every word found: the garden hums | | 💡 |
