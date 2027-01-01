@@ -39,9 +39,9 @@ const real = (level: Level, impossible?: boolean): Setup => { const b = generate
 const RING5: Edges = [[0, 1], [0, 2], [0, 3], [0, 4], [1, 2]]
 /** Small boards that show one moment each. The taps are real ones. */
 const MOMENTS: { label: string; of: () => Setup }[] = [
-  { label: 'Out of debt', of: () => ({ id: ++ids, edges: RING5, money: [0, 1, -1, -2, 3], par: null, auto: { tap: 4 } }) },
+  { label: 'Out of debt', of: () => ({ id: ++ids, edges: RING5, money: [0, 2, -1, -2, 3], par: null, auto: { tap: 1 } }) },
   { label: 'Into debt', of: () => ({ id: ++ids, edges: RING5, money: [2, 0, 1, -1, 1], par: null, auto: { tap: 1 } }) },
-  { label: 'Everyone gives', of: () => ({ id: ++ids, edges: RING5, money: [6, -1, -2, 1, -3], par: null, auto: { tap: 0 } }) },
+  { label: 'Gives to everyone', of: () => ({ id: ++ids, edges: RING5, money: [6, -1, -2, 1, -3], par: null, auto: { tap: 0 } }) },
   { label: 'A good evening', of: () => ({ id: ++ids, edges: RING5, money: [4, -1, 0, 1, -1], par: 1, auto: { tap: 0, stars: 2 } }) },
   { label: 'A perfect evening', of: () => ({ id: ++ids, edges: RING5, money: [4, -1, 0, 1, -1], par: 1, auto: { tap: 0, stars: 3 } }) },
   { label: 'Can’t be done', of: () => ({ ...real('Medium', true), auto: { proof: true } }) },
