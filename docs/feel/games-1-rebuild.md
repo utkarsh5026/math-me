@@ -239,7 +239,7 @@ Both play on today's show (`PancakeShow`), so the rules, par, hints and stars ar
 
 ## Beat Tables
 
-**Status:** ✅ #PRNUM, the pier at sunset, picked by the user · **Wave:** 2 · **Was:** 2 of 12, **now:** 11 · **Route:** E, real 3D · **Size:** M
+**Status:** ✅ #218, the pier at sunset, picked by the user · **Wave:** 2 · **Was:** 2 of 12, **now:** 11 · **Route:** E, real 3D · **Size:** M
 
 **Today.** `XyloStage` in `BeatPieces.tsx`: candy bars slide down three lanes at an even speed onto a line, and tapping the right one plays the tune's next note. The tune is good. The screen is three white columns.
 

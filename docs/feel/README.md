@@ -217,7 +217,7 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
-- 2027-01-01 · #PRNUM · **Beat Tables** is on a pier at sunset with a band that turns up as you keep the beat, from 2 to 11 of 12 by the builder's own count.
+- 2027-01-01 · #218 · **Beat Tables** is on a pier at sunset with a band that turns up as you keep the beat, from 2 to 11 of 12 by the builder's own count.
 - 2026-12-31 · #188 · **Liars** became a gallery of twenty different people who fidget while you think (picked from three lab looks: Gallery, House, Class photo), from 7 to 9 of 12 by the builder's own count. What they do can't depend on who lies: the show is never told, and a test swaps every kind and compares the frames. When a character mustn't give something away, don't promise it, leave it nowhere to come in.
 - 2026-12-31 · #181 · **Dots** became a lantern with a room for every colour, and its colours became fireflies (Fireflies, picked from three lab looks: Cut gem, With a face, Fireflies), from 5 to 10 of 12 by the builder's own count. Two of a colour cancel, and *they leave together* says that without a word. Every colour got a shape and keeps its place, so nothing needs colour alone. In a race the player is faster than any scene: each firefly turns its own room over when it lands, so however many are in the air the picture ends up right, and no tap ever waits.
 - 2026-12-31 · #182 · **Pop** got a sea creature in every bubble and a tank you look into, from 6 to 10 of 12 by the builder's own count. Picked from three lab looks (Big tank, Lagoon, Balloons).

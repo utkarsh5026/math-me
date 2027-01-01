@@ -134,7 +134,7 @@ Go one game at a time. If a game's look is being built, its sound moves up with 
 
 ## Log
 
-- 2027-01-01 · #PRNUM · Beat Tables' band is in the game: drums, bass, horn and maracas, one more for every five right in a row, and a last chord from whoever is there. **Nobody has checked the mix on a phone.**
+- 2027-01-01 · #218 · Beat Tables' band is in the game: drums, bass, horn and maracas, one more for every five right in a row, and a last chord from whoever is there. **Nobody has checked the mix on a phone.**
 - 2026-12-31 · #181 · Dots got its own sounds with its new look: a chirp on its own note for each colour, and a clear glass ping when two leave. The hum for one left says only what is lit. **Nobody has listened yet.**
 - 2026-12-31 · #196 · Make 24 got its own sounds with its new look: dough, a stamp, a scale and a bell. A join sounds the same whether it helps or not, and every miss sounds the same. They skipped the pick-by-ear step, and nobody has listened yet.
 - 2026-12-31 · #187 · The Drill scene got its sounds. The user picked Place (each strip's own material) and the quiet keypad tick from three voices and three ticks in the lab. All were rendered offline and matched to the loudness of the old right answer, since the first marimba was twice as loud as the rest and louder tends to win. A strip now says what happens in it (`say` in its `Look`), so its sounds can't drift from the picture.
