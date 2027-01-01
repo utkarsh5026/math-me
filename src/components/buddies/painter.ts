@@ -66,7 +66,7 @@ const FS = `#version 300 es
 precision highp float; precision highp sampler2DShadow; in vec3 w,n,mp,mn; in vec4 l,v; in float k,g; out vec4 o;
 uniform vec4 PU; uniform sampler2D P; uniform vec3 C,E,L,SUN,SKY,FLOOR,FOG,IN; uniform vec4 U,B[2]; uniform vec2 R; uniform ivec2 T; uniform sampler2DShadow D; uniform sampler2D Z;
 // A spotlight (where it hangs and how narrow; which way it points and whether it's on) and small lamps (where and how far; colour).
-uniform vec4 SA,SD,LA[4]; uniform vec3 LB[4]; uniform int LN;
+uniform vec4 SA,SD,LA[8]; uniform vec3 LB[8]; uniform int LN;
 // What it is made of: 0 anything, 1 frosted glass, 2 water; then the water's time, and the colour high in the sky.
 uniform vec2 KD; uniform vec3 TP;
 float noise(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
@@ -151,7 +151,7 @@ export class CastPainter implements Brush {
     this.worn.set(name, { t, of: img }); return t
   }
   constructor() {
-    const gl = this.cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'low-power' })
+    const gl = this.cv.getContext('webgl2', { antialias: true, alpha: true, powerPreference: 'low-power' })
     if (!gl) throw new Error('no WebGL 2')
     this.gl = gl
     // Start all three before asking about any: a phone can build them side by side, and asking makes it wait.
@@ -205,8 +205,8 @@ export class CastPainter implements Brush {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.viewport(0, 0, this.size, this.size); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(this.dark); gl.uniformMatrix4fv(this.u(this.dark, 'LP'), false, LP)
     const one = (p: WebGLProgram, i: Item) => { const q = i.slice; gl.uniformMatrix4fv(this.u(p, 'M'), false, i.m); gl.uniform4fv(this.u(p, 'K'), q?.by ?? [0, 0, 0, 0]); gl.uniform2f(this.u(p, 'R'), q?.from ?? -1, q?.to ?? 1); gl.uniform1i(this.u(p, 'BO'), i.bend ? 1 : 0); if (i.bend) { gl.uniform1fv(this.u(p, 'BN[0]'), i.bend.hang); gl.uniform3fv(this.u(p, 'BL'), i.bend.trail) } gl.uniform1i(this.u(p, 'HO'), i.hang ? 1 : 0); if (i.hang) gl.uniform4f(this.u(p, 'HG'), ...i.hang); const g = this.mesh(i.s); gl.bindVertexArray(g.a); return g.n }
     for (const i of this.list) if (i.shadow !== false) gl.drawElements(gl.TRIANGLES, one(this.dark, i), gl.UNSIGNED_SHORT, 0)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT)
-    gl.useProgram(this.sky); gl.depthMask(false); gl.uniform3fv(this.u(this.sky, 'A'), mood.top); gl.uniform3fv(this.u(this.sky, 'B'), mood.low); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT)
+    if (!mood.clear) { gl.useProgram(this.sky); gl.depthMask(false); gl.uniform3fv(this.u(this.sky, 'A'), mood.top); gl.uniform3fv(this.u(this.sky, 'B'), mood.low); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true) }
     const p = this.main
     gl.useProgram(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(this.u(p, 'D'), 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.bindSampler(1, this.plain); gl.uniform1i(this.u(p, 'Z'), 1); gl.uniform1i(this.u(p, 'P'), 2); gl.activeTexture(gl.TEXTURE2)
     gl.uniform4fv(this.u(p, 'B[0]'), Array.from({ length: 8 }, (_, i) => this.heads[i] ?? 0)); if (this.size < 1024) gl.uniform2i(this.u(p, 'T'), 4, 7); else gl.uniform2i(this.u(p, 'T'), 8, 14)
@@ -214,7 +214,7 @@ export class CastPainter implements Brush {
     for (const [k, v] of [['E', lens.eye], ['L', L], ['SUN', mood.sun], ['SKY', mood.sky], ['FLOOR', mood.floor], ['FOG', mood.low], ['TP', mood.top]] as const) gl.uniform3fv(this.u(p, k), v)
     const { spot, lamps = [] } = mood
     if (spot) { gl.uniform4f(this.u(p, 'SA'), ...spot.at, Math.cos(spot.wide)); gl.uniform4f(this.u(p, 'SD'), ...unit(sub(spot.to, spot.at)), 1) } else gl.uniform4f(this.u(p, 'SD'), 0, 0, 0, 0)
-    gl.uniform1i(this.u(p, 'LN'), Math.min(4, lamps.length)); lamps.slice(0, 4).forEach((q, k) => { gl.uniform4f(this.u(p, `LA[${k}]`), ...q.at, q.reach); gl.uniform3f(this.u(p, `LB[${k}]`), ...q.colour) })
+    gl.uniform1i(this.u(p, 'LN'), Math.min(8, lamps.length)); lamps.slice(0, 8).forEach((q, k) => { gl.uniform4f(this.u(p, `LA[${k}]`), ...q.at, q.reach); gl.uniform3f(this.u(p, `LB[${k}]`), ...q.colour) })
     const paint = (i: Item) => {
       // Sizes are the model's own, so grain is as fine on a small block as on a big table.
       const w = i.pic && this.wear(i.pic.name), len = (k: number) => Math.hypot(i.m[k], i.m[k + 1], i.m[k + 2])

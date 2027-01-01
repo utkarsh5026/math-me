@@ -5,13 +5,15 @@ import { Icon } from './icons'
 import type { Axis, Move } from '../lib/wrap'
 
 /**
- * Wrap's pieces, shared by the game (src/pages/Wrap.tsx) and its How to play
- * (WrapHowTo.tsx) so the demo looks exactly like the game: the gumdrop
- * critters and their hats, the board with its belts and arrows, the small
- * goal grid and the loop arrows of the reveal.
+ * Wrap drawn flat: the gumdrop critters and their hats, the board with its
+ * belts and arrows, the small goal grid and the loop arrows of the reveal.
+ * WrapStage.tsx shows this board where its 3D oasis can't be shown.
  */
 
 export type Mood = 'idle' | 'home' | 'wow' | 'dizzy' | 'sleepy' | 'worried' | 'cheer'
+/** What a gumdrop is saying. */
+export interface Bubble { id: number; tile: number; text: string }
+/** A line on the move, `off` squares further along than it really is. */
 export interface Drag { axis: Axis; index: number; off: number }
 
 export const NUB = 26
@@ -43,9 +45,9 @@ export function Goal({ n }: { n: number }) {
 }
 
 export interface BoardProps {
-  n: number; tiles: readonly number[]; drag: Drag | null; moods: Record<number, Mood>; blink: number | null
-  bubbles: { id: number; tile: number; text: string }[]; bodies?: Map<number, HTMLDivElement>; shake: number; shine: { k: number; lines: string[] }
-  loopsShown: number[][] | null; ring: Move | null; disabled: boolean; reduce: boolean; cellRef?: (cell: number) => void
+  n: number; tiles: readonly number[]; drag: Drag | null; moods: Readonly<Record<number, Mood>>
+  bubbles: readonly Bubble[]; shake: number; shine: { k: number; lines: string[] }
+  loopsShown: number[][] | null; ring: Move | null; disabled: boolean; reduce: boolean;
   onDown?: (e: PointerEvent<HTMLDivElement>) => void; onMove?: (e: PointerEvent<HTMLDivElement>) => void; onUp?: (e: PointerEvent<HTMLDivElement>) => void
   onNub?: (axis: Axis, index: number, k: 1 | -1) => void
   /** Marks one arrow for something to point at (How to play's ghost hand). */
@@ -57,7 +59,7 @@ export interface BoardProps {
  * times over, so a gumdrop sliding off one edge is already sliding in at the
  * other, and the board clips the rest. Chevrons at both ends of every line.
  */
-export function BoardView({ n, tiles, drag, moods, blink, bubbles, bodies, shake, shine, loopsShown, ring, disabled, reduce, cellRef, onDown, onMove, onUp, onNub, nubRef }: BoardProps) {
+export function BoardView({ n, tiles, drag, moods, bubbles, shake, shine, loopsShown, ring, disabled, reduce, onDown, onMove, onUp, onNub, nubRef }: BoardProps) {
   const [w, setW] = useState(0)
   const boardEl = useRef<HTMLDivElement>(null)
   const measure = useCallback((el: HTMLDivElement | null) => {
@@ -69,7 +71,13 @@ export function BoardView({ n, tiles, drag, moods, blink, bubbles, bodies, shake
     return () => ro.disconnect()
   }, [])
   const cell = w / n, N = w
-  useEffect(() => { if (cell) cellRef?.(cell) }, [cell, cellRef])
+  // Now and then somebody blinks.
+  const [blink, setBlink] = useState<number | null>(null)
+  useEffect(() => {
+    if (reduce) return
+    let t = 0; const id = window.setInterval(() => { setBlink(Math.floor(Math.random() * n * n)); t = window.setTimeout(() => setBlink(null), 140) }, 1300)
+    return () => { clearInterval(id); clearTimeout(t) }
+  }, [n, reduce])
   useEffect(() => {
     if (!shake || !boardEl.current || reduce) return
     animate(boardEl.current, { x: [0, -9, 9, -6, 6, 0] }, { duration: 0.4 })
@@ -83,7 +91,7 @@ export function BoardView({ n, tiles, drag, moods, blink, bubbles, bodies, shake
       pieces.push({ key: `t${t}`, tile: t, x: c * cell, y: r * cell, moving: false })
     }
     if (drag) {
-      const off = mod(drag.off, N)
+      const off = mod(drag.off * cell, N)
       for (let k = -n - 1; k <= 2 * n; k++) {
         const along = k * cell + off - N
         if (along < -cell || along > w) continue
@@ -132,7 +140,7 @@ export function BoardView({ n, tiles, drag, moods, blink, bubbles, bodies, shake
             return (
               <div key={p.key} className="absolute left-0 top-0" style={{ width: cell, height: cell, transform: `translate(${p.x}px, ${p.y}px)` }}>
                 <Gum tile={t} n={n} size={cell} mood={p.moving ? (m === 'idle' || m === 'home' ? 'wow' : m) : m} gaze={gaze} blink={blink === t}
-                  lean={p.moving ? -dir : 0} breathe={home && !reduce} bodyRef={p.moving ? undefined : el => { if (!bodies) return; if (el) bodies.set(t, el); else bodies.delete(t) }} />
+                  lean={p.moving ? -dir : 0} breathe={home && !reduce} hops={m === 'cheer' && !p.moving && !reduce} />
               </div>
             )
           })}
@@ -177,16 +185,17 @@ export function BoardView({ n, tiles, drag, moods, blink, bubbles, bodies, shake
  * number on its belly. Its eyes look towards home (or the way it's riding);
  * at home it smiles with happy eyes and gently breathes.
  */
-export function Gum({ tile, n, size, mood, gaze, blink, lean, breathe, bodyRef }: {
+export function Gum({ tile, n, size, mood, gaze, blink, lean, breathe, hops }: {
   tile: number; n: number; size: number; mood: Mood; gaze: { x: number; y: number }; blink: boolean; lean: number; breathe: boolean
-  bodyRef?: (el: HTMLDivElement | null) => void
+  /** Jumping for joy, one after another along the line. */
+  hops: boolean
 }) {
   const fam = FAMILY[Math.floor(tile / n) % FAMILY.length], [face, side, ink] = fam.tone
   const len = Math.hypot(gaze.x, gaze.y) || 1, px = (gaze.x / len) * 4, py = (gaze.y / len) * 4
   const ln = { fill: 'none', stroke: ink, strokeWidth: 4.5, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
   const closed = blink || mood === 'sleepy'
   return (
-    <div ref={bodyRef} className="relative h-full w-full" style={{ padding: size * 0.05, transformOrigin: '50% 90%' }}>
+    <motion.div className="relative h-full w-full" style={{ padding: size * 0.05 }} animate={{ y: hops ? [0, size * -0.26, 0, size * -0.06, 0] : 0 }} transition={hops ? { duration: 0.42, delay: (Math.floor(tile / n) + (tile % n)) * 0.07, ease: 'easeOut' } : { duration: 0 }}>
       <motion.div className="relative h-full w-full" style={{ transformOrigin: '50% 90%' }}
         animate={{ rotate: lean * 8, scale: breathe ? [1, 1.035, 1] : 1 }}
         transition={breathe ? { scale: { duration: 2.2, repeat: Infinity, delay: (tile % 7) * 0.3 }, rotate: { type: 'spring', stiffness: 400, damping: 18 } } : { type: 'spring', stiffness: 400, damping: 18 }}>
@@ -217,7 +226,7 @@ export function Gum({ tile, n, size, mood, gaze, blink, lean, breathe, bodyRef }
         </svg>
         {size > 40 && <span className="num absolute bottom-[7%] left-1/2 -translate-x-1/2 rounded-full bg-white/85 px-1.5 font-bold leading-4 text-deep" style={{ fontSize: size > 70 ? 13 : 11 }}>{tile + 1}</span>}
       </motion.div>
-    </div>
+    </motion.div>
   )
 }
 

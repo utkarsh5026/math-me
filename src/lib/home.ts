@@ -35,7 +35,7 @@ export const GROUPS: readonly Group[] = [
   { k: 'detective', title: 'Detective', pitch: 'Every clue counts. Work it out, never guess.', ask: 'Solve a mystery',
     modes: ['mines', 'liars', 'alibi', 'code', 'rule', 'onelie', 'balance', 'loop', 'bridges', 'dominoes', 'dots'] },
   { k: 'pi', title: 'Beat Ip', pitch: 'Two-player games. Ip plays well, so find its weak spot.', ask: 'Beat naughty Ip',
-    modes: ['nim', 'hex'] },
+    modes: ['nim', 'hex', 'cut'] },
   { k: 'memory', title: 'Memory and rhythm', pitch: 'Watch, listen, then play it back.', ask: 'Test my memory',
     modes: ['pattern', 'curtain', 'chime', 'keys', 'compass'] },
   { k: 'shapes', title: 'Shapes and numbers', pitch: 'Drag, fold and add your way to the answer.', ask: 'Play with shapes',
@@ -46,6 +46,7 @@ export const GROUPS: readonly Group[] = [
 
 /** Why each game is worth a try, in one line, shown with Pi's picks. A game without one shows its usual subtitle. */
 export const WHY: Partial<Record<PuzzleMode, string>> = {
+  cut: 'Saw your beams and bring Ip’s down with them. The last to cut wins.',
   pour: 'Measure 4 litres with a 3 and a 5. The first boards teach you.',
   slide: 'The classic sliding tiles, with a best score to chase.',
   compass: 'Remember where the buddies sit, then find them after the sky turns.',

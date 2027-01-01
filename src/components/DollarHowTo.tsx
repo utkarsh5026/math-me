@@ -1,31 +1,31 @@
+import { useMemo } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import HowTo, { type Aim } from './HowTo'
 import { CantBtn } from './PuzzleKit'
 import Mascot from './Mascot'
 import { Icon } from './icons'
-import { CoinFlight, Dweller, Lines, MoneySum, moodOf, type Mood } from './DollarPieces'
-import { adjacency, layout, solve, starsFor } from '../lib/dollar'
+import { MoneySum } from './DollarPieces'
+import DollarStage from './DollarStage'
+import type { VillageScene } from './dollarVillage'
+import { adjacency, solve, starsFor } from '../lib/dollar'
 import type { Shot } from '../lib/howto'
 import { DOLLAR_HOWTO, type DollarDemo, type DollarStep, type DollarTarget } from '../lib/dollarHowto'
 
-/** The Dollar Game's How to play: the steps in src/lib/dollarHowto.ts, drawn with the game's own villagers, lines and coins. */
+/** The Dollar Game's How to play: the steps in src/lib/dollarHowto.ts, played in the game's own village. */
 export default function DollarHowTo({ onClose }: { onClose: () => void }) {
   return <HowTo<DollarDemo, DollarTarget, DollarStep> title="Dollar Game" steps={DOLLAR_HOWTO} board={Board} onClose={onClose} />
 }
 
-/** A four-villager village only needs this much of the game's drawing box (hats at the top, money tags at the bottom). */
-const TOP = -1, H = 90
-/** The box the hand aims at around each villager, in drawing units. */
-const AIM = 24
 const noop = () => {}
 
-function Board(step: DollarStep, { demo: d }: Shot<DollarDemo, DollarTarget>, aim: Aim<DollarTarget>, still: boolean) {
-  const n = d.money.length, pts = layout(n), adj = adjacency(n, step.edges)
-  const par = step.goal ? solve(step.start.money, adj)?.par ?? null : null
-  // While the coins fly, the neighbours still show what they had: their amounts tick up as the coins land, as in the game.
-  const shown = d.money.map((m, v) => (d.give !== null && adj[d.give].includes(v) ? m - 1 : m))
-  const stars = d.end === 'won' ? starsFor(d.taps, par, false) : 0
+function Board(step: DollarStep, { demo }: Shot<DollarDemo, DollarTarget>, aim: Aim<DollarTarget>, still: boolean) {
+  return <Village key={step.caption} step={step} d={demo} aim={aim} still={still} />
+}
 
+function Village({ step, d, aim, still }: { step: DollarStep; d: DollarDemo; aim: Aim<DollarTarget>; still: boolean }) {
+  const par = useMemo(() => (step.goal ? solve(step.start.money, adjacency(step.start.money.length, step.edges))?.par ?? null : null), [step])
+  const stars = d.end === 'won' ? starsFor(d.taps, par, false) : 0
+  const scene = useMemo<VillageScene>(() => ({ edges: step.edges, money: d.money, taps: d.taps, by: d.give, end: d.end === 'won' ? { stars } : d.end }), [step, d, stars])
   return (
     <div style={{ minHeight: 380 }}>
       <div className="flex min-h-11 items-center justify-between gap-2">
@@ -46,26 +46,7 @@ function Board(step: DollarStep, { demo: d }: Shot<DollarDemo, DollarTarget>, ai
         )}
       </div>
 
-      <div className="relative mx-auto mt-1 w-full max-w-[250px]">
-        <svg viewBox={`0 ${TOP} 100 ${H}`} className="block h-auto w-full overflow-visible" aria-hidden>
-          <Lines pts={pts} edges={step.edges} />
-          {!still && d.give !== null && adj[d.give].map((u, i) => <CoinFlight key={`${d.taps}-${u}`} a={pts[d.give!]} b={pts[u]} i={i} />)}
-          {pts.map(([x, y], v) => {
-            const m = shown[v], sad = m < 0
-            const md: Mood = d.end === 'won' ? 'win' : d.end === 'cant' ? 'gloom' : d.give === v ? 'give' : moodOf(m)
-            // Eyes as in the game: everyone watches the giver, and those in debt eye their richest neighbour.
-            const target = d.give !== null && d.give !== v ? d.give : d.give === v ? null : sad ? adj[v].reduce((a, u) => (shown[u] > shown[a] ? u : a), adj[v][0]) : null
-            const gx = target === null ? 0 : pts[target][0] - x, gy = target === null ? 0 : pts[target][1] - y
-            const len = Math.hypot(gx, gy) || 1
-            return <Dweller key={v} v={v} x={x} y={y} money={m} mood={md} blink={false} px={(gx / len) * 0.75} py={(gy / len) * 0.6}
-              bounce={d.give === v ? d.taps : 0} nudge={false} reduce={still} settled={d.end !== null} onPress={noop} />
-          })}
-        </svg>
-        {pts.map(([x, y], v) => (
-          <span key={v} ref={aim(`v${v}`)} className="pointer-events-none absolute block -translate-x-1/2 -translate-y-1/2"
-            style={{ left: `${x}%`, top: `${((y - TOP) / H) * 100}%`, width: `${AIM}%`, height: `${(AIM / H) * 100}%` }} />
-        ))}
-      </div>
+      <DollarStage className="mt-1 max-w-[min(290px,max(30svh,calc(100svh-560px)))]" scene={scene} label={`${step.caption}. ${step.sub.replace(/[*_]/g, '')}`} aim={v => aim(`v${v}`)} />
 
       {step.cant && (
         <div className="relative mx-auto mt-2 min-h-24 w-full">

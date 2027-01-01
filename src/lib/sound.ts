@@ -496,14 +496,33 @@ export const sfx = {
   square() { if (!on()) return; [392, 784, 1568].forEach((f, i) => tone(f, i * 0.05, 0.1, 'triangle', 0.12)) },
   /** Gate Runner: the wall breaks, a low boom and a crumble of short knocks (win or levelUp follows). */
   crumble() { if (!on()) return; tone(130, 0, 0.25, 'sine', 0.2, 55); [300, 240, 280, 200, 260].forEach((f, i) => tone(f, 0.05 + i * 0.04, 0.04, 'square', 0.035)) },
-  /** Dollar Game: money leaves a villager, a soft whoosh that dips lower the more lines it goes down. */
-  give(lines = 1) { if (!on()) return; tone(540, 0, 0.09, 'sine', 0.08, Math.max(360 - lines * 20, 200)) },
-  /** Dollar Game: a coin lands, a ding a little higher for each coin of the same tap. */
+  /** Gate Runner: a seat fills, a ding a little higher for each one of the same bus. */
   coinLand(i = 0) { if (!on()) return; tone(1320 + i * 90, 0, 0.06, 'triangle', 0.05, 1760 + i * 90) },
-  /** Dollar Game: a villager slips into debt. */
-  intoDebt() { if (!on()) return; tone(300, 0, 0.2, 'sine', 0.1, 170) },
-  /** Dollar Game: a villager climbs out of debt. */
-  outOfDebt() { if (!on()) return; tone(880, 0, 0.07, 'triangle', 0.07); tone(1175, 0.07, 0.09, 'triangle', 0.07) },
+  /** Dollar Game: a coin leaves the doorstep, a dry little tick as the house gives. */
+  dollarLeave(i = 0) { if (!on()) return; tone(700 - i * 24, 0, 0.05, 'triangle', 0.05, 520 - i * 20); hiss(0, 0.03, 0.03, 3200, 1400) },
+  /** Dollar Game: coins roll down the paths, a soft ratchet. */
+  dollarRoll() { if (!on()) return; for (let k = 0; k < 5; k++) tone(1500 + (k % 2) * 160, 0.1 + k * 0.045, 0.018, 'triangle', 0.016) },
+  /** Dollar Game: a coin clinks on the next doorstep. It climbs with the coin, never with the house, so it can't point at anybody. `paid`: it paid for a patch, which rips off the roof. */
+  dollarLand(i = 0, paid = false) { if (!on()) return; const f = 1760 + i * 110; tone(f, 0, 0.09, 'sine', 0.08); tone(f * 1.51, 0.004, 0.14, 'sine', 0.045); tone(f * 2.3, 0, 0.03, 'triangle', 0.03); if (paid) { hiss(0, 0.09, 0.09, 1800, 5200); tone(420, 0, 0.06, 'triangle', 0.05, 760) } },
+  /** Dollar Game: a villager slips into debt and the lamp goes out. */
+  dollarOut() { if (!on()) return; hiss(0, 0.22, 0.07, 1600, 300); tone(330, 0.02, 0.22, 'sine', 0.09, 196) },
+  /** Dollar Game: a villager is out of debt, the latch, the door and a warm two-note hello. */
+  dollarDoor() { if (!on()) return; tone(950, 0, 0.02, 'square', 0.02); hiss(0.02, 0.1, 0.035, 900, 1900); tone(659.25, 0.07, 0.14, 'triangle', 0.1); tone(987.77, 0.16, 0.24, 'triangle', 0.1) },
+  /** Dollar Game: nobody is in debt and dusk falls, one long breath out. */
+  dollarDusk() { if (!on()) return; tone(261.63, 0, 1.3, 'sine', 0.07, 196); tone(392, 0.1, 1.2, 'sine', 0.05, 329.63) },
+  /** Dollar Game: the `i`th villager comes to the door, each a step higher. */
+  dollarLight(i = 0) { if (!on()) return; const f = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66][i % 7]; tone(f, 0, 0.28, 'triangle', 0.11); tone(f * 2, 0.01, 0.16, 'sine', 0.04) },
+  /** Dollar Game: the village cheers, or for three stars it lands on one chord and the band plays a dance. */
+  dollarDance(stars = 3) {
+    if (!on()) return
+    if (stars < 3) { [523.25, 659.25, 783.99].forEach((f, i) => tone(f, i * 0.07, 0.3, 'triangle', 0.1)); for (let k = 0; k < 5; k++) { const f = 420 + ((k * 3) % 7) * 55; tone(f, 0.16 + k * 0.06, 0.09, 'triangle', 0.045, f * 1.4) } return }
+    for (const f of [261.63, 329.63, 392, 523.25]) tone(f, 0, 0.9, 'triangle', 0.08); boom(98, 0, 0.3, 0.22, 60)
+    const tune = [659, 784, 880, 784, 1047, 880, 784, 659, 587, 659, 784, 1047]; tune.forEach((f, i) => { const t = 0.42 + i * 0.208; tone(f, t, 0.15, 'triangle', 0.085); if (i % 2 === 0) { tone(i % 4 ? 196 : 130.8, t, 0.14, 'triangle', 0.1); hiss(t + 0.104, 0.03, 0.025, 5000, 3000) } })
+  },
+  /** Dollar Game: "Can't be done", a coin and a patch cancel out. */
+  dollarPair(i = 0) { if (!on()) return; tone(880 + (i % 8) * 45, 0, 0.05, 'triangle', 0.07, 660) },
+  /** Dollar Game: "Can't be done", what is left over, which will always be there. */
+  dollarSum() { if (!on()) return; tone(392, 0, 0.2, 'triangle', 0.12, 370); tone(261.63, 0.18, 0.5, 'triangle', 0.12); boom(110, 0.18, 0.25, 0.16, 80) },
   /** Dollar Game: a villager's voice, pitched by who it is, rising when happy and falling when sad. */
   villager(who = 0, happy = true) {
     if (!on()) return
@@ -597,7 +616,7 @@ export const sfx = {
   popMiss() { if (!on()) return; tone(420, 0, 0.05, 'sine', 0.04, 300) },
   /** Pop: a new rule and a new batch, two bubbly rising blips like bubbles leaving a wand. */
   wave() { if (!on()) return; tone(440, 0, 0.09, 'sine', 0.1, 660); tone(660, 0.09, 0.11, 'sine', 0.1, 990) },
-  /** Wrap: a gumdrop rides over the edge and back in, a little "wheee" that glides up about an octave (a touch higher for each row). */
+  /** A little "wheee" that glides up about an octave, a touch higher for each row. */
   wheee(row = 0) { if (!on()) return; const f = 640 + row * 60; tone(f, 0, 0.16, 'triangle', 0.06, f * 2.1) },
   /** Wrap: a gumdrop's voice, a squeaky blip pitched by its row; it rises when happy and droops when worried. */
   gum(row = 0, happy = true) {
@@ -605,6 +624,24 @@ export const sfx = {
     const f = 700 + row * 70
     tone(f, 0, 0.06, 'square', 0.025, happy ? f * 1.3 : f * 0.8)
     tone(happy ? f * 1.5 : f * 0.75, 0.07, 0.07, 'triangle', 0.05, happy ? f * 1.7 : f * 0.6)
+  },
+  /** Wrap: a line hops a square over the sand, a soft pat for each. */
+  wrapHop(n = 3) { if (!on()) return; for (let i = 0; i < n; i++) { tone(330 + i * 26, i * 0.022, 0.035, 'sine', 0.05, 250); hiss(i * 0.022, 0.025, 0.018, 1500, 800) } },
+  /** Wrap: somebody dives down a burrow, a squeal that goes muffled as they drop. */
+  wrapDive(row = 0) { if (!on()) return; const f = 640 + row * 60; tone(f, 0, 0.09, 'triangle', 0.06, f * 1.9); tone(f * 0.9, 0.09, 0.16, 'sine', 0.035, f * 0.45); hiss(0.05, 0.12, 0.03, 1400, 350) },
+  /** Wrap: they pop up at the other end, a cork out of the sand. */
+  wrapPop(row = 0) { if (!on()) return; const f = 420 + row * 40; tone(f, 0, 0.06, 'sine', 0.09, f * 2.3); hiss(0, 0.05, 0.03, 2600, 1200) },
+  /** Wrap: somebody is in their own dish, clay set down on glaze. Pitched by family, never by how many are home, or it would say which move is best. */
+  wrapHome(row = 0) { if (!on()) return; const f = 523.25 + row * 65; tone(f, 0, 0.1, 'triangle', 0.1); tone(f * 2.76, 0, 0.05, 'sine', 0.035) },
+  /** Wrap: a whole line is home, its family rattles off three notes together. */
+  wrapFamily(row = 0) { if (!on()) return; const f = 523.25 * Math.pow(2, (row * 2) / 12); [1, 1.26, 1.5].forEach((k, i) => { tone(f * k, i * 0.07, 0.13, 'triangle', 0.1); tone(f * k * 2, i * 0.07, 0.05, 'square', 0.014, f * k * 2.5) }) },
+  /** Wrap: everybody is home and giggles, all over the place. For three stars they giggle in tune, and it ends on a chord. */
+  wrapWon(full = false) {
+    if (!on()) return
+    if (!full) { for (let i = 0; i < 6; i++) { const f = 620 + ((i * 3) % 5) * 83; tone(f, i * 0.085, 0.07, 'triangle', 0.07, f * 1.35) } tone(523.25, 0.54, 0.35, 'triangle', 0.1); tone(392, 0.54, 0.35, 'triangle', 0.08); return }
+    const tune = [523.25, 659.25, 783.99, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5]
+    tune.forEach((f, i) => { const t = i * 0.13; for (const o of [0, 0.05]) tone(f * (o ? 1.5 : 1), t + o, 0.07, 'triangle', o ? 0.045 : 0.09, f * (o ? 1.6 : 1.12)); if (i % 3 === 0) boom(110, t, 0.14, 0.12, 80) })
+    for (const f of [523.25, 659.25, 783.99, 1046.5, 2093]) tone(f, 1.2, 0.9, 'triangle', f > 2000 ? 0.035 : 0.075)
   },
   /** Ladder: a letter tile turns over like a split-flap board, two tiny clicks and a soft card thud, a little lower for each letter along. */
   flap(i = 0) { if (!on()) return; tone(1900 - i * 80, 0, 0.018, 'square', 0.03); tone(1300 - i * 60, 0.024, 0.018, 'square', 0.025); tone(260, 0.012, 0.05, 'sine', 0.08, 160) },

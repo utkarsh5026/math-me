@@ -9,6 +9,8 @@ Sculpts the lab's characters in Blender: cast.py (Kitchen) into cast.bin and pi.
     python src/lab/blender/build.py pastme     (Past Me's two worlds, into pastme.bin; needs FONT)
     python src/lab/blender/build.py dough      (Make 24's, into dough.bin; dough.py says what else it needs)
     python src/lab/blender/build.py beat       (Beat Tables', into beat.bin; its sky is beat_sky.py)
+    python src/lab/blender/build.py wrap       (Wrap's two worlds, into wrap.bin)
+    python src/lab/blender/build.py village    (the Dollar Game's two villages, into village.bin; needs FONT)
 
 Everything is in the game's own space (x right, y up, z towards you) and sits
 around the same middle as the solid it stands in for, so the scene's own

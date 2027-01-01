@@ -2,7 +2,7 @@
 
 A plan for giving MathMe's games better characters with Blender, written so an agent can take one step and build it. Started 31 December 2026.
 
-**Status: Pi and Ip are in the app** (Home, the opening, Nim and Hex), from a kit any game can use: see [Using Pi and Ip in a game](#using-pi-and-ip-in-a-game). The Kitchen cast is still only in the lab (`/lab/kitchen-blender`). Numbers marked *proposed* are starting points, not measurements.
+**Status: Pi and Ip are in the app** (Home, the opening, Nim, Hex, Cut and every results screen), from a kit any game can use: see [Using Pi and Ip in a game](#using-pi-and-ip-in-a-game). The Kitchen cast is still only in the lab (`/lab/kitchen-blender`). Numbers marked *proposed* are starting points, not measurements.
 
 **How this fits.** [`docs/blender/`](../blender/README.md) is the goal of redesigning every game with Blender, and holds the order. [`docs/feel/`](../feel/README.md) plans each game's stage and moments. This folder is about who stands on it. When a game is lifted, do its characters with it. `CLAUDE.md` always wins.
 
@@ -90,14 +90,14 @@ import Buddy, { BuddyFace } from '../components/buddies/Buddy'
 - **`Buddy`** for the one who is talking, 80 points or bigger, one on a screen. `crown` puts the crown on. The page shows the still face until it is ready, and for good where 3D can't run.
 - **`BuddyFace`** for anything smaller, for several at once, and in How to play. It has the 16 feelings in `faces.ts`; `feelOf(mood)` turns one of the drawn Pi's moods into a feeling.
 - **Who:** Pi helps, Ip opposes. A game without an opponent never has Ip.
-- **What it costs:** nothing until a screen shows one, then about 210 KB once for all of them together (models 188 KB, code about 20 KB), and about 90 KB for a sheet of still faces.
+- **What it costs:** nothing until a screen shows one, then about 220 KB once for all of them together (models 196 KB, code about 20 KB), and about 90 KB for a sheet of still faces.
 - **How it stays quick:** `useBuddies.ts` draws only while the canvas is on screen and nothing covers it, at half the frames while they only wait, and `pace.ts` makes the picture simpler when frames come too slowly.
 
 After changing a model: `build.py` (needs Blender's Python), then `pack.py` (needs only numpy), then `pictures.mjs` for the still ones, all in `src/lab/blender/`. `buddies.test.ts` acts out every feeling and scene, and fails if one draws a model the app doesn't ship.
 
 ## Next
 
-**The other games.** They still show the drawn Pi (`Mascot.tsx`), so today the app has two Pis. Take them a few at a time, the ones where Pi talks first: Balance, One Lie, Pi Cheats and Boss Battle. **Cut** is played against Pi too, so there it should become Ip, on the building site. The results screen is done.
+**The other games.** They still show the drawn Pi (`Mascot.tsx`), so today the app has two Pis. Take them a few at a time, the ones where Pi talks first: Balance, One Lie, Pi Cheats and Boss Battle. The results screen and Cut are done.
 
 **More idle scenes, for a branch of their own.** Try them at `/lab/scenes`; each is a list of cues in `scenes.ts`. Ideas:
 
@@ -226,6 +226,7 @@ Reduced motion: no bobbing or breathing, but faces still change, because they te
 
 ## Log
 
+- 2026-12-31 · **Cut** is played against Ip now, alive on the building site itself (`SiteShow`, over the board on a see-through canvas: `clear` in a `Mood`). Two new models, `hardhat` and `saw`. It stands on the dirt in front, so it never covers a beam while you think. Pi keeps the coaching. How to play uses the still faces.
 - 2026-12-31 · **The third star has its own finale**, asked for by the user so that full marks feel much better than two. It shivers before Pi goes for it, flies to the middle twice its size in wheeling gold rays, then slams home: a thud, a ring of sparks, all three stars hop in a wave and gold stars rain over the page. It still ends inside four seconds, and reduced motion shows the stars in place as before.
 - 2026-12-31 · #193 · **C8: Nim is played at Ip's table**, picked by the user from a playable lab prototype and then built. A cloth, plates, bowls and macarons made in Blender (`table.py`, 18 KB to download), macarons that tumble by real physics, and Ip hopping over to what it wants. The first version stretched Ip's arm across the table and the user found it weird: **an arm never gets longer; walk the character there first** (`grab` on `PiBody`, up to `ARM`). `useBuddies` can now fetch a game's own code and models with them (`also`).
 - 2026-12-31 · **The smooth look is in the app**, everywhere Pi and Ip are 3D, and in the still pictures. The user compared it with the old one side by side: "it feels smooth, put this look into the real app". They want things to look smooth, and no fur. `painter.ts` lights them the way Blender's film light does: shadows that soften with distance, light that wraps round skin and cloth, a soft lamp in shiny things. The star, mitten and cloud are rounder. On a test machine with no graphics chip a picture takes about 1.5 times as long to draw; the step for slow phones in `pace.ts` also uses fewer shadow samples, which brings it back near the old cost. The prototype is deleted. It also had 54 sweets falling by Blender's physics, worked out once and kept as positions (60 KB zipped), an idea for Nim's bowl: see `smooth.py` and `smoothToy.ts` in commit 73df41e.

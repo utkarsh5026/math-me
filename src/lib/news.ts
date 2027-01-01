@@ -36,6 +36,10 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'wrap-burrows', date: '2027-01-01', kind: 'update', to: '/wrap', title: 'Wrap: down the burrow!',
+    text: 'The gumdrops live in an oasis now. Push one over the edge and it dives underground. Watch the bump run back and see who pops up.' },
+  { id: 'dollar-popup', date: '2027-01-01', kind: 'update', to: '/dollar', title: 'The Dollar Game pops up',
+    text: 'The village is a pop-up book now. Pay off a debt and that house stands up and lights its lamp. Clear them all and everyone dances.' },
   { id: 'ladder-climb', date: '2027-01-01', kind: 'update', to: '/ladder', title: 'Ladder goes up, up, up',
     text: 'Pi hauls itself onto every rung while the grass, the roof tops and the clouds sink away. Get to the top of a relay and you\'re up with the stars.' },
   { id: 'ladder-retry', date: '2027-01-01', kind: 'update', to: '/ladder', title: 'Try that ladder again',
@@ -54,6 +58,8 @@ export const NEWS: readonly NewsItem[] = [
     text: 'Each bin has a face now and chews on its fourth word for a second before it gulps it down or spits all four back. Feed them and see who grins.' },
   { id: 'curtain-theatre', date: '2026-12-31', kind: 'update', to: '/curtain', title: 'Curtain: Ip takes the stage',
     text: 'A real theatre now, and Ip does the trick. It teases, Pi whispers back from the seat beside you. Sort a row in par and see what happens to the hat.' },
+  { id: 'cut-ip', date: '2026-12-31', kind: 'update', to: '/cut', title: 'Ip has a saw now!',
+    text: 'Naughty Ip put on a helmet and moved into Cut. Outlast it without any coaching, and the crane carries it off.' },
   { id: 'pancakes-picnic', date: '2026-12-31', kind: 'update', to: '/pancakes', title: 'Pancakes: Pi can fly!',
     text: 'It\'s a picnic now, and Pi flies the spatula. Watch the pancakes slip off one by one, and see why the pile turns round.' },
   { id: 'liars-gallery', date: '2026-12-31', kind: 'update', to: '/liars', title: 'Liars: bored of waiting',
