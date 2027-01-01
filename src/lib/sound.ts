@@ -151,6 +151,16 @@ export const sfx = {
   twins(count = 1) { if (!on()) return; for (let k = 0; k < Math.min(count, 10); k++) { const f = 660 * Math.pow(2, (k * 2) / 12); tone(f, k * 0.045, 0.07, 'sine', 0.12, f * 1.8) } },
   /** Sum Trail: the board lands after gravity. A soft low thud gliding down. */
   fall() { if (!on()) return; tone(180, 0, 0.09, 'sine', 0.14, 90) },
+  /** Sum Trail: a number lands, `at` seconds from now. Each has its own tock: the bigger the number, the heavier and lower. */
+  trailTock(v: number, at = 0, k = 1) { if (!on()) return; const f = 820 * 2 ** (-(Math.min(Math.max(v, 1), 12) - 1) * 1.6 / 12); hiss(at, 0.022, 0.08 * k, 4200, 900); tone(f, at, 0.07, 'triangle', 0.13 * k, f * 0.82); tone(f * 2.7, at, 0.025, 'sine', 0.035 * k) },
+  /** Sum Trail: the board jumps as a trail clears, `at` seconds from now. A two- or three-number trail is a soft bump; seven or more is a slam. */
+  trailJump(len: number, at = 0) { if (!on()) return; const k = Math.min(1, Math.max(0, (len - 2) / 6)); boom(150 - 50 * k, at, 0.12 + 0.24 * k, 0.08 + 0.22 * k, 55); if (k > 0.4) hiss(at, 0.1 + 0.12 * k, 0.05 * k, 1800, 200) },
+  /** Sum Trail: the line makes the target exactly. A combination lock's click, then a held hum, a note lower at par. */
+  trailLock(atPar = false) { if (!on()) return; tone(2400, 0, 0.018, 'square', 0.04); tone(1500, 0.035, 0.02, 'square', 0.035); hiss(0.035, 0.02, 0.05, 5000, 1500); const f = atPar ? 349 : 392; tone(f, 0.06, 0.6, 'sine', 0.08); tone(f * 2, 0.06, 0.4, 'triangle', 0.025) },
+  /** Sum Trail: the line goes past the target. It creaks as it stretches, cracks, and both halves whip back. */
+  trailSnap() { if (!on()) return; tone(420, 0, 0.11, 'sawtooth', 0.025, 760); hiss(0.11, 0.035, 0.14, 7000, 2500); tone(1700, 0.11, 0.025, 'square', 0.04); tone(1300, 0.13, 0.13, 'sine', 0.05, 260); tone(1100, 0.15, 0.13, 'sine', 0.045, 240) },
+  /** Sum Trail's hunt: the last board drops in with a thud, `at` seconds from now. */
+  trailHunt(at = 0) { if (!on()) return; boom(110, at, 0.42, 0.26, 45); hiss(at, 0.12, 0.07, 1400, 150) },
   /**
    * Pour: water runs for `dur` seconds and takes a jug from `f0` to `f1` full.
    * The note is the air still in the jug, so it climbs as the jug fills. It
