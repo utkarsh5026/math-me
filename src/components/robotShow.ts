@@ -98,26 +98,26 @@ export class RobotShow {
   hist: number[][] = []
   sel: number
   state: 'play' | 'home' = 'play'
-  private aids: Aids = { glow: [], next: null }
-  private moods: (Mood | null)[] = []
-  private readonly clock = new Clock()
-  private readonly bits: Bits
-  private cam: Cam
-  private dice = seeded(11)
-  private queue: { i: number; d: number }[] = []
-  private bots: Bot[]
-  private walls: Wall[] = []
+  protected aids: Aids = { glow: [], next: null }
+  protected moods: (Mood | null)[] = []
+  protected readonly clock = new Clock()
+  protected readonly bits: Bits
+  protected cam: Cam
+  protected dice = seeded(11)
+  protected queue: { i: number; d: number }[] = []
+  protected bots: Bot[]
+  protected walls: Wall[] = []
   /** Each piece's own springs: a bumper's twang, a door's swing and rattle, a portal's pulse, a pad's stretch. */
-  private fx: { a: number; v: number; b: number; sx: number; sy: number }[]
-  private skids: Skid[] = []
-  private star = { z: 0.3, up: 0, spin: 0, on: -1 }
-  private spots = 1
+  protected fx: { a: number; v: number; b: number; sx: number; sy: number }[]
+  protected skids: Skid[] = []
+  protected star = { z: 0.3, up: 0, spin: 0, on: -1 }
+  protected spots = 1
   /** The robot a scene is turning (Zip's spin at home), which doesn't turn back by itself. */
-  private driving = -1
-  private awake = 1
-  private quiet = 0
-  private W = 1
-  private Hh = 1
+  protected driving = -1
+  protected awake = 1
+  protected waited = 0
+  protected W = 1
+  protected Hh = 1
 
   constructor(o: Options) {
     this.o = o
@@ -132,7 +132,7 @@ export class RobotShow {
   }
 
   /** Bricks along every wall: the border and the inner ones, two to a square. */
-  private build() {
+  protected build() {
     const b = this.o.board, n = b.n, half = THICK / 2, add = (along: 'x' | 'y', at: number, from: number, h: number, key: string) => {
       for (let k = 0; k < 2; k++) {
         const s = from + k * 0.5 + 0.015, e = from + k * 0.5 + 0.485
@@ -158,8 +158,8 @@ export class RobotShow {
   get n() { return this.o.board.n }
   /** With reduced motion there is nothing to repaint once everything has settled. */
   get resting() { return !!this.o.calm && this.awake <= 0 }
-  private tell(e: Tell) { this.awake = 1; this.o.tell?.(e) }
-  private xy(c: number) { return [(c % this.n) + 0.5, Math.floor(c / this.n) + 0.5] as const }
+  protected tell(e: Tell) { this.awake = 1; this.o.tell?.(e) }
+  protected xy(c: number) { return [(c % this.n) + 0.5, Math.floor(c / this.n) + 0.5] as const }
 
   /** The theme or the motion setting changed: carry on with the board as it stands. */
   setLook(dark: boolean, calm: boolean) { if (dark !== !!this.o.dark) this.back = null; this.o.dark = dark; this.o.calm = calm; this.clock.calm = calm; this.bits.calm = calm; this.awake = 1 }
@@ -174,7 +174,7 @@ export class RobotShow {
   /** Picks a robot: its spots light up and it gives a little hop. */
   pick(i: number) {
     if (this.state !== 'play' || i < 0 || i >= this.pos.length) return
-    this.sel = i; this.awake = 1; this.quiet = 0
+    this.sel = i; this.awake = 1; this.waited = 0
     // A little hop that keeps out of the clock, so it never holds up a move.
     if (!this.o.calm && !this.busy) this.bots[i].hopT = 0.24
     this.tell({ k: 'pick', i })
@@ -197,13 +197,13 @@ export class RobotShow {
   }
 
   /** Drops every scene and puts each robot down where it stands. */
-  private still() {
+  protected still() {
     this.clock.clear(); this.queue = []; this.clock.hurry = false; this.bits.clear(); this.skids = []; this.driving = -1
     this.fx.forEach(f => { f.a = f.v = f.b = 0; f.sx = f.sy = 1 })
     for (const w of this.walls) w.dx = w.dy = w.v = 0
     if (this.state === 'play') { this.star.up = 0; this.star.on = -1 }
   }
-  private place() {
+  protected place() {
     this.bots.forEach((b, i) => { const [x, y] = this.xy(this.pos[i]); Object.assign(b, { x, y, z: 0, yaw: 0, pitch: 0, roll: 0, sx: 1, sy: 1, sz: 1, size: 1, pv: 0, rv: 0, vx: 0, vy: 0, vz: 0, hop: 0, hopT: 0, arm: 0, spinV: 0, moving: false, expr: null, exprFor: 0 }) })
   }
 
@@ -215,9 +215,9 @@ export class RobotShow {
   }
 
   /** A face for a moment, over whatever the page has chosen. */
-  private pull(b: Bot, f: Face, s: number) { b.expr = f; b.exprFor = s }
+  protected pull(b: Bot, f: Face, s: number) { b.expr = f; b.exprFor = s }
   /** A squash along the way it is going (dc, dr): flatter that way, fatter the others. `k` above 0 squashes, below 0 stretches. */
-  private squash(b: Bot, dc: number, dr: number, k: number) {
+  protected squash(b: Bot, dc: number, dr: number, k: number) {
     const fat = 1 + k * 0.55
     b.lx = dc; b.ly = dr
     if (dc) { b.sx = 1 - k; b.sy = fat; b.sz = fat } else if (dr) { b.sy = 1 - k; b.sx = fat; b.sz = fat } else { b.sz = 1 - k; b.sx = b.sy = fat }
@@ -227,9 +227,9 @@ export class RobotShow {
   // ---------- the scenes ----------
 
   /** Works out a slide with the rules, then stages it. */
-  private play(i: number, d: number) {
+  protected play(i: number, d: number) {
     const b = this.o.board, n = this.n, from = this.pos.slice(), t = trace(n, b.walls, from, i, d, b.pieces), bot = this.bots[i]
-    this.quiet = 0
+    this.waited = 0
     if (t.to === from[i]) { this.strain(i, d, !!t.path[0].shut, t.path[0].door); return }
     const np = from.slice(); np[i] = t.to
     this.hist.push(from); this.pos = np; this.sel = i
@@ -296,13 +296,13 @@ export class RobotShow {
   }
 
   /** A point along a path, `s` steps in. */
-  private along(path: Step[], s: number) {
+  protected along(path: Step[], s: number) {
     const k = Math.min(path.length - 1, Math.floor(s)), u = s - k, a = this.xy(path[k].cell), b = this.xy(path[Math.min(path.length - 1, k + 1)].cell)
     return path[Math.min(path.length - 1, k + 1)].event === 'warp-out' ? (u < 0.5 ? a : b) : [lerp(a[0], b[0], u), lerp(a[1], b[1], u)]
   }
 
   /** Two dark marks where its wheels bit the floor. */
-  private skid(x: number, y: number, d: number) {
+  protected skid(x: number, y: number, d: number) {
     if (this.o.calm) return
     const D = DIRS[d], ox = -D.dr * 0.3, oy = D.dc * 0.3
     for (const s of [-1, 1]) this.skids.push({ x1: x + ox * s - D.dc * 0.3, y1: y + oy * s - D.dr * 0.3, x2: x + ox * s + D.dc * 0.1, y2: y + oy * s + D.dr * 0.1, t: 0 })
@@ -311,7 +311,7 @@ export class RobotShow {
   }
 
   /** The slide is over: what it ran into feels it. */
-  private land(i: number, d: number, on: Stop, hit: number, cells: number, end: Step) {
+  protected land(i: number, d: number, on: Stop, hit: number, cells: number, end: Step) {
     const bot = this.bots[i], D = DIRS[d], [x, y] = this.xy(this.pos[i])
     bot.x = x; bot.y = y; bot.z = 0; bot.size = 1; bot.spinV = 0; bot.moving = false
     this.tell({ k: 'stop', i, on, hit, cells })
@@ -341,7 +341,7 @@ export class RobotShow {
   }
 
   /** The bricks of the wall on side d of a cell jolt one after another. */
-  private jolt(cell: number, d: number, big: number) {
+  protected jolt(cell: number, d: number, big: number) {
     const n = this.n, r = Math.floor(cell / n), c = cell % n, D = DIRS[d]
     // The border stands still (it is painted once); only the walls inside the room shake.
     if (r + D.dr < 0 || r + D.dr >= n || c + D.dc < 0 || c + D.dc >= n) { this.clock.jolt(0.08 * big); return }
@@ -351,7 +351,7 @@ export class RobotShow {
   }
 
   /** It can't move: it pushes at what stops it, face screwed up, wheels spinning. */
-  private strain(i: number, d: number, shut: boolean, door?: number) {
+  protected strain(i: number, d: number, shut: boolean, door?: number) {
     const bot = this.bots[i], D = DIRS[d]
     this.tell({ k: 'strain', i, dir: d, shut })
     if (this.o.calm) return
@@ -366,7 +366,7 @@ export class RobotShow {
   }
 
   /** Zip on the star: it jumps, the star goes up with it, and whoever helped gets a high five. */
-  private home() {
+  protected home() {
     const z = this.bots[0], helpers = this.helpers()
     this.star.on = 0
     if (this.o.calm) { this.tell({ k: 'home' }); helpers.forEach(i => this.tell({ k: 'five', i })); return }
@@ -399,7 +399,7 @@ export class RobotShow {
     this.clock.at(1.05 + helpers.length * 0.45, () => { this.bits.spray('paper', 26, this.bots[0].x, this.bots[0].y, 0.8, 2.4, PAPER, 0.1, 1.6) })
   }
   /** A puff where something lands from a hop. */
-  private land0(b: Bot) { this.bits.spray('puff', 4, b.x, b.y + 0.2, 0.03, 0.6, ['#ffffff'], 0.07, 0.35, 0.3) }
+  protected land0(b: Bot) { this.bits.spray('puff', 4, b.x, b.y + 0.2, 0.03, 0.6, ['#ffffff'], 0.07, 0.35, 0.3) }
 
   /** Every robot but Zip that moved on this board. */
   helpers() {
@@ -417,7 +417,7 @@ export class RobotShow {
     this.awake = this.busy || this.bots.some(b => b.say) ? 1.5 : this.awake - dt
   }
 
-  private springs(d: number) {
+  protected springs(d: number) {
     const sp = (x: number, v: number, k: number, c: number) => v + (-x * k - v * c) * d
     for (const b of this.bots) {
       b.pv = sp(b.pitch, b.pv, 300, 11); b.pitch = clamp(b.pitch + b.pv * d, -0.45, 0.45)
@@ -437,9 +437,9 @@ export class RobotShow {
   }
 
   /** Blinks, faces, eyes, fidgets while you think, speech bubbles, and the skid marks fading. */
-  private live(dt: number, d: number) {
+  protected live(dt: number, d: number) {
     const calm = !!this.o.calm, rest = !this.busy && this.state === 'play'
-    this.quiet = rest ? this.quiet + dt : 0
+    this.waited = rest ? this.waited + dt : 0
     this.spots += ((rest ? 1 : 0) - this.spots) * (calm ? 1 : Math.min(1, dt * 14))
     this.star.spin += calm ? 0 : dt * 1.6
     this.bots.forEach((b, i) => {
@@ -519,7 +519,7 @@ export class RobotShow {
   }
 
   /** What the robots are saying, over their heads, springing in and fading out. */
-  private bubbles(c: Ctx, w: number) {
+  protected bubbles(c: Ctx, w: number) {
     const calm = !!this.o.calm, px = clamp((w / 358) * 13, 10, 16)
     for (const [i, b] of this.bots.entries()) {
       if (!b.say) continue
@@ -529,16 +529,16 @@ export class RobotShow {
     }
   }
 
-  private brick(c: Ctx, wl: Wall) { drawBrick(c, this.cam, wl.x1 + wl.dx, wl.y1 + wl.dy, wl.x2 + wl.dx, wl.y2 + wl.dy, wl.h, wl.y1 > this.n ? 0.4 : 0.55) }
+  protected brick(c: Ctx, wl: Wall) { drawBrick(c, this.cam, wl.x1 + wl.dx, wl.y1 + wl.dy, wl.x2 + wl.dx, wl.y2 + wl.dy, wl.h, wl.y1 > this.n ? 0.4 : 0.55) }
 
   /** The star riding on Zip's head. */
-  private starAt(c: Ctx) {
+  protected starAt(c: Ctx) {
     const z = this.bots[0]
     drawStar(c, this.cam, z.x, z.y, z.z + z.hop + TOP + 0.32, this.star.spin * 2, 1.15)
   }
 
   /** Hint squares, the trails and the spots where the picked robot can stop, the ring round it, and the arrow of the last hint. */
-  private marks(c: Ctx, over: boolean) {
+  protected marks(c: Ctx, over: boolean) {
     if (this.state !== 'play') return
     const { cam, n } = this, b = this.o.board, a = this.spots, beat = this.o.calm ? 0 : Math.sin(this.clock.t * 5), col = COLORS[this.sel][0], k = over ? 0.55 : 1
     if (a < 0.02) return
@@ -569,8 +569,8 @@ export class RobotShow {
     }
   }
 
-  private back: { w: number; h: number; cv: HTMLCanvasElement; cam: Cam } | null = null
-  private backdrop(c: Ctx) {
+  protected back: { w: number; h: number; cv: HTMLCanvasElement; cam: Cam } | null = null
+  protected backdrop(c: Ctx) {
     const { W: w, Hh: h } = this, { make } = this.o, paint = (q: Ctx) => {
       const [a, b] = SKY[this.o.dark ? 'night' : 'day'], g = q.createLinearGradient(0, 0, 0, h)
       g.addColorStop(0, a); g.addColorStop(1, b); q.fillStyle = g; q.fillRect(0, 0, w, h)
@@ -585,7 +585,7 @@ export class RobotShow {
   }
 
   /** The room's floor: a thick base under polished tiles. */
-  private floor(c: Ctx) {
+  protected floor(c: Ctx) {
     const { n, cam } = this, dark = !!this.o.dark, base = BASE[dark ? 'night' : 'day'], tiles = TILES[dark ? 'night' : 'day'], e = THICK + 0.06
     // The base's front edge, under the front wall.
     const fr = [cam.p(-e, n + e, 0), cam.p(n + e, n + e, 0), cam.p(n + e, n + e, -0.12), cam.p(-e, n + e, -0.12)]

@@ -165,3 +165,6 @@ src/lab/blender/curtain-paper.webp
 src/lab/blender/pastme.bin
 # And build.py village, for the Dollar Game's lab looks. Its packed files in the same folder are kept.
 src/lab/blender/village.bin
+# And build.py robotRooms: Robots' two lab worlds. The packed src/lab/blender/robotWorlds.bin is kept.
+src/lab/blender/robots.bin
+src/lab/blender/robotRooms.bin
