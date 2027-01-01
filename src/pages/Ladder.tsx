@@ -10,7 +10,7 @@ import { Icon } from '../components/icons'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import LadderHowTo from '../components/LadderHowTo'
 import { WordShelf } from '../components/WordCard'
-import { Keys, NetworkPic, PairBanner, pairBlend, ParPips, RelayFloors, RelayGauge, RungNotes, WordRow } from '../components/LadderPieces'
+import { GoalFlag, Keys, NetworkPic, PairBanner, pairBlend, ParPips, RelayFloors, RelayGauge, RungNotes, SkyScene, SnapRung, WordRow } from '../components/LadderPieces'
 import { bestLeg, changedAt, dealRelay, deck, floor, fromGoal, levelKey, LEVELS, loadRelay, network, nextWord, opposites, relayScore, review, RULES, saveRelay, starsFor, xpForBoard, type Board, type LegResult, type Level, type Review } from '../lib/ladder'
 import { checkStep, loadWords, type Dict, type StepCheck, type WordLength } from '../lib/words'
 import { nearMiss, retryXp } from '../lib/puzzle'
@@ -177,6 +177,13 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
   // The word network is open. Once a shortest ladder has been seen, trying the leg again would only be copying.
   const [net, setNet] = useState(false)
   const [sawNet, setSawNet] = useState(false)
+  // A rung that wasn't a word snapped (a counter), and the goal letter answering one just matched.
+  const [snap, setSnap] = useState(0)
+  const [echo, setEcho] = useState<number | null>(null)
+  // When the finish's rung lights start, after the flag and the look down the ladder (ms).
+  const [lightAt, setLightAt] = useState(0)
+  const glider = useRef(0)
+  useEffect(() => () => cancelAnimationFrame(glider.current), [])
   const short = useUnder(SHORT), tight = useUnder(TIGHT)
   const hop = useAnimationControls()
   const rungs = useRef<HTMLDivElement>(null)
@@ -196,7 +203,16 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
 
   // Hints count for this try only (G1), so a clean retry can still earn 3 stars.
   const helped = hint >= 3
-  useEffect(() => { if (steps && !reduce) void hop.start({ y: [22, 0] }, { type: 'spring', stiffness: 400, damping: 14 }) }, [steps, reduce, hop])
+  // Pi hauls itself up onto each new rung: a reach, a pull and a squash on landing. Undo lets it drop back down.
+  const prevSteps = useRef(steps)
+  useEffect(() => {
+    const was = prevSteps.current, up = steps > was
+    prevSteps.current = steps
+    if (reduce || steps === was) return
+    void (up
+      ? hop.start({ originX: 0.5, originY: 1, y: [34, 24, -9, 0], scaleY: [1, 1.16, 0.86, 1], scaleX: [1, 0.88, 1.12, 1], rotate: 0 }, { duration: 0.44, times: [0, 0.35, 0.72, 1], ease: 'easeOut' })
+      : hop.start({ originX: 0.5, originY: 1, y: [-18, 0], scaleY: 1, scaleX: 1, rotate: 0 }, { type: 'spring', stiffness: 500, damping: 18 }))
+  }, [steps, reduce, hop])
   // Keep the newest word in view; on the look back, the rung where par slipped.
   useEffect(() => {
     const box = rungs.current
@@ -209,7 +225,25 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
   function fail(why: Exclude<StepCheck, 'ok'>) {
     setMsg(FAIL[why]); setShake(s => s + 1)
     if (why === 'same' || why === 'length') return
-    sfx.bump(); buzz(40); react('oops')
+    buzz(40); react('oops')
+    if (why !== 'word') { sfx.bump(); return }
+    // Not a word: the rung snaps, and Pi grabs the one below and swings from one hand.
+    sfx.rungSnap(); setSnap(n => n + 1)
+    if (!reduce) void hop.start({ originX: 0.75, originY: 0.12, rotate: [0, 18, -11, 6, 0], y: [0, 12, 12, 6, 0], scaleY: 1, scaleX: 1 }, { duration: 0.95, ease: 'easeOut' })
+  }
+
+  /** Scroll the rungs to the start (`end`) or back to the newest word (`top`), eased, over `ms`. */
+  function glide(to: 'end' | 'top', ms: number) {
+    const box = rungs.current
+    if (!box) return
+    const from = box.scrollTop, target = to === 'top' ? 0 : box.scrollHeight - box.clientHeight, t0 = performance.now()
+    cancelAnimationFrame(glider.current)
+    const frame = (t: number) => {
+      const k = Math.min(1, (t - t0) / ms), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2
+      box.scrollTop = from + (target - from) * e
+      if (k < 1) glider.current = requestAnimationFrame(frame)
+    }
+    glider.current = requestAnimationFrame(frame)
   }
 
   /** Try to climb onto `next`. Returns whether it was a legal step. */
@@ -219,9 +253,16 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
     if (why !== 'ok') { fail(why); return false }
     started.current ??= performance.now()
     const at = changedAt(front, next), now = steps + 1
-    sfx.flap(at)
+    sfx.flap(at); later(() => sfx.rungKnock(now), 55)
     setPath(p => [...p, next]); setSel(null); setMsg('')
     if (next === board.goal) {
+      // Pi plants a flag on the goal, then the view runs down the whole ladder and back up as the rungs light.
+      const box = rungs.current, rungH = Math.round((size - 12) * 1.1) + 12
+      const deep = !reduce && !!box && box.scrollHeight + rungH - box.clientHeight > 8
+      const lead = reduce ? 0 : deep ? 1000 : 300
+      setLightAt(lead)
+      later(() => sfx.flagPlant(), reduce ? 0 : 90)
+      if (deep) { later(() => glide('end', 520), 380); later(() => glide('top', (now + 1) * 80 + 260), lead) }
       setDone(true); react('party')
       const ms = performance.now() - started.current
       const attempt: LegResult = { steps: now, helped }
@@ -242,17 +283,18 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
       }
       // The rungs light up bottom to top, a note higher each, then the leg card (or, after a last leg at par, the end screen).
       const gap = reduce ? 0 : 80, toEnd = last && now <= board.par
-      if (!reduce) for (let i = 0; i <= now; i++) later(() => sfx.plink(i), 120 + i * gap)
-      if (board.tones) later(() => sfx.meet(), 200 + (now + 1) * gap)
-      if (toEnd) later(() => relaySound(result), reduce ? 300 : 500 + (now + 1) * gap)
+      if (!reduce) for (let i = 0; i <= now; i++) later(() => sfx.plink(i), lead + 120 + i * gap)
+      if (board.tones) later(() => sfx.meet(), lead + 200 + (now + 1) * gap)
+      if (toEnd) later(() => relaySound(result), reduce ? 300 : lead + 500 + (now + 1) * gap)
       // Par on another try is the bigger party.
-      if (won && now <= board.par && !toEnd) later(() => { sfx.par(); blast(0.7) }, reduce ? 300 : 300 + (now + 1) * gap)
+      if (won && now <= board.par && !toEnd) later(() => { sfx.par(); blast(0.7) }, reduce ? 300 : lead + 300 + (now + 1) * gap)
       setWon({ result, reward, gained, better: !!won && result !== won.result })
-      later(() => setStage(toEnd ? 'end' : 'card'), reduce ? 500 : (toEnd ? 1500 : 700) + now * gap)
+      later(() => setStage(toEnd ? 'end' : 'card'), reduce ? 500 : lead + (toEnd ? 1500 : 700) + now * gap)
       return true
     }
     sfx.plink(now); react('correct')
-    if (next[at] === board.goal[at]) later(() => sfx.brim(), 90)
+    // A letter that now matches the goal: the same letter up in the goal row answers it.
+    if (next[at] === board.goal[at]) { later(() => sfx.brim(), 90); setEcho(at); later(() => setEcho(e => (e === at ? null : e)), 700) }
     if (now === board.par) setMsg('Par is used up. Undo, or finish for fewer stars.')
     return true
   }
@@ -261,7 +303,7 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
 
   /** The same leg from its start word. What it has earned so far is kept. */
   const again = () => {
-    timers.current.forEach(clearTimeout); timers.current = []
+    timers.current.forEach(clearTimeout); timers.current = []; cancelAnimationFrame(glider.current)
     started.current = null
     setHint(0); setPath([board.start]); setSel(null); setDraft(''); setMsg(''); setDone(false); setStage('play'); setNet(false)
     react('encourage')
@@ -413,11 +455,13 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
 
         {/* The ladder: rails behind, the goal pinned at the top, then your words from the newest down to the start. */}
         <div className="relative mx-auto mt-3 flex min-h-0 w-full max-w-sm flex-1 flex-col">
+          <SkyScene leg={relay.leg} steps={steps} />
           <RelayGauge legs={relay.legs} results={done && won ? [...relay.results.slice(0, relay.leg), won.result] : relay.results.slice(0, relay.leg)} leg={relay.leg} />
           <div aria-hidden className="pointer-events-none absolute inset-y-0 left-[9%] w-2.5 rounded-full bg-side" style={rails} />
           <div aria-hidden className="pointer-events-none absolute inset-y-0 right-[9%] w-2.5 rounded-full bg-side" style={rails} />
           <motion.div layoutId={handoff(board.goal)} transition={{ type: 'spring', stiffness: 380, damping: 30 }} className="relative shrink-0 pt-1">
-            <WordRow word={board.goal} size={size} state={done ? 'lit' : 'ghost'} label={`Goal: ${board.goal}`} />
+            <WordRow word={board.goal} size={size} state={done ? 'lit' : 'ghost'} echo={done ? null : echo} label={`Goal: ${board.goal}`} />
+            {done && <GoalFlag size={size} />}
           </motion.div>
           <p className={`relative mt-2 shrink-0 text-center text-xs font-extrabold uppercase tracking-wider text-lilac-d ${short || (tight && (board.tones || input === 'type')) ? 'sr-only' : ''}`}>{last ? 'Finish line' : `Goal of leg ${relay.leg + 1}`}</p>
           {input === 'type' && !done && <div className="relative mt-2 shrink-0"><WordRow word={draft} aim={board.goal} size={size} state="draft" shake={shake} label="The word you are typing" /></div>}
@@ -428,6 +472,7 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
               : <div className="relative flex flex-col gap-3 pb-5 pt-2.5">
                 {/* One Pi, beside the newest word (always the top row), hopping up with each step. Shared between rows, a word on its way out would leave two. */}
                 {!look && <motion.div animate={hop} className="pointer-events-none absolute left-0 z-10" style={{ top: Math.max(0, 10 + Math.round(frontSize * 1.1) - 48) }}><Mascot {...pi} size={48} /></motion.div>}
+                {!done && <SnapRung n={snap} width={len * (frontSize + 6)} />}
                 <AnimatePresence initial={false}>
                   {[...path].reverse().map((w, ri) => {
                     const i = path.length - 1 - ri, isFront = i === path.length - 1
@@ -436,7 +481,7 @@ function Game({ dict, board, level, kicker, input, setInput, onHelp, paused, onN
                     return (
                       <motion.div key={`${i}-${w}`} data-slip={look?.turn === i ? '' : undefined} layout={!reduce} layoutId={i === 0 ? handoff(w) : undefined} initial={reduce ? false : { opacity: 0, y: -24, scale: 0.9 }}
                         animate={{ opacity: isFront || done ? 1 : 0.8, y: 0, scale: done && !look ? [1, 1.08, 1] : 1 }} exit={{ opacity: 0, y: -20 }}
-                        transition={done && !look ? { delay: i * 0.08, duration: 0.25 } : { type: 'spring', stiffness: 500, damping: 26 }} className="relative flex shrink-0 items-center justify-center">
+                        transition={done && !look ? { delay: lightAt / 1000 + i * 0.08, duration: 0.25 } : { type: 'spring', stiffness: 500, damping: 26 }} className="relative flex shrink-0 items-center justify-center">
                         {look && <RungNotes left={look.left[i]} cost={look.cost[i]} />}
                         <WordRow word={w} aim={board.goal} size={isFront && !done ? frontSize : size - 12}
                           sel={isFront && input === 'tap' && !done ? sel : null} hintAt={isFront ? hintAt : null}
