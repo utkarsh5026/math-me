@@ -8,7 +8,8 @@ import Mascot, { usePi } from '../components/Mascot'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import WordSquareHowTo from '../components/WordSquareHowTo'
 import { WordShelf } from '../components/WordCard'
-import { flashOf, Progress, SquareGrid, statesOf, TileTray, useSquareSize, type Flash } from '../components/WordSquarePieces'
+import { flashOf, FREEZE_MS, isDouble, Progress, readoutMs, SquareGrid, statesOf, TileTray, useSquareSize, waveOf, waveStarts, type Flash, type Wave } from '../components/WordSquarePieces'
+import { DIAGONAL_FOLD_MS, DIAGONAL_FOLD_TOTAL, diagonalFoldDeg } from '../lib/foldPaper'
 import {
   cellsOf, generate, gridOf, inTray, isSolved, levelKey, LEVELS, lineKey, linesOf, loadWordSquare, placeSure, RULES, starsFor, sureTile, tightest,
   wordsFitting, xpFor, type Board, type Level, type Line, type Placed, type SqDict, type SqDicts,
@@ -97,7 +98,12 @@ function Game({ dict, board, level, kicker, onHelp, onNext, picker }: {
   const [flash, setFlash] = useState<Flash>({})
   const [note, setNote] = useState<Note>(null)
   const [hints, setHints] = useState(0)
-  const [sweep, setSweep] = useState(-1)
+  const [wave, setWave] = useState<Wave | null>(null)
+  const [readout, setReadout] = useState(0)
+  const [fold, setFold] = useState(0)
+  const [show, setShow] = useState(false)
+  const waves = useRef(0)
+  const frame = useRef(0)
   const [done, setDone] = useState(false)
   const [won, setWon] = useState<null | { reward: Reward; stars: number }>(null)
   const [celebrate, setCelebrate] = useState(false)
@@ -113,7 +119,7 @@ function Game({ dict, board, level, kicker, onHelp, onNext, picker }: {
   }, [])
   const started = useRef<number | null>(null)
   const timers = useRef<number[]>([])
-  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  useEffect(() => () => { timers.current.forEach(clearTimeout); cancelAnimationFrame(frame.current) }, [])
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   useImmersive(Object.keys(placed).length > 0 && !celebrate)
 
@@ -124,7 +130,7 @@ function Game({ dict, board, level, kicker, onHelp, onNext, picker }: {
   const counts = useMemo(() => (hints >= 1 && !done ? Object.fromEntries(linesOf(n).map(l => [lineKey(l), wordsFitting(dict, board, placed, l).length])) : null), [hints, done, dict, board, placed, n])
   const hot = useMemo(() => (hints >= 2 && !done ? tightest(dict, board, placed)?.line ?? null : null), [hints, done, dict, board, placed])
 
-  function finish(next: Placed) {
+  function finish(next: Placed, double: boolean) {
     setDone(true); setSel(null)
     const stars = starsFor(hints)
     const ms = performance.now() - (started.current ?? performance.now())
@@ -133,13 +139,46 @@ function Game({ dict, board, level, kicker, onHelp, onNext, picker }: {
       stars, helped: hints > 0, par: hints === 0,
     })
     setWon({ reward, stars })
-    // The win lights each row, then each column, one note apiece.
-    const step = reduce ? 0 : 110
-    later(() => { sfx.squareWin(n); react('party') }, 250)
-    if (!reduce) for (let k = 0; k < total; k++) later(() => setSweep(k), 250 + k * step)
-    later(() => { setSweep(-1); if (!reduce) blast(1) }, 250 + total * step + 60)
-    later(() => setCelebrate(true), reduce ? 700 : 250 + total * step + 1300)
+    if (reduce) { later(() => { sfx.squareWin(n); react('party') }, 250); later(() => setCelebrate(true), 700); return }
+    // The last tile's own answer plays first (a double holds still before its two waves), then the square shows why it works.
+    const lead = double ? FREEZE_MS + 420 : 380
+    setShow(true)
+    if (RULES[level].same) {
+      // Hard: the same words read both ways, so the square folds along its diagonal and every letter meets its twin.
+      later(() => {
+        sfx.foldPeel()
+        const t0 = performance.now()
+        const tick = () => {
+          const t = performance.now() - t0
+          setFold(diagonalFoldDeg(t))
+          if (t < DIAGONAL_FOLD_TOTAL) frame.current = requestAnimationFrame(tick)
+        }
+        frame.current = requestAnimationFrame(tick)
+      }, lead)
+      later(() => { sfx.squareMeet(); buzz(25); react('party') }, lead + DIAGONAL_FOLD_MS.down)
+      later(() => { sfx.squareWin(n); blast(1) }, lead + DIAGONAL_FOLD_TOTAL)
+      later(() => { setShow(false); setCelebrate(true) }, lead + DIAGONAL_FOLD_TOTAL + 1100)
+      return
+    }
+    // Easy and Medium: the rows read themselves out left to right, then the columns top to bottom, one note a line.
+    later(() => { setReadout(r => r + 1); sfx.squareWin(n); react('party') }, lead)
+    later(() => { setReadout(0); blast(1) }, lead + readoutMs(n) + 60)
+    later(() => { setShow(false); setCelebrate(true) }, lead + readoutMs(n) + 1300)
   }
+
+  /** A tap (or a key) anywhere during the end show skips it. */
+  const skip = useRef(() => {})
+  skip.current = () => {
+    timers.current.forEach(clearTimeout); timers.current = []
+    cancelAnimationFrame(frame.current)
+    setFold(0); setReadout(0); setShow(false); setCelebrate(true)
+  }
+  useEffect(() => {
+    if (!show) return
+    const go = (e: Event) => { if (e instanceof KeyboardEvent && e.repeat) return; skip.current() }
+    window.addEventListener('pointerdown', go); window.addEventListener('keydown', go)
+    return () => { window.removeEventListener('pointerdown', go); window.removeEventListener('keydown', go) }
+  }, [show])
 
   /** Lays out `next` (a tile just landed on `cell`; any tile it replaced went back), then reacts to the lines it finished. */
   function put(next: Record<number, number>, cell: number, why?: Note) {
@@ -153,17 +192,29 @@ function Game({ dict, board, level, kicker, onHelp, onNext, picker }: {
     setPlaced(next); setSel(null)
     const fill = Array.from({ length: n }, (_, c) => Math.floor(cell / n) * n + c).filter(i => board.given[i] || next[i] !== undefined).length
     sfx.squarePlink(fill)
-    if (lit.length) setFlash(f => flashOf({ ...f }, n, lit, ++flashes.current))
-    if (isSolved(dict, board, next)) { setNote(null); finish(next); return }
-    const bad = lit.find(x => x.kind === 'bad')
+    // Both of the square's lines answer: the row, then the column. Only a line that went wrong wobbles through the flash.
+    const w = waveOf(++waves.current, cell, n, before, after)
+    const at = waveStarts(w, n)
+    const double = isDouble(w)
+    setWave(w)
+    // A line through the tile that is full and still not a word wobbles again, even if it was already crooked.
+    const bads = linesOf(n).filter(l => cellsOf(l, n).includes(cell) && after[lineKey(l)] === 'bad').map(line => ({ line, kind: 'bad' as const }))
+    if (bads.length) setFlash(f => flashOf({ ...f }, n, bads, ++flashes.current))
+    const words = Object.values(after).filter(s => s === 'good').length
+    if (double) { later(() => { sfx.squareDouble(words); buzz([15, 30, 25]) }, at.row) }
+    else {
+      if (w.row === 'word') later(() => sfx.squareWord(words), at.row + 60)
+      if (w.col === 'word') later(() => sfx.squareWord(words), at.col + 60)
+    }
+    if (isSolved(dict, board, next)) { setNote(null); finish(next, double); return }
+    const bad = bads[0]
     const good = lit.filter(x => x.kind === 'good')
     if (bad) {
       later(() => sfx.squareBonk(), 90); buzz(40); react('oops')
       setNote(why ?? { text: `${wordOn(board, next, bad.line)} isn’t a word. Drop another tile on a square to swap.`, tone: 'bad' })
     } else if (good.length) {
-      const words = Object.values(after).filter(s => s === 'good').length
-      later(() => sfx.squareWord(words), 90); react(good.length > 1 ? 'cheer' : 'correct')
-      setNote(why ?? { text: good.length > 1 ? `${wordOn(board, next, good[0].line)} and ${wordOn(board, next, good[1].line)}, two words at once!` : `${wordOn(board, next, good[0].line)} is a word.` })
+      react(good.length > 1 ? 'cheer' : 'correct')
+      setNote(why ?? { text: good.length > 1 ? `${wordOn(board, next, good[0].line)} and ${wordOn(board, next, good[1].line)}, both ways with one tile!` : `${wordOn(board, next, good[0].line)} is a word.` })
     } else setNote(why ?? null)
   }
 
@@ -202,7 +253,7 @@ function Game({ dict, board, level, kicker, onHelp, onNext, picker }: {
 
   const clear = () => {
     if (done || !Object.keys(placed).length) return
-    sfx.slide(3); setPlaced({}); setSel(null); setNote(null); setFlash({}); react('shrug')
+    sfx.slide(3); setPlaced({}); setSel(null); setNote(null); setFlash({}); setWave(null); react('shrug')
   }
 
   // Keyboard: typing a letter picks up a tray tile with it, Escape puts it down. Tiles and squares are buttons, so Tab and Enter play the rest.
@@ -249,7 +300,7 @@ function Game({ dict, board, level, kicker, onHelp, onNext, picker }: {
   }
 
   const line = note?.text ?? (sel !== null ? `Now tap a square for ${board.tray[sel].toUpperCase()}.`
-    : done ? 'Every row and column is a word!' : Object.keys(placed).length ? 'Pick a tile. Tap a placed tile to take it back.' : 'Pick a tile, then tap a square.')
+    : done ? (show ? 'Every row and column is a word! Tap to skip.' : 'Every row and column is a word!') : Object.keys(placed).length ? 'Pick a tile. Tap a placed tile to take it back.' : 'Pick a tile, then tap a square.')
 
   return (
     <div className="mx-auto max-w-xl">
@@ -259,7 +310,7 @@ function Game({ dict, board, level, kicker, onHelp, onNext, picker }: {
         <Progress got={got} total={total} pi={pi} extra={hints > 0 ? `${hints} hint${hints > 1 ? 's' : ''}` : undefined} />
         <div className="overflow-x-auto py-1">
           <SquareGrid board={board} states={states} placed={placed} size={size} still={!!reduce} held={sel !== null} flash={flash}
-            sweep={sweep} hot={hot} counts={counts} onCell={tapCell} fly={FLY} />
+            wave={wave} readout={readout} fold={fold} hot={hot} counts={counts} onCell={tapCell} fly={FLY} />
         </div>
         <p aria-live="polite" className={`min-h-10 text-center text-sm font-bold ${note?.tone === 'bad' ? 'text-bad' : note?.tone === 'hint' ? 'text-sun-d' : 'text-muted'}`}>{line}</p>
         <TileTray board={board} placed={placed} sel={sel} size={Math.min(48, size - 6)} onPick={pick} fly={FLY} still={!!reduce}

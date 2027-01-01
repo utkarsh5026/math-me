@@ -194,7 +194,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Past Me
-**Status:** 💡 · **Wave:** 4 · **Today:** 8 of 12 · **Route:** A, the table camera · **Size:** M
+**Status:** ✅ #208 · **Wave:** 4 · **Today:** 11 of 12 · **Route:** A, the table camera · **Size:** M
 
 **Today.** A film set seen from above (`FilmSet`, `Actor`, `Crate`, `FilmStrips` in `PastMePieces.tsx`). A door is open only while somebody stands on its pad, so you walk to the pad, start another take, and your earlier self holds it for you in sepia. A lovely idea, well done, on a flat plan.
 
@@ -205,7 +205,29 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **A door shuts because its helper left:** it thuds, and whoever's behind it knocks.
 - **Out:** the plan plays back with everyone together, as now, from a camera that comes down and follows.
 
-**Files.** New `pastMeShow.ts` on Roll's floor. `src/lib/pastme.ts` untouched, and the film strips stay as they are. **Done when** you can always tell who is *you now*, and no crate hides a pad.
+**Files.** `pastMeGarden.ts`, `pastMePlace.ts`, `PastMeStage.tsx`, `pastmeTalk.ts`. `src/lib/pastme.ts` untouched, and the film strips stay as they are. **Done when** you can always tell who is *you now*, and no crate hides a pad.
+
+**Built:** Footprints, picked by the user over Clockwork. The past selves became proper snowmen, so you can always tell which one is you, and they talk to you. A step in the middle of a rewind counts as the new take's first.
+
+| | Footprints | Clockwork |
+|---|---|---|
+| **Place** | A snowy garden | The top of a giant clock |
+| **Light** | Pink dusk, and a lantern in every hand | Low golden sun with long shadows |
+| **Material** | Snow and ice | Brass gears and enamel |
+| **Camera** | Straight on, from high up | From high up, turned a little |
+| **Colours** | Lilac, white, lantern amber | Teal, cream, gold |
+
+| Moment | Before | Footprints and Clockwork |
+|---|---|---|
+| A step | Slides over | Walks with a small hop. Snow: footprints stay. Clock: the hand and every gear move one turn |
+| Into a wall | A bump sound | Leans into it and springs back |
+| A shut door | It rattles | It rattles and you jump back |
+| On a pad | The pad drops a little | The pad sinks and glows, and lights run to its door |
+| The door shuts | It slides up | It comes up and thuds |
+| Through a door held for you | Nothing | The one who holds it waves |
+| Next take | Stripes over the board | Everybody walks backwards. Snow falls upwards and the footprints fill in, or the hand and the gears turn back |
+| Out | A burst | The whole plan again with everyone together, then they all cheer in full colour |
+| Can't be done | Colour spreads | The same, square by square, and the stuck pad and its door are ringed |
 
 ---
 
@@ -239,7 +261,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Curtain
-**Status:** 💡 · **Wave:** 4 · **Today:** 7 of 12 · **Route:** C · **Size:** S
+**Status:** ✅ #203 · **Wave:** 4 · **Today:** 10 of 12 · **Route:** C · **Size:** S
 
 **Today.** You study a row of cards, they turn face down, Pi the magician does a trick on them, and you sort the row blind. The cards turn in 3D and fly in arcs, with a spotlight, a drum hit for each move and a drumroll at the reveal (`CardRow`, `Spotlight`, `TrickBanner`, `Magician` in `CurtainPieces.tsx`). It's the closest of this group. What it doesn't have is a curtain.
 
@@ -250,7 +272,21 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **Sorted:** the audience stands up, hats in the air, and Pi hands you the wand.
 - **Not sorted:** a gasp along the row at the first wrong card, and the curtain drops half way with Pi looking round it.
 
-**Files.** `CurtainPieces.tsx`, `Curtain.tsx`. **Don't** let the audience react to your moves before the reveal, or they'd be a hint. Cards must still be easy to follow, so nothing passes in front of them. **Done when** a second row starts as quickly as today.
+**Who does the trick:** Ip, not Pi (the user, 31 December 2026: it's the one setting the challenge). Pi watches with you and gives nothing away before the reveal.
+
+**Built:** Front row, picked by the user over a paper shadow play (its models are still in `curtain.py`). They asked for both of them to talk, so Ip and Pi have lines for every moment (`src/lib/curtainTalk.ts`), never told the row. With 3 stars Ip's hat flies to Pi.
+
+| Moment | Today | Front row | Shadow play |
+|---|---|---|---|
+| New row | Cards slide in | The curtain opens on it | The lantern goes out, then lights the next row |
+| Hide | Cards turn, a dark layer comes down | The house lights go down as they turn | A flap shuts the light out of each number |
+| Ip's trick | A soft oval of light, a banner | One spotlight finds the cards, Ip's wand dips | The lantern moves behind them |
+| Your move | Arcs | The one that goes furthest goes over the top | The same, on sticks |
+| Reveal | Drumroll, then the cards | Drumroll, a beat of silence, then the light goes from card to card | The same silence, then the numbers light up |
+| Sorted | Mint, a hop | House lights up, the audience jumps, hats fly, Pi flies up to cheer and Ip has a tantrum | Day breaks, and the paper turns to colour |
+| Not sorted | Coral, a shake | The light goes to the first wrong card, the curtain sinks in a little, and Ip gloats | The lantern burns red |
+
+**Files.** `curtainTheatre.ts`, `CurtainStage.tsx`, `curtainTalk.ts`, `Curtain.tsx`. **Don't** let the audience react to your moves before the reveal, or they'd be a hint. Cards must still be easy to follow, so nothing passes in front of them. **Done when** a second row starts as quickly as today.
 
 ---
 
@@ -318,11 +354,13 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Ladder
-**Status:** 💡 · **Wave:** 5 · **Today:** 6 of 12 · **Route:** D · **Size:** M
+**Status:** ✅ #213 · **Wave:** 5 · **Was:** 6 of 12, **now** 9 (a guess from the code, nobody has played it yet) · **Route:** D · **Size:** M
 
-**An open pull request changes this page:** #127, fitting it on one phone screen. Wait for it.
+**What it is now.** Built straight from the note below, on top of #127 (one phone screen), in `SkyScene`, `SnapRung` and `GoalFlag` in `LadderPieces.tsx`. A rung slots in with a wooden knock (`rungKnock`, a little higher each rung) and Pi hauls itself up onto it: a reach, a pull, a squash on landing. Undo drops it back. Behind the ladder is one tall strip of sky in six bands, grass, roof tops, clouds, high sky, stars and night, and it sinks a band per leg of the relay and a little per rung (`skyDepth` in `src/lib/ladder.ts`, at most half a band, so a leg's band is never reached early). A new board's sky starts where the last one stopped and glides on, so a handoff feels like going up a floor. A word that isn't in the list snaps a plank in two that falls away (`rungSnap`), and Pi swings from the rung below by one hand; other mistakes keep the old bump. A letter that now matches the goal makes the same letter in the goal row pop mint for a moment. On the goal, Pi's flag bounces into the goal row (`flagPlant`), and when the ladder is taller than the view, it runs down to the start and back up while the rungs light bottom to top.
 
-**Today.** Split-flap letters (`LetterTile` in `LadderPieces.tsx`) that clack over, rungs that spring in above the last with Pi beside the newest, the goal as a ghost row on top, and finished legs that fold into a tower. The parts of a climb are all here. The height isn't: it's a list that grows.
+**Careful, kept.** The sky only knows the leg and how many rungs you've climbed, and the snap and the echo only say what the old shake and mint already said, so nothing shows whether a step was on a shortest way until the look back after the leg. The page is still one screen: only the rungs scroll, so ten rungs still fit. The ghost goal row got a see-through card so it reads over the stars. With reduced motion the sky jumps, Pi doesn't haul or swing, the planks fade and the flag just appears. Nobody has seen or heard it in a browser yet.
+
+**Was.** Split-flap letters (`LetterTile` in `LadderPieces.tsx`) that clack over, rungs that spring in above the last with Pi beside the newest, the goal as a ghost row on top, and finished legs that fold into a tower. The parts of a climb are all here. The height isn't: it's a list that grows.
 
 **Idea: feel the height.** Each word slots in with a knock and Pi hauls itself up onto it. The scene behind sinks as you rise: grass, roof tops, clouds, stars, one step of it for each leg of the relay.
 
@@ -335,9 +373,24 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Hive
-**Status:** 💡 · **Wave:** 5 · **Today:** 5 of 12 · **Route:** D · **Size:** M
+**Status:** ✅ #211 · **Wave:** 5 · **Was:** 5 of 12, **now** 10 (a guess from the code, nobody has played it yet) · **Route:** D · **Size:** M
 
-**Today.** A flower of seven letters (`Flower`), a `Meter`, and a `Garden` in `HivePieces.tsx` which is a list of coloured chips with words in them.
+**What it is now.** A round bee and a meadow, built straight from the note below (`BeeLayer` and `Meadow` in `HivePieces.tsx`, the plan in `src/lib/hiveMeadow.ts`). The bee flies to each letter as you type it and hovers on its corner, a dotted gold trail joins the letters of the word so far, and it picks up one grain of pollen a letter (up to six, three a leg). The meadow is a strip of hills under the buttons with four rows, smaller further back, and 56 places, shuffled by the board so flowers come up all over. A found word takes the next place and never moves.
+
+- **A word that scores:** the bee carries it down (the word hangs under it) and it comes up as a flower as the bee gets there, with a soft pop that's higher for a longer word (`hiveBloom`). The stem is 14 for four letters and 4 longer a letter, up to eight; the colour is the old chip's (lime, mint, sky, pink). The word shows over its flower for a moment.
+- **All seven letters:** the bee flies to it and does a waggle dance over a sunflower, the tallest flower, with the old spin, scale and confetti.
+- **A bonus word:** a little white daisy, low down.
+- **Already found:** the bee flies to that flower and points down at it with a front leg; the flower wiggles and its word shows.
+- **Not a word, too short, or a letter that isn't there:** the pollen falls off its legs, a few grains ticking down (`hivePollen`).
+- **No middle letter:** it turns to look back at the middle and shakes its head, still holding its pollen.
+
+**Keep.** The meadow is a button: tap it for the list of words, newest first, bonus words after them in lilac. A word also shows as a tooltip on its flower. The end screen shows the meadow again, every flower coming up in turn, above the full list by ending.
+
+**Careful, kept.** The bee only follows the game. Its place is a spring that chases the last letter, so typing never waits for it and a new letter sends it straight back up mid-flight; planting, dancing and pointing never hold a key or a tap back. `beeMode` reads only the word being typed and what Enter said. 40 words fill under three quarters of the places, back rows draw smaller and first, and places in a row stay at least half a step apart, so a Hard board is a meadow and not a pile (`hiveMeadow.test.ts`). With reduced motion the bee jumps, its wings are still, there's no dance or falling pollen, and flowers appear without growing. How to play shows the meadow in place of the chips; the bee isn't in it. Trace still uses the chip `Garden`.
+
+**Not seen in a browser by the builder, and nobody has listened to the new sounds** (`hiveBloom`, `hivePollen`). A throwaway test in a simulated page (jsdom, not committed) typed a whole board with the sound off: the flowers, the list and the end-screen meadow drew, and the bee and its trail were there, but nobody has seen how any of it looks or moves.
+
+**Was.** A flower of seven letters (`Flower`), a `Meter`, and a `Garden` in `HivePieces.tsx` which is a list of coloured chips with words in them.
 
 **Idea: a bee, and a garden that is one.** A round bee flies from letter to letter as you spell, trailing a dotted line, with pollen on its legs. A found word is carried down and planted. It comes up as a flower, taller for a longer word. By the end there's a meadow only you could have made.
 
@@ -350,9 +403,21 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Trace
-**Status:** 💡 · **Wave:** 5 · **Today:** 5 of 12 · **Route:** D · **Size:** S
+**Status:** ✅ #210 · **Wave:** 5 · **Was:** 5 of 12, **now** 8 (a guess from the code, nobody has played it yet) · **Route:** D · **Size:** S
 
-**Today.** You drag through touching letters (`TraceBoard`, `useTraceDrag` in `TracePieces.tsx`). The line is good, each tile plays a note, and a word pops its tiles and joins the garden.
+**What it is now.** The line is a caterpillar, built straight from the note below (`Caterpillar`, `Leaving` and `Hopper` in `TracePieces.tsx`, its sums in `src/lib/traceCrawl.ts`). It is drawn *under* the tiles, one segment a letter, so it shows as a green band round each tile it's under and fills the gaps between them, and never covers a letter. Its head follows the finger and faces the way it's going; its eyes sit half a tile out, so they peek from the gap, and its feelers reach further. Stripes ripple along it from tail to head. Each traced tile dips under it (its shadow shortens by as much, so its foot stays put) and springs back up with a wobble when it leaves.
+
+- **A good word:** it curls up into its last tile, a ball runs straight down under the board, and it hops out of the board's bottom edge into the garden with the word on its back. The word joins the garden as it lands. A bonus word hops the same way and lets go of its word.
+- **Not one** (too short, too long, not a word, found already): it unrolls backwards the way it came, a third of a second at most, and each tile comes back up as the head goes past it.
+- **The hidden word:** on top of the gold tiles, sparks, scale and confetti, the body stays under them as a sleeping gold chrysalis, and a butterfly comes out from under the board and carries the word into the garden, then flutters off.
+- **The last ten seconds on the clock:** the stripes ripple three times as fast, the head bobs and it sweats.
+- **Never over a letter.** Everything on the board is under the tiles, and the hop and the butterfly start at the board's bottom edge and stay below it (`hop` and `flight` in `traceCrawl.ts`, and a test pins it). Letters with no words left are not faded.
+- **As quick as today.** `useTraceDrag` is unchanged: the caterpillar only draws the path the drag already has, and nothing waits for an animation. A word that leaves the board can still be leaving while the next one is traced.
+- **Reduced motion:** the caterpillar is still drawn, with no stripes moving, dips, unroll, hop or butterfly, and words go straight into the garden as before.
+
+**Not built.** The crumbling tiles idea from the research Doc. No new sounds: the notes and runs are as they were. **Not seen in a browser by the builder.**
+
+**Was.** You drag through touching letters (`TraceBoard`, `useTraceDrag` in `TracePieces.tsx`). The line is good, each tile plays a note, and a word pops its tiles and joins the garden.
 
 **Idea: springy tiles, and a line that is a creature.** A caterpillar follows your finger, one segment a letter. Tiles dip as it goes over them and come up behind it.
 
@@ -380,9 +445,11 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Word square
-**Status:** 💡 · **Wave:** 5 · **Today:** 4 of 12 · **Route:** D · **Size:** S
+**Status:** ✅ #206 · **Wave:** 5 · **Today:** 4 of 12 · **Route:** D · **Size:** S
 
-**Today.** `SquareGrid`, `TileTray`, `EndMark` in `WordSquarePieces.tsx`. Each tile in the tray goes in once, and every row and column has to be a word. A finished word turns mint and plays a chord.
+**What it is now.** A tile that lands makes its row answer and then its column: a shiver, or a wave out from the tile and a chord for each word it makes. A tile that finishes both at once swells and holds still for 150 ms, then both waves run out together with both chords (`squareDouble`). A full line that isn't a word wobbles like a loose shelf and stays crooked until it's fixed; a square in a word never leans. Easy and Medium end with the rows read out left to right, then the columns top to bottom. Hard ends with the square folding on its diagonal (`diagonalSheet` and `diagonalFoldDeg` in `foldPaper.ts`, 990 ms), every letter on its twin (`squareMeet`), then opening; a tap or a key skips to the results.
+
+**Before.** `SquareGrid`, `TileTray`, `EndMark` in `WordSquarePieces.tsx`. Each tile in the tray goes in once, and every row and column has to be a word. A finished word turns mint and plays a chord.
 
 **Idea: show that every square is in two words.** A tile lands and *both* its lines answer, one after the other: a shiver along the row, then down the column. A word made in one direction is a small wave. One tile that finishes both at once is the best move in the game, so it gets the freeze, the two waves running out from it, and both chords together.
 
@@ -395,9 +462,21 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Groups
-**Status:** 💡 · **Wave:** 5 · **Today:** 5 of 12 · **Route:** D · **Size:** M
+**Status:** ✅ #205 · **Wave:** 5 · **Was:** 5 of 12, **now** 9 (a guess from the code, nobody has played it yet) · **Route:** D · **Size:** M
 
-**Today.** Sixteen words into four bins of four. After the user called it boring, words got acts: animals hop, ABC words climb like stairs (`Word` in `GroupsPieces.tsx`). The *words* are alive now. The bins are still rectangles, and they check themselves only when they hold four.
+**What it is now.** The bins are four hungry creatures, built straight from the note below (`Bin` in `GroupsPieces.tsx`). Each is a box with a lid for a mouth, with eyes on the lid, teeth and something on its head: a dome lid with round eyes and a tuft, a square one with sleepy eyes and cat ears, a peaked one with glasses and an antenna, a bumpy one with lashes and a bow. Who is who goes by the bin's place on the table, never its rule. Cheeks fill up with each word it's given.
+
+- **Holding a word:** every bin with room lifts its lid and looks down at it. The same for any word.
+- **Two or three in:** it licks its lips now and then and its eyes slide across to the other bins.
+- **The fourth word:** the lid shuts and it chews, three bites with a crunch in one second (`CHEW_MS` in `src/lib/groupsBin.ts`), eyes squeezed, cheeks wobbling. The page has the answer already and holds it back. A move made while it chews hurries it: the answer comes at once and the move goes ahead.
+- **Right:** a glug and a hop, the cheeks empty, a big grin, the old plucks and sparks, the sign flips up over its head (a **?** bin's paper bag flies off first), and the words come out on top of its head and do their act.
+- **Wrong:** > < eyes, tongue out, spit drops, the words go red and fly back to the pile with a raspberry, and a heart goes.
+
+**Careful, kept.** `binMood` takes only what's plain to see (how many words, a word in hand, chewing, the answer once out), and the chew time depends only on reduced motion. With reduced motion the faces still change but nothing loops, and the chew is 0.35 s.
+
+**Not seen in a browser by the builder, and nobody has listened to the new sounds** (`groupChew`, `groupGulp`, `groupSpit`).
+
+**Was.** Sixteen words into four bins of four. After the user called it boring, words got acts: animals hop, ABC words climb like stairs (`Word` in `GroupsPieces.tsx`). The *words* are alive now. The bins are still rectangles, and they check themselves only when they hold four.
 
 **Idea: the bins are creatures with tastes.** Each is a box with a lid for a mouth and its own face. It opens for the word in your hand, and holds what it's given in its cheeks.
 

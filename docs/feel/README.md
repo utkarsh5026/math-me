@@ -85,9 +85,9 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Pour | 2 | 2 | 2 | 2 | 2 | 2 | 12 | [keep](games-3-keep.md#pour) |
 | One Lie | 1 | 0 | 2 | 2 | 2 | 1 | 8 | [keep](games-3-keep.md#one-lie) |
 | Compass | 1 | 2 | 2 | 1 | 2 | 0 | 8 | [keep](games-3-keep.md#compass) |
-| Pancakes | 2 | 1 | 2 | 2 | 2 | 0 | 9 | [done](games-1-rebuild.md#pancakes) |
-| Past Me | 1 | 1 | 2 | 2 | 1 | 1 | 8 | [lift](games-2-lift.md#past-me) |
-| Curtain | 1 | 1 | 1 | 1 | 2 | 1 | 7 | [lift](games-2-lift.md#curtain) |
+| Pancakes | 2 | 2 | 2 | 2 | 2 | 0 | 10 | [done](games-1-rebuild.md#pancakes) |
+| Past Me | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done, #208](games-2-lift.md#past-me) |
+| Curtain | 2 | 1 | 2 | 2 | 2 | 1 | 10 | [done, #203](games-2-lift.md#curtain) |
 | Dollar Game | 1 | 0 | 2 | 2 | 1 | 1 | 7 | [lift](games-2-lift.md#dollar-game) |
 | Glow | 2 | 1 | 2 | 2 | 2 | 1 | 10 | [done](games-2-lift.md#glow) |
 | Liars | 2 | 1 | 2 | 2 | 2 | 0 | 9 | [done](games-2-lift.md#liars) |
@@ -104,9 +104,9 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Sprint | 0 | 0 | 1 | 1 | 1 | 2 | 5 | [rebuild](games-1-rebuild.md#the-drill-scene) |
 | Keys ✅ | 2 | 2 | 1 | 2 | 1 | 2 | 10 | [lift](games-2-lift.md#keys) |
 | Dots | 2 | 1 | 2 | 2 | 2 | 1 | 10 | [done](games-2-lift.md#dots) |
-| Hive | 1 | 0 | 0 | 1 | 2 | 1 | 5 | [lift](games-2-lift.md#hive) |
-| Trace | 1 | 0 | 0 | 1 | 2 | 1 | 5 | [lift](games-2-lift.md#trace) |
-| Groups | 1 | 0 | 0 | 1 | 2 | 1 | 5 | [lift](games-2-lift.md#groups) |
+| Hive | 1 | 1 | 2 | 2 | 2 | 2 | 10 | [done](games-2-lift.md#hive) |
+| Trace | 2 | 0 | 1 | 2 | 2 | 1 | 8 | [lift](games-2-lift.md#trace) |
+| Groups | 2 | 0 | 2 | 2 | 2 | 1 | 9 | [done](games-2-lift.md#groups) |
 | Cipher | 1 | 1 | 0 | 1 | 2 | 0 | 5 | [lift](games-2-lift.md#cipher) |
 | Survival | 0 | 0 | 1 | 1 | 1 | 1 | 4 | [rebuild](games-1-rebuild.md#the-drill-scene) |
 | Chime ✅ | 2 | 1 | 2 | 2 | 2 | 1 | 10 | [lift](games-2-lift.md#chime) |
@@ -240,6 +240,7 @@ Newest first: date, branch or PR, what changed.
 - 2026-12-29 · #167 · **Robots** moved into a toy room on Roll's floor and camera, from 7 to 11 of 12 by the builder's own count. Built straight from the user's note, no lab round. Spots and hint squares are painted twice, on the floor and again faintly over everything, because robots hide squares as well as walls do.
 - 2026-12-29 · #163 · **Bigger?** on a seesaw with two pals (picked from three lab looks: Seesaw pals, Candy scales, Tug of war), with less obvious pairs at the user's ask.
 - 2026-12-29 · #162 · **Checkout** rebuilt round Pi's lift, in the Ride look, from 4 to 11 of 12 by the builder's own count. `Bits` now takes any flat scene, not only the table camera.
+- 2026-12-31 · #198 · **Pancakes** is in real 3D, from 9 to 10 of 12 by the builder's own count: a place to be in, and a flip that shows why the order turns round.
 - 2026-12-29 · #161 · **Pancakes** shipped with the Big toss look, from 5 to 9 of 12 by the builder's own count. The kit gained a thick round thing that can bend (`disc` in `show/solids.ts`).
 - 2026-12-28 · #160 · **Roll** shipped with the Friend die on the Mirror tray, from 3 to 10 of 12 by the builder's own count. The kit's loop, clock, table camera, boxes and bits are in `src/components/show/`.
 - 2026-12-28 · `claude/feel-roadmap` · Folder created: the level, all 57 games scored, the kit, a section for every game, the order.

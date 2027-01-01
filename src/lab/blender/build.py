@@ -4,7 +4,11 @@ Sculpts the lab's characters in Blender: cast.py (Kitchen) into cast.bin and pi.
     pip install bpy numpy      (Blender as a Python package; made with 5.3)
     python src/lab/blender/build.py            (both)
     python src/lab/blender/build.py pi         (one)
+    python src/lab/blender/build.py cakes      (Pancakes', into cakes.bin; needs FONT, see slide.py)
+    python src/lab/blender/build.py curtain    (Curtain's two theatres, into curtain.bin; needs FONT)
+    python src/lab/blender/build.py pastme     (Past Me's two worlds, into pastme.bin; needs FONT)
     python src/lab/blender/build.py dough      (Make 24's, into dough.bin; dough.py says what else it needs)
+    python src/lab/blender/build.py beat       (Beat Tables', into beat.bin; its sky is beat_sky.py)
 
 Everything is in the game's own space (x right, y up, z towards you) and sits
 around the same middle as the solid it stands in for, so the scene's own
@@ -230,6 +234,87 @@ def model(name, *pieces, near=(), reach=0.7, lit=False):
     b['p'], b['s'], b['c'][:, :3], b['c'][:, 3] = u[:, :3], u[:, 9] * 128, u[:, 6:9], np.round(ao * 255); b['n'][:, :3] = np.clip(u[:, 3:6], -127, 127)
     MODELS.append((dict(name=name, mid=[round(float(x), 5) for x in mid], half=round(float(half), 6), verts=len(u), tris=len(tri)), b.tobytes(), tri.astype('<u2').tobytes()))
     print(f'{name:14} {len(u):6} corners {len(tri):6} triangles  light {ao.min():.2f} to {ao.max():.2f}', flush=True)
+
+
+# ---------- pictures ----------
+
+def picture(name, build, size=512, quality=82, to='../../components'):
+    """What a material looks like on a flat square, straight from above, with no light on it."""
+    sc = bpy.context.scene; bpy.ops.mesh.primitive_plane_add(size=2); ob = bpy.context.object; m = bpy.data.materials.new(name); m.use_nodes = True; ob.data.materials.append(m); t = m.node_tree; t.nodes.clear()
+    out, em = t.nodes.new('ShaderNodeOutputMaterial'), t.nodes.new('ShaderNodeEmission'); t.links.new(em.outputs[0], out.inputs[0]); co = t.nodes.new('ShaderNodeTexCoord')
+    def node(kind, links=(), **sets):
+        q = t.nodes.new('ShaderNode' + kind)
+        for k, x in sets.items():
+            if k.startswith('_'): setattr(q, k[1:], x)
+            else: q.inputs[int(k[1:]) if k[0] == 'i' and k[1:].isdigit() else k.replace('0', ' ')].default_value = x
+        for i, s in links: t.links.new(s, q.inputs[i])
+        return q
+    t.links.new(build(node, co.outputs['Object']), em.inputs[0])
+    cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); cam.data.type = 'ORTHO'; cam.data.ortho_scale = 2; cam.location = (0, 0, 2); bpy.context.collection.objects.link(cam); sc.camera = cam
+    sc.render.engine = 'CYCLES'; sc.cycles.samples = 16; sc.cycles.use_denoising = False; sc.render.resolution_x = sc.render.resolution_y = size; sc.view_settings.view_transform = 'Standard'
+    sc.render.image_settings.file_format = 'WEBP'; sc.render.image_settings.quality = quality; sc.render.filepath = os.path.join(HERE, to, name + '.webp'); bpy.ops.render.render(write_still=True)
+    for o in (ob, cam): bpy.data.objects.remove(o)
+    print(name + '.webp', os.path.getsize(sc.render.filepath) // 1024, 'KB', flush=True)
+
+
+def ramp(node, fac, stops):
+    r = node('ValToRGB', [(0, fac)]); e = r.color_ramp.elements
+    while len(e) < len(stops): e.new(0.5)
+    for q, (at_, c) in zip(e, stops): q.position = at_; q.color = (c, c, c, 1) if np.isscalar(c) else (*c, 1)
+    return r.outputs[0]
+
+
+# ---------- numbers and flat shapes (a file that uses them loads the app's font as face_font first) ----------
+
+def flat(ob_data, flip=True):
+    """A curve or text as (points, faces), lying on its back so it reads from above."""
+    ob = bpy.data.objects.new('t', ob_data); bpy.context.collection.objects.link(ob)
+    dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+    import bmesh
+    b = bmesh.new(); b.from_mesh(me); bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-4); b.to_mesh(me); b.free()
+    v = np.array([p.co for p in me.vertices]); f = [tuple(p.vertices) for p in me.polygons]
+    bpy.data.objects.remove(ob)
+    return np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1), f
+
+
+def words(s, tall, res=5):
+    t = bpy.data.curves.new('w', 'FONT'); t.body = s; t.font = face_font; t.size = tall; t.align_x = 'CENTER'; t.align_y = 'CENTER'; t.resolution_u = res
+    t.space_character = 1.0 if len(s) > 1 else 0.94
+    return t
+
+
+def outline(s, tall):
+    """The number's edge as closed lines, and its middle at 0."""
+    ob = bpy.data.objects.new('o', words(s, tall)); bpy.context.collection.objects.link(ob); bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.ops.object.convert(target='CURVE')
+    c = bpy.context.view_layer.objects.active; out = []
+    for s_ in c.data.splines: out.append([(tuple(p.co), tuple(p.handle_left), tuple(p.handle_right)) for p in s_.bezier_points])
+    bpy.data.objects.remove(c)
+    # Walk round each line in even steps. The font folds back on itself in the waist of an 8, and a fold grows a spike when its edge is rounded.
+    walked = []
+    for s_ in out:
+        fine = [np.array(a[0]) * (1 - u) ** 3 + 3 * np.array(a[2]) * u * (1 - u) ** 2 + 3 * np.array(b[1]) * u * u * (1 - u) + np.array(b[0]) * u ** 3 for a, b in zip(s_, s_[1:] + s_[:1]) for u in np.arange(12) / 12]
+        kept = fine[:1]
+        for q in fine:
+            if np.linalg.norm(q - kept[-1]) > 0.034 * tall and np.linalg.norm(q - kept[0]) > 0.02 * tall: kept.append(q)
+        if len(kept) > 5: walked.append(kept)
+    p = np.array([q for s_ in walked for q in s_]); return walked, (p.min(0) + p.max(0)) / 2
+
+
+def rounded(h, r, n=7):
+    return [(math.cos(a) * r + sx * (h - r), math.sin(a) * r + sy * (h - r)) for sx, sy, a0 in ((1, 1, 0), (-1, 1, math.pi / 2), (-1, -1, math.pi), (1, -1, 1.5 * math.pi)) for a in np.linspace(a0, a0 + math.pi / 2, n)]
+
+
+def solid(lines, mid, thick, edge, plate=None):
+    """Closed lines as a slab with round edges. With `plate`, they are holes in it instead."""
+    c = bpy.data.curves.new('p', 'CURVE'); c.dimensions = '2D'; c.fill_mode = 'BOTH'; c.resolution_u = 3; c.extrude = thick; c.bevel_depth = edge; c.bevel_resolution = 1; c.offset = -edge
+    if plate:
+        sp = c.splines.new('POLY'); sp.points.add(len(plate) - 1); sp.use_cyclic_u = True
+        for q, (x, y) in zip(sp.points, plate): q.co = (x, y, 0, 1)
+    for s_ in lines:
+        b = c.splines.new('POLY'); b.points.add(len(s_) - 1); b.use_cyclic_u = True
+        for q, pt in zip(b.points, s_): q.co = (*(pt - mid)[:2], 0, 1)
+    return c
 
 
 for part in sys.argv[1:] or ('cast', 'pi'):

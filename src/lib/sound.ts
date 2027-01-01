@@ -126,6 +126,10 @@ export const sfx = {
   win() { if (!on()) return; [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.09, 0.22, 'triangle', 0.16)) },
   /** An ending: full marks (par, or 3 stars). A short breath, then four triangle notes climbing higher than `win` ever goes (G5 C6 E6 G6) and a sine sparkle on top. */
   perfect() { if (!on()) return; [784, 1046, 1318, 1568].forEach((f, i) => tone(f, 0.12 + i * 0.08, i === 3 ? 0.4 : 0.14, 'triangle', 0.13)); tone(2093, 0.46, 0.5, 'sine', 0.05) },
+  /** Results: Pi hits the third star and it flies to the middle. The next step up from the first two, then a soft shimmer running up as it spins (0.6s). */
+  thirdStar() { if (!on()) return; sfx.correct(6); for (let i = 0; i < 7; i++) tone(1046 * 2 ** ([0, 2, 4, 7, 9, 12, 14][i] / 12), 0.12 + i * 0.07, 0.12, 'sine', 0.045); hiss(0.1, 0.5, 0.012, 2500, 8000) },
+  /** Results: the third star slams back into its place. A deep, round thud with a chime on top; the ending's own notes come over it. */
+  starSlam() { if (!on()) return; tone(140, 0, 0.22, 'sine', 0.2, 55); tone(2637, 0.01, 0.5, 'sine', 0.035); hiss(0, 0.1, 0.03, 3000, 700) },
   /** An ending: the board is done. `win`, or `perfect` with full marks. */
   solved(full = false) { if (full) sfx.perfect(); else sfx.win() },
   /** An ending: your own record beaten. One wide leap (C6 to G6), a bell at C7 and a breath of air. Only ever for a new best. */
@@ -197,6 +201,10 @@ export const sfx = {
   ripple(n = 3) { if (!on()) return; const k = Math.min(n, 8); for (let i = 0; i < k; i++) tone(523 * Math.pow(2, (i * 2) / 12), i * 0.04, 0.09, 'triangle', 0.09); tone(1046, k * 0.04, 0.18, 'sine', 0.07) },
   /** Fill-in: a word locks into its gap. A low knock and a quick bright click a beat later, like a tile clicking into a frame. */
   snap() { if (!on()) return; tone(180, 0, 0.07, 'sine', 0.12, 120); tone(1320, 0.03, 0.05, 'triangle', 0.06) },
+  /** Hive: a found word comes up as a flower in the meadow, a soft pop and a little rising bud note, higher for a longer word. */
+  hiveBloom(len: number) { if (!on()) return; const f = 520 * 2 ** (Math.min(Math.max(len - 4, 0), 5) * 2 / 12); hiss(0, 0.03, 0.04, 3000, 900); tone(f, 0.01, 0.12, 'sine', 0.07, f * 1.5); tone(f * 2, 0.06, 0.1, 'sine', 0.025) },
+  /** Hive: the pollen falls off the bee, four tiny grains ticking down. */
+  hivePollen() { if (!on()) return; [0, 0.05, 0.1, 0.15].forEach((at, i) => tone(1800 - i * 220, at, 0.03, 'sine', 0.03)) },
   /** Hive: a word that uses all seven letters. Seven quick notes up a major scale, then a bright chord. */
   seven() { if (!on()) return; [523, 587, 659, 698, 784, 880, 988].forEach((f, i) => tone(f, i * 0.045, 0.12, 'sine', 0.1)); [1046, 1318, 1568].forEach(f => tone(f, 0.34, 0.5, 'triangle', 0.09)) },
   /** Slide: a quick run of clicks, one per tile in the line that moved. */
@@ -444,6 +452,8 @@ export const sfx = {
   pancakeLeap() { if (!on()) return; hiss(0.1, 0.4, 0.14, 700, 2600); tone(260, 0.1, 0.45, 'triangle', 0.09, 1046) },
   /** Pancakes: they land again from the plate up, soft pats with a bouncing tune on top. */
   pancakeBop(nth = 0) { if (!on()) return; pat(0.4 - nth * 0.03); tone([523, 659, 784][nth % 3] * (nth > 5 ? 2 : 1), 0, 0.09, 'triangle', 0.09) },
+  /** One slips off the spatula and in under the rest: a soft, low pat, hardly higher each time. It says how many have gone, never whether the flip was a good one. */
+  pancakeTuck(nth = 0) { if (!on()) return; pat(0.13); tone(230 + nth * 14, 0, 0.07, 'triangle', 0.05, 180) },
   /** Pancakes: a berry drops into the syrup, a small round plip. */
   pancakeBerry(nth = 0) { if (!on()) return; const f = 784 * 2 ** ([0, 2, 4, 7, 9][nth % 5] / 12); tone(f * 0.7, 0, 0.07, 'sine', 0.1, f) },
   /** Pancakes: the strawberry lands on the very top: "ta-da!", two poppers and a high sparkle. */
@@ -588,6 +598,12 @@ export const sfx = {
   },
   /** Ladder: a letter tile turns over like a split-flap board, two tiny clicks and a soft card thud, a little lower for each letter along. */
   flap(i = 0) { if (!on()) return; tone(1900 - i * 80, 0, 0.018, 'square', 0.03); tone(1300 - i * 60, 0.024, 0.018, 'square', 0.025); tone(260, 0.012, 0.05, 'sine', 0.08, 160) },
+  /** Ladder: a new rung slots into the rails, a dry wooden knock that sits a little higher for each rung up. */
+  rungKnock(step = 0) { if (!on()) return; const n = Math.min(step, 12); hiss(0, 0.025, 0.07, 2600, 700); tone(240 + n * 9, 0, 0.07, 'triangle', 0.12, 150 + n * 6); tone(115, 0, 0.11, 'sine', 0.13, 60) },
+  /** Ladder: a rung that isn't a word snaps, a dry crack, the two halves falling away, and Pi's hand catching the rung below. */
+  rungSnap() { if (!on()) return; hiss(0, 0.05, 0.13, 4200, 1300); tone(880, 0, 0.03, 'square', 0.035, 320); tone(330, 0.06, 0.2, 'triangle', 0.06, 110); tone(170, 0.26, 0.07, 'sine', 0.11, 130) },
+  /** Ladder: Pi plants a flag on the goal, a thud into the ground, the cloth flapping open, and one bright note. */
+  flagPlant() { if (!on()) return; boom(150, 0, 0.12, 0.16, 60); hiss(0.08, 0.22, 0.045, 1800, 3200); tone(1046, 0.14, 0.3, 'triangle', 0.07) },
   /** Ladder, opposite ladders: a pair is dealt, a low note for the start word and the octave above for its opposite (G4 then G5). */
   pair() { if (!on()) return; tone(392, 0, 0.14, 'triangle', 0.12); tone(784, 0.12, 0.2, 'triangle', 0.12) },
   /** Ladder, opposite ladders: the two words meet on a solve, the pair's two notes again and then a C chord. */
@@ -623,13 +639,27 @@ export const sfx = {
   tada() { if (!on()) return; tone(392, 0, 0.16, 'triangle', 0.13); [523, 659, 784].forEach(f => tone(f, 0.14, 0.55, 'triangle', 0.1)); tone(1568, 0.2, 0.25, 'sine', 0.06) },
   /** Curtain: a wrong reveal, a soft two-note "wah-wah", gentler than `wrong`. */
   womp() { if (!on()) return; tone(330, 0, 0.24, 'triangle', 0.11, 290); tone(262, 0.24, 0.42, 'triangle', 0.11, 196) },
-  /** Curtain, Pi's trick starts: a sparkly rising run over a soft whoosh ("abracadabra"). */
+  /** Curtain: Ip or Pi says something, a few blips of babble, as many as the line is long. Ip is low and buzzy, Pi high and round. */
+  curtainSay(who: 'ip' | 'pi', letters: number, feel?: 'sad' | 'cross' | 'proud' | 'cheeky') {
+    if (!on()) return
+    // Pi's voice sinks and slows when it is sad, and comes low and clipped when it is cross.
+    if (feel === 'sad') { [600, 540, 470, 390].forEach((p, i) => { tone(p, i * 0.17, 0.16, 'triangle', 0.055, p * 0.86) }); return }
+    if (feel === 'cross') { [430, 500, 430, 560, 400].forEach((p, i) => { tone(p, i * 0.075, 0.055, 'square', 0.022, p * 0.8) }); return }
+    const f = who === 'ip' ? 250 : 620; for (let i = 0; i < Math.min(7, 2 + Math.round(letters / 7)); i++) { const p = f * [1, 1.18, 0.92, 1.26, 1.05, 0.88, 1.15][i]; tone(p, i * 0.085, 0.07, who === 'ip' ? 'sawtooth' : 'triangle', who === 'ip' ? 0.028 : 0.06, p * (who === 'ip' ? 0.86 : 1.14)) }
+  },
+  /** Curtain: heavy velvet sliding open. */
+  curtainCloth() { if (!on()) return; hiss(0, 0.55, 0.09, 500, 1800); hiss(0.1, 0.4, 0.045, 2600, 700) },
+  /** Curtain: the audience claps, longer and thicker with more stars. */
+  curtainClap(stars = 1) { if (!on()) return; const s = 0.7 + stars * 0.45, many = 10 + stars * 14; for (let i = 0; i < many; i++) { const t = (i / many) * s; hiss(t + Math.random() * 0.05, 0.03, 0.05 * (1 - (t / s) * 0.7), 1500 + Math.random() * 900, 900) } },
+  /** Curtain: with full marks Ip's hat flies over to Pi, a whistle up and a soft pop. */
+  curtainHat() { if (!on()) return; tone(520, 0, 0.42, 'sine', 0.08, 1240); tone(880, 0.55, 0.1, 'triangle', 0.12, 1320) },
+  /** Curtain, Ip's trick starts: a sparkly rising run over a soft whoosh ("abracadabra"). */
   curtainAbra() { if (!on()) return; [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, i * 0.06, 0.18, 'sine', 0.07)); tone(300, 0, 0.35, 'sine', 0.05, 900) },
-  /** Curtain, the stage lights go down for Pi's trick: a switch click and a low thump. */
+  /** Curtain, the stage lights go down for Ip's trick: a switch click and a low thump. */
   curtainLights() { if (!on()) return; tone(1800, 0, 0.02, 'square', 0.02); tone(120, 0.01, 0.2, 'sine', 0.14, 70) },
-  /** Curtain, a drum hit under each of Pi's moves. */
+  /** Curtain, a drum hit under each of Ip's moves. */
   curtainHit() { if (!on()) return; tone(150, 0, 0.12, 'sine', 0.2, 80); tone(95, 0, 0.05, 'square', 0.03) },
-  /** Curtain, Pi's trick is over and your turn starts: two rising notes. */
+  /** Curtain, Ip's trick is over and your turn starts: two rising notes. */
   curtainYours() { if (!on()) return; tone(784, 0, 0.1, 'triangle', 0.1); tone(1175, 0.09, 0.18, 'triangle', 0.1) },
   /** Sprint: the level steps up, a short major arpeggio (lighter than levelUp, which is for XP levels). */
   stepUp() { if (!on()) return; [523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.12, 'triangle', 0.1)) },
@@ -981,6 +1011,12 @@ export const sfx = {
   groupSnap() { if (!on()) return; [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, i * 0.035, 0.06, 'triangle', 0.08)); tone(190, 0.16, 0.12, 'sine', 0.16, 110) },
   /** Groups: a wrong bin, the four words spring back to the pile. A falling sine glide under a soft double bonk. */
   groupBounce() { if (!on()) return; tone(520, 0, 0.22, 'sine', 0.08, 220); tone(180, 0.02, 0.09, 'square', 0.05); tone(150, 0.11, 0.1, 'square', 0.045) },
+  /** Groups: a full bin chews its four. Three crunchy bites a third of a second apart, the same whether the four is right or wrong. */
+  groupChew() { if (!on()) return; [0, 0.32, 0.64].forEach((at, i) => { hiss(at, 0.07, 0.08, 2600 - i * 250, 700); tone(170 - i * 12, at, 0.08, 'square', 0.035, 90) }) },
+  /** Groups: a right four is swallowed, a low glug that drops. */
+  groupGulp() { if (!on()) return; tone(430, 0, 0.15, 'sine', 0.12, 170); tone(230, 0.1, 0.14, 'sine', 0.1, 120) },
+  /** Groups: a wrong four is spat back, a puff of air and a short raspberry. */
+  groupSpit() { if (!on()) return; hiss(0, 0.13, 0.11, 3400, 900); tone(96, 0.03, 0.24, 'sawtooth', 0.045, 70) },
   /** Rule: a digit goes into the trio, a soft triangle blip pitched by the digit (a whole tone each), so a trio plays as three notes. */
   ruleDigit(v: number) { if (!on()) return; tone(330 * Math.pow(2, (v * 2) / 12), 0, 0.09, 'triangle', 0.1) },
   /** Rule: a trio at the club door, two low knocks with a woody click. */
@@ -1009,6 +1045,10 @@ export const sfx = {
   squarePlink(fill = 0) { if (!on()) return; const f = [523, 587, 659, 784, 880, 988, 1047][Math.min(fill, 6)]; tone(f, 0, 0.07, 'triangle', 0.14); tone(f * 2, 0, 0.04, 'sine', 0.05) },
   /** Word square: a row or column becomes a word, a quick major triad that climbs with each word found. */
   squareWord(n = 0) { if (!on()) return; const b = 523 * Math.pow(2, Math.min(n, 9) / 12); tone(b, 0, 0.14, 'triangle', 0.16); tone(b * 1.26, 0.05, 0.14, 'triangle', 0.13); tone(b * 1.5, 0.1, 0.2, 'triangle', 0.12) },
+  /** Word square: one tile makes its row and its column words at once. Both chords together, the second a fifth above the first, over a low thump. */
+  squareDouble(n = 0) { if (!on()) return; const b = 523 * Math.pow(2, Math.min(n, 9) / 12); tone(130, 0, 0.16, 'sine', 0.16, 70); for (const r of [1, 1.5]) { tone(b * r, 0, 0.3, 'triangle', 0.13); tone(b * r * 1.26, 0.01, 0.3, 'triangle', 0.11); tone(b * r * 1.5, 0.02, 0.36, 'triangle', 0.1) } tone(b * 4, 0.04, 0.3, 'sine', 0.04) },
+  /** Word square, Hard: the folded square shuts with every letter on its twin, a soft paper clap and a held fifth. */
+  squareMeet() { if (!on()) return; hiss(0, 0.05, 0.09, 3200, 600); tone(392, 0.01, 0.42, 'triangle', 0.1); tone(587, 0.03, 0.42, 'triangle', 0.08); tone(1568, 0.05, 0.3, 'sine', 0.04) },
   /** Word square: a full line that isn't a word, a soft low bonk (gentler than wrong, since it is a normal step). */
   squareBonk() { if (!on()) return; tone(200, 0, 0.12, 'square', 0.06, 150); tone(150, 0.07, 0.14, 'square', 0.05) },
   /** Word square: solved, one rising note per row then per column, 110 ms apart, then a sparkle. */
@@ -1266,16 +1306,22 @@ export const sfx = {
   chaseCount(nth = 0) { if (!on()) return; tone([523, 659, 784][nth], 0, 0.16, 'triangle', 0.1) },
   /** Chaser: Gumbo's nap, a yawn sliding down, then one snore. */
   chaseNap() { if (!on()) return; tone(420, 0, 0.4, 'sine', 0.09, 170); hiss(0.45, 0.45, 0.12, 260, 520); tone(75, 0.45, 0.4, 'sawtooth', 0.03, 105) },
-  /** Past Me: one turn. Each self on the set has its own note of a G chord (G4 B4 D5), yours the loudest, so more of you makes a fuller step. */
-  pastStep(selves = 1) { if (!on()) return; [392, 494, 587].slice(0, selves).forEach((f, i) => tone(f, i * 0.012, 0.07, 'triangle', i === selves - 1 ? 0.09 : 0.035)) },
-  /** Past Me: a pad goes down and its door sinks open, a low click then two notes up (E5 B5). */
-  pastOpen() { if (!on()) return; tone(190, 0, 0.05, 'sine', 0.14, 120); tone(659, 0.05, 0.09, 'triangle', 0.09); tone(988, 0.12, 0.14, 'triangle', 0.09) },
-  /** Past Me: the pad is let go, a falling note and a soft thud as the door shuts. */
-  pastShut() { if (!on()) return; tone(659, 0, 0.08, 'triangle', 0.07, 440); tone(150, 0.08, 0.09, 'sine', 0.15, 80) },
+  /** Past Me: one turn. Each self on the set has its own note of a G chord (G4 B4 D5), yours the loudest, so more of you makes a fuller step. Under it, snow crunches twice. */
+  pastStep(selves = 1) { if (!on()) return; hiss(0, 0.05, 0.11, 2400, 800); hiss(0.075, 0.045, 0.07, 1900, 650); [392, 494, 587].slice(0, selves).forEach((f, i) => tone(f, i * 0.012, 0.07, 'triangle', i === selves - 1 ? 0.09 : 0.035)) },
+  /** Past Me: a pad goes down and its ice door sinks open, a low click, two notes up (E5 B5) and a glint of ice. */
+  pastOpen() { if (!on()) return; tone(190, 0, 0.05, 'sine', 0.14, 120); [1976, 2637, 3136].forEach((f, i) => tone(f, 0.16 + i * 0.045, 0.2, 'sine', 0.022)); tone(659, 0.05, 0.09, 'triangle', 0.09); tone(988, 0.12, 0.14, 'triangle', 0.09) },
+  /** Past Me: the pad is let go, a falling note and a soft thud in the snow as the door shuts. */
+  pastShut() { if (!on()) return; hiss(0.09, 0.14, 0.09, 700, 240); tone(659, 0, 0.08, 'triangle', 0.07, 440); tone(150, 0.08, 0.09, 'sine', 0.15, 80) },
   /** Past Me: a shut door rattles, three quick low square knocks. */
   pastLocked() { if (!on()) return; [0, 0.06, 0.12].forEach(t => tone(210, t, 0.04, 'square', 0.04, 160)) },
-  /** Past Me: rewind, a tape whirr sliding down as everyone walks backwards, then a click as the new self appears. */
-  pastRewind() { if (!on()) return; tone(1200, 0, 0.34, 'sawtooth', 0.025, 220); tone(900, 0, 0.34, 'triangle', 0.07, 180); tone(1320, 0.36, 0.05, 'triangle', 0.09) },
+  /** Past Me: rewind. The snow falls up: footsteps sucked back in, faster and higher, under a rising breath of wind, then a note as the new self appears. `ms` is how long it takes. */
+  pastRewind(ms = 380) { if (!on()) return; const s = ms / 1000, n = Math.max(3, Math.round(s * 16)); hiss(0, s, 0.06, 400, 3200); for (let i = 0; i < n; i++) { const at = s * (1 - (1 - i / n) ** 1.5); hiss(at, 0.05, 0.03 + 0.05 * (i / n), 700, 2600); tone(330 * 2 ** (i / n), at, 0.05, 'triangle', 0.035, 392 * 2 ** (i / n)) } tone(1320, s + 0.02, 0.07, 'triangle', 0.09) },
+  /** Past Me: somebody says something, a few blips as many as the line is long. Everybody is you, so it is one voice; an earlier self's has a cold echo. */
+  pastSay(past: boolean, letters: number, feel?: string) {
+    if (!on()) return
+    if (feel === 'sad') { [600, 540, 470, 390].forEach((p, i) => { tone(p, i * 0.17, 0.16, 'triangle', 0.055, p * 0.86) }); return }
+    for (let i = 0; i < Math.min(6, 2 + Math.round(letters / 7)); i++) { const p = 620 * [1, 1.18, 0.92, 1.26, 1.05, 0.88][i], t = i * 0.085; tone(p, t, 0.07, past ? 'sine' : 'triangle', 0.055, p * 1.14); if (past) { tone(p * 2, t + 0.05, 0.12, 'sine', 0.014); tone(p, t + 0.14, 0.09, 'sine', 0.018) } }
+  },
   /** Past Me: out. Every self's note in turn and a high G, then all of them held together. */
   pastOut(selves = 2) { if (!on()) return; const ns = [...[392, 494, 587].slice(0, selves), 784]; ns.forEach((f, i) => { tone(f, i * 0.09, 0.14, 'triangle', 0.12); tone(f, ns.length * 0.09 + 0.05, 0.5, 'triangle', 0.08) }) },
   /** Past Me: "Can't be done", one round of colour spreading, a sine swelling up a fourth, higher each round. */

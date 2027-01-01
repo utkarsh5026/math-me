@@ -498,13 +498,13 @@ const Chaser = () => (
   </svg>
 )
 
-/** Past Me: a strip of film with two takes of Pi, the earlier one faded, and the red playhead. */
+/** Past Me: a strip of film with two takes of Pi in the snow, the earlier one a snowman, and the red playhead. */
 const PastMe = () => (
   <svg viewBox="0 0 58 50" width={58} height={50} className="shrink-0">
     <rect x={1} y={4} width={56} height={42} rx={6} fill="#2a1f5c" />
     {[8, 39].map(y => <line key={y} x1={6} y1={y + 1.5} x2={54} y2={y + 1.5} stroke="#fff" strokeWidth={3} strokeDasharray="4 4" opacity={0.7} />)}
-    <rect x={5} y={14} width={23} height={22} rx={3} fill="#fff3d6" /><rect x={31} y={14} width={22} height={22} rx={3} fill="#fff3d6" />
-    <g opacity={0.45}><circle cx={16.5} cy={24} r={7.5} fill="#ff8fb8" stroke="#d65a8a" strokeWidth={1.5} /></g>
+    <rect x={5} y={14} width={23} height={22} rx={3} fill="#c9b9ee" /><rect x={31} y={14} width={22} height={22} rx={3} fill="#c9b9ee" />
+    <path d="M12 18l-3-4M21 18l3-4" stroke="#8a5a48" strokeWidth={1.6} strokeLinecap="round" /><circle cx={16.5} cy={24} r={7.5} fill="#fff" stroke="#a99bd8" strokeWidth={1.5} /><path d="M15.5 25.5h5l-5 2z" fill="#ff8a3c" />
     <circle cx={42} cy={24} r={7.5} fill="#ff8fb8" stroke="#d65a8a" strokeWidth={1.5} />
     {[14, 19, 39.5, 44.5].map(x => <circle key={x} cx={x} cy={23.5} r={1.3} fill="#2a1f5c" />)}
     <line x1={29.5} y1={2} x2={29.5} y2={48} stroke="#ff6b6b" strokeWidth={3} strokeLinecap="round" />

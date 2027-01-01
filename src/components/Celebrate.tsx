@@ -19,6 +19,11 @@ export const blast = (power = 1) => {
   setTimeout(() => confetti({ particleCount: Math.round(60 * power), angle: 120, spread: 60, origin: { x: 1, y: 0.6 }, colors: CONFETTI, disableForReducedMotion: true }), 350)
 }
 
+/** Every star earned: gold stars shoot up from both sides and rain down, on top of the confetti. */
+const starRain = () => {
+  for (const x of [0.15, 0.85]) confetti({ particleCount: 22, angle: x < 0.5 ? 70 : 110, spread: 50, startVelocity: 42, gravity: 0.7, ticks: 260, scalar: 1.5, shapes: ['star'], origin: { x, y: 0.45 }, colors: ['#ffc83d', '#ffe27a', '#ffb01f'], disableForReducedMotion: true })
+}
+
 /**
  * A small burst of sparks from the middle of its (relatively positioned) parent, for an
  * in-play "that landed" moment such as two pieces cancelling. Short (under 0.4s); with
@@ -144,12 +149,14 @@ export interface CelebrateProps extends Omit<EndingFacts, 'party'> {
 export default function Celebrate({ stars, beatIp, reward, mood = 'party', party = mood === 'party' || mood === 'starstruck' || mood === 'cheer', kicker, headline, sub, tiles, children, onAgain, againLabel = 'Play again', onRetry, retryLabel = 'Retry this board', nailed = false, best, perfect, rang, over, voice, home = '/' }: CelebrateProps) {
   const shared = useContext(SharedContext)
   const [levelUp, setLevelUp] = useState(false), [filled, setFilled] = useState(false)
-  const kind = winShowFor({ stars, best, party, beatIp, mood })
+  const full = (stars ?? 0) >= 3, kind = winShowFor({ stars, best, party, beatIp, mood })
   // The sound and the confetti come when the last star is caught. The score and the buttons never wait.
   const [finale, setFinale] = useState(false), done = useCallback(() => setFinale(true), [])
   useEffect(() => {
-    if (finale && party) blast(nailed ? 1.6 : 0.8)
-  }, [finale, party, nailed])
+    if (!finale || !party) return
+    blast(nailed ? 1.6 : 0.8)
+    if (full) starRain()
+  }, [finale, party, nailed, full])
   // A new level waits for the stars too: its popup would cover Pi in mid-air.
   const rise = finale && filled && reward.leveledUp
   useEffect(() => { if (!rise) return; const t = setTimeout(() => setLevelUp(true), 700); return () => clearTimeout(t) }, [rise])

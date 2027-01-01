@@ -61,7 +61,7 @@ Built once, used by every game. Each game's file says which of these matter most
 
 ## G1 · Retry for ★★★
 
-**Status:** ✅ · **Pull:** near miss
+**Status:** ✅ (Ladder has its own version, `ladder-7`: the better try is kept for the relay and a retry records no extra game) · **Pull:** near miss
 
 **What the player sees.** After a solve over par, the results headline is the near miss: **"1 move off par!"** with "You took 8. Par is 7." beneath, and two buttons: **Retry this board** and **Next board**. At par, nothing changes. Beating par on a retry gets a bigger party than a first solve ("Nailed it!", `party` mood, a stronger confetti `blast`).
 

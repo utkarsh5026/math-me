@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { flip, gaps, generate, generateOrder, LEVELS, solve, solveFor } from '../lib/pancakes'
 import { PANCAKES_HOWTO } from '../lib/pancakesHowto'
 import { replay } from '../lib/howto'
 import { seeded } from '../lib/rng'
-import { PancakeShow, placeSpot, showHeight, type Options, type Tell } from './pancakeShow'
+import { PancakeShow, showHeight, type Options, type Tell } from './pancakeShow'
 
 // The show throws, bends and squashes the pancakes, but the rules decide where
 // they end up. These tests play whole stacks with no canvas and hold every
@@ -11,8 +11,15 @@ import { PancakeShow, placeSpot, showHeight, type Options, type Tell } from './p
 
 const up = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
 const deal = (seed: number) => { const l = LEVELS[seed % 3], b = generate(l, seeded(seed)); return { stack: b.stack, goal: up(b.stack.length), par: b.par } }
-const make = (b: { stack: readonly number[]; goal: readonly number[]; par: number }, o: Partial<Options> & { told?: Tell[] } = {}) =>
-  new PancakeShow({ ...b, stars: n => (n <= b.par ? 3 : 1), quick: true, ...o, tell: e => o.told?.push(e) })
+/** On Pi's spatula, as the 3D picture has it, or the flat picture's own throw. */
+let seated = false
+const make = (b: { stack: readonly number[]; goal: readonly number[]; par: number }, o: Partial<Options> & { told?: Tell[] } = {}) => {
+  const s = new PancakeShow({ ...b, stars: n => (n <= b.par ? 3 : 1), quick: true, ...o, tell: e => o.told?.push(e) })
+  if (seated) s.seat()
+  return s
+}
+/** Where the front of place i is on the flat picture, a little to the right of its number. */
+const placeSpot = (s: PancakeShow, w: number, i: number) => { const v = inside(s), n = s.stack.length, p = v.cam.px([0, 1.4, 0.2 + (n - i - 0.5) * v.T]); return { x: p.x + w * 0.09, y: p.y } }
 interface Body { v: number; r: number; z: number; y: number; th: number; s: number; up: number; fl: unknown }
 /** What is on screen (the show keeps it to itself, so look at it as data). */
 const inside = (s: PancakeShow) => s as unknown as { body: Map<number, Body>; T: number; pi: { z: number; fl: unknown }; cam: { px(v: readonly number[]): { x: number; y: number } }; butter: unknown; run: number; zoom: number; lean: number; bits: { bits: unknown[] }; clock: { shake: number } }
@@ -32,7 +39,9 @@ function lies(s: PancakeShow, stack: readonly number[], why: string) {
   expect(pi.z, why).toBeCloseTo(0.2 + stack.length * T, 1)
 }
 
-describe('Pancakes: the show', () => {
+describe.each([['flat', false], ['on the flying spatula', true]])('Pancakes: the show, %s', (_, on) => {
+  beforeEach(() => { seated = on })
+
   it('after every flip, the stack on screen is the one the rules say', () => {
     for (let seed = 1; seed <= 24; seed++) {
       const b = deal(seed), rnd = seeded(seed * 31), told: Tell[] = [], s = make(b, { calm: seed % 4 === 0, quick: seed % 3 === 0, told })
@@ -160,26 +169,6 @@ describe('Pancakes: the show', () => {
     s.lift(null); lies(s, b.stack, 'let go')
   })
 
-  it('a tap means the pancake under it, and off the stack means none', () => {
-    for (const w of [270, 358, 430]) for (let seed = 1; seed <= 9; seed++) {
-      const b = deal(seed), n = b.stack.length, h = showHeight(w, n), s = make(b); s.frame(w, h)
-      for (let i = 0; i < n; i++) { const p = placeSpot(n, i); expect(s.rowAt((parseFloat(p.left) / 100) * w, (parseFloat(p.top) / 100) * h), `${n}: ${i}`).toBe(i) }
-      expect(s.rowAt(w / 2, 4)).toBeNull(); expect(s.rowAt(w / 2, h - 1)).toBeNull()
-      const j = b.stack.indexOf(1), y = (parseFloat(placeSpot(n, j).top) / 100) * h
-      expect(s.rowAt(2, y)).toBeNull(); expect(s.rowAt(w - 2, y)).toBeNull()
-      // Pressing holds a gap open; the places under a finger stay where they were.
-      s.lift(n - 1); run(s, 0.5); expect(s.rowAt(w / 2, y)).toBe(j)
-    }
-  })
-
-  it('every stack fits the canvas with Pi on it, also while the spatula holds it up', () => {
-    for (const n of [4, 5, 6, 7, 9]) {
-      const s = make({ stack: up(n).reverse(), goal: up(n), par: 1 }), w = 358, h = showHeight(w, n), v = inside(s); s.frame(w, h)
-      expect(v.cam.px([0, 0, v.pi.z + 1.3]).y).toBeGreaterThan(0); expect(v.cam.px([0, 2.2, 0.03]).y).toBeLessThan(h); expect(v.cam.px([2.2, 0, 0.2]).x).toBeLessThan(w)
-      s.lift(n - 1); for (let i = 0; i < 60; i++) { s.update(1 / 60); expect(v.cam.px([0, 0, v.pi.z + 1.3]).y, `${n} lifted`).toBeGreaterThan(0) }
-    }
-  })
-
   it('with reduced motion nothing turns, shakes, leans, zooms or flies about', () => {
     const b = deal(7), s = make(b, { calm: true })
     for (const k of solve(b.stack)) {
@@ -199,6 +188,30 @@ describe('Pancakes: the show', () => {
         run(s, f.ms / 1000)
       })
       expect(s.state).toBe(step.goal ? 'sorted' : 'play')
+    }
+  })
+})
+
+describe('Pancakes: the flat picture', () => {
+  beforeEach(() => { seated = false })
+
+  it('a tap means the pancake under it, and off the stack means none', () => {
+    for (const w of [270, 358, 430]) for (let seed = 1; seed <= 9; seed++) {
+      const b = deal(seed), n = b.stack.length, h = showHeight(w, n), s = make(b); s.frame(w, h)
+      for (let i = 0; i < n; i++) { const p = placeSpot(s, w, i); expect(s.rowAt(p.x, p.y), `${n}: ${i}`).toBe(i) }
+      expect(s.rowAt(w / 2, 4)).toBeNull(); expect(s.rowAt(w / 2, h - 1)).toBeNull()
+      const j = b.stack.indexOf(1), { y } = placeSpot(s, w, j)
+      expect(s.rowAt(2, y)).toBeNull(); expect(s.rowAt(w - 2, y)).toBeNull()
+      // Pressing holds a gap open; the places under a finger stay where they were.
+      s.lift(n - 1); run(s, 0.5); expect(s.rowAt(w / 2, y)).toBe(j)
+    }
+  })
+
+  it('every stack fits the canvas with Pi on it, also while the spatula holds it up', () => {
+    for (const n of [4, 5, 6, 7, 9]) {
+      const s = make({ stack: up(n).reverse(), goal: up(n), par: 1 }), w = 358, h = showHeight(w, n), v = inside(s); s.frame(w, h)
+      expect(v.cam.px([0, 0, v.pi.z + 1.3]).y).toBeGreaterThan(0); expect(v.cam.px([0, 2.2, 0.03]).y).toBeLessThan(h); expect(v.cam.px([2.2, 0, 0.2]).x).toBeLessThan(w)
+      s.lift(n - 1); for (let i = 0; i < 60; i++) { s.update(1 / 60); expect(v.cam.px([0, 0, v.pi.z + 1.3]).y, `${n} lifted`).toBeGreaterThan(0) }
     }
   })
 })
