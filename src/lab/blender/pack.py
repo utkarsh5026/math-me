@@ -68,3 +68,4 @@ if os.path.exists(os.path.join(HERE, 'pastme.bin')):
 if os.path.exists(os.path.join(HERE, 'village.bin')):
     # The Dollar Game's script makes a clay village in a canyon too, which the app doesn't use.
     village = {k: v for k, v in read('village').items() if not k.startswith(('clay', 'canyon', 'saguaro', 'barrel', 'blossom', 'mesa', 'rock', 'plot', 'road', 'tuft', 'pot', 'pane', 'doorway', 'door', 'chimney', 'bulb'))}; pack(list(village), village, 'dollarBook.bin')
+if os.path.exists(os.path.join(HERE, 'dominoes.bin')): worlds = read('dominoes'); pack(list(worlds), worlds, '../lab/blender/dominoWorlds.bin')  # Two looks for Dominoes, still in the lab.

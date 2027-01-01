@@ -19,7 +19,7 @@ export const FRESH: Now = { state: 'play', laid: [], held: null, marked: 0, stuc
 const APART = 45
 
 /** What each moment sounds and feels like. The bell and the tips are remembered between them. */
-function player() {
+export function player() {
   let tipped = 0, rang = false
   return (e: Tell, full: boolean) => {
     if (!mayPlay()) return
