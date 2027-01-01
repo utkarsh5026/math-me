@@ -177,7 +177,7 @@ What's to be read is the puzzle. Blender goes into who is watching, what you win
 | 💡 | **Liars** | 9 | P | Portraits. *#188 painted twenty of them on a flat canvas; start from that* |
 | 💡 | **Dots** | 10 | S | *#181 built a flat lantern of fireflies; start from that* |
 | 💡 | **Pop** | 6 | P | Sea creatures. *#182 built them in a flat tank; start from that* |
-| 💡 | **Chime** | 4 | W | Bells that swing. *#180 is building them now; start after it* |
+| 💡 | **Chime** | 10 | W | Bells that swing. *#180 built a tower of them on a flat canvas; start from that* |
 | 💡 | **Sprint**, **Survival**, **Adaptive**, **Tricks** | 1 to 5 | S | The strip above the card (#186), with the soft-toy Pi running along it. (Scores are from before #186) |
 | 💡 | **Hive**, **Trace** | 5 | S | One garden both games plant: flowers that grow from the words you found |
 | 💡 | **Ladder** | 6 | S | Pi climbing past roofs, clouds and stars |

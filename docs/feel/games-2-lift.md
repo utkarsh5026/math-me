@@ -30,21 +30,37 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Chime
-**Status:** 💡 · **Wave:** 4 · **Today:** 4 of 12 · **Route:** D · **Size:** M
+**Status:** ✅ #180 · **Wave:** 4 · **Was:** 4 of 12 · **Now:** 10 of 12 by the builder's own count · **Route:** D · **Size:** M
 
-**Today.** Pi plays a short groove and you tap it back on the beat. `ChimeWheel` in `ChimePieces.tsx` is a dark blue dial with a gold hand going round, and `BellRow` is a row of plain bells. The sound is the game and it's good. The picture is a chart of it.
+**What it was.** Pi plays a short groove and you tap it back on the beat. A dark blue dial with a gold hand going round, and a row of plain bells. The sound was the game and it was good. The picture was a chart of it.
 
-**Idea: a bell tower.** Bells hang from a beam over the wheel and really swing. You pull, the bell goes over, the clapper hits, and rings go out through the air at the moment you hear it. Each bell has a sleepy face that wakes as it swings.
+**The setting.** Bells hang from a beam under the roof of a tower, over its clock, which is the wheel. Behind them a village and a sky: a light day in the light theme, a warm evening in the dark one, and no dark blue. Each bell has a face and something of its own (a bow, a sprig, glasses, a bobble hat, a daisy). Picked by the user from three lab looks.
 
-- **A note locks in:** its bell gives a nod, and from then on it swings by itself on that beat, every time round. The tower fills up with movement as you get it right, exactly as the sound does.
-- **A slip:** the bell swings too early or too late and goes *clunk*, embarrassed. Early and late look different, so you know which way to correct.
-- **Every note locked:** the whole tower swings one lap, shakes, and birds leave the roof.
+**The faces are soft on purpose.** The lab's bells had white eyes, brows and teeth, and the user found that they looked scared. Now: round dark shiny eyes, low and wide apart, small mouths, blush, and light colours inside the bells. Nobody looks startled, not even over a slip.
 
-**Ask the user about the dark blue.** They found it offputting in Hex. Bring a warm evening or a plain light version to the lab beside it.
+| Moment | What happens |
+|---|---|
+| Before you start | Bells asleep, snoring; birds on the roof |
+| A big beat, a small beat | The birds hop to it, and the wheel's mark lights |
+| Pi's note | The bell leans back 0.27 s ahead, is right over on the note, and rings go out from its mouth |
+| Your tap | The bell is over in 45 ms |
+| A note locks | A spark flies to its place on the wheel, the bell nods, and swings there by itself from then on; a window lights in the village |
+| Too early | Tips left, looking about. On the wheel an orange arrow runs forward from where you tapped to the mark |
+| Too late | Sags right, yawning. A blue arrow runs back to the mark |
+| No note there, wrong bell | A dead clunk and a shy face; a shake of the head and "not me!" |
+| Your loops go by | The sun sinks, all the way down by the end of the third |
+| Last note in | The sun comes back up, the tower rocks through the lap, birds leave, a last chord on all the bells. Three stars: a high bell on top, and stars |
+| Out of loops | They drop off to sleep one after another, and the missed notes show pale on the wheel |
 
-**Files.** `ChimePieces.tsx`, `Chime.tsx`. The swing comes from the audio clock (`beatClock` in `sound.ts`), not from a CSS timer, or it drifts away from what you hear. **Keep the wheel:** it's what shows where in the bar a note falls.
+**Must not give anything away.** The show never holds the groove. It is told about a note only while Pi plays it or once you have locked it, so while you play, two grooves with the same locked notes are the same picture (`chimeShow.test.ts`).
 
-**Done when.** With the sound off you can still follow the groove by eye while Pi plays it.
+**The clock.** `src/lib/beat.ts` books sounds ahead on the audio clock and tells the picture what is being heard now, with the speaker's own delay taken off. Taps are judged on that same time, from when the finger came down. If the audio stops, time goes on. A right first tap that lands just before your turn begins now locks, where it only rang before; a wrong one there still costs nothing. Otherwise the rules, stars and XP are as they were.
+
+**It reads with the sound off.** A script that saw only the painted frames wrote down Pi's groove right in 48 of 48 grooves, and in 30 of 30 with reduced motion, where a bell leans and holds for a moment instead of swinging.
+
+**Not known.** Nobody has seen it on a phone or heard its new sounds. Painting takes about 6 ms a frame at 540 px without a graphics chip.
+
+**Ideas left.** The other two looks, *Music machine* (the wheel turns, and its pegs pull the bells' ropes) and *Bell ringers* (Chaser's sweets on the ropes, lifted off the floor by their bells), are playable in the lab at `2fc3de0`.
 
 ---
 
