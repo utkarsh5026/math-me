@@ -68,6 +68,9 @@ if os.path.exists(os.path.join(HERE, 'pastme.bin')):
 if os.path.exists(os.path.join(HERE, 'village.bin')):
     # The Dollar Game's script makes a clay village in a canyon too, which the app doesn't use.
     village = {k: v for k, v in read('village').items() if not k.startswith(('clay', 'canyon', 'saguaro', 'barrel', 'blossom', 'mesa', 'rock', 'plot', 'road', 'tuft', 'pot', 'pane', 'doorway', 'door', 'chimney', 'bulb'))}; pack(list(village), village, 'dollarBook.bin')
+if os.path.exists(os.path.join(HERE, 'robots.bin')) and os.path.exists(os.path.join(HERE, 'robotRooms.bin')):
+    # Both of Robots' lab worlds, until one is picked.
+    toys = {**read('robots'), **read('robotRooms')}; pack(list(toys), toys, '../lab/blender/robotWorlds.bin')
 if os.path.exists(os.path.join(HERE, 'wrap.bin')):
     # Wrap's script makes a jelly works too, which the app doesn't use.
     wrap = {k: v for k, v in read('wrap').items() if k not in ('wJelly', 'wRoller', 'wTread', 'wRing', 'wFloor', 'wSweets0', 'wSweets1', 'wJar', 'wCork', 'wPot', 'wPaddle', 'wPipe')}; pack(list(wrap), wrap, 'wrapBurrows.bin')

@@ -11,6 +11,7 @@ Sculpts the lab's characters in Blender: cast.py (Kitchen) into cast.bin and pi.
     python src/lab/blender/build.py beat       (Beat Tables', into beat.bin; its sky is beat_sky.py)
     python src/lab/blender/build.py wrap       (Wrap's two worlds, into wrap.bin)
     python src/lab/blender/build.py village    (the Dollar Game's two villages, into village.bin; needs FONT)
+    python src/lab/blender/build.py robots robotRooms    (Robots' toys and its two worlds; then pack.py)
 
 Everything is in the game's own space (x right, y up, z towards you) and sits
 around the same middle as the solid it stands in for, so the scene's own

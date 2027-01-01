@@ -389,7 +389,7 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Robots
 
-**Status:** ✅ #167 · **Wave:** 3, after Roll · **Was:** 7 of 12, **now** 11 · **Route:** A, the table camera · **Size:** L
+**Status:** ✅ #167 by hand · Blender redesign 🧪 `/lab/robots-toys` on `claude/epic-feynman-wossyz`, waiting for the user's pick · **Wave:** 3, after Roll · **Was:** 7 of 12, **now** 11 · **Route:** A, the table camera · **Size:** L
 
 **Today.** The cast is already excellent: Zip, Bop and Pip (`CAST` in `RobotsPieces.tsx`) with moods, blinking, voices, lines, eyes that follow, and reactions to being hit. A robot hitting bricks already jolts them and raises dust. It all happens on a flat chequered square seen from straight above.
 
@@ -423,6 +423,28 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 - "Whoever helped" is every robot but Zip that moved on the board.
 - A screen reader hears every line from a hidden live region beside the canvas.
 - With reduced motion: short plain slides, no freeze, shake, skids or flying bits, and a resting room isn't repainted.
+
+### The Blender redesign
+
+Zip, Bop and Pip are tin toys with a brass key in the head. `RobotToys` (`src/lab/blender/robotToys.ts`) is the same show as above with only the drawing replaced, so rules, timing, queued moves, undo and lines are untouched. Two worlds are in the lab beside today's room:
+
+- **Playroom.** A quilted honey mat on warm floorboards, crayons as walls, a ring tower, a ball and a pair of bunny slippers watching. By day a low sun throws the window's bars across the floor; at night a mushroom lamp does the lighting.
+- **Tiny moon.** The same toys in glass helmets on a small round moon, rocks as walls, one hard low sun with long shadows, Earth over the edge, and dust that keeps every track of the board.
+
+| Moment | Today | Playroom | Tiny moon |
+|---|---|---|---|
+| Waiting | They blink, Bop dozes off | The same, and the keys turn slowly | The same |
+| Pick one | A ring, a voice | Its key winds up with a ratchet sound | The same |
+| Send one | Leans back, shoots off, skids | The key spins as it drives, and the clockwork whirrs for as long as the slide | Dust flies, and the track stays |
+| Hits a wall | Freeze, nose flat, brick dust | The crayon jolts; tin on something soft | The rocks jolt, dust hangs |
+| Hits a robot | Both rock, one complains | Tin clanks on tin, both rock | The same |
+| Can't move | Strains, wheels spin | Shakes its head against the wall while the clockwork ticks | The same |
+| Bumper, door, portal, pad | Wedge, flap, hole, puddle | The same four as toys, modelled | The same |
+| Zip on the star | Jumps, spins, a high five from whoever helped | The same, the slippers prick up their ears, and a music box plays (everybody joins in on par) | The same without slippers |
+
+Measured at 390 pixels on a 6 by 6 board, the shortest step from one square to the next is 35 px in the playroom, 29 on the moon and 24 in today's room. Every square answers to a tap on its middle in both.
+
+Cost: the playroom is 136 KB of models (89 of them the toys and pieces), the moon 217 KB. A frame of Hard draws about 234,000 triangles in the playroom and 225,000 on the moon, shadows included. Neither has been timed on a phone.
 
 ---
 
