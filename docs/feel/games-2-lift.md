@@ -427,9 +427,11 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Word square
-**Status:** 💡 · **Wave:** 5 · **Today:** 4 of 12 · **Route:** D · **Size:** S
+**Status:** ✅ #206 · **Wave:** 5 · **Today:** 4 of 12 · **Route:** D · **Size:** S
 
-**Today.** `SquareGrid`, `TileTray`, `EndMark` in `WordSquarePieces.tsx`. Each tile in the tray goes in once, and every row and column has to be a word. A finished word turns mint and plays a chord.
+**What it is now.** A tile that lands makes its row answer and then its column: a shiver, or a wave out from the tile and a chord for each word it makes. A tile that finishes both at once swells and holds still for 150 ms, then both waves run out together with both chords (`squareDouble`). A full line that isn't a word wobbles like a loose shelf and stays crooked until it's fixed; a square in a word never leans. Easy and Medium end with the rows read out left to right, then the columns top to bottom. Hard ends with the square folding on its diagonal (`diagonalSheet` and `diagonalFoldDeg` in `foldPaper.ts`, 990 ms), every letter on its twin (`squareMeet`), then opening; a tap or a key skips to the results.
+
+**Before.** `SquareGrid`, `TileTray`, `EndMark` in `WordSquarePieces.tsx`. Each tile in the tray goes in once, and every row and column has to be a word. A finished word turns mint and plays a chord.
 
 **Idea: show that every square is in two words.** A tile lands and *both* its lines answer, one after the other: a shiver along the row, then down the column. A word made in one direction is a small wave. One tile that finishes both at once is the best move in the game, so it gets the freeze, the two waves running out from it, and both chords together.
 
