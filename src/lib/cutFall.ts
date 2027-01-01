@@ -273,7 +273,7 @@ function puff(f: Fall, x: number, n: number, hard: number) {
   }
 }
 
-/** Where Pi stands to saw stick i: under its lower end, with room for its saw at the right edge. */
+/** Where Ip stands to saw stick i: under its lower end, with room for its saw at the right edge. */
 export function standAt(d: Drawing, i: number): number {
   const s = d.sticks[i], a = d.nodes[s.a], b = d.nodes[s.b]
   return Math.max(30, Math.min(W - 50, (a.y > b.y ? a : b).x))
@@ -281,7 +281,7 @@ export function standAt(d: Drawing, i: number): number {
 
 /**
  * Whether a fall is big enough to shout about: four beams or more, or two of
- * Pi's by your saw. It says how much came down, never whether the cut was
+ * Ip's by your saw. It says how much came down, never whether the cut was
  * good: a big fall can be a bad move, and that is the player's to work out.
  */
 export const timber = (fell: number, ofPi: number) => fell >= 4 || ofPi >= 2

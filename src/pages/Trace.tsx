@@ -9,11 +9,12 @@ import { HowToBtn, useHowTo } from '../components/HowTo'
 import TraceHowTo from '../components/TraceHowTo'
 import { chipTone, FlashLine, Garden, Meter, WordLine, type Flash } from '../components/HivePieces'
 import { CardSlot, TapWord, useOpenWord } from '../components/WordCard'
-import { TraceBoard, useTraceDrag, type Pt } from '../components/TracePieces'
+import { Hopper, TraceBoard, useTraceDrag, type Exit, type Hop, type Pt } from '../components/TracePieces'
 import {
   byEnding, check, findPath, generate, halfPath, heat, hotStart, lengthsLeft, levelKey, LEVELS, loadTrace, MAX_LEN, RULES, spell, stageOf, STAGES,
   starsFor, TIMED_S, timedBestKey, xpFor, type Board, type Level, type TraceDict,
 } from '../lib/trace'
+import { FLY_LAND, FLY_S, HOP_S, lasts, leave } from '../lib/traceCrawl'
 import { loadPref, savePref } from '../lib/onboarding'
 import { getData, markTried, setBest } from '../lib/storage'
 import { completeOther } from '../lib/play'
@@ -25,8 +26,10 @@ import { buzz, sfx } from '../lib/sound'
  * Trace, the "Candy tiles" design: a 4 × 4 (or 5 × 5) board of letter tiles.
  * Drag through touching tiles (diagonals count, each tile once) and lift to
  * check the word; each everyday word fills the meter and grows the garden.
- * Calm by default, or three minutes on the clock. The rules, solver,
- * generator and hints live in src/lib/trace.ts.
+ * Calm by default, or three minutes on the clock. The line is a caterpillar
+ * (src/components/TracePieces.tsx): a good word curls up and hops into the
+ * garden, the hidden word becomes a butterfly, anything else unrolls back the
+ * way it came. The rules, solver, generator and hints live in src/lib/trace.ts.
  */
 
 const LEVEL_KEY = 'mathme:trace:level'
@@ -101,6 +104,12 @@ function Game({ board, level, timed, kicker, onHelp, paused, onNext, picker }: {
   const [pop, setPop] = useState<{ cells: number[]; k: number } | null>(null)
   const [glow, setGlow] = useState<number[] | null>(null)
   const [hint, setHint] = useState(0)
+  // The caterpillar's goings: the word just lifted leaving the board, words hopping into the garden, and those not landed yet.
+  const [exit, setExit] = useState<Exit | null>(null)
+  const [hops, setHops] = useState<Hop[]>([])
+  const [air, setAir] = useState<string[]>([])
+  const wrap = useRef<HTMLDivElement>(null)
+  const garden = useRef<HTMLDivElement>(null)
   const [left, setLeft] = useState(TIMED_S)
   const [done, setDone] = useState(false)
   const [won, setWon] = useState<null | { reward: Reward; stars: number; best?: { isNew: boolean; value: number } }>(null)
@@ -165,7 +174,30 @@ function Game({ board, level, timed, kicker, onHelp, paused, onNext, picker }: {
     later(() => setCelebrate(true), reduce ? 400 : all ? 1300 : 700)
   }
 
-  const bounce = (f: Omit<NonNullable<Flash>, 'n'>) => { say(f); setShake(s => s + 1); sfx.retract(); buzz(40); react('oops') }
+  /**
+   * Sends the lifted word's caterpillar off: back the way it came, or curled up
+   * (a butterfly for the hidden word) and out under the board into the garden.
+   * Only a picture: the word already counts, and the next drag can start at once.
+   * A garden word shows in the garden as it lands (`grow`).
+   */
+  const leaveBoard = (cells: number[], kind: Exit['kind'], word?: string, grow = false) => {
+    if (reduce || cells.length < 2) return
+    const id = ++k.current
+    setExit({ cells, kind, k: id })
+    later(() => setExit(e => (e?.k === id ? null : e)), lasts(cells, n, kind) * 1000)
+    const w = wrap.current, b = w?.querySelector('[data-board]'), g = garden.current
+    if (kind === 'back' || !word || !w || !b || !g) return
+    const W = w.getBoundingClientRect(), B = b.getBoundingClientRect(), G = g.getBoundingClientRect()
+    const { col, out } = leave(cells.at(-1)!, n, kind === 'fly')
+    const from = { x: B.left - W.left + ((col + 0.5) / n) * B.width, y: B.bottom - W.top + 2 }
+    const to = { x: G.left - W.left + Math.min(G.width / 2, 8 + word.length * 5.5), y: G.top - W.top }
+    const fly = kind === 'fly', land = out + (fly ? FLY_S * FLY_LAND : HOP_S)
+    setHops(h => [...h, { id, kind: fly ? 'fly' : 'hop', word, from, to, delay: out }])
+    later(() => setHops(h => h.filter(x => x.id !== id)), (out + (fly ? FLY_S : HOP_S + 0.14) + 0.05) * 1000)
+    if (grow) { setAir(a => [...a, word]); later(() => setAir(a => a.filter(x => x !== word)), land * 1000) }
+  }
+
+  const bounce = (f: Omit<NonNullable<Flash>, 'n'>, cells: number[]) => { say(f); setShake(s => s + 1); sfx.retract(); buzz(40); react('oops'); leaveBoard(cells, 'back') }
 
   /** What the game does with a traced (or typed) path when the finger lifts. */
   const judge = (cells: number[]) => {
@@ -173,18 +205,19 @@ function Game({ board, level, timed, kicker, onHelp, paused, onNext, picker }: {
     const w = spell(letters, cells)
     switch (check(board, [...found, ...bonus], cells)) {
       case 'path': return
-      case 'short': return bounce({ kind: 'bad', msg: `Words have ${min} letters or more` })
-      case 'long': return bounce({ kind: 'bad', msg: `Words go up to ${MAX_LEN} letters` })
-      case 'word': return bounce({ kind: 'bad', msg: 'Not in the word list', word: w })
-      case 'found': say({ kind: 'dup', msg: 'Found already', word: w }); setShake(s => s + 1); sfx.bump(); return
+      case 'short': return bounce({ kind: 'bad', msg: `Words have ${min} letters or more` }, cells)
+      case 'long': return bounce({ kind: 'bad', msg: `Words go up to ${MAX_LEN} letters` }, cells)
+      case 'word': return bounce({ kind: 'bad', msg: 'Not in the word list', word: w }, cells)
+      case 'found': say({ kind: 'dup', msg: 'Found already', word: w }); setShake(s => s + 1); sfx.bump(); leaveBoard(cells, 'back'); return
       case 'bonus':
-        setBonus(b => [...b, w]); setPop({ cells, k: ++k.current }); later(() => setPop(null), 450)
+        setBonus(b => [...b, w]); setPop({ cells, k: ++k.current }); later(() => setPop(null), 450); leaveBoard(cells, 'hop', w)
         say({ kind: 'bonus', msg: 'Bonus word', word: w }); sfx.ripple(w.length); react('impressed')
         return
       case 'common': {
         const next = [...found, w]
         setFound(next)
         setPop({ cells, k: ++k.current }); later(() => setPop(null), 450)
+        leaveBoard(cells, w === board.hidden ? 'fly' : 'hop', w, true)
         const st = stageOf(next.length, total)
         if (w === board.hidden) {
           setGlow(cells); later(() => setGlow(null), 1200)
@@ -221,7 +254,7 @@ function Game({ board, level, timed, kicker, onHelp, paused, onNext, picker }: {
         const p = findPath(letters, n, typed)
         setTyped('')
         if (p) judge(p)
-        else bounce({ kind: 'bad', msg: 'Not on the board', word: typed })
+        else bounce({ kind: 'bad', msg: 'Not on the board', word: typed }, [])
       }
     }
     window.addEventListener('keydown', onKey)
@@ -258,15 +291,20 @@ function Game({ board, level, timed, kicker, onHelp, paused, onNext, picker }: {
       </div>
       <WordLine word={path.length ? spell(letters, path) : typed} centre="" shake={shake} placeholder="drag across the letters" />
       <FlashLine flash={flash} />
-      <div className="mx-auto max-w-sm">
-        <TraceBoard letters={letters} n={n} path={shown} tip={path.length ? tip : null} pop={pop} glow={glow}
-          hot={!path.length && hot ? hot.tile : null} half={!path.length ? half?.path : null}
-          onDown={drag.onDown} onMove={drag.onMove} onUp={drag.onUp}
-          label={`Letter grid, ${n} by ${n}: ${[...letters].join(' ').toUpperCase()}. Drag through touching letters, or type a word and press Enter.`} />
-      </div>
-      <p className="mt-2 text-center text-xs font-bold text-muted">Touching includes diagonals · each tile once · slide back to undo</p>
+      <div ref={wrap} className="relative">
+        <div className="mx-auto max-w-sm">
+          <TraceBoard letters={letters} n={n} path={shown} tip={path.length ? tip : null} pop={pop} glow={glow}
+            hot={!path.length && hot ? hot.tile : null} half={!path.length ? half?.path : null} exit={exit} hurry={low && !done}
+            onDown={drag.onDown} onMove={drag.onMove} onUp={drag.onUp}
+            label={`Letter grid, ${n} by ${n}: ${[...letters].join(' ').toUpperCase()}. Drag through touching letters, or type a word and press Enter.`} />
+        </div>
+        <p className="mt-2 text-center text-xs font-bold text-muted">Touching includes diagonals · each tile once · slide back to undo</p>
 
-      <div className="mx-auto mt-3 max-w-sm"><Garden words={found} /></div>
+        <div ref={garden} className="mx-auto mt-3 max-w-sm"><Garden words={air.length ? found.filter(w => !air.includes(w)) : found} /></div>
+        <div aria-hidden className="pointer-events-none absolute inset-0 z-10 overflow-x-clip">
+          {hops.map(h => <Hopper key={h.id} hop={h} />)}
+        </div>
+      </div>
 
       <AnimatePresence>
         {!done && <motion.div ref={foot} exit={{ opacity: 0 }} className="mx-auto mt-3 flex max-w-sm gap-2">

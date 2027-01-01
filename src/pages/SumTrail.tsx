@@ -289,7 +289,6 @@ function Run({ onDone }: { onDone: (r: Result) => void }) {
       else {
         const c = collapse(Math.random, t.board, [...cells, ...popped])
         nt = deal(n, c.board, idsAfter(t.ids, c.src)); setSrc(c.src)
-        later(260, sfx.fall)
       }
       if (rungOf(n) > rungOf(k)) {
         sfx.tighten(); react('aha')
@@ -316,9 +315,11 @@ function Run({ onDone }: { onDone: (r: Result) => void }) {
     board: t.board, target: t.target,
     locked: () => over || busy.current || finished.current,
     onPress: () => { reached.current = false; setFound(null) },
-    onStep: c => { if (c.length === t.par && !reached.current) { reached.current = true; sfx.reach() } },
+    // At par length a small ping; if it also makes the target, the board's own lock click says so instead.
+    onStep: c => { if (c.length === t.par && !reached.current) { reached.current = true; if (!hits(t.board, c, t.target)) sfx.reach() } },
     onOver: () => {
-      sfx.wrong(); buzz(); react('oops'); setOver(true); setHintOpen(true)
+      // The board snaps the line with its own sound.
+      buzz(); react('oops'); setOver(true); setHintOpen(true)
       shake.start({ x: [0, -14, 14, -10, 10, -4, 0], transition: { duration: 0.45 } })
       later(420, () => { setOver(false); pen.clear() })
     },
@@ -374,7 +375,7 @@ function Run({ onDone }: { onDone: (r: Result) => void }) {
       <ParStrip parWays={t.parWays} par={t.par} len={chain.length} pop={`${t.target}-${k}`} />
 
       <TrailBoard board={t.board} ids={t.ids} chain={shown} over={over} tip={pen.tip} shake={shake} svgRef={pen.svg}
-        onDown={pen.down} onMove={pen.move} onUp={pen.up} src={src} burst={burst} sparks={sparks}
+        onDown={pen.down} onMove={pen.move} onUp={pen.up} src={src} burst={burst} sparks={sparks} target={t.target} par={t.par} lamp={hunt}
         wouldPop={!burst && !over ? pops(t.board, chain) : undefined}
         faded={hint >= 1 ? t.dead : undefined} ring={hint >= 2 ? t.trail[0] : null} next={hint >= 3 ? t.trail[1] : null}
         label={`Number grid, 4 by 4. Make ${t.target} with as many numbers as you can; par is ${t.par}. Numbers that match a number in your line and touch it pop too. Numbers row by row: ${t.board.join(', ')}.`} />

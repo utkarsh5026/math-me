@@ -21,7 +21,7 @@ export default function RivalCard({ games, held }: { games: readonly { to: strin
         <div className="mt-1 flex flex-wrap gap-2">
           {games.map(g => (
             <motion.div key={g.to} whileTap={{ y: 3 }} whileHover={{ y: -1 }} className="rounded-2xl" style={{ boxShadow: `0 4px 0 ${side}` }}>
-              <Link to={g.to} onClick={() => sfx.tap()} onPointerEnter={() => preloadPage(g.to)} onPointerDown={() => preloadPage(g.to)} onFocus={() => preloadPage(g.to)} className="block rounded-2xl px-4 py-2.5 font-display text-base font-bold" style={{ background: face, color: text }}>{g.title}</Link>
+              <Link to={g.to} onClick={() => sfx.tap()} onPointerEnter={() => preloadPage(g.to)} onPointerDown={() => preloadPage(g.to)} onFocus={() => preloadPage(g.to)} className="block rounded-2xl px-3.5 py-2.5 font-display text-base font-bold" style={{ background: face, color: text }}>{g.title}</Link>
             </motion.div>
           ))}
         </div>

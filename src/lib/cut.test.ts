@@ -156,8 +156,8 @@ describe('value', () => {
   })
 })
 
-describe('best cuts, Pi and the coach', () => {
-  it('Pi always keeps a won game won, and the coach finds your winning cut', () => {
+describe('best cuts, Ip and the coach', () => {
+  it('Ip always keeps a won game won, and the coach finds your winning cut', () => {
     for (let s = 1; s <= 80; s++) {
       const d = deal(LEVELS[s % 3], seeded(s))
       const rng = seeded(s * 3)
@@ -188,7 +188,7 @@ describe('best cuts, Pi and the coach', () => {
 
   it('slips to a random purple stick when the roll is under the slip', () => {
     const d = layout(['stalk3'], ['you', 'pi', 'pi'])
-    // Pi's best is the top stick (2): cutting stick 1 throws away two of Pi's sticks.
+    // Ip's best is the top stick (2): cutting stick 1 throws away two of Ip's sticks.
     expect(piMove(d, all(d), 0)).toBe(2)
     const low = () => 0
     expect(piMove(d, all(d), 0.5, low)).toBe(1) // roll 0 slips, then picks the first purple stick

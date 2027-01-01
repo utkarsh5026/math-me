@@ -1,15 +1,16 @@
-import { useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
+import { useRef, type CSSProperties, type PointerEvent } from 'react'
 import { motion } from 'motion/react'
 import { PALETTE, type Tone } from './ui'
 import { Burst } from './Celebrate'
-import Mascot from './Mascot'
+import { BuddyFace } from './buddies/Buddy'
+import type { Face } from './buddies/faces'
 import { type Replay, type Room } from '../lib/pastme'
 
 /**
- * Past Me's pieces, in the Film look: a film set with prop crates, pads and
- * sliding doors, Pi holding a numbered clapperboard for each take, and the
- * editing table: one strip of film per self under a shared playhead. Shared by
- * the game and its How to play.
+ * Past Me's flat pieces: the snowy garden drawn from above, for when the 3D one
+ * (pastMeGarden.ts) can't be shown or is on its way, and the editing table: one
+ * strip of film per self under a shared playhead. Shared by the game and its How
+ * to play.
  */
 
 /** Selves and doors never share a colour, and every door also has its own shape. */
@@ -26,24 +27,22 @@ function Mark({ i, s = 1 }: { i: number; s?: number }) {
   return <g transform={`scale(${s})`}>{i === 0 ? <circle r="10" fill={fill} /> : i === 1 ? <path d="M0-12L12 9H-12z" fill={fill} stroke={fill} strokeWidth="2" strokeLinejoin="round" /> : <rect x="-9.5" y="-9.5" width="19" height="19" rx="3" fill={fill} />}</g>
 }
 
-/** Pi with its take number on a clapperboard. Earlier takes are in sepia. */
-export function Actor({ i, live, mood, still }: { i: number; live: boolean; mood: 'idle' | 'focus' | 'party'; still?: boolean }) {
+/** Pi with its take number on a round tag. An earlier self is made of snow. */
+export function Actor({ i, live, feel }: { i: number; live: boolean; feel: Face }) {
   return (
-    <div className="relative h-full w-full" style={{ filter: live ? undefined : 'sepia(.55) saturate(.75)' }}>
-      <Mascot mood={mood} loop={!still} size={200} className="h-full w-full" />
-      <svg viewBox="0 0 44 36" className="absolute -bottom-[4%] left-[27%] w-[46%]" aria-hidden>
-        <rect x="2" y="11" width="40" height="23" rx="4" fill={face(SELF[i])} stroke="#2a1f5c" strokeWidth="3" />
-        <path d="M2 11L41 3v8z" fill="#fff" stroke="#2a1f5c" strokeWidth="3" strokeLinejoin="round" /><path d="M13 10l5-5M26 8l5-5" stroke="#2a1f5c" strokeWidth="3" />
-        <text x="22" y="29" textAnchor="middle" fontFamily="Fredoka" fontWeight="700" fontSize="18" fill="#2a1f5c">{i + 1}</text>
+    <div className="relative grid h-full w-full place-items-center">
+      <span aria-hidden className="grid h-full w-full place-items-center" style={{ filter: live ? undefined : 'saturate(.3) brightness(1.04)' }}><BuddyFace who="pi" feel={feel} size="100%" /></span>
+      <svg viewBox="0 0 24 24" className="absolute -bottom-[3%] left-[29%] w-[42%]" aria-hidden>
+        <circle cx="12" cy="12" r="10" fill={face(SELF[i])} stroke="#fff" strokeWidth="2.5" />
+        <text x="12" y="17" textAnchor="middle" fontFamily="Fredoka" fontWeight="700" fontSize="14" fill="#2a1f5c">{i + 1}</text>
       </svg>
     </div>
   )
 }
 
-const Crate = ({ x, y }: { x: number; y: number }) => (
+const Bush = ({ x, y }: { x: number; y: number }) => (
   <g transform={`translate(${x} ${y})`}>
-    <rect x="5" y="12" width="90" height="84" rx="10" fill="#9b5a2a" /><rect x="5" y="4" width="90" height="82" rx="10" fill="#d98f4e" />
-    <path d="M20 18L80 72M80 18L20 72" stroke="#b86f33" strokeWidth="9" strokeLinecap="round" /><rect x="11" y="10" width="78" height="70" rx="6" fill="none" stroke="#b86f33" strokeWidth="6" />
+    <ellipse cx="50" cy="60" rx="43" ry="35" fill="#3f7a70" /><path d="M10 52C8 24 30 10 52 12s42 16 38 42c-8 8-16-2-24 4s-16 6-24-1-22 8-32-5z" fill="#fff" />
   </g>
 )
 
@@ -64,20 +63,17 @@ export interface SetProps {
   arrow?: number | null
   /** The door that was just tried while shut; a new id rattles it again. */
   rattle?: { cell: number; id: number } | null
-  rewinding?: boolean
   hideSelves?: boolean
   burst?: boolean
   reduce: boolean
   label?: string
-  width?: number
   /** A tap on a cell, or a swipe (0 up, 1 right, 2 down, 3 left). */
   onTap?: (cell: number) => void
   onSwipe?: (dir: number) => void
-  children?: ReactNode
 }
 
-/** The film set. The SVG uses 100 units per cell; the actors are HTML, one cell big, moved by whole cells. */
-export function FilmSet({ room: r, now, open, out = false, rounds = [], stuck = [], ring = [], arrow = null, rattle = null, rewinding, hideSelves, burst, reduce, label, width, onTap, onSwipe, children }: SetProps) {
+/** The garden, flat. The SVG uses 100 units per cell; the actors are HTML, one cell big, moved by whole cells. */
+export function FlatGarden({ room: r, now, open, out = false, rounds = [], stuck = [], ring = [], arrow = null, rattle = null, hideSelves, burst, reduce, label, onTap, onSwipe }: SetProps) {
   const n = r.n, cells = Array.from({ length: n * n }, (_, i) => i), you = now[now.length - 1]
   const xy = (c: number) => [(c % n) * 100, Math.floor(c / n) * 100] as const
   const box: CSSProperties = { width: `${100 / n}%`, height: `${100 / n}%` }
@@ -94,19 +90,18 @@ export function FilmSet({ room: r, now, open, out = false, rounds = [], stuck = 
   }
 
   return (
-    <div className="relative mx-auto w-full max-w-[370px] rounded-3xl bg-[#4a3a7a] p-2.5 shadow-[0_6px_0_#2a1f5c]" style={{ width }}>
-      <div className={`relative aspect-square w-full select-none ${onTap ? 'touch-none' : ''}`} role={label ? 'img' : undefined} aria-label={label}
+    <div className="grid h-full place-items-center bg-[#b9a3df] p-2.5">
+      <div className={`relative aspect-square h-full select-none ${onTap ? 'touch-none' : ''}`} role={label ? 'img' : undefined} aria-label={label}
         onPointerDown={onTap && (e => { down.current = { x: e.clientX, y: e.clientY } })} onPointerUp={onTap && up} onPointerCancel={() => { down.current = null }}>
         <svg viewBox={`0 0 ${n * 100} ${n * 100}`} className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
-          <rect width={n * 100} height={n * 100} rx="22" fill="#fff3d6" />
-          {cells.map(i => ((i % n) + Math.floor(i / n)) % 2 ? <rect key={i} x={xy(i)[0] + 3} y={xy(i)[1] + 3} width="94" height="94" rx="16" fill="#fce9bd" /> : null)}
+          <rect width={n * 100} height={n * 100} rx="22" fill="#f1ecff" />
+          {cells.map(i => ((i % n) + Math.floor(i / n)) % 2 ? <rect key={i} x={xy(i)[0] + 3} y={xy(i)[1] + 3} width="94" height="94" rx="16" fill="#ddd3f7" /> : null)}
           {rounds.flatMap((cs, k) => cs.map((c, j) => (
             <motion.rect key={c} x={xy(c)[0] + 4} y={xy(c)[1] + 4} width="92" height="92" rx="16" fill={ROUND[k % ROUND.length]} initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 0.6 }} transition={{ duration: 0.2, delay: reduce ? 0 : Math.min(j * 0.025, 0.3) }} />
           )))}
 
           <g transform={`translate(${ex} ${ey})`}>
-            <rect x="12" y="8" width="76" height="86" rx="34" fill="#138a66" /><rect x="20" y="16" width="60" height="78" rx="28" fill={out ? '#fff6c9' : '#0b3d2e'} />
-            <text x="50" y="64" textAnchor="middle" fontFamily="Fredoka" fontWeight="700" fontSize="24" fill={out ? '#138a66' : '#8ff0cd'}>OUT</text>
+            <rect x="10" y="6" width="80" height="88" rx="38" fill="#fff" stroke="#c9b9ee" strokeWidth="4" /><path d="M26 94V48a24 24 0 0 1 48 0v46z" fill={out ? '#fff3b8' : '#ffc45e'} />
           </g>
 
           {r.gates.map((g, i) => {
@@ -119,7 +114,7 @@ export function FilmSet({ room: r, now, open, out = false, rounds = [], stuck = 
               </g>
             )
           })}
-          {r.walls.map(c => <Crate key={c} x={xy(c)[0]} y={xy(c)[1]} />)}
+          {r.walls.map(c => <Bush key={c} x={xy(c)[0]} y={xy(c)[1]} />)}
 
           {/* Doors sink into the floor when their pad is held. */}
           {r.gates.map((g, i) => {
@@ -145,7 +140,6 @@ export function FilmSet({ room: r, now, open, out = false, rounds = [], stuck = 
           })}
         </svg>
 
-        {children}
         {!hideSelves && now.map((c, i) => {
           // Selves sharing a square stand a little apart.
           const mates = now.flatMap((x, j) => (x === c ? [j] : [])), off = (mates.indexOf(i) - (mates.length - 1) / 2) * 22
@@ -153,7 +147,7 @@ export function FilmSet({ room: r, now, open, out = false, rounds = [], stuck = 
           return (
             <motion.div key={i} className="pointer-events-none absolute left-0 top-0 p-[1.2%]" style={{ ...box, zIndex: me ? 5 : i + 1 }}
               initial={reduce ? { x, y } : { x, y, scale: 0 }} animate={{ x, y, scale: out && me ? 1.18 : mates.length > 1 ? 0.86 : 1 }} transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 620, damping: 32 }}>
-              <Actor i={i} live={me || out} mood={out ? 'party' : me ? 'idle' : 'focus'} still={reduce} />
+              <Actor i={i} live={me || out} feel={out ? 'party' : 'wait'} />
               {burst && me && !reduce && <div className="absolute left-1/2 top-1/2"><Burst color="#ffc83d" /></div>}
             </motion.div>
           )
@@ -161,14 +155,9 @@ export function FilmSet({ room: r, now, open, out = false, rounds = [], stuck = 
         {arrow !== null && (
           <svg viewBox={`0 0 ${n * 100} ${n * 100}`} className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible" aria-hidden>
             {arrow === you
-              ? <circle cx={xy(you)[0] + 50} cy={xy(you)[1] + 50} r="46" fill="none" stroke="#138a66" strokeWidth="9" />
-              : <g stroke="#138a66" strokeWidth="14" strokeLinecap="round"><line x1={xy(you)[0] + 50} y1={xy(you)[1] + 50} x2={xy(arrow)[0] + 50} y2={xy(arrow)[1] + 50} /><circle cx={xy(arrow)[0] + 50} cy={xy(arrow)[1] + 50} r="13" fill="#138a66" /></g>}
+              ? <circle cx={xy(you)[0] + 50} cy={xy(you)[1] + 50} r="46" fill="none" stroke="#ffb300" strokeWidth="9" />
+              : <g stroke="#ffb300" strokeWidth="14" strokeLinecap="round"><line x1={xy(you)[0] + 50} y1={xy(you)[1] + 50} x2={xy(arrow)[0] + 50} y2={xy(arrow)[1] + 50} /><circle cx={xy(arrow)[0] + 50} cy={xy(arrow)[1] + 50} r="13" fill="#ffb300" /></g>}
           </svg>
-        )}
-        {rewinding && (
-          <motion.div aria-hidden className="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-2xl" initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ background: 'repeating-linear-gradient(0deg, rgba(42,31,92,.28) 0 3px, transparent 3px 8px)' }}>
-            <span className="absolute left-3 top-2 font-display text-2xl font-bold text-white [text-shadow:0_2px_0_#2a1f5c]">◀◀</span>
-          </motion.div>
         )}
       </div>
     </div>
@@ -201,7 +190,7 @@ export function FilmStrips({ room, walks, rep, cur, t, span, reduce, minCols = 1
             <button key={i} type="button" disabled={!has} aria-pressed={on} aria-label={has ? `Take ${i + 1}: record it again` : `Take ${i + 1}: not used yet`} onClick={() => onPick?.(i)}
               className={`grid ${slim ? 'size-8' : 'size-10'} place-items-center rounded-xl p-0.5 ${glow === i ? 'outline-4 outline-sun' : ''}`}
               style={{ background: on ? face(SELF[i]) : 'var(--color-soft)', boxShadow: `0 3px 0 ${on ? side(SELF[i]) : 'var(--color-side)'}`, opacity: has ? 1 : 0.4 }}>
-              {has ? <Actor i={i} live mood="idle" still /> : <span className="font-display font-bold text-muted">{i + 1}</span>}
+              {has ? <Actor i={i} live={on || i > cur} feel="wait" /> : <span className="font-display font-bold text-muted">{i + 1}</span>}
             </button>
           )
         })}

@@ -10,7 +10,7 @@ describe('cut how to play', () => {
     for (const s of CUT_HOWTO) expect(stepProblems(s)).toEqual([])
   })
 
-  it('plays only real cuts, taking turns with you first: yours by tap, Pi\'s after lighting its stick', () => {
+  it('plays only real cuts, taking turns with you first: yours by tap, Ip\'s after lighting its stick', () => {
     for (const s of CUT_HOWTO) {
       const shots = replay(s)
       let turn: Who = 'you'
@@ -31,19 +31,19 @@ describe('cut how to play', () => {
           expect(a.demo.aiming).toBe(i)
         }
         turn = other(turn)
-        // The win shows exactly when Pi has to move and has no stick left.
+        // The win shows exactly when Ip has to move and has no stick left.
         expect(b.demo.won).toBe(turn === 'pi' && !canMove(d, b.demo.mask, 'pi'))
       }
     }
   })
 
-  it('shows a low cut dropping Pi\'s sticks with yours', () => {
+  it('shows a low cut dropping Ip\'s sticks with yours', () => {
     const shots = replay(CUT_HOWTO[1])
     const fall = shots.find(x => x.demo.gone && x.taps === 1)!.demo
     expect(d.sticks.filter((t, i) => has(fall.gone, i) && t.who === 'pi')).toHaveLength(2)
   })
 
-  it('ends the last step with Pi out of sticks', () => {
+  it('ends the last step with Ip out of sticks', () => {
     expect(replay(CUT_HOWTO[2]).at(-1)!.demo.won).toBe(true)
     expect(CUT_HOWTO.slice(0, 2).every(s => !replay(s).at(-1)!.demo.won)).toBe(true)
   })

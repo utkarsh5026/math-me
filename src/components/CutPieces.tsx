@@ -1,29 +1,33 @@
 import { useEffect, useRef, useState, type SVGProps } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { useTheme } from '../lib/theme'
 import { PALETTE } from './ui'
-import Mascot, { type Mood } from './Mascot'
-import { formatValue, GROUND, H, has, W, type Drawing, type Who } from '../lib/cut'
+import type { Feel } from './buddies/body'
+import { BuddyFace } from './buddies/Buddy'
+import { SITE } from './buddies/site'
+import { useBuddies } from './buddies/useBuddies'
+import { formatValue, GROUND, has, W, type Drawing, type Who } from '../lib/cut'
 import { fallDone, LETGO, LIFE, MAX_BITS, MAX_DUST, SAW, startFall, stepFall, toSeg, type Fall } from '../lib/cutFall'
 import { buzz, sfx } from '../lib/sound'
 import './cut.css'
 
 /**
  * Cut's board in the Building site look: painted wooden beams bolted together
- * on a dirt lot, with a crane behind. Yours are sun yellow, Pi's purple. The
+ * on a dirt lot, with a crane behind. Yours are sun yellow, Ip's purple. The
  * drawing stays flat, because what's joined to what is the whole puzzle;
  * everything gets weight instead.
  *
  * - Standing beams sway a hair from the ground up, so a taller tower sways more.
  * - A finger on one of your beams bows it, and what hangs from it trembles in
- *   your colour (Pi's aim does the same in purple, with a chalk line).
+ *   your colour (Ip's aim does the same in purple, with a chalk line).
  * - A cut: two strokes of the saw, a 60 ms freeze, a crack, and each beam comes
  *   down on its own (src/lib/cutFall.ts): it spins, hits the dirt, bounces, and
  *   some stand on their end before they sink away. Every landing raises dust and
  *   shakes the site by how hard it hit. Fallen beams and dust are drawn behind
  *   the standing beams, so they never hide one.
- * - Pi works on the front of the lot in a hard hat and walks to its beam with
+ * - Ip, in 3D, works on the front of the lot in a hard hat and walks to its beam with
  *   its own saw. Whoever can't cut saws at nothing, twice. When you win, the
- *   crane comes for Pi.
+ *   crane comes for Ip.
  *
  * With reduced motion nothing sways, bends, trembles, shakes or walks, and cut
  * beams fade. Shared by the game and its How to play (CutHowTo.tsx).
@@ -34,10 +38,8 @@ const PAINT: Record<Who, { face: string; edge: string; grain: string }> = {
   pi: { face: '#927bff', edge: '#4a30c4', grain: '#745af0' },
 }
 const STEEL = { face: '#cdd3dd', edge: '#7d8592' }
-/** The lot reaches a little below the drawing, so Pi can stand on its front without covering a beam. */
-const EXTRA = 20
-const VB_H = H + EXTRA
-const PI_SIZE = 46
+/** The lot reaches well below the drawing, so Ip can stand on its front without covering a beam. */
+const VB_H = SITE.h
 /** How far a beam under a finger bows, at its middle. */
 const BOW = 5
 const BEND = { type: 'spring', stiffness: 340, damping: 13 } as const
@@ -48,21 +50,23 @@ export type Falling = {
   timber?: boolean
 }
 export type Label = { piece: number; v: number }
-/** Pi on the front of the lot. */
-export type SitePi = {
-  x: number; mood: Mood
-  /** How far it leans to watch, in degrees. */
-  lean: number
-  walk: boolean
+/** Ip on the front of the lot. */
+export type SiteIp = {
+  /** Where it stands or is walking to, in the board's points. */
+  x: number; feel: Feel
+  /** Which way it looks: -1 left to 1 right, 0 at you. */
+  look?: number
   /** Its saw is up. */
-  raised: boolean
+  raised?: boolean
   /** A new number: it saws at nothing, twice. */
-  snap: number
+  snap?: number
   /** A new number: its hard hat hops. */
-  hat: number
+  hat?: number
+  /** It won, and swaps the hat for the crown. */
+  crown?: boolean
   /** The crane has it. */
   lifted?: boolean
-  /** You're waiting for Pi, so it runs. */
+  /** You're waiting for Ip, so it runs. */
   quick?: boolean
 }
 
@@ -75,9 +79,9 @@ type Props = {
   /** Sticks lifted together: what a cut would bring down. */
   lit?: number
   litWho?: Who
-  /** The stick under a finger (yours) or Pi's aim: it bends. */
+  /** The stick under a finger (yours) or Ip's aim: it bends. */
   bend?: number | null
-  /** Pi's stick, marked just before Pi cuts it. */
+  /** Ip's stick, marked just before Ip cuts it. */
   aiming?: number | null
   /** Pi's coaching: the cut Pi would make in your place glows. */
   coach?: number | null
@@ -95,9 +99,13 @@ type Props = {
   /** "Show the numbers": a value chip over each separate piece. */
   labels?: Label[]
   still?: boolean
-  /** Pi on the lot. Left out, the board has no Pi. */
-  cast?: SitePi
-  onPi?: () => void
+  /** Ip on the lot. Left out, the board has no Ip. */
+  cast?: SiteIp
+  /** Ip alive in 3D. Left out, a still picture stands in (How to play). */
+  alive?: boolean
+  /** Something covers the page, so Ip can stop. */
+  held?: boolean
+  onIp?: () => void
   /** You couldn't cut: your saw goes through nothing. A new number saws again. */
   youSnap?: number
   /** The beams swing in when the board first shows. */
@@ -122,7 +130,7 @@ const curve = (d: Drawing, i: number, bow = 0) => {
 
 export function CutBoard({
   d, mask, falling = [], lit = 0, litWho = 'you', bend = null, aiming = null, coach = null, live = false, onTap, onHurry, onHover, nope = null, spare = 0,
-  labels = [], still = false, cast, onPi, youSnap = 0, build = false, sound = false, anchor,
+  labels = [], still = false, cast, alive = false, held = false, onIp, youSnap = 0, build = false, sound = false, anchor,
 }: Props) {
   const reduce = !!(useReducedMotion() || still)
   const root = useRef<HTMLDivElement>(null), site = useRef<SVGGElement>(null)
@@ -203,9 +211,11 @@ export function CutBoard({
             </g>
           )}
           {falling.map(f => f.timber && <Timber key={`word${f.key}`} {...emptySpot(d, mask)} reduce={reduce} />)}
-          {cast && <OnSite pi={cast} reduce={reduce} onTap={onPi} />}
         </g>
       </svg>
+      {cast && (alive ? <LiveIp ip={cast} held={held} reduce={reduce} /> : <StillIp ip={cast} reduce={reduce} />)}
+      {/* A finger on Ip, only as high as the dirt: a beam above it is never in the way. */}
+      {cast && onIp && <span aria-hidden className="absolute bottom-0 h-[22%] w-[17%] -translate-x-1/2 cursor-pointer" style={{ left: `${(cast.x / W) * 100}%` }} onClick={onIp} />}
       {anchor && d.sticks.map((_, i) => {
         const m = mid(d, i)
         return <span key={i} ref={anchor(i)} className="pointer-events-none absolute size-6 -translate-x-1/2 -translate-y-1/2" style={{ left: `${(m.x / W) * 100}%`, top: `${(m.y / VB_H) * 100}%` }} />
@@ -409,25 +419,24 @@ function SawCut({ d, i, who }: { d: Drawing; i: number; who: Who }) {
 /**
  * A hand saw, its handle at 0,0 in the owner's colour and its blade along +x.
  * "cut" makes two strokes over SAW, holds through the freeze and fades; "air"
- * makes two slow ones at nothing and fades; "hold" rests in a hand, and saws
- * twice whenever `snap` changes.
+ * makes two slow ones at nothing and fades. (Ip carries its own, in 3D.)
  */
-function Saw({ who, script, reduce, snap = 0 }: { who: Who; script: 'cut' | 'air' | 'hold'; reduce: boolean; snap?: number }) {
+function Saw({ who, script, reduce }: { who: Who; script: 'cut' | 'air'; reduce: boolean }) {
   const whole = useRef<SVGGElement | null>(null)
   useEffect(() => {
     const set = (x: number, fade = 1) => { whole.current?.setAttribute('transform', `translate(${x} 0)`); whole.current?.setAttribute('opacity', String(fade)) }
     set(0)
-    if (reduce || (script === 'hold' && !snap)) return
+    if (reduce) return
     let raf = 0
     const t0 = performance.now(), strokes = script === 'cut' ? SAW : 0.44, rest = script === 'cut' ? LETGO + 0.05 : 0.6
     const frame = (now: number) => {
       const t = (now - t0) / 1000
-      set(t < strokes ? 8 * Math.sin((t / strokes) * 4 * Math.PI) : 0, script === 'hold' ? 1 : Math.max(0, Math.min(1, 1 - (t - rest) / 0.22)))
+      set(t < strokes ? 8 * Math.sin((t / strokes) * 4 * Math.PI) : 0, Math.max(0, Math.min(1, 1 - (t - rest) / 0.22)))
       if (t < rest + 0.3) raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
-  }, [script, reduce, snap])
+  }, [script, reduce])
   return (
     <g ref={whole}>
       <path d={SAW_TEETH} fill={STEEL.edge} />
@@ -439,51 +448,32 @@ function Saw({ who, script, reduce, snap = 0 }: { who: Who; script: 'cut' | 'air
 }
 const SAW_TEETH = `M5 4${Array.from({ length: 9 }, (_, k) => `L${6.5 + k * 3} 8L${8 + k * 3} 4`).join('')}Z`
 
-/** Pi's hard hat, drawn in the mascot's own 104 × 104 box so it moves with Pi. */
-function HardHat({ hop }: { hop: number }) {
+/** Ip as a picture: for How to play, and wherever the live one can't be drawn. */
+function StillIp({ ip, reduce }: { ip: SiteIp; reduce: boolean }) {
   return (
-    <g key={hop} className={hop ? 'cut-hat' : undefined}>
-      <path d="M24 32V24Q24 -4 52 -4Q80 -4 80 24V32Z" fill="#ff9b4a" stroke="#c9601a" strokeWidth={2.5} />
-      <path d="M45 -4Q52 -8 59 -4V30H45Z" fill="#ffb878" stroke="#c9601a" strokeWidth={1.5} />
-      <path d="M33 22Q34 8 42 3" fill="none" stroke="#fff" strokeOpacity={0.6} strokeWidth={4} strokeLinecap="round" />
-      <rect x={17} y={27} width={70} height={8} rx={4} fill="#ff9b4a" stroke="#c9601a" strokeWidth={2.5} />
-    </g>
+    <motion.div className="pointer-events-none absolute bottom-0 aspect-square w-[23%] -translate-x-1/2" initial={false} animate={{ left: `${(ip.x / W) * 100}%`, y: ip.lifted && !reduce ? -500 : 0 }}
+      transition={reduce ? { duration: 0 } : { left: { type: 'tween', ease: 'easeInOut', duration: ip.quick ? 0.17 : 0.45 }, y: { duration: 0.75, delay: 0.42, ease: 'easeIn' } }}>
+      <BuddyFace who="ip" feel={ip.feel} size="100%" />
+    </motion.div>
   )
 }
 
-/** Pi on the front of the lot: walks to its beam, leans to watch beams fall, saws at nothing when it can't cut, and goes up with the crane when you win. */
-function OnSite({ pi, reduce, onTap }: { pi: SitePi; reduce: boolean; onTap?: () => void }) {
-  const lift = !!pi.lifted && !reduce
-  return (
-    <motion.g initial={false} animate={{ x: pi.x }} transition={reduce ? { duration: 0 } : { type: 'tween', ease: 'easeInOut', duration: pi.quick ? 0.17 : 0.45 }}>
-      <g transform={`translate(0 ${VB_H})`} className="cut-pi">
-        <ellipse cx={0} cy={-3} rx={17} ry={3} fill="#000" fillOpacity={lift ? 0.08 : 0.2} />
-        <motion.g initial={false} animate={lift ? { y: [0, 0, -4, -VB_H - 60], rotate: [0, 0, -4, 5] } : { y: 0, rotate: 0 }}
-          transition={lift ? { duration: 1.15, times: [0, 0.32, 0.4, 1], ease: 'easeIn' } : { duration: 0 }}>
-          <g className={pi.walk && !reduce ? 'cut-walk' : undefined}>
-            <motion.g initial={false} animate={{ rotate: reduce || lift ? 0 : pi.lean }} transition={{ type: 'spring', stiffness: 200, damping: 16 }}
-              onClick={onTap} style={{ cursor: onTap ? 'pointer' : 'default' }}>
-              <g transform={`translate(${-PI_SIZE / 2} ${-PI_SIZE - 1})`}>
-                <Mascot mood={pi.mood} size={PI_SIZE} wear={<HardHat hop={reduce ? 0 : pi.hat} />} />
-              </g>
-              <g transform={`translate(${PI_SIZE * 0.5} ${-PI_SIZE * 0.4})`} style={{ pointerEvents: 'none' }}>
-                <motion.g initial={false} animate={{ rotate: pi.raised && !reduce ? -70 : -25 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }}>
-                  <g transform="scale(0.72)"><Saw key={pi.snap} who="pi" script="hold" reduce={reduce} snap={pi.snap} /></g>
-                </motion.g>
-              </g>
-            </motion.g>
-          </g>
-          {lift && (
-            <motion.g initial={{ y: -VB_H }} animate={{ y: 0 }} transition={{ duration: 0.34, ease: 'easeOut' }} style={{ pointerEvents: 'none' }}>
-              <path d={`M0 ${-PI_SIZE - 14}V${-VB_H * 2}`} stroke={STEEL.edge} strokeWidth={2.5} />
-              <rect x={-7} y={-PI_SIZE - 20} width={14} height={9} rx={2.5} fill={PALETTE.sun[0]} stroke={PAINT.you.edge} strokeWidth={1.5} />
-              <path d={`M0 ${-PI_SIZE - 11}v5a5 5 0 1 1 -5 5`} fill="none" stroke={STEEL.edge} strokeWidth={3.5} strokeLinecap="round" />
-            </motion.g>
-          )}
-        </motion.g>
-      </g>
-    </motion.g>
-  )
+/** Ip on the front of the lot, in 3D over the whole site (SiteShow in buddies/shows.ts). It never takes a tap from a beam. */
+function LiveIp({ ip, held, reduce }: { ip: SiteIp; held: boolean; reduce: boolean }) {
+  const dark = useTheme() === 'dark', { canvas, show, live } = useBuddies(b => new b.SiteShow(), { dark, held, now: true })
+  const { x, feel, look = 0, raised = false, snap = 0, hat = 0, crown = false, lifted = false, quick = false } = ip
+  useEffect(() => { show?.walk(x, quick ? 0.17 : 0.45) }, [show, x, quick])
+  useEffect(() => { show?.feel(feel) }, [show, feel])
+  useEffect(() => { show?.aimSaw(raised) }, [show, raised])
+  useEffect(() => { show?.crown(crown) }, [show, crown])
+  useEffect(() => { if (show) show.at = look ? [look, 0.35] : null }, [show, look])
+  useEffect(() => { if (snap) show?.saw() }, [show, snap])
+  useEffect(() => { if (hat) show?.hop() }, [show, hat])
+  useEffect(() => { if (lifted) show?.lift() }, [show, lifted])
+  return <>
+    {!live && <StillIp ip={ip} reduce={reduce} />}
+    <canvas ref={canvas} role="img" aria-label={`Ip: ${feel}`} className={`pointer-events-none absolute inset-0 size-full ${live ? '' : 'opacity-0'}`} />
+  </>
 }
 
 /** Behind everything: a pale town and a tower crane, thin and washed out so nothing there reads as a beam. */
@@ -510,7 +500,7 @@ function Dirt() {
   </g>
 }
 
-/** A value chip over a piece: sun when it's yours (above 0), purple when it's Pi's. */
+/** A value chip over a piece: sun when it's yours (above 0), purple when it's Ip's. */
 function Chip({ d, piece, v }: { d: Drawing; piece: number; v: number }) {
   const pts = d.sticks.flatMap((s, i) => (has(piece, i) ? [d.nodes[s.a], d.nodes[s.b]] : []))
   const x = (Math.min(...pts.map(p => p.x)) + Math.max(...pts.map(p => p.x))) / 2

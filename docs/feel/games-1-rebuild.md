@@ -239,7 +239,7 @@ Both play on today's show (`PancakeShow`), so the rules, par, hints and stars ar
 
 ## Beat Tables
 
-**Status:** 💡 · **Wave:** 2 · **Today:** 2 of 12 · **Route:** A, the road camera · **Size:** M
+**Status:** 🧪 one look in the lab (`/lab/beat-tables-band`): a pier at sunset with the band's stage at its end, where the sun goes down as you play. The first three (a road, a music-box drum, a bandstand over flat lanes) shared the daylight and pastels of the finished games, so they were dropped · **Wave:** 2 · **Today:** 2 of 12 · **Route:** A, the road camera · **Size:** M
 
 **Today.** `XyloStage` in `BeatPieces.tsx`: candy bars slide down three lanes at an even speed onto a line, and tapping the right one plays the tune's next note. The tune is good. The screen is three white columns.
 
@@ -518,20 +518,20 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 |---|---|
 | A new site | Beams swing in from the ground up, under half a second each. A tap needn't wait |
 | Standing | The frame sways a hair, taller towers more |
-| You think | Pi looks round, hops its hard hat or naps, by chance alone |
+| You think | Ip looks round, hops its hard hat, plots or naps, by chance alone |
 | Your finger on a beam | It bows. What hangs from it trembles in yellow, and the line says what it costs |
-| Pi's beam tapped | It knocks twice and Pi says whose it is |
+| Ip's beam tapped | It knocks twice and Ip says whose it is |
 | **The cut** | Two strokes of the saw, 60 ms freeze, a crack |
 | It comes down | Each beam on its own with its own turn. It hits, bounces, raises dust and shakes the site by how hard it hit; some stand on their end |
-| Four beams, or two of Pi's | A moment of slow motion and TIMBER! |
-| You bring down Pi's beams | Pi watches them all the way down, then looks at you |
-| Pi's turn | Pi walks to its beam with its own saw and marks it in chalk. A tap makes it run |
+| Four beams, or two of Ip's | A moment of slow motion and TIMBER! |
+| You bring down Ip's beams | Ip watches them all the way down, then looks at you |
+| Ip's turn | Ip walks to its beam with its own saw and marks it in chalk. A tap makes it run |
 | Someone can't cut | They saw at nothing, twice. Then the winner's beams left are counted, one note each, and "nothing to spare" is said out loud |
-| You win without coaching | The crane's hook comes down and carries Pi off |
+| You win without coaching | The crane's hook comes down and carries Ip off |
 
-**Where.** `CutPieces.tsx` and `cut.css` (the board), `src/lib/cutFall.ts` (the falls, tested), `Cut.tsx` (Pi's beats, on the kit's `Clock`). `src/lib/cut.ts` is untouched.
+**Where.** `CutPieces.tsx` and `cut.css` (the board), `src/lib/cutFall.ts` (the falls, tested), `Cut.tsx` (Ip's beats, on the kit's `Clock`). `src/lib/cut.ts` is untouched.
 
-**Different from the checklist, on purpose.** A tap while Pi moves hurries Pi but is not kept as your next cut: the frame changes on Pi's turn and there's no undo, so a double tap would cost a beam.
+**Different from the checklist, on purpose.** A tap while Ip moves hurries Ip but is not kept as your next cut: the frame changes on Ip's turn and there's no undo, so a double tap would cost a beam.
 
 **Done when.** No two falls look alike, and a fallen beam never covers a standing one you need to see. Both are tests in `cutFall.test.ts`.
 
