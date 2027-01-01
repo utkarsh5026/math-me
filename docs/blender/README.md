@@ -125,7 +125,7 @@ Flat today, or already in 3D with the models half made. In this order.
 | 🧪 | **Beat Tables** | 2 | W | A sea-glass xylophone at the end of a pier at sunset, answers rolling down the boards to it, each throwing its colour ahead of it, and a soft-toy band that arrives as you keep the beat. The sun sets as you play and the finish is under the stars. In the lab (`/lab/beat-tables-band`). Place: a pier over the sea. Light: a low sun behind the stage that goes down with the song; in the dark theme the moon comes up instead. Material: frosted sea glass on weathered boards. Camera: down the length of the pier. Colours: coral, gold, deep teal |
 | ✅ #208 | **Past Me** | 8 | W | A snowy garden at dusk. Past selves are snowmen that talk to you, everyone carries a lantern and leaves footprints, and in a rewind the snow falls up |
 | ✅ #203 | **Curtain** | 7 | W | A small dark velvet theatre seen from the stalls. Ip is the magician, Pi sits with you, and they both talk |
-| 💡 | **Wrap** | 6 | W or S | Belts over real rollers, so you see what leaves on the right travel under and come up on the left |
+| 🔨 | **Wrap** | 6 | W or S | Belts over real rollers, so you see what leaves on the right travel under and come up on the left |
 | 💡 | **Dollar Game** | 7 | W | A village at evening. Out of debt, a window lights and the chimney smokes. Coins roll along the paths |
 
 ### 2. Solid things that are drawn by hand today
