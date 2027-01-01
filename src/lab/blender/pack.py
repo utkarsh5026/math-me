@@ -71,6 +71,9 @@ if os.path.exists(os.path.join(HERE, 'mines.bin')):
 if os.path.exists(os.path.join(HERE, 'village.bin')):
     # The Dollar Game's script makes a clay village in a canyon too, which the app doesn't use.
     village = {k: v for k, v in read('village').items() if not k.startswith(('clay', 'canyon', 'saguaro', 'barrel', 'blossom', 'mesa', 'rock', 'plot', 'road', 'tuft', 'pot', 'pane', 'doorway', 'door', 'chimney', 'bulb'))}; pack(list(village), village, 'dollarBook.bin')
+if os.path.exists(os.path.join(HERE, 'rolls.bin')):
+    # Roll's script makes a lamp house too, which the app doesn't use.
+    rolls = {k: v for k, v in read('rolls').items() if k[0] != 'b' and k != 'rdSpot'}; pack(list(rolls), rolls, 'rollBasket.bin')
 if os.path.exists(os.path.join(HERE, 'beat.bin')):
     # The band are Kitchen's animals, and the numbers are Make 24's. Every game's models share one list of names, so three that were taken get new ones.
     cast, beat = read('cast'), read('beat'); anew = {'shell': 'bandShell', 'pool': 'glassPool', 'bulb': 'pierBulb'}
