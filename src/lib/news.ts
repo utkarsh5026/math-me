@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'ladder-retry', date: '2027-01-01', kind: 'update', to: '/ladder', title: 'Try that ladder again',
+    text: 'Missed par in Ladder? See the exact word where it slipped, then climb the same leg again for three stars.' },
   { id: 'trace-caterpillar', date: '2026-12-31', kind: 'update', to: '/trace', title: 'Trace: a caterpillar',
     text: 'Your line is a caterpillar now. A word it likes, it curls up and hops into the garden. Find the hidden word and watch what it turns into.' },
   { id: 'hive-bee-meadow', date: '2026-12-31', kind: 'update', to: '/hive', title: 'Hive: a bee and a meadow',

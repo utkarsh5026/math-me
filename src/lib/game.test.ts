@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { comboMult, levelInfo, TITLES, titleLine, toNextMult, xpForAnswer, xpToNext, award, buyFreeze, FREEZE_COST } from './game'
+import { comboMult, levelInfo, TITLES, titleLine, toNextMult, xpForAnswer, xpToNext, award, awardRetry, buyFreeze, FREEZE_COST } from './game'
 import { applyFreezes, getData, resetAll, streak, update, type Session } from './storage'
 
 const session = (day: string): Session => ({ mode: 'sprint', at: `${day}T12:00:00Z`, day, durationMs: 60000, attempted: 10, correct: 10, score: 10 })
@@ -56,6 +56,21 @@ describe('awards', () => {
     expect(r.badges.map(b => b.id).sort()).toEqual(['combo10', 'first'])
     const again = award(0, { mode: 'sprint', correct: 10, attempted: 10, bestCombo: 10, fastCount: 0, durationMs: 60000 })
     expect(again.badges).toEqual([])
+  })
+})
+
+describe('awardRetry', () => {
+  beforeEach(resetAll)
+  it('adds its XP to the first reward, with no session, bonus or badges', () => {
+    const first = award(60, { mode: 'ladder', correct: 1, attempted: 1, bestCombo: 0, fastCount: 0, durationMs: 1000 })
+    expect(first).toMatchObject({ xpGained: 80, leveledUp: false })
+    const sessions = getData().sessions.length
+    const r = awardRetry(20, first)
+    expect(r).toMatchObject({ xpGained: 100, leveledUp: true, before: first.before, badges: first.badges, goalJustMet: first.goalJustMet })
+    expect(getData().xp).toBe(100)
+    expect(getData().sessions).toHaveLength(sessions)
+    expect(awardRetry(0, first)).toBe(first)
+    expect(getData().xp).toBe(100)
   })
 })
 

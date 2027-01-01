@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import data from '../data/words.json'
 import { seeded } from './rng'
 import { makeDict, parseWords, type WordData } from './words'
-import { changedAt, dealRelay, deck, floor, fromGoal, generate, legGoals, legPar, LEVELS, levelKey, loadRelay, network, nextWord, oppositeLevels, opposites, PAIR_TONES, pairPar, PAIRS, relay, RELAY_BONUS, RELAY_LEGS, relayScore, RULES, saveRelay, shortestLadders, starsFor, xpForBoard, type Board, type Level, type Pair } from './ladder'
+import { bestLeg, changedAt, dealRelay, deck, floor, fromGoal, generate, legGoals, legPar, LEVELS, levelKey, loadRelay, network, nextWord, oppositeLevels, opposites, PAIR_TONES, pairPar, PAIRS, relay, RELAY_BONUS, RELAY_LEGS, relayScore, review, RULES, saveRelay, shortestLadders, starsFor, xpForBoard, type Board, type Level, type Pair } from './ladder'
 
 // Independent model: one-letter neighbours by scanning the list, and the
 // fewest steps by growing the reached set a layer at a time (no queue, no buckets).
@@ -395,5 +395,63 @@ describe('relays', () => {
     expect(bad({ results: [null] })).toBeNull()
     expect(bad({ results: legs.map(l => ({ steps: l.par, helped: false })) })).toBeNull()
     expect(loadRelay(DICTS[4], '4', saved, [])).toBeNull()
+  })
+})
+
+describe('looking back over a leg', () => {
+  it('finds where par slipped: the costs add up to the steps over par on random walks', () => {
+    for (const level of ['3', '4'] as const) {
+      const d = dictFor(level), rng = seeded(31)
+      let over = 0
+      for (let k = 0; k < 12; k++) {
+        const { start, goal, par } = generate(d, level, rng), toGoal = fromGoal(d, goal)
+        // A few random steps, then a shortest ladder home.
+        const path = [start]
+        for (let i = 0; i < k % 5; i++) { const n = d.neighbours(path[path.length - 1]).filter(w => w !== goal); path.push(n[Math.floor(rng() * n.length)]) }
+        path.push(...shortestLadders(d, path[path.length - 1], goal, 1)[0].slice(1))
+        const r = review(toGoal, path)
+        expect(r.cost.reduce((a, b) => a + b, 0)).toBe(path.length - 1 - par)
+        expect(r.cost.every(c => c >= 0 && c <= 2)).toBe(true)
+        // Independent distances for the turn: before it every step was one closer.
+        if (r.turn === null) expect(path.length - 1).toBe(par)
+        else {
+          over++
+          expect(steps(d.all, path[r.turn - 1], goal)).toBe(par - r.turn + 1)
+          expect(steps(d.all, path[r.turn], goal)!).toBeGreaterThan(par - r.turn)
+        }
+      }
+      expect(over).toBeGreaterThan(0)
+    }
+  })
+
+  it('says when a matching letter was the trap', () => {
+    // COLD to WARM is 4 (CORD, then CARD or WORD, WARD, WARM).
+    const toGoal = fromGoal(FIX, 'warm')
+    expect(review(toGoal, ['cold', 'cord', 'card', 'ward', 'warm'])).toEqual({ left: [4, 3, 2, 1, 0], cost: [0, 0, 0, 0, 0], turn: null, trap: false })
+    // WOLD matches the W and is as near as CORD; going back to COLD costs 2.
+    expect(review(toGoal, ['cold', 'wold', 'cold', 'cord', 'card', 'ward', 'warm'])).toMatchObject({ cost: [0, 0, 2, 0, 0, 0, 0], turn: 2, trap: false })
+    // From a dead end's map: AB matches a letter of the goal but is no closer.
+    const map = new Map([['xy', 2], ['ay', 2], ['xb', 1], ['ab', 0]])
+    expect(review(map, ['xy', 'ay', 'xy', 'xb', 'ab'])).toMatchObject({ cost: [0, 1, 1, 0, 0], turn: 1, trap: true })
+  })
+
+  it('keeps the better try, marks it, and leaves the relay bonus for first tries', () => {
+    const over = { steps: 6, helped: false }
+    expect(bestLeg(4, over, { steps: 4, helped: false })).toEqual({ steps: 4, helped: false, retried: true })
+    expect(bestLeg(4, over, { steps: 5, helped: false })).toEqual({ steps: 5, helped: false, retried: true })
+    expect(bestLeg(4, over, { steps: 6, helped: false })).toBe(over)
+    expect(bestLeg(4, over, { steps: 9, helped: false })).toBe(over)
+    expect(bestLeg(4, { steps: 9, helped: false }, { steps: 4, helped: true })).toEqual({ steps: 4, helped: true, retried: true })
+    const legs = relay(DICTS[3], '3', seeded(9))!
+    const at = legs.map(l => ({ steps: l.par, helped: false }))
+    expect(relayScore(legs, at.map((r, i) => (i === 2 ? { ...r, retried: true } : r)))).toMatchObject({ perfect: false, stars: 3, bonus: 0 })
+  })
+
+  it('remembers a retried leg in a saved relay', () => {
+    const legs = relay(DICTS[3], '3', seeded(9))!
+    const results = [{ steps: legs[0].par, helped: false, retried: true }]
+    const saved = JSON.parse(JSON.stringify(saveRelay(legs, results, 1)))
+    expect(loadRelay(DICTS[3], '3', saved)).toEqual({ legs, results, n: 1 })
+    expect(loadRelay(DICTS[3], '3', { ...saved, results: [{ ...results[0], retried: 'yes' }] })).toBeNull()
   })
 })

@@ -78,11 +78,11 @@ export function WordRow({ word, aim, size, state, sel, hintAt, onTile, shake, ti
 export const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'] as const
 
 /** The on-screen keyboard: QWERTY rows of chunky keys. `dim` shows it can't be used yet (tap mode with no tile picked). */
-export function Keys({ onKey, onBack, dim, disabled, keyRef, compact }: {
+export function Keys({ onKey, onBack, dim, disabled, keyRef, compact, short }: {
   onKey: (k: string) => void; onBack?: () => void; dim?: boolean; disabled?: boolean
-  keyRef?: (k: string) => (el: HTMLElement | null) => void; compact?: boolean
+  keyRef?: (k: string) => (el: HTMLElement | null) => void; compact?: boolean; short?: boolean
 }) {
-  const h = compact ? 'h-8 text-sm rounded-lg' : 'h-11 text-lg rounded-xl'
+  const h = compact ? 'h-8 text-sm rounded-lg' : short ? 'h-10 text-lg rounded-xl' : 'h-11 text-lg rounded-xl'
   return (
     <div className={`grid gap-1.5 transition-opacity ${dim ? 'opacity-45' : ''}`} role="group" aria-label="Letters">
       {KEY_ROWS.map((r, ri) => (
@@ -102,16 +102,16 @@ export function Keys({ onKey, onBack, dim, disabled, keyRef, compact }: {
   )
 }
 
-/** Steps against par: one pip per par step, filled sun as you climb; a step past par adds a lilac pip, calm rather than alarming. */
+/** Steps against par: one pip per par step, filled sun as you climb; the first step past par adds one lilac pip, calm rather than alarming (the number counts the rest, so the bar never wraps). */
 export function ParPips({ steps, par }: { steps: number; par: number }) {
-  const n = Math.max(par, steps)
+  const n = Math.max(par, Math.min(steps, par + 1))
   return (
     <div className="flex items-center gap-2">
-      <span className="num text-sm font-extrabold text-muted">Steps <b className="font-display text-lg text-ink">{steps}</b> · par <b className="font-display text-lg text-ink">{par}</b></span>
-      <div className="flex flex-wrap gap-1" aria-hidden>
+      <span className="num whitespace-nowrap text-sm font-extrabold text-muted">Steps <b className="font-display text-lg text-ink">{steps}</b> · par <b className="font-display text-lg text-ink">{par}</b></span>
+      <div className={`flex ${n > 6 ? 'gap-0.5' : 'gap-1'}`} aria-hidden>
         {Array.from({ length: n }, (_, i) => (
           <motion.span key={i} initial={false} animate={{ scale: i === steps - 1 ? [1.5, 1] : 1, backgroundColor: i < steps ? (i < par ? '#ffc83d' : '#c9b8ff') : 'rgba(0,0,0,0)' }}
-            className="size-3 rounded-full border-2" style={{ borderColor: i < par ? '#d99a00' : '#9a85e6' }} />
+            className={`rounded-full border-2 ${n > 6 ? 'size-2.5' : 'size-3'}`} style={{ borderColor: i < par ? '#d99a00' : '#9a85e6' }} />
         ))}
       </div>
     </div>
@@ -157,7 +157,7 @@ export const pairBlend = ([a, b]: readonly [PairTone, PairTone], p: number) =>
 
 function PairChip({ word, tone }: { word: string; tone: PairTone }) {
   const [face, side, text] = PALETTE[tone]
-  return <span className="block rounded-2xl px-4 py-2 font-display text-2xl font-bold uppercase tracking-wider" style={{ background: face, color: text, boxShadow: `0 5px 0 ${side}` }}>{word}</span>
+  return <span className="block rounded-xl px-3 py-1 font-display text-lg font-bold uppercase tracking-wider" style={{ background: face, color: text, boxShadow: `0 3px 0 ${side}` }}>{word}</span>
 }
 
 /**
@@ -166,28 +166,43 @@ function PairChip({ word, tone }: { word: string; tone: PairTone }) {
  * slide together with a little tilt and a burst, and the line above says the
  * start became the goal. Reduced motion: the words stay put and only the line changes.
  */
-export function PairBanner({ start, goal, tones, won }: { start: string; goal: string; tones: readonly [PairTone, PairTone]; won: boolean }) {
+export function PairBanner({ start, goal, tones, won, short }: { start: string; goal: string; tones: readonly [PairTone, PairTone]; won: boolean; short?: boolean }) {
   const reduce = useReducedMotion()
   const [a, b] = tones
   const meet = won && !reduce
   const spring = { type: 'spring' as const, stiffness: 420, damping: 18 }
   return (
-    <Card className="relative mb-3 overflow-hidden text-center">
+    <Card className="relative mt-2 shrink-0 overflow-hidden px-3 pb-2 pt-1.5 text-center">
       <AnimatePresence mode="wait" initial={false}>
         <motion.p key={won ? 'won' : 'play'} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }}
-          className="font-display text-xs font-bold uppercase tracking-widest text-muted" aria-live="polite">
+          className={short ? 'sr-only' : 'font-display text-[11px] font-bold uppercase tracking-widest text-muted'} aria-live="polite">
           {won ? `${start} became ${goal}` : 'Opposite ladder'}
         </motion.p>
       </AnimatePresence>
       <motion.div initial={reduce ? false : { scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 24 }}
-        className="relative mt-2 flex items-center justify-center gap-3" role="img" aria-label={`From ${start} to ${goal}`}>
+        className="relative mt-0.5 flex items-center justify-center gap-3" role="img" aria-label={`From ${start} to ${goal}`}>
         <motion.div animate={{ x: meet ? 18 : 0, rotate: meet ? -4 : 0 }} transition={spring}><PairChip word={start} tone={a} /></motion.div>
-        <motion.span initial={false} animate={{ opacity: won ? 0 : 1, scale: won ? 0.4 : 1, rotate: 180 }} className="text-muted"><Icon name="back" size={22} /></motion.span>
+        <motion.span initial={false} animate={{ opacity: won ? 0 : 1, scale: won ? 0.4 : 1, rotate: 180 }} className="text-muted"><Icon name="back" size={18} /></motion.span>
         <motion.div animate={{ x: meet ? -18 : 0, rotate: meet ? 4 : 0 }} transition={spring}><PairChip word={goal} tone={b} /></motion.div>
         {meet && <div className="pointer-events-none absolute left-1/2 top-1/2"><Burst color={PALETTE[b][0]} /></div>}
       </motion.div>
     </Card>
   )
+}
+
+/**
+ * A finished rung's notes, either side of its word: how many steps were left
+ * on the left, and on the right what the word cost over a shortest ladder
+ * (nothing, +1 or +2), in the calm lilac of a step past par.
+ */
+export function RungNotes({ left, cost }: { left: number; cost: number }) {
+  const reduce = useReducedMotion()
+  const [face, , text] = PALETTE.lilac
+  return <>
+    <span className="num absolute left-[13%] top-1/2 -translate-y-1/2 text-xs font-extrabold text-muted" aria-hidden>{left}</span>
+    {cost > 0 && <motion.span initial={reduce ? false : { scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 16 }}
+      className="num absolute right-[12%] top-1/2 -mt-3 rounded-full px-1.5 py-0.5 text-xs font-extrabold" style={{ background: face, color: text }} aria-hidden>+{cost}</motion.span>}
+  </>
 }
 
 /** A finished leg's colours: sun at par, lilac over par (calm, like the par pips). */
