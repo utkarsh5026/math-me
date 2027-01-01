@@ -66,6 +66,8 @@ What it doesn't give: feelings, sound, a good idea. Those are still ours.
 | **Curtain** | A small theatre, from the stalls | A dark house, one spotlight and warm footlights | Velvet, brass, old boards | Straight on, from behind the audience | Crimson, plum, gold |
 | **Past Me** | A snowy garden | Pink dusk behind everybody, and a warm lantern in every hand | Snow, ice, fir | Straight on, from high up | Lilac, white, fir green, lantern amber |
 | **Dollar Game** | An open pop-up book on a blanket | A small reading lamp, then light from inside paper houses | Cut card with a white edge | Across the page, from above | Cream, coral, teal |
+| **Beat Tables** | A pier over the sea, a bandstand at its end | A low sun behind the stage that sets with the song; a rising moon in the dark theme | Frosted sea glass on weathered boards | Down the length of the pier | Coral, gold, deep teal |
+| **Mines** | A wooden bed of turf, with a mole's hill beside it | Low sun from the left, just after dawn | Turf over crumbly soil | Straight above | Grass green, soil, cream |
 | **Wrap** | An oasis, from above and a little to one side | A hard high noon sun with sand throwing light back up; the last gold hour in the dark theme | Thrown clay, turquoise glaze, sand | High, turned to one side | Sand, turquoise, terracotta |
 
 These four were made before the rule and share a light. That daylight is now used up: the next game brings its own.
@@ -124,7 +126,7 @@ Flat today, or already in 3D with the models half made. In this order.
 | 🧪 | **Kitchen** | 12 | W | The soft-toy cast the user liked is in the lab. Left: food to match, then into the real game (steps C1 and C2) |
 | ✅ #195 | **Slide** | 10 | W | A wooden toy tray: painted blocks with the numbers cut in, that knock into each other one after another, and Pi living in the gap |
 | ✅ #196 | **Make 24** | 2 | W or S | Four lumps of dough with their numbers pressed in. Squash two together and they become one. The last goes on Pi's scale, and 24 rings the bell. Numbers always face you |
-| 🧪 | **Beat Tables** | 2 | W | A sea-glass xylophone at the end of a pier at sunset, answers rolling down the boards to it, each throwing its colour ahead of it, and a soft-toy band that arrives as you keep the beat. The sun sets as you play and the finish is under the stars. In the lab (`/lab/beat-tables-band`). Place: a pier over the sea. Light: a low sun behind the stage that goes down with the song; in the dark theme the moon comes up instead. Material: frosted sea glass on weathered boards. Camera: down the length of the pier. Colours: coral, gold, deep teal |
+| ✅ #218 | **Beat Tables** | 2 | W | A sea-glass xylophone at the end of a pier at sunset, answers rolling down the boards to it, each throwing its colour ahead of it, and a soft-toy band that arrives as you keep the beat. The sun sets as you play and the finish is under the stars |
 | ✅ #208 | **Past Me** | 8 | W | A snowy garden at dusk. Past selves are snowmen that talk to you, everyone carries a lantern and leaves footprints, and in a rewind the snow falls up |
 | ✅ #203 | **Curtain** | 7 | W | A small dark velvet theatre seen from the stalls. Ip is the magician, Pi sits with you, and they both talk |
 | ✅ #217 | **Wrap** | 6 | W | Burrows: clay gumdrops in glazed dishes at an oasis. Whoever is pushed over the edge dives down a burrow, a bump runs back under everybody and lifts them as it passes, and they pop up at the other end |
@@ -171,12 +173,12 @@ What's to be read is the puzzle. Blender goes into who is watching, what you win
 | 💡 | **Achoo** | 9 | S | Only its ending: it is a comic on purpose |
 | 💡 | **Glow** | 10 | P | Who is in the windows, and the house at the end |
 | 💡 | **Loop** | 9 | S | The scoop of ice cream at the end, for real |
-| 💡 | **Mines** | 7 | S | The jar of sweets you saved |
+| ✅ #216 | **Mines** | 7 | S | A mole's garden. You tap, and the mole pushes the sod up from below; many at once go like a zip. The sweets you saved hop into a basket |
 | 💡 | **Sum Trail** | 7 | S | A bowl the cleared balls tumble into (Nim's falling macarons, again) |
 | 💡 | **Liars** | 9 | P | Portraits. *#188 painted twenty of them on a flat canvas; start from that* |
 | 💡 | **Dots** | 10 | S | *#181 built a flat lantern of fireflies; start from that* |
 | 💡 | **Pop** | 6 | P | Sea creatures. *#182 built them in a flat tank; start from that* |
-| 💡 | **Chime** | 4 | W | Bells that swing. *#180 is building them now; start after it* |
+| 💡 | **Chime** | 10 | W | Bells that swing. *#180 built a tower of them on a flat canvas; start from that* |
 | 💡 | **Sprint**, **Survival**, **Adaptive**, **Tricks** | 1 to 5 | S | The strip above the card (#186), with the soft-toy Pi running along it. (Scores are from before #186) |
 | 💡 | **Hive**, **Trace** | 5 | S | One garden both games plant: flowers that grow from the words you found |
 | 💡 | **Ladder** | 6 | S | Pi climbing past roofs, clouds and stars |
@@ -228,6 +230,8 @@ Build a shared part inside the first game that needs it, and share it on the sec
 
 ## Log
 
+- 2027-01-01 · #218 · **Beat Tables** is a pier at sunset in the app, picked by the user after one lab look that replaced three earlier ones. 246 KB of models and a 24 KB sky. New: a run that knows nothing of the picture (`beatRun.ts`), so the pier, the flat lanes and How to play all show the same one. Learned: a rhythm game must not change its picture in the middle, so the song waits up to 2.5 s for the 3D and otherwise stays flat to the end; every game's models share one list of names, and the pier's `shell`, `pool` and `bulb` would have clashed with Nim's, Pancakes' and Curtain's (a test now compares every file, and `pack.py` renames); and thirty wheels at once is where the triangles go, so small things that come in crowds need models made of very little (241,000 down to under 200,000). Nobody has measured its speed on a phone.
+- 2027-01-01 · #216 · **Mines** is a mole's garden in the app, picked by the user over a honeycomb mine and flat sugar glass (the mine's models are still in `mines.py`, its show in a45e4d6). 143 KB of models. New: a camera like a window (`Pane` in `minesGarden.ts`), where whatever lies on the board stays under your finger while the phone tilts and only what stands in front of it or behind it slides. Learned: a board of squares can be 3D without losing its squares, if only what comes off it has depth. Nobody has measured its speed on a phone.
 - 2027-01-01 · #217 · **Wrap** is an oasis of burrows in the app, picked by the user over a jelly works (its models are still in `wrap.py`, its show in e948f89). 67 KB of models. New: the run keeps its own clock (`WrapStage.tsx`), so a win counts even if nothing is being drawn; and the camera and the arrows are worked out apart from the models (`wrapPlace.ts`), so the buttons work before anything has been fetched. Learned: weigh the whole picture, not the models. Hard drew 300,000 triangles, most of them in dishes, burrow rims and smiles nobody looks at; 173,000 look the same. Nobody has measured its speed on a phone.
 - 2027-01-01 · **Wrap** is in the lab in two worlds, waiting for the user to choose. Nobody has seen it on a phone. New: a sun that stands under the floor (`light` pointing up, with nothing big casting a shadow) makes `glass` glow from below with no change to the painter. Learned: thick carved digits close up when they're small, so numbers are printed on a tag from one picture for all 25; a low camera let hats hide the numbers behind them, so measure how much of each tag shows (now 96% or more at 5×5); and a `lathe` that doesn't start at the middle gets a lid, which flickers against a flat sheet.
 - 2027-01-01 · #214 · **Dollar Game** is a pop-up book in the app, picked by the user over a clay canyon and a drawn meadow (the canyon's models are still in `village.py`, its show in 107ce4b). 143 KB of models. New: two pictures of one show, so the flat stand-in does everything the 3D one does and a tap always answers the same; and the real page can be played without a browser, with jsdom and a software WebGL in a scratch folder, which caught the villagers turning side on and vanishing. Learned: give an effect that repeats forty times (paper flowers along the paths) a model of its own size. Nobody has measured its speed on a phone.

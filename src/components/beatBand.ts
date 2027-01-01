@@ -1,12 +1,12 @@
-import { clamp, lerp } from '../../components/show/clock'
-import { put, type Finish, type Mat, type V3 } from '../../components/show/solid3d'
-import { between } from '../../components/buddies/painter'
-import type { Pen } from '../../components/buddies/body'
+import { clamp, lerp } from './show/clock'
+import { put, type Finish, type Mat, type V3 } from './show/solid3d'
+import { between } from './buddies/painter'
+import type { Pen } from './buddies/body'
 
 /**
  * The band: a bear on drums, a frog on bass, a cat on horn and a bunny on
  * maracas. Every move is worked out from the beat itself, never from how long
- * a frame took, so nobody can drift off it. Bodies and heads are cast.py's.
+ * a frame took, so nobody can drift off it. Bodies and heads are cast.py's, and the instruments beat.py's (src/lab/blender).
  */
 export interface Mood4 { /** The beat, with the part of the one we're in. */ beat: number; t: number; /** 0 not here, 1 in its place. */ here: number; /** Has lost the beat, 0 to 1. */ lost: number; /** Everybody's last chord, 0 to 1. */ yay: number; calm: boolean; /** Where it looks. */ look: number }
 const WHO = ['bear', 'frog', 'cat', 'bun'] as const, SKIN = ['#e9b184', '#a5dba0', '#cdb9f2', '#fff0ea'], PAW = ['#f3c79d', '#bfe8b8', '#e0d2fa', '#ffffff'], INK = ['#5a3a34', '#3a4a48', '#46305e', '#5e3a56'], WHITE = '#ffffff', NO: Finish = { shadow: false }

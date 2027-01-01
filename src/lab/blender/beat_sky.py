@@ -1,5 +1,5 @@
 """
-The sky over Beat Tables' pier, as one square picture (beat-sky.webp). Its lower
+The sky over Beat Tables' pier, as one square picture (src/components/beatSky.webp). Its lower
 half is the evening and its upper half the night, so the page needs one picture
 to fade from one to the other. The clouds are soft shapes lit by Blender (Cycles)
 from where the sun or the moon stands; the colours behind them are painted here.
@@ -107,5 +107,5 @@ c = np.linspace(0, 1, 2001); r = c * c * (c * 0.3 + 0.7) * 1.3; r = np.where(r >
 from PIL import Image
 a = (both * 255 + rnd.uniform(0, 1, both.shape)).clip(0, 255).astype(np.uint8)    # row 0 is the bottom, as in GL
 if len(sys.argv) > 1: Image.fromarray((np.concatenate([day, night]).clip(0, 1) * 255).astype(np.uint8)[::-1]).save(sys.argv[1])
-Image.fromarray(np.transpose(a, (1, 0, 2))).save(os.path.join(HERE, 'beat-sky.webp'), quality=80, method=6)
-print('beat-sky.webp', os.path.getsize(os.path.join(HERE, 'beat-sky.webp')) // 1024, 'KB')
+Image.fromarray(np.transpose(a, (1, 0, 2))).save(os.path.join(HERE, '../../components/beatSky.webp'), quality=80, method=6)
+print('beatSky.webp', os.path.getsize(os.path.join(HERE, '../../components/beatSky.webp')) // 1024, 'KB')

@@ -109,6 +109,25 @@ export const fits = (b: Board, placed: Placed, word: string, id: number) =>
 export const gapsFor = (b: Board, placed: Placed, word: string) =>
   b.slots.filter(s => !placed[s.id] && fits(b, placed, word, s.id)).map(s => s.id)
 
+/**
+ * The gap a word goes in when it's dropped on square `i` (by a tap or a drag):
+ * a gap through it that the word fits (`glow`, if given: the gaps lit up for
+ * it), else an empty one of its length (to show the clash), else any of its
+ * length, else any (to show the length). None on a black square.
+ */
+export function targetAt(b: Board, placed: Placed, word: string, i: number, glow?: ReadonlySet<number>): Slot | undefined {
+  const mine = b.slots.filter(s => s.cells.includes(i))
+  const lit = glow ?? new Set(gapsFor(b, placed, word))
+  return mine.find(s => lit.has(s.id)) ?? mine.find(s => !placed[s.id] && s.cells.length === word.length)
+    ?? mine.find(s => s.cells.length === word.length) ?? mine[0]
+}
+
+/** Which letters of the word in gap `id`, by place in the word, another placed word crosses: the squares where two words agree. */
+export function crossingsIn(b: Board, placed: Placed, id: number): number[] {
+  const other = new Set(b.slots.filter(s => s.id !== id && placed[s.id]).flatMap(s => s.cells))
+  return b.slots[id].cells.flatMap((c, k) => (other.has(c) ? [k] : []))
+}
+
 /** The words not placed yet, in list order. */
 export const unplaced = (b: Board, placed: Placed) => { const used = new Set(Object.values(placed)); return b.words.filter(w => !used.has(w)) }
 
