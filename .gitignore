@@ -163,3 +163,5 @@ src/lab/blender/curtain.bin
 src/lab/blender/curtain-paper.webp
 # And build.py pastme. The packed src/components/pastMeGarden.bin is kept.
 src/lab/blender/pastme.bin
+# And build.py mines. The packed src/lab/mines/mines*.bin are kept.
+src/lab/blender/mines.bin

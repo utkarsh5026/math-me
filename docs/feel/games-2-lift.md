@@ -570,7 +570,7 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Mines
-**Status:** 💡 · **Wave:** 5 · **Today:** 7 of 12 · **Route:** D, as it is · **Size:** S
+**Status:** 🧪 three looks in the lab (`/lab/mines-dig`), waiting for the user to choose · **Wave:** 5 · **Today:** 7 of 12 · **Route:** D, as it is · **Size:** S
 
 **Today.** Candy bombs with a fuse and a pop, hearts, a board that shakes (`CandyBomb`, `Cell`, `Jolt` in `MinesPieces.tsx`), and bombs that turn into wrapped candies when you win.
 
@@ -582,6 +582,34 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 - **The last safe cell:** half a beat of quiet before the bombs turn into candies.
 
 **Files.** `MinesPieces.tsx`. **Don't** let anything on the board behave differently near a bomb, not even while your finger rests there. **Done when** opening eight cells at once is a treat and takes under 0.5 s.
+
+**In the lab.** Three ways to dig, on the real rules and boards. The one we'd pick is the garden: a mole that pushes up one sod after another *is* the zip.
+
+| | Mole's garden | Honeycomb mine | Sugar glass |
+|---|---|---|---|
+| **Place** | A wooden bed of turf, and the mole who lives under it | A cave wall in a timber frame. Pi in a helmet, and a cart | A sweet shop's counter |
+| **Light** | Low sun from the left, early. In the dark theme, the last of the evening | A lantern and glowing rock candy, no sun | Morning sun through the window and the jars |
+| **Material** | Grass over crumbly soil | Honeycomb that crunches | Boiled sugar |
+| **Camera** | From above | Facing the wall | Straight above, flat |
+| **Colours** | Grass green, soil, cream | Honey, rose brown, mint | Raspberry, butter, white |
+| **Costs** | 143 KB, plus the 188 KB of Pi and Ip already in the app. The most to draw: about 170,000 triangles at the busiest moment (Nim at rest: 89,000) | 115 KB, plus the same. 134,000 triangles | Nothing to download. Nobody lives there, no depth and no tilt |
+
+The board faces you dead on in all three, so cells stay square and the numbers flat ("Route D, as it is"). Only what comes off the board uses the depth, and with the phone's tilt the numbers stay put while the rest slides.
+
+| Moment | Today | In the lab |
+|---|---|---|
+| Dig one | Two halves slide apart | The lid cracks, its pieces flip up and tumble away. 0.42 s |
+| Many at once | Outwards in rings | One after another: round a number like a clock, outwards from a tap. The last lid is gone after 0.47 s, however many there are |
+| A Sweet streak | Two notes from the third on | Every proved dig rings a step higher and throws more and bigger crumbs |
+| A lucky guess | Three notes and a "?" | A plain pop. No ring, no crumbs |
+| A flag | Drops in | A thunk, the lid squashes, and the flag flutters |
+| A bomb | Fuse, then pop | Fuse, everything holds still for 0.2 s, then it goes off and the lids near it jump |
+| A tap while a fuse burns | Fine | Kept, and it hurries the fuse along |
+| The last safe cell | Bombs turn to sweets at once | 0.28 s of quiet, then one sweet after another, and they all hop off to be kept |
+
+**Giving nothing away.** A show only gets what `seenOf` in `src/lib/minesDig.ts` hands it: no bombs, and a number only where its cell is open. A test touches every cell of a board and of the same board with its bombs moved, and every picture and sound is the same. The order of a zip comes from places alone. Daisies follow an even pattern, so nobody takes one for a sign.
+
+**The sound of a guess.** [`docs/sound/games.md`](../sound/games.md) said a dig must sound the same whether or not it was a guess. The user's newer words are above: proved digs ring, a guess pops. It comes only after the cell is open, when the page already says in words that it was lucky, and it is worked out from what the player can see, so it tells nothing new. The row there changes when the pick is built.
 
 ---
 

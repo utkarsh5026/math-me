@@ -65,3 +65,7 @@ if os.path.exists(os.path.join(HERE, 'curtain.bin')):
 if os.path.exists(os.path.join(HERE, 'pastme.bin')):
     # Past Me's script makes the top of a giant clock too, which the app doesn't use.
     past = {k: v for k, v in read('pastme').items() if not k.startswith(('cog', 'shutter', 'button', 'dial')) and k not in ('enamel', 'axle', 'cuckoo', 'hand', 'bigGear', 'windKey')}; pack(list(past), past, 'pastMeGarden.bin')
+if os.path.exists(os.path.join(HERE, 'mines.bin')):
+    # Mines' two worlds, for the lab only: what both use, then each one's own.
+    mines = read('mines'); ofCave = ('mComb', 'mRock', 'mCave', 'mGround', 'mPost', 'mLintel', 'mPeg', 'mCart', 'mWheel', 'mRail', 'mLamp', 'mGlass'); ofMole = ('mSod', 'mBlades', 'mDaisy', 'mClover', 'mLawn', 'mPlank', 'mHill', 'mMole', 'mNose', 'mPaw', 'mSpecs', 'mScarf', 'mBasket', 'mHandle', 'mStone', 'mCan')
+    for to, ours in (('Bits', lambda k: not k.startswith(ofCave + ofMole)), ('Cave', lambda k: k.startswith(ofCave)), ('Mole', lambda k: k.startswith(ofMole))): some = {k: v for k, v in mines.items() if ours(k)}; pack(list(some), some, f'../lab/mines/mines{to}.bin')

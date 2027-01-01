@@ -169,7 +169,7 @@ What's to be read is the puzzle. Blender goes into who is watching, what you win
 | 💡 | **Achoo** | 9 | S | Only its ending: it is a comic on purpose |
 | 💡 | **Glow** | 10 | P | Who is in the windows, and the house at the end |
 | 💡 | **Loop** | 9 | S | The scoop of ice cream at the end, for real |
-| 💡 | **Mines** | 7 | S | The jar of sweets you saved |
+| 🧪 | **Mines** | 7 | S | The sweets you saved hop into a basket, a cart or a jar. In the lab (`/lab/mines-dig`) as a mole's garden and a honeycomb mine, beside a flat one |
 | 💡 | **Sum Trail** | 7 | S | A bowl the cleared balls tumble into (Nim's falling macarons, again) |
 | 💡 | **Liars** | 9 | P | Portraits. *#188 painted twenty of them on a flat canvas; start from that* |
 | 💡 | **Dots** | 10 | S | *#181 built a flat lantern of fireflies; start from that* |
