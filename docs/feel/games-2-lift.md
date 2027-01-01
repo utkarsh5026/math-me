@@ -338,11 +338,13 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Ladder
-**Status:** 💡 · **Wave:** 5 · **Today:** 6 of 12 · **Route:** D · **Size:** M
+**Status:** ✅ #213 · **Wave:** 5 · **Was:** 6 of 12, **now** 9 (a guess from the code, nobody has played it yet) · **Route:** D · **Size:** M
 
-**An open pull request changes this page:** #127, fitting it on one phone screen. Wait for it.
+**What it is now.** Built straight from the note below, on top of #127 (one phone screen), in `SkyScene`, `SnapRung` and `GoalFlag` in `LadderPieces.tsx`. A rung slots in with a wooden knock (`rungKnock`, a little higher each rung) and Pi hauls itself up onto it: a reach, a pull, a squash on landing. Undo drops it back. Behind the ladder is one tall strip of sky in six bands, grass, roof tops, clouds, high sky, stars and night, and it sinks a band per leg of the relay and a little per rung (`skyDepth` in `src/lib/ladder.ts`, at most half a band, so a leg's band is never reached early). A new board's sky starts where the last one stopped and glides on, so a handoff feels like going up a floor. A word that isn't in the list snaps a plank in two that falls away (`rungSnap`), and Pi swings from the rung below by one hand; other mistakes keep the old bump. A letter that now matches the goal makes the same letter in the goal row pop mint for a moment. On the goal, Pi's flag bounces into the goal row (`flagPlant`), and when the ladder is taller than the view, it runs down to the start and back up while the rungs light bottom to top.
 
-**Today.** Split-flap letters (`LetterTile` in `LadderPieces.tsx`) that clack over, rungs that spring in above the last with Pi beside the newest, the goal as a ghost row on top, and finished legs that fold into a tower. The parts of a climb are all here. The height isn't: it's a list that grows.
+**Careful, kept.** The sky only knows the leg and how many rungs you've climbed, and the snap and the echo only say what the old shake and mint already said, so nothing shows whether a step was on a shortest way until the look back after the leg. The page is still one screen: only the rungs scroll, so ten rungs still fit. The ghost goal row got a see-through card so it reads over the stars. With reduced motion the sky jumps, Pi doesn't haul or swing, the planks fade and the flag just appears. Nobody has seen or heard it in a browser yet.
+
+**Was.** Split-flap letters (`LetterTile` in `LadderPieces.tsx`) that clack over, rungs that spring in above the last with Pi beside the newest, the goal as a ghost row on top, and finished legs that fold into a tower. The parts of a climb are all here. The height isn't: it's a list that grows.
 
 **Idea: feel the height.** Each word slots in with a knock and Pi hauls itself up onto it. The scene behind sinks as you rise: grass, roof tops, clouds, stars, one step of it for each leg of the relay.
 
@@ -427,9 +429,11 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Word square
-**Status:** 💡 · **Wave:** 5 · **Today:** 4 of 12 · **Route:** D · **Size:** S
+**Status:** ✅ #206 · **Wave:** 5 · **Today:** 4 of 12 · **Route:** D · **Size:** S
 
-**Today.** `SquareGrid`, `TileTray`, `EndMark` in `WordSquarePieces.tsx`. Each tile in the tray goes in once, and every row and column has to be a word. A finished word turns mint and plays a chord.
+**What it is now.** A tile that lands makes its row answer and then its column: a shiver, or a wave out from the tile and a chord for each word it makes. A tile that finishes both at once swells and holds still for 150 ms, then both waves run out together with both chords (`squareDouble`). A full line that isn't a word wobbles like a loose shelf and stays crooked until it's fixed; a square in a word never leans. Easy and Medium end with the rows read out left to right, then the columns top to bottom. Hard ends with the square folding on its diagonal (`diagonalSheet` and `diagonalFoldDeg` in `foldPaper.ts`, 990 ms), every letter on its twin (`squareMeet`), then opening; a tap or a key skips to the results.
+
+**Before.** `SquareGrid`, `TileTray`, `EndMark` in `WordSquarePieces.tsx`. Each tile in the tray goes in once, and every row and column has to be a word. A finished word turns mint and plays a chord.
 
 **Idea: show that every square is in two words.** A tile lands and *both* its lines answer, one after the other: a shiver along the row, then down the column. A word made in one direction is a small wave. One tile that finishes both at once is the best move in the game, so it gets the freeze, the two waves running out from it, and both chords together.
 

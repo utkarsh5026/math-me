@@ -96,7 +96,9 @@ void main(){
     vec2 a=vec2(.8,.6)*cos(dot(q,vec2(1.7,1.3))+t*1.1)*.5+vec2(-.5,.9)*cos(dot(q,vec2(-1.9,3.4))+t*1.5)*.55+vec2(.3,1.)*cos(dot(q,vec2(2.2,7.1))-t*2.1+sin(q.x*1.3))*.5+vec2(-.7,.8)*cos(dot(q,vec2(-6.3,9.7))+t*2.7)*.4;
     vec3 W=normalize(vec3(-a.x*.16*calm,1.,-a.y*.16*calm)), G=reflect(-V,W); G.y=abs(G.y);
     float skin=.05+.95*pow(1.-max(dot(W,V),0.),3.), path=pow(max(dot(normalize(vec3(G.x,G.y*.6,G.z)),normalize(vec3(L.x,L.y*.6,L.z))),0.),90.);
-    vec3 r=mix(c*(SKY*.8+SUN*.22),mix(FOG*FOG,TP*TP,smoothstep(0.,.7,G.y)),skin)+SUN*path*1.4; r=mix(r,FOG*FOG,smoothstep(12.,34.,away));
+    // Its own colour shows most where you look down into it, and glints break out along the sun's path.
+    vec2 grid=q*vec2(6.,11.), cell=floor(grid), mid=fract(grid)-.5; float tw=fract(noise(cell)*7.+noise(cell.yx*1.7)*3.), glint=step(.86,tw)*smoothstep(.45,.1,length(mid*vec2(1.,1.5)))*pow(.5+.5*sin(t*(1.5+tw*3.)+tw*90.),6.)*pow(max(dot(normalize(vec3(G.x,G.y*.35,G.z)),normalize(vec3(L.x,L.y*.35,L.z))),0.),26.);
+    vec3 r=mix(c*(SKY*.95+SUN*.2)*(1.+.35*(a.x+a.y)*calm),mix(FOG*FOG,TP*TP,smoothstep(0.,.55,G.y)),skin*.82)+SUN*(path*1.2+glint*1.5); r=mix(r,FOG*FOG,smoothstep(14.,40.,away));
     r=mix(r,.84+.16*(1.-exp(-(r-.84)/.16)),step(.84,r)); o=vec4(sqrt(max(r,0.))+(grain-.5)/200.,1.); return; }
   // Light wraps round soft things, red furthest, which is what makes skin look like skin.
   vec3 wrap=mix(vec3(.2),vec3(.62,.36,.4),dry), lit=clamp((d+wrap)/(1.+wrap),0.,1.); lit=lit*lit*(3.-2.*lit); lit*=mix(vec3(.2,.13,.2),vec3(1.),sh)*beam;
@@ -105,7 +107,7 @@ void main(){
   // A second, cooler lamp from the other side, and a glow round the edge from behind.
   r+=c*SKY*(clamp(dot(N,normalize(vec3(.85,.25,.5)))*.5+.5,0.,1.)*.1+pow(edge,2.6)*(.35+.65*clamp(N.y+.4,0.,1.))*mix(.3,.62,dry))*soft;
   // Glass has no dark side: what comes from behind lights all of it, its thin edges most.
-  if(KD.x>.5) r=c*(mix(FLOOR,SKY,.6)*.62+SUN*(.2+.5*max(-dot(V,L),0.))*mix(.55,1.,sh)+SUN*pow(edge,1.6)*.36)*mix(.8,1.,ao);
+  if(KD.x>.5){ float thru=max(-dot(V,L),0.); r=c*(mix(FLOOR,SKY,.6)*.6+SUN*(.16+.34*thru+.5*pow(thru,14.))*mix(.55,1.,sh))*mix(.8,1.,ao); r+=(c*.7+.12)*SUN*pow(edge,1.7)*.62+SKY*.1*clamp(N.y,0.,1.); }
   for(int i=0;i<LN;i++){ vec3 q=LA[i].xyz-w; float far=length(q), e=dot(N,q)/max(far,.01), fade=max(0.,1.-far/LA[i].w); if(U.w>1.5) e=abs(e); r+=c*LB[i]*clamp((e+.3)/1.3,0.,1.)*fade*fade*ao; }
   vec3 F=reflect(-V,N); float wet=clamp(U.x,0.,1.)*g, metal=step(1.5,U.x)*smoothstep(.5,.8,g);
   r=mix(r,c*(.42+smoothstep(-.45,.15,F.y)*.6+smoothstep(.2,.75,F.y)*.7)*mix(.6,1.,ao)+SUN*smoothstep(.78,.97,dot(F,L))*1.1*beam,metal);

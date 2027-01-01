@@ -3,12 +3,11 @@ import { useReducedMotion } from 'motion/react'
 import { Btn, Card, PageTitle, Segmented } from '../components/ui'
 import { QuestionCard, XyloStage, type KeyHit, type Said } from '../components/BeatPieces'
 import { useBuddies } from '../components/buddies/useBuddies'
-import { hiss, tone } from '../lib/audio'
 import { bpmFor, COUNT_IN, isDownbeat, isSpeedUp, ROWS, trackById, type TrackId } from '../lib/beatTables'
 import { useImmersive } from '../lib/immersive'
-import { ac } from '../lib/audio'
-import { beatClock, buzz, on, sfx, tickAt } from '../lib/sound'
+import { beatClock, buzz, sfx, tickAt } from '../lib/sound'
 import { useTheme } from '../lib/theme'
+import { finish, part, PARTS, play, solo, together, until } from './blender/beatMusic'
 import { BeatRun } from './blender/beatRun'
 import { BeatShow, loadBeat } from './blender/beatShow'
 
@@ -24,18 +23,14 @@ const MOMENTS: { label: string; go: Go }[] = [
   { label: 'The drummer comes on', go: { first: 3, auto: true } }, { label: 'One loses the beat', go: { first: 14, auto: true, slip: 16 } }, { label: 'The big finish', go: { first: 20, auto: true } }, { label: 'A whole perfect run', go: { first: 0, auto: true } },
 ]
 
-/** What each player adds to one beat, at an exact time: drums, bass, horn, maracas. Bass and horn go round C, A minor, F, G, which any note of the tune sits well on. */
-const ROOT = [130.81, 110, 87.31, 98], CHORD = [[261.63, 329.63, 392], [261.63, 329.63, 440], [261.63, 349.23, 440], [246.94, 293.66, 392]]
-function bandBeat(run: BeatRun, i: number, when: number) {
-  if (!on()) return
-  const { here, lost } = run.band, at = Math.max(0, when - ac().currentTime), b = i - COUNT_IN, half = ((run.beats[i + 1] ?? run.beats[i] + 500) - run.beats[i]) / 2000, bar = ((Math.floor(b / 4) % 4) + 4) % 4, plays = (k: number) => k < here && k !== lost
-  if (b < 0) return
-  if (plays(0)) { if (b % 2 === 0) tone(150, at, 0.13, 'sine', 0.2, 52); else { hiss(at, 0.09, 0.09, 3800, 900); tone(210, at, 0.05, 'triangle', 0.06) } hiss(at + half, 0.03, 0.03, 9000, 5000) }
-  if (plays(1)) { const f = ROOT[bar] * (b % 4 === 2 ? 1.5 : 1); if (b % 4 !== 3) { tone(f, at, 0.3, 'triangle', 0.13); tone(f * 2, at, 0.12, 'sine', 0.05) } }
-  if (plays(2) && b % 2 === 0) for (const f of CHORD[bar]) tone(f, at, b % 4 ? 0.12 : 0.24, 'sawtooth', 0.014)
-  if (plays(3)) for (const k of [0, half]) hiss(at + k, 0.035, k ? 0.025 : 0.04, 7500, 3500)
+/** The band's part of beat `i`, at an exact time. It keeps count of who is there, so a new player gets the next beat to show off. */
+function bandBeat(run: BeatRun, i: number, when: number, seen: { here: number }) {
+  const b = i - COUNT_IN, { here, lost } = run.band; if (b < 0 || run.beats[i] > run.hits[ROWS - 1]) return
+  const fresh = here > seen.here ? here - 1 : -1; seen.here = here
+  play(together(b, ((run.beats[i + 1] ?? run.beats[i] + 500) - run.beats[i]) / 2000, here, lost, fresh), until(when))
 }
-function lastChord(full: number) { if (!on()) return; for (const [i, f] of [130.81, 261.63, 329.63, 392, 523.25, 659.25, 783.99].slice(0, 3 + full).entries()) { tone(f, i * 0.02, 1.3, 'triangle', 0.07); if (i > 3) tone(f * 2, 0.1 + i * 0.05, 0.5, 'sine', 0.03) } if (full) { hiss(0, 0.7, 0.08, 9000, 2500); tone(150, 0, 0.2, 'sine', 0.22, 48) } }
+/** Two bars of one player, or of all four. */
+function listen(who: number) { const half = 0.3; for (let b = 0; b < 8; b++) play(who < 0 ? together(b, half, PARTS.length) : b ? part(who, b, half) : solo(who, half), 0.05 + b * half * 2) }
 const myLag = () => { try { return Math.max(0, Math.min(250, Number(JSON.parse(localStorage.getItem('mathme:beat:lag') ?? '0')) || 0)) } catch { return 0 } }
 
 export default function BeatTablesBand() {
@@ -51,6 +46,8 @@ export default function BeatTablesBand() {
       <Card className="mt-5">
         <p className="mb-2 font-bold text-muted">Watch</p>
         <div className="flex flex-wrap gap-2">{MOMENTS.map(m => <Btn key={m.label} tone="white" depth={4} className="!px-3 !py-2 text-sm" onClick={() => { begin(m.go) }}>{m.label}</Btn>)}</div>
+        {way === 'pier' && !busy && <><p className="mb-2 mt-4 font-bold text-muted">Listen</p>
+          <div className="flex flex-wrap gap-2">{[...PARTS, 'Everybody'].map((p, i) => <Btn key={p} tone="white" depth={4} className="!px-3 !py-2 text-sm" onClick={() => { listen(i < PARTS.length ? i : -1) }}>{p}</Btn>)}</div></>}
         <p className="mb-2 mt-4 font-bold text-muted">Track</p>
         <Segmented value={track} onChange={t => { setTrack(t); begin(null) }} options={TRACKS.map(t => ({ v: t, label: trackById(t).label }))} />
       </Card>
@@ -72,7 +69,7 @@ function Play({ way, track, go, onBusy, onStart }: { way: Way; track: TrackId; g
     if (e.k === 'tap') sfx.tap()
     else if (e.k === 'hit') { sfx.xylo(e.note, e.grade === 'perfect'); buzz(12); setSaid(s => ({ n: (s?.n ?? 0) + 1, lane: e.lane, text: e.grade === 'perfect' ? 'Perfect' : 'Good', good: true })) }
     else if (e.k === 'miss') { sfx.beatMiss(); buzz(40); setSaid(s => ({ n: (s?.n ?? 0) + 1, lane: e.lane ?? run.rows[e.row].lane, text: e.lane === null ? 'Missed' : 'Wrong key', good: false })) }
-    else if (e.k === 'end' && way !== 'today') { lastChord(run.band.here); buzz([40, 80, 60]) }
+    else if (e.k === 'end' && way !== 'today') { const [a, z] = run.beats.slice(-2), last = run.hits[ROWS - 1]; play(finish(run.band.here, (z - a) / 1000), Math.max(0, last + z - a - run.now) / 1000); buzz([40, 80, 60]) }
     const lane = 'lane' in e ? e.lane : null, kind = e.k === 'hit' ? e.grade : e.k === 'miss' ? 'miss' as const : 'open' as const
     if (lane !== null) setKeys(ks => ks.map((k, i) => (i === lane ? { n: k.n + 1, kind } : k))); else redraw(k => k + 1)
   }), [run, way])
@@ -80,7 +77,7 @@ function Play({ way, track, go, onBusy, onStart }: { way: Way; track: TrackId; g
   useEffect(() => { onBusy(playing); return () => { onBusy(false) } }, [playing, onBusy])
   useEffect(() => {
     if (!go || !ready) return
-    const lag = myLag(), clock = beatClock(run.beats.map(b => b - run.from), (i, when) => { if (run.beats[i] < run.from - 1 || run.over) return; tickAt(when, isDownbeat(i)); if (way !== 'today') bandBeat(run, i, when) }), t0 = clock.t0 - run.from
+    const seen = { here: run.band.here }, lag = myLag(), clock = beatClock(run.beats.map(b => b - run.from), (i, when) => { if (run.beats[i] < run.from - 1 || run.over) return; tickAt(when, isDownbeat(i)); if (way !== 'today') bandBeat(run, i, when, seen) }), t0 = clock.t0 - run.from
     run.clock = () => performance.now() - t0 - (go.auto ? 0 : lag)
     let raf = 0, sped = Math.floor(run.beat(run.from))
     const frame = () => {

@@ -607,6 +607,12 @@ export const sfx = {
   },
   /** Ladder: a letter tile turns over like a split-flap board, two tiny clicks and a soft card thud, a little lower for each letter along. */
   flap(i = 0) { if (!on()) return; tone(1900 - i * 80, 0, 0.018, 'square', 0.03); tone(1300 - i * 60, 0.024, 0.018, 'square', 0.025); tone(260, 0.012, 0.05, 'sine', 0.08, 160) },
+  /** Ladder: a new rung slots into the rails, a dry wooden knock that sits a little higher for each rung up. */
+  rungKnock(step = 0) { if (!on()) return; const n = Math.min(step, 12); hiss(0, 0.025, 0.07, 2600, 700); tone(240 + n * 9, 0, 0.07, 'triangle', 0.12, 150 + n * 6); tone(115, 0, 0.11, 'sine', 0.13, 60) },
+  /** Ladder: a rung that isn't a word snaps, a dry crack, the two halves falling away, and Pi's hand catching the rung below. */
+  rungSnap() { if (!on()) return; hiss(0, 0.05, 0.13, 4200, 1300); tone(880, 0, 0.03, 'square', 0.035, 320); tone(330, 0.06, 0.2, 'triangle', 0.06, 110); tone(170, 0.26, 0.07, 'sine', 0.11, 130) },
+  /** Ladder: Pi plants a flag on the goal, a thud into the ground, the cloth flapping open, and one bright note. */
+  flagPlant() { if (!on()) return; boom(150, 0, 0.12, 0.16, 60); hiss(0.08, 0.22, 0.045, 1800, 3200); tone(1046, 0.14, 0.3, 'triangle', 0.07) },
   /** Ladder, opposite ladders: a pair is dealt, a low note for the start word and the octave above for its opposite (G4 then G5). */
   pair() { if (!on()) return; tone(392, 0, 0.14, 'triangle', 0.12); tone(784, 0.12, 0.2, 'triangle', 0.12) },
   /** Ladder, opposite ladders: the two words meet on a solve, the pair's two notes again and then a C chord. */
@@ -1048,6 +1054,10 @@ export const sfx = {
   squarePlink(fill = 0) { if (!on()) return; const f = [523, 587, 659, 784, 880, 988, 1047][Math.min(fill, 6)]; tone(f, 0, 0.07, 'triangle', 0.14); tone(f * 2, 0, 0.04, 'sine', 0.05) },
   /** Word square: a row or column becomes a word, a quick major triad that climbs with each word found. */
   squareWord(n = 0) { if (!on()) return; const b = 523 * Math.pow(2, Math.min(n, 9) / 12); tone(b, 0, 0.14, 'triangle', 0.16); tone(b * 1.26, 0.05, 0.14, 'triangle', 0.13); tone(b * 1.5, 0.1, 0.2, 'triangle', 0.12) },
+  /** Word square: one tile makes its row and its column words at once. Both chords together, the second a fifth above the first, over a low thump. */
+  squareDouble(n = 0) { if (!on()) return; const b = 523 * Math.pow(2, Math.min(n, 9) / 12); tone(130, 0, 0.16, 'sine', 0.16, 70); for (const r of [1, 1.5]) { tone(b * r, 0, 0.3, 'triangle', 0.13); tone(b * r * 1.26, 0.01, 0.3, 'triangle', 0.11); tone(b * r * 1.5, 0.02, 0.36, 'triangle', 0.1) } tone(b * 4, 0.04, 0.3, 'sine', 0.04) },
+  /** Word square, Hard: the folded square shuts with every letter on its twin, a soft paper clap and a held fifth. */
+  squareMeet() { if (!on()) return; hiss(0, 0.05, 0.09, 3200, 600); tone(392, 0.01, 0.42, 'triangle', 0.1); tone(587, 0.03, 0.42, 'triangle', 0.08); tone(1568, 0.05, 0.3, 'sine', 0.04) },
   /** Word square: a full line that isn't a word, a soft low bonk (gentler than wrong, since it is a normal step). */
   squareBonk() { if (!on()) return; tone(200, 0, 0.12, 'square', 0.06, 150); tone(150, 0.07, 0.14, 'square', 0.05) },
   /** Word square: solved, one rising note per row then per column, 110 ms apart, then a sparkle. */
