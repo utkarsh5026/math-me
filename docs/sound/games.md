@@ -54,7 +54,7 @@ Read [`README.md`](README.md) first. **Every voice here is *proposed***: somethi
 | **Sum Trail** | shared | lift | Beads on a string, and a combination lock's click when a trail fits | It must not say that a longer trail exists | 💡 |
 | **Traffic** | shared | keep | Horns and engines. Solved: your car toots. Perfect: the whole car park toots a short tune | Loud and frequent, so keep horns soft | 💡 |
 | **Untangle** | half | keep | Keep the singing bands. Perfect: the net strums once, low to high | | 💡 |
-| **Wrap** | shared | lift | Gumdrop critters, squeaky and soft. Solved: they giggle home. Perfect: they giggle in tune | | 💡 |
+| **Wrap** | own | done | Gumdrop critters, squeaky and soft: pats on sand as a line hops, a squeal that goes muffled down the burrow, a cork popping out, clay set on glaze. Solved: they giggle home. Perfect: they giggle in tune and land on a chord | The note for getting home goes by family, never by how many are home, or it would say which move is best | ✅ #217, not yet heard by the user |
 
 ## Word games
 
