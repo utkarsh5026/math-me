@@ -78,7 +78,7 @@ Here the clock, hearts or a rival end the round. The end matters most: **round o
 
 | Game | Endings today | Look | Voice to try | Watch out for | Status |
 |---|---|---|---|---|---|
-| **Beat Tables** | run | rebuild | The xylophone. New best: the tune's last bar with the whole band | Nothing may play off the beat | 💡 |
+| **Beat Tables** | run | rebuild | The xylophone over a band of drums, bass, horn and maracas, each with its own part and a one-beat solo when it comes on. The song ends on a chord with as many players as you earned. New best: the tune's last bar with the whole band | Nothing may play off the beat, and the player's own notes stay the loudest | 🧪 the band is in the lab (`src/lab/blender/beatMusic.ts`), not yet heard by the user |
 | **Bigger?** | run | rebuild | Big scales: the heavier side thumps, and close ones creak | The creak may only come after the answer | 💡 |
 | **Boss Battle** | run, own | keep | Keep everything | | 💡 |
 | **Checkout** | run | done | Shipped in #162: Pi's lift, with a thock for a dart, a bell when it stops and a breath of crowd at par. Still to try: a last-ten-seconds clock and a new best of its own (S4) | The last ten seconds use Roll's `tick`, which means something else there | ✅ #162 |
