@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { generate, numbers, opening, nbrs } from './mines'
 import { seeded } from './rng'
-import { DIG_MAX, ringOf, seenOf, zip } from './minesDig'
+import { DIG_MAX, lastLid, partyAt, QUIET, ringOf, seenOf, sweetGap, zip } from './minesDig'
 
 describe('what a picture of Mines may know', () => {
   it('never holds a bomb or a number that the player has not seen', () => {
@@ -57,4 +57,12 @@ it('rings higher and throws bigger crumbs the longer the streak, and not at all 
   expect(rings[0]).toEqual({ note: 0, size: 0 }); expect(rings[13].size).toBe(1)
   expect(ringOf(0, false)).toEqual({ note: 0, size: 0 })
   expect(ringOf(6, true)).toBeNull()
+})
+
+describe('the end of a board', () => {
+  it('waits for the last lid and half a beat of quiet, and never drags with many bombs', () => {
+    const one = zip(5, 7, [7]), many = zip(7, 24, Array.from({ length: 20 }, (_, i) => i))
+    expect(lastLid(one)).toBeCloseTo(0.42); expect(lastLid(many)).toBeLessThan(DIG_MAX); expect(lastLid([])).toBe(0)
+    for (const calm of [false, true]) for (const bombs of [1, 4, 10, 14]) { const t = partyAt(many, bombs, calm); expect(t).toBeGreaterThan(lastLid(many) + QUIET); expect(t).toBeLessThan(2); expect(bombs * sweetGap(bombs, calm)).toBeLessThanOrEqual(0.9001) }
+  })
 })

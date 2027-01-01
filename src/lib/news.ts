@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'mines-mole', date: '2027-01-01', kind: 'update', to: '/mines', title: 'A mole digs in Mines',
+    text: 'Tap the grass and the mole pushes it up from below. Finish a number, tap it, and the rest goes like a zip.' },
   { id: 'dollar-popup', date: '2027-01-01', kind: 'update', to: '/dollar', title: 'The Dollar Game pops up',
     text: 'The village is a pop-up book now. Pay off a debt and that house stands up and lights its lamp. Clear them all and everyone dances.' },
   { id: 'ladder-climb', date: '2027-01-01', kind: 'update', to: '/ladder', title: 'Ladder goes up, up, up',

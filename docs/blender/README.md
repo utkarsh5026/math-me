@@ -66,6 +66,7 @@ What it doesn't give: feelings, sound, a good idea. Those are still ours.
 | **Curtain** | A small theatre, from the stalls | A dark house, one spotlight and warm footlights | Velvet, brass, old boards | Straight on, from behind the audience | Crimson, plum, gold |
 | **Past Me** | A snowy garden | Pink dusk behind everybody, and a warm lantern in every hand | Snow, ice, fir | Straight on, from high up | Lilac, white, fir green, lantern amber |
 | **Dollar Game** | An open pop-up book on a blanket | A small reading lamp, then light from inside paper houses | Cut card with a white edge | Across the page, from above | Cream, coral, teal |
+| **Mines** | A wooden bed of turf, with a mole's hill beside it | Low sun from the left, just after dawn | Turf over crumbly soil | Straight above | Grass green, soil, cream |
 
 These four were made before the rule and share a light. That daylight is now used up: the next game brings its own.
 
@@ -170,7 +171,7 @@ What's to be read is the puzzle. Blender goes into who is watching, what you win
 | 💡 | **Achoo** | 9 | S | Only its ending: it is a comic on purpose |
 | 💡 | **Glow** | 10 | P | Who is in the windows, and the house at the end |
 | 💡 | **Loop** | 9 | S | The scoop of ice cream at the end, for real |
-| 🧪 | **Mines** | 7 | S | The sweets you saved hop into a basket, a cart or a jar. In the lab (`/lab/mines-dig`) as a mole's garden and a honeycomb mine, beside a flat one |
+| ✅ #216 | **Mines** | 7 | S | A mole's garden. You tap, and the mole pushes the sod up from below; many at once go like a zip. The sweets you saved hop into a basket |
 | 💡 | **Sum Trail** | 7 | S | A bowl the cleared balls tumble into (Nim's falling macarons, again) |
 | 💡 | **Liars** | 9 | P | Portraits. *#188 painted twenty of them on a flat canvas; start from that* |
 | 💡 | **Dots** | 10 | S | *#181 built a flat lantern of fireflies; start from that* |
@@ -227,6 +228,7 @@ Build a shared part inside the first game that needs it, and share it on the sec
 
 ## Log
 
+- 2027-01-01 · #216 · **Mines** is a mole's garden in the app, picked by the user over a honeycomb mine and flat sugar glass (the mine's models are still in `mines.py`, its show in a45e4d6). 143 KB of models. New: a camera like a window (`Pane` in `minesGarden.ts`), where whatever lies on the board stays under your finger while the phone tilts and only what stands in front of it or behind it slides. Learned: a board of squares can be 3D without losing its squares, if only what comes off it has depth. Nobody has measured its speed on a phone.
 - 2027-01-01 · #214 · **Dollar Game** is a pop-up book in the app, picked by the user over a clay canyon and a drawn meadow (the canyon's models are still in `village.py`, its show in 107ce4b). 143 KB of models. New: two pictures of one show, so the flat stand-in does everything the 3D one does and a tap always answers the same; and the real page can be played without a browser, with jsdom and a software WebGL in a scratch folder, which caught the villagers turning side on and vanishing. Learned: give an effect that repeats forty times (paper flowers along the paths) a model of its own size. Nobody has measured its speed on a phone.
 - 2027-01-01 · **Dollar Game** is in the lab in two worlds and a drawn one, waiting for the user to choose. Learned: something a player has to count must be counted as the camera sees it, so each coin and patch was drawn alone and then in place, and the two compared (a hat hid three of nine patches); hills and round trees are already in three games, so a village needed another ground; and a cut-out that twirls needs a printed back. The painter now lights up to eight small lamps, one for each house.
 - 2026-12-31 · #208 · **Past Me** is a snowy garden in the app, picked by the user over the top of a giant clock (its models are still in `pastme.py`, its show in 739329f). 83 KB of models. New: the page reads taps and places speech bubbles from a small camera file (`pastMePlace.ts`), so both work before the 3D arrives; `useSpeech.ts` runs the talk here and in Curtain. Learned: white paint alone didn't make a past self different enough from Pi, but a carrot nose, twigs and a scarf did; and with the sun behind them, faces need a little light of their own. Nobody has measured its speed on a phone.

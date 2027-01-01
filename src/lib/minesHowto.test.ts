@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { replay, stepProblems, stillShot, STEP_RANGE, type Shot } from './howto'
 import { canFit, ctxOf, flood, opening, solve } from './mines'
-import { MINES_HOWTO, type MinesDemo, type MinesStep, type MinesTarget } from './minesHowto'
+import { MINES_HOWTO, tellOf, type MinesDemo, type MinesStep, type MinesTarget } from './minesHowto'
 
 // The demos must never show a move the real game wouldn't allow, or one a
 // player couldn't have worked out: every dig and flag is replayed against
@@ -124,4 +124,14 @@ describe("Mines' How to play", () => {
       expect(replay(st).some(same), st.caption).toBe(true)
     }
   })
+})
+
+it('tells the garden about every dig and flag of a demo, once, and when it starts over', () => {
+  for (const st of MINES_HOWTO) {
+    const d = replay(st).map(s => s.demo), tells = d.slice(1).map((z, n) => tellOf(d[n], z)).filter(t => t !== null)
+    const last = d[d.length - 1], first = d[0], opened = tells.flatMap(t => (t !== 'again' && t.k === 'open' ? t.cells : []))
+    expect(opened).toEqual(last.open.slice(first.open.length)); expect(tells.flatMap(t => (t !== 'again' && t.k === 'flag' ? [t.i] : []))).toEqual(last.flags)
+    expect(tells.some(t => t !== 'again' && t.k === 'open' && t.won)).toBe(last.won); expect(tellOf(last, first)).toBe('again'); expect(tellOf(first, first)).toBeNull()
+    for (const t of tells) if (t !== 'again' && t.k === 'open') expect(t.cells).toContain(t.from)
+  }
 })

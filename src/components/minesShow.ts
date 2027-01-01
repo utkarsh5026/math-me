@@ -1,16 +1,21 @@
-import { Clock, clamp, ease, lerp, out } from '../../components/show/clock'
-import { nbrs } from '../../lib/mines'
-import { DIG_MAX, LID, LID_FAST, ringOf, zip, type Seen, type SeenCell } from '../../lib/minesDig'
-import { seeded } from '../../lib/rng'
-import type { Tell } from './round'
+import { Clock, clamp, ease, lerp, out } from './show/clock'
+import type { V3 } from './show/solid3d'
+import { nbrs } from '../lib/mines'
+import { DIG_MAX, FUSE, HUSH, LID, LID_FAST, partyAt, QUIET, ringOf, sweetGap, zip, type Seen, type SeenCell } from '../lib/minesDig'
+import type { Tell } from '../lib/minesRound'
+import { seeded } from '../lib/rng'
 
 /**
- * Lab only: what every look of Mines shares. It is told what the player can
- * see (`Seen`) and what just happened, and keeps when each thing started; the
- * looks only paint. It never learns where a bomb is before it shows itself, so
- * no look can move, sound or glance differently near one.
+ * The mole's garden, without any painting: what moves in Mines, and when.
  *
- * Nothing waits for it: a move made while lids are still flying starts its own,
+ * You tap, and the mole does the digging. It runs along under the turf and
+ * pushes each sod up with its head, one after another like a zip. The garden is
+ * told what the player can see (`Seen`) and what just happened (`Tell`), and
+ * keeps when each thing started. Two pictures of it only paint: minesGarden.ts
+ * in 3D and minesDrawn.ts flat. Neither ever learns where a bomb is before it
+ * shows itself, so nothing can move, sound or glance differently near one.
+ *
+ * Nothing waits for it: a move made while sods are still flying starts its own,
  * and one made while a fuse burns hurries the fuse along.
  */
 
@@ -18,16 +23,21 @@ import type { Tell } from './round'
 export const VIEW = { left: -4.05, right: 4.05, top: 5.1, low: -5.35 } as const
 export const BOARD = { x: 0, y: 1.05, half: 3.5 } as const
 export const ASPECT = (VIEW.right - VIEW.left) / (VIEW.top - VIEW.low)
-/** Where the board lies on the picture, in percent, for the buttons over it. */
-export const RECT = { left: ((BOARD.x - BOARD.half - VIEW.left) / (VIEW.right - VIEW.left)) * 100, top: ((VIEW.top - BOARD.y - BOARD.half) / (VIEW.top - VIEW.low)) * 100, width: ((BOARD.half * 2) / (VIEW.right - VIEW.left)) * 100, height: ((BOARD.half * 2) / (VIEW.top - VIEW.low)) * 100 } as const
-
-/** How long a fuse burns, how long everything holds its breath, and the beat of quiet before the bombs turn to sweets. */
-export const FUSE = 0.45, HUSH = 0.2, QUIET = 0.28
-const SWEET_GAP = 0.1, NEVER = Infinity
+/** Where a board of w by h cells lies on the picture, in percent, for the buttons over it. Cells are always square. */
+export function rectOf(w: number, h: number) {
+  const W = VIEW.right - VIEW.left, H = VIEW.top - VIEW.low, tall = (BOARD.half * 2 * h) / w
+  return { left: ((BOARD.x - BOARD.half - VIEW.left) / W) * 100, top: ((VIEW.top - BOARD.y - tall / 2) / H) * 100, width: ((BOARD.half * 2) / W) * 100, height: (tall / H) * 100 }
+}
+/** The mole's hill, and the basket the sweets are kept in. */
+export const HILL: V3 = [-2.15, -4.35, 0.25], BASKET: V3 = [1.95, -4.05, 0.1]
+const NEVER = Infinity
+const near = (a: number, b: number, k: number, dt: number) => lerp(a, b, 1 - Math.exp(-k * dt))
 /** What is heard, when it is heard. */
 export type Heard =
+  /** The n-th lid of several cracks. */
   | { k: 'crack'; n: number; of: number; ring: { note: number; size: number } | null }
-  | { k: 'pop' | 'fuse' | 'hush' | 'boom' | 'flag' | 'unflag' | 'no' | 'quiet' | 'party' | 'lost' }
+  /** `done`: a number has all its bombs marked. `no`: a tap that does nothing. `drop`: a sweet lands in the basket. */
+  | { k: 'done' | 'pop' | 'fuse' | 'hush' | 'boom' | 'flag' | 'unflag' | 'no' | 'quiet' | 'party' | 'lost' }
   | { k: 'sweet' | 'drop'; n: number }
 
 export interface Tile {
@@ -43,7 +53,13 @@ export interface Tile {
 export interface Crumb { x: number; y: number; z: number; vx: number; vy: number; vz: number; a: number; va: number; r: number; t: number; life: number; col: number }
 export interface Piece { j: number; x: number; y: number; z: number; rx: number; ry: number; rz: number; s: number }
 
-export abstract class DigShow {
+/** What the mole is up to. It knows what has happened, and never what will. */
+export type Look = 'wait' | 'dig' | 'glad' | 'proud' | 'nod' | 'huh' | 'scared' | 'dizzy' | 'party'
+
+/** How long each of its looks lasts. */
+const RESTS: Partial<Record<Look, number>> = { glad: 0.9, proud: 1.3, nod: 0.6, huh: 1.5, dizzy: 2.2 }
+
+export abstract class MinesShow {
   dark = false
   /** The cell size, and the cells. */
   s: number; tiles: Tile[]; seen: Seen; now = 0
@@ -53,11 +69,13 @@ export abstract class DigShow {
   private readonly dice = seeded(5); private heard: (h: Heard) => void = () => {}
   private finger = -1; private over: readonly number[] = []; private burning = 0
   private still = 0; private last = 0
-  /** Which way is down for what flies off: out of the board towards you, or to the ground. */
-  protected abstract readonly falls: 'down' | 'back'
+  /** The mole: what it is up to and since when, how far it is out of its hill, and where it looks. */
+  look: Look = 'wait'; since = 0; up = 1; gaze: [number, number] = [0, 0.4]; private due = -9
+  /** useBuddies hands the wish for less motion to `pi`. */
+  readonly pi: { calm: boolean }
   abstract draw(c: CanvasRenderingContext2D, w: number, h: number): void
 
-  constructor(seen: Seen) { this.seen = seen; this.s = 7 / seen.w; this.tiles = this.lay(seen); this.last = 0.7 }
+  constructor(seen: Seen) { this.seen = seen; this.s = 7 / seen.w; this.tiles = this.lay(seen); this.last = 0.7; const own = this; this.pi = { get calm() { return own.calm }, set calm(on) { own.calm = on } } }
   private lay(seen: Seen) {
     const s = 7 / seen.w
     return seen.cells.map((c, i): Tile => ({
@@ -76,7 +94,7 @@ export abstract class DigShow {
 
   // ---------- what the page says ----------
   /** A new board, or another moment of one. */
-  reset(seen: Seen) { this.clock.clear(); this.clock.hurry = false; this.clock.shake = 0; this.burning = 0; this.crumbs = []; this.seen = seen; this.s = 7 / seen.w; this.tiles = this.lay(seen); this.eye = -1; this.finger = -1; this.over = []; this.last = this.now + 0.7; this.still = 0; this.greet() }
+  reset(seen: Seen) { this.clock.clear(); this.clock.hurry = false; this.clock.shake = 0; this.burning = 0; this.crumbs = []; this.seen = seen; this.s = 7 / seen.w; this.tiles = this.lay(seen); this.eye = -1; this.finger = -1; this.over = []; this.last = this.now + 0.7; this.still = 0; this.set('wait'); this.up = 1; this.due = -9 }
   /** A finger is down on a cell. */
   touch(i: number) { this.finger = i; if (i >= 0) this.eye = i; this.still = 0 }
   /** Somebody points at a cell. An open number lifts the lids around it. */
@@ -85,7 +103,7 @@ export abstract class DigShow {
   play(seen: Seen, t: Tell) {
     const was = this.seen, { now, clock } = this; this.seen = seen; this.still = 0; this.eye = 'i' in t ? t.i : t.from; this.finger = -1; this.over = []
     if (this.burning) clock.hurry = true
-    let end = now
+    let end = now, done = false
     if (t.k === 'open') {
       const row = zip(seen.w, t.from, t.cells), ring = ringOf(t.streak, t.lucky)
       row.forEach((d, n) => {
@@ -98,9 +116,10 @@ export abstract class DigShow {
     else { this.tiles[t.i].no = now; end = now + 0.35; clock.at(0, () => { this.heard({ k: 'no' }) }) }
     seen.cells.forEach((c, i) => {
       const q = this.tiles[i], w = was.cells[i]; q.c = c
-      if (c.done && !w.done) q.done = Math.max(now, end - 0.1); else if (!c.done) q.done = NEVER
+      if (c.done && !w.done) { q.done = Math.max(now, end - 0.1); done = true } else if (!c.done) q.done = NEVER
     })
-    if (t.k === 'open' && t.won) end = this.sweeten(end)
+    if (t.k === 'open' && t.won) end = this.sweeten(end, now + partyAt(zip(seen.w, t.from, t.cells), seen.cells.filter(c => c.s === 'candy').length, this.calm))
+    else if (done) clock.at(Math.max(0, end - 0.1 - now), () => { this.heard({ k: 'done' }) })
     this.last = Math.max(this.last, end); this.told(t)
   }
   /** A bomb: the fuse runs, everything holds its breath, and it goes off. */
@@ -117,14 +136,13 @@ export abstract class DigShow {
     })
   }
   /** The board is done. Half a beat of quiet, then every bomb turns into a sweet, and they all hop off to be kept. */
-  private sweeten(end: number) {
-    const { clock, now } = this, all = this.tiles.filter(q => q.c.s === 'candy'), first = end + QUIET, gap = this.calm ? 0.02 : Math.min(SWEET_GAP, 0.9 / Math.max(1, all.length))
+  private sweeten(end: number, party: number) {
+    const { clock, now } = this, all = this.tiles.filter(q => q.c.s === 'candy'), first = end + QUIET, gap = sweetGap(all.length, this.calm)
     clock.at(end - now, () => { this.heard({ k: 'quiet' }) })
     all.forEach((q, n) => { q.sweet = first + n * gap; q.go = q.sweet; q.dur = LID_FAST; q.size = 0.6; q.off = q.flag < NEVER ? q.sweet : NEVER; clock.at(q.sweet - now, () => { this.heard({ k: 'sweet', n }); this.spray(q, 6, 0.8, 0.5) }) })
-    const party = first + all.length * gap + 0.3
     all.forEach((q, n) => { q.hop = party + 0.15 + n * 0.07; clock.at(q.hop + 0.5 - now, () => { this.heard({ k: 'drop', n }) }) })
     for (const q of this.tiles) if (q.c.s === 'open') q.party = party + Math.hypot(q.x, q.y - BOARD.y + 3.5) * 0.045
-    clock.at(party - now, () => { this.heard({ k: 'party' }); this.cheer() })
+    clock.at(party - now, () => { this.heard({ k: 'party' }); this.set('party') })
     return party + 0.15 + all.length * 0.07 + 0.9
   }
   /** Throws crumbs out of a cell. They live no longer than `life`. */
@@ -135,12 +153,30 @@ export abstract class DigShow {
     if (this.crumbs.length > 110) this.crumbs.splice(0, this.crumbs.length - 110)
   }
 
-  // ---------- for the looks to add to ----------
-  protected told(_: Tell) {}
-  protected bang(_: Tile) {}
-  protected cheer() {}
-  protected greet() {}
-  protected move(_: number) {}
+  // ---------- the mole ----------
+  private set(l: Look) { this.look = l; this.since = 0 }
+  private told(t: Tell) {
+    if (t.k === 'open') { if (t.lucky) this.set('huh'); else { this.due = Math.max(...t.cells.map(i => this.tiles[i].go + this.tiles[i].dur)) + 0.06; this.set('dig') } }
+    else if (t.k === 'boom') this.set('scared')
+    else if (t.k === 'flag') this.set('nod')
+  }
+  /** A bomb has gone off in this cell. */
+  protected bang(_: Tile) { this.set('dizzy') }
+  private mole(d: number) {
+    this.since += d
+    // Down in the tunnel while it digs, and back up on its hill once the last lid is gone.
+    const under = this.look === 'dig' && this.now < this.due
+    this.up = this.calm ? 1 : near(this.up, under ? 0 : 1, under ? 34 : 15, d)
+    if (this.look === 'dig' && !under && this.since > 0.2) this.set(Math.max(...this.tiles.map(q => (this.now - q.go < 0.8 ? q.size : 0))) > 0.5 ? 'proud' : 'glad')
+    if (this.since > (RESTS[this.look] ?? 99)) this.set('wait')
+    // It looks at the cell you touched last, and about when there is none.
+    const q = this.tiles[this.eye], to = q ? [clamp((q.x - HILL[0]) / 4, -1, 1), clamp((q.y - HILL[1]) / 6, 0.1, 1)] : [this.calm ? 0.2 : Math.sin(this.now * 0.5) * 0.7, 0.45]
+    for (const i of [0, 1] as const) this.gaze[i] = near(this.gaze[i], to[i], 9, d)
+  }
+  /** Where the mole is just now, in its own height: how far it is down in its hill, and how high it jumps. */
+  protected get hop() { return this.calm ? 0 : this.look === 'party' ? Math.abs(Math.sin(this.since * 7)) * 0.5 : this.look === 'glad' ? Math.abs(Math.sin(this.since * 8)) * 0.22 * Math.exp(-this.since * 2) : 0 }
+  /** How far its head is up through the cell whose lid it pushes: 0 under the board, 1 highest. It comes up only after the crack, where a lid is going anyway, and is gone before the number shows. */
+  digs(q: Tile) { const a = (this.now - q.go) / q.dur; return this.calm || q.plain || q.c.s !== 'open' || a < 0.14 || a >= 0.58 ? 0 : a < 0.34 ? out((a - 0.14) / 0.2) : 1 - ease((a - 0.34) / 0.24) }
 
   update(dt: number) {
     const d = this.clock.tick(dt); this.now += d; this.still += dt
@@ -151,9 +187,8 @@ export abstract class DigShow {
       if (q.press !== p || q.pv) { q.pv += ((p - q.press) * 900 - q.pv * 38) * h; q.press += q.pv * h; if (Math.abs(q.press - p) + Math.abs(q.pv) < 1e-3) { q.press = p; q.pv = 0 } }
       if (q.lift !== l || q.lv) { q.lv += ((l - q.lift) * 420 - q.lv * 24) * h; q.lift += q.lv * h; if (Math.abs(q.lift - l) + Math.abs(q.lv) < 1e-3) { q.lift = l; q.lv = 0 } }
     }
-    const down = this.falls === 'down'
-    for (const c of this.crumbs) { c.t += d; c.x += c.vx * d; c.y += c.vy * d; c.z = Math.max(0.05, c.z + c.vz * d); c.a += c.va * d; if (down) c.vy -= 17 * d; else { c.vz -= 20 * d; c.vx *= 1 - 2 * d; c.vy *= 1 - 2 * d } }
-    this.crumbs = this.crumbs.filter(c => c.t < c.life); this.move(d)
+    for (const c of this.crumbs) { c.t += d; c.x += c.vx * d; c.y += c.vy * d; c.z = Math.max(0.05, c.z + c.vz * d); c.a += c.va * d; c.vz -= 20 * d; c.vx *= 1 - 2 * d; c.vy *= 1 - 2 * d }
+    this.crumbs = this.crumbs.filter(c => c.t < c.life); this.mole(d)
   }
 
   // ---------- where things are just now. Lengths are in cells. ----------
@@ -173,20 +208,20 @@ export abstract class DigShow {
   /** A cracked lid's pieces. `mids` says where each piece's middle is in its cell. */
   pieces(q: Tile, mids: readonly (readonly [number, number, number])[]): Piece[] {
     const a = this.gone(q); if (a <= 0 || a >= 1 || q.plain || this.calm) return []
-    const open = clamp(a / 0.2, 0, 1), u = clamp((a - 0.2) / 0.8, 0, 1), down = this.falls === 'down', big = 1 + q.size * 0.35
+    const open = clamp(a / 0.2, 0, 1), u = clamp((a - 0.2) / 0.8, 0, 1), big = 1 + q.size * 0.35
     return mids.map(([x, y, z], j) => {
       const l = Math.hypot(x, y) || 1, ax = x / l, ay = y / l, w = ((q.i * 7 + j * 5) % 5) / 5, slit = out(open) * 0.035
       // Up first, hinged on its outer edge, then over and away.
-      const turn = out(u) * (2.6 + w * 1.6), far = down ? u * (0.5 + w * 0.3) : u * (0.75 + w * 0.35)
-      return { j, x: x + ax * (slit + far * big), y: y + ay * (slit + far * big * 0.7) + (down ? 0.55 * u - 2.1 * u * u : 0), z: z + open * 0.04 + (down ? Math.sin(u * 2.2) * 0.85 : Math.sin(u * Math.PI * 0.86) * 1.15) * big, rx: -ay * turn, ry: ax * turn, rz: (w - 0.5) * 2.4 * u, s: 1 - ease(clamp((u - 0.58) / 0.42, 0, 1)) }
+      const turn = out(u) * (2.6 + w * 1.6), far = u * (0.75 + w * 0.35)
+      return { j, x: x + ax * (slit + far * big), y: y + ay * (slit + far * big * 0.7), z: z + open * 0.04 + Math.sin(u * Math.PI * 0.86) * 1.15 * big, rx: -ay * turn, ry: ax * turn, rz: (w - 0.5) * 2.4 * u, s: 1 - ease(clamp((u - 0.58) / 0.42, 0, 1)) }
     })
   }
   /** How big an open cell's number is: nothing under its lid, a hop as it shows, 1 at rest. */
   num(q: Tile) {
     if (q.c.s !== 'open') return 0
-    const a = this.gone(q); if (this.calm) return a < 0.3 ? 0 : 1
-    if (a < 0.3) return 0
-    const u = clamp((a - 0.3) / 0.6, 0, 1), d = this.now - q.done, p = this.now - q.party
+    const a = this.gone(q); if (a < 0.45) return 0
+    if (this.calm) return 1
+    const u = clamp((a - 0.45) / 0.48, 0, 1), d = this.now - q.done, p = this.now - q.party
     return (u < 0.55 ? lerp(0.3, 1.22, out(u / 0.55)) : lerp(1.22, 1, ease((u - 0.55) / 0.45))) * (d > 0 && d < 0.4 ? 1 + Math.sin((d / 0.4) * Math.PI) * 0.18 : 1) * (p > 0 && p < 0.4 ? 1 + Math.sin((p / 0.4) * Math.PI) * 0.2 : 1)
   }
   /** A flag: how high above its lid, how it leans, and its size. Null where there is none. */

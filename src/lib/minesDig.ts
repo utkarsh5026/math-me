@@ -38,6 +38,10 @@ export function seenOf({ w, h, mines, nums, k, flags, phase }: Shown): Seen {
 export const DIG_MAX = 0.5
 /** One lid, from its first crack until it is gone: on its own, and as one of several. */
 export const LID = 0.42, LID_FAST = 0.3
+/** How long a fuse burns, and how long everything then holds its breath. So a bomb goes off POP_AT after the tap. */
+export const FUSE = 0.45, HUSH = 0.2, POP_AT = FUSE + HUSH
+/** The beat of quiet after the last safe cell, before the bombs turn into sweets. */
+export const QUIET = 0.28
 /** Lids are done a frame or two early, so that the promise above holds on a real screen. */
 const GAP = 0.045, ALL = 0.47
 
@@ -59,6 +63,13 @@ export function zip(w: number, from: number, cells: readonly number[]): Dig[] {
   const gap = row.length > 1 ? Math.min(GAP, (ALL - dur) / (row.length - 1)) : 0
   return row.map((i, k) => ({ i, at: k * gap, dur }))
 }
+
+/** From the tap until the last of these lids is gone. */
+export const lastLid = (digs: readonly Dig[]) => digs.reduce((t, d) => Math.max(t, d.at + d.dur), 0)
+/** Seconds between one bomb turning into a sweet and the next. */
+export const sweetGap = (bombs: number, calm = false) => (calm ? 0.02 : Math.min(0.1, 0.9 / Math.max(1, bombs)))
+/** From the last tap until every bomb is a sweet and the party starts: the page's own results wait for it. */
+export const partyAt = (digs: readonly Dig[], bombs: number, calm = false) => lastLid(digs) + QUIET + bombs * sweetGap(bombs, calm) + 0.3
 
 /**
  * How a dig rings. A streak of proved digs climbs the scale and its crumbs
