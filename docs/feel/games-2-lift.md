@@ -275,7 +275,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Wrap
-**Status:** 💡 · **Wave:** 4 · **Today:** 6 of 12 · **Route:** D · **Size:** S
+**Status:** 🧪 in the lab (`/lab/wrap-round`, branch `claude/beautiful-faraday-e8ffes`) · **Wave:** 4 · **Today:** 6 of 12 · **Route:** D · **Size:** S
 
 **Today.** You slide whole rows and columns to bring gumdrop families home, and whoever goes off one edge comes back at the other. The cast (`Gum`, `FAMILY` in `WrapPieces.tsx`) is strong, with voices and lines. The board they ride on is flat, so the way round has to be taken on trust.
 
@@ -284,6 +284,21 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **A slide:** the gums on it lean back, then forward, by how fast you pulled.
 - **One goes round the edge:** its "Wheee!" goes muffled underneath, and it pops out dizzy.
 - **A family is home:** its belt locks with a clunk and they sit down.
+
+**Its moments.** Today, and in the lab looks.
+
+| Moment | Today | In the lab |
+|---|---|---|
+| An arrow or a drag | The line slides | Jelly: the line turns into a lime belt and its rollers spin. Burrows: everybody hops a square |
+| Somebody goes round | Cut off at one edge and drawn at the other | Jelly: round the roller and back upside down under the glass. Burrows: down a burrow, and a bump under the sand lifts everybody it passes |
+| A tap in the middle of a move | Ignored until the move ends | Kept: the board changes at once and the picture catches up |
+| Somebody gets home | A smile, a hop | The same, and a ring lights or a flower opens |
+| A family is home | A shine, a hop one after another | They hop one after another, with a burst and their line |
+| Waiting | Blinks, yawns, a lost one wonders aloud | Blinks and breathing so far. The rest comes over when it is built |
+| Solved over par | The same hop for everybody | A hop for everybody |
+| Solved in par | The same | Higher hops, and bursts that go on for two seconds |
+| A wrong "can't be done" | The board shakes | The same, and everybody and Pi pull a face |
+| A right one | Arrows drawn between places | The same arrows, drawn through the scene |
 
 **Files.** `BoardView` in `WrapPieces.tsx`. **Done when** the How to play's first step can lose its sentence about the edges and still make sense.
 
