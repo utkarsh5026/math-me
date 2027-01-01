@@ -275,7 +275,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Wrap
-**Status:** 🧪 in the lab (`/lab/wrap-round`, branch `claude/beautiful-faraday-e8ffes`) · **Wave:** 4 · **Today:** 6 of 12 · **Route:** D · **Size:** S
+**Status:** ✅ #217 · **Wave:** 4 · **Today:** 6 of 12 · **Route:** D · **Size:** S
 
 **Today.** You slide whole rows and columns to bring gumdrop families home, and whoever goes off one edge comes back at the other. The cast (`Gum`, `FAMILY` in `WrapPieces.tsx`) is strong, with voices and lines. The board they ride on is flat, so the way round has to be taken on trust.
 
@@ -285,9 +285,9 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **One goes round the edge:** its "Wheee!" goes muffled underneath, and it pops out dizzy.
 - **A family is home:** its belt locks with a clunk and they sit down.
 
-**Its moments.** Today, and in the lab looks.
+**Its moments,** before and in the lab looks.
 
-| Moment | Today | In the lab |
+| Moment | Before | In the lab |
 |---|---|---|
 | An arrow or a drag | The line slides | Jelly: the line turns into a lime belt and its rollers spin. Burrows: everybody hops a square |
 | Somebody goes round | Cut off at one edge and drawn at the other | Jelly: round the roller and back upside down under the glass. Burrows: down a burrow, and a bump under the sand lifts everybody it passes |
@@ -300,7 +300,9 @@ These games have a board that works. Most need one clear thing, not a new stage,
 | A wrong "can't be done" | The board shakes | The same, and everybody and Pi pull a face |
 | A right one | Arrows drawn between places | The same arrows, drawn through the scene |
 
-**Files.** `BoardView` in `WrapPieces.tsx`. **Done when** the How to play's first step can lose its sentence about the edges and still make sense.
+**Files.** `wrapRun.ts` (what happens), `wrapPlace.ts`, `wrapBurrows.ts`, `WrapStage.tsx`, `Wrap.tsx`. `src/lib/wrap.ts` untouched. **Done when** the How to play's first step can lose its sentence about the edges and still make sense.
+
+**Built:** the burrows, picked by the user over the jelly works. How to play's first step lost its sentence about the edges, and its still picture (reduced motion) is caught as somebody pops up. The flat board stayed for where 3D can't be shown; there the way round is still cut off at the edge.
 
 ---
 

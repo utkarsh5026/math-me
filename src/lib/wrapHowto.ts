@@ -82,7 +82,7 @@ export const WRAP_HOWTO: WrapStep[] = [
   {
     n: N,
     caption: 'Tap an arrow to slide a line',
-    sub: 'Whoever falls off one edge comes back on the other. You can drag lines too.',
+    sub: 'You can pull a line with your finger too.',
     start: demo(MOVE_START),
     frames: script(MOVE_START).slide(row(0, 1), m1, 'Wheee!').rest(700).slide(col(2, -1), m2, 'Round I go!').rest(1000).rest(600, { say: null }).frames,
     still: { tiles: m1, slid: row(0, 1), moves: 1, say: { tile: rider(MOVE_START, row(0, 1)), text: 'Wheee!' }, hand: 'row0+' },
@@ -90,7 +90,7 @@ export const WRAP_HOWTO: WrapStep[] = [
   {
     n: N,
     caption: 'Get every gumdrop home',
-    sub: 'Colour is the row, the number is the spot. Fewest moves is **par**: match it for 3 stars.',
+    sub: 'Colour is the row, the number is the dish. Fewest moves is **par**: match it for 3 stars.',
     start: demo(GOAL_START),
     frames: script(GOAL_START)
       .slide(row(1, 1), g1, 'Home!', { shine: ['row1'] })
