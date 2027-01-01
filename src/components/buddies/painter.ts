@@ -66,7 +66,7 @@ const FS = `#version 300 es
 precision highp float; precision highp sampler2DShadow; in vec3 w,n,mp,mn; in vec4 l,v; in float k,g; out vec4 o;
 uniform vec4 PU; uniform sampler2D P; uniform vec3 C,E,L,SUN,SKY,FLOOR,FOG,IN; uniform vec4 U,B[2]; uniform vec2 R; uniform ivec2 T; uniform sampler2DShadow D; uniform sampler2D Z;
 // A spotlight (where it hangs and how narrow; which way it points and whether it's on) and small lamps (where and how far; colour).
-uniform vec4 SA,SD,LA[4]; uniform vec3 LB[4]; uniform int LN;
+uniform vec4 SA,SD,LA[8]; uniform vec3 LB[8]; uniform int LN;
 // What it is made of: 0 anything, 1 frosted glass, 2 water; then the water's time, and the colour high in the sky.
 uniform vec2 KD; uniform vec3 TP;
 float noise(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
@@ -214,7 +214,7 @@ export class CastPainter implements Brush {
     for (const [k, v] of [['E', lens.eye], ['L', L], ['SUN', mood.sun], ['SKY', mood.sky], ['FLOOR', mood.floor], ['FOG', mood.low], ['TP', mood.top]] as const) gl.uniform3fv(this.u(p, k), v)
     const { spot, lamps = [] } = mood
     if (spot) { gl.uniform4f(this.u(p, 'SA'), ...spot.at, Math.cos(spot.wide)); gl.uniform4f(this.u(p, 'SD'), ...unit(sub(spot.to, spot.at)), 1) } else gl.uniform4f(this.u(p, 'SD'), 0, 0, 0, 0)
-    gl.uniform1i(this.u(p, 'LN'), Math.min(4, lamps.length)); lamps.slice(0, 4).forEach((q, k) => { gl.uniform4f(this.u(p, `LA[${k}]`), ...q.at, q.reach); gl.uniform3f(this.u(p, `LB[${k}]`), ...q.colour) })
+    gl.uniform1i(this.u(p, 'LN'), Math.min(8, lamps.length)); lamps.slice(0, 8).forEach((q, k) => { gl.uniform4f(this.u(p, `LA[${k}]`), ...q.at, q.reach); gl.uniform3f(this.u(p, `LB[${k}]`), ...q.colour) })
     const paint = (i: Item) => {
       // Sizes are the model's own, so grain is as fine on a small block as on a big table.
       const w = i.pic && this.wear(i.pic.name), len = (k: number) => Math.hypot(i.m[k], i.m[k + 1], i.m[k + 2])
