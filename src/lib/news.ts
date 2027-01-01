@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'beat-pier', date: '2027-01-01', kind: 'update', to: '/beat', title: 'Beat Tables: band on the pier',
+    text: 'Play the sea-glass keys as the sun goes down. Five right in a row brings a bear, a frog, a cat or a bunny on stage. Can you get the whole band there?' },
   { id: 'dollar-popup', date: '2027-01-01', kind: 'update', to: '/dollar', title: 'The Dollar Game pops up',
     text: 'The village is a pop-up book now. Pay off a debt and that house stands up and lights its lamp. Clear them all and everyone dances.' },
   { id: 'ladder-climb', date: '2027-01-01', kind: 'update', to: '/ladder', title: 'Ladder goes up, up, up',

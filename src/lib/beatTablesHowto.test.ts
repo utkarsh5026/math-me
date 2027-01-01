@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { replay, stepProblems, stillShot, STEP_RANGE } from './howto'
 import { beatTimes, bestRun, judge, makeTrack, rowBeat, slidPast, trackById, type Mark } from './beatTables'
-import { BEAT_HOWTO, DEMO_HITS, DEMO_LEVEL, DEMO_ROWS } from './beatTablesHowto'
+import type { Heard } from './beatRun'
+import { BEAT_HOWTO, BeatDemoRun, DEMO_HITS, DEMO_LEVEL, DEMO_ROWS } from './beatTablesHowto'
 
 // The demos must never show something the real game wouldn't: every tap is
 // judged by Beat Tables' own judge at the moment on the track that the demo is at.
@@ -86,5 +87,26 @@ describe("Beat Tables' How to play", () => {
       expect(replay(st).some(x => JSON.stringify(pick(x.demo)) === JSON.stringify(pick(s.demo))), st.caption).toBe(true)
       expect(s.hand).not.toBeNull()
     }
+  })
+})
+
+describe('a demo on the game’s own stage', () => {
+  it('glides to each step’s time, says each tap once, and starts over without a word', () => {
+    for (const st of BEAT_HOWTO) {
+      let wall = 1000
+      const r = new BeatDemoRun(() => wall), heard: Heard[] = [], shots = replay(st); r.on(e => { heard.push(e) })
+      for (let round = 0; round < 2; round++) {
+        heard.length = 0
+        shots.forEach((x, k) => {
+          const was = r.now; r.show(x.demo)
+          if (k) { expect(r.now).toBeCloseTo(was, 6); expect(r.now).toBeLessThanOrEqual(x.demo.t + 1e-6) } else expect(r.now).toBeCloseTo(x.demo.t, 6)
+          wall += st.frames[k - 1]?.ms ?? 0; expect(r.now).toBeCloseTo(x.demo.t, 6)
+          expect(r.marks).toEqual(x.demo.marks); expect(r.lanes).toEqual(x.demo.hitLanes); expect(r.run).toBe(x.demo.combo)
+        })
+        expect(heard.length, st.caption).toBe(shots.at(-1)!.taps); expect(heard.every(e => e.k === 'hit' || e.k === 'miss')).toBe(true)
+        expect(r.over).toBe(false); expect(r.gone).toBeLessThan(0.5)
+      }
+    }
+    expect(new BeatDemoRun().now).toBeLessThanOrEqual(0)
   })
 })

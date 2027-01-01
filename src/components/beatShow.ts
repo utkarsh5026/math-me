@@ -1,14 +1,10 @@
-import { clamp, ease, lerp } from '../../components/show/clock'
-import { copyTo, I, mul, Lens, mix, put, rgb, spotOf, type Mat, type Mood, type Painter, type V3 } from '../../components/show/solid3d'
-import { near, PiBody, type Feel, type Pen } from '../../components/buddies/body'
-import { castPainter, loadModels, loadPicture, putPicture, trianglesIn } from '../../components/buddies/painter'
-import type { BuddyShow } from '../../components/buddies/useBuddies'
-import beatUrl from './beat.bin?url'
-import skyUrl from './beat-sky.webp?url'
-import castUrl from './cast.bin?url'
-import doughUrl from './dough.bin?url'
+import { clamp, ease, lerp } from './show/clock'
+import { copyTo, I, mul, Lens, mix, put, rgb, spotOf, type Mat, type Mood, type Painter, type V3 } from './show/solid3d'
+import { near, PiBody, type Feel, type Pen } from './buddies/body'
+import { castPainter, putPicture, trianglesIn } from './buddies/painter'
+import type { BuddyShow } from './buddies/useBuddies'
 import { after, player } from './beatBand'
-import { PLAYERS, type BeatRun, type Heard } from './beatRun'
+import { PLAYERS, type BeatRun, type Heard } from '../lib/beatRun'
 
 /**
  * Beat Tables on a pier at sunset. You stand at the near end with a xylophone
@@ -18,10 +14,8 @@ import { PLAYERS, type BeatRun, type Heard } from './beatRun'
  * colour down the boards ahead of it. The sun goes down
  * as you play (in the dark theme the moon comes up). It shows one run (beatRun.ts) and decides nothing:
  * where an answer is comes straight from the clock the taps are judged by.
+ * The models are made by src/lab/blender/beat.py and the sky by beat_sky.py.
  */
-/** Later files win where two have a model of the same name, so they go one after another. */
-export const loadBeat = async () => { const sky = loadPicture('beatSky', skyUrl); for (const u of [castUrl, doughUrl, beatUrl]) await loadModels(u); await sky }
-
 export const LANE_X = [-1.33, 0, 1.33] as const
 const TINT: readonly V3[] = ['#ff7d68', '#ffc14a', '#3fc9bd'].map(rgb), GREY = rgb('#8d8a93'), WHITE = '#ffffff', CREAM = '#fff4e6', GOLD = rgb('#ffe27a')
 /** The light at sunset, just after it, and under the moon. A run goes from the first to the second, or from the second to the third. */
@@ -61,16 +55,15 @@ interface View { at: V3; far: number; pitch: number }
 
 export class BeatShow implements BuddyShow {
   readonly pi = new PiBody(); dark = false
-  private t = 0; private readonly lens = new Lens(); private readonly off: () => void
+  private t = 0; private readonly lens = new Lens();
   private readonly key = [0, 0, 0]; private readonly kv = [0, 0, 0]; private readonly ring = [9, 9, 9]; private readonly swing = [9, 9]; private readonly side = [0, 2]
   private readonly here: number[]; private readonly lost = [0, 0, 0, 0]; private lit: number; private yay = 0; private fin = 0; private since = 0; private rockets = 0; private shake = 0
   private bits: Bit[] = []; private mood = 0; private gull = 9; private jump = 9; private hops = 0; private gone = 0; private far = 0; private views = new Map<string, View>()
   constructor(readonly run: BeatRun) {
     planks()
     this.here = Array.from({ length: PLAYERS }, (_, i) => (i < run.band.here ? 2 : 0)); this.lit = run.band.here / PLAYERS
-    this.pi.led = this.pi.floor = true; this.pi.room = 0; this.pi.set('hello'); this.off = run.on(e => { this.hear(e) })
+    this.pi.led = this.pi.floor = true; this.pi.room = 0; this.pi.set('hello')
   }
-  close() { this.off() }
   get resting() { return false }
 
   private feel(f: Feel, long = 0.7) { this.pi.set(f); this.mood = long }
@@ -81,7 +74,8 @@ export class BeatShow implements BuddyShow {
     if (this.pi.calm) return
     for (let i = 0; i < n; i++) { const a = i * 2.4, k = 0.6 + ((i * 37) % 10) / 16; this.bits.push({ at, v: [Math.cos(a) * speed * k, speed * (0.9 + k * 0.7), Math.sin(a) * speed * k * 0.7], t: 0, live, c: cs[i % cs.length], r: r * (0.7 + k * 0.5), m, turn: i * 1.7 }) }
   }
-  private hear(e: Heard) {
+  /** Something happened in the run. The stage passes it on. */
+  hear(e: Heard) {
     const calm = this.pi.calm
     if (e.k === 'tap') this.strike(e.lane)
     else if (e.k === 'hit') {
@@ -106,7 +100,7 @@ export class BeatShow implements BuddyShow {
     const h = Math.min(dt, 1 / 30)
     for (let i = 0; i < 3; i++) { this.kv[i] += (-this.key[i] * 420 - this.kv[i] * 22) * h; this.key[i] += this.kv[i] * h; this.ring[i] += dt }
     // How much of the song is behind you, and after it the evening goes on by itself.
-    const last = run.hits[run.hits.length - 1]; this.gone = run.over ? 1 : clamp(run.now / last, 0, 1); this.far = calm ? +run.over : near(this.far, +run.over, 0.9, dt)
+    this.gone = run.over ? 1 : run.gone; this.far = calm ? +run.over : near(this.far, +run.over, 0.9, dt)
     this.gull += dt; this.jump += dt; for (const i of [0, 1]) this.swing[i] += dt
     for (let i = 0; i < PLAYERS; i++) { if (i < run.band.here) this.here[i] = calm ? 2 : Math.min(2, this.here[i] + dt / 0.55); this.lost[i] = calm ? +(run.band.lost === i) : near(this.lost[i], +(run.band.lost === i && !run.over), 12, dt) }
     this.lit = near(this.lit, run.band.here / PLAYERS, 4, dt); this.yay = calm ? +run.over : near(this.yay, +run.over, 9, dt); this.fin = calm ? 0 : clamp(this.fin + (run.over ? dt / 1.1 : 0), 0, 1); this.shake = near(this.shake, 0, 9, dt)
@@ -216,10 +210,10 @@ export class BeatShow implements BuddyShow {
   private sea(P: Pen) {
     const { pi: { calm } } = this, T = calm ? 0 : this.t, d = this.dusk, night = clamp((d - 0.2) / 0.68, 0, 1), y = this.high, X = 9.5, far = -62
     P.draw('water', put(I, 0, SEA, -6), mix(rgb('#1f9a9c'), rgb('#1a4a72'), night), { sea: T, shadow: false })
-    // One picture holds the evening and the night; the second is laid over the first as it gets late.
+    // One picture holds the evening and the night, and goes on mirrored past its sides for a wide screen; the second is laid over the first as it gets late.
     const pic = (up: number) => ({ name: 'beatSky', size: 56 * SMALL, at: [up, 0.5] as const }), flat = { glow: 1, shadow: false } as const
-    P.draw('card', put(I, 0, 10.6, far - 2, 0, 0, 0, 28), WHITE, { ...flat, pic: pic(0.25) })
-    if (night > 0) P.draw('card', put(I, 0, 10.6, far - 1.5, 0, 0, 0, 28), WHITE, { ...flat, pic: pic(0.75), alpha: night })
+    P.draw('card', put(I, 0, 10.6, far - 2, 0, 0, 0, 46, 28, 28), WHITE, { ...flat, pic: pic(0.25) })
+    if (night > 0) P.draw('card', put(I, 0, 10.6, far - 1.5, 0, 0, 0, 46, 28, 28), WHITE, { ...flat, pic: pic(0.75), alpha: night })
     if (this.dark) { P.draw('moon', put(I, X, y, far, 0, 0, 0, 3.7), '#e3e0dc', flat); P.draw('halo', put(I, X, y, far - 0.5, 0, 0, 0, 13), '#a9c4ff', { ...flat, alpha: 0.5, shine: -1 }) }
     else if (y > -9) { const low = clamp((4.6 - y) / 7, 0, 1); P.draw('disc', put(I, X, y, far, 0, 0, 0, 5, 5, 0.1), mix(rgb('#fff3cf'), rgb('#ffb072'), low), flat); P.draw('halo', put(I, X, y, far - 0.5, 0, 0, 0, 17), mix(rgb('#fff0bd'), rgb('#ff9a6c'), low), { ...flat, alpha: 0.8 * (1 - this.far), shine: -1 }) }
     for (const [x, z, s, w] of [[-9.5, -26, 1.5, 0], [-15, -40, 1.4, 2]] as const) P.draw('boat', put(I, x + Math.sin(T * 0.12 + w) * 0.8, SEA + 0.1 + Math.sin(T * 0.9 + w) * 0.06, z, 0, 0.35, Math.sin(T * 0.8 + w) * 0.05, s), WHITE, { shadow: false })
@@ -236,7 +230,7 @@ export class BeatShow implements BuddyShow {
     if (!calm && k < 1.6) {
       const at = (q: number): V3 => [o * (3.05 + q * 0.5), SEA - 0.3 + Math.sin(q * Math.PI) * 3.1, -10 + q * 0.8]
       if (k < 1) { const p = at(k), a = Math.cos(k * Math.PI) * 1.05; P.draw('fish', put(I, ...p, 0, o > 0 ? -0.5 : Math.PI + 0.5, a, 1.5), WHITE) }
-      for (const [q, t0] of [[0, 0], [1, 0.92]] as const) { const t = (k - t0) / 0.65; if (t > 0 && t < 1) { const p = at(q); P.draw('foam', put(I, p[0], SEA + 0.03, p[2], 0, 0, 0, 0.3 + t * 1.1), WHITE, { ...flat, glow: 0.6, alpha: 0.9 * (1 - t), shine: -1 }); for (let i = 0; i < 7; i++) { const u = i * 0.9; P.draw('orb', put(I, p[0] + Math.cos(u) * t * 0.7, SEA + Math.sin(t * Math.PI) * (0.5 + (i % 3) * 0.25), p[2] + Math.sin(u) * t * 0.7, 0, 0, 0, 0.07 * (1 - t)), '#dff7f4', { glow: 0.5, shadow: false }) } } }
+      for (const [q, t0] of [[0, 0], [1, 0.92]] as const) { const t = (k - t0) / 0.65; if (t > 0 && t < 1) { const p = at(q); P.draw('foam', put(I, p[0], SEA + 0.03, p[2], 0, 0, 0, 0.3 + t * 1.1), WHITE, { ...flat, glow: 0.6, alpha: 0.9 * (1 - t), shine: -1 }); for (let i = 0; i < 7; i++) { const u = i * 0.9; P.draw('bead', put(I, p[0] + Math.cos(u) * t * 0.7, SEA + Math.sin(t * Math.PI) * (0.5 + (i % 3) * 0.25), p[2] + Math.sin(u) * t * 0.7, 0, 0, 0, 0.07 * (1 - t)), '#dff7f4', { glow: 0.5, shadow: false }) } } }
     }
   }
   private pier(P: Pen) {
@@ -251,7 +245,7 @@ export class BeatShow implements BuddyShow {
       const long = z - POSTS[i + 1]; P.draw('string', put(I, o * OUT, 1.3, z, 0, 0, 0, 1, 1, long), WHITE, { shadow: false })
       for (let b = 0; b < 5; b++) {
         const t = (b + 0.5) / 5, n = (2 - i) * 5 + (4 - b), on = clamp(this.dusk * 0.7 + lit * 1.4 - n / 22, 0, 1), pulse = calm ? 0.7 : 0.55 + 0.45 * after(beat + (b % 2) * 0.5, 4)
-        P.draw('bulb', put(I, o * OUT, 1.24 - 0.34 * (1 - (2 * t - 1) ** 2), z - t * long, 0, 0, 0, 1.05, 1.2, 1.05), mix(rgb('#f0d9bd'), rgb('#ffe08a'), on), { glow: on * pulse, shadow: false })
+        P.draw('pierBulb', put(I, o * OUT, 1.24 - 0.34 * (1 - (2 * t - 1) ** 2), z - t * long, 0, 0, 0, 1.05, 1.2, 1.05), mix(rgb('#f0d9bd'), rgb('#ffe08a'), on), { glow: on * pulse, shadow: false })
       }
     })
     // A gull on a post nods along, and hops when somebody new comes on.
@@ -267,7 +261,7 @@ export class BeatShow implements BuddyShow {
         P.draw('slab', B, tint, { glow: Math.max(glow, 0.06 + 0.16 * this.dusk), glass: true, shine: 0.9, alpha: 0.86, shadow: false }); P.draw('trolley', B, '#f3c98e', { shine: 0.8 })
         // Its light on the boards. The sun is low, so it is longer than the pane is tall; it stops where the keys do.
         const long = clamp(0.8 - spotOf(M)[2], 0.05, 1.95), Q = put(M, 0, 0.02, 0.12, 0, 0, 0, 1, 1, long); Q[8] -= 0.34 * long * M[0]
-        if (tint !== GREY && long > 0.1) P.draw('pool', Q, mix(tint, [1, 1, 1], 0.12), { shadow: false, alpha: 0.82, shine: -1, glow: 0.12 + 0.16 * this.dusk })
+        if (tint !== GREY && long > 0.1) P.draw('glassPool', Q, mix(tint, [1, 1, 1], 0.12), { shadow: false, alpha: 0.82, shine: -1, glow: 0.12 + 0.16 * this.dusk })
         for (const [x, q] of [[-0.46, 0.24], [0.46, 0.24], [-0.46, -0.24], [0.46, -0.24]]) P.draw('wheel', put(M, x, 0.17, q, roll, 0, 0, Math.sign(x), 1, 1))
         this.number(P, put(put(B, 0, 0.62, 0, -0.3), 0, 0, 0.155), run.rows[i].opts[l], rgb(CREAM))
       })
@@ -275,13 +269,13 @@ export class BeatShow implements BuddyShow {
   }
   private stage(P: Pen) {
     const { run, pi } = this, { calm } = pi, S = put(I, ...STAGE, 0, 0, 0, BIG), beat = run.beat(), T = this.t, lit = this.lit
-    P.draw('deck', S); P.draw('shell', S, mix(rgb('#e9b9a4'), [1, 1, 1], 0.4 + lit * 0.6), { glow: 0.42 + 0.22 * lit, shadow: false })
+    P.draw('deck', S); P.draw('bandShell', S, mix(rgb('#e9b9a4'), [1, 1, 1], 0.4 + lit * 0.6), { glow: 0.42 + 0.22 * lit, shadow: false })
     // It stands in the sea on legs of its own.
     for (const x of [-2.4, 0, 2.4]) P.draw('pile', put(S, x, -1.6, x ? 0.8 : 2.4))
     // The lights of the shell: a quarter of them for every player, blinking on the beat.
     for (let i = 0; i < 19; i++) {
       const a = (Math.PI * (i + 0.5)) / 19, on = clamp(lit * 19 - (i % 2 ? i : 18 - i) * 0.98, 0, 1), now = calm ? 0.6 : i % 2 === Math.floor(beat) % 2 || this.yay > 0.5 ? 1 : 0.35
-      P.draw('bulb', put(S, -Math.cos(a) * 3.12 * 1.04, Math.sin(a) * 3.1, -0.92, 0, 0, 0, 1.25), mix(rgb('#ffd3a0'), rgb('#ffe08a'), on), { glow: Math.max(0.3, on * now), shadow: false })
+      P.draw('pierBulb', put(S, -Math.cos(a) * 3.12 * 1.04, Math.sin(a) * 3.1, -0.92, 0, 0, 0, 1.25), mix(rgb('#ffd3a0'), rgb('#ffe08a'), on), { glow: Math.max(0.3, on * now), shadow: false })
     }
     P.draw('deck', put(S, 0, 0.83, -0.85, 0, 0, 0, 0.94, 1.18, 0.36))
     for (let i = 0; i < PLAYERS; i++) player(P, i, put(S, ...SPOT[i], 0, -SPOT[i][0] * 0.1, 0, 0.98), { beat, t: T, here: this.here[i], lost: this.lost[i], yay: this.yay, calm, look: this.fin ? 0 : -SPOT[i][0] * 0.3 })
