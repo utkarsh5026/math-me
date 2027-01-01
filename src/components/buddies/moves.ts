@@ -55,6 +55,8 @@ export const MOVES: Record<Feel, (s: number) => Move> = {
   sulk: s => { const w = stay(s, 0, 1.3, 0.1), t = Math.max(0, s - 1.4) % 4, peek = s > 1.4 ? stay(t, 0.9, 3.2) : 0; return { x: 0.55 * go(s, 0, 1.2), y: abs(sin(s * 8.5)) * 0.14 * w + jump(s, 1.2, 0.25, 0.1), yaw: 1.5 * go(s, 0, 0.3) + 0.95 * go(s, 1.15, 1.4) - 2 * peek, sq: -0.04, roll: 0.05 } },
   // Leans its whole weight in.
   push: s => ({ pitch: 0.3 * go(s, 0, 0.12), sq: -0.05 + sin(s * 30) * 0.01 }),
+  // Sits down to it and rocks a little.
+  knit: s => ({ y: -0.16 * go(s, 0, 0.4), pitch: 0.08, roll: sin(s * 3.4) * 0.05, sq: -0.05 + abs(sin(s * 7)) * 0.02 }),
   // One stamp, then a huff every so often.
   cross: s => { const t = s % 2.6; return { y: jump(s, 0.02, 0.26, 0.14), sq: s > 1 ? 0.05 * stay(t, 1.4, 2, 0.2) - 0.05 * stay(t, 1.9, 2.4, 0.15) : 0, roll: 0.05, pitch: 0.04 } },
   // Sinks down and rocks a little.

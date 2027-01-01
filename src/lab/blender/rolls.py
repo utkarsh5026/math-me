@@ -1,5 +1,6 @@
 """
-Roll's two worlds. Run by build.py (no font needed).
+Roll's two worlds. Run by build.py (no font needed). The app uses the workbasket;
+the lamp house was the other one the user could pick (its show is rollSolid.ts in 4b9f4e0).
 
 Workbasket (names start with a): an open sewing basket. The die is a stuffed
 felt cushion whose panels Blender's cloth physics blew up against their seams,
@@ -117,7 +118,7 @@ def braid(path, r=0.085):
     return out
 CANE = ['#d99a58', '#e6b06c', '#c98646']
 def walk(a, b, k): return [list(np.array(a) + (np.array(b) - a) * t) for t in np.linspace(0, 1, k, endpoint=False)]
-for n in (4, 5):
+for n in (3, 4, 5):   # 3 is How to play
     h, e = n / 2, n / 2 + 0.17; b = -h - BACK
     path = [[-e, 0.1, z] for z in np.linspace(b - 0.05, h + 0.02, 11 * n)] + [[-e + 0.15 - 0.15 * math.cos(a), 0.1, h + 0.02 + 0.15 * math.sin(a)] for a in np.linspace(0.2, math.pi / 2, 5)]
     path += [[x, 0.1, h + 0.17] for x in np.linspace(-e + 0.24, e - 0.24, 10 * n)] + [[-x, y, z] for x, y, z in path[11 * n:][:5][::-1]] + [[e, 0.1, z] for z in np.linspace(h + 0.02, b - 0.05, 11 * n)]
@@ -187,4 +188,4 @@ def felt(node, co):
 def plaster(node, co):
     a = node('TexNoise', [('Vector', co)], Scale=2.2, Detail=7.0, Roughness=0.62).outputs[0]; b = node('TexNoise', [('Vector', node('Mapping', [('Vector', co)], Scale=(1, 3.5, 1)).outputs[0])], Scale=6.0, Detail=5.0).outputs[0]
     return node('MixRGB', [(1, ramp(node, a, [(0.3, 0.78), (0.7, 1.0)])), (2, ramp(node, b, [(0.35, 0.84), (0.6, 1.0)]))], i0=1.0, _blend_type='MULTIPLY').outputs[0]
-picture('roll-felt', felt, 256, 72, '.'); picture('roll-plaster', plaster, 256, 66, '.')
+picture('roll-felt', felt, 256, 72, '../../components')

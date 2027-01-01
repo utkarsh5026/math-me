@@ -68,6 +68,7 @@ What it doesn't give: feelings, sound, a good idea. Those are still ours.
 | **Dollar Game** | An open pop-up book on a blanket | A small reading lamp, then light from inside paper houses | Cut card with a white edge | Across the page, from above | Cream, coral, teal |
 | **Beat Tables** | A pier over the sea, a bandstand at its end | A low sun behind the stage that sets with the song; a rising moon in the dark theme | Frosted sea glass on weathered boards | Down the length of the pier | Coral, gold, deep teal |
 | **Mines** | A wooden bed of turf, with a mole's hill beside it | Low sun from the left, just after dawn | Turf over crumbly soil | Straight above | Grass green, soil, cream |
+| **Roll** | An open sewing basket on a window seat | Sun through a window, with the shadow of its bars across the board | Stuffed felt, stitching, woven cane | High, turned a little to one side | Moss green, oat, mustard, red |
 | **Wrap** | An oasis, from above and a little to one side | A hard high noon sun with sand throwing light back up; the last gold hour in the dark theme | Thrown clay, turquoise glaze, sand | High, turned to one side | Sand, turquoise, terracotta |
 
 These four were made before the rule and share a light. That daylight is now used up: the next game brings its own.
@@ -142,7 +143,7 @@ Already lifted and liked. The show, its timings and its tests stay; Blender mode
 | 💡 | **Dominoes** | 11 | W | Real dominoes with sleepy faces. The camera still rises to straight above for the proof |
 | 💡 | **Borders** | 11 | W | A layer cake with cream, sponge and berries you could eat |
 | 💡 | **Pour** | 12 | W | Blown-glass jugs with moods. The levels stay exact to read |
-| 🔨 | **Roll** | 10 | W | The workbasket, picked by the user over a lamp house: a stuffed felt die in a sewing basket, with a mirror in the lid. **Never eyes for pips:** the user found that scary |
+| ✅ #219 | **Roll** | 11 | W | A sewing basket: Pi pushes a stuffed felt die, with a mirror in the lid that really shows its far side. **Never eyes for pips:** the user found that scary |
 | 💡 | **Robots** | 11 | W | Zip, Bop and Pip as wind-up toys in a playroom |
 | 💡 | **Balance** | 10 | W | Pi is the scales, with real trays and thick coins that tumble |
 | 💡 | **Bigger?** | 1 | S | The two pals and their seesaw. The sums stay flat. (The score is from before #163) |
@@ -231,6 +232,7 @@ Build a shared part inside the first game that needs it, and share it on the sec
 ## Log
 
 <<<<<<< HEAD
+- 2027-01-01 · #219 · **Roll** is a sewing basket in the app, picked by the user over a lamp house (its models are still in `rolls.py`, its show in 4b9f4e0). 144 KB of models and a 7 KB felt. New: a mirror that is a real second picture from the same painter; and a character's acting in a file of its own (`rollPi.ts`), with tricks turned about its middle and things to hold, such as a ball of wool and knitting. Nobody has measured its speed on a phone.
 - 2027-01-01 · **Roll** is in the lab in two worlds, waiting for the user to choose. Both start from what the player can't see, the number facing away, and give the place a reason to show it. Learned: a show that keeps its timing apart from its painting can be repainted in 3D by one small class; the same painter can draw a second view for a mirror in the same frame; a bar that is see-through still throws its shadow, which makes a window without one; and a ring round a dot is an eye.
 =======
 - 2027-01-01 · #218 · **Beat Tables** is a pier at sunset in the app, picked by the user after one lab look that replaced three earlier ones. 246 KB of models and a 24 KB sky. New: a run that knows nothing of the picture (`beatRun.ts`), so the pier, the flat lanes and How to play all show the same one. Learned: a rhythm game must not change its picture in the middle, so the song waits up to 2.5 s for the 3D and otherwise stays flat to the end; every game's models share one list of names, and the pier's `shell`, `pool` and `bulb` would have clashed with Nim's, Pancakes' and Curtain's (a test now compares every file, and `pack.py` renames); and thirty wheels at once is where the triangles go, so small things that come in crowds need models made of very little (241,000 down to under 200,000). Nobody has measured its speed on a phone.

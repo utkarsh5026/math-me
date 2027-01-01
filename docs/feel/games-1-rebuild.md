@@ -12,7 +12,23 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 **Status:** ✅ #160 · **Wave:** 1, the first one · **Was:** 3 of 12, **now** 10 · **Route:** A, the table camera · **Size:** L (it brings in the kit)
 
-**Blender redesign:** 🔨 the workbasket, picked by the user over the lamp house (`claude/lucid-clarke-vllxpi`). Both run on the real show (`rollShow.ts`), so the rules, boards, par, stars and timing are the game's own, and Pi takes the sweet's place.
+**Blender redesign:** ✅ #219, the workbasket, picked by the user over the lamp house (its show and models are in the history at 4b9f4e0). **Now** 11 of 12. The rules, boards, par and stars are untouched.
+
+**What was built.** `rollShow.ts` still runs everything, and the basket (`rollBasket.ts`) paints that same show, so the flat box and the basket can swap in the middle of a roll. The user asked for more from Pi and for Pi to talk, so Pi has its own file (`rollPi.ts`) and its own lines (`src/lib/rollTalk.ts`):
+
+| Moment | Pi |
+|---|---|
+| New board | Somersaults in over the basket's side, gapes as the die falls, hello |
+| Changing sides | Runs, or flips right over the die |
+| Blocked | Dizzy, with stars round its head |
+| A tick | A fist pump |
+| On gold, wrong way up | "Oops", then studies the mirror |
+| A wrong "Can't be done" | Fumes, then sulks |
+| The proof | Hops with every count, proud at the end |
+| Home | Twists up onto the die: a party for three stars, glad for two, relieved for one |
+| Waiting | Keeps a ball of wool up, knits a stripy swatch, waves at the mirror, nods off |
+
+**Learned.** From up high a hood hides the face, so Pi leans back whenever it faces you. Big words go under the die, or they cover the dance on top of it. Small talk comes only every few rolls and gives way to anything that happened.
 
 Each look starts from the thing that makes Roll hard to read: **the number that faces away can't be seen**. Each place has its own honest way to show it, and neither shows more than today's mirror does.
 
