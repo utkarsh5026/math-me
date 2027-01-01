@@ -91,7 +91,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Dollar Game | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done, #214](games-2-lift.md#dollar-game) |
 | Glow | 2 | 1 | 2 | 2 | 2 | 1 | 10 | [done](games-2-lift.md#glow) |
 | Liars | 2 | 1 | 2 | 2 | 2 | 0 | 9 | [done](games-2-lift.md#liars) |
-| Mines | 1 | 0 | 1 | 2 | 2 | 1 | 7 | [lift](games-2-lift.md#mines) |
+| Mines | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done, #216](games-2-lift.md#mines) |
 | Sum Trail | 1 | 0 | 1 | 2 | 2 | 1 | 7 | [done, #209](games-2-lift.md#sum-trail) |
 | Dominoes | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#dominoes) |
 | Wrap | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done, #217](games-2-lift.md#wrap) |
@@ -109,13 +109,13 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Groups | 2 | 0 | 2 | 2 | 2 | 1 | 9 | [done](games-2-lift.md#groups) |
 | Cipher | 1 | 1 | 0 | 1 | 2 | 0 | 5 | [lift](games-2-lift.md#cipher) |
 | Survival | 0 | 0 | 1 | 1 | 1 | 1 | 4 | [rebuild](games-1-rebuild.md#the-drill-scene) |
-| Chime | 0 | 0 | 0 | 2 | 1 | 1 | 4 | [lift](games-2-lift.md#chime) |
+| Chime ✅ | 2 | 1 | 2 | 2 | 2 | 1 | 10 | [lift](games-2-lift.md#chime) |
 | Slide | 2 | 2 | 2 | 2 | 1 | 1 | 10 | [done](games-2-lift.md#slide) |
 | Word square | 1 | 0 | 0 | 1 | 2 | 0 | 4 | [lift](games-2-lift.md#word-square) |
 | Adaptive | 0 | 0 | 1 | 1 | 1 | 0 | 3 | [rebuild](games-1-rebuild.md#the-drill-scene) |
 | Fill-in | 1 | 0 | 0 | 1 | 1 | 0 | 3 | [lift](games-2-lift.md#fill-in) |
 | Cryptic | 1 | 0 | 0 | 1 | 1 | 0 | 3 | [lift](games-2-lift.md#cryptic) |
-| Beat Tables | 0 | 0 | 0 | 1 | 0 | 1 | 2 | [rebuild](games-1-rebuild.md#beat-tables) |
+| Beat Tables | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#beat-tables) |
 | Make 24 | 2 | 2 | 2 | 1 | 2 | 1 | 10 | [done](games-2-lift.md#make-24) |
 | Bigger? | 0 | 0 | 0 | 1 | 0 | 0 | 1 | [rebuild](games-1-rebuild.md#bigger) |
 | Tricks | 0 | 0 | 0 | 1 | 0 | 0 | 1 | [rebuild](games-1-rebuild.md#the-drill-scene) |
@@ -217,13 +217,16 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
+- 2027-01-01 · #218 · **Beat Tables** is on a pier at sunset with a band that turns up as you keep the beat, from 2 to 11 of 12 by the builder's own count.
 - 2027-01-01 · #217 · **Wrap** became an oasis of burrows (picked from two lab worlds: Jelly works, Burrows), from 6 to 11 of 12 by the builder's own count. You see where somebody goes when they leave the board, so How to play no longer has to say it. A win finishes a handful of lines at once, and each had its own burst, so the sloppiest win was as loud as the best; bursts at the end are now for 3 stars only.
 - 2026-12-31 · #188 · **Liars** became a gallery of twenty different people who fidget while you think (picked from three lab looks: Gallery, House, Class photo), from 7 to 9 of 12 by the builder's own count. What they do can't depend on who lies: the show is never told, and a test swaps every kind and compares the frames. When a character mustn't give something away, don't promise it, leave it nowhere to come in.
+- 2027-01-01 · #216 · **Mines** became a mole's garden in 3D (picked from three lab looks: Mole's garden, Honeycomb mine, Sugar glass), from 7 to 11 of 12 by the builder's own count. Hide a secret at the door, not in every effect: the show is handed only what the player can see, so nothing in it can hint, and a test moves the bombs and compares every frame and sound.
 - 2026-12-31 · #181 · **Dots** became a lantern with a room for every colour, and its colours became fireflies (Fireflies, picked from three lab looks: Cut gem, With a face, Fireflies), from 5 to 10 of 12 by the builder's own count. Two of a colour cancel, and *they leave together* says that without a word. Every colour got a shape and keeps its place, so nothing needs colour alone. In a race the player is faster than any scene: each firefly turns its own room over when it lands, so however many are in the air the picture ends up right, and no tap ever waits.
 - 2026-12-31 · #182 · **Pop** got a sea creature in every bubble and a tank you look into, from 6 to 10 of 12 by the builder's own count. Picked from three lab looks (Big tank, Lagoon, Balloons).
 - 2026-12-31 · #195 · **Slide** became a wooden toy tray in 3D with Pi living in the gap, picked from three playable looks, from 4 to 10 of 12 by the builder's own count. Blocks that touch pass a push on in an instant, so a row would sound like one block: sending the front one off first is what makes it three.
 - 2026-12-31 · #196 · **Make 24** on a baker's table in 3D: you squash two numbers into one instead of typing a sum (picked by the user from three playable lab looks). From 2 to 10 of 12 by the builder's own count.
 - 2026-12-31 · #193 · **Nim** at Ip's table in 3D, from a playable lab prototype the user picked. From 5 to 11 of 12 by the builder's own count. It is the first of the [Blender redesigns](../blender/README.md), which now cover every game.
+- 2026-12-31 · #180 · **Chime** became a bell tower whose bells swing on the sound's own clock (picked from three lab looks: Bell tower, Music machine, Bell ringers), from 4 to 10 of 12 by the builder's own count. The faces were made softer at the user's ask: white eyes, brows and teeth had looked scared.
 - 2026-12-31 · #183 · **Glow** became a wall of bedroom windows at dusk that turns out to be a house, a tree or a ship (Neighbours at dusk, picked from three lab looks: Neighbours, Lanterns, Pond), from 7 to 10 of 12 by the builder's own count. The note asked for a board that gets darker as you win. Counting showed that darker isn't closer, so moonlight comes up where a pool closes. Count what a picture would teach before you paint it.
 - 2026-12-31 · #184 · **Loop** got a rope with some pull and a scoop for an ending (picked from three lab looks: Big scoop, Drawstring, Gummy worm), from 6 to 9 of 12 by the builder's own count. The rope isn't told the numbers, so its loose ends can't hint. A flat board that lifts only once there's nothing left to count is a way to give depth to the games under [Where 3D would hurt](#where-3d-would-hurt).
 - 2026-12-31 · #185 · **Pour** got real water in glass jugs that stand in a room, and the Flood run, with Pi in a cellar below (picked from three lab looks: Real water, Flood run, Pi's garden), from 9 to 12 of 12 by the builder's own count. The levels, the Café and Golf share one show, and so do their How to plays. Given more animation and depth at the user's ask.

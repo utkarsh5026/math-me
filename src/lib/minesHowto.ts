@@ -1,5 +1,6 @@
 import type { Frame, HowToStep } from './howto'
 import { flood, opening, type Board } from './mines'
+import type { Tell } from './minesRound'
 
 /**
  * Mines' How to play: three self-playing steps (dig and flag, solving a board
@@ -18,9 +19,9 @@ export type MinesDemo = {
   flags: readonly number[]
   /** The cell being pressed and held: the ring fills round it. */
   held: number | null
-  /** The cell just dug: its wrapper splits and sprinkles fly. */
+  /** The cell just dug: the mole pushes its sod up. */
   dug: number | null
-  /** Every safe cell is open: the bombs turn to candy and the board hops. */
+  /** Every safe cell is open: the bombs turn into sweets and hop into the basket. */
   won: boolean
   /** The twist step: the rule card lights up while it decides a cell. */
   rule: boolean
@@ -30,6 +31,13 @@ export type MinesDemo = {
 }
 
 export type MinesStep = HowToStep<MinesDemo, MinesTarget> & { board: Board }
+
+/** What happened between two moments of a demo, for the garden: a dig or a flag, 'again' when the loop starts over, or null. */
+export function tellOf(a: MinesDemo, z: MinesDemo): Tell | 'again' | null {
+  if (z.open.length < a.open.length || z.flags.length < a.flags.length) return 'again'
+  if (z.open.length > a.open.length) return { k: 'open', from: z.dug!, cells: z.open.slice(a.open.length), streak: 1, lucky: false, won: z.won }
+  return z.flags.length > a.flags.length ? { k: 'flag', i: z.flags[z.flags.length - 1] } : null
+}
 
 const GLIDE = 650, TAP = 600, HOLD = 450
 

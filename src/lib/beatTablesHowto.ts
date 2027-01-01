@@ -1,9 +1,10 @@
 import type { Frame, HowToStep } from './howto'
+import { BeatRun } from './beatRun'
 import { beatTimes, rowBeat, type Mark, type Row } from './beatTables'
 
 /**
- * Beat Tables' How to play: three self-playing steps on the real xylophone
- * stage (tap the right key as its row reaches the line, keep the run going,
+ * Beat Tables' How to play: three self-playing steps on the real stage,
+ * the pier or the flat lanes (tap the right key as its row reaches the line, keep the run going,
  * and a wrong key breaks the run). Plain data, so beatTablesHowto.test.ts can
  * judge every tap with the game's own judge at the moment the demo taps. The
  * board that draws it is src/components/BeatHowTo.tsx.
@@ -92,7 +93,7 @@ const s3 = script(s3from).to(h2 - 500, 'key0').to(h2).tap(0, 2, 'miss').to(h2 + 
 
 export const BEAT_HOWTO: BeatStep[] = [
   {
-    caption: 'Tap the right answer on the line',
+    caption: 'Tap the right answer as it lands',
     sub: 'Read the sum in the purple card. When its row lands, tap its key. Right on the beat is **Perfect**.',
     start: start(h0 - 1800),
     frames: s1.frames(),
@@ -100,7 +101,7 @@ export const BEAT_HOWTO: BeatStep[] = [
   },
   {
     caption: 'Keep the run going, on the beat',
-    sub: 'A little off the beat is **Good**. Every right answer plays the next note of the tune.',
+    sub: 'A little off the beat is **Good**. Five right in a row, and somebody joins the band.',
     start: s2from,
     frames: s2.frames(),
     still: { t: h1 + 80, marks: ['perfect', 'good', 'open'], hitLanes: [1, 0, null], combo: 2, hand: 'key0' },
@@ -113,3 +114,30 @@ export const BEAT_HOWTO: BeatStep[] = [
     still: { t: h2, marks: ['perfect', 'good', 'miss'], hitLanes: [1, 0, 0], combo: 0, pi: 'oops', hand: 'key0' },
   },
 ]
+
+/**
+ * A demo as a run, so the game's own stage can show it. The script moves its
+ * clock in steps; here it glides from one to the next, and every key it taps
+ * is passed on as a real one would be.
+ */
+export class BeatDemoRun extends BeatRun {
+  private a = 0; private b = 0; private at = 0
+  constructor(private readonly wall: () => number = () => performance.now()) {
+    super('x5', 0, undefined, DEMO_ROWS)
+    this.clock = () => Math.min(this.b, this.a + this.wall() - this.at)
+  }
+  /** Always the same early evening: three rows are no whole song. */
+  override get gone() { return 0.12 }
+  show(d: BeatDemo) {
+    const was = this.marks, back = !this.at || d.t < this.b || was.some((m, i) => m !== 'open' && d.marks[i] !== m)
+    this.a = back ? d.t : this.now; this.b = d.t; this.at = this.wall()
+    this.marks = [...d.marks]; this.run = d.combo; this.right = d.marks.filter(m => m === 'perfect' || m === 'good').length
+    d.hitLanes.forEach((l, i) => { this.lanes[i] = l })
+    d.marks.forEach((m, i) => {
+      if (m === 'open' || was[i] === m) return
+      this.when[i] = back ? this.hits[i] : d.t
+      const lane = d.hitLanes[i]
+      if (!back && lane !== null) this.say(m === 'miss' ? { k: 'miss', row: i, lane } : { k: 'hit', row: i, lane, grade: m, note: 0, run: d.combo })
+    })
+  }
+}

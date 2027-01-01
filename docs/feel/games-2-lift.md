@@ -30,21 +30,37 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Chime
-**Status:** 💡 · **Wave:** 4 · **Today:** 4 of 12 · **Route:** D · **Size:** M
+**Status:** ✅ #180 · **Wave:** 4 · **Was:** 4 of 12 · **Now:** 10 of 12 by the builder's own count · **Route:** D · **Size:** M
 
-**Today.** Pi plays a short groove and you tap it back on the beat. `ChimeWheel` in `ChimePieces.tsx` is a dark blue dial with a gold hand going round, and `BellRow` is a row of plain bells. The sound is the game and it's good. The picture is a chart of it.
+**What it was.** Pi plays a short groove and you tap it back on the beat. A dark blue dial with a gold hand going round, and a row of plain bells. The sound was the game and it was good. The picture was a chart of it.
 
-**Idea: a bell tower.** Bells hang from a beam over the wheel and really swing. You pull, the bell goes over, the clapper hits, and rings go out through the air at the moment you hear it. Each bell has a sleepy face that wakes as it swings.
+**The setting.** Bells hang from a beam under the roof of a tower, over its clock, which is the wheel. Behind them a village and a sky: a light day in the light theme, a warm evening in the dark one, and no dark blue. Each bell has a face and something of its own (a bow, a sprig, glasses, a bobble hat, a daisy). Picked by the user from three lab looks.
 
-- **A note locks in:** its bell gives a nod, and from then on it swings by itself on that beat, every time round. The tower fills up with movement as you get it right, exactly as the sound does.
-- **A slip:** the bell swings too early or too late and goes *clunk*, embarrassed. Early and late look different, so you know which way to correct.
-- **Every note locked:** the whole tower swings one lap, shakes, and birds leave the roof.
+**The faces are soft on purpose.** The lab's bells had white eyes, brows and teeth, and the user found that they looked scared. Now: round dark shiny eyes, low and wide apart, small mouths, blush, and light colours inside the bells. Nobody looks startled, not even over a slip.
 
-**Ask the user about the dark blue.** They found it offputting in Hex. Bring a warm evening or a plain light version to the lab beside it.
+| Moment | What happens |
+|---|---|
+| Before you start | Bells asleep, snoring; birds on the roof |
+| A big beat, a small beat | The birds hop to it, and the wheel's mark lights |
+| Pi's note | The bell leans back 0.27 s ahead, is right over on the note, and rings go out from its mouth |
+| Your tap | The bell is over in 45 ms |
+| A note locks | A spark flies to its place on the wheel, the bell nods, and swings there by itself from then on; a window lights in the village |
+| Too early | Tips left, looking about. On the wheel an orange arrow runs forward from where you tapped to the mark |
+| Too late | Sags right, yawning. A blue arrow runs back to the mark |
+| No note there, wrong bell | A dead clunk and a shy face; a shake of the head and "not me!" |
+| Your loops go by | The sun sinks, all the way down by the end of the third |
+| Last note in | The sun comes back up, the tower rocks through the lap, birds leave, a last chord on all the bells. Three stars: a high bell on top, and stars |
+| Out of loops | They drop off to sleep one after another, and the missed notes show pale on the wheel |
 
-**Files.** `ChimePieces.tsx`, `Chime.tsx`. The swing comes from the audio clock (`beatClock` in `sound.ts`), not from a CSS timer, or it drifts away from what you hear. **Keep the wheel:** it's what shows where in the bar a note falls.
+**Must not give anything away.** The show never holds the groove. It is told about a note only while Pi plays it or once you have locked it, so while you play, two grooves with the same locked notes are the same picture (`chimeShow.test.ts`).
 
-**Done when.** With the sound off you can still follow the groove by eye while Pi plays it.
+**The clock.** `src/lib/beat.ts` books sounds ahead on the audio clock and tells the picture what is being heard now, with the speaker's own delay taken off. Taps are judged on that same time, from when the finger came down. If the audio stops, time goes on. A right first tap that lands just before your turn begins now locks, where it only rang before; a wrong one there still costs nothing. Otherwise the rules, stars and XP are as they were.
+
+**It reads with the sound off.** A script that saw only the painted frames wrote down Pi's groove right in 48 of 48 grooves, and in 30 of 30 with reduced motion, where a bell leans and holds for a moment instead of swinging.
+
+**Not known.** Nobody has seen it on a phone or heard its new sounds. Painting takes about 6 ms a frame at 540 px without a graphics chip.
+
+**Ideas left.** The other two looks, *Music machine* (the wheel turns, and its pegs pull the bells' ropes) and *Bell ringers* (Chaser's sweets on the ropes, lifted off the floor by their bells), are playable in the lab at `2fc3de0`.
 
 ---
 
@@ -458,9 +474,11 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Fill-in
-**Status:** 💡 · **Wave:** 5 · **Today:** 3 of 12 · **Route:** D · **Size:** S
+**Status:** 🔨 heavy type built, waiting to be merged · **Wave:** 5 · **Today:** 3 of 12 · **Route:** D · **Size:** S
 
-**Today.** `Grid`, `CardStrip` and `Progress` in `FillinPieces.tsx`. Pick a word card and the gaps it fits pulse. Tap one and its letters drop in, a note each. Tidy and very quiet.
+**Built.** Words are strips of metal letters on a hook with their length, in the tray. A held strip lifts and swings; a dragged one hangs from the finger, swings as you move, and turns to hang down over a gap that runs down (tapping still works). It lands one block per letter, 75 ms apart, each with its own knock (`sfx.typeKnock`), and a letter it shares with a word already there rings (`sfx.typeRing`). A clash: only the disagreeing letters bump heads, then the strip slides back to the tray. Full: a roller inks the grid, the paper comes down once (`sfx.typePress`), and the results show the printed sheet. Gap glow is unchanged and no strip is marked. Not yet seen or heard by the user.
+
+**Before.** `Grid`, `CardStrip` and `Progress` in `FillinPieces.tsx`. Pick a word card and the gaps it fits pulse. Tap one and its letters drop in, a note each. Tidy and very quiet.
 
 **Idea: heavy type.** Words are strips of metal letters. Pick one up and it hangs from your finger, swinging a little. Near a gap that runs downward, it turns to match. It lands letter by letter like a row of falling blocks, each with its own knock, and a crossing letter rings because two words agree on it.
 
@@ -613,7 +631,7 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Mines
-**Status:** 💡 · **Wave:** 5 · **Today:** 7 of 12 · **Route:** D, as it is · **Size:** S
+**Status:** ✅ #216 · **Wave:** 5 · **Today:** 7 of 12 · **Route:** D, as it is · **Size:** S
 
 **Today.** Candy bombs with a fuse and a pop, hearts, a board that shakes (`CandyBomb`, `Cell`, `Jolt` in `MinesPieces.tsx`), and bombs that turn into wrapped candies when you win.
 
@@ -624,7 +642,36 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 - **A long Sweet streak:** the digs ring higher and the crumbs get bigger, because those are cells you *proved*. A lucky guess gets a plain pop.
 - **The last safe cell:** half a beat of quiet before the bombs turn into candies.
 
-**Files.** `MinesPieces.tsx`. **Don't** let anything on the board behave differently near a bomb, not even while your finger rests there. **Done when** opening eight cells at once is a treat and takes under 0.5 s.
+**Files.** `minesShow.ts` (what happens), `minesGarden.ts`, `minesDrawn.ts`, `MinesStage.tsx`, `Mines.tsx`, `src/lib/minesRound.ts`, `src/lib/minesDig.ts`. `src/lib/mines.ts` untouched. **Don't** let anything on the board behave differently near a bomb, not even while your finger rests there. **Done when** opening eight cells at once is a treat and takes under 0.5 s.
+
+**Built:** the mole's garden, picked by the user over a honeycomb mine and sugar glass. A mole that pushes up one sod after another *is* the zip. A flat garden stands in where 3D can't be shown. Nobody is told where a bomb is, not even the mole: it looks at the cell you touched last, and comes up only where a lid is going anyway.
+
+| | |
+|---|---|
+| **Place** | A wooden bed of turf, and the mole who lives under it |
+| **Light** | Low sun from the left, early. In the dark theme, the last of the evening |
+| **Material** | Grass over crumbly soil |
+| **Camera** | From straight above. The board faces you dead on, so cells stay square and numbers flat ("Route D, as it is"). Only what comes off it uses the depth, and with the phone's tilt the numbers stay put while the rest slides |
+| **Costs** | 143 KB, plus the 188 KB of Pi and Ip already in the app. About 100,000 triangles at rest and 170,000 at the busiest moment (Nim at rest: 89,000) |
+
+| Moment | Before | Now |
+|---|---|---|
+| Dig one | Two halves slide apart | The lid cracks, its pieces flip up and tumble away. 0.42 s |
+| Many at once | Outwards in rings | One after another: round a number like a clock, outwards from a tap. The last lid is gone after 0.47 s, however many there are |
+| A Sweet streak | Two notes from the third on | Every proved dig rings a step higher and throws more and bigger crumbs |
+| A lucky guess | Three notes and a "?" | A plain pop. No ring, no crumbs, and the "?" stays |
+| A flag | Drops in | A thunk, the lid squashes, and the flag flutters |
+| A bomb | Fuse, then pop | Fuse, everything holds still for 0.2 s, then it goes off and the lids near it jump |
+| A tap while a fuse burns | Fine | Kept, and it hurries the fuse along |
+| The last safe cell | Bombs turn to sweets at once | 0.28 s of quiet, then one sweet after another, and they all hop into the basket |
+| A tap that does nothing | A shake of the number | The lid or the number shakes, with a low knock |
+| Left alone | A shine sweeps over the board | The mole blinks, sniffs and looks about |
+
+**Giving nothing away.** A show only gets what `seenOf` in `src/lib/minesDig.ts` hands it: no bombs, and a number only where its cell is open. A test touches every cell of a board and of the same board with its bombs moved, and every picture and sound is the same. The order of a zip comes from places alone. Daisies follow an even pattern, so nobody takes one for a sign.
+
+**The sound of a guess.** [`docs/sound/games.md`](../sound/games.md) said a dig must sound the same whether or not it was a guess. The user's newer words are above: proved digs ring, a guess pops. It comes only after the cell is open, when the page already says in words that it was lucky, and it is worked out from what the player can see, so it tells nothing new.
+
+**Found on the way.** A number must not come up through the mole's face, so the mole is gone before it shows. Nobody has felt this on a phone, measured its speed or heard its sounds yet.
 
 ---
 
