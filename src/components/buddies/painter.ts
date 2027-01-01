@@ -69,6 +69,8 @@ uniform vec4 PU; uniform sampler2D P; uniform vec3 C,E,L,SUN,SKY,FLOOR,FOG,IN; u
 uniform vec4 SA,SD,LA[8]; uniform vec3 LB[8]; uniform int LN;
 // What it is made of: 0 anything, 1 frosted glass, 2 water; then the water's time, and the colour high in the sky.
 uniform vec2 KD; uniform vec3 TP;
+// A picture the sun shines through, such as leaves or a window: how big it is, where it lies and how strong; and how far off things begin to fade and are gone.
+uniform vec4 GB; uniform sampler2D GP; uniform vec2 HZ;
 float noise(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 // Points on a sunflower, turned a little differently at every dot, so no edge shows.
 vec2 seed(int i,float n,float a){ float r=sqrt((float(i)+.5)/n), t=float(i)*2.39996+a; return vec2(cos(t),sin(t))*r; }
@@ -87,6 +89,7 @@ void main(){
       sh=mix(1.,sh,smoothstep(0.,.45,hit/float(T.x))); }
   }
   float beam=1.; if(SD.w>0.) beam=smoothstep(SA.w,mix(SA.w,1.,.4),dot(normalize(w-SA.xyz),SD.xyz));
+  if(GB.w>0.) beam*=mix(1.,texture(GP,(w.xz-L.xz*(w.y/L.y))*GB.x+GB.yz).r,GB.w);
   float d=dot(N,L), soft1=U.x<0.?v.a:1., ao=U.x<0.?1.:mix(.45,1.,v.a), dry=U.x<0.?0.:1.-smoothstep(.15,.4,U.x*g), edge=1.-max(dot(N,V),0.);
   // The hush under and between two big round heads, worked out from their size and distance.
   float hush=1.; for(int i=0;i<2;i++){ vec3 q=B[i].xyz-w; float far=length(q), r=B[i].w; if(r>0.&&far>r*1.12) hush*=1.-.5*clamp(dot(N,q/far),0.,1.)*r*r/(far*far)*smoothstep(1.12,1.5,far/r); }
@@ -113,7 +116,7 @@ void main(){
   r=mix(r,c*(.42+smoothstep(-.45,.15,F.y)*.6+smoothstep(.2,.75,F.y)*.7)*mix(.6,1.,ao)+SUN*smoothstep(.78,.97,dot(F,L))*1.1*beam,metal);
   // The big soft lamp, seen in whatever is wet; on dry things only a sheen is left of it.
   float lamp=smoothstep(.84,.985,dot(F,L)); r+=SUN*(lamp*.62*wet+pow(max(dot(N,normalize(L+V)),0.),9.)*.07*dry)*mix(.25,1.,sh)*beam*ao+SKY*pow(edge,4.)*.4*wet*ao;
-  r=mix(r,c*1.3,U.y); r=mix(r,FOG*FOG,smoothstep(15.,34.,length(E-w))*(1.-U.y));
+  r=mix(r,c*1.3,U.y); r=mix(r,FOG*FOG,smoothstep(HZ.x,HZ.y,length(E-w))*(1.-U.y));
   // Bright things ease up to white.
   r=mix(r,.84+.16*(1.-exp(-(r-.84)/.16)),step(.84,r)); o=vec4(sqrt(max(r,0.))+(grain-.5)/200.,1.)*U.z*soft1;
 }`
@@ -212,7 +215,9 @@ export class CastPainter implements Brush {
     gl.uniform4fv(this.u(p, 'B[0]'), Array.from({ length: 8 }, (_, i) => this.heads[i] ?? 0)); if (this.size < 1024) gl.uniform2i(this.u(p, 'T'), 4, 7); else gl.uniform2i(this.u(p, 'T'), 8, 14)
     gl.uniformMatrix4fv(this.u(p, 'VP'), false, lens.vp); gl.uniformMatrix4fv(this.u(p, 'LP'), false, LP)
     for (const [k, v] of [['E', lens.eye], ['L', L], ['SUN', mood.sun], ['SKY', mood.sky], ['FLOOR', mood.floor], ['FOG', mood.low], ['TP', mood.top]] as const) gl.uniform3fv(this.u(p, k), v)
-    const { spot, lamps = [] } = mood
+    const { spot, gobo, haze = [15, 34], lamps = [] } = mood, leaves = gobo && this.wear(gobo.name)
+    if (gobo && leaves) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, leaves); gl.activeTexture(gl.TEXTURE2); gl.uniform4f(this.u(p, 'GB'), 1 / gobo.size, ...gobo.at, gobo.strong) } else gl.uniform4f(this.u(p, 'GB'), 0, 0, 0, 0)
+    gl.uniform1i(this.u(p, 'GP'), 3); gl.uniform2f(this.u(p, 'HZ'), ...haze)
     if (spot) { gl.uniform4f(this.u(p, 'SA'), ...spot.at, Math.cos(spot.wide)); gl.uniform4f(this.u(p, 'SD'), ...unit(sub(spot.to, spot.at)), 1) } else gl.uniform4f(this.u(p, 'SD'), 0, 0, 0, 0)
     gl.uniform1i(this.u(p, 'LN'), Math.min(8, lamps.length)); lamps.slice(0, 8).forEach((q, k) => { gl.uniform4f(this.u(p, `LA[${k}]`), ...q.at, q.reach); gl.uniform3f(this.u(p, `LB[${k}]`), ...q.colour) })
     const paint = (i: Item) => {

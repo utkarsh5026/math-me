@@ -52,7 +52,7 @@ export interface Options {
   pose?: { laid?: readonly Domino[]; painted?: boolean; pending?: number | null; marked?: readonly number[]; proof?: Verdict | null }
 }
 
-interface Tile { who: number; coat: Coat; a: number; b: number; p: Pose; /** A hop, and how fast it goes. */ h: number; v: number; mood: Mood | null; moodFor: number; look: { x: number; y: number } | null; at: number; dur: number; from: Pose; to: Pose; high: number; ease: 'fall' | 'soft'; then?: () => void; }
+export interface Tile { who: number; coat: Coat; a: number; b: number; p: Pose; /** A hop, and how fast it goes. */ h: number; v: number; mood: Mood | null; moodFor: number; look: { x: number; y: number } | null; at: number; dur: number; from: Pose; to: Pose; high: number; ease: 'fall' | 'soft'; then?: () => void; }
 const dirOf = (b: Board, from: number, to: number) => Math.atan2(Math.floor(to / b.w) - Math.floor(from / b.w), (to % b.w) - (from % b.w))
 const turn = (a: number, b: number, whole = Math.PI * 2) => { let d = (b - a) % whole; if (d > whole / 2) d -= whole; if (d < -whole / 2) d += whole; return d }
 
@@ -67,37 +67,37 @@ export class DominoShow {
   marked = new Set<number>()
   private readonly o: Options
   private readonly full: () => boolean
-  private readonly clock = new Clock()
+  readonly clock = new Clock()
   private readonly dice = seeded(5)
-  private readonly bits = new Bits(this.dice)
+  readonly bits = new Bits(this.dice)
   private ids = 0
   /** What the page shows about the board, as it is right now. */
   now() { return { state: this.state, laid: this.tiles.map((t): Domino => [t.a, t.b]), held: this.held?.a ?? null, marked: this.marked.size, stuck: this.stuckNow } }
   private press: { cell: number; x: number; y: number; fresh: boolean; moved: boolean; add: boolean } | null = null
   /** The way the held one is asked to lean, and whether it can go there. */
   private aim: { a: number; t: number; cell: number; ok: boolean } | null = null
-  private lonely: number[] = []
-  private lonelyAt = 0
+  lonely: number[] = []
+  lonelyAt = 0
   /** How far the chessboard colours have washed in. */
-  private paint = 0
+  paint = 0
   private awake = 1
   private since = 0
-  private lit: { many: Set<number>; few: Set<number> } | null = null
-  private links: [number, number][] = []
-  private left = new Set<number>()
-  private cam = { k: 1, dur: 0.5, from: null as View | null, to: 'play' as 'play' | 'top' | 'ride' }
-  private view: View | null = null
+  lit: { many: Set<number>; few: Set<number> } | null = null
+  links: [number, number][] = []
+  left = new Set<number>()
+  cam = { k: 1, dur: 0.5, from: null as View | null, to: 'play' as 'play' | 'top' | 'ride' }
+  view: View | null = null
   private W = 360
   private H = 342
-  private fall: { f: Fall; who: Tile[]; } | null = null
-  private readonly bellAt: { x: number; y: number; swing: number; v: number }
-  private pi: { mood: PiMood; up: number; hop: number } = { mood: 'ok', up: 0, hop: 0 }
+  fall: { f: Fall; who: Tile[]; } | null = null
+  readonly bellAt: { x: number; y: number; swing: number; v: number }
+  pi: { mood: PiMood; up: number; hop: number } = { mood: 'ok', up: 0, hop: 0 }
   private idle = 2
-  private blink = 0
+  blink = 0
   /** Those that stand on the table from boards before. */
-  private line: Tile[] = []
-  private readonly slots: { x: number; y: number; a: number }[] = []
-  private readonly bellSpot: { x: number; y: number }
+  line: Tile[] = []
+  readonly slots: { x: number; y: number; a: number }[] = []
+  readonly bellSpot: { x: number; y: number }
 
   constructor(o: Options) {
     this.o = o; const board = this.board = o.board; this.full = o.full ?? (() => true)
@@ -122,7 +122,7 @@ export class DominoShow {
   // ---------- small helpers ----------
 
   private make(coat: number, a: number, b: number, p: Pose): Tile { return { who: this.ids++, coat: COATS[coat % COATS.length], a, b, p, h: 0, v: 0, mood: null, moodFor: 0, look: null, at: 0, dur: 0, from: p, to: p, high: 0, ease: 'soft' } }
-  private mid(i: number) { return { x: (i % this.board.w) + 0.5, y: Math.floor(i / this.board.w) + 0.5 } }
+  mid(i: number) { return { x: (i % this.board.w) + 0.5, y: Math.floor(i / this.board.w) + 0.5 } }
   open = (i: number) => i >= 0 && !this.board.hole[i] && !this.tiles.some(t => t.a === i || t.b === i)
   get covered() { return this.tiles.length * 2 }
   get stuckNow() { return this.lonely.length > 0 }
@@ -160,7 +160,7 @@ export class DominoShow {
     const l = Math.min(...q.map(p => p.x)), r = Math.max(...q.map(p => p.x))
     return { left: `${(l / w) * 100}%`, top: `${(q[0].y / h) * 100}%`, width: `${((r - l) / w) * 100}%`, height: `${((q[2].y - q[0].y) / h) * 100}%` }
   }
-  private eye() { return new Eye(this.view ?? this.wanted(), this.W, this.H) }
+  eye() { return new Eye(this.view ?? this.wanted(), this.W, this.H) }
   cellAt(px: number, py: number) { const p = this.eye().floor(px, py), c = Math.floor(p.x), r = Math.floor(p.y), { w, h } = this.board; return c < 0 || r < 0 || c >= w || r >= h ? -1 : r * w + c }
 
   down(px: number, py: number) {
@@ -238,7 +238,7 @@ export class DominoShow {
     this.tell({ k: 'stand' }); if (!this.calm) this.idle = 3
   }
   private putAway(quiet = false) { const t = this.held; if (!t) return; this.held = null; this.fly(t); if (!quiet) this.tell({ k: 'lift' }) }
-  private leaving: Tile[] = []
+  leaving: Tile[] = []
   private fly(t: Tile) { this.leaving.push(t); this.feel(t, 'wow', 9); this.go(t, { ...t.p, z: t.p.z + 0.9, t: t.p.t * 0.35, k: 0.25 }, 0.18, 0, 'soft', () => { this.leaving = this.leaving.filter(x => x !== t) }) }
 
   /** Lays one. The state is right at once; the domino falls after. */
@@ -441,7 +441,7 @@ export class DominoShow {
     this.idle -= d
     if (this.idle < 0 && this.tiles.length) { this.idle = 1.6 + this.dice() * 2.4; const t = this.tiles[Math.floor(this.dice() * this.tiles.length)]; if (!t.mood) this.feel(t, 'peek', 1.1, { x: this.dice() * 2 - 1, y: this.dice() * 2 - 1 }) }
   }
-  private feelOf(t: Tile): Feel {
+  feelOf(t: Tile): Feel {
     const by = this.state === 'play' && t.a >= 0 && t !== this.held ? this.lonely.find(i => nbrs(this.board, i, j => !this.board.hole[j]).some(j => j === t.a || j === t.b)) : undefined
     if (by !== undefined && !t.mood) { const l = this.towards(t, this.mid(by)); return { mood: 'worry', lx: l.x, ly: l.y } }
     return { mood: t.mood ?? 'sleep', lx: t.look?.x ?? 0, ly: t.look?.y ?? 0 }
@@ -449,9 +449,10 @@ export class DominoShow {
 
   // ---------- painting ----------
 
+  /** Stands the camera for a canvas of this size. */
+  seat(w: number, h: number) { if (this.W !== w || this.H !== h || !this.view) { this.W = w; this.H = h; this.view = this.wanted(); this.cam.k = 1 } return this.eye() }
   draw(c: Ctx, w: number, h: number) {
-    if (this.W !== w || this.H !== h || !this.view) { this.W = w; this.H = h; this.view = this.wanted(); this.cam.k = 1 }
-    const eye = this.eye(), col = this.dark ? NIGHT : DAY, q = this.clock.shake ** 2, s = this.clock.t * 60
+    const eye = this.seat(w, h), col = this.dark ? NIGHT : DAY, q = this.clock.shake ** 2, s = this.clock.t * 60
     c.save(); c.fillStyle = col.sky; c.fillRect(0, 0, w, h); c.lineJoin = c.lineCap = 'round'; c.translate(Math.sin(s * 1.7) * q * w * 0.02, Math.cos(s * 2.3) * q * w * 0.02)
     this.table(c, eye, col); this.tray(c, eye, col)
     const every = [...this.tiles, ...this.line, ...this.leaving, ...(this.held ? [this.held] : [])].filter(t => t.p.k > 0.02 && this.shown(eye, t.p))
@@ -471,7 +472,7 @@ export class DominoShow {
     this.over(c, eye); this.bits.draw(c, eye); this.bits.drawWords(c, eye, w, h); c.restore()
   }
   private shown(eye: Eye, p: { x: number; y: number; z: number }) { if ((p.y - eye.v.y) * eye.sin + (p.z - eye.v.z) * eye.cos > eye.v.dist - 1.6) return false; const q = eye.p(p.x, p.y, p.z + 0.5), m = q.f * 2.6; return q.x > -m && q.x < this.W + m && q.y > -m && q.y < this.H + m }
-  private washed(i: number) { return clamp(this.paint * 3.2 - (waveIndex(this.board, i) / (this.board.w + this.board.h)) * 2.2, 0, 1) }
+  washed(i: number) { return clamp(this.paint * 3.2 - (waveIndex(this.board, i) / (this.board.w + this.board.h)) * 2.2, 0, 1) }
 
   private table(c: Ctx, eye: Eye, col: typeof DAY) {
     const v = eye.v, x0 = Math.floor((v.x - 14) / 2.4), y1 = v.y + Math.min(7, v.dist * 0.55), y0 = v.y - 26
@@ -512,7 +513,7 @@ export class DominoShow {
       if (this.left.has(i)) this.sign(c, eye, X, y, '?')
     }
   }
-  private shiver() { const t = this.clock.t - this.lonelyAt; return this.calm || t < 0 ? 0 : Math.sin(t * 46) * 0.05 * (Math.exp(-t * 3.4) + (t % 2.6 < 0.35 ? 0.45 : 0)) }
+  shiver() { const t = this.clock.t - this.lonelyAt; return this.calm || t < 0 ? 0 : Math.sin(t * 46) * 0.05 * (Math.exp(-t * 3.4) + (t % 2.6 < 0.35 ? 0.45 : 0)) }
   private ringed(c: Ctx, eye: Eye, x: number, y: number, col: string, wide: number, a = 1, dash = false) { const f = eye.p(x, y).f; plate(c, eye, x + 0.09, y + 0.11, x + 0.91, y + 0.91, 0.004, 0.14); c.strokeStyle = col; c.lineWidth = f * wide; c.globalAlpha = a; if (dash) c.setLineDash([f * 0.13, f * 0.11]); c.stroke(); c.setLineDash([]); c.globalAlpha = 1 }
   private sign(c: Ctx, eye: Eye, x: number, y: number, s: string) {
     const p = eye.p(x + 0.5, y + 0.53), f = p.f

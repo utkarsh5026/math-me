@@ -66,6 +66,20 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 **Status:** ✅ #175, the **Big run** look, picked by the user from three in the lab · **Wave:** 1 · **Was:** 6 of 12, **now:** 11 · **Route:** A, the table camera, rising to straight above · **Size:** L
 
+**In Blender:** 🧪 two worlds in the lab (`/lab/dominoes-blender`) beside today's look, all on the same show and the real rules, with buttons for each big moment. Waiting for the user to choose.
+
+| | Bedtime (the pick) | Fig tree |
+|---|---|---|
+| Place | A big bed: quilt, pillows, and picture books for the line to stand on | A stone table in a small square with houses |
+| Light | Low early sun through a window, a moon lamp after dark | Moving leaf shade, lanterns after dark |
+| Material | Soft satin dominoes, bedding | Clay with glazed faces, stone |
+| Camera | Rides behind the line towards the headboard | Swings round to see the line from the side |
+| Colours | Butter, marigold, white, sage | Olive, terracotta, chalk |
+| The end | An alarm clock goes off at 7 | A brass bell rings in an arch |
+| Models and pictures | About 120 KB | About 95 KB |
+
+Bedtime is the pick because the place explains the sleepy faces, and gives the last domino something worth setting off. Fig tree also comes close to Wrap, which shipped while these were being made: both are clay, glaze and terracotta, seen from a camera turned to one side. If Fig tree is picked, its material and colours have to change first. It draws about twice as many triangles as Fig tree, most of them in the quilt, so the quilt is the first thing to thin if a phone struggles. Neither has been tried on a real phone. Sounds are still today's.
+
 **Before.** `DominoBoard` in `DominoesPieces.tsx`: candy tiles spring onto a flat grid with a puff of dust, uncoverable squares show a `!`, and a win tips each domino by 16 degrees in a wave and back (`waveIndex`, `TOPPLE_GAP`). The proof is the best part: chessboard colours wash in and every square finds a partner.
 
 **What's flat.** The word "domino" promises one thing, standing them up and knocking them over. The win hints at it: the tiles lean where they lie and spring back.
