@@ -21,7 +21,10 @@ export interface Scene {
   /** Whether Pi's golden π is off its head just now. */ bare?: (t: number) => boolean
   /** Whatever the cues can't say (a hand on something), set every moment before they move. */ act?: (t: number, pi: PiBody, ip: PiBody) => void
   /** The scene's own things, drawn after the two of them. */ draw?: (P: Pen, t: number, pi: PiBody, ip: PiBody) => void
+  /** What they say, in a bubble over the head: when, who, the words, and for how long (until they next speak, or 1.8 seconds). */ says?: readonly Line[]
+  /** Drawn flat over the picture, after the bubbles' turn: `see` gives where a point of the scene is, 0 to 1 across and down, and its size. */ sketch?: (c: CanvasRenderingContext2D, t: number, w: number, h: number, see: (p: V3) => { x: number; y: number; s: number }) => void
 }
+export type Line = readonly [at: number, who: 'pi' | 'ip', words: string, secs?: number]
 /** Where Pi waits, and the edge of the picture. */
 export const SPOT: readonly [number, number] = [-1.2, 0.3]
 const [X, Z] = SPOT, OFF = 3.6, REST = 0.18

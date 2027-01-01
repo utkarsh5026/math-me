@@ -6,6 +6,10 @@ import { useBuddies } from '../components/buddies/useBuddies'
 import { setThemePref, useTheme } from '../lib/theme'
 import { sfx } from '../lib/sound'
 import { MORE, WHAT } from './idleScenes'
+import props from './blender/scenes.bin?url'
+
+/** The new scenes' own models (blender/scenes.py), fetched with Pi and Ip. */
+const extra = () => import('../components/buddies/painter').then(p => p.loadModels(props))
 
 /**
  * A bench for Home's idle scenes: play any of them at once while writing a new
@@ -14,7 +18,7 @@ import { MORE, WHAT } from './idleScenes'
  * `?play=kite` (or any scene's name) opens the page and plays that one.
  */
 export default function Scenes() {
-  const dark = useTheme() === 'dark', { canvas, show, failed } = useBuddies(b => new b.HomeShow(), { dark, now: true }), [on, setOn] = useState(''), [ask] = useSearchParams()
+  const dark = useTheme() === 'dark', { canvas, show, failed } = useBuddies(b => new b.HomeShow(), { dark, now: true, also: extra }), [on, setOn] = useState(''), [ask] = useSearchParams()
   useEffect(() => { if (show) show.onBusy = b => { if (!b) setOn('') } }, [show])
   const play = (s: Scene) => {
     // Some belong to the day or the night, so the sky changes first and the scene waits for it.

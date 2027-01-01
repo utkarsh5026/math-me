@@ -98,6 +98,17 @@ export class SiteShow extends PiShow {
   }
 }
 
+/** Words in a round bubble with a tail down to whoever says them, kept inside the picture. Ip's is lilac, Pi's white. */
+function bubble(c: CanvasRenderingContext2D, words: string, x: number, y: number, w: number, h: number, ip: boolean, k: number) {
+  if (k <= 0) return
+  const f = Math.round(clamp(h * 0.06, 13, 22)); c.save(); c.font = `700 ${f}px Fredoka, sans-serif`
+  const pw = c.measureText(words).width + f * 1.2, ph = f * 1.75, bx = clamp(x - pw / 2, 4, w - pw - 4), by = clamp(y - ph - f * 0.7, 4, h - ph - 4), tip = clamp(x, bx + ph * 0.5, bx + pw - ph * 0.5)
+  c.translate(tip, by + ph); c.scale(0.6 + k * 0.4, 0.6 + k * 0.4); c.translate(-tip, -(by + ph)); c.globalAlpha = k
+  c.beginPath(); c.roundRect(bx, by, pw, ph, ph / 2); c.moveTo(tip - f * 0.38, by + ph - 1); c.lineTo(clamp(x, tip - f, tip + f), by + ph + f * 0.6); c.lineTo(tip + f * 0.38, by + ph - 1)
+  c.fillStyle = ip ? '#f3e6ff' : '#ffffff'; c.strokeStyle = ip ? '#9b6fd0' : '#c9b8f0'; c.lineWidth = 2; c.lineJoin = 'round'; c.stroke(); c.fill()
+  c.fillStyle = ip ? '#5a2f86' : '#3f3580'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(words, bx + pw / 2, by + ph / 2 + f * 0.06); c.restore()
+}
+
 /** The sky as the sun goes down: day, a peach evening, then a warm night. */
 const blend = (a: readonly number[], b: readonly number[], k: number) => a.map((x, i) => lerp(x, b[i], k)) as unknown as V3
 const EVENING: Mood = { sun: [0.72, 0.42, 0.26], sky: [0.6, 0.5, 0.56], floor: [0.62, 0.44, 0.44], top: rgb('#f7a6a0'), low: rgb('#ffd9a0'), light: [0.9, 0.55, 0.7] }
@@ -132,7 +143,7 @@ export class HomeShow extends PiShow {
   private stand() { follow(this.pi, [[0, SPOT[0], SPOT[1], undefined, 0.18]], 1, 1); this.pi.led = false }
   private get changing() { return this.night >= 0 && this.night !== (this.dark ? 1 : 0) }
   /** Ip vanishes in a puff when something more important happens. */
-  private stop(rest = 6) { if (this.scene) { if (this.shown) { this.puff = 0; this.puffAt = this.twin.at } this.scene = null; this.onBusy?.(false) } this.pi.bare = false; this.pi.grab = this.twin.grab = null; this.rest = this.t + rest; this.stand() }
+  private stop(rest = 6) { if (this.scene) { if (this.shown) { this.puff = 0; this.puffAt = this.twin.at } this.scene = null; this.onBusy?.(false) } this.pi.bare = this.twin.bare = false; this.pi.grab = this.twin.grab = null; this.pi.talking = this.twin.talking = false; this.rest = this.t + rest; this.stand() }
   private get shown() { return !!this.scene && Math.abs(this.twin.at[0]) < this.half + 0.6 && this.twin.at[1] > -2.2 }
   /** Pi feels something for a moment, then goes back to waiting for you. */
   say(f: Feel, secs = 3) { if (!this.changing) this.queued = null; this.stop(secs + 4); this.pi.set(f); this.until = this.t + secs }
@@ -168,14 +179,33 @@ export class HomeShow extends PiShow {
       if (s.name === 'steal') pi.bare = t > 2.7 && t < 7.3
       if (s.bare) pi.bare = s.bare(t)
       s.act?.(t, pi, twin)
+      if (s.says) { const on = this.lines(); pi.talking = on.some(l => l.who === 'pi'); twin.talking = on.some(l => l.who === 'ip') }
       const seen = this.shown, sky = s.watch?.(t), bug = s.name === 'butterfly' ? flutterAt(t) : s.eye?.(t) ?? null, see = (b: PiBody, o: V3): readonly [number, number] => { const [x, y, z] = b.at; return [clamp(Math.atan2(o[0] - x, Math.max(0.3, o[2] - z + 1.2)) - b.yaw * 0.6, -1, 1), clamp((o[1] - y) * 0.9, -1, 1)] }
       pi.look = sky ?? (bug ? see(pi, bug) : seen ? see(pi, twin.at) : [0, 0]); twin.look = sky ?? (bug ? see(twin, bug) : see(twin, pi.at))
-      if (t > s.secs) { this.scene = null; this.rest = this.t + 4.5; this.stand(); pi.bare = false; pi.grab = twin.grab = null; if (pi.feel !== 'wait') pi.set('wait'); this.onBusy?.(false) }
+      if (t > s.secs) { this.scene = null; this.rest = this.t + 4.5; this.stand(); pi.bare = twin.bare = false; pi.grab = twin.grab = null; pi.talking = twin.talking = false; if (pi.feel !== 'wait') pi.set('wait'); this.onBusy?.(false) }
     } else {
       if (!calm && !this.changing && !this.until && this.t > this.rest) { if (this.queued) { const n = this.queued; this.queued = null; this.play(n) } else this.next() }
       const o = this.orb(to ? 1 - this.night < 0.5 : this.night > 0.5); pi.look = this.changing ? [clamp(o[0] * 0.3 + 0.4, -1, 1), clamp(o[1] * 0.35, -0.4, 0.9)] : this.at ?? [0.25, 0.1]
     }
     pi.update(dt); twin.update(dt)
+  }
+  /** What they say in the scene just now: the newest line of each of them, and how far its bubble has popped open, 0 to 1. */
+  lines(): { who: 'pi' | 'ip'; words: string; k: number }[] {
+    const s = this.scene; if (!s?.says) return []
+    const t = this.t - this.at0, out: { who: 'pi' | 'ip'; words: string; k: number }[] = []
+    for (const who of ['pi', 'ip'] as const) {
+      let i = -1; s.says.forEach((q, j) => { if (q[1] === who && q[0] <= t) i = j })
+      if (i < 0) continue
+      const q = s.says[i]; if (t < q[0] + (q[3] ?? 1.8)) out.push({ who, words: q[2], k: clamp((t - q[0]) / 0.18, 0, 1) })
+    }
+    return out
+  }
+  override draw(c: CanvasRenderingContext2D, w: number, h: number) {
+    super.draw(c, w, h)
+    const s = this.scene; if (!s || this.pi.calm) return
+    const see = (p: V3) => this.lens.see(p)
+    s.sketch?.(c, this.t - this.at0, w, h, see)
+    for (const l of this.lines()) { const b = l.who === 'pi' ? this.pi : this.twin, p = see([b.at[0], b.at[1] + 0.8, b.at[2]]); bubble(c, l.words, p.x * w, p.y * h, w, h, l.who === 'ip', ease(l.k)) }
   }
   /** Where the sun (or the moon) is: over the top from left to right, one down as the other comes up. */
   private orb(moon: boolean): V3 { const k = Math.max(0, this.night), a = moon ? lerp(3.8, 2.18, ease(k)) : lerp(2.22, -0.65, ease(k)), c = Math.cos(a); return [c * (c > 0 ? 3.5 : 6), Math.sin(a) * 3.6 - (moon ? 1.05 : 0.72 + 0.33 * k), -6.6] }

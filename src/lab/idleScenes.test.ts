@@ -6,9 +6,12 @@ import { addModels, hasModel } from '../components/buddies/painter'
 import { SCENES } from '../components/buddies/scenes'
 import { HomeShow } from '../components/buddies/shows'
 import file from '../components/buddies/buddies.bin?url&inline'
+import props from './blender/scenes.bin?url&inline'
 import { MORE, WHAT } from './idleScenes'
 
 addModels(unpack(await new Response(new Blob([await (await fetch(file)).arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
+// The new scenes' own models, which the lab fetches with them (blender/scenes.py).
+addModels(await (await fetch(props)).arrayBuffer())
 
 /** What a test can see of a HomeShow: its camera. */
 type Seen = { aim(aspect: number): void; lens: { see(p: V3): { x: number; y: number; s: number } }; solids(P: Pen): void }
@@ -26,14 +29,14 @@ describe('the ten new idle scenes', () => {
       expect(Math.abs(s.ip[0][1]), s.name).toBeGreaterThan(3); expect(Math.abs(s.ip[s.ip.length - 1][1]), s.name).toBeGreaterThan(3)
     }
   })
-  it('draw only what the app ships, by day and by night, and hand back the golden pi and both hands at the end', () => {
+  it('draw only what the app ships or scenes.bin has, by day and by night, and hand back the golden pi and both hands at the end', () => {
     for (const x of MORE) for (const dark of [false, true]) {
       if (x.when && (x.when === 'night') !== dark) continue
       const s = new HomeShow(), names = new Set<string>(), pen: Pen = { draw: n => { names.add(n) } }
       s.dark = dark; for (let t = 0; t < 1; t += DT) s.update(DT)
       s.play(x); for (let t = 0; t < x.secs + 1; t += DT) { s.update(DT); (s as unknown as Seen).solids(pen) }
       for (const n of names) expect(hasModel(n) || shapeOf(n) !== undefined, `${x.name}: ${n}`).toBe(true)
-      expect([s.pi.bare, s.pi.grab, s.twin.grab], x.name).toEqual([false, null, null])
+      expect([s.pi.bare, s.twin.bare, s.pi.grab, s.twin.grab], x.name).toEqual([false, false, null, null])
     }
   })
   it('keep both of them in the picture while they are on, on a phone and on a wide card', () => {
@@ -61,7 +64,7 @@ describe('the ten new idle scenes', () => {
     for (const x of MORE) {
       const s = new HomeShow(); s.dark = x.when === 'night'; for (let t = 0; t < 1; t += DT) s.update(DT)
       s.play(x); for (let t = 0; t < x.secs / 2; t += DT) s.update(DT)
-      s.say('happy'); expect([s.pi.bare, s.pi.grab, s.twin.grab], x.name).toEqual([false, null, null])
+      s.say('happy'); expect([s.pi.bare, s.twin.bare, s.pi.grab, s.twin.grab], x.name).toEqual([false, false, null, null])
     }
   })
 })
