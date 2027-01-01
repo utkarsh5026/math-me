@@ -63,7 +63,8 @@ export default function SumTrailLadder({ clock, onDone }: { clock: boolean; onDo
     if (ended) return
     busy.current = true
     setEnded(why)
-    if (why === 'time') { sfx.retract(); react('aha') } else { sfx.wrong(); buzz(); react('oops') }
+    // Going past snaps the line on the board, with its own sound.
+    if (why === 'time') { sfx.retract(); react('aha') } else { if (why !== 'over') sfx.wrong(); buzz(); react('oops') }
     const st = stats.current
     later(1400, () => onDoneRef.current({ reached: ladderScore(target), made: st.made, why, clock, pops: st.pops, xp: st.xp, durationMs: performance.now() - startedAt.current }))
   }
@@ -97,7 +98,6 @@ export default function SumTrailLadder({ clock, onDone }: { clock: boolean; onDo
       setTarget(t => t + 1)
       setBurst(null)
       busy.current = false
-      later(260, sfx.fall)
     })
   }
 
@@ -134,7 +134,7 @@ export default function SumTrailLadder({ clock, onDone }: { clock: boolean; onDo
 
       <div className="relative">
         <TrailBoard board={board} ids={ids} chain={chain} over={over} tip={pen.tip} shake={shake} svgRef={pen.svg}
-          onDown={pen.down} onMove={pen.move} onUp={pen.up} src={src} burst={burst} sparks={sparks}
+          onDown={pen.down} onMove={pen.move} onUp={pen.up} src={src} burst={burst} sparks={sparks} target={target}
           wouldPop={!burst && !over && !ended ? pops(board, chain) : undefined}
           label={`Number grid, 4 by 4. Make ${target} with one line. Numbers row by row: ${board.join(', ')}.`} />
         {ended && (

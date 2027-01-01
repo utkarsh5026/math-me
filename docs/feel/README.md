@@ -92,7 +92,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Glow | 2 | 1 | 2 | 2 | 2 | 1 | 10 | [done](games-2-lift.md#glow) |
 | Liars | 2 | 1 | 2 | 2 | 2 | 0 | 9 | [done](games-2-lift.md#liars) |
 | Mines | 1 | 0 | 1 | 2 | 2 | 1 | 7 | [lift](games-2-lift.md#mines) |
-| Sum Trail | 1 | 0 | 1 | 2 | 2 | 1 | 7 | [lift](games-2-lift.md#sum-trail) |
+| Sum Trail | 1 | 0 | 1 | 2 | 2 | 1 | 7 | [done, #209](games-2-lift.md#sum-trail) |
 | Dominoes | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#dominoes) |
 | Wrap | 1 | 0 | 2 | 2 | 1 | 0 | 6 | [lift](games-2-lift.md#wrap) |
 | Loop | 2 | 1 | 2 | 2 | 2 | 0 | 9 | [done](games-2-lift.md#loop) |

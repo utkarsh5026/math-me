@@ -36,12 +36,14 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
-  { id: 'chime-tower', date: '2027-01-01', kind: 'update', to: '/chime', title: 'Chime is a bell tower',
-    text: 'Sleepy bells wake up and swing right on their notes, so you can watch the groove as well as hear it. Lock them all and the whole tower rocks.' },
   { id: 'ladder-climb', date: '2027-01-01', kind: 'update', to: '/ladder', title: 'Ladder goes up, up, up',
     text: 'Pi hauls itself onto every rung while the grass, the roof tops and the clouds sink away. Get to the top of a relay and you\'re up with the stars.' },
   { id: 'ladder-retry', date: '2027-01-01', kind: 'update', to: '/ladder', title: 'Try that ladder again',
     text: 'Missed par in Ladder? See the exact word where it slipped, then climb the same leg again for three stars.' },
+  { id: 'chime-tower', date: '2027-01-01', kind: 'update', to: '/chime', title: 'Chime is a bell tower',
+    text: 'Sleepy bells wake up and swing right on their notes, so you can watch the groove as well as hear it. Lock them all and the whole tower rocks.' },
+  { id: 'sumtrail-weight', date: '2026-12-31', kind: 'update', to: '/sumtrail', title: 'Sum Trail: numbers with weight',
+    text: 'The numbers knock and bounce as they fall now, and the longer your trail, the bigger the board jumps. Land right on the target and feel it click.' },
   { id: 'trace-caterpillar', date: '2026-12-31', kind: 'update', to: '/trace', title: 'Trace: a caterpillar',
     text: 'Your line is a caterpillar now. A word it likes, it curls up and hops into the garden. Find the hidden word and watch what it turns into.' },
   { id: 'hive-bee-meadow', date: '2026-12-31', kind: 'update', to: '/hive', title: 'Hive: a bee and a meadow',
