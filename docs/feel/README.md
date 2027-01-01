@@ -115,7 +115,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Adaptive | 0 | 0 | 1 | 1 | 1 | 0 | 3 | [rebuild](games-1-rebuild.md#the-drill-scene) |
 | Fill-in | 1 | 0 | 0 | 1 | 1 | 0 | 3 | [lift](games-2-lift.md#fill-in) |
 | Cryptic | 1 | 0 | 0 | 1 | 1 | 0 | 3 | [lift](games-2-lift.md#cryptic) |
-| Beat Tables | 0 | 0 | 0 | 1 | 0 | 1 | 2 | [rebuild](games-1-rebuild.md#beat-tables) |
+| Beat Tables | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#beat-tables) |
 | Make 24 | 2 | 2 | 2 | 1 | 2 | 1 | 10 | [done](games-2-lift.md#make-24) |
 | Bigger? | 0 | 0 | 0 | 1 | 0 | 0 | 1 | [rebuild](games-1-rebuild.md#bigger) |
 | Tricks | 0 | 0 | 0 | 1 | 0 | 0 | 1 | [rebuild](games-1-rebuild.md#the-drill-scene) |
@@ -217,6 +217,7 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
+- 2027-01-01 · #218 · **Beat Tables** is on a pier at sunset with a band that turns up as you keep the beat, from 2 to 11 of 12 by the builder's own count.
 - 2027-01-01 · #217 · **Wrap** became an oasis of burrows (picked from two lab worlds: Jelly works, Burrows), from 6 to 11 of 12 by the builder's own count. You see where somebody goes when they leave the board, so How to play no longer has to say it. A win finishes a handful of lines at once, and each had its own burst, so the sloppiest win was as loud as the best; bursts at the end are now for 3 stars only.
 - 2026-12-31 · #188 · **Liars** became a gallery of twenty different people who fidget while you think (picked from three lab looks: Gallery, House, Class photo), from 7 to 9 of 12 by the builder's own count. What they do can't depend on who lies: the show is never told, and a test swaps every kind and compares the frames. When a character mustn't give something away, don't promise it, leave it nowhere to come in.
 - 2027-01-01 · #216 · **Mines** became a mole's garden in 3D (picked from three lab looks: Mole's garden, Honeycomb mine, Sugar glass), from 7 to 11 of 12 by the builder's own count. Hide a secret at the door, not in every effect: the show is handed only what the player can see, so nothing in it can hint, and a test moves the bombs and compares every frame and sound.

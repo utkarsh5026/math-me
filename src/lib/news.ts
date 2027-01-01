@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'beat-pier', date: '2027-01-01', kind: 'update', to: '/beat', title: 'Beat Tables: band on the pier',
+    text: 'Play the sea-glass keys as the sun goes down. Five right in a row brings a bear, a frog, a cat or a bunny on stage. Can you get the whole band there?' },
   { id: 'mines-mole', date: '2027-01-01', kind: 'update', to: '/mines', title: 'A mole digs in Mines',
     text: 'Tap the grass and the mole pushes it up from below. Finish a number, tap it, and the rest goes like a zip.' },
   { id: 'fillin-type', date: '2027-01-01', kind: 'update', to: '/fillin', title: 'Fill-in: heavy metal type',

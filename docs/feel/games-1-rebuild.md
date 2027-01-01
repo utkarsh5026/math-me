@@ -239,7 +239,7 @@ Both play on today's show (`PancakeShow`), so the rules, par, hints and stars ar
 
 ## Beat Tables
 
-**Status:** 🧪 one look in the lab (`/lab/beat-tables-band`): a pier at sunset with the band's stage at its end, where the sun goes down as you play. The first three (a road, a music-box drum, a bandstand over flat lanes) shared the daylight and pastels of the finished games, so they were dropped · **Wave:** 2 · **Today:** 2 of 12 · **Route:** A, the road camera · **Size:** M
+**Status:** ✅ #218, the pier at sunset, picked by the user · **Wave:** 2 · **Was:** 2 of 12, **now:** 11 · **Route:** E, real 3D · **Size:** M
 
 **Today.** `XyloStage` in `BeatPieces.tsx`: candy bars slide down three lanes at an even speed onto a line, and tapping the right one plays the tune's next note. The tune is good. The screen is three white columns.
 
@@ -259,7 +259,21 @@ Both play on today's show (`PancakeShow`), so the rules, par, hints and stars ar
 
 **The careful bit.** The number on a bar has to be readable *when you need it*, not only at the end. Have the bars come into view already 22 pixels tall, and tune how far away the road begins until there's as much reading time as today. Timing is judged from the audio clock (`beatClock` in `sound.ts`), never from what's drawn, so nothing about scoring changes.
 
-**Files.** New `beatShow.ts`, `BeatStage.tsx`, the road half of [K3](kit.md#k3--the-two-cameras). The band can be `Pal` players, as `PatternBand.tsx` does. Rules and tune in `src/lib/beatTables.ts` untouched. **Tune the beat** stays.
+**Every moment.**
+
+| Moment | Before | Now |
+|---|---|---|
+| The count-in | The card counts 4 3 2 1 and hides the first sum until it is due | The first sum is up from the start, the count beside it |
+| A tap with no row near | The key dips | The mallet swings, the key dips, a tap sounds |
+| Right, on the beat | The bar shrinks away, a ring | It bursts into the key, stars splash, and a note flies to the band |
+| Right, a little off | The same with no ring | A smaller splash and no note |
+| Wrong key | The bar shakes | It goes grey and bounces off past you; the right one stays lit; Pi winces; the newest player loses the beat |
+| A row let go | The same words | The right one stays lit as it passes |
+| Five in a row | Nothing | Somebody leaps on stage and has a beat to themselves; a fish jumps |
+| Faster | A word | The word, and the whole band speeds up |
+| The end | Cut to the results | One last chord from whoever is there; fireworks for all four. A tap goes on |
+
+**Files.** `beatRun.ts` and `beatMusic.ts` in `src/lib/`; `beatShow.ts`, `beatBand.ts` and `BeatStage.tsx`. Rules and tune in `src/lib/beatTables.ts` untouched. **Tune the beat** stays.
 
 **Goes well with** "a clean run builds the band" from the research Doc, which is this scene plus the sound layers.
 

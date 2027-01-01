@@ -1,6 +1,6 @@
 """
 Packs the models the app itself uses: Pi and Ip into src/components/buddies/buddies.bin, Nim's table into src/components/nimTable.bin, Make 24's dough into src/components/targetDough.bin,
-Pancakes' picnic into src/components/pancakePicnic.bin, Curtain's theatre into src/components/curtainTheatre.bin, Past Me's garden into src/components/pastMeGarden.bin, the Dollar Game's pop-up book into src/components/dollarBook.bin, Wrap's oasis into src/components/wrapBurrows.bin, and Mines' garden into src/components/minesGarden.bin.
+Pancakes' picnic into src/components/pancakePicnic.bin, Curtain's theatre into src/components/curtainTheatre.bin, Past Me's garden into src/components/pastMeGarden.bin, the Dollar Game's pop-up book into src/components/dollarBook.bin, Wrap's oasis into src/components/wrapBurrows.bin, Mines' garden into src/components/minesGarden.bin, and Beat Tables' pier with its band into src/components/beatPier.bin.
 
     python src/lab/blender/pack.py        (needs numpy, not Blender)
 
@@ -71,6 +71,12 @@ if os.path.exists(os.path.join(HERE, 'mines.bin')):
 if os.path.exists(os.path.join(HERE, 'village.bin')):
     # The Dollar Game's script makes a clay village in a canyon too, which the app doesn't use.
     village = {k: v for k, v in read('village').items() if not k.startswith(('clay', 'canyon', 'saguaro', 'barrel', 'blossom', 'mesa', 'rock', 'plot', 'road', 'tuft', 'pot', 'pane', 'doorway', 'door', 'chimney', 'bulb'))}; pack(list(village), village, 'dollarBook.bin')
+if os.path.exists(os.path.join(HERE, 'beat.bin')):
+    # The band are Kitchen's animals, and the numbers are Make 24's. Every game's models share one list of names, so three that were taken get new ones.
+    cast, beat = read('cast'), read('beat'); anew = {'shell': 'bandShell', 'pool': 'glassPool', 'bulb': 'pierBulb'}
+    pier = {anew.get(k, k): ({**m, 'name': anew.get(k, k)}, v, i) for k, (m, v, i) in beat.items()}
+    pier |= {k: cast[k] for k in ['bearBody', 'catBody', 'frogBody', 'bunBody', 'bearHead', 'catHead', 'frogHead', 'bunHead', 'bunEar', 'bunFlop', 'paw']} | {f'n{d}': dough[f'n{d}'] for d in range(10)}
+    pack(list(pier), pier, 'beatPier.bin')
 if os.path.exists(os.path.join(HERE, 'wrap.bin')):
     # Wrap's script makes a jelly works too, which the app doesn't use.
     wrap = {k: v for k, v in read('wrap').items() if k not in ('wJelly', 'wRoller', 'wTread', 'wRing', 'wFloor', 'wSweets0', 'wSweets1', 'wJar', 'wCork', 'wPot', 'wPaddle', 'wPipe')}; pack(list(wrap), wrap, 'wrapBurrows.bin')
