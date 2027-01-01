@@ -157,7 +157,7 @@ What's to be read is the puzzle. Blender goes into who is watching, what you win
 | 💡 | **Bridges** | 9 | P | Island animals as soft toys (step C10) |
 | 💡 | **Shopkeeper** | 9 | P | The customers, and coins with weight (step C11) |
 | 💡 | **Boss Battle** | 11 | S | The bosses as big soft toys above the sum card |
-| 💡 | **Cut** | 10 | S | Ip on the other side of the building site. *#192 is putting Ip in now; start after it* |
+| 💡 | **Cut** | 10 | S | Ip on the other side of the building site. *Ip is in since #192, over the flat board; the rest of the site is still drawn* |
 | 💡 | **Pi cheats** | 6 | S | Glass jars that fill up. The cheat plays against you, so it should be Ip, and its paw takes the jar |
 | 💡 | **One Lie** | 8 | S | Pi on the lie detector, and the nose that grows |
 | 💡 | **Rule** | 9 | P | Bruno at his door, and the party behind it |

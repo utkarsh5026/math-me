@@ -92,6 +92,12 @@ export class PiBody {
   talking = false
   /** Wearing the winner's crown. It drops in from above and stays on through everything. */
   crown = false; private worn = 0
+  /** Dressed for the building site: a hard hat, and a saw in its hand. The crown takes the hat's place. */
+  tools = false
+  /** The saw: 0 resting on its shoulder, 1 held out to cut. */
+  aim = 0; private out = 0
+  /** Seconds of sawing left, and since its hat last hopped. */
+  sawing = 0; hop = 9
   /** Somebody has pinched its golden pi. */
   bare = false
   private n = goal(ACTS.wait, NONE); private v = this.n.map(() => 0)
@@ -122,9 +128,10 @@ export class PiBody {
     if (!this.calm) { const e = clamp(this.mv[1] * 0.2, -0.45, 0.6); to[12] += e; to[13] += e }
     for (let i = 0; i < to.length; i++) { if (this.calm) { this.n[i] = to[i]; continue } const k = i >= 19 ? 150 : 230, c = i === 9 || i === 10 ? 26 : i >= 12 && i <= 13 ? 11 : 17; this.v[i] += ((to[i] - this.n[i]) * k - this.v[i] * c) * h; this.n[i] += this.v[i] * h }
     if (this.grab) { const { side, at, k } = this.grab, o = side > 0 ? 22 : 19, root = [side * 0.19, -0.6, 0.04], d = at.map((a, i) => a - root[i]), fit = Math.min(1, ARM / (Math.hypot(...d) || 1)); for (const i of [0, 1, 2]) this.n[o + i] = lerp(this.n[o + i], root[i] + d[i] * fit, k) }
-    this.travel(dt, h)
+    this.travel(dt, h); if (this.tools) this.tooled(dt)
     this.worn = this.crown ? (this.calm ? 1 : Math.min(1, this.worn + dt / 0.55)) : 0; this.gold = near(this.gold, this.feel === 'aha' ? 1.6 : this.bright, 7, dt); this.zoom = near(this.zoom, this.lens, 9, dt)
   }
+  private tooled(dt: number) { this.out = this.calm ? this.aim : near(this.out, this.sawing > 0 ? 1 : this.aim, 12, dt); this.sawing = Math.max(0, this.sawing - dt); this.hop += dt }
   private travel(dt: number, h: number) {
     const { calm, m, mv, home, led } = this, a = calm ? {} : MOVES[this.feel](this.since), room = led ? 0 : this.room
     const to = [home[0] + (a.x ?? 0) * room, home[1] + (a.y ?? 0) * (0.45 + 0.55 * this.room), home[2] + (a.z ?? 0) * room, this.yaw + (led ? 0 : a.yaw ?? 0), a.pitch ?? 0, (a.roll ?? 0) - this.lean, a.sq ?? 0, a.kick ?? 0]
@@ -163,6 +170,7 @@ export class PiBody {
       P.draw('crown', K, WHITE, { shine: 2 })
       if (!calm) for (let i = 0; i < 9; i++) { const a = i * 2.4 + 0.4, q = Math.max(0, sin(T * 2.3 + i * 2.1)) ** 5; if (q > 0.02) P.draw('glint', put(K, sin(a) * 0.5, i % 3 ? 0.58 : 0.12, Math.abs(Math.cos(a)) * 0.45 + 0.1, 0, 0, T * 0.5, 0.34 * q), '#fffdf0', { glow: 1, shadow: false }) }
     }
+    if (this.tools && !this.worn) P.draw('hardhat', put(hood, 0, 0.53 + (this.hop < 0.45 && !calm ? sin((this.hop / 0.45) * Math.PI) * 0.45 : 0), -0.02, -0.1 - loose[2] * 0.1, 0, loose[1] * 0.15), WHITE)
     for (const k of [-1, 1]) P.draw('cord', put(H, k * 0.27, -0.53, 0.33, sin(T * 1.9) * 0.05 + loose[2], 0, loose[1] + k * 0.05, k, 1, 1), D.cord)
     const B = put(G, 0, -0.6, 0, kick * 0.03 - n[16] * 0.4, sin(this.walk) * 0.12 * Math.min(1, speed), loose[1] * 0.25, 1 + sq * 0.3, 1, 1 + sq * 0.3); P.draw(D.coat, B, D.coatTint)
     // The cape: lifted by speed, with a ripple that never quite stops.
@@ -173,15 +181,17 @@ export class PiBody {
     }
     // The golden pi keeps its feet even when Pi doesn't, and lags a little behind.
     const g = this.gold, high = R[1] + 0.36 - 0.42 * (1 - Math.cos(m[4]) * Math.cos(m[5])), over = Math.sin(m[4]) * 0.42, trail = calm ? 0 : 0.07
-    if (!this.bare) P.draw('goldPi', put(O, clamp(-this.mv[0] * trail, -0.3, 0.3) - Math.sin(m[5]) * 0.42 * Math.cos(m[3]) + over * Math.sin(m[3]), high + Math.max(this.hat, this.worn) * 0.36 + sin(T * 1.9 - 0.7) * 0.03 - clamp(this.mv[1] * trail * 0.6, -0.12, 0.2) + (feel === 'aha' ? 0.06 : 0), clamp(-this.mv[2] * trail, -0.3, 0.3) + over * Math.cos(m[3]) + Math.sin(m[5]) * 0.42 * Math.sin(m[3]), 0, m[3] * 0.5 + sin(T * 1.1) * 0.35 + (feel === 'aha' ? go(Math.min(1, s / 0.9) * Math.PI * 4) : 0), (this.sly ? Math.PI : 0) + sin(T * 1.4) * 0.06 + (feel === 'sad' ? 0.3 : feel === 'dizzy' ? go(sin(T * 5) * 0.4) : 0), 0.92 + g * 0.25), feel === 'sad' ? '#e9dcc4' : D.gold, { shadow: false, glow: 0.12 + Math.min(1, g) * 0.5 })
+    if (!this.bare) P.draw('goldPi', put(O, clamp(-this.mv[0] * trail, -0.3, 0.3) - Math.sin(m[5]) * 0.42 * Math.cos(m[3]) + over * Math.sin(m[3]), high + Math.max(this.hat, this.worn, this.tools ? 0.75 : 0) * 0.36 + sin(T * 1.9 - 0.7) * 0.03 - clamp(this.mv[1] * trail * 0.6, -0.12, 0.2) + (feel === 'aha' ? 0.06 : 0), clamp(-this.mv[2] * trail, -0.3, 0.3) + over * Math.cos(m[3]) + Math.sin(m[5]) * 0.42 * Math.sin(m[3]), 0, m[3] * 0.5 + sin(T * 1.1) * 0.35 + (feel === 'aha' ? go(Math.min(1, s / 0.9) * Math.PI * 4) : 0), (this.sly ? Math.PI : 0) + sin(T * 1.4) * 0.06 + (feel === 'sad' ? 0.3 : feel === 'dizzy' ? go(sin(T * 5) * 0.4) : 0), 0.92 + g * 0.25), feel === 'sad' ? '#e9dcc4' : D.gold, { shadow: false, glow: 0.12 + Math.min(1, g) * 0.5 })
     ;[-1, 1].forEach((k, i) => {
       const o = 19 + i * 3, d: V3 = [n[o], n[o + 1], n[o + 2]], swing = Math.cos(this.walk + (k > 0 ? 0 : Math.PI)) * 0.13 * Math.min(1, speed) * (1 - air), fly = clamp(-this.mv[1] * 0.07, -0.12, 0.26), w: V3 = feel === 'hello' && i ? [go(sin(T * 11) * 0.12), 0, 0] : feel === 'party' ? [0, go(k * sin(T * 7)) * 0.2, 0] : feel === 'fume' ? [0, go(sin(T * 24 + i * Math.PI) * 0.12), 0] : feel === 'plot' ? [go(sin(T * 10) * 0.045 * k), go(sin(T * 10) * 0.03 * k), 0] : feel === 'tease' ? [0, go(sin(T * 16 + i * 2) * 0.06), go(Math.cos(T * 16) * 0.05)] : feel === 'aha' && i ? [0, go(Math.max(0, sin(T * 7)) * 0.05), 0] : feel === 'point' && i ? [go(Math.max(0, sin(T * 5)) * 0.06), 0, 0] : [0, sin(T * 1.9 - 0.5) * 0.02, 0]
-      const to: V3 = [d[0] + w[0] + k * Math.abs(fly) * 0.5, d[1] + w[1] + fly, d[2] + w[2] + swing], from: V3 = [k * 0.19, -0.6, 0.04]
+      const q = this.tools && i ? this.out : 0, push = this.sawing > 0 && !calm ? sin(this.sawing * 28) * 0.12 : 0
+      const to: V3 = [lerp(d[0] + w[0] + k * Math.abs(fly) * 0.5, 0.58 + push, q), lerp(d[1] + w[1] + fly, -0.42, q), lerp(d[2] + w[2] + swing, 0.42, q)], from: V3 = [k * 0.19, -0.6, 0.04]
       // Two bones and an elbow that points down and out.
       const reach = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]), bend = Math.sqrt(Math.max(0, 0.32 ** 2 - (reach / 2) ** 2)) * 0.75, elbow: V3 = [(from[0] + to[0]) / 2 + k * bend * 0.75, (from[1] + to[1]) / 2 - bend * 0.65, (from[2] + to[2]) / 2 - bend * 0.15]
       P.draw('arm', between(G, from, elbow, 0.5), D.sleeve); P.draw('arm', between(G, elbow, to, 0.5), D.sleeve); P.draw('orb', put(G, ...elbow, 0, 0, 0, 0.0625), D.sleeve, { shine: 0.1 })
       const near8: V3 = [lerp(elbow[0], to[0], 0.58), lerp(elbow[1], to[1], 0.58), lerp(elbow[2], to[2], 0.58)], past: V3 = [near8[0] + (to[0] - elbow[0]) / (Math.hypot(to[0] - elbow[0], to[1] - elbow[1], to[2] - elbow[2]) || 1), near8[1] + (to[1] - elbow[1]) / (Math.hypot(to[0] - elbow[0], to[1] - elbow[1], to[2] - elbow[2]) || 1), near8[2] + (to[2] - elbow[2]) / (Math.hypot(to[0] - elbow[0], to[1] - elbow[1], to[2] - elbow[2]) || 1)]
       P.draw('cuff', between(G, near8, past, 0.5), D.cuff); const mitt = between(G, to, [to[0] + past[0] - near8[0], to[1] + past[1] - near8[1], to[2] + past[2] - near8[2]], 0.66); P.draw('palm', put(mitt, 0, 0, 0, 0, 0, 0, k, 0.66, 1), D.skin)
+      if (this.tools && i) P.draw('saw', put(G, to[0], to[1], to[2] + 0.1, 0, 0, lerp(1.05, 0.12, q), 0.8), WHITE)
     })
     this.face(P, H, T); this.extras(P, O, G, H, T)
     if (this.floor && this.dust < 0.5) for (let i = 0; i < 9; i++) { const a = i * 0.7, k = this.dust / 0.5; P.draw('egg', put(p, this.dustAt[0] + Math.cos(a) * (0.25 + k * 0.55), -1.1 + k * 0.12, this.dustAt[2] + Math.sin(a) * (0.2 + k * 0.5), 0, 0, 0, 0.11 * (1 - k) * (1 + (i % 3) * 0.3)), '#fff6ff', { shadow: false, glow: 0.3 }) }

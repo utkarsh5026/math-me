@@ -1,20 +1,20 @@
 /**
- * Cut: a duel against Pi over a drawing that stands on the ground (the game
+ * Cut: a duel against Ip over a drawing that stands on the ground (the game
  * mathematicians call Blue-Red Hackenbush).
  *
- * The drawing is made of sticks. Yours are yellow, Pi's are purple, and each
+ * The drawing is made of sticks. Yours are yellow, Ip's are purple, and each
  * player may only cut their own. After a cut, every stick no longer joined to
  * the ground (through other sticks) falls off. Whoever can't cut on their turn
  * loses.
  *
  * The idea to discover: every drawing is worth a number. A stalk of three of
- * your sticks is worth +3, one of Pi's −1, and a yellow stick with a purple
+ * your sticks is worth +3, one of Ip's −1, and a yellow stick with a purple
  * one on top +½. Separate pieces add up like numbers, and the total says who
- * wins whoever starts: above 0 you do, below 0 Pi does, and at exactly 0
+ * wins whoever starts: above 0 you do, below 0 Ip does, and at exactly 0
  * whoever has to move first loses. (Berlekamp, Conway and Guy, Winning Ways.)
  *
  * The value of a drawing is worked out exactly: it is the simplest number
- * that lies between the best value you can cut to and the best value Pi can
+ * that lies between the best value you can cut to and the best value Ip can
  * cut to. These numbers are dyadic (a whole number over a power of two), so a
  * double holds every one of them exactly and comparing them is exact.
  */
@@ -98,7 +98,7 @@ export function simplest(lo: number, hi: number): number {
 }
 
 /**
- * The drawing's value: above 0 you win whoever starts, below 0 Pi wins
+ * The drawing's value: above 0 you win whoever starts, below 0 Ip wins
  * whoever starts, 0 means whoever moves first loses. Worked out piece by
  * piece, since the pieces add.
  */
@@ -122,7 +122,7 @@ function pieceValue(d: Drawing, piece: number, memo: Map<number, number>): numbe
   return v
 }
 
-/** The best cut for `who`: yours leaves the highest value, Pi's the lowest. Ties go to the lowest stick number; -1 when there is none. */
+/** The best cut for `who`: yours leaves the highest value, Ip's the lowest. Ties go to the lowest stick number; -1 when there is none. */
 export function bestCut(d: Drawing, mask: number, who: Who, memo: Map<number, number> = new Map()): number {
   let best = -1, bestV = 0
   d.sticks.forEach((s, i) => {
@@ -133,7 +133,7 @@ export function bestCut(d: Drawing, mask: number, who: Who, memo: Map<number, nu
   return best
 }
 
-/** Pi's cut: its best, unless it slips (one roll of `rng` below `slip`) and cuts any of its sticks at random. -1 when Pi has none. */
+/** Ip's cut: its best, unless it slips (one roll of `rng` below `slip`) and cuts any of its sticks at random. -1 when Ip has none. */
 export function piMove(d: Drawing, mask: number, slip: number, rng: Rng = Math.random, memo?: Map<number, number>): number {
   const mine = d.sticks.flatMap((s, i) => (has(mask, i) && s.who === 'pi' ? [i] : []))
   if (!mine.length) return -1
@@ -190,7 +190,7 @@ type ShapeName = keyof typeof SHAPES
  * Each level: which shapes go on a board (one list of choices per piece), the
  * window the board's value must fall in (always above 0, so you win whoever
  * starts), whether it must be a fraction, the fewest sticks each side gets,
- * and how often Pi slips.
+ * and how often Ip slips.
  */
 export const LEVEL: Record<Level, { pieces: ShapeName[][]; max: number; fraction: boolean; least: number; slip: number }> = {
   Learn: { pieces: [['stalk1', 'stalk2', 'stalk3'], ['stalk2', 'stalk3'], ['stalk1', 'stalk2', 'stalk3']], max: 2, fraction: false, least: 2, slip: 0.3 },
@@ -230,12 +230,12 @@ export function deal(level: Level, rng: Rng = Math.random): Drawing {
   }
 }
 
-/** Who starts duel number `round` (from 0): you, then Pi, taking turns, since the board's number decides it, not who goes first. */
+/** Who starts duel number `round` (from 0): you, then Ip, taking turns, since the board's number decides it, not who goes first. */
 export const starter = (round: number): Who => (round % 2 ? 'pi' : 'you')
 
 const LEVEL_XP: Record<Level, number> = { Learn: 0, Easy: 20, Hard: 40 }
-/** XP for beating Pi: harder levels are worth more, plus 20 for a win without Pi's coaching. */
+/** XP for beating Ip: harder levels are worth more, plus 20 for a win without Pi's coaching. */
 export const xpForWin = (level: Level, coached: boolean) => 30 + LEVEL_XP[level] + (coached ? 0 : 20)
 
-/** Best win streak against Pi, saved per level. */
+/** Best win streak against Ip, saved per level. */
 export const bestKey = (level: Level) => `cut:${level}`

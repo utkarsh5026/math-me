@@ -21,7 +21,7 @@ describe('Home groups', () => {
     expect(groupOf('ladder')?.k).toBe('words')
     const placed = GROUPS.flatMap(g => g.modes)
     expect(ungrouped()).toEqual(PUZZLE_MODES.filter(m => !placed.includes(m)))
-    expect(ungrouped(['nim', 'cut' as PuzzleMode])).toEqual(['cut'])
+    expect(ungrouped(['nim', 'nope' as PuzzleMode])).toEqual(['nope'])
   })
 
   it('has a reason line for every grouped game, and easy games come from the groups', () => {
@@ -34,12 +34,12 @@ describe('Pi\'s picks', () => {
   it('a newcomer gets each group\'s first games', () => {
     for (const g of GROUPS) expect(picksFor(g.k, none, 1)).toEqual(g.modes.slice(0, PICKS))
     expect(picksFor('plan', none, 1)[0]).toBe('pour')
-    expect(picksFor('pi', none, 1)).toEqual(['nim', 'hex'])
+    expect(picksFor('pi', none, 1)).toEqual(['nim', 'hex', 'cut'])
   })
 
   it('after playing, games not tried yet come first', () => {
     expect(picksFor('plan', new Set(['pour', 'slide']), 1)).toEqual(['robots', 'glow', 'roll'])
-    expect(picksFor('pi', new Set(['nim']), 1)).toEqual(['hex', 'nim'])
+    expect(picksFor('pi', new Set(['nim']), 1)).toEqual(['hex', 'cut', 'nim'])
     const memory = GROUPS.find(g => g.k === 'memory')!.modes
     expect(picksFor('memory', new Set(memory), 1)).toEqual(memory.slice(0, PICKS))
   })
