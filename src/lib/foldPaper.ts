@@ -78,3 +78,33 @@ export const seen = (m: Mat, s: Sheet, pivot: Vec): Sheet => ({ c: mv(m, [s.c[0]
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 /** 0 to 1 with a soft start and a soft landing, held at the ends. */
 export const ease = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x) }
+
+/* ---- Word square: the square folded along its diagonal ---- */
+
+/** How long Word square's Hard fold takes: down onto the twins, a beat shut, and open again. */
+export const DIAGONAL_FOLD_MS = { down: 420, hold: 170, open: 400 } as const
+export const DIAGONAL_FOLD_TOTAL = DIAGONAL_FOLD_MS.down + DIAGONAL_FOLD_MS.hold + DIAGONAL_FOLD_MS.open
+
+/** The fold's angle `ms` after it starts: 0 flat, 180 shut. */
+export function diagonalFoldDeg(ms: number): number {
+  const { down, hold, open } = DIAGONAL_FOLD_MS
+  if (ms <= 0 || ms >= down + hold + open) return 0
+  if (ms < down) return 180 * ease(ms / down)
+  if (ms < down + hold) return 180
+  return 180 * (1 - ease((ms - down - hold) / open))
+}
+
+/**
+ * Square (r, c) of a grid of paper folded `deg` degrees along its diagonal from
+ * the top-left corner to the bottom-right one. Units are squares, as in
+ * sheets(); the grid's top-left corner is the origin. The squares below the
+ * diagonal (r > c) are the flap and lift toward you as they turn; the rest stay
+ * put. Shut (180°), flap square (r, c) lies face down on (c, r): every letter on
+ * its twin, which is why a square whose rows are also its columns folds onto itself.
+ */
+export function diagonalSheet(r: number, c: number, deg: number): Sheet {
+  const flat: Sheet = { c: [c + 0.5, r + 0.5, 0], x: [1, 0, 0], y: [0, 1, 0], n: [0, 0, 1] }
+  if (r <= c || deg === 0) return flat
+  const m = about([Math.SQRT1_2, Math.SQRT1_2, 0], deg)
+  return { c: mv(m, flat.c), x: mv(m, flat.x), y: mv(m, flat.y), n: mv(m, flat.n) }
+}

@@ -66,7 +66,9 @@ const FS = `#version 300 es
 precision highp float; precision highp sampler2DShadow; in vec3 w,n,mp,mn; in vec4 l,v; in float k,g; out vec4 o;
 uniform vec4 PU; uniform sampler2D P; uniform vec3 C,E,L,SUN,SKY,FLOOR,FOG,IN; uniform vec4 U,B[2]; uniform vec2 R; uniform ivec2 T; uniform sampler2DShadow D; uniform sampler2D Z;
 // A spotlight (where it hangs and how narrow; which way it points and whether it's on) and small lamps (where and how far; colour).
-uniform vec4 SA,SD,LA[4]; uniform vec3 LB[4]; uniform int LN;
+uniform vec4 SA,SD,LA[8]; uniform vec3 LB[8]; uniform int LN;
+// What it is made of: 0 anything, 1 frosted glass, 2 water; then the water's time, and the colour high in the sky.
+uniform vec2 KD; uniform vec3 TP;
 float noise(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 // Points on a sunflower, turned a little differently at every dot, so no edge shows.
 vec2 seed(int i,float n,float a){ float r=sqrt((float(i)+.5)/n), t=float(i)*2.39996+a; return vec2(cos(t),sin(t))*r; }
@@ -89,12 +91,23 @@ void main(){
   // The hush under and between two big round heads, worked out from their size and distance.
   float hush=1.; for(int i=0;i<2;i++){ vec3 q=B[i].xyz-w; float far=length(q), r=B[i].w; if(r>0.&&far>r*1.12) hush*=1.-.5*clamp(dot(N,q/far),0.,1.)*r*r/(far*far)*smoothstep(1.12,1.5,far/r); }
   c=c*c*(c*.3+.7);
+  if(KD.x>1.5){
+    float away=length(E-w), calm=1./(1.+away*.09); vec2 q=w.xz; float t=KD.y;
+    vec2 a=vec2(.8,.6)*cos(dot(q,vec2(1.7,1.3))+t*1.1)*.5+vec2(-.5,.9)*cos(dot(q,vec2(-1.9,3.4))+t*1.5)*.55+vec2(.3,1.)*cos(dot(q,vec2(2.2,7.1))-t*2.1+sin(q.x*1.3))*.5+vec2(-.7,.8)*cos(dot(q,vec2(-6.3,9.7))+t*2.7)*.4;
+    vec3 W=normalize(vec3(-a.x*.16*calm,1.,-a.y*.16*calm)), G=reflect(-V,W); G.y=abs(G.y);
+    float skin=.05+.95*pow(1.-max(dot(W,V),0.),3.), path=pow(max(dot(normalize(vec3(G.x,G.y*.6,G.z)),normalize(vec3(L.x,L.y*.6,L.z))),0.),90.);
+    // Its own colour shows most where you look down into it, and glints break out along the sun's path.
+    vec2 grid=q*vec2(6.,11.), cell=floor(grid), mid=fract(grid)-.5; float tw=fract(noise(cell)*7.+noise(cell.yx*1.7)*3.), glint=step(.86,tw)*smoothstep(.45,.1,length(mid*vec2(1.,1.5)))*pow(.5+.5*sin(t*(1.5+tw*3.)+tw*90.),6.)*pow(max(dot(normalize(vec3(G.x,G.y*.35,G.z)),normalize(vec3(L.x,L.y*.35,L.z))),0.),26.);
+    vec3 r=mix(c*(SKY*.95+SUN*.2)*(1.+.35*(a.x+a.y)*calm),mix(FOG*FOG,TP*TP,smoothstep(0.,.55,G.y)),skin*.82)+SUN*(path*1.2+glint*1.5); r=mix(r,FOG*FOG,smoothstep(14.,40.,away));
+    r=mix(r,.84+.16*(1.-exp(-(r-.84)/.16)),step(.84,r)); o=vec4(sqrt(max(r,0.))+(grain-.5)/200.,1.); return; }
   // Light wraps round soft things, red furthest, which is what makes skin look like skin.
   vec3 wrap=mix(vec3(.2),vec3(.62,.36,.4),dry), lit=clamp((d+wrap)/(1.+wrap),0.,1.); lit=lit*lit*(3.-2.*lit); lit*=mix(vec3(.2,.13,.2),vec3(1.),sh)*beam;
   vec3 soft=vec3(pow(ao*hush,.8),pow(ao*hush,1.2),pow(ao*hush,1.08));
   vec3 r=c*(mix(FLOOR,SKY,smoothstep(-1.,1.,N.y))*soft*1.02+SUN*1.24*lit*mix(.6,1.,ao));
   // A second, cooler lamp from the other side, and a glow round the edge from behind.
   r+=c*SKY*(clamp(dot(N,normalize(vec3(.85,.25,.5)))*.5+.5,0.,1.)*.1+pow(edge,2.6)*(.35+.65*clamp(N.y+.4,0.,1.))*mix(.3,.62,dry))*soft;
+  // Glass has no dark side: what comes from behind lights all of it, its thin edges most.
+  if(KD.x>.5){ float thru=max(-dot(V,L),0.); r=c*(mix(FLOOR,SKY,.6)*.6+SUN*(.16+.34*thru+.5*pow(thru,14.))*mix(.55,1.,sh))*mix(.8,1.,ao); r+=(c*.7+.12)*SUN*pow(edge,1.7)*.62+SKY*.1*clamp(N.y,0.,1.); }
   for(int i=0;i<LN;i++){ vec3 q=LA[i].xyz-w; float far=length(q), e=dot(N,q)/max(far,.01), fade=max(0.,1.-far/LA[i].w); if(U.w>1.5) e=abs(e); r+=c*LB[i]*clamp((e+.3)/1.3,0.,1.)*fade*fade*ao; }
   vec3 F=reflect(-V,N); float wet=clamp(U.x,0.,1.)*g, metal=step(1.5,U.x)*smoothstep(.5,.8,g);
   r=mix(r,c*(.42+smoothstep(-.45,.15,F.y)*.6+smoothstep(.2,.75,F.y)*.7)*mix(.6,1.,ao)+SUN*smoothstep(.78,.97,dot(F,L))*1.1*beam,metal);
@@ -138,7 +151,7 @@ export class CastPainter implements Brush {
     this.worn.set(name, { t, of: img }); return t
   }
   constructor() {
-    const gl = this.cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'low-power' })
+    const gl = this.cv.getContext('webgl2', { antialias: true, alpha: true, powerPreference: 'low-power' })
     if (!gl) throw new Error('no WebGL 2')
     this.gl = gl
     // Start all three before asking about any: a phone can build them side by side, and asking makes it wait.
@@ -192,20 +205,21 @@ export class CastPainter implements Brush {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.viewport(0, 0, this.size, this.size); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(this.dark); gl.uniformMatrix4fv(this.u(this.dark, 'LP'), false, LP)
     const one = (p: WebGLProgram, i: Item) => { const q = i.slice; gl.uniformMatrix4fv(this.u(p, 'M'), false, i.m); gl.uniform4fv(this.u(p, 'K'), q?.by ?? [0, 0, 0, 0]); gl.uniform2f(this.u(p, 'R'), q?.from ?? -1, q?.to ?? 1); gl.uniform1i(this.u(p, 'BO'), i.bend ? 1 : 0); if (i.bend) { gl.uniform1fv(this.u(p, 'BN[0]'), i.bend.hang); gl.uniform3fv(this.u(p, 'BL'), i.bend.trail) } gl.uniform1i(this.u(p, 'HO'), i.hang ? 1 : 0); if (i.hang) gl.uniform4f(this.u(p, 'HG'), ...i.hang); const g = this.mesh(i.s); gl.bindVertexArray(g.a); return g.n }
     for (const i of this.list) if (i.shadow !== false) gl.drawElements(gl.TRIANGLES, one(this.dark, i), gl.UNSIGNED_SHORT, 0)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT)
-    gl.useProgram(this.sky); gl.depthMask(false); gl.uniform3fv(this.u(this.sky, 'A'), mood.top); gl.uniform3fv(this.u(this.sky, 'B'), mood.low); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT)
+    if (!mood.clear) { gl.useProgram(this.sky); gl.depthMask(false); gl.uniform3fv(this.u(this.sky, 'A'), mood.top); gl.uniform3fv(this.u(this.sky, 'B'), mood.low); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true) }
     const p = this.main
     gl.useProgram(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(this.u(p, 'D'), 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.bindSampler(1, this.plain); gl.uniform1i(this.u(p, 'Z'), 1); gl.uniform1i(this.u(p, 'P'), 2); gl.activeTexture(gl.TEXTURE2)
     gl.uniform4fv(this.u(p, 'B[0]'), Array.from({ length: 8 }, (_, i) => this.heads[i] ?? 0)); if (this.size < 1024) gl.uniform2i(this.u(p, 'T'), 4, 7); else gl.uniform2i(this.u(p, 'T'), 8, 14)
     gl.uniformMatrix4fv(this.u(p, 'VP'), false, lens.vp); gl.uniformMatrix4fv(this.u(p, 'LP'), false, LP)
-    for (const [k, v] of [['E', lens.eye], ['L', L], ['SUN', mood.sun], ['SKY', mood.sky], ['FLOOR', mood.floor], ['FOG', mood.low]] as const) gl.uniform3fv(this.u(p, k), v)
+    for (const [k, v] of [['E', lens.eye], ['L', L], ['SUN', mood.sun], ['SKY', mood.sky], ['FLOOR', mood.floor], ['FOG', mood.low], ['TP', mood.top]] as const) gl.uniform3fv(this.u(p, k), v)
     const { spot, lamps = [] } = mood
     if (spot) { gl.uniform4f(this.u(p, 'SA'), ...spot.at, Math.cos(spot.wide)); gl.uniform4f(this.u(p, 'SD'), ...unit(sub(spot.to, spot.at)), 1) } else gl.uniform4f(this.u(p, 'SD'), 0, 0, 0, 0)
-    gl.uniform1i(this.u(p, 'LN'), Math.min(4, lamps.length)); lamps.slice(0, 4).forEach((q, k) => { gl.uniform4f(this.u(p, `LA[${k}]`), ...q.at, q.reach); gl.uniform3f(this.u(p, `LB[${k}]`), ...q.colour) })
+    gl.uniform1i(this.u(p, 'LN'), Math.min(8, lamps.length)); lamps.slice(0, 8).forEach((q, k) => { gl.uniform4f(this.u(p, `LA[${k}]`), ...q.at, q.reach); gl.uniform3f(this.u(p, `LB[${k}]`), ...q.colour) })
     const paint = (i: Item) => {
       // Sizes are the model's own, so grain is as fine on a small block as on a big table.
       const w = i.pic && this.wear(i.pic.name), len = (k: number) => Math.hypot(i.m[k], i.m[k + 1], i.m[k + 2])
       if (w && i.pic) { gl.bindTexture(gl.TEXTURE_2D, w); gl.uniform3f(this.u(p, 'S3'), len(0), len(4), len(8)); gl.uniform4f(this.u(p, 'PU'), 1 / i.pic.size, ...i.pic.at, i.pic.top ? 1 : 0) } else gl.uniform4f(this.u(p, 'PU'), 0, 0, 0, 0)
+      gl.uniform2f(this.u(p, 'KD'), i.sea !== undefined ? 2 : i.glass ? 1 : 0, i.sea ?? 0)
       gl.uniform3fv(this.u(p, 'C'), i.c); gl.uniform4f(this.u(p, 'U'), i.shine ?? 0.35, i.glow ?? 0, i.alpha ?? 1, i.thin ? 2 : i.slice ? 1 : 0); gl.uniform3fv(this.u(p, 'IN'), i.slice?.inside ?? i.c); gl.drawElements(gl.TRIANGLES, one(p, i), gl.UNSIGNED_SHORT, 0) }
     for (const i of this.list) if (i.alpha === undefined) paint(i)
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false)

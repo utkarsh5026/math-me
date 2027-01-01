@@ -1,6 +1,6 @@
 """
 Packs the models the app itself uses: Pi and Ip into src/components/buddies/buddies.bin, Nim's table into src/components/nimTable.bin, Make 24's dough into src/components/targetDough.bin,
-Pancakes' picnic into src/components/pancakePicnic.bin, and Curtain's theatre into src/components/curtainTheatre.bin.
+Pancakes' picnic into src/components/pancakePicnic.bin, Curtain's theatre into src/components/curtainTheatre.bin, Past Me's garden into src/components/pastMeGarden.bin, and the Dollar Game's pop-up book into src/components/dollarBook.bin.
 
     python src/lab/blender/pack.py        (needs numpy, not Blender)
 
@@ -57,8 +57,14 @@ slide = read('slide')
 pack(list(slide), slide, 'slideTray.bin')
 dough = read('dough')
 pack(list(dough), dough, 'targetDough.bin')
-# Too big to keep, so build.py cakes, or build.py curtain, comes first.
+# Too big to keep, so build.py cakes, build.py curtain or build.py pastme, comes first.
 if os.path.exists(os.path.join(HERE, 'cakes.bin')): cakes = read('cakes'); pack(list(cakes), cakes, 'pancakePicnic.bin')
 if os.path.exists(os.path.join(HERE, 'curtain.bin')):
     # Curtain's script makes a paper shadow play too, which the app doesn't use.
     curtain = {k: v for k, v in read('curtain').items() if not k.startswith(('paper', 'hill', 'cHole')) and k not in ('cFlap', 'cRim', 'chick')}; pack(list(curtain), curtain, 'curtainTheatre.bin')
+if os.path.exists(os.path.join(HERE, 'pastme.bin')):
+    # Past Me's script makes the top of a giant clock too, which the app doesn't use.
+    past = {k: v for k, v in read('pastme').items() if not k.startswith(('cog', 'shutter', 'button', 'dial')) and k not in ('enamel', 'axle', 'cuckoo', 'hand', 'bigGear', 'windKey')}; pack(list(past), past, 'pastMeGarden.bin')
+if os.path.exists(os.path.join(HERE, 'village.bin')):
+    # The Dollar Game's script makes a clay village in a canyon too, which the app doesn't use.
+    village = {k: v for k, v in read('village').items() if not k.startswith(('clay', 'canyon', 'saguaro', 'barrel', 'blossom', 'mesa', 'rock', 'plot', 'road', 'tuft', 'pot', 'pane', 'doorway', 'door', 'chimney', 'bulb'))}; pack(list(village), village, 'dollarBook.bin')

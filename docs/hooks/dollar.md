@@ -1,6 +1,6 @@
 # Dollar Game
 
-> Mode `dollar` · Page `src/pages/Dollar.tsx` · Logic `src/lib/dollar.ts` · How to play: none yet
+> Mode `dollar` · Page `src/pages/Dollar.tsx` · Logic `src/lib/dollar.ts` · Board: `src/components/DollarStage.tsx` · How to play: `src/components/DollarHowTo.tsx`
 
 ## The fun
 
@@ -78,3 +78,4 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 ## Log
 
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.
+- 2027-01-01 · #214 · The board is a pop-up village. Each villager has a house now, which is a start on dollar-1.

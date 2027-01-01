@@ -151,6 +151,16 @@ export const sfx = {
   twins(count = 1) { if (!on()) return; for (let k = 0; k < Math.min(count, 10); k++) { const f = 660 * Math.pow(2, (k * 2) / 12); tone(f, k * 0.045, 0.07, 'sine', 0.12, f * 1.8) } },
   /** Sum Trail: the board lands after gravity. A soft low thud gliding down. */
   fall() { if (!on()) return; tone(180, 0, 0.09, 'sine', 0.14, 90) },
+  /** Sum Trail: a number lands, `at` seconds from now. Each has its own tock: the bigger the number, the heavier and lower. */
+  trailTock(v: number, at = 0, k = 1) { if (!on()) return; const f = 820 * 2 ** (-(Math.min(Math.max(v, 1), 12) - 1) * 1.6 / 12); hiss(at, 0.022, 0.08 * k, 4200, 900); tone(f, at, 0.07, 'triangle', 0.13 * k, f * 0.82); tone(f * 2.7, at, 0.025, 'sine', 0.035 * k) },
+  /** Sum Trail: the board jumps as a trail clears, `at` seconds from now. A two- or three-number trail is a soft bump; seven or more is a slam. */
+  trailJump(len: number, at = 0) { if (!on()) return; const k = Math.min(1, Math.max(0, (len - 2) / 6)); boom(150 - 50 * k, at, 0.12 + 0.24 * k, 0.08 + 0.22 * k, 55); if (k > 0.4) hiss(at, 0.1 + 0.12 * k, 0.05 * k, 1800, 200) },
+  /** Sum Trail: the line makes the target exactly. A combination lock's click, then a held hum, a note lower at par. */
+  trailLock(atPar = false) { if (!on()) return; tone(2400, 0, 0.018, 'square', 0.04); tone(1500, 0.035, 0.02, 'square', 0.035); hiss(0.035, 0.02, 0.05, 5000, 1500); const f = atPar ? 349 : 392; tone(f, 0.06, 0.6, 'sine', 0.08); tone(f * 2, 0.06, 0.4, 'triangle', 0.025) },
+  /** Sum Trail: the line goes past the target. It creaks as it stretches, cracks, and both halves whip back. */
+  trailSnap() { if (!on()) return; tone(420, 0, 0.11, 'sawtooth', 0.025, 760); hiss(0.11, 0.035, 0.14, 7000, 2500); tone(1700, 0.11, 0.025, 'square', 0.04); tone(1300, 0.13, 0.13, 'sine', 0.05, 260); tone(1100, 0.15, 0.13, 'sine', 0.045, 240) },
+  /** Sum Trail's hunt: the last board drops in with a thud, `at` seconds from now. */
+  trailHunt(at = 0) { if (!on()) return; boom(110, at, 0.42, 0.26, 45); hiss(at, 0.12, 0.07, 1400, 150) },
   /**
    * Pour: water runs for `dur` seconds and takes a jug from `f0` to `f1` full.
    * The note is the air still in the jug, so it climbs as the jug fills. It
@@ -200,6 +210,10 @@ export const sfx = {
   ripple(n = 3) { if (!on()) return; const k = Math.min(n, 8); for (let i = 0; i < k; i++) tone(523 * Math.pow(2, (i * 2) / 12), i * 0.04, 0.09, 'triangle', 0.09); tone(1046, k * 0.04, 0.18, 'sine', 0.07) },
   /** Fill-in: a word locks into its gap. A low knock and a quick bright click a beat later, like a tile clicking into a frame. */
   snap() { if (!on()) return; tone(180, 0, 0.07, 'sine', 0.12, 120); tone(1320, 0.03, 0.05, 'triangle', 0.06) },
+  /** Hive: a found word comes up as a flower in the meadow, a soft pop and a little rising bud note, higher for a longer word. */
+  hiveBloom(len: number) { if (!on()) return; const f = 520 * 2 ** (Math.min(Math.max(len - 4, 0), 5) * 2 / 12); hiss(0, 0.03, 0.04, 3000, 900); tone(f, 0.01, 0.12, 'sine', 0.07, f * 1.5); tone(f * 2, 0.06, 0.1, 'sine', 0.025) },
+  /** Hive: the pollen falls off the bee, four tiny grains ticking down. */
+  hivePollen() { if (!on()) return; [0, 0.05, 0.1, 0.15].forEach((at, i) => tone(1800 - i * 220, at, 0.03, 'sine', 0.03)) },
   /** Hive: a word that uses all seven letters. Seven quick notes up a major scale, then a bright chord. */
   seven() { if (!on()) return; [523, 587, 659, 698, 784, 880, 988].forEach((f, i) => tone(f, i * 0.045, 0.12, 'sine', 0.1)); [1046, 1318, 1568].forEach(f => tone(f, 0.34, 0.5, 'triangle', 0.09)) },
   /** Slide: a quick run of clicks, one per tile in the line that moved. */
@@ -507,14 +521,33 @@ export const sfx = {
   square() { if (!on()) return; [392, 784, 1568].forEach((f, i) => tone(f, i * 0.05, 0.1, 'triangle', 0.12)) },
   /** Gate Runner: the wall breaks, a low boom and a crumble of short knocks (win or levelUp follows). */
   crumble() { if (!on()) return; tone(130, 0, 0.25, 'sine', 0.2, 55); [300, 240, 280, 200, 260].forEach((f, i) => tone(f, 0.05 + i * 0.04, 0.04, 'square', 0.035)) },
-  /** Dollar Game: money leaves a villager, a soft whoosh that dips lower the more lines it goes down. */
-  give(lines = 1) { if (!on()) return; tone(540, 0, 0.09, 'sine', 0.08, Math.max(360 - lines * 20, 200)) },
-  /** Dollar Game: a coin lands, a ding a little higher for each coin of the same tap. */
+  /** Gate Runner: a seat fills, a ding a little higher for each one of the same bus. */
   coinLand(i = 0) { if (!on()) return; tone(1320 + i * 90, 0, 0.06, 'triangle', 0.05, 1760 + i * 90) },
-  /** Dollar Game: a villager slips into debt. */
-  intoDebt() { if (!on()) return; tone(300, 0, 0.2, 'sine', 0.1, 170) },
-  /** Dollar Game: a villager climbs out of debt. */
-  outOfDebt() { if (!on()) return; tone(880, 0, 0.07, 'triangle', 0.07); tone(1175, 0.07, 0.09, 'triangle', 0.07) },
+  /** Dollar Game: a coin leaves the doorstep, a dry little tick as the house gives. */
+  dollarLeave(i = 0) { if (!on()) return; tone(700 - i * 24, 0, 0.05, 'triangle', 0.05, 520 - i * 20); hiss(0, 0.03, 0.03, 3200, 1400) },
+  /** Dollar Game: coins roll down the paths, a soft ratchet. */
+  dollarRoll() { if (!on()) return; for (let k = 0; k < 5; k++) tone(1500 + (k % 2) * 160, 0.1 + k * 0.045, 0.018, 'triangle', 0.016) },
+  /** Dollar Game: a coin clinks on the next doorstep. It climbs with the coin, never with the house, so it can't point at anybody. `paid`: it paid for a patch, which rips off the roof. */
+  dollarLand(i = 0, paid = false) { if (!on()) return; const f = 1760 + i * 110; tone(f, 0, 0.09, 'sine', 0.08); tone(f * 1.51, 0.004, 0.14, 'sine', 0.045); tone(f * 2.3, 0, 0.03, 'triangle', 0.03); if (paid) { hiss(0, 0.09, 0.09, 1800, 5200); tone(420, 0, 0.06, 'triangle', 0.05, 760) } },
+  /** Dollar Game: a villager slips into debt and the lamp goes out. */
+  dollarOut() { if (!on()) return; hiss(0, 0.22, 0.07, 1600, 300); tone(330, 0.02, 0.22, 'sine', 0.09, 196) },
+  /** Dollar Game: a villager is out of debt, the latch, the door and a warm two-note hello. */
+  dollarDoor() { if (!on()) return; tone(950, 0, 0.02, 'square', 0.02); hiss(0.02, 0.1, 0.035, 900, 1900); tone(659.25, 0.07, 0.14, 'triangle', 0.1); tone(987.77, 0.16, 0.24, 'triangle', 0.1) },
+  /** Dollar Game: nobody is in debt and dusk falls, one long breath out. */
+  dollarDusk() { if (!on()) return; tone(261.63, 0, 1.3, 'sine', 0.07, 196); tone(392, 0.1, 1.2, 'sine', 0.05, 329.63) },
+  /** Dollar Game: the `i`th villager comes to the door, each a step higher. */
+  dollarLight(i = 0) { if (!on()) return; const f = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66][i % 7]; tone(f, 0, 0.28, 'triangle', 0.11); tone(f * 2, 0.01, 0.16, 'sine', 0.04) },
+  /** Dollar Game: the village cheers, or for three stars it lands on one chord and the band plays a dance. */
+  dollarDance(stars = 3) {
+    if (!on()) return
+    if (stars < 3) { [523.25, 659.25, 783.99].forEach((f, i) => tone(f, i * 0.07, 0.3, 'triangle', 0.1)); for (let k = 0; k < 5; k++) { const f = 420 + ((k * 3) % 7) * 55; tone(f, 0.16 + k * 0.06, 0.09, 'triangle', 0.045, f * 1.4) } return }
+    for (const f of [261.63, 329.63, 392, 523.25]) tone(f, 0, 0.9, 'triangle', 0.08); boom(98, 0, 0.3, 0.22, 60)
+    const tune = [659, 784, 880, 784, 1047, 880, 784, 659, 587, 659, 784, 1047]; tune.forEach((f, i) => { const t = 0.42 + i * 0.208; tone(f, t, 0.15, 'triangle', 0.085); if (i % 2 === 0) { tone(i % 4 ? 196 : 130.8, t, 0.14, 'triangle', 0.1); hiss(t + 0.104, 0.03, 0.025, 5000, 3000) } })
+  },
+  /** Dollar Game: "Can't be done", a coin and a patch cancel out. */
+  dollarPair(i = 0) { if (!on()) return; tone(880 + (i % 8) * 45, 0, 0.05, 'triangle', 0.07, 660) },
+  /** Dollar Game: "Can't be done", what is left over, which will always be there. */
+  dollarSum() { if (!on()) return; tone(392, 0, 0.2, 'triangle', 0.12, 370); tone(261.63, 0.18, 0.5, 'triangle', 0.12); boom(110, 0.18, 0.25, 0.16, 80) },
   /** Dollar Game: a villager's voice, pitched by who it is, rising when happy and falling when sad. */
   villager(who = 0, happy = true) {
     if (!on()) return
@@ -619,6 +652,12 @@ export const sfx = {
   },
   /** Ladder: a letter tile turns over like a split-flap board, two tiny clicks and a soft card thud, a little lower for each letter along. */
   flap(i = 0) { if (!on()) return; tone(1900 - i * 80, 0, 0.018, 'square', 0.03); tone(1300 - i * 60, 0.024, 0.018, 'square', 0.025); tone(260, 0.012, 0.05, 'sine', 0.08, 160) },
+  /** Ladder: a new rung slots into the rails, a dry wooden knock that sits a little higher for each rung up. */
+  rungKnock(step = 0) { if (!on()) return; const n = Math.min(step, 12); hiss(0, 0.025, 0.07, 2600, 700); tone(240 + n * 9, 0, 0.07, 'triangle', 0.12, 150 + n * 6); tone(115, 0, 0.11, 'sine', 0.13, 60) },
+  /** Ladder: a rung that isn't a word snaps, a dry crack, the two halves falling away, and Pi's hand catching the rung below. */
+  rungSnap() { if (!on()) return; hiss(0, 0.05, 0.13, 4200, 1300); tone(880, 0, 0.03, 'square', 0.035, 320); tone(330, 0.06, 0.2, 'triangle', 0.06, 110); tone(170, 0.26, 0.07, 'sine', 0.11, 130) },
+  /** Ladder: Pi plants a flag on the goal, a thud into the ground, the cloth flapping open, and one bright note. */
+  flagPlant() { if (!on()) return; boom(150, 0, 0.12, 0.16, 60); hiss(0.08, 0.22, 0.045, 1800, 3200); tone(1046, 0.14, 0.3, 'triangle', 0.07) },
   /** Ladder, opposite ladders: a pair is dealt, a low note for the start word and the octave above for its opposite (G4 then G5). */
   pair() { if (!on()) return; tone(392, 0, 0.14, 'triangle', 0.12); tone(784, 0.12, 0.2, 'triangle', 0.12) },
   /** Ladder, opposite ladders: the two words meet on a solve, the pair's two notes again and then a C chord. */
@@ -1060,6 +1099,10 @@ export const sfx = {
   squarePlink(fill = 0) { if (!on()) return; const f = [523, 587, 659, 784, 880, 988, 1047][Math.min(fill, 6)]; tone(f, 0, 0.07, 'triangle', 0.14); tone(f * 2, 0, 0.04, 'sine', 0.05) },
   /** Word square: a row or column becomes a word, a quick major triad that climbs with each word found. */
   squareWord(n = 0) { if (!on()) return; const b = 523 * Math.pow(2, Math.min(n, 9) / 12); tone(b, 0, 0.14, 'triangle', 0.16); tone(b * 1.26, 0.05, 0.14, 'triangle', 0.13); tone(b * 1.5, 0.1, 0.2, 'triangle', 0.12) },
+  /** Word square: one tile makes its row and its column words at once. Both chords together, the second a fifth above the first, over a low thump. */
+  squareDouble(n = 0) { if (!on()) return; const b = 523 * Math.pow(2, Math.min(n, 9) / 12); tone(130, 0, 0.16, 'sine', 0.16, 70); for (const r of [1, 1.5]) { tone(b * r, 0, 0.3, 'triangle', 0.13); tone(b * r * 1.26, 0.01, 0.3, 'triangle', 0.11); tone(b * r * 1.5, 0.02, 0.36, 'triangle', 0.1) } tone(b * 4, 0.04, 0.3, 'sine', 0.04) },
+  /** Word square, Hard: the folded square shuts with every letter on its twin, a soft paper clap and a held fifth. */
+  squareMeet() { if (!on()) return; hiss(0, 0.05, 0.09, 3200, 600); tone(392, 0.01, 0.42, 'triangle', 0.1); tone(587, 0.03, 0.42, 'triangle', 0.08); tone(1568, 0.05, 0.3, 'sine', 0.04) },
   /** Word square: a full line that isn't a word, a soft low bonk (gentler than wrong, since it is a normal step). */
   squareBonk() { if (!on()) return; tone(200, 0, 0.12, 'square', 0.06, 150); tone(150, 0.07, 0.14, 'square', 0.05) },
   /** Word square: solved, one rising note per row then per column, 110 ms apart, then a sparkle. */
@@ -1306,16 +1349,22 @@ export const sfx = {
   chaseCount(nth = 0) { if (!on()) return; tone([523, 659, 784][nth], 0, 0.16, 'triangle', 0.1) },
   /** Chaser: Gumbo's nap, a yawn sliding down, then one snore. */
   chaseNap() { if (!on()) return; tone(420, 0, 0.4, 'sine', 0.09, 170); hiss(0.45, 0.45, 0.12, 260, 520); tone(75, 0.45, 0.4, 'sawtooth', 0.03, 105) },
-  /** Past Me: one turn. Each self on the set has its own note of a G chord (G4 B4 D5), yours the loudest, so more of you makes a fuller step. */
-  pastStep(selves = 1) { if (!on()) return; [392, 494, 587].slice(0, selves).forEach((f, i) => tone(f, i * 0.012, 0.07, 'triangle', i === selves - 1 ? 0.09 : 0.035)) },
-  /** Past Me: a pad goes down and its door sinks open, a low click then two notes up (E5 B5). */
-  pastOpen() { if (!on()) return; tone(190, 0, 0.05, 'sine', 0.14, 120); tone(659, 0.05, 0.09, 'triangle', 0.09); tone(988, 0.12, 0.14, 'triangle', 0.09) },
-  /** Past Me: the pad is let go, a falling note and a soft thud as the door shuts. */
-  pastShut() { if (!on()) return; tone(659, 0, 0.08, 'triangle', 0.07, 440); tone(150, 0.08, 0.09, 'sine', 0.15, 80) },
+  /** Past Me: one turn. Each self on the set has its own note of a G chord (G4 B4 D5), yours the loudest, so more of you makes a fuller step. Under it, snow crunches twice. */
+  pastStep(selves = 1) { if (!on()) return; hiss(0, 0.05, 0.11, 2400, 800); hiss(0.075, 0.045, 0.07, 1900, 650); [392, 494, 587].slice(0, selves).forEach((f, i) => tone(f, i * 0.012, 0.07, 'triangle', i === selves - 1 ? 0.09 : 0.035)) },
+  /** Past Me: a pad goes down and its ice door sinks open, a low click, two notes up (E5 B5) and a glint of ice. */
+  pastOpen() { if (!on()) return; tone(190, 0, 0.05, 'sine', 0.14, 120); [1976, 2637, 3136].forEach((f, i) => tone(f, 0.16 + i * 0.045, 0.2, 'sine', 0.022)); tone(659, 0.05, 0.09, 'triangle', 0.09); tone(988, 0.12, 0.14, 'triangle', 0.09) },
+  /** Past Me: the pad is let go, a falling note and a soft thud in the snow as the door shuts. */
+  pastShut() { if (!on()) return; hiss(0.09, 0.14, 0.09, 700, 240); tone(659, 0, 0.08, 'triangle', 0.07, 440); tone(150, 0.08, 0.09, 'sine', 0.15, 80) },
   /** Past Me: a shut door rattles, three quick low square knocks. */
   pastLocked() { if (!on()) return; [0, 0.06, 0.12].forEach(t => tone(210, t, 0.04, 'square', 0.04, 160)) },
-  /** Past Me: rewind, a tape whirr sliding down as everyone walks backwards, then a click as the new self appears. */
-  pastRewind() { if (!on()) return; tone(1200, 0, 0.34, 'sawtooth', 0.025, 220); tone(900, 0, 0.34, 'triangle', 0.07, 180); tone(1320, 0.36, 0.05, 'triangle', 0.09) },
+  /** Past Me: rewind. The snow falls up: footsteps sucked back in, faster and higher, under a rising breath of wind, then a note as the new self appears. `ms` is how long it takes. */
+  pastRewind(ms = 380) { if (!on()) return; const s = ms / 1000, n = Math.max(3, Math.round(s * 16)); hiss(0, s, 0.06, 400, 3200); for (let i = 0; i < n; i++) { const at = s * (1 - (1 - i / n) ** 1.5); hiss(at, 0.05, 0.03 + 0.05 * (i / n), 700, 2600); tone(330 * 2 ** (i / n), at, 0.05, 'triangle', 0.035, 392 * 2 ** (i / n)) } tone(1320, s + 0.02, 0.07, 'triangle', 0.09) },
+  /** Past Me: somebody says something, a few blips as many as the line is long. Everybody is you, so it is one voice; an earlier self's has a cold echo. */
+  pastSay(past: boolean, letters: number, feel?: string) {
+    if (!on()) return
+    if (feel === 'sad') { [600, 540, 470, 390].forEach((p, i) => { tone(p, i * 0.17, 0.16, 'triangle', 0.055, p * 0.86) }); return }
+    for (let i = 0; i < Math.min(6, 2 + Math.round(letters / 7)); i++) { const p = 620 * [1, 1.18, 0.92, 1.26, 1.05, 0.88][i], t = i * 0.085; tone(p, t, 0.07, past ? 'sine' : 'triangle', 0.055, p * 1.14); if (past) { tone(p * 2, t + 0.05, 0.12, 'sine', 0.014); tone(p, t + 0.14, 0.09, 'sine', 0.018) } }
+  },
   /** Past Me: out. Every self's note in turn and a high G, then all of them held together. */
   pastOut(selves = 2) { if (!on()) return; const ns = [...[392, 494, 587].slice(0, selves), 784]; ns.forEach((f, i) => { tone(f, i * 0.09, 0.14, 'triangle', 0.12); tone(f, ns.length * 0.09 + 0.05, 0.5, 'triangle', 0.08) }) },
   /** Past Me: "Can't be done", one round of colour spreading, a sine swelling up a fourth, higher each round. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { apply, frames, NETS, NORMAL, plan, TURNS, variants } from './fold'
-import { about, axisAngle, ease, lerp, mm, mv, rotX, rotY, rotZ, seen, sheets, spring, step, turnMat, type Mat, type Vec } from './foldPaper'
+import { about, axisAngle, DIAGONAL_FOLD_MS, DIAGONAL_FOLD_TOTAL, diagonalFoldDeg, diagonalSheet, ease, lerp, mm, mv, rotX, rotY, rotZ, seen, sheets, spring, step, turnMat, type Mat, type Vec } from './foldPaper'
 
 const close = (a: readonly number[], b: readonly number[]) => a.forEach((x, i) => expect(x).toBeCloseTo(b[i], 9))
 const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
@@ -72,5 +72,46 @@ describe("Fold's paper", () => {
   it('eases between 0 and 1', () => {
     expect([-1, 0, 0.5, 1, 2].map(ease)).toEqual([0, 0, 0.5, 1, 1])
     expect(lerp(10, 20, 0.25)).toBe(12.5)
+  })
+})
+
+describe("Word square's diagonal fold", () => {
+  it('lies flat at 0° and moves only the squares below the diagonal', () => {
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+      close(diagonalSheet(r, c, 0).c, [c + 0.5, r + 0.5, 0])
+      if (r <= c) close(diagonalSheet(r, c, 120).c, [c + 0.5, r + 0.5, 0])
+    }
+  })
+
+  it('lays every flap square face down on its twin when shut', () => {
+    for (let r = 1; r < 5; r++) for (let c = 0; c < r; c++) {
+      const s = diagonalSheet(r, c, 180)
+      close(s.c, [r + 0.5, c + 0.5, 0])
+      close(s.n, [0, 0, -1])
+      // Seen from the front it is the twin's square mirrored in the diagonal.
+      close(s.x, [0, 1, 0]); close(s.y, [1, 0, 0])
+    }
+  })
+
+  it('lifts the flap toward you on the way, never through the paper, and never stretches it', () => {
+    for (const deg of [20, 60, 90, 130, 170]) for (let r = 1; r < 5; r++) for (let c = 0; c < r; c++) {
+      const s = diagonalSheet(r, c, deg)
+      expect(s.c[2]).toBeGreaterThan(0)
+      for (const v of [s.x, s.y, s.n]) expect(dot(v, v)).toBeCloseTo(1, 9)
+      expect(dot(s.x, s.y)).toBeCloseTo(0, 9)
+    }
+  })
+
+  it('folds and opens in under 1.2 s, flat at both ends and shut in the middle', () => {
+    expect(DIAGONAL_FOLD_TOTAL).toBeLessThan(1200)
+    expect(diagonalFoldDeg(0)).toBe(0)
+    expect(diagonalFoldDeg(DIAGONAL_FOLD_TOTAL)).toBe(0)
+    expect(diagonalFoldDeg(DIAGONAL_FOLD_MS.down + 1)).toBe(180)
+    let last = -1
+    for (let t = 0; t <= DIAGONAL_FOLD_MS.down; t += 20) { const d = diagonalFoldDeg(t); expect(d).toBeGreaterThanOrEqual(last); last = d }
+    // And it opens again the same way, back down to flat.
+    const shut = DIAGONAL_FOLD_MS.down + DIAGONAL_FOLD_MS.hold
+    for (let t = shut; t < DIAGONAL_FOLD_TOTAL; t += 20) { const d = diagonalFoldDeg(t); expect(d).toBeLessThanOrEqual(last); last = d }
+    expect(diagonalFoldDeg(shut + DIAGONAL_FOLD_MS.open / 2)).toBeCloseTo(90, 6)
   })
 })
