@@ -12,10 +12,15 @@ import { WHITE, type Feel, type PiBody, type Pen } from './body'
 export type Cue = readonly [at: number, x: number, z: number, feel?: Feel, face?: number]
 export type SceneName = 'peek' | 'steal' | 'butterfly' | 'nap' | 'chase' | 'gift' | 'stars'
 export interface Scene {
-  name: SceneName; label: string; secs: number; when?: 'day' | 'night'
+  /** One of SceneName for the scenes on Home; the lab's drafts have names of their own. */
+  name: string; label: string; secs: number; when?: 'day' | 'night'
   pi: readonly Cue[]; ip: readonly Cue[]
   /** Behind the hill, Ip stands on nothing: how far it's up, from 0 to 1. */ up?: (t: number) => number
   /** Where both look, if not at each other: across and up. */ watch?: (t: number) => readonly [number, number] | null
+  /** Something in the scene both turn their heads to follow, if not each other. */ eye?: (t: number) => V3 | null
+  /** Whether Pi's golden π is off its head just now. */ bare?: (t: number) => boolean
+  /** Whatever the cues can't say (a hand on something), set every moment before they move. */ act?: (t: number, pi: PiBody, ip: PiBody) => void
+  /** The scene's own things, drawn after the two of them. */ draw?: (P: Pen, t: number, pi: PiBody, ip: PiBody) => void
 }
 /** Where Pi waits, and the edge of the picture. */
 export const SPOT: readonly [number, number] = [-1.2, 0.3]
@@ -52,7 +57,7 @@ export const SCENES: readonly Scene[] = [
 
 /** The front hill: how high its grass is. The same numbers draw it. */
 export const HILL = { at: [-1, -3.05, 0.3], size: [4.6, 2, 2.4] } as const
-const ground = (x: number, z: number) => HILL.at[1] + HILL.size[1] * Math.sqrt(Math.max(0.02, 1 - ((x - HILL.at[0]) / HILL.size[0]) ** 2 - ((z - HILL.at[2]) / HILL.size[2]) ** 2))
+export const ground = (x: number, z: number) => HILL.at[1] + HILL.size[1] * Math.sqrt(Math.max(0.02, 1 - ((x - HILL.at[0]) / HILL.size[0]) ** 2 - ((z - HILL.at[2]) / HILL.size[2]) ** 2))
 /** The far ends of a scene move out with the edge of a wide picture, so nobody pops up in plain sight. */
 const edge = (x: number, half: number) => { const a = Math.abs(x); return a < 3 ? x : Math.sign(x) * Math.max(a, half + 1 - (OFF - a)) }
 /** Walks a body along its cues; `half` is how far the picture reaches to either side. */

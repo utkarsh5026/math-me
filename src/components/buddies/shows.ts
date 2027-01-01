@@ -5,7 +5,7 @@ import type { WinShowKind } from '../../lib/ending'
 import { castPainter } from './painter'
 import type { BuddyShow } from './useBuddies'
 import { SITE } from './site'
-import { flutterAt, follow, HILL, props, SCENES, SPOT, type Scene, type SceneName } from './scenes'
+import { flutterAt, follow, HILL, props, SCENES, SPOT, type Scene } from './scenes'
 
 /** Can this browser draw them at all? Building the painter answers that. */
 export const canDraw = () => castPainter() !== null
@@ -116,8 +116,8 @@ export class HomeShow extends PiShow {
   get zoom() { return this.close }
   /** 0 by day, 1 by night, in between while it changes. */
   private night = -1
-  private t = 0; private until = 0; private scene: Scene | null = null; private at0 = 0; private rest = 5; private left: SceneName[] = []; private puff = 9; private puffAt: V3 = [0, 0, 0]
-  private queued: SceneName | null = null
+  private t = 0; private until = 0; private scene: Scene | null = null; private at0 = 0; private rest = 5; private left: string[] = []; private puff = 9; private puffAt: V3 = [0, 0, 0]
+  private queued: string | Scene | null = null
   /** Tells the page that something is going on, so it can move its words out of the way. */
   onBusy?: (busy: false | 'scene' | 'sky') => void
   /** The sun or the moon has arrived. */
@@ -132,15 +132,15 @@ export class HomeShow extends PiShow {
   private stand() { follow(this.pi, [[0, SPOT[0], SPOT[1], undefined, 0.18]], 1, 1); this.pi.led = false }
   private get changing() { return this.night >= 0 && this.night !== (this.dark ? 1 : 0) }
   /** Ip vanishes in a puff when something more important happens. */
-  private stop(rest = 6) { if (this.scene) { if (this.shown) { this.puff = 0; this.puffAt = this.twin.at } this.scene = null; this.onBusy?.(false) } this.pi.bare = false; this.rest = this.t + rest; this.stand() }
+  private stop(rest = 6) { if (this.scene) { if (this.shown) { this.puff = 0; this.puffAt = this.twin.at } this.scene = null; this.onBusy?.(false) } this.pi.bare = false; this.pi.grab = this.twin.grab = null; this.rest = this.t + rest; this.stand() }
   private get shown() { return !!this.scene && Math.abs(this.twin.at[0]) < this.half + 0.6 && this.twin.at[1] > -2.2 }
   /** Pi feels something for a moment, then goes back to waiting for you. */
   say(f: Feel, secs = 3) { if (!this.changing) this.queued = null; this.stop(secs + 4); this.pi.set(f); this.until = this.t + secs }
-  /** Plays one now, or as soon as the sky has finished changing. */
-  play(name: SceneName) { if (this.night >= 0 && this.changing) { this.queued = name; return } this.stop(); this.until = 0; this.scene = SCENES.find(s => s.name === name)!; this.at0 = this.t; this.twin.set('plot'); this.twin.home = [9, 0, 0]; this.onBusy?.('scene') }
+  /** Plays one now, or as soon as the sky has finished changing: one of Home's by name, or any scene (the lab tries new ones this way). */
+  play(name: string | Scene) { if (this.night >= 0 && this.changing) { this.queued = name; return } this.stop(); this.until = 0; this.scene = typeof name === 'string' ? SCENES.find(s => s.name === name)! : name; this.at0 = this.t; this.twin.set('plot'); this.twin.home = [9, 0, 0]; this.onBusy?.('scene') }
   /** The next scene that suits the time of day. All of them come round before one is seen again. */
   private next() {
-    const fits = (n: SceneName) => { const w = SCENES.find(s => s.name === n)!.when; return !w || w === (this.dark ? 'night' : 'day') }
+    const fits = (n: string) => { const w = SCENES.find(s => s.name === n)!.when; return !w || w === (this.dark ? 'night' : 'day') }
     if (!this.left.some(fits)) this.left = SCENES.map(s => s.name).sort(() => Math.random() - 0.5)
     const n = this.left.find(fits)!; this.left = this.left.filter(x => x !== n); this.play(n)
   }
@@ -166,9 +166,11 @@ export class HomeShow extends PiShow {
       const t = this.t - this.at0, w = Math.max(-1, was - this.at0 || -1)
       follow(pi, s.pi, t, w, undefined, this.half); follow(twin, s.ip, t, w, s.up?.(t), this.half)
       if (s.name === 'steal') pi.bare = t > 2.7 && t < 7.3
-      const seen = this.shown, sky = s.watch?.(t), bug = s.name === 'butterfly' ? flutterAt(t) : null, see = (b: PiBody, o: V3): readonly [number, number] => { const [x, y, z] = b.at; return [clamp(Math.atan2(o[0] - x, Math.max(0.3, o[2] - z + 1.2)) - b.yaw * 0.6, -1, 1), clamp((o[1] - y) * 0.9, -1, 1)] }
+      if (s.bare) pi.bare = s.bare(t)
+      s.act?.(t, pi, twin)
+      const seen = this.shown, sky = s.watch?.(t), bug = s.name === 'butterfly' ? flutterAt(t) : s.eye?.(t) ?? null, see = (b: PiBody, o: V3): readonly [number, number] => { const [x, y, z] = b.at; return [clamp(Math.atan2(o[0] - x, Math.max(0.3, o[2] - z + 1.2)) - b.yaw * 0.6, -1, 1), clamp((o[1] - y) * 0.9, -1, 1)] }
       pi.look = sky ?? (bug ? see(pi, bug) : seen ? see(pi, twin.at) : [0, 0]); twin.look = sky ?? (bug ? see(twin, bug) : see(twin, pi.at))
-      if (t > s.secs) { this.scene = null; this.rest = this.t + 4.5; this.stand(); pi.bare = false; if (pi.feel !== 'wait') pi.set('wait'); this.onBusy?.(false) }
+      if (t > s.secs) { this.scene = null; this.rest = this.t + 4.5; this.stand(); pi.bare = false; pi.grab = twin.grab = null; if (pi.feel !== 'wait') pi.set('wait'); this.onBusy?.(false) }
     } else {
       if (!calm && !this.changing && !this.until && this.t > this.rest) { if (this.queued) { const n = this.queued; this.queued = null; this.play(n) } else this.next() }
       const o = this.orb(to ? 1 - this.night < 0.5 : this.night > 0.5); pi.look = this.changing ? [clamp(o[0] * 0.3 + 0.4, -1, 1), clamp(o[1] * 0.35, -0.4, 0.9)] : this.at ?? [0.25, 0.1]
@@ -200,7 +202,7 @@ export class HomeShow extends PiShow {
     for (let i = 0; i < 3; i++) P.draw('cloud', put(I, ((i * 3.1 + T * 0.06 + 3) % 9) - 4.5, 2 + (i % 2) * 0.5, -7.1, 0, 0, 0, 0.55), tint('#ffffff', '#c9b2d8'), { shadow: false })
     // Fireflies.
     if (n > 0.6) for (let i = 0; i < 6; i++) P.draw('orb', put(I, Math.sin(T * 0.3 + i * 2.1) * 2.3, -0.75 + Math.sin(T * 0.7 + i) * 0.35, 0.9 + Math.cos(T * 0.4 + i) * 0.5, 0, 0, 0, 0.028 * (n - 0.6) * 2.5 * (0.5 + Math.abs(Math.sin(T * 1.6 + i)) * 0.7)), '#fff3a0', { glow: 1, shadow: false })
-    this.pi.draw(P, I); if (this.scene) { this.twin.draw(P, I); props(P, this.scene, this.t - this.at0, this.pi, this.twin) }
+    this.pi.draw(P, I); if (this.scene) { this.twin.draw(P, I); props(P, this.scene, this.t - this.at0, this.pi, this.twin); this.scene.draw?.(P, this.t - this.at0, this.pi, this.twin) }
     if (this.puff < 0.6 && !calm) for (let i = 0; i < 9; i++) { const a = i * 0.7, k = this.puff / 0.6; P.draw('orb', put(I, this.puffAt[0] + Math.cos(a) * k * 0.8, this.puffAt[1] - 0.2 + Math.sin(a) * k * 0.7, this.puffAt[2] + 0.3, 0, 0, 0, 0.3 * (1 - k) * (1 + (i % 3) * 0.3)), i % 2 ? '#f3d4f0' : '#d9bdf0', { shadow: false, glow: 0.3 }) }
   }
 }

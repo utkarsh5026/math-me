@@ -99,7 +99,7 @@ After changing a model: `build.py` (needs Blender's Python), then `pack.py` (nee
 
 **The other games.** They still show the drawn Pi (`Mascot.tsx`), so today the app has two Pis. Take them a few at a time, the ones where Pi talks first: Balance, One Lie, Pi Cheats and Boss Battle. The results screen and Cut are done.
 
-**More idle scenes, for a branch of their own.** Try them at `/lab/scenes`; each is a list of cues in `scenes.ts`. Ideas:
+**More idle scenes, for a branch of their own.** All ten below are playable drafts at `/lab/scenes` (`?play=kite` and so on opens one), written in `src/lab/idleScenes.ts` and kept out of Home until the user picks. A picked one moves into `SCENES` in `scenes.ts`. They use only the models Home already ships, and `HomeShow` plays any scene's own hands, props and things to look at (`act`, `draw`, `eye`, `bare` on a `Scene`). Birthday is for a streak of 7, 30 or 100, not the rotation. The ideas:
 
 1. **Kite.** Pi flies the π on a string; Ip lets go of it.
 2. **Rain.** Pi puts up a leaf; Ip jumps in the puddle, and both end up soaked.
@@ -226,6 +226,7 @@ Reduced motion: no bobbing or breathing, but faces still change, because they te
 
 ## Log
 
+- 2027-01-01 · `/lab/scenes`: the ten ideas in [Next](#next) as playable drafts beside Home's seven, none of them on Home yet. Each passes the old scenes' checks, and a new one: both of them stay in the picture, on a phone and on a wide card, while they are on.
 - 2026-12-31 · **Cut** is played against Ip now, alive on the building site itself (`SiteShow`, over the board on a see-through canvas: `clear` in a `Mood`). Two new models, `hardhat` and `saw`. It stands on the dirt in front, so it never covers a beam while you think. Pi keeps the coaching. How to play uses the still faces.
 - 2026-12-31 · **The third star has its own finale**, asked for by the user so that full marks feel much better than two. It shivers before Pi goes for it, flies to the middle twice its size in wheeling gold rays, then slams home: a thud, a ring of sparks, all three stars hop in a wave and gold stars rain over the page. It still ends inside four seconds, and reduced motion shows the stars in place as before.
 - 2026-12-31 · #193 · **C8: Nim is played at Ip's table**, picked by the user from a playable lab prototype and then built. A cloth, plates, bowls and macarons made in Blender (`table.py`, 18 KB to download), macarons that tumble by real physics, and Ip hopping over to what it wants. The first version stretched Ip's arm across the table and the user found it weird: **an arm never gets longer; walk the character there first** (`grab` on `PiBody`, up to `ARM`). `useBuddies` can now fetch a game's own code and models with them (`also`).
