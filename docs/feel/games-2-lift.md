@@ -321,9 +321,11 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Cryptic
-**Status:** 💡 · **Wave:** 5 · **Today:** 3 of 12 · **Route:** D · **Size:** M
+**Status:** ✅ #215 · **Wave:** 5 · **Was:** 3 of 12 · **Route:** D · **Size:** M
 
-**Today.** You sort a clue's words into three slots (the meaning, the signal, the letters), then do the wordplay. `Machine` in `CrypticPieces.tsx` calls itself a machine and is a card with a small gear in the corner.
+**What it is now.** Built straight from the note below, in `Machine` in `CrypticPieces.tsx`, with each letter's way in `src/lib/crypticMachine.ts`. The parts drop into three funnels (MEANS, SIGNAL, LETTERS IN). The signal pulls a lever across and down into Mix, Hidden or Flip (`crypticLever`), and that picks the working part, which the letters load into once found: a drum, a loop of track or a belt. After the solve the part runs: the drum spins and lets the letters out one by one in the answer's order (`crypticDrum`); the train rides the top, round the loop and back along the bottom reversed (`crypticTrack`); the belt closes its word gaps and a window ticks along to the answer (`crypticBelt`). The letters come down the chute and land upright on the boxes the player filled, and the light on MEANS goes on (a bell for 3 stars). A slip coughs three puffs (`crypticCough`) and a wrong word flies back out of the boxes. The How to play's last step says the drum mixes NOTES into STONE. Results wait for the run. Nobody has seen it in a browser yet.
+
+**The note it was built from.** You sort a clue's words into three slots (the meaning, the signal, the letters), then do the wordplay. `Machine` in `CrypticPieces.tsx` calls itself a machine and is a card with a small gear in the corner.
 
 **Idea: make it the machine it says it is.** Words drop into funnels. The signal pulls a lever, and the lever decides which part runs. The game has three kinds of clue, so it needs three working parts, and watching one work is the lesson:
 

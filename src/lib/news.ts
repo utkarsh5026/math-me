@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'cryptic-machine', date: '2027-01-01', kind: 'update', to: '/cryptic', title: 'Cryptic builds a real machine',
+    text: 'The signal pulls a lever, and a drum, a loop of track or a sliding window does the wordplay in front of you. Solve a clue and watch it run.' },
   { id: 'ladder-climb', date: '2027-01-01', kind: 'update', to: '/ladder', title: 'Ladder goes up, up, up',
     text: 'Pi hauls itself onto every rung while the grass, the roof tops and the clouds sink away. Get to the top of a relay and you\'re up with the stars.' },
   { id: 'ladder-retry', date: '2027-01-01', kind: 'update', to: '/ladder', title: 'Try that ladder again',
