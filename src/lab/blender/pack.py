@@ -65,3 +65,8 @@ if os.path.exists(os.path.join(HERE, 'curtain.bin')):
 if os.path.exists(os.path.join(HERE, 'pastme.bin')):
     # Past Me's script makes the top of a giant clock too, which the app doesn't use.
     past = {k: v for k, v in read('pastme').items() if not k.startswith(('cog', 'shutter', 'button', 'dial')) and k not in ('enamel', 'axle', 'cuckoo', 'hand', 'bigGear', 'windKey')}; pack(list(past), past, 'pastMeGarden.bin')
+if os.path.exists(os.path.join(HERE, 'village.bin')):
+    # The Dollar Game's two villages, for the lab only: what both use, then each one's own.
+    village = read('village'); clay = ('clay', 'canyon', 'saguaro', 'barrel', 'blossom', 'mesa', 'rock', 'plot', 'road', 'tuft', 'pot', 'pane', 'doorway', 'door', 'chimney', 'puffy'); paper = ('p', 'leaves', 'cover', 'blanket', 'spot', 'strip', 'dash')
+    isClay = lambda k: k.startswith(clay) and k != 'patch'; isPaper = lambda k: not isClay(k) and k != 'patch' and (k.startswith('spot') or k in paper[1:] or (k[0] == 'p' and (k == 'page' or k[1].isupper())))
+    for to, ours in (('villageFolk', lambda k: not isClay(k) and not isPaper(k)), ('villageClay', isClay), ('villagePaper', isPaper)): some = {k: v for k, v in village.items() if ours(k)}; pack(list(some), some, f'../lab/blender/{to}.bin')

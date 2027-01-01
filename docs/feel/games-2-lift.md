@@ -291,7 +291,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 
 ## Dollar Game
 
-**Status:** 💡 · **Wave:** 4 · **Today:** 7 of 12 · **Route:** D · **Size:** M
+**Status:** 🧪 three looks in the lab (`/lab/dollar-village`), waiting for the user to choose · **Wave:** 4 · **Today:** 7 of 12 · **Route:** D · **Size:** M
 
 **Today.** Seven well-drawn characters (`Dweller`, `CAST` in `DollarPieces.tsx`) and coins that fly between them (`CoinFlight`) on an empty background.
 
@@ -302,6 +302,30 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **Everyone is:** dusk falls, every window is lit, and they come out and dance.
 
 **Files.** `DollarPieces.tsx`, `Dollar.tsx`. **Keep** the graph plain to see: houses are small and paths clear. **Goes well with** the fix to the top rung in the research Doc. **Done when** the state of the village can be read without a number on the easy boards.
+
+**In the lab.** The same village three ways, on the real rules, boards and stars. Each can hide every number, to test the line above. The one we'd pick is the book: a house that stands up or sinks into the page says who owes before you look at a roof.
+
+| | Clay canyon | Pop-up book | Drawn |
+|---|---|---|---|
+| **Place** | A village on a warm canyon floor, cacti and layered rock round it | An open pop-up book on a teal blanket | A bright meadow |
+| **Light** | Low honey sun, then ember dusk with a lamp in every house | A small reading lamp from the front, then light from inside the paper houses | None. Flat colour |
+| **Material** | Fired clay, like candle houses | Cut card with a white edge | Drawn, as the villagers are today |
+| **Camera** | High over the village | Lower, looking across the page | Straight above |
+| **Colours** | Terracotta, sand, sage | Cream, coral, teal | Mint and today's seven |
+| **Costs** | Most work. 213 KB, plus the 188 KB Pi already in the app | 142 KB, plus the same Pi | Least work, nothing to download, no depth and no tilt |
+
+| Moment | Before | In the village |
+|---|---|---|
+| What someone has | A number on a disc | Coins lying at their door, one for each dollar |
+| What someone owes | A red number | A dark house with one patch on the roof for each dollar. In the book the house sinks too |
+| Giving | Coins fly across | The giver dips once for each coin, and the coins roll down the paths |
+| A coin lands | It fades | It clinks and joins the row, or pulls one patch off the roof |
+| Out of debt | The face changes | The window lights, the chimney smokes, the door swings open, the light reaches the path and the neighbours turn to look |
+| Into debt | The face changes | The lamp goes out, the smoke stops, a patch slaps on |
+| Everyone is | Confetti | Dusk falls, every door opens and they come out and dance in a ring. Three stars: lights along every path |
+| Can't be done | A sum in words | All the coins and patches come down in two rows and pair off. The patches left over are why |
+
+**Found on the way.** A villager's hat hid the patches behind it, so the roof fills from the far side and every patch was checked for being seen. Nobody has felt this on a phone or heard its sounds yet.
 
 ---
 
