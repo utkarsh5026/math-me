@@ -94,7 +94,7 @@ Read from the code at `4b24a9d`: every page and its pieces, and the reference ga
 | Mines | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done, #216](games-2-lift.md#mines) |
 | Sum Trail | 1 | 0 | 1 | 2 | 2 | 1 | 7 | [done, #209](games-2-lift.md#sum-trail) |
 | Dominoes | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done](games-1-rebuild.md#dominoes) |
-| Wrap | 1 | 0 | 2 | 2 | 1 | 0 | 6 | [lift](games-2-lift.md#wrap) |
+| Wrap | 2 | 2 | 2 | 2 | 2 | 1 | 11 | [done, #217](games-2-lift.md#wrap) |
 | Loop | 2 | 1 | 2 | 2 | 2 | 0 | 9 | [done](games-2-lift.md#loop) |
 | Pi cheats | 1 | 0 | 2 | 1 | 2 | 0 | 6 | [lift](games-2-lift.md#pi-cheats) |
 | Ladder | 1 | 1 | 1 | 1 | 1 | 1 | 6 | [lift](games-2-lift.md#ladder) |
@@ -217,6 +217,7 @@ Several agents work in this repo at once. What bites is always the same few file
 
 Newest first: date, branch or PR, what changed.
 
+- 2027-01-01 · #217 · **Wrap** became an oasis of burrows (picked from two lab worlds: Jelly works, Burrows), from 6 to 11 of 12 by the builder's own count. You see where somebody goes when they leave the board, so How to play no longer has to say it. A win finishes a handful of lines at once, and each had its own burst, so the sloppiest win was as loud as the best; bursts at the end are now for 3 stars only.
 - 2026-12-31 · #188 · **Liars** became a gallery of twenty different people who fidget while you think (picked from three lab looks: Gallery, House, Class photo), from 7 to 9 of 12 by the builder's own count. What they do can't depend on who lies: the show is never told, and a test swaps every kind and compares the frames. When a character mustn't give something away, don't promise it, leave it nowhere to come in.
 - 2027-01-01 · #216 · **Mines** became a mole's garden in 3D (picked from three lab looks: Mole's garden, Honeycomb mine, Sugar glass), from 7 to 11 of 12 by the builder's own count. Hide a secret at the door, not in every effect: the show is handed only what the player can see, so nothing in it can hint, and a test moves the bombs and compares every frame and sound.
 - 2026-12-31 · #181 · **Dots** became a lantern with a room for every colour, and its colours became fireflies (Fireflies, picked from three lab looks: Cut gem, With a face, Fireflies), from 5 to 10 of 12 by the builder's own count. Two of a colour cancel, and *they leave together* says that without a word. Every colour got a shape and keeps its place, so nothing needs colour alone. In a race the player is faster than any scene: each firefly turns its own room over when it lands, so however many are in the air the picture ends up right, and no tap ever waits.
