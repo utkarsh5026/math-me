@@ -631,7 +631,7 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Mines
-**Status:** 💡 · **Wave:** 5 · **Today:** 7 of 12 · **Route:** D, as it is · **Size:** S
+**Status:** ✅ #216 · **Wave:** 5 · **Today:** 7 of 12 · **Route:** D, as it is · **Size:** S
 
 **Today.** Candy bombs with a fuse and a pop, hearts, a board that shakes (`CandyBomb`, `Cell`, `Jolt` in `MinesPieces.tsx`), and bombs that turn into wrapped candies when you win.
 
@@ -642,7 +642,36 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 - **A long Sweet streak:** the digs ring higher and the crumbs get bigger, because those are cells you *proved*. A lucky guess gets a plain pop.
 - **The last safe cell:** half a beat of quiet before the bombs turn into candies.
 
-**Files.** `MinesPieces.tsx`. **Don't** let anything on the board behave differently near a bomb, not even while your finger rests there. **Done when** opening eight cells at once is a treat and takes under 0.5 s.
+**Files.** `minesShow.ts` (what happens), `minesGarden.ts`, `minesDrawn.ts`, `MinesStage.tsx`, `Mines.tsx`, `src/lib/minesRound.ts`, `src/lib/minesDig.ts`. `src/lib/mines.ts` untouched. **Don't** let anything on the board behave differently near a bomb, not even while your finger rests there. **Done when** opening eight cells at once is a treat and takes under 0.5 s.
+
+**Built:** the mole's garden, picked by the user over a honeycomb mine and sugar glass. A mole that pushes up one sod after another *is* the zip. A flat garden stands in where 3D can't be shown. Nobody is told where a bomb is, not even the mole: it looks at the cell you touched last, and comes up only where a lid is going anyway.
+
+| | |
+|---|---|
+| **Place** | A wooden bed of turf, and the mole who lives under it |
+| **Light** | Low sun from the left, early. In the dark theme, the last of the evening |
+| **Material** | Grass over crumbly soil |
+| **Camera** | From straight above. The board faces you dead on, so cells stay square and numbers flat ("Route D, as it is"). Only what comes off it uses the depth, and with the phone's tilt the numbers stay put while the rest slides |
+| **Costs** | 143 KB, plus the 188 KB of Pi and Ip already in the app. About 100,000 triangles at rest and 170,000 at the busiest moment (Nim at rest: 89,000) |
+
+| Moment | Before | Now |
+|---|---|---|
+| Dig one | Two halves slide apart | The lid cracks, its pieces flip up and tumble away. 0.42 s |
+| Many at once | Outwards in rings | One after another: round a number like a clock, outwards from a tap. The last lid is gone after 0.47 s, however many there are |
+| A Sweet streak | Two notes from the third on | Every proved dig rings a step higher and throws more and bigger crumbs |
+| A lucky guess | Three notes and a "?" | A plain pop. No ring, no crumbs, and the "?" stays |
+| A flag | Drops in | A thunk, the lid squashes, and the flag flutters |
+| A bomb | Fuse, then pop | Fuse, everything holds still for 0.2 s, then it goes off and the lids near it jump |
+| A tap while a fuse burns | Fine | Kept, and it hurries the fuse along |
+| The last safe cell | Bombs turn to sweets at once | 0.28 s of quiet, then one sweet after another, and they all hop into the basket |
+| A tap that does nothing | A shake of the number | The lid or the number shakes, with a low knock |
+| Left alone | A shine sweeps over the board | The mole blinks, sniffs and looks about |
+
+**Giving nothing away.** A show only gets what `seenOf` in `src/lib/minesDig.ts` hands it: no bombs, and a number only where its cell is open. A test touches every cell of a board and of the same board with its bombs moved, and every picture and sound is the same. The order of a zip comes from places alone. Daisies follow an even pattern, so nobody takes one for a sign.
+
+**The sound of a guess.** [`docs/sound/games.md`](../sound/games.md) said a dig must sound the same whether or not it was a guess. The user's newer words are above: proved digs ring, a guess pops. It comes only after the cell is open, when the page already says in words that it was lucky, and it is worked out from what the player can see, so it tells nothing new.
+
+**Found on the way.** A number must not come up through the mole's face, so the mole is gone before it shows. Nobody has felt this on a phone, measured its speed or heard its sounds yet.
 
 ---
 

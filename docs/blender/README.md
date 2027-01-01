@@ -66,6 +66,7 @@ What it doesn't give: feelings, sound, a good idea. Those are still ours.
 | **Curtain** | A small theatre, from the stalls | A dark house, one spotlight and warm footlights | Velvet, brass, old boards | Straight on, from behind the audience | Crimson, plum, gold |
 | **Past Me** | A snowy garden | Pink dusk behind everybody, and a warm lantern in every hand | Snow, ice, fir | Straight on, from high up | Lilac, white, fir green, lantern amber |
 | **Dollar Game** | An open pop-up book on a blanket | A small reading lamp, then light from inside paper houses | Cut card with a white edge | Across the page, from above | Cream, coral, teal |
+| **Mines** | A wooden bed of turf, with a mole's hill beside it | Low sun from the left, just after dawn | Turf over crumbly soil | Straight above | Grass green, soil, cream |
 | **Wrap** | An oasis, from above and a little to one side | A hard high noon sun with sand throwing light back up; the last gold hour in the dark theme | Thrown clay, turquoise glaze, sand | High, turned to one side | Sand, turquoise, terracotta |
 
 These four were made before the rule and share a light. That daylight is now used up: the next game brings its own.
@@ -171,7 +172,7 @@ What's to be read is the puzzle. Blender goes into who is watching, what you win
 | 💡 | **Achoo** | 9 | S | Only its ending: it is a comic on purpose |
 | 💡 | **Glow** | 10 | P | Who is in the windows, and the house at the end |
 | 💡 | **Loop** | 9 | S | The scoop of ice cream at the end, for real |
-| 💡 | **Mines** | 7 | S | The jar of sweets you saved |
+| ✅ #216 | **Mines** | 7 | S | A mole's garden. You tap, and the mole pushes the sod up from below; many at once go like a zip. The sweets you saved hop into a basket |
 | 💡 | **Sum Trail** | 7 | S | A bowl the cleared balls tumble into (Nim's falling macarons, again) |
 | 💡 | **Liars** | 9 | P | Portraits. *#188 painted twenty of them on a flat canvas; start from that* |
 | 💡 | **Dots** | 10 | S | *#181 built a flat lantern of fireflies; start from that* |
@@ -228,6 +229,7 @@ Build a shared part inside the first game that needs it, and share it on the sec
 
 ## Log
 
+- 2027-01-01 · #216 · **Mines** is a mole's garden in the app, picked by the user over a honeycomb mine and flat sugar glass (the mine's models are still in `mines.py`, its show in a45e4d6). 143 KB of models. New: a camera like a window (`Pane` in `minesGarden.ts`), where whatever lies on the board stays under your finger while the phone tilts and only what stands in front of it or behind it slides. Learned: a board of squares can be 3D without losing its squares, if only what comes off it has depth. Nobody has measured its speed on a phone.
 - 2027-01-01 · #217 · **Wrap** is an oasis of burrows in the app, picked by the user over a jelly works (its models are still in `wrap.py`, its show in e948f89). 67 KB of models. New: the run keeps its own clock (`WrapStage.tsx`), so a win counts even if nothing is being drawn; and the camera and the arrows are worked out apart from the models (`wrapPlace.ts`), so the buttons work before anything has been fetched. Learned: weigh the whole picture, not the models. Hard drew 300,000 triangles, most of them in dishes, burrow rims and smiles nobody looks at; 173,000 look the same. Nobody has measured its speed on a phone.
 - 2027-01-01 · **Wrap** is in the lab in two worlds, waiting for the user to choose. Nobody has seen it on a phone. New: a sun that stands under the floor (`light` pointing up, with nothing big casting a shadow) makes `glass` glow from below with no change to the painter. Learned: thick carved digits close up when they're small, so numbers are printed on a tag from one picture for all 25; a low camera let hats hide the numbers behind them, so measure how much of each tag shows (now 96% or more at 5×5); and a `lathe` that doesn't start at the middle gets a lid, which flickers against a flat sheet.
 - 2027-01-01 · #214 · **Dollar Game** is a pop-up book in the app, picked by the user over a clay canyon and a drawn meadow (the canyon's models are still in `village.py`, its show in 107ce4b). 143 KB of models. New: two pictures of one show, so the flat stand-in does everything the 3D one does and a tap always answers the same; and the real page can be played without a browser, with jsdom and a software WebGL in a scratch folder, which caught the villagers turning side on and vanishing. Learned: give an effect that repeats forty times (paper flowers along the paths) a model of its own size. Nobody has measured its speed on a phone.

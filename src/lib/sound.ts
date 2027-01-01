@@ -48,8 +48,11 @@ export const startSound = () => wakeOnTouch(on)
 /** Traffic: the cars' notes, C5 D5 E5 F5 G5. */
 const CAR_NOTES = [523, 587, 659, 698, 784]
 
-/** Mines: seconds from a wrong dig to the bomb's pop. The page times its animation to this. */
-export const BOMB_FUSE = 0.45
+/** Mines: the mole's notes, a scale without a sour one in it, from G4 up. */
+const digHz = (n: number) => 392 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36][Math.max(0, Math.min(n, 15))] / 12)
+/** Mines: when a sod was last heard. Closer together than this they would blur into a buzz, so some of them only crack. */
+let dugAt = -1
+const tooSoon = () => { const now = performance.now(); if (now - dugAt < 42) return true; dugAt = now; return false }
 
 /** Boss Battle's hit: a low thump and a short swipe, with a bright ping on a very fast one. */
 function thump(speed: 'plain' | 'fast' | 'fast2') {
@@ -595,31 +598,38 @@ export const sfx = {
     const all = full ? [440, 554, 659, 880] : [440, 659]
     all.forEach((f, i) => tone(f, i * 0.08, 0.3, 'sine', 0.08, f * 1.06)); if (full) all.forEach(f => tone(f, 0.55, 0.6, 'sine', 0.05))
   },
-  /** Mines: one cell opens, a wrapper crinkle (two quick clicks) and a soft thunk. */
-  minesDig() { if (!on()) return; tone(2400, 0, 0.02, 'square', 0.02); tone(1800, 0.025, 0.02, 'square', 0.02); tone(240, 0.02, 0.08, 'sine', 0.12, 140) },
-  /** Mines: an empty area floods open, a rising ripple with one note per ring (up to 6). */
-  minesRipple(rings = 1) { if (!on()) return; for (let i = 0; i < Math.min(rings, 6); i++) tone(520 * Math.pow(2, (i * 2) / 12), i * 0.035, 0.06, 'triangle', 0.06) },
-  /** Mines: a flag lands, a bright pluck with a little boing. */
-  minesFlag() { if (!on()) return; tone(988, 0, 0.05, 'triangle', 0.08); tone(1480, 0.04, 0.07, 'triangle', 0.06); tone(300, 0.05, 0.12, 'sine', 0.04, 520) },
-  /** Mines: a flag is flung off, a falling whoosh. */
-  minesUnflag() { if (!on()) return; tone(900, 0, 0.12, 'sine', 0.06, 300) },
-  /** Mines: the bomb. A fizzing fuse, then a candy POP with a soft boom at BOMB_FUSE, then sprinkles pattering down. */
-  minesBomb() {
-    if (!on()) return
-    const F = BOMB_FUSE
-    for (let i = 0; i < 9; i++) tone(1600 + (i % 3) * 350, i * 0.05, 0.04, 'sawtooth', 0.012)
-    tone(500, F - 0.05, 0.08, 'sine', 0.06, 900)
-    tone(650, F, 0.06, 'triangle', 0.1, 1700)
-    tone(170, F + 0.02, 0.4, 'sine', 0.22, 45)
-    tone(95, F + 0.03, 0.25, 'square', 0.035, 40)
-    ;[2600, 3100, 2300, 2900, 2500, 3300].forEach((f, i) => tone(f, F + 0.12 + i * 0.045, 0.025, 'sine', 0.025))
+  /** Mines: a sod comes up, soil tearing and a soft thump, and it rings: one note higher for every proved dig in a row (`note`), and for every sod of a zip (`n`). `size` (0 to 1) is how long the streak is. */
+  minesDig(note = 0, n = 0, size = 0) {
+    if (!on() || !awake() || (tooSoon() && n)) return
+    hiss(0, 0.07, 0.11 + size * 0.05, 1500, 320); boom(150, 0, 0.07, 0.09 + size * 0.05, 90)
+    const f = digHz(note + n), v = n ? 0.8 : 1; tone(f, 0, 0.11, 'triangle', 0.1 * v); tone(f * 2, 0, 0.04, 'sine', 0.03 * v)
   },
-  /** Mines: Pi noticed a lucky guess, a questioning "hmm?". */
-  minesHmm() { if (!on()) return; tone(440, 0, 0.12, 'sine', 0.08, 560); tone(560, 0.15, 0.14, 'sine', 0.07, 470) },
-  /** Mines: a number has all its mines flagged, a tiny sparkle. */
+  /** Mines: a lucky guess. A plain pop that rings no note, after the cell is open and the page has said that it was lucky. */
+  minesPop() { if (!on() || !awake() || tooSoon()) return; tone(330, 0, 0.07, 'sine', 0.13, 620) },
+  /** Mines: a flag is stuck into the turf, a thunk and a snap of cloth. */
+  minesFlag() { if (!on()) return; boom(140, 0, 0.08, 0.16, 80); hiss(0, 0.03, 0.08, 1800, 500); tone(740, 0.03, 0.09, 'triangle', 0.04, 700) },
+  /** Mines: a flag is pulled out again. */
+  minesUnflag() { if (!on()) return; tone(520, 0, 0.1, 'sine', 0.06, 880) },
+  /** Mines: a tap that does nothing, a knuckle on wood. */
+  minesNo() { if (!on()) return; tone(190, 0, 0.07, 'triangle', 0.08, 150) },
+  /** Mines: a number has all its bombs marked, a tiny sparkle. */
   minesDone() { if (!on()) return; tone(1568, 0, 0.05, 'triangle', 0.05); tone(2093, 0.05, 0.07, 'triangle', 0.04) },
-  /** Mines: on a win each bomb turns into a candy, a rising plink per bomb `gap` seconds apart. */
-  minesCandy(n = 1, gap = 0.09) { if (!on()) return; for (let i = 0; i < Math.min(n, 14); i++) tone(523 * Math.pow(2, (Math.min(i, 12) * 2) / 12), 0.3 + i * gap, 0.1, 'triangle', 0.08) },
+  /** Mines: a fuse fizzes. What comes after it is minesBoom, once everything has held still for a moment. */
+  minesFuse() { if (!on()) return; for (let i = 0; i < 9; i++) tone(1600 + (i % 3) * 350, i * 0.05, 0.04, 'sawtooth', 0.011) },
+  /** Mines: the bomb goes off, a candy pop with a soft boom under it, and soil pattering down. */
+  minesBoom() { if (!on()) return; tone(650, 0, 0.06, 'triangle', 0.1, 1700); boom(120, 0, 0.38, 0.24, 42); hiss(0, 0.22, 0.2, 2400, 200); for (let i = 0; i < 6; i++) tone(1100 + ((i * 331) % 900), 0.18 + i * 0.055, 0.04, 'triangle', 0.028) },
+  /** Mines: the n-th bomb turns into a sweet, up the same scale the digs climbed. */
+  minesSweet(n = 0) { if (!on()) return; tone(digHz(n % 11) * 2, 0, 0.12, 'triangle', 0.08); hiss(0, 0.05, 0.05, 7000, 3500) },
+  /** Mines: a sweet lands in the basket. */
+  minesDrop() { if (!on()) return; tone(620, 0, 0.05, 'triangle', 0.07, 420) },
+  /** Mines: the garden is clear, and the digging scale comes home. For three stars it goes on up, over a chord, and the mole claps. */
+  minesParty(stars = 2) {
+    if (!on()) return
+    const up = stars === 3 ? [0, 3, 5, 8, 10] : [0, 3, 5]; up.forEach((n, i) => { tone(digHz(n), i * 0.08, 0.28, 'triangle', 0.09) }); tone(196, up.length * 0.08, 0.5, 'triangle', 0.1); tone(392, up.length * 0.08, 0.5, 'triangle', 0.08)
+    if (stars === 3) { for (const f of [493.88, 587.33, 783.99]) tone(f, 0.4, 0.7, 'triangle', 0.06); for (let k = 0; k < 4; k++) hiss(0.62 + k * 0.17, 0.03, 0.1, 2200, 900) }
+  },
+  /** Mines: out of hearts, two low notes settling. */
+  minesLost() { if (!on()) return; tone(392, 0, 0.2, 'triangle', 0.08); tone(293.66, 0.18, 0.34, 'triangle', 0.08) },
   /** Gears and One lie: a tooth or a card pops, a quick wet upward flick and a tiny bright tick, a semitone higher per step. */
   pop(run = 0) { if (!on()) return; const p = Math.pow(2, Math.min(run, 12) / 12); tone(520 * p, 0, 0.07, 'sine', 0.16, 1050 * p); tone(2100 * p, 0.01, 0.025, 'triangle', 0.04) },
   /** Pop: a bubble bursts and somebody is out. A watery flick up onto the next note of a five-note tune, climbing as the streak grows. A golden one adds three little bells. */

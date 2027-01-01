@@ -163,6 +163,8 @@ src/lab/blender/curtain.bin
 src/lab/blender/curtain-paper.webp
 # And build.py pastme. The packed src/components/pastMeGarden.bin is kept.
 src/lab/blender/pastme.bin
+# And build.py mines. The packed src/components/minesGarden.bin is kept.
+src/lab/blender/mines.bin
 # And build.py village, for the Dollar Game's lab looks. Its packed files in the same folder are kept.
 src/lab/blender/village.bin
 # And build.py wrap, which has the jelly works too. The packed src/components/wrapBurrows.bin is kept.
