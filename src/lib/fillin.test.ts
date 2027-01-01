@@ -4,8 +4,8 @@ import long from '../data/words-long.json'
 import { seeded } from './rng'
 import type { WordData } from './words'
 import {
-  answerOf, BLOCKED, boardFromRows, clashes, countSolutions, fair, fits, gapsFor, generate, isSolved, layout, lettersOn,
-  LEVELS, levelKey, loadFillin, makeFillDict, RULES, slotsOf, solveByLogic, starsFor, sureMove, trim, unplaced, xpFor,
+  answerOf, BLOCKED, boardFromRows, clashes, countSolutions, crossingsIn, fair, fits, gapsFor, generate, isSolved, layout, lettersOn,
+  LEVELS, levelKey, loadFillin, makeFillDict, RULES, slotsOf, solveByLogic, starsFor, sureMove, targetAt, trim, unplaced, xpFor,
   type Board, type Placed,
 } from './fillin'
 
@@ -72,6 +72,30 @@ describe('placing', () => {
     expect(unplaced(RING, p)).toEqual(['car', 'rod', 'tod'])
     expect(isSolved(RING, p)).toBe(false)
     expect(isSolved(RING, { 0: 'cat', 1: 'rod', 2: 'car', 3: 'tod' })).toBe(true)
+  })
+})
+
+describe('dropping', () => {
+  it('picks the gap a dropped word goes in', () => {
+    const p: Placed = { 0: 'cat' }
+    // Square 6 (bottom left) is in the bottom gap and the left gap: car fits both, across comes first.
+    expect(targetAt(RING, p, 'car', 6)?.id).toBe(1)
+    // Only the left gap is lit (a hint named it), so that one.
+    expect(targetAt(RING, p, 'car', 6, new Set([2]))?.id).toBe(2)
+    // rod clashes in the right gap but it's the only gap through square 5: it goes there to show the clash.
+    expect(targetAt(RING, p, 'rod', 5)?.id).toBe(3)
+    // Square 1 is only in the top gap, which is full: still that gap.
+    expect(targetAt(RING, p, 'rod', 1)?.id).toBe(0)
+    // A word of the wrong length goes to the gap anyway, to show the length.
+    expect(targetAt(RING, p, 'zebra', 1)?.id).toBe(0)
+    // The black square in the middle has no gap.
+    expect(targetAt(RING, p, 'car', 4)).toBeUndefined()
+  })
+
+  it('finds where a placed word crosses another', () => {
+    expect(crossingsIn(RING, { 0: 'cat' }, 0)).toEqual([])
+    expect(crossingsIn(RING, { 0: 'cat', 3: 'tod' }, 3)).toEqual([0])
+    expect(crossingsIn(RING, { 0: 'cat', 1: 'rod', 2: 'car', 3: 'tod' }, 1)).toEqual([0, 2])
   })
 })
 

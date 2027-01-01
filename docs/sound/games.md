@@ -64,7 +64,7 @@ Quiet and tidy. Letters need concentration, so the lightest hand in the app.
 |---|---|---|---|---|---|
 | **Cipher** | half | lift | A lock and paper tape. Perfect: the message taps out in full | | 💡 |
 | **Cryptic** | shared | lift | A small machine that prints the answer. Perfect: it adds a bell | | 💡 |
-| **Fill-in** | shared | lift | Metal type: each letter knocks into place. Solved: the press comes down once | Don't mark cards that fit only one gap | 💡 |
+| **Fill-in** | own | done | Metal type: a knock for each letter as it lands, a ring where two words share a letter, two clacks when letters disagree, a scrape back to the tray. Solved: the roller, then the press comes down once | Don't mark cards that fit only one gap: the glow is the same as before | 🔨 built, not yet heard by the user |
 | **Groups** | shared | lift | Four bins that chew and swallow. Perfect: four happy burps, tuned | The chewing must be the same before a yes and a no | 💡 |
 | **Hive** | shared | lift | Garden: petals and bees. Every word found: the garden hums | | 💡 |
 | **Ladder** | own | lift | Leave it: the rungs already ring at par | | 💡 |

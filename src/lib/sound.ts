@@ -335,6 +335,32 @@ export const sfx = {
   balanceEven() { if (!on()) return; tone(440, 0, 0.28, 'triangle', 0.07); tone(392, 0.28, 0.4, 'triangle', 0.06); hiss(0.1, 0.5, 0.04, 1800, 300) },
   /** Balance: flung coins rattle back down, coin `i` of the heap. */
   balanceHeap(i = 0) { if (on()) coinRing((i % 3) * 0.02, 0.7) },
+
+  // Fill-in's heavy type: words are strips of metal letters.
+  /** A strip lifted from the tray: a dull clack and the letters jingling against each other. */
+  typePick() { if (!on()) return; clack(0, 0.8); [2380, 2950, 2640].forEach((f, i) => tone(f, 0.02 + i * 0.022, 0.05, 'triangle', 0.02)) },
+  /** The hanging strip turns to lie down a gap, or back across. */
+  typeTurn() { if (!on()) return; hiss(0, 0.1, 0.025, 1200, 2600); clack(0.08, 0.45) },
+  /**
+   * One metal letter landing in the grid: a dull knock in the wood and a short
+   * tick of metal. Each letter's knock is its own, a little higher or lower, so
+   * a seven-letter word sounds like seven things landing.
+   */
+  typeKnock(k = 0) {
+    if (!on()) return
+    const f = 165 * 2 ** ((((k * 5) % 7) - 3) / 24) * (0.98 + Math.random() * 0.04)
+    boom(f, 0, 0.1, 0.24, f * 0.6); tone(f * 2.9, 0, 0.045, 'triangle', 0.07, f * 2.4); hiss(0, 0.02, 0.07, 6400, 2600)
+  },
+  /** A crossing letter: two words agree on it, so it rings, a little higher for each crossing in the word. */
+  typeRing(n = 0) { if (!on()) return; const f = 1175 * 2 ** ([0, 4, 7, 12][Math.min(n, 3)] / 12); tine(f, 0.01, 0.75, 0.9); tone(f * 2.01, 0.01, 0.4, 'sine', 0.018) },
+  /** Two letters that disagree bump heads: two hard clacks and a thud. */
+  typeClash() { if (!on()) return; clack(0, 1.6); clack(0.035, 1.2); boom(120, 0, 0.12, 0.16, 70) },
+  /** The strip sliding back into the tray: metal scraping along wood. */
+  typeSlide() { if (!on()) return; hiss(0, 0.26, 0.04, 2200, 800); [0, 0.09, 0.17].forEach((t, i) => tone(520 - i * 40, t, 0.03, 'triangle', 0.03)); clack(0.27, 0.6) },
+  /** The ink roller running over the type. */
+  typeInk(dur = 0.9) { if (!on()) return; rush(dur, 700, 420, 0.07); tone(85, 0, dur, 'sine', 0.05, 78) },
+  /** The press comes down once on the paper. */
+  typePress() { if (!on()) return; boom(92, 0, 0.4, 0.32, 44); clack(0, 1.4); hiss(0.04, 0.3, 0.03, 3200, 1100) },
   /** Balance: a cleared coin sighs. The first few only. */
   balanceFree(i = 0) { if (!on() || i > 3) return; tone(720, 0, 0.16, 'sine', 0.03, 480) },
   /** Balance: the fake tiptoes off. */
