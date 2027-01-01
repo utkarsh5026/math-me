@@ -78,7 +78,7 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 | The end | An alarm clock goes off at 7 | A brass bell rings in an arch |
 | Models and pictures | About 120 KB | About 95 KB |
 
-Bedtime is the pick because the place explains the sleepy faces, and gives the last domino something worth setting off. It draws about twice as many triangles as Fig tree, most of them in the quilt, so the quilt is the first thing to thin if a phone struggles. Neither has been tried on a real phone. Sounds are still today's.
+Bedtime is the pick because the place explains the sleepy faces, and gives the last domino something worth setting off. Fig tree also comes close to Wrap, which shipped while these were being made: both are clay, glaze and terracotta, seen from a camera turned to one side. If Fig tree is picked, its material and colours have to change first. It draws about twice as many triangles as Fig tree, most of them in the quilt, so the quilt is the first thing to thin if a phone struggles. Neither has been tried on a real phone. Sounds are still today's.
 
 **Before.** `DominoBoard` in `DominoesPieces.tsx`: candy tiles spring onto a flat grid with a puff of dust, uncoverable squares show a `!`, and a win tips each domino by 16 degrees in a wave and back (`waveIndex`, `TOPPLE_GAP`). The proof is the best part: chessboard colours wash in and every square finds a partner.
 

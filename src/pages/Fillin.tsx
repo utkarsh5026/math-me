@@ -7,10 +7,12 @@ import Celebrate, { blast, PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import FillinHowTo from '../components/FillinHowTo'
-import { CardStrip, Grid, Progress, toneOf, useCellSize, type Clash, type Landed } from '../components/FillinPieces'
+import {
+  CardStrip, DROP_FALL, DROP_STEP, Grid, INK_S, PrintSheet, Progress, toneOf, useCellSize, type Clash, type Landed, type Print, type StripDrag,
+} from '../components/FillinPieces'
 import { WordShelf } from '../components/WordCard'
 import {
-  clashes, gapsFor, generate, isSolved, levelKey, LEVELS, loadFillin, RULES, starsFor, sureMove, unplaced, xpFor,
+  clashes, crossingsIn, gapsFor, generate, isSolved, levelKey, LEVELS, loadFillin, RULES, starsFor, sureMove, targetAt, unplaced, xpFor,
   type Board, type FillDict, type Level, type Placed,
 } from '../lib/fillin'
 import { loadPref, savePref } from '../lib/onboarding'
@@ -21,11 +23,14 @@ import { useImmersive } from '../lib/immersive'
 import { buzz, sfx } from '../lib/sound'
 
 /**
- * Fill-in, the "Cards" design: a crossword with no clues. Every word is dealt
- * as a candy card; pick one and every gap it fits glows, then tap a gap to drop
- * it in. A word that disagrees with a crossing letter bounces back. Tap a
- * placed word to take it back into your hand. The rules, board maker and hints
- * live in src/lib/fillin.ts.
+ * Fill-in, the "heavy type" design: a crossword with no clues. Every word is a
+ * strip of metal letters in the tray; pick one (or drag it) and every gap it
+ * fits glows, then tap a gap to drop it in, letter by letter, a knock each. A
+ * letter two words share rings. A letter that disagrees bumps heads with the
+ * one already there and the strip goes back to the tray. Tap a placed word to
+ * take it back into your hand. A full grid is inked and printed. The rules,
+ * board maker and hints live in src/lib/fillin.ts; the pieces in
+ * src/components/FillinPieces.tsx.
  */
 
 const LEVEL_KEY = 'mathme:fillin:level'
@@ -94,6 +99,7 @@ function Game({ board, level, kicker, onHelp, onNext, picker }: {
   const [done, setDone] = useState(false)
   const [won, setWon] = useState<null | { reward: Reward; stars: number }>(null)
   const [celebrate, setCelebrate] = useState(false)
+  const [print, setPrint] = useState<Print>(null)
   const [pi, react] = usePi('focus')
   const n = useRef(0)
   // On a phone the title and level picker push the cards off the screen, so a grid that doesn't fit opens scrolled to the play area.
@@ -118,7 +124,8 @@ function Game({ board, level, kicker, onHelp, onNext, picker }: {
 
   const hold = (w: string | null) => { setCard(w); setHintGap(null); setClash(null); setNote(null) }
 
-  function finish(next: Placed) {
+  /** Every word is in: the last word lands, the roller inks the type, the press comes down once, and then the results. */
+  function finish(next: Placed, letters: number) {
     setDone(true); setCard(null)
     const stars = starsFor(hints)
     const ms = performance.now() - (started.current ?? performance.now())
@@ -126,9 +133,19 @@ function Game({ board, level, kicker, onHelp, onNext, picker }: {
       correct: 1, attempted: 1, durationMs: ms, score: Object.keys(next).length, xp: xpFor(level, stars), tag: levelKey(level),
       stars, helped: hints > 0, par: hints === 0,
     })
-    later(() => { sfx.solved(stars === 3); react('party'); if (!reduce) blast(1) }, 420)
+    if (reduce) {
+      later(() => setPrint('press'), 200)
+      later(() => { sfx.solved(stars === 3); react('party') }, 420)
+      later(() => setWon({ reward, stars }), 200)
+      later(() => setCelebrate(true), 900)
+      return
+    }
+    const landed = ((letters - 1) * DROP_STEP + DROP_FALL) * 1000 + 250
+    later(() => { setPrint('ink'); sfx.typeInk(INK_S) }, landed)
+    later(() => { setPrint('press'); sfx.typePress() }, landed + INK_S * 1000 + 80)
+    later(() => { sfx.solved(stars === 3); react('party'); blast(1) }, landed + INK_S * 1000 + 520)
     later(() => setWon({ reward, stars }), 200)
-    later(() => setCelebrate(true), reduce ? 600 : 1600)
+    later(() => setCelebrate(true), landed + INK_S * 1000 + 1900)
   }
 
   /** Drops the held card into gap `id`, or bounces it back with the squares that disagree. */
@@ -140,18 +157,29 @@ function Game({ board, level, kicker, onHelp, onNext, picker }: {
     }
     const bad = clashes(board, placed, w, id)
     if (bad.length) {
-      setClash({ cells: bad, n: ++n.current }); setNote({ text: `A crossing letter disagrees with ${w.toUpperCase()} there.`, tone: 'bad' })
-      sfx.bump(); buzz(40); react('oops'); return
+      // Only the letters that disagree bump heads; then the strip slides back to the tray.
+      setClash({ cells: bad, n: ++n.current, letters: bad.map(i => w[slot.cells.indexOf(i)]) })
+      setNote({ text: `A crossing letter disagrees with ${w.toUpperCase()} there.`, tone: 'bad' })
+      later(() => sfx.typeClash(), reduce ? 0 : 210); buzz(40); react('oops')
+      later(() => { setCard(c => (c === w ? null : c)); setHintGap(null); sfx.typeSlide() }, reduce ? 150 : 520)
+      return
     }
     started.current ??= performance.now()
     const next = { ...placed, [id]: w }
     setPlaced(next); setCard(null); setHintGap(null); setClash(null); setNote(null); setLanded({ id, n: ++n.current })
-    for (let i = 0; i < w.length; i++) later(() => sfx.pluck(i), i * 45)
-    later(() => sfx.snap(), w.length * 45 + 20)
-    if (isSolved(board, next)) { finish(next); return }
+    // A knock as each letter lands, and a ring where it meets a word already there: seven letters, seven things landing.
+    const rings = new Set(crossingsIn(board, next, id))
+    let rung = 0
+    for (let k = 0; k < w.length; k++) {
+      const at = (k * DROP_STEP + DROP_FALL) * 1000
+      const ring = rings.has(k) ? rung++ : -1
+      later(() => { sfx.typeKnock(k); if (ring >= 0) sfx.typeRing(ring) }, at)
+    }
+    const end = ((w.length - 1) * DROP_STEP + DROP_FALL) * 1000
+    if (isSolved(board, next)) { finish(next, w.length); return }
     const same = board.words.filter(x => x.length === w.length)
     const used = new Set(Object.values(next))
-    if (same.length > 1 && same.every(x => used.has(x))) { later(() => sfx.trio(), w.length * 45 + 120); react('cheer') }
+    if (same.length > 1 && same.every(x => used.has(x))) { later(() => sfx.trio(), end + 160); react('cheer') }
     else react(w.length >= 6 ? 'impressed' : 'correct')
   }
 
@@ -160,19 +188,22 @@ function Game({ board, level, kicker, onHelp, onNext, picker }: {
     const w = placed[id]
     const next = { ...placed }
     delete next[id]
-    setPlaced(next); setLifts(x => x + 1); setLanded(null); sfx.retract(); react('shrug')
+    setPlaced(next); setLifts(x => x + 1); setLanded(null); sfx.typePick(); react('shrug')
     hold(w)
   }
 
+  /** The gaps lit up for word `w`: the one a hint named, if it's the hinted word, else every gap it fits. */
+  const litFor = (w: string) => new Set(w === card && hintGap !== null ? [hintGap] : gapsFor(board, placed, w))
+
   const tapCell = (i: number) => {
     if (done) return
-    const mine = board.slots.filter(s => s.cells.includes(i))
     if (card) {
       // The gap through this square that the card fits; else one of its length (to show the clash); else any (to show the length).
-      const target = mine.find(s => glow.has(s.id)) ?? mine.find(s => !placed[s.id] && s.cells.length === card.length) ?? mine.find(s => s.cells.length === card.length) ?? mine[0]
-      drop(card, target.id)
+      const target = targetAt(board, placed, card, i, glow)
+      if (target) drop(card, target.id)
       return
     }
+    const mine = board.slots.filter(s => s.cells.includes(i))
     const filled = mine.filter(s => placed[s.id])
     if (filled.length) lift(filled[filled.length - 1].id)
     else { sfx.tap(); setNote({ text: 'Pick a card first, then tap where it goes.' }) }
@@ -180,8 +211,20 @@ function Game({ board, level, kicker, onHelp, onNext, picker }: {
 
   const pick = (w: string) => {
     if (done) return
-    sfx.tap()
-    hold(card === w ? null : w)
+    if (card === w) { sfx.typeSlide(); hold(null) } else { sfx.typePick(); hold(w) }
+  }
+
+  /** Dragging a strip onto the grid, on top of tapping: it lies down a gap that runs down, and drops like a tap where it's let go. */
+  const drag: StripDrag = {
+    start: w => { if (done) return; if (card !== w) { sfx.typePick(); hold(w) } },
+    lie: (w, i) => (i === null ? 'a' : targetAt(board, placed, w, i, litFor(w))?.dir ?? 'a'),
+    turn: () => sfx.typeTurn(),
+    drop: (w, i) => {
+      if (done) return
+      const target = i === null ? undefined : targetAt(board, placed, w, i, litFor(w))
+      if (target) drop(w, target.id)
+      else { sfx.typeSlide(); hold(null) }
+    },
   }
 
   const takeHint = () => {
@@ -222,8 +265,10 @@ function Game({ board, level, kicker, onHelp, onNext, picker }: {
           <PopTile label="STARS" tone="pink">{won.stars}/3</PopTile>
         </>}>
         <Card className="text-left">
-          <h2 className="font-display text-xl font-bold">The grid</h2>
-          <div className="mt-3 overflow-x-auto"><Grid board={board} placed={placed} glow={new Set()} clash={null} landed={null} size={Math.max(18, Math.min(30, Math.floor((Math.min(window.innerWidth, 576) - 100 - (board.w - 1) * 3) / board.w)))} still label="The finished grid" /></div>
+          <h2 className="font-display text-xl font-bold">The print</h2>
+          <div className="mt-3 overflow-x-auto py-2" role="img" aria-label="The finished grid, printed">
+            <PrintSheet board={board} placed={placed} size={Math.max(18, Math.min(30, Math.floor((Math.min(window.innerWidth, 576) - 110 - (board.w - 1) * 3) / board.w)))} />
+          </div>
           <div className="mt-3"><WordShelf rows={[{ words: board.words }]} tone={w => toneOf(w.length)} /></div>
           <p className="mt-3 text-sm font-semibold text-body">
             Where to start next time: a length only one word has gives that word one home. Then every word you place hands its crossings a letter, and a letter is often enough to choose between two words of the same length.
@@ -242,11 +287,11 @@ function Game({ board, level, kicker, onHelp, onNext, picker }: {
       {picker}
       <div ref={play} className="grid gap-2">
         <Progress got={got} total={total} pi={pi} extra={lifts > 0 ? `${lifts} moved` : undefined} />
-        <div className="overflow-x-auto py-1">
-          <Grid board={board} placed={placed} glow={glow} clash={clash} landed={landed} size={size} still={!!reduce} onCell={tapCell} />
+        <div className="overflow-x-auto py-2">
+          <Grid board={board} placed={placed} glow={glow} clash={clash} landed={landed} size={size} still={!!reduce} onCell={tapCell} print={print} />
         </div>
         <p aria-live="polite" className={`min-h-10 text-center text-sm font-bold ${note?.tone === 'bad' ? 'text-bad' : note?.tone === 'hint' ? 'text-sun-d' : 'text-muted'}`}>{line}</p>
-        <CardStrip words={left} card={card} onPick={pick} />
+        <CardStrip words={left} card={card} onPick={pick} drag={done ? undefined : drag} />
       </div>
 
       <AnimatePresence>

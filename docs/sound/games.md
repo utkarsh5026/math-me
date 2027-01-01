@@ -54,7 +54,7 @@ Read [`README.md`](README.md) first. **Every voice here is *proposed***: somethi
 | **Sum Trail** | shared | lift | Beads on a string, and a combination lock's click when a trail fits | It must not say that a longer trail exists | 💡 |
 | **Traffic** | shared | keep | Horns and engines. Solved: your car toots. Perfect: the whole car park toots a short tune | Loud and frequent, so keep horns soft | 💡 |
 | **Untangle** | half | keep | Keep the singing bands. Perfect: the net strums once, low to high | | 💡 |
-| **Wrap** | shared | lift | Gumdrop critters, squeaky and soft. Solved: they giggle home. Perfect: they giggle in tune | | 💡 |
+| **Wrap** | own | done | Gumdrop critters, squeaky and soft: pats on sand as a line hops, a squeal that goes muffled down the burrow, a cork popping out, clay set on glaze. Solved: they giggle home. Perfect: they giggle in tune and land on a chord | The note for getting home goes by family, never by how many are home, or it would say which move is best | ✅ #217, not yet heard by the user |
 
 ## Word games
 
@@ -64,7 +64,7 @@ Quiet and tidy. Letters need concentration, so the lightest hand in the app.
 |---|---|---|---|---|---|
 | **Cipher** | half | lift | A lock and paper tape. Perfect: the message taps out in full | | 💡 |
 | **Cryptic** | shared | lift | A small machine that prints the answer. Perfect: it adds a bell | | 💡 |
-| **Fill-in** | shared | lift | Metal type: each letter knocks into place. Solved: the press comes down once | Don't mark cards that fit only one gap | 💡 |
+| **Fill-in** | own | done | Metal type: a knock for each letter as it lands, a ring where two words share a letter, two clacks when letters disagree, a scrape back to the tray. Solved: the roller, then the press comes down once | Don't mark cards that fit only one gap: the glow is the same as before | 🔨 built, not yet heard by the user |
 | **Groups** | shared | lift | Four bins that chew and swallow. Perfect: four happy burps, tuned | The chewing must be the same before a yes and a no | 💡 |
 | **Hive** | shared | lift | Garden: petals and bees. Every word found: the garden hums | | 💡 |
 | **Ladder** | own | lift | Leave it: the rungs already ring at par | | 💡 |
