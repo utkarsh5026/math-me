@@ -389,7 +389,7 @@ One piece of work that lifts six screens: **Sprint, Survival, Adaptive, Daily Mi
 
 ## Robots
 
-**Status:** ✅ #167 · **Wave:** 3, after Roll · **Was:** 7 of 12, **now** 11 · **Route:** A, the table camera · **Size:** L
+**Status:** ✅ #167 by hand · Blender redesign 🔨 `claude/epic-feynman-wossyz` · **Wave:** 3, after Roll · **Was:** 7 of 12, **now** 11 · **Route:** A, the table camera · **Size:** L
 
 **Today.** The cast is already excellent: Zip, Bop and Pip (`CAST` in `RobotsPieces.tsx`) with moods, blinking, voices, lines, eyes that follow, and reactions to being hit. A robot hitting bricks already jolts them and raises dust. It all happens on a flat chequered square seen from straight above.
 
