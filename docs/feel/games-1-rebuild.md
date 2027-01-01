@@ -26,7 +26,7 @@ Each look starts from the thing that makes Roll hard to read: **the number that 
 | Colours | Moss green, oat, mustard, a red die | Jade, terracotta, amber on plum |
 | What Blender did | The die's sides were puffed up by its cloth simulation; the cane is really woven | The pips are cut through the brass, the foam is many balls melted into one |
 | Blocks | Cotton reels | Washtubs of foam, each with a shadow pointing away from the lamp |
-| Shares with a finished game | Nothing | Nothing. Curtain is dark too, but lit by a fixed spotlight |
+| Shares with a finished game | The camera with Wrap (high, turned to one side) | Some colour with Wrap (terracotta beside blue-green). Curtain is dark too, but lit by a fixed spotlight |
 | Download | 117 KB and a 6 KB picture | 68 KB and a 2 KB picture |
 | Costs | The mirror draws the die a second time each frame. Nobody is in view while Pi pushes toward you, as today | Darker. You have to learn that the spots on the wall are the back of the die, so How to play must show it |
 

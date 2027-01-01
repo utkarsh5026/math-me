@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'wrap-burrows', date: '2027-01-01', kind: 'update', to: '/wrap', title: 'Wrap: down the burrow!',
+    text: 'The gumdrops live in an oasis now. Push one over the edge and it dives underground. Watch the bump run back and see who pops up.' },
   { id: 'dollar-popup', date: '2027-01-01', kind: 'update', to: '/dollar', title: 'The Dollar Game pops up',
     text: 'The village is a pop-up book now. Pay off a debt and that house stands up and lights its lamp. Clear them all and everyone dances.' },
   { id: 'ladder-climb', date: '2027-01-01', kind: 'update', to: '/ladder', title: 'Ladder goes up, up, up',

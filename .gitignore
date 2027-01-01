@@ -167,3 +167,5 @@ src/lab/blender/pastme.bin
 src/lab/blender/village.bin
 # And build.py rolls, for Roll's lab looks. Its packed files in the same folder are kept.
 src/lab/blender/rolls.bin
+# And build.py wrap, which has the jelly works too. The packed src/components/wrapBurrows.bin is kept.
+src/lab/blender/wrap.bin

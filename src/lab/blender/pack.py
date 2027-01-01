@@ -1,6 +1,6 @@
 """
 Packs the models the app itself uses: Pi and Ip into src/components/buddies/buddies.bin, Nim's table into src/components/nimTable.bin, Make 24's dough into src/components/targetDough.bin,
-Pancakes' picnic into src/components/pancakePicnic.bin, Curtain's theatre into src/components/curtainTheatre.bin, Past Me's garden into src/components/pastMeGarden.bin, and the Dollar Game's pop-up book into src/components/dollarBook.bin.
+Pancakes' picnic into src/components/pancakePicnic.bin, Curtain's theatre into src/components/curtainTheatre.bin, Past Me's garden into src/components/pastMeGarden.bin, the Dollar Game's pop-up book into src/components/dollarBook.bin, and Wrap's oasis into src/components/wrapBurrows.bin.
 
     python src/lab/blender/pack.py        (needs numpy, not Blender)
 
@@ -72,3 +72,6 @@ if os.path.exists(os.path.join(HERE, 'rolls.bin')):
     # Roll's two lab looks, each with what both of them use. They stay here until one is picked.
     rolls = read('rolls')
     for k, to in (('a', 'rollBasket.bin'), ('b', 'rollLamp.bin')): pack([n for n in rolls if n[0] in (k, 'r')], rolls, '../lab/blender/' + to)
+if os.path.exists(os.path.join(HERE, 'wrap.bin')):
+    # Wrap's script makes a jelly works too, which the app doesn't use.
+    wrap = {k: v for k, v in read('wrap').items() if k not in ('wJelly', 'wRoller', 'wTread', 'wRing', 'wFloor', 'wSweets0', 'wSweets1', 'wJar', 'wCork', 'wPot', 'wPaddle', 'wPipe')}; pack(list(wrap), wrap, 'wrapBurrows.bin')
