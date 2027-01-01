@@ -38,6 +38,8 @@ export interface NewsItem {
 export const NEWS: readonly NewsItem[] = [
   { id: 'picheats-paw', date: '2027-01-01', kind: 'update', to: '/picheats', title: "Pi cheats: watch Pi's paw",
     text: "The jars are glass now, and you see the cheat: Pi's paw takes the jar that helps you least. Ask a really good question and it can't pick one it likes." },
+  { id: 'wrap-burrows', date: '2027-01-01', kind: 'update', to: '/wrap', title: 'Wrap: down the burrow!',
+    text: 'The gumdrops live in an oasis now. Push one over the edge and it dives underground. Watch the bump run back and see who pops up.' },
   { id: 'dollar-popup', date: '2027-01-01', kind: 'update', to: '/dollar', title: 'The Dollar Game pops up',
     text: 'The village is a pop-up book now. Pay off a debt and that house stands up and lights its lamp. Clear them all and everyone dances.' },
   { id: 'ladder-climb', date: '2027-01-01', kind: 'update', to: '/ladder', title: 'Ladder goes up, up, up',
