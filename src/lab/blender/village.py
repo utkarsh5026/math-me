@@ -149,7 +149,7 @@ model('leaves', *[hard(at(rbox(1.53, 0.014, 2.975, 0.01, 2, 1), s * 1.535, -0.06
 model('cover', hard(at(rbox(3.28, 0.05, 3.16, 0.045, 4, 3), y=-0.29, z=0.225), RED, 0.35), lit=True)
 g2 = 60; q2 = np.linspace(-9, 9, g2)
 model('blanket', hard((np.array([[x, -0.36 + 0.07 * math.sin(x * 1.9 + math.sin(z * 0.9) * 1.4) + 0.05 * math.sin(z * 2.3 + x * 0.7) - 0.03, z] for z in q2 for x in q2]), [(j * g2 + i, (j + 1) * g2 + i, (j + 1) * g2 + i + 1, j * g2 + i + 1) for j in range(g2 - 1) for i in range(g2 - 1)]), WHITE, 0.0, tidy=False), lit=True)
-model('spot', hard(slab(circle(0.69, 48), 0.008, 0.003), WHITE, 0.05, crisp=40), hard(at(slab(circle(0.655, 48), 0.001, 0.001, [[np.array([a, b, 0]) for a, b in circle(0.632, 48)]]), y=0.012), WHITE, 0.05), lit=True)
+model('spot', hard(slab(circle(0.69, 36), 0.008, 0.003), WHITE, 0.05, crisp=40), hard(at(slab(circle(0.655, 36), 0.001, 0.001, [[np.array([a, b, 0]) for a, b in circle(0.632, 36)]]), y=0.012), WHITE, 0.05), lit=True)
 model('strip', hard(rbox(0.5, 0.006, 0.5, 0.004, 1, 1), WHITE, 0.05), lit=True)
 model('dash', hard(rbox(0.022, 0.003, 0.06, 0.003, 1, 1), WHITE, 0.0), lit=True)
 # The house: a front with its door and window cut out, two gables, a back and a folded roof. It leans by a shear in the show, so it folds the way a real one does.
@@ -188,7 +188,7 @@ tree = [(-0.03, 0), (-0.03, 0.14)] + [(-x, y) for x, y in ((0.2, 0.14), (0.1, 0.
 model('pTree', hard(card(tree, 0.01), WHITE, 0.05, crisp=40), hard(sideways(card(tree, 0.01), 0), WHITE, 0.05, crisp=40), lit=True)
 hills = [(-3.0, 0.0)] + [(x, 0.3 + 0.16 * math.sin(x * 1.9 + 0.6) + 0.07 * math.sin(x * 4.1)) for x in np.linspace(-3.0, 3.0, 60)] + [(3.0, 0.0)]
 model('pHills', hard(card(hills, 0.014), WHITE, 0.0, crisp=40), lit=True)
-bloom = [(math.cos(a) * r, math.sin(a) * r) for a, r in [(k * math.pi / 15, 0.06 + 0.022 * math.cos(k * math.pi / 3)) for k in range(30)]]
-model('pFlower', hard(slab(bloom, 0.005, 0.002), WHITE, 0.0, crisp=40), hard(at(slab(circle(0.022, 12), 0.004, 0.002), y=0.008), '#ffd24a', 0), lit=True)
+bloom = [(math.cos(a) * r, math.sin(a) * r) for a, r in [(k * math.pi / 10, 0.06 + 0.022 * math.cos(k * math.pi / 2)) for k in range(20)]]
+model('pFlower', hard(slab(bloom, 0.005, 0.002), WHITE, 0.0, crisp=40), hard(at(slab(circle(0.022, 8), 0.004, 0.002), y=0.008), '#ffd24a', 0), lit=True)
 model('spark4', hard(card([(math.cos(a) * r, math.sin(a) * r) for a, r in [(k * math.pi / 4, 0.11 if k % 2 == 0 else 0.035) for k in range(8)]], 0.006), WHITE, 0.0, crisp=40), lit=True)
 print('paper house', PW, PH, PD, PT, 'steep', round(PSTEEP, 4), 'long', round(PLONG, 4))

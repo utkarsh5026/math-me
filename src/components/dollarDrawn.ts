@@ -1,23 +1,25 @@
-import { CAST, FACE, fmt, INK } from '../../components/DollarPieces'
-import { clamp, ease, lerp } from '../../components/show/clock'
-import type { Cam, P3 } from './villagePlace'
-import { ROOF_ORDER, TAG, Village } from './villageShow'
+import { CAST } from './DollarPieces'
+import { clamp, ease, lerp } from './show/clock'
+import type { Cam, P3 } from './dollarPlace'
+import { ROOF_ORDER, Village, type VillageScene } from './dollarVillage'
 
 /**
- * Today's villagers, each with a house of their own, drawn flat: a bright
- * meadow seen from straight above, where only the houses stand up. It needs no
- * 3D and nothing to download.
+ * The Dollar Game's village drawn flat: a bright meadow seen from straight
+ * above, where only the houses stand up. It stands in for the pop-up book
+ * (dollarBook.ts) where 3D can't be shown and while that is on its way.
  */
 const FLAT_CAM: Cam = { at: [0, 0, 0], pitch: 1.4, half: 2.86, aspect: 0.94, deep: 1 }
 type C = CanvasRenderingContext2D
 const paths = new Map<string, Path2D>(), path = (d: string) => { let p = paths.get(d); if (!p) paths.set(d, (p = new Path2D(d))); return p }
 const hex = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))
 const mix = (a: string, b: string, k: number) => { const q = hex(b); return `rgb(${hex(a).map((x, i) => Math.round(lerp(x, q[i], clamp(k, 0, 1)))).join()})` }
+/** The villagers are drawn round a body 8.6 across, at this size. */
+const FACE = 1.3, INK = '#2a1f5c'
 const sin = Math.sin, W = 0.78, WALL = 0.42, ROOF = 0.5
 
-export class DrawnVillage extends Village {
+export class DollarDrawn extends Village {
   private u = 60; private w = 0; private h = 0
-  constructor(edges: readonly (readonly [number, number])[], money: readonly number[]) { super(edges, money, FLAT_CAM) }
+  constructor(s: VillageScene) { super(s, FLAT_CAM) }
   /** Where a place is on the picture. Height goes straight up it. */
   private at2([x, y, z]: P3): [number, number] { return [this.w / 2 + x * this.u, this.h / 2 + (z + 0.06) * this.u - y * this.u] }
   override spot([x, y, z]: P3) { const k = 1 / this.cam.half / 2; return { x: 0.5 + x * k, y: 0.5 + (z + 0.06 - y) * k * this.cam.aspect } }
@@ -45,7 +47,7 @@ export class DrawnVillage extends Village {
     const order = this.at.map((_, v) => v).sort((a, b) => this.at[a][1] - this.at[b][1]), things = [...order.map(v => ({ z: this.at[v][1] + 0.08, go: () => this.house(c, v, T) })), ...order.map(v => ({ z: this.folk[v].z, go: () => this.person(c, v, T) }))].sort((a, b) => a.z - b.z)
     for (const t of things) t.go()
     this.money(c)
-    this.signs(c, w); c.restore()
+    this.signs(c, w, h, { card: '#ffffff', text: INK, owe: '#d64545', oweCard: '#ffe3e3' }, p => this.at2(p)); c.restore()
   }
   private house(c: C, v: number, T: number) {
     const q = this.homes[v], [x, z] = this.at[v], { u } = this, { lit } = q, [X, Y] = this.at2([x + 0.1, 0, z + 0.08]), col = mix(mix(CAST[v].side, '#8b7f95', 0.6).replace(/rgb\((\d+),(\d+),(\d+)\)/, (_, a, b, e) => `#${[a, b, e].map((s: string) => (+s).toString(16).padStart(2, '0')).join('')}`), CAST[v].col, lit)
@@ -67,12 +69,11 @@ export class DrawnVillage extends Village {
   private coin2(c: C, x: number, y: number, r: number, squeeze = 1, turn = 0) { c.save(); c.translate(x, y); c.rotate(turn); c.scale(1, squeeze); c.fillStyle = '#d99a00'; c.beginPath(); c.arc(0, r * 0.2, r, 0, 7); c.fill(); c.fillStyle = '#ffc83d'; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.fillStyle = '#8a5a00'; c.font = `700 ${r * 1.35}px Fredoka, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('$', 0, r * 0.06); c.restore() }
   private money(c: C) {
     const { u } = this
-    if (this.sum) { const s = this.sum; s.coins.forEach((_, k) => { const q = this.inSum(0, k); if (!q.gone) { const [x, y] = this.at2(q.p); this.coin2(c, x, y, 0.105 * u) } }); s.patches.forEach((_, k) => { const q = this.inSum(1, k); if (!q.gone) { const [x, y] = this.at2(q.p); this.cloth(c, x, y, (q.left ? 0.27 : 0.19) * u, 0, q.left ? '#ff9a90' : '#fff3cf') } }); return }
-    this.homes.forEach((h, v) => h.coins.forEach((born, k) => { const a = this.pi.calm ? 9 : this.t - born, [x, y] = this.at2(this.coin(v, k)); this.coin2(c, x, y - (a < 0.25 ? sin((a / 0.25) * Math.PI) * 0.08 * u : 0), 0.098 * u) }))
+    if (this.sum) { const s = this.sum; s.coins.forEach((_, k) => { const q = this.inSum(0, k); if (!q.gone) { const [x, y] = this.at2(q.p); this.coin2(c, x, y, 0.105 * u) } }); s.patches.forEach((_, k) => { const q = this.inSum(1, k); if (!q.gone) { const [x, y] = this.at2(q.p); this.cloth(c, x, y, (q.left ? 0.27 : 0.19) * u, 0, q.left ? '#ff9a90' : '#fff3cf') } }) }
+    else this.homes.forEach((h, v) => h.coins.forEach((born, k) => { const a = this.pi.calm ? 9 : this.t - born, [x, y] = this.at2(this.coin(v, k)); this.coin2(c, x, y - (a < 0.25 ? sin((a / 0.25) * Math.PI) * 0.08 * u : 0), 0.098 * u) }))
     for (const r of this.rollers) if (r.left) { const q = this.way(r, clamp((this.t - r.at) / 0.42, 0, 1)), [x, y] = this.at2(q.p); this.coin2(c, x, y, 0.125 * u, 1, q.turn) }
     for (const q of this.loose) { const k = q.t / q.life, [x, y] = this.at2(q.at); c.globalAlpha = 1 - k * k; if (q.k === 'patch') this.cloth(c, x, y, 0.16 * u, q.t * 6, '#fff3cf'); else { c.fillStyle = q.k === 'dust' ? '#ffffffb0' : '#ffd75e'; c.beginPath(); c.arc(x, y, (q.k === 'dust' ? 0.05 + k * 0.08 : 0.04 * (1 - k)) * u, 0, 7); c.fill() } c.globalAlpha = 1 }
   }
-  /** The villager of DollarPieces.tsx, stroke for stroke, on a canvas. */
   private person(c: C, v: number, T: number) {
     const f = this.folk[v], K = CAST[v], m = this.feels(v), [x, y] = this.at2([f.x, this.rise(v) + 0.27, f.z]), s = (this.u / 29) * FACE * 0.78, sad = m === 'worried' || m === 'cry', closed = m === 'rich' || m === 'free' || m === 'win', q = f.sq
     const fill = (d: string, col: string) => { c.fillStyle = col; c.fill(path(d)) }, line = (d: string) => { c.strokeStyle = INK; c.lineWidth = 0.95; c.stroke(path(d)) }, dot = (a: number, b: number, r: number, col: string, r2 = r) => { c.fillStyle = col; c.beginPath(); c.ellipse(a, b, r, r2, 0, 0, 7); c.fill() }
@@ -90,7 +91,6 @@ export class DrawnVillage extends Village {
   }
   private hat(c: C, v: number, fill: (d: string, col: string) => void, dot: (a: number, b: number, r: number, col: string, r2?: number) => void) {
     const { hat, side } = CAST[v]
-    // HatShape in DollarPieces.tsx, number for number.
     if (hat === 'bow') { c.save(); c.translate(-4.6, -7.4); c.rotate(-0.349); c.scale(1.25, 1.25); fill('M0 0 L-2.6 -1.6 L-2.6 1.6 Z M0 0 L2.6 -1.6 L2.6 1.6 Z', '#ff8fb8'); dot(0, 0, 0.8, '#d65a8a'); c.restore() }
     else if (hat === 'cap') { fill('M-6.4 -5.2 Q0 -11 6.4 -5.2 Z', side); fill('M3 -5.4 L9.4 -5 Q9.6 -4 8 -4.2 L3 -4.6Z', side) }
     else if (hat === 'beanie') { fill('M-6.6 -4.6 Q0 -12 6.6 -4.6 Z', side); c.fillStyle = '#ffffffd9'; c.beginPath(); c.roundRect(-6.8, -5.6, 13.6, 1.8, 0.9); c.fill(); dot(0, -9.6, 1.4, '#fff') }
@@ -98,14 +98,5 @@ export class DrawnVillage extends Village {
     else if (hat === 'flower') { for (let i = 0; i < 5; i++) dot(5.2 + Math.sin(i * 1.257) * 1.4, -6.2 - Math.cos(i * 1.257) * 1.4, 1.25, '#ffffff'); dot(5.2, -6.2, 1, '#ffc83d') }
     else if (hat === 'curl') { c.strokeStyle = side; c.lineWidth = 1.2; c.stroke(path('M-1 -8.4 q2.6 -2.4 3.4 0.2 q0.4 1.8 -1.4 1.6')) }
     else { fill('M-3.6 -13.4 h7.2 v5.6 h-7.2 z M-5.6 -8.2 h11.2 v1.4 h-11.2 z', INK); fill('M-3.6 -9.6 h7.2 v1 h-7.2 z', '#d64545') }
-  }
-  private signs(c: C, w: number) {
-    const px = Math.max(12, w * 0.034), fade = this.done ? clamp(1 - (this.done.t - 0.5) * 2, 0, 1) : this.sum ? clamp(1 - this.sum.t * 2, 0, 1) : 1; if (fade <= 0) return
-    c.globalAlpha = fade; c.textBaseline = 'middle'; c.textAlign = 'left'
-    this.homes.forEach((q, v) => {
-      const [X0, Y0] = this.at2(this.tag(v)), owes = q.m < 0, sum = this.figures ? fmt(q.m) : ''; c.font = `600 ${px * 0.86}px Fredoka, sans-serif`; const a = c.measureText(CAST[v].name).width; c.font = `700 ${px * 1.12}px Fredoka, sans-serif`; const b = sum ? c.measureText(sum).width + px * 0.34 : 0, W2 = a + b + px * 0.95, H = Math.max(17, w * TAG), X = clamp(X0 - W2 / 2, 3, w - W2 - 3), Y = Y0 - H / 2
-      c.fillStyle = owes && sum ? '#ffe3e3' : '#ffffff'; c.beginPath(); c.roundRect(X, Y, W2, H, H / 2); c.fill(); c.fillStyle = owes && sum ? '#d64545' : '#2a1f5c'; c.font = `600 ${px * 0.86}px Fredoka, sans-serif`; c.fillText(CAST[v].name, X + px * 0.47, Y + H * 0.53); if (sum) { c.font = `700 ${px * 1.12}px Fredoka, sans-serif`; c.fillText(sum, X + px * 0.47 + a + px * 0.34, Y + H * 0.53) }
-    })
-    c.globalAlpha = 1
   }
 }

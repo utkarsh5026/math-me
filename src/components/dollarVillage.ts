@@ -1,25 +1,37 @@
-import { adjacency } from '../../lib/dollar'
-import { clamp, ease, lerp, out } from '../../components/show/clock'
-import type { BuddyShow } from '../../components/buddies/useBuddies'
-import { near } from '../../components/buddies/body'
-import { plots, see, type Cam, type P3 } from './villagePlace'
+import { adjacency, tap } from '../lib/dollar'
+import { clamp, ease, lerp } from './show/clock'
+import type { BuddyShow } from './buddies/useBuddies'
+import { CAST, fmt } from './DollarPieces'
+import { plots, see, type Cam, type P3 } from './dollarPlace'
 
 /**
- * The Dollar Game's village: what happens in it and when, for every look. A
- * look only draws it. The page tells it who gives; it is never told par, a
- * best move or whether the board can be done, so nobody in it can know.
+ * The Dollar Game's village: what happens in it and when. The pop-up book
+ * (dollarBook.ts) and the flat one (dollarDrawn.ts) only draw it. It is handed
+ * the whole scene and works out what changed, so nothing can get out of step.
+ * It is never told par, a best move or whether the board can be done, so
+ * nobody in it can know.
  *
  * Nothing here needs a number: a dollar somebody has is a coin on the
  * doorstep, and a dollar they owe is a patch on the roof. At $0 or more the
  * house is lit and its chimney smokes.
  */
-export type Tell = { k: 'leave' | 'land' | 'free' | 'broke' | 'light' | 'pair'; v: number; i: number } | { k: 'dusk' | 'dance' | 'sum' }
+export type Tell = { k: 'leave' | 'land' | 'free' | 'broke' | 'light' | 'pair'; v: number; i: number; /** `land`: it paid for a patch. */ paid?: boolean } | { k: 'dusk' | 'dance' | 'sum' }
+/** What the page knows now. `by` gave last, and `money` is what everybody has once those coins are in. */
+export interface VillageScene {
+  edges: readonly (readonly [number, number])[]; money: readonly number[]; taps: number; by: number | null
+  /** Nobody is in debt, with this many stars, or it can't be done. */
+  end: { stars: number } | 'cant' | null
+  /** Ringed, and sitting out, as the hints say. */
+  nudge?: number | null; rests?: number | null
+  /** How many times somebody said "Can't be done" and was wrong: they all shake their heads. */
+  no?: number
+}
 export type Face = 'rich' | 'happy' | 'calm' | 'worried' | 'cry' | 'give' | 'got' | 'free' | 'win' | 'yawn'
 export const faceOf = (m: number): Face => (m <= -3 ? 'cry' : m < 0 ? 'worried' : m === 0 ? 'calm' : m >= 3 ? 'rich' : 'happy')
 /** One who lives here. */
 export interface Dweller { x: number; z: number; yaw: number; to: number; look: readonly [number, number]; lx: number; ly: number; hop: number; high: number; sq: number; sv: number; face: Face | null; until: number; arms: number; blink: number; roll: number }
 /** One home. `lit` and `door` go from 0 to 1. Coins and patches are kept by when they arrived. */
-export interface Home { m: number; coins: number[]; patches: number[]; lit: number; door: number; dip: number; dv: number; glow: number }
+export interface Home { m: number; coins: number[]; patches: number[]; lit: number; door: number; dip: number; dv: number; glow: number; /** When their money last changed. */ born: number }
 /** A coin on its way from a to b. */
 export interface Roller { a: number; b: number; i: number; at: number; left: boolean; from: P3 }
 /** Something let go: a patch that came off, or a puff. */
@@ -28,12 +40,18 @@ export interface Loose { k: 'patch' | 'dust' | 'spark'; at: P3; v: P3; t: number
 /** How tall a name tag is, as a share of the picture's width. */
 export const TAG = 0.0483
 export const ROLL_S = 0.42, GAP_S = 0.075
+/** From the last coin in to dusk, and from dusk to the dance, in a village of `n`. */
+export const BREATH_S = 0.26, danceAt = (n: number) => 0.45 + n * 0.11
+/** How long it takes `many` coins to get next door. */
+export const rollMs = (many: number) => (ROLL_S + Math.max(0, many - 1) * GAP_S) * 1000
 /** The order places on a roof fill up in: the two that a villager's hat can hide come last. */
 export const ROOF_ORDER = [0, 1, 2, 4, 5, 7, 8, 3, 6]
-const sin = Math.sin, PI = Math.PI
-export class Village implements BuddyShow {
+/** Moves on towards `b`, the quicker the bigger `k` is. */
+const near = (a: number, b: number, k: number, dt: number) => lerp(a, b, 1 - Math.exp(-k * dt))
+const sin = Math.sin, PI = Math.PI, same = (a: readonly unknown[], b: readonly unknown[]) => a.length === b.length && a.every((x, i) => x === b[i])
+export abstract class Village implements BuddyShow {
   dark = false; pi = { calm: false }; t = 0
-  readonly n: number; readonly adj: number[][]; readonly at: readonly (readonly [number, number])[]
+  n = 0; adj: number[][] = []; at: readonly (readonly [number, number])[] = []
   homes: Home[] = []; folk: Dweller[] = []; rollers: Roller[] = []; loose: Loose[] = []
   /** How far the day has gone: 0 afternoon, 0.5 evening, 1 night with every light on. */
   dusk = 0
@@ -41,24 +59,37 @@ export class Village implements BuddyShow {
   done: { t: number; stars: number } | null = null
   /** Adding everybody up: coins and patches meet, and what is left over stays. */
   sum: { t: number; coins: P3[]; patches: P3[]; paired: number } | null = null
-  /** Ringed, and sitting out, as the hints say. */
   nudge: number | null = null; rests: number | null = null
   /** Where the player looks from: a tilted phone or a mouse, from -1 to 1. */
   tilt: { x: number; y: number } | null = null; lean = [0, 0]
-  /** Show the amounts in figures too. */
-  figures = true
   tell: (e: Tell) => void = () => {}
   private still = 0; private seed = 7; private next = 2; private told = 0
-  readonly edges: readonly (readonly [number, number])[]; readonly cam: Cam
-  constructor(edges: readonly (readonly [number, number])[], money: readonly number[], cam: Cam) {
-    this.edges = edges; this.cam = cam; this.n = money.length; this.adj = adjacency(this.n, edges); this.at = plots(this.n, cam)
-    this.folk = money.map((_, v) => { const [x, , z] = this.stand(v); return { x, z, yaw: 0, to: 0, look: [0, 0], lx: 0, ly: 0, hop: 9, high: 0, sq: 0, sv: 0, face: null, until: 0, arms: 0, blink: 1 + v * 0.7, roll: 0 } })
+  /** Dusk waits for the last coin: how many stars, and how long ago that landed. */
+  private due: { stars: number; t: number } | null = null
+  /** When they began to shake their heads. */
+  private shook = -9
+  edges: readonly (readonly [number, number])[] = []
+  private s: VillageScene
+  constructor(s: VillageScene, readonly cam: Cam) { this.s = { ...s, end: null, no: s.no }; this.seat(s); if (s.end || s.nudge != null || s.rests != null) this.play(s) }
+  /** A new village. */
+  private seat({ edges, money }: VillageScene) {
+    this.edges = edges; this.n = money.length; this.adj = adjacency(this.n, edges); this.at = plots(this.n, this.cam); this.homes = []; this.turned.clear()
+    this.folk = money.map((_, v) => { const [x, , z] = this.stand(v); return { x, z, yaw: 0, to: 0, look: [0, 0], lx: 0, ly: 0, hop: 9, high: 0, sq: 0, sv: 0, face: null, until: 0, arms: 0, blink: this.t + 1 + v * 0.7, roll: 0 } })
     this.set(money, true)
   }
-  /** Puts everybody's money straight, with nothing in the air (a new board, an undo). */
-  set(money: readonly number[], first = false) {
-    this.rollers = []; this.done = null; this.sum = null; this.still = 0
-    money.forEach((m, v) => { const h = this.homes[v], coins = Array.from({ length: Math.max(0, m) }, (_, i) => h?.coins[i] ?? -9), patches = Array.from({ length: Math.max(0, -m) }, (_, i) => h?.patches[i] ?? -9); this.homes[v] = { m, coins, patches, lit: first ? +(m >= 0) : h.lit, door: first ? 0 : h.door, dip: 0, dv: 0, glow: h?.glow ?? 0 } })
+  /** What the page knows now: works out what happened, and lets it happen. */
+  play(s: VillageScene) {
+    const was = this.s; this.s = s; this.nudge = s.nudge ?? null; this.rests = s.rests ?? null; this.still = 0
+    if (s.edges !== was.edges && !(s.edges.length === was.edges.length && s.edges.every((e, i) => same(e, was.edges[i])))) this.seat(s)
+    else if (s.taps === was.taps + 1 && s.by !== null && !was.end && same(tap(was.money, this.adj, s.by), s.money)) this.give(s.by)
+    else if (!same(s.money, was.money) || s.taps !== was.taps || (was.end && !s.end)) this.set(s.money)
+    if ((s.no ?? 0) > (was.no ?? 0)) this.shook = this.t
+    if (s.end && !was.end) { if (s.end === 'cant') { this.set(s.money); this.proof() } else this.due = { stars: s.end.stars, t: 0 } }
+  }
+  /** Puts everybody's money straight, with nothing in the air (a new board, an undo, a restart). */
+  private set(money: readonly number[], first = false) {
+    this.rollers = []; this.due = null; this.done = null; this.sum = null; this.still = 0
+    money.forEach((m, v) => { const h = this.homes[v], coins = Array.from({ length: Math.max(0, m) }, (_, i) => h?.coins[i] ?? -9), patches = Array.from({ length: Math.max(0, -m) }, (_, i) => h?.patches[i] ?? -9); this.homes[v] = { m, coins, patches, lit: first ? +(m >= 0) : h.lit, door: first ? 0 : h.door, dip: 0, dv: 0, glow: h?.glow ?? 0, born: h?.born ?? -9 } })
     this.folk.forEach((f, v) => { f.face = null; const [x, , z] = this.stand(v); f.x = x; f.z = z; f.to = 0 })
   }
   get resting() { return this.pi.calm && this.still > 1.2 && !this.rollers.length }
@@ -66,7 +97,7 @@ export class Village implements BuddyShow {
   get busy() { return this.rollers.length > 0 }
   private dice() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647 }
 
-  // ---------- places (a look may move them) ----------
+  // ---------- places (the book and the flat one may move them) ----------
   /** Where somebody stands, where coin k lies and where patch k is sewn. */
   stand(v: number): P3 { const [x, z] = this.at[v]; return [x - 0.42, 0.035, z + 0.44] }
   coin(v: number, k: number): P3 { const [x, z] = this.at[v], layer = Math.floor(k / 9), q = k % 9; return [x + 0.02 + (q % 3) * 0.225, 0.066 + layer * 0.06, z + 0.2 + Math.floor(q / 3) * 0.18] }
@@ -88,10 +119,12 @@ export class Village implements BuddyShow {
   spot(p: P3): { x: number; y: number } { return see(this.cam, p) }
   /** Over somebody's head, for a speech bubble. */
   head(v: number) { const [x, y, z] = this.stand(v); return this.spot([x, y + 0.98, z]) }
+  /** Where a finger finds somebody's house and the one who lives there. */
+  door(v: number) { const [x, z] = this.at[v]; return this.spot([x, 0.28, z + 0.14]) }
 
-  // ---------- what the page says ----------
+  // ---------- what happens ----------
   /** Somebody gives a dollar down every path. */
-  give(v: number) {
+  private give(v: number) {
     this.still = 0; const calm = this.pi.calm, f = this.folk[v]
     f.face = 'give'; f.until = this.t + 0.5; this.hop(v, 0, 0.55)
     this.adj[v].forEach((b, i) => {
@@ -103,7 +136,7 @@ export class Village implements BuddyShow {
   }
   private leave(v: number, i: number): P3 {
     const h = this.homes[v], was = h.m, from = was > 0 ? this.coin(v, was - 1) : this.patch(v, -was)
-    h.m--; if (was > 0) h.coins.pop(); else h.patches.push(this.t)
+    h.m--; h.born = this.t; if (was > 0) h.coins.pop(); else h.patches.push(this.t)
     h.dv -= 2.6; this.folk[v].sv -= 2.2
     this.tell({ k: 'leave', v, i })
     if (was === 0) { this.tell({ k: 'broke', v, i }); this.puffs(this.chimney(v), 3, 0.3) }
@@ -111,9 +144,9 @@ export class Village implements BuddyShow {
   }
   private land(v: number, i: number) {
     const h = this.homes[v], was = h.m, f = this.folk[v]
-    h.m++
+    h.m++; h.born = this.t
     if (was < 0) { const p = this.patch(v, h.patches.length - 1); h.patches.pop(); if (!this.pi.calm) this.loose.push({ k: 'patch', at: p, v: [0.5 + this.dice() * 0.5, 1.5, 0.5], t: 0, life: 0.9, spin: this.dice() * 6, who: v }) } else h.coins.push(this.t)
-    f.sv += 1.6; this.tell({ k: 'land', v, i })
+    f.sv += 1.6; this.tell({ k: 'land', v, i, paid: was < 0 })
     if (was === -1) {
       f.face = 'free'; f.until = this.t + 1.3; this.hop(v, 0, 1.25); h.glow = 1; this.tell({ k: 'free', v, i })
       // The neighbours turn to look, and are glad with them.
@@ -129,9 +162,9 @@ export class Village implements BuddyShow {
   face(v: number, at: number, secs: number) { const f = this.folk[v], dx = this.at[at][0] - this.at[v][0], dz = this.at[at][1] - this.at[v][1], a = Math.atan2(dx, dz); f.to = clamp(a, -1.15, 1.15); f.look = [clamp(dx * 0.6, -1, 1), clamp(-dz * 0.5, -1, 1)]; f.blink = Math.max(f.blink, this.t + 0.3); this.turned.set(v, this.t + secs) }
   private turned = new Map<number, number>()
   /** Nobody is in debt. Stars say how big the evening gets. */
-  finish(stars: number) { this.done = { t: 0, stars }; this.still = 0; this.told = 0; this.nudge = this.rests = null }
+  private finish(stars: number) { this.done = { t: 0, stars }; this.still = 0; this.told = 0; for (const f of this.folk) { f.to = 0; f.look = [0, 0] } }
   /** It can't be done: everybody's coins and patches go into one sum. */
-  proof() {
+  private proof() {
     const coins: P3[] = [], patches: P3[] = []
     this.homes.forEach((h, v) => { h.coins.forEach((_, k) => coins.push(this.coin(v, k))); h.patches.forEach((_, k) => patches.push(this.patch(v, k))) })
     this.sum = { t: 0, coins, patches, paired: 0 }; this.still = 0
@@ -139,8 +172,6 @@ export class Village implements BuddyShow {
   get sumReady() { return !this.sum || this.sum.paired >= Math.min(this.sum.coins.length, this.sum.patches.length) }
   /** A place in the sum, on the ground in front of the village: coins above, patches below. */
   sumSpot(row: number, k: number): P3 { const many = Math.max(this.sum?.coins.length ?? 1, this.sum?.patches.length ?? 1), gap = Math.min(0.27, 4.9 / many); return [(k - (many - 1) / 2) * gap, 0.17, this.cam.deep * 2 + 1.05 + row * 0.34] }
-  /** Somebody was tapped when there is nothing to give, or the ground was. */
-  poke(v: number) { this.hop(v, 0, 0.5); this.still = 0 }
 
   // ---------- time ----------
   update(dt: number) {
@@ -150,12 +181,13 @@ export class Village implements BuddyShow {
     const L = calm || !this.tilt ? [0, 0] : [this.tilt.x, this.tilt.y]; this.lean = this.lean.map((x, i) => near(x, L[i], 8, dt))
   }
   private step(dt: number, calm: boolean) {
-    this.t += dt; const { t, done, sum } = this
+    this.t += dt; const { t, sum } = this
     for (const r of this.rollers) { if (!r.left && t >= r.at) { r.left = true; r.from = this.leave(r.a, r.i) } }
     for (const r of this.rollers.filter(q => t >= q.at + ROLL_S)) { this.rollers = this.rollers.filter(q => q !== r); this.land(r.b, r.i) }
+    if (this.due && !this.busy && ((this.due.t += dt) > BREATH_S || calm)) { const { stars } = this.due; this.due = null; this.finish(stars) }
     for (const q of this.loose) { q.t += dt; q.at = [q.at[0] + q.v[0] * dt, q.at[1] + q.v[1] * dt, q.at[2] + q.v[2] * dt]; q.v = [q.v[0], q.v[1] - (q.k === 'dust' ? 0 : q.k === 'patch' ? 2.4 : 5) * dt, q.v[2]] }
     this.loose = this.loose.filter(q => q.t < q.life)
-    const base = this.dark ? 0.52 : 0, to = done ? 1 : sum ? Math.max(base, 0.3) : base
+    const { done } = this, base = this.dark ? 0.52 : 0, to = done ? 1 : sum ? Math.max(base, 0.3) : base
     this.dusk = calm ? to : near(this.dusk, to, done ? 1.9 : 3, dt)
     if (done) this.ending(dt)
     if (sum) {
@@ -170,10 +202,11 @@ export class Village implements BuddyShow {
       h.door = calm ? (done ? 1 : 0) : near(h.door, done && done.t > 0.3 ? 1 : h.glow > 0.15 ? 1 : 0, 8, dt)
       h.dv += (-h.dip * 420 - h.dv * 16) * dt; h.dip = calm ? 0 : clamp(h.dip + h.dv * dt, -0.16, 0.12)
     })
-    this.idle()
+    this.idle(); const no = t - this.shook
     this.folk.forEach((f, v) => {
       if (f.face && t > f.until && !done) f.face = null
       if (!done && (this.turned.get(v) ?? 0) < t) { f.to = 0; f.look = [0, 0] }
+      if (no < 0.75 && !done) { f.to = sin(no * 17) * 0.6; f.look = [f.to, 0] }
       f.hop += dt; f.sv += (-f.sq * 380 - f.sv * 15) * dt; f.sq = calm ? 0 : clamp(f.sq + f.sv * dt, -0.22, 0.2)
       const k = calm ? 999 : 1; f.yaw = near(f.yaw, f.to, 11 * k, dt); f.lx = near(f.lx, f.look[0], 16 * k, dt); f.ly = near(f.ly, f.look[1], 16 * k, dt)
       f.arms = near(f.arms, f.face === 'free' || f.face === 'win' ? 1 : f.face === 'got' ? 0.55 : f.face === 'give' ? 0.3 : 0, 14 * k, dt); f.roll = near(f.roll, 0, 5 * k, dt)
@@ -202,7 +235,7 @@ export class Village implements BuddyShow {
     const e = this.done!, was = e.t, calm = this.pi.calm; e.t += dt; const { t } = e
     if (!was) this.tell({ k: 'dusk' })
     for (; this.told < this.n && t > 0.25 + this.told * 0.11; this.told++) { const v = this.told; this.homes[v].glow = 1; this.hop(v, 0, 0.8); this.folk[v].face = 'win'; this.folk[v].until = 1e9; this.tell({ k: 'light', v, i: v }) }
-    const go = 0.45 + this.n * 0.11; if (was < go && t >= go) this.tell({ k: 'dance' })
+    const go = danceAt(this.n); if (was < go && t >= go) this.tell({ k: 'dance' })
     this.folk.forEach((f, v) => {
       if (t < go || calm) return
       const beat = (t - go) * 2.4 + (e.stars === 3 ? (v % 2) * 0.5 : v * 0.37), [hx, , hz] = this.stand(v)
@@ -221,6 +254,19 @@ export class Village implements BuddyShow {
     const meet = k < pairs && s.paired > k ? 1 : 0
     return { p: [lerp(from[0], to[0], q), lerp(from[1], to[1], q) + sin(q * PI) * 0.9, lerp(from[2], to[2], q)], gone: !!meet, left: k >= pairs && s.paired >= pairs }
   }
-  draw(_c: CanvasRenderingContext2D, _w: number, _h: number) { /* Each look has its own. */ }
-  protected readonly out = out
+  abstract draw(c: CanvasRenderingContext2D, w: number, h: number): void
+  /** Who lives here and how much they have, flat over the picture so it is always sharp. It pops when a dollar comes or goes. `see` is where a place is, in the canvas's own pixels. */
+  protected signs(c: CanvasRenderingContext2D, w: number, h: number, ink: { card: string; text: string; owe: string; oweCard: string }, see: (p: P3) => readonly [number, number]) {
+    const px = Math.max(12, w * 0.034), H = Math.max(17, w * TAG), fade = this.done ? clamp(1 - (this.done.t - 0.5) * 2, 0, 1) : this.sum ? clamp(1 - this.sum.t * 2, 0, 1) : 1; if (fade <= 0) return
+    c.save(); c.textBaseline = 'middle'; c.textAlign = 'left'; c.globalAlpha = fade
+    this.homes.forEach((q, v) => {
+      const at = see(this.tag(v)), owes = q.m < 0, name = CAST[v].name, sum = fmt(q.m), small = `600 ${px * 0.86}px Fredoka, sans-serif`, big = `700 ${px * 1.12}px Fredoka, sans-serif`, a0 = this.t - q.born, pop = this.pi.calm || a0 > 0.25 ? 1 : 1.2 - 0.2 * (a0 / 0.25)
+      c.font = small; const a = c.measureText(name).width; c.font = big; const b = c.measureText(sum).width + px * 0.34, W = a + b + px * 0.95, X = clamp(at[0] - W / 2, 3, w - W - 3), Y = Math.min(at[1] - H / 2, h - H - 3)
+      c.save(); c.translate(X + W / 2, Y + H / 2); c.scale(pop, pop); c.translate(-W / 2, -H / 2)
+      c.fillStyle = owes ? ink.oweCard : ink.card; c.beginPath(); c.roundRect(0, 0, W, H, H / 2); c.fill()
+      if (this.nudge === v) { c.strokeStyle = '#ffb300'; c.lineWidth = 3; c.stroke() }
+      c.fillStyle = owes ? ink.owe : ink.text; c.font = small; c.fillText(name, px * 0.47, H * 0.53); c.font = big; c.fillText(sum, px * 0.47 + a + px * 0.34, H * 0.53); c.restore()
+    })
+    c.restore()
+  }
 }

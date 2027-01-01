@@ -291,7 +291,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 
 ## Dollar Game
 
-**Status:** 🧪 three looks in the lab (`/lab/dollar-village`), waiting for the user to choose · **Wave:** 4 · **Today:** 7 of 12 · **Route:** D · **Size:** M
+**Status:** ✅ #214 · **Wave:** 4 · **Today:** 7 of 12 · **Route:** D · **Size:** M
 
 **Today.** Seven well-drawn characters (`Dweller`, `CAST` in `DollarPieces.tsx`) and coins that fly between them (`CoinFlight`) on an empty background.
 
@@ -301,9 +301,9 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **Someone comes out of debt:** the door opens, light on the path, the neighbours turn to look.
 - **Everyone is:** dusk falls, every window is lit, and they come out and dance.
 
-**Files.** `DollarPieces.tsx`, `Dollar.tsx`. **Keep** the graph plain to see: houses are small and paths clear. **Goes well with** the fix to the top rung in the research Doc. **Done when** the state of the village can be read without a number on the easy boards.
+**Files.** `dollarVillage.ts` (what happens), `dollarBook.ts`, `dollarDrawn.ts`, `DollarStage.tsx`, `Dollar.tsx`. `src/lib/dollar.ts` untouched. **Keep** the graph plain to see: houses are small and paths clear. **Goes well with** the fix to the top rung in the research Doc. **Done when** the state of the village can be read without a number on the easy boards.
 
-**In the lab.** The same village three ways, on the real rules, boards and stars. Each can hide every number, to test the line above. The one we'd pick is the book: a house that stands up or sinks into the page says who owes before you look at a roof.
+**Built:** the pop-up book, picked by the user over a clay canyon and a drawn meadow. The drawn one stayed as the flat village for where 3D can't be shown. A house that stands up or sinks into the page says who owes before you look at a roof. The boards are as they were: the fix to the top rung wasn't asked for.
 
 | | Clay canyon | Pop-up book | Drawn |
 |---|---|---|---|
@@ -319,13 +319,15 @@ These games have a board that works. Most need one clear thing, not a new stage,
 | What someone has | A number on a disc | Coins lying at their door, one for each dollar |
 | What someone owes | A red number | A dark house with one patch on the roof for each dollar. In the book the house sinks too |
 | Giving | Coins fly across | The giver dips once for each coin, and the coins roll down the paths |
+| A wrong "Can't be done" | A line of text | They all shake their heads too |
+| Left alone | Blinks, and a line about a debt | Glances, yawns, stretches and hops, and now and then a line about a debt |
 | A coin lands | It fades | It clinks and joins the row, or pulls one patch off the roof |
 | Out of debt | The face changes | The window lights, the chimney smokes, the door swings open, the light reaches the path and the neighbours turn to look |
 | Into debt | The face changes | The lamp goes out, the smoke stops, a patch slaps on |
 | Everyone is | Confetti | Dusk falls, every door opens and they come out and dance in a ring. Three stars: lights along every path |
 | Can't be done | A sum in words | All the coins and patches come down in two rows and pair off. The patches left over are why |
 
-**Found on the way.** A villager's hat hid the patches behind it, so the roof fills from the far side and every patch was checked for being seen. Nobody has felt this on a phone or heard its sounds yet.
+**Found on the way.** A villager's hat hid the patches behind it, so the roof fills from the far side and every patch was checked for being seen. Somebody cut from card vanishes when they turn side on, so in the book they only half turn to look and their eyes do the rest. With the numbers hidden, 12 easy boards were read from pictures alone: 65 of 66 amounts were right, and the one miss was a coin under a name, which has moved. Nobody has felt this on a phone, measured its speed or heard its sounds yet.
 
 ---
 

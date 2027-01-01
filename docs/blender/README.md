@@ -65,6 +65,7 @@ What it doesn't give: feelings, sound, a good idea. Those are still ours.
 | **Pancakes** | A picnic on a hill, trees and clouds | The shared soft daylight | Thick, soft pancakes | From the side, low | Sky blue, green, gold |
 | **Curtain** | A small theatre, from the stalls | A dark house, one spotlight and warm footlights | Velvet, brass, old boards | Straight on, from behind the audience | Crimson, plum, gold |
 | **Past Me** | A snowy garden | Pink dusk behind everybody, and a warm lantern in every hand | Snow, ice, fir | Straight on, from high up | Lilac, white, fir green, lantern amber |
+| **Dollar Game** | An open pop-up book on a blanket | A small reading lamp, then light from inside paper houses | Cut card with a white edge | Across the page, from above | Cream, coral, teal |
 
 These four were made before the rule and share a light. That daylight is now used up: the next game brings its own.
 
@@ -126,7 +127,7 @@ Flat today, or already in 3D with the models half made. In this order.
 | ✅ #208 | **Past Me** | 8 | W | A snowy garden at dusk. Past selves are snowmen that talk to you, everyone carries a lantern and leaves footprints, and in a rewind the snow falls up |
 | ✅ #203 | **Curtain** | 7 | W | A small dark velvet theatre seen from the stalls. Ip is the magician, Pi sits with you, and they both talk |
 | 💡 | **Wrap** | 6 | W or S | Belts over real rollers, so you see what leaves on the right travel under and come up on the left |
-| 🧪 | **Dollar Game** | 7 | W | A village. Out of debt, a window lights and the chimney smokes. Coins roll along the paths. In the lab (`/lab/dollar-village`) as a clay canyon and as a pop-up book, beside a drawn one |
+| ✅ #214 | **Dollar Game** | 7 | W | A village in a pop-up book. Out of debt, a house stands up, its window lights and its chimney smokes. In debt it sinks into the page with patches on its roof. Coins roll along the paths, and at the end everybody dances at dusk |
 
 ### 2. Solid things that are drawn by hand today
 
@@ -226,6 +227,7 @@ Build a shared part inside the first game that needs it, and share it on the sec
 
 ## Log
 
+- 2027-01-01 · #214 · **Dollar Game** is a pop-up book in the app, picked by the user over a clay canyon and a drawn meadow (the canyon's models are still in `village.py`, its show in 107ce4b). 143 KB of models. New: two pictures of one show, so the flat stand-in does everything the 3D one does and a tap always answers the same; and the real page can be played without a browser, with jsdom and a software WebGL in a scratch folder, which caught the villagers turning side on and vanishing. Learned: give an effect that repeats forty times (paper flowers along the paths) a model of its own size. Nobody has measured its speed on a phone.
 - 2027-01-01 · **Dollar Game** is in the lab in two worlds and a drawn one, waiting for the user to choose. Learned: something a player has to count must be counted as the camera sees it, so each coin and patch was drawn alone and then in place, and the two compared (a hat hid three of nine patches); hills and round trees are already in three games, so a village needed another ground; and a cut-out that twirls needs a printed back. The painter now lights up to eight small lamps, one for each house.
 - 2026-12-31 · #208 · **Past Me** is a snowy garden in the app, picked by the user over the top of a giant clock (its models are still in `pastme.py`, its show in 739329f). 83 KB of models. New: the page reads taps and places speech bubbles from a small camera file (`pastMePlace.ts`), so both work before the 3D arrives; `useSpeech.ts` runs the talk here and in Curtain. Learned: white paint alone didn't make a past self different enough from Pi, but a carrot nose, twigs and a scarf did; and with the sun behind them, faces need a little light of their own. Nobody has measured its speed on a phone.
 - 2026-12-31 · **Past Me** is in the lab in two worlds, waiting for the user to choose. In both, the world explains the rule: a past self is something that only repeats (a wind-up toy) or something you left behind (footprints). Learned: a character can be turned into another material by tinting each of its parts by what that part lacks, so snow and brass Pis cost no new models; from above, a character has to lean back about 24 degrees before you see its face.
