@@ -2,6 +2,7 @@ import { ac, awake, boom, hiss, out, tone, wakeOnTouch } from './audio'
 import { getData } from './storage'
 import { pentatonic } from './pattern'
 import { BELL_HZ } from './chime'
+import type { Source } from './beat'
 
 /**
  * Tiny synthesized sound effects (Web Audio), so there are no audio files to load.
@@ -1129,21 +1130,32 @@ export const sfx = {
    * Chime: one bell (C5 E5 G5 A5 C6). A bell, not Pattern's triangle pad: a long sine with two inharmonic partials (×2.76, ×5.4)
    * that die fast, and a tiny strike click. Your own tap rings a touch louder than Pi's or the play-along.
    */
-  chimeBell(i: number, mine = false) {
+  chimeBell(i: number, mine = false, at = 0) {
     if (!on()) return
     const f = BELL_HZ[Math.max(0, Math.min(i, BELL_HZ.length - 1))]
-    tone(f, 0, 0.9, 'sine', mine ? 0.13 : 0.11); tone(f * 2.76, 0, 0.32, 'sine', 0.035); tone(f * 5.4, 0, 0.1, 'sine', 0.018); tone(f * 4, 0, 0.012, 'triangle', 0.03)
+    tone(f, at, 0.9, 'sine', mine ? 0.13 : 0.11); tone(f * 2.76, at, 0.32, 'sine', 0.035); tone(f * 5.4, at, 0.1, 'sine', 0.018); tone(f * 4, at, 0.012, 'triangle', 0.03)
   },
   /** Chime: the metronome, a woodblock tick; higher and louder on the two big beats. */
-  chimeTick(down = false) { if (!on()) return; tone(down ? 1560 : 1150, 0, down ? 0.03 : 0.02, 'square', down ? 0.03 : 0.016) },
+  chimeTick(down = false, at = 0) { if (!on()) return; tone(down ? 1560 : 1150, at, down ? 0.03 : 0.02, 'square', down ? 0.03 : 0.016) },
+  /** Chime, full marks: a small high bell on top of the last lap, C7 on the first big beat and G6 on the second. */
+  chimeTop(second = false, at = 0) { if (!on()) return; const f = second ? 1568 : 2093; tone(f, at, 0.8, 'sine', 0.06); tone(f * 2.76, at, 0.2, 'sine', 0.012) },
   /** Chime: a note locks in, a little sparkle (E7 then A7) on top of the bell. */
   chimeLock() { if (!on()) return; tone(2637, 0.04, 0.08, 'triangle', 0.045); tone(3520, 0.09, 0.07, 'sine', 0.025) },
-  /** Chime: a slip, a muffled clunk like a hand on the bell. */
-  chimeSlip() { if (!on()) return; tone(250, 0, 0.11, 'sine', 0.11, 150); tone(520, 0, 0.025, 'triangle', 0.03) },
+  /** Chime: a slip, a muffled clunk like a hand on the bell. Too early tips up and too late sinks, so the ear can tell them apart as well. */
+  chimeSlip(why: 'early' | 'late' | 'empty' | 'bell' = 'empty') {
+    if (!on()) return
+    if (why === 'early') { tone(230, 0, 0.1, 'sine', 0.11, 330); tone(620, 0, 0.025, 'triangle', 0.03) }
+    else if (why === 'late') { tone(270, 0, 0.17, 'sine', 0.11, 120); tone(430, 0, 0.025, 'triangle', 0.03) }
+    else { tone(250, 0, 0.11, 'sine', 0.11, 150); tone(520, 0, 0.025, 'triangle', 0.03) }
+  },
   /** Chime: a new loop of yours starts, a soft rising whoosh. */
   chimeLap() { if (!on()) return; tone(700, 0, 0.16, 'sine', 0.035, 1300) },
   /** Chime: every note locked, all the bells together and then a quick climb up them. */
   chimeFull(n = 3) { if (!on()) return; for (let i = 0; i < Math.min(n, BELL_HZ.length); i++) { tone(BELL_HZ[i], 0, 1.1, 'sine', 0.07); tone(BELL_HZ[i] * 2, 0.2 + i * 0.06, 0.25, 'triangle', 0.06) } },
+  /** Chime: seven birds leave the roof, one flap after another. */
+  chimeBirds() { if (!on()) return; for (let i = 0; i < 7; i++) hiss(i * 0.06, 0.05, 0.035, 2600 - i * 180, 700) },
+  /** Chime: after the last lap, every bell once more, softly, coming to rest on the lowest (C5). */
+  chimeRest(n = 3) { if (!on()) return; for (let i = Math.min(n, BELL_HZ.length) - 1; i >= 0; i--) tone(BELL_HZ[i], 0.02 * i, 1.3, 'sine', i ? 0.035 : 0.09) },
   /** Chime: out of loops, three damped bells stepping down. */
   chimeOut() { if (!on()) return; [783.99, 659.25, 523.25].forEach((f, i) => tone(f, i * 0.14, 0.3, 'sine', 0.08, f * 0.97)) },
   /** Beat Tables: a right answer plays the next note of the track's tune (MIDI), a xylophone bar: a short sine with a bright partial (×3.9) that dies fast. Perfect adds a tiny sparkle. */
@@ -1496,6 +1508,14 @@ export function tickAt(when: number, down = false) {
   if (!on()) return
   const c = ac()
   tone(down ? 1560 : 1150, Math.max(0, when - c.currentTime), down ? 0.03 : 0.02, 'square', down ? 0.03 : 0.016)
+}
+
+/** How long a sound takes from the audio clock to the speaker, where the browser says. No speaker of its own needs more than 0.3 s. */
+const latency = (c: AudioContext) => Math.min(0.3, Math.max(0, c.outputLatency || c.baseLatency || 0))
+/** What a Beat (src/lib/beat.ts) listens to: the sound coming out of the speaker now, or nothing while there is none, and the page's own clock. */
+export const heard: Source = {
+  audio: () => { try { if (!on()) return null; const c = ac(); return c.state === 'running' ? c.currentTime - latency(c) : null } catch { return null } },
+  page: () => performance.now() / 1000,
 }
 
 export const buzz = (ms: number | number[] = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }
