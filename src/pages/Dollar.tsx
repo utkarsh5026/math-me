@@ -7,33 +7,36 @@ import Strategy from '../components/Strategy'
 import Celebrate, { PopTile } from '../components/Celebrate'
 import Mascot, { usePi } from '../components/Mascot'
 import { Icon } from '../components/icons'
-import { BANDS, generate, hintTap, LADDER, layout, levelKey, LEVELS, levelOf, nextRung, sitsOut, solve, solved, starsFor, tap, total, xpForBoard, type Board, type Level } from '../lib/dollar'
+import { BANDS, generate, hintTap, LADDER, levelKey, LEVELS, levelOf, nextRung, sitsOut, solve, solved, starsFor, tap, total, xpForBoard, type Board, type Level } from '../lib/dollar'
 import { loadPref, savePref } from '../lib/onboarding'
 import { markTried } from '../lib/storage'
 import { completeOther } from '../lib/play'
 import type { Reward } from '../lib/game'
 import { useImmersive } from '../lib/immersive'
 import { buzz, sfx } from '../lib/sound'
-import { CAST, CoinFlight, Dweller, fmt, Lines, MoneySum, moodOf, RED, VB_H, VB_TOP, type Mood } from '../components/DollarPieces'
+import { CAST, fmt, MoneySum } from '../components/DollarPieces'
+import DollarStage, { useTalk } from '../components/DollarStage'
+import { BREATH_S, danceAt, rollMs, type Tell, type VillageScene } from '../components/dollarVillage'
 import DollarHowTo from '../components/DollarHowTo'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 
 /**
- * The Dollar Game, the "Villagers" design: each dot is a villager holding some
- * money (a negative amount is a debt). Tap a villager and they give $1 along
- * each of their lines; coins fly to the neighbours. Get everyone out of debt.
+ * The Dollar Game, the "Pop-up book" design: each house is a villager's, with
+ * a coin on the doorstep for every dollar they have and a patch on the roof
+ * for every dollar they owe. Tap a villager and they give $1 down each of
+ * their paths; coins roll to the neighbours. Get everyone out of debt.
  *
  * The villagers are a cast with faces that show how they feel about their
- * money: a grin when rich, a worried wobble in debt, tears deep in debt. They
- * blink, watch where the coins go, wince as they give, catch what they get,
- * cheer when they climb out of debt and all celebrate at the end. A wrong
+ * money: a grin when rich, worry in debt, a tear deep in debt. A house in debt
+ * goes dark and sinks into the page, and stands up again when it is paid for.
+ * When nobody is in debt, dusk falls and they all come out to dance. A wrong
  * "Can't be done" or the last hint caps the stars at 2, as in Roll.
  * Difficulty is a ladder: each level is a band of rungs, and a run climbs a
  * rung after a board at par with no help and steps back after a 1-star or
  * helped one. Each level remembers its rung between visits.
  * The logic, par, the ladder and the board generator live in src/lib/dollar.ts;
- * the villagers, lines, coins and the reveal's sum in src/components/DollarPieces.tsx,
- * shared with How to play (DollarHowTo.tsx).
+ * the board is src/components/DollarStage.tsx, shared with How to play
+ * (DollarHowTo.tsx), and what happens in the village src/components/dollarVillage.ts.
  */
 
 /** A first visit opens on Easy; after that, the last level picked. */
@@ -68,7 +71,7 @@ export default function Dollar() {
   }
 
   return <>
-    <Game key={round} board={board} kicker={`${level.toUpperCase()} · RUNG ${step}/${band.length} · BOARD ${n}`} onNext={rung => deal(level, false, rung)} onHelp={help.show}
+    <Game key={round} board={board} held={help.open} kicker={`${level.toUpperCase()} · RUNG ${step}/${band.length} · BOARD ${n}`} onNext={rung => deal(level, false, rung)} onHelp={help.show}
       onRestart={() => { markTried('dollar'); setRound(x => x + 1) }} retry={retry} climbTo={climbTo}
       picker={<LevelBar levels={LEVELS} level={level} onLevel={l => deal(l, true)} tone="sun" onNew={() => { markTried('dollar'); deal(level, false) }}
         info={<><RungMeter band={band} rung={board.rung} /><span className="whitespace-nowrap">{r.n} villagers · par {parRange(r.par)}{r.impossible ? ' · some can’t be done' : ''}</span></>} />} />
@@ -109,16 +112,13 @@ function Climb({ from, to, retried }: { from: number; to: number; retried: boole
   )
 }
 
-type Flight = { id: number; from: number; to: number; i: number }
-type Float = { id: number; v: number; text: string; bad: boolean }
-type Bubble = { id: number; v: number; text: string }
+/** How long the evening is watched before the score, from when the lights are on. A tap goes there at once. */
+const EVENING_MS = [0, 1500, 1900, 3100] as const
 
-function Game({ board: b, kicker, onNext, onRestart, retry, climbTo, onHelp, picker }: { board: Board; kicker: string; onNext: (rung: number) => void; onRestart: () => void; retry: Retry; climbTo: (to: number) => number; onHelp: () => void; picker: ReactNode }) {
+function Game({ board: b, held, kicker, onNext, onRestart, retry, climbTo, onHelp, picker }: { board: Board; held: boolean; kicker: string; onNext: (rung: number) => void; onRestart: () => void; retry: Retry; climbTo: (to: number) => number; onHelp: () => void; picker: ReactNode }) {
   const level = b.level
   const reduce = !!useReducedMotion()
-  const pts = layout(b.n)
   const [money, setMoney] = useState<number[]>(() => [...b.money])
-  const [shown, setShown] = useState<number[]>(() => [...b.money])
   const [log, setLog] = useState<number[]>([])
   const [hint, setHint] = useState(0)
   /** Hint 2: a villager who never has to give. */
@@ -131,105 +131,72 @@ function Game({ board: b, kicker, onNext, onRestart, retry, climbTo, onHelp, pic
   const [pi, react] = usePi('focus')
   const taps = log.length
 
-  // The cast's life: reactions, where each villager looks, blinks, bounces, coins in the air, speech.
-  const [moods, setMoods] = useState<(Mood | null)[]>(() => b.money.map(() => null))
-  const [look, setLook] = useState<number | null>(null)
-  const [blink, setBlink] = useState<number | null>(null)
-  const [bounce, setBounce] = useState<number[]>(() => b.money.map(() => 0))
-  const [flights, setFlights] = useState<Flight[]>([])
-  const [floats, setFloats] = useState<Float[]>([])
-  const [bubbles, setBubbles] = useState<Bubble[]>([])
-  const ids = useRef(0)
+  const { said, say, chat, hush } = useTalk()
   const lastAct = useRef(Date.now())
 
   const started = useRef<number | null>(null)
   const timers = useRef<number[]>([])
-  const moodTimers = useRef<number[]>([])
-  useEffect(() => () => { timers.current.forEach(clearTimeout); moodTimers.current.forEach(clearTimeout) }, [])
+  useEffect(() => () => { timers.current.forEach(clearTimeout); }, [])
   const later = useCallback((fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }, [])
   useImmersive(taps > 0 && !celebrate)
 
   const capped = gaveMove(hint) || wrongClaim
-  const mood = useCallback((v: number, m: Mood | null, ms?: number) => {
-    clearTimeout(moodTimers.current[v])
-    setMoods(a => a.map((x, j) => (j === v ? m : x)))
-    if (ms) moodTimers.current[v] = window.setTimeout(() => setMoods(a => a.map((x, j) => (j === v ? null : x))), ms)
-  }, [])
-  const bubble = useCallback((v: number, text: string, delay = 0) => later(() => {
-    const id = ++ids.current
-    setBubbles(a => [...a.filter(x => x.v !== v), { id, v, text }])
-    later(() => setBubbles(a => a.filter(x => x.id !== id)), 1400)
-  }, delay), [later])
-  const floatText = useCallback((v: number, text: string, bad: boolean) => {
-    const id = ++ids.current
-    setFloats(a => [...a, { id, v, text, bad }])
-    later(() => setFloats(a => a.filter(x => x.id !== id)), 900)
-  }, [later])
-  const hop = (v: number) => setBounce(a => a.map((x, j) => (j === v ? x + 1 : x)))
-
-  // Between taps: blinks, glances, villagers in debt shivering and now and then saying so.
+  // Between taps: now and then somebody in debt says so.
+  const poor = useRef<number[]>([])
+  useEffect(() => { poor.current = money.flatMap((m, v) => (m < 0 ? [v] : [])) }, [money])
   useEffect(() => {
-    if (end) return
+    if (end || held) return
     const id = window.setInterval(() => {
-      if (Math.random() < 0.35) { setBlink(Math.floor(Math.random() * b.n)); later(() => setBlink(null), 130) }
-      const idle = Date.now() - lastAct.current
-      if (idle > 9000 && idle % 8000 < 400) {
-        const poor = shownRef.current.map((m, v) => (m < 0 ? v : -1)).filter(v => v >= 0)
-        if (poor.length) { const v = poor[Math.floor(Math.random() * poor.length)]; bubble(v, CAST[v].owe); sfx.villager(v, false) }
-      }
-    }, 400)
+      const p = poor.current
+      if (!p.length || document.hidden || Date.now() - lastAct.current < 9000) return
+      const v = p[Math.floor(Math.random() * p.length)]; chat(v, CAST[v].owe, false)
+    }, 8000)
     return () => window.clearInterval(id)
-  }, [end, b.n, bubble, later])
-  const shownRef = useRef(shown)
-  shownRef.current = shown
+  }, [end, held, chat])
 
-  function press(v: number) {
-    if (end) return
-    lastAct.current = Date.now()
-    started.current ??= performance.now()
-    const nb = b.adj[v], before = money, after = tap(money, b.adj, v)
-    setMoney(after); setLog(l => [...l, v]); setMsg('')
-    sfx.give(nb.length); buzz(8)
-    setShown(s => s.map((x, j) => (j === v ? x - nb.length : x)))
-    floatText(v, `−$${nb.length}`, true)
-    mood(v, 'give', 380); hop(v); setLook(v); later(() => setLook(null), 700)
-    if (before[v] >= 0 && after[v] < 0) {
-      later(() => { sfx.intoDebt(); sfx.villager(v, false); mood(v, 'gloom', 900); bubble(v, line(CAST[v].broke)) }, 260)
-    } else if (Math.random() < 0.4) { bubble(v, line(CAST[v].give)); sfx.villager(v) }
-    const landAt = reduce ? 0 : 420
-    if (!reduce) setFlights(f => [...f, ...nb.map((u, i) => ({ id: ++ids.current, from: v, to: u, i }))])
-    nb.forEach((u, i) => later(() => land(u, i, before[u] < 0 && after[u] >= 0), landAt + i * 45))
-    if (solved(after)) {
-      setEnd('won')
-      const stars = starsFor(log.length + 1, b.par, capped)
-      later(() => {
-        sfx.solved(stars === 3); react(stars === 3 ? 'party' : 'proud'); buzz(30)
-        b.money.forEach((_, j) => later(() => { mood(j, 'win'); hop(j); if (j % 2 === 0) bubble(j, CAST[j].win) }, j * 110))
-        const ms = started.current === null ? 0 : performance.now() - started.current
-        const reward = completeOther('dollar', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score: log.length + 1, xp: xpForBoard(b.rung, stars), tag: levelKey(level), stars, helped: capped, par: b.par !== null && log.length + 1 <= b.par && !capped })
-        setWon({ reward, stars })
-      }, landAt + 300)
-      later(() => setCelebrate(true), landAt + (reduce ? 900 : 2600))
+  /** What the village does, heard. */
+  const hear = (e: Tell) => {
+    switch (e.k) {
+      case 'leave': sfx.dollarLeave(e.i); break
+      case 'land': sfx.dollarLand(e.i, e.paid); if (!e.paid && !end && Math.random() < 0.2) chat(e.v, line(CAST[e.v].got)); break
+      case 'free': sfx.dollarDoor(); say(e.v, CAST[e.v].free, true, 60); break
+      case 'broke': sfx.dollarOut(); say(e.v, line(CAST[e.v].broke), false, 60); break
+      case 'dusk': sfx.dollarDusk(); hush(); break
+      case 'light': sfx.dollarLight(e.i); break
+      // Ada lives in the middle and dances on her own doorstep, so her words stay over her head.
+      case 'dance': sfx.dollarDance(won?.stars ?? 2); say(0, CAST[0].win, true, 250); break
+      case 'pair': sfx.dollarPair(e.i); break
+      case 'sum': sfx.dollarSum(); break
     }
   }
 
-  /** A coin arrives: the number ticks up, the villager catches it, and cheers if that cleared their debt. */
-  function land(u: number, i: number, freed: boolean) {
-    setShown(s => s.map((x, j) => (j === u ? x + 1 : x)))
-    sfx.coinLand(i); hop(u); floatText(u, '+$1', false)
-    if (freed) { later(() => { sfx.outOfDebt(); sfx.villager(u) }, 60); mood(u, 'free', 1100); bubble(u, CAST[u].free) }
-    else { mood(u, 'got', 450); if (Math.random() < 0.25) bubble(u, line(CAST[u].got)) }
+  function press(v: number) {
+    // In the evening a tap goes straight to the score.
+    if (end) { if (end === 'won' && won) setCelebrate(true); return }
+    lastAct.current = Date.now()
+    started.current ??= performance.now()
+    const nb = b.adj[v], after = tap(money, b.adj, v)
+    setMoney(after); setLog(l => [...l, v]); setMsg('')
+    sfx.dollarRoll(); buzz(8)
+    if (Math.random() < 0.3) chat(v, line(CAST[v].give))
+    if (!solved(after)) return
+    setEnd('won')
+    const stars = starsFor(log.length + 1, b.par, capped), ms = started.current === null ? 0 : performance.now() - started.current
+    // Scored as the last coin lands. The evening is the village's own (dollarVillage.ts), and nothing waits for it.
+    const inMs = reduce ? 0 : rollMs(nb.length)
+    later(() => {
+      react(stars === 3 ? 'party' : 'proud'); buzz(30)
+      const reward = completeOther('dollar', { paid: retry.paid, correct: 1, attempted: 1, durationMs: ms, score: log.length + 1, xp: xpForBoard(b.rung, stars), tag: levelKey(level), stars, helped: capped, par: b.par !== null && log.length + 1 <= b.par && !capped })
+      setWon({ reward, stars })
+    }, inMs)
+    later(() => setCelebrate(true), inMs + (reduce ? 1200 : (BREATH_S + danceAt(b.n)) * 1000 + EVENING_MS[stars]))
   }
 
-  const reset = (m: number[]) => {
-    timers.current.forEach(clearTimeout); timers.current = []
-    setFlights([]); setMoney(m); setShown(m); setMsg(''); lastAct.current = Date.now()
-  }
   const undo = () => {
     if (end || !taps) return
-    sfx.tap()
+    sfx.tap(); hush(); lastAct.current = Date.now()
     const l = log.slice(0, -1)
-    setLog(l); reset(l.reduce((m, v) => tap(m, b.adj, v), [...b.money]))
+    setLog(l); setMoney(l.reduce((m, v) => tap(m, b.adj, v), [...b.money])); setMsg('')
   }
   const nextHint = () => {
     if (end || !taps || hint >= HINT_STEPS) return
@@ -241,20 +208,19 @@ function Game({ board: b, kicker, onNext, onRestart, retry, climbTo, onHelp, pic
       const out = sitsOut(money, b.adj)
       setRests(out)
       if (out === null) setMsg(stuck)
-      else { setMsg(`If everybody gave once, nothing would change, so somebody can always sit out. Here ${CAST[out].name} never has to give. Who should?`); bubble(out, "I'll sit out!"); sfx.villager(out) }
+      else { setMsg(`If everybody gave once, nothing would change, so somebody can always sit out. Here ${CAST[out].name} never has to give. Who should?`); say(out, 'I’ll sit out!') }
       return
     }
     setHint(3); react('encourage')
     const v = hintTap(money, b.adj)
     if (v === null) setMsg(stuck)
-    else { setMsg(`Pi says: tap ${CAST[v].name}.`); bubble(v, 'Me? Okay!'); sfx.villager(v) }
+    else { setMsg(`Pi says: tap ${CAST[v].name}.`); say(v, 'Me? Okay!') }
   }
   const claimCant = () => {
     if (end || wrongClaim) return
     markTried('dollar')
     if (b.par === null) {
-      setEnd('cant'); sfx.correct(); react('aha')
-      b.money.forEach((_, j) => later(() => mood(j, 'gloom'), j * 80))
+      setEnd('cant'); hush(); sfx.correct(); react('aha')
     } else {
       sfx.wrong(); buzz(60); react('encourage'); setWrongClaim(true)
       const left = solve(money, b.adj)
@@ -270,12 +236,16 @@ function Game({ board: b, kicker, onNext, onRestart, retry, climbTo, onHelp, pic
   }
   // The second hint's villager stays faded while there is still a shortest finish without them.
   const resting = useMemo(() => (rests !== null && !end && solve(money, b.adj)?.sigma[rests] === 0 ? rests : null), [rests, end, money, b])
-  const nudge = gaveMove(hint) && !end ? hintTap(money, b.adj) : null
+  const nudge = useMemo(() => (gaveMove(hint) && !end ? hintTap(money, b.adj) : null), [hint, end, money, b])
+  const scene = useMemo<VillageScene>(() => ({
+    edges: b.edges, money, taps, by: log.at(-1) ?? null, nudge, rests: resting, no: +wrongClaim,
+    end: end === 'cant' ? 'cant' : end === 'won' ? { stars: starsFor(taps, b.par, capped) } : null,
+  }), [b, money, taps, log, nudge, resting, wrongClaim, end, capped])
 
   // Keyboard: 1 to 7 tap a villager, Z undoes.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as Element).closest?.('input, textarea, button')) return
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as Element).closest?.('input, textarea')) return
       if (/^[1-7]$/.test(e.key) && +e.key <= b.n) press(+e.key - 1)
       else if (e.key.toLowerCase() === 'z') undo()
     }
@@ -309,7 +279,6 @@ function Game({ board: b, kicker, onNext, onRestart, retry, climbTo, onHelp, pic
   }
 
   const debts = money.filter(x => x < 0).length
-  const at = (v: number, dy = 0, dx = 0) => ({ left: `${pts[v][0] + dx}%`, top: `${((pts[v][1] + dy - VB_TOP) / VB_H) * 100}%` })
   return (
     <div className="mx-auto max-w-xl">
       <PageTitle title="Dollar Game" sub="Get everyone out of debt. (Uses negative numbers.)" action={<HowToBtn onClick={onHelp} />} />
@@ -321,44 +290,13 @@ function Game({ board: b, kicker, onNext, onRestart, retry, climbTo, onHelp, pic
         <button type="button" aria-label="Restart this board" onClick={() => { sfx.tap(); onRestart() }} className="grid size-10 place-items-center rounded-xl text-muted hover:text-ink"><Icon name="refresh" size={20} /></button>
       </div>
 
-      <div className="relative mx-auto mt-3 w-full max-w-[440px] rounded-3xl bg-card p-1.5 shadow-[0_6px_0_var(--color-side)] select-none" style={{ touchAction: 'manipulation' }}>
-        <div className="relative">
-          <svg viewBox={`0 ${VB_TOP} 100 ${VB_H}`} className="block h-auto w-full overflow-visible" role="group" aria-label={`Village of ${b.n}. ${debts} in debt.`}>
-            <Lines pts={pts} edges={b.edges} />
-            {flights.map(fl => <CoinFlight key={fl.id} a={pts[fl.from]} b={pts[fl.to]} i={fl.i} onDone={() => setFlights(f => f.filter(x => x.id !== fl.id))} />)}
-            {pts.map(([x, y], v) => {
-              const m = shown[v], sad = m < 0, md = moods[v] ?? moodOf(m)
-              // Eyes follow the action: the giver watches their coins go, everyone else watches the giver, and those in debt eye the richest neighbour.
-              const target = look !== null && look !== v ? look : look === v ? null : sad ? b.adj[v].reduce((a, u) => (shown[u] > shown[a] ? u : a), b.adj[v][0]) : null
-              const gx = target === null ? 0 : pts[target][0] - x, gy = target === null ? 0 : pts[target][1] - y
-              const len = Math.hypot(gx, gy) || 1
-              return <Dweller key={v} v={v} x={x} y={y} money={m} mood={md} blink={blink === v} px={(gx / len) * 0.75} py={(gy / len) * 0.6}
-                bounce={bounce[v]} nudge={nudge === v} rests={resting === v} reduce={reduce} settled={!!end} onPress={() => press(v)} />
-            })}
-          </svg>
-          <div aria-live="polite" className="pointer-events-none absolute inset-0">
-            <AnimatePresence>
-              {floats.map(f => (
-                <motion.span key={f.id} initial={{ opacity: 0, y: 0 }} animate={{ opacity: [0, 1, 1, 0], x: reduce ? 0 : 10, y: reduce ? 0 : -6 }} transition={{ duration: 0.85 }}
-                  className="absolute -translate-y-1/2 font-display text-sm font-bold" style={{ ...at(f.v, 16.4, 12), color: f.bad ? RED : '#18a37a' }}>{f.text}</motion.span>
-              ))}
-              {bubbles.map(bb => {
-                const top = pts[bb.v][1] < 30
-                return (
-                  <motion.span key={bb.id} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 20 }}
-                    className={`absolute z-10 -translate-x-1/2 whitespace-nowrap rounded-xl bg-soft px-2 py-1 font-display text-[13px] font-semibold text-ink shadow-[0_3px_0_var(--color-side)] ${top ? '' : '-translate-y-full'}`}
-                    style={at(bb.v, top ? 21 : -21)}><span className="sr-only">{CAST[bb.v].name}: </span>{bb.text}</motion.span>
-                )
-              })}
-            </AnimatePresence>
-          </div>
-        </div>
-      </div>
+      <DollarStage className="mt-3 max-w-[460px]" scene={scene} said={said} held={held} onPress={press} onTell={hear}
+        label={`Village of ${b.n}. ${debts} in debt.`} />
 
       <div className="mt-3 flex items-center gap-3">
         <Mascot {...pi} size={60} />
         <p className="min-h-12 flex-1 rounded-2xl bg-soft px-3 py-2 text-[15px] font-bold" aria-live="polite">
-          {msg || (end === 'won' ? 'Everyone is out of debt!' : end === 'cant' ? 'Right: this village can never get out of debt.' : taps === 0 ? 'Tap a villager to make them give $1 to everyone they’re linked to. Get everyone to $0 or more.' : 'Get everyone to $0 or more.')}
+          {msg || (end === 'won' ? 'Everyone is out of debt! Tap the village for your score.' : end === 'cant' ? 'Right: this village can never get out of debt.' : taps === 0 ? 'Tap a villager and they give $1 down each of their paths. A coin is $1 they have, a patch is $1 they owe.' : 'Get everyone to $0 or more.')}
         </p>
       </div>
 

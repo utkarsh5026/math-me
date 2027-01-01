@@ -1,6 +1,6 @@
 """
 Packs the models the app itself uses: Pi and Ip into src/components/buddies/buddies.bin, Nim's table into src/components/nimTable.bin, Make 24's dough into src/components/targetDough.bin,
-Pancakes' picnic into src/components/pancakePicnic.bin, Curtain's theatre into src/components/curtainTheatre.bin, and Past Me's garden into src/components/pastMeGarden.bin.
+Pancakes' picnic into src/components/pancakePicnic.bin, Curtain's theatre into src/components/curtainTheatre.bin, Past Me's garden into src/components/pastMeGarden.bin, and the Dollar Game's pop-up book into src/components/dollarBook.bin.
 
     python src/lab/blender/pack.py        (needs numpy, not Blender)
 
@@ -69,3 +69,6 @@ if os.path.exists(os.path.join(HERE, 'mines.bin')):
     # Mines' two worlds, for the lab only: what both use, then each one's own.
     mines = read('mines'); ofCave = ('mComb', 'mRock', 'mCave', 'mGround', 'mPost', 'mLintel', 'mPeg', 'mCart', 'mWheel', 'mRail', 'mLamp', 'mGlass'); ofMole = ('mSod', 'mBlades', 'mDaisy', 'mClover', 'mLawn', 'mPlank', 'mHill', 'mMole', 'mNose', 'mPaw', 'mSpecs', 'mScarf', 'mBasket', 'mHandle', 'mStone', 'mCan')
     for to, ours in (('Bits', lambda k: not k.startswith(ofCave + ofMole)), ('Cave', lambda k: k.startswith(ofCave)), ('Mole', lambda k: k.startswith(ofMole))): some = {k: v for k, v in mines.items() if ours(k)}; pack(list(some), some, f'../lab/mines/mines{to}.bin')
+if os.path.exists(os.path.join(HERE, 'village.bin')):
+    # The Dollar Game's script makes a clay village in a canyon too, which the app doesn't use.
+    village = {k: v for k, v in read('village').items() if not k.startswith(('clay', 'canyon', 'saguaro', 'barrel', 'blossom', 'mesa', 'rock', 'plot', 'road', 'tuft', 'pot', 'pane', 'doorway', 'door', 'chimney', 'bulb'))}; pack(list(village), village, 'dollarBook.bin')
