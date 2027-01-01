@@ -12,6 +12,8 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 **Status:** ✅ #160 · **Wave:** 1, the first one · **Was:** 3 of 12, **now** 10 · **Route:** A, the table camera · **Size:** L (it brings in the kit)
 
+**Blender redesign:** 🔨 `claude/lucid-clarke-vllxpi`
+
 **Before.** The one game with a real solid in it. The old `Cube` was a proper six-sided die that tips over its edge in 260 ms (`partTurn`), on a board tilted with `rotateX(42deg)`. Everything around it is flat: pale squares, walls that are squares pushed up 14 pixels, `sfx.knock` for every roll, a line of text for a blocked one. Resting on gold gets a short pause and then the results screen.
 
 **What's flat.** The die has no weight: it turns at the same speed the whole way and nothing notices it land. Nobody is in the game. The three ticks above the board carry all the feeling.

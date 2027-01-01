@@ -139,7 +139,7 @@ Already lifted and liked. The show, its timings and its tests stay; Blender mode
 | 💡 | **Dominoes** | 11 | W | Real dominoes with sleepy faces. The camera still rises to straight above for the proof |
 | 💡 | **Borders** | 11 | W | A layer cake with cream, sponge and berries you could eat |
 | 💡 | **Pour** | 12 | W | Blown-glass jugs with moods. The levels stay exact to read |
-| 💡 | **Roll** | 10 | W | A soft, heavy die on a felt tray. **Never eyes for pips:** the user found that scary |
+| 🔨 | **Roll** | 10 | W | A soft, heavy die on a felt tray. **Never eyes for pips:** the user found that scary |
 | 💡 | **Robots** | 11 | W | Zip, Bop and Pip as wind-up toys in a playroom |
 | 💡 | **Balance** | 10 | W | Pi is the scales, with real trays and thick coins that tumble |
 | 💡 | **Bigger?** | 1 | S | The two pals and their seesaw. The sums stay flat. (The score is from before #163) |
