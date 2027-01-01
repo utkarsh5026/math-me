@@ -57,7 +57,8 @@ export class BeatRun {
   /** Beats since the first tick, with the part of the one we're in. */
   beat(t = this.now) {
     const b = this.beats; if (t < 0) return t / (b[1] - b[0])
-    let i = Math.min(b.length - 2, Math.floor(t / (b[1] - b[0]))); while (i > 0 && b[i] > t) i--; while (i < b.length - 2 && b[i + 1] <= t) i++
+    // The song only ever speeds up, so counting at its first tempo never goes too far.
+    let i = Math.min(b.length - 2, Math.floor(t / (b[1] - b[0]))); while (i < b.length - 2 && b[i + 1] <= t) i++
     return i + (t - b[i]) / (b[i + 1] - b[i])
   }
   /** How far along a row is: 0 when it comes into view, 1 on the line. */
