@@ -8,7 +8,7 @@ import Mascot, { usePi } from '../components/Mascot'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import CrypticHowTo from '../components/CrypticHowTo'
 import { Bubble } from '../components/PiCheatsPieces'
-import { ClueTiles, Letters, Machine } from '../components/CrypticPieces'
+import { ClueTiles, Letters, Machine, runMs, runSound } from '../components/CrypticPieces'
 import { WordShelf } from '../components/WordCard'
 import {
   addLetter, clearBuilt, CLUES, dailyIndex, dayKeyOf, fodder, hiddenAt, hintLetter, judge, KIND_DOES, KIND_NAME, meaningOf, partIdx, practiceIndex, program,
@@ -26,9 +26,11 @@ import { buzz, sfx } from '../lib/sound'
 /**
  * Cryptic, the "Machine" design: one hand-written cryptic clue a day. The
  * clue's words are candy tiles. Tap the meaning (it drops into MEANS), the
- * signal (the machine shows Mix, Hidden or Flip) and the letters (LETTERS IN),
- * then run the wordplay yourself: tap the letters into the boxes, or tap where
- * the hidden word starts. Right, and the gear spins and the answer drops out.
+ * signal (it pulls the machine's lever to Mix, Hidden or Flip) and the letters
+ * (LETTERS IN, loading them into the drum, the track or the belt), then run
+ * the wordplay yourself: tap the letters into the boxes, or tap where the
+ * hidden word starts. Right, and the machine runs the same wordplay on its
+ * letters, brings them down the chute and lights MEANS. A slip makes it cough.
  * Practice plays other clues from the bank. Rules and clues: src/lib/cryptic.ts.
  */
 
@@ -123,6 +125,7 @@ function Game({ clue, isWord, daily, first, today, kicker, onHelp, onNext, picke
   const [letterRing, setLetterRing] = useState<number | null>(null)
   const [shake, setShake] = useState({ at: -1, n: 0 })
   const [boxShake, setBoxShake] = useState(0)
+  const [cough, setCough] = useState(0)
   const [startShake, setStartShake] = useState({ at: -1, n: 0 })
   const [note, setNote] = useState<Note>(null)
   const [running, setRunning] = useState(false)
@@ -141,11 +144,12 @@ function Game({ clue, isWord, daily, first, today, kicker, onHelp, onNext, picke
     : clue.kind === 'flip' ? `Flip ${f}: tap its letters from the last to the first.`
       : `A ${clue.answer.length}-letter word hides across the gap. Tap where it starts.`
 
-  const slip = (text: string) => { sfx.wrong(); buzz(40); setSlips(s => s + 1); setNote({ text, tone: 'bad' }); react('oops') }
+  const slip = (text: string) => { sfx.crypticCough(); buzz(40); setCough(n => n + 1); setSlips(s => s + 1); setNote({ text, tone: 'bad' }); react('oops') }
 
   function finish(next: Play) {
     setPlay(solve(next)); setRing([]); setLetterRing(null); setNote(null); setRunning(true)
-    sfx.crypticRun()
+    runSound(clue)
+    const run = runMs(clue)
     const { slips, hints } = count.current
     const stars = starsFor(slips, hints)
     const ms = performance.now() - (started.current ?? performance.now())
@@ -155,8 +159,9 @@ function Game({ clue, isWord, daily, first, today, kicker, onHelp, onNext, picke
       stars, helped: hints > 0, par: slips === 0 && hints === 0,
     })
     setWon({ reward, stars, run: streak(solvedDays(), today) })
-    later(() => { sfx.solved(stars === 3); buzz(); react('party'); if (!reduce) blast(0.8) }, 600)
-    later(() => setCelebrate(true), 2300)
+    // The answer lands in the boxes and the meaning light goes on, then the results.
+    later(() => { sfx.solved(stars === 3); if (stars === 3) sfx.crypticBell(); buzz(); react('party'); if (!reduce) blast(0.8) }, run)
+    later(() => setCelebrate(true), run + 1500)
   }
 
   const onWord = (i: number) => {
@@ -166,6 +171,7 @@ function Game({ clue, isWord, daily, first, today, kicker, onHelp, onNext, picke
     if (!t.ok) { setShake(s => ({ at: i, n: s.n + 1 })); slip(WHY[t.why]); return }
     const k = ['m', 's', 'f'].indexOf(play.phase)
     sfx.crypticClank(k); buzz(15); react('correct'); setRing([])
+    if (k === 1) later(() => sfx.crypticLever(), 700)
     setPlay(t.play)
     const nx: Phase = t.play.phase
     setNote({ text: nx === 's' ? ASK.s : nx === 'f' ? `${KIND_NAME[clue.kind]}! ${KIND_DOES[clue.kind]}. Now tap the letters it works on.` : buildLine })
@@ -276,7 +282,7 @@ function Game({ clue, isWord, daily, first, today, kicker, onHelp, onNext, picke
           <Bubble>{note?.text ?? ask}</Bubble>
         </div>
         <ClueTiles clue={clue} play={play} ring={ring} shake={shake} onWord={onWord} still={reduce} />
-        <Machine clue={clue} play={play} running={running} shake={boxShake} onBack={back} still={reduce} />
+        <Machine clue={clue} play={play} running={running} shake={boxShake} cough={cough} onBack={back} still={reduce} />
         <Letters clue={clue} play={play} onTile={onTile} onStart={onStart} ring={letterRing} shakeAt={startShake} still={reduce} />
         {(slips > 0 || hints > 0) && play.phase !== 'done' && (
           <p className="text-center text-sm font-bold text-muted">{slips} slip{slips === 1 ? '' : 's'}{hints ? ` · ${hints} hint${hints === 1 ? '' : 's'}` : ''}</p>

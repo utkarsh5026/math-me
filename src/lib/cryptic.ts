@@ -240,6 +240,23 @@ export function hintLetter(clue: Clue, p: Play): Play | null {
 /** Hidden: where the answer starts. */
 export const hiddenAt = (clue: Clue) => fodder(clue).indexOf(clue.answer)
 
+/**
+ * Which letter of the fodder becomes each letter of the answer, in answer
+ * order: what the machine carries to each box when it runs the wordplay after
+ * a solve. A Flip takes them from the last, a Hidden clue takes the run where
+ * the answer starts, and a Mix takes the player's own order when it spells the
+ * answer (repeated letters stay where they put them), or else the first unused
+ * match for each letter.
+ */
+export function runOrder(clue: Clue, built: readonly number[] = []): number[] {
+  const f = fodder(clue), n = clue.answer.length
+  if (clue.kind === 'flip') return Array.from({ length: n }, (_, k) => f.length - 1 - k)
+  if (clue.kind === 'hide') { const h = hiddenAt(clue); return Array.from({ length: n }, (_, k) => h + k) }
+  if (built.length === n && new Set(built).size === n && built.map(j => f[j]).join('') === clue.answer) return [...built]
+  const used = new Set<number>()
+  return [...clue.answer].map(ch => { const j = [...f].findIndex((c, x) => c === ch && !used.has(x)); used.add(j); return j })
+}
+
 /** The program behind the clue, shown after a solve: STONE = mix(NOTES). */
 export function program(clue: Clue): string {
   const f = fodder(clue)

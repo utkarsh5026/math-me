@@ -1168,8 +1168,32 @@ export const sfx = {
   cipherUnlock() { if (!on()) return; tone(220, 0, 0.06, 'square', 0.06); tone(330, 0.07, 0.06, 'square', 0.06); [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16 + i * 0.07, 0.22, 'triangle', 0.13)) },
   /** Cryptic: a part of the clue clanks into its slot, a low square knock and a bright tick, a step higher for each part (0 meaning, 1 signal, 2 letters). */
   crypticClank(k = 0) { if (!on()) return; tone(180 + k * 40, 0, 0.08, 'square', 0.05, 120); tone(1200 + k * 200, 0.02, 0.06, 'triangle', 0.06) },
-  /** Cryptic: the machine runs the wordplay, a sawtooth whirr rising for half a second, then a ding. */
-  crypticRun() { if (!on()) return; tone(140, 0, 0.45, 'sawtooth', 0.025, 520); tone(1568, 0.48, 0.5, 'sine', 0.09); tone(2349, 0.48, 0.3, 'sine', 0.04) },
+  /** Cryptic: the signal pulls the lever into its slot, a square knock falling into a low thud. */
+  crypticLever() { if (!on()) return; tone(300, 0, 0.05, 'square', 0.05, 160); tone(95, 0.03, 0.14, 'sine', 0.2, 55); hiss(0.02, 0.05, 0.04, 1800, 600) },
+  /** Cryptic: a slip, and the machine coughs: two short breathy bursts over a low grumble. */
+  crypticCough() { if (!on()) return; hiss(0, 0.09, 0.1, 1000, 300); hiss(0.15, 0.13, 0.12, 850, 250); tone(120, 0, 0.26, 'sawtooth', 0.03, 75) },
+  /** Cryptic, Mix: the drum rumbles up for `spin` s, then a plink, a step higher, as each of `n` letters tumbles out `step` apart, `out` s after the spin. */
+  crypticDrum(n: number, spin: number, out: number, step: number) {
+    if (!on()) return
+    tone(70, 0, spin, 'sawtooth', 0.03, 150); hiss(0, spin, 0.045, 350, 1100)
+    for (let k = 0; k < n; k++) tone(660 * Math.pow(2, (k * 2) / 12), spin + out + k * step, 0.08, 'triangle', 0.08)
+  },
+  /** Cryptic, Flip: a clack at every rail joint for `ride` s round the loop, then a plink as each of `n` letters drops, `step` apart. */
+  crypticTrack(n: number, ride: number, drop: number, step: number) {
+    if (!on()) return
+    for (let t = 0; t < ride; t += 0.11) clack(t, 0.6)
+    for (let k = 0; k < n; k++) tone(880 * Math.pow(2, (-k * 2) / 12), drop + k * step, 0.08, 'triangle', 0.08)
+  },
+  /** Cryptic, Hidden: the belt closes its gaps with a swish, the window ticks along `h` letters, stops with a clunk, and `n` letters drop. */
+  crypticBelt(h: number, n: number, close: number, step: number, drop: number) {
+    if (!on()) return
+    hiss(0, close, 0.05, 1300, 400)
+    for (let j = 1; j <= h; j++) tone(1500, close + j * step - 0.04, 0.03, 'square', 0.03)
+    tone(220, close + h * step + 0.05, 0.08, 'square', 0.05, 110)
+    for (let k = 0; k < n; k++) tone(660 * Math.pow(2, (k * 2) / 12), drop + k * 0.07, 0.08, 'triangle', 0.08)
+  },
+  /** Cryptic: the answer has come down the chute and the meaning light goes on, a small bell. */
+  crypticBell() { if (!on()) return; tone(1568, 0, 0.6, 'sine', 0.09); tone(2349, 0, 0.35, 'sine', 0.04); tone(3136, 0.01, 0.2, 'sine', 0.02) },
   /** Borders: a square is picked up, a fork on a plate (triangle and sine, 50 ms). */
   bordersPick() { if (!on()) return; tone(1240, 0, 0.05, 'triangle', 0.07); tone(3100, 0, 0.03, 'sine', 0.02) },
   /** Borders: two squares fly past each other, one note falling as the other rises, over a soft whoosh. */

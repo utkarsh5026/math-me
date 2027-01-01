@@ -61,14 +61,14 @@ export const CRYPTIC_HOWTO: CrypticStep[] = [
   },
   {
     caption: 'The signal says what to do',
-    sub: '**Played** means mix. Then tap the letters it works on.',
+    sub: '**Played** pulls the lever to **Mix**. Then tap the letters it works on.',
     start: at(s1.play),
     frames: s2.frames,
     still: { play: s2.play, pi: 'correct' },
   },
   {
     caption: 'Do it to the letters',
-    sub: 'The answer has to fit **both** halves.',
+    sub: 'Then the drum mixes **NOTES** into **STONE**. It fits **rock** too, so the light goes on.',
     start: at(s2.play),
     frames: s3.frames,
     still: { play: s3.play, pi: 'party', running: true },

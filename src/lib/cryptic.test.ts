@@ -3,7 +3,7 @@ import words from '../data/words.json'
 import { seeded } from './rng'
 import {
   addLetter, boxes, checkClue, clearBuilt, CLUES, dailyClue, dailyIndex, dayKeyOf, enumeration, fodder, found, gaps, hiddenAt, judge, KINDS, meaningOf,
-  hintLetter, part, practiceIndex, program, signalOf, SIGNALS, solve, start, starsFor, streak, tagOf, takeBack, tapStart, tapWord, xpFor, type Clue, type Play,
+  hintLetter, part, practiceIndex, program, runOrder, signalOf, SIGNALS, solve, start, starsFor, streak, tagOf, takeBack, tapStart, tapWord, xpFor, type Clue, type Play,
 } from './cryptic'
 
 const ALL = new Set(Object.values((words as { all: Record<string, string> }).all).join(' ').split(' ').map(w => w.toUpperCase()))
@@ -202,6 +202,32 @@ describe('playing a clue', () => {
       expect(hintLetter(c, start())).toBeNull()
     }
     expect(hintLetter(CLUES.find(x => x.answer === 'OPAL')!, { phase: 'build', built: [] })).toBeNull()
+  })
+})
+
+describe("the machine's run", () => {
+  it('carries the right letter to every box, each fodder letter at most once, for every clue', () => {
+    for (const clue of CLUES) {
+      const f = fodder(clue), r = runOrder(clue)
+      expect(r.map(j => f[j]).join(''), clue.words.join(' ')).toBe(clue.answer)
+      expect(new Set(r).size).toBe(r.length)
+      expect(r.every(j => j >= 0 && j < f.length)).toBe(true)
+    }
+  })
+
+  it('a Flip reads the letters from the last, a Hidden clue takes the run where the answer starts', () => {
+    const flip = CLUES.find(c => c.answer === 'STOP')!, hide = CLUES.find(c => c.answer === 'OPAL')!
+    expect(runOrder(flip)).toEqual([3, 2, 1, 0])
+    expect(runOrder(hide)).toEqual([4, 5, 6, 7])
+    expect(hiddenAt(hide)).toBe(4)
+  })
+
+  it("a Mix follows the player's own order when it spells the answer, and ignores one that doesn't", () => {
+    const tide = CLUES.find(c => c.answer === 'TIDE')!
+    expect(fodder(tide)).toBe('DIET')
+    expect(runOrder(tide, [3, 1, 0, 2])).toEqual([3, 1, 0, 2])
+    expect(runOrder(tide, [3, 1, 2, 0])).toEqual([3, 1, 0, 2])
+    expect(runOrder(tide, [3, 3, 0, 2])).toEqual([3, 1, 0, 2])
   })
 })
 

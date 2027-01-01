@@ -14,7 +14,7 @@ const LINE = { m: 'Which words mean the answer?', s: 'Which word says what to do
 
 function Board(_step: CrypticStep, { demo }: Shot<CrypticDemo, CrypticTarget>, aim: Aim<CrypticTarget>, still: boolean) {
   return (
-    <div style={{ minHeight: 380 }} className="flex flex-col gap-3">
+    <div style={{ minHeight: 470 }} className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <Mascot mood={demo.pi} size={52} />
         <Bubble>{LINE[demo.play.phase]}</Bubble>
