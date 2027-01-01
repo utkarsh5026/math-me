@@ -458,9 +458,11 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Fill-in
-**Status:** 💡 · **Wave:** 5 · **Today:** 3 of 12 · **Route:** D · **Size:** S
+**Status:** 🔨 heavy type built, waiting to be merged · **Wave:** 5 · **Today:** 3 of 12 · **Route:** D · **Size:** S
 
-**Today.** `Grid`, `CardStrip` and `Progress` in `FillinPieces.tsx`. Pick a word card and the gaps it fits pulse. Tap one and its letters drop in, a note each. Tidy and very quiet.
+**Built.** Words are strips of metal letters on a hook with their length, in the tray. A held strip lifts and swings; a dragged one hangs from the finger, swings as you move, and turns to hang down over a gap that runs down (tapping still works). It lands one block per letter, 75 ms apart, each with its own knock (`sfx.typeKnock`), and a letter it shares with a word already there rings (`sfx.typeRing`). A clash: only the disagreeing letters bump heads, then the strip slides back to the tray. Full: a roller inks the grid, the paper comes down once (`sfx.typePress`), and the results show the printed sheet. Gap glow is unchanged and no strip is marked. Not yet seen or heard by the user.
+
+**Before.** `Grid`, `CardStrip` and `Progress` in `FillinPieces.tsx`. Pick a word card and the gaps it fits pulse. Tap one and its letters drop in, a note each. Tidy and very quiet.
 
 **Idea: heavy type.** Words are strips of metal letters. Pick one up and it hangs from your finger, swinging a little. Near a gap that runs downward, it turns to match. It lands letter by letter like a row of falling blocks, each with its own knock, and a crossing letter rings because two words agree on it.
 

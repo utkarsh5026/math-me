@@ -38,6 +38,8 @@ export interface NewsItem {
 export const NEWS: readonly NewsItem[] = [
   { id: 'mines-mole', date: '2027-01-01', kind: 'update', to: '/mines', title: 'A mole digs in Mines',
     text: 'Tap the grass and the mole pushes it up from below. Finish a number, tap it, and the rest goes like a zip.' },
+  { id: 'fillin-type', date: '2027-01-01', kind: 'update', to: '/fillin', title: 'Fill-in: heavy metal type',
+    text: 'Words are strips of metal letters now. Drag one onto the grid and listen to it land, letter by letter, and fill the grid to see it printed.' },
   { id: 'wrap-burrows', date: '2027-01-01', kind: 'update', to: '/wrap', title: 'Wrap: down the burrow!',
     text: 'The gumdrops live in an oasis now. Push one over the edge and it dives underground. Watch the bump run back and see who pops up.' },
   { id: 'dollar-popup', date: '2027-01-01', kind: 'update', to: '/dollar', title: 'The Dollar Game pops up',
