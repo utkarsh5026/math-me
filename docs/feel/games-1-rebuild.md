@@ -66,6 +66,8 @@ Every *idea* here is a proposal to try in the lab, not a decision. Every number 
 
 **Status:** ✅ #175, the **Big run** look, picked by the user from three in the lab · **Wave:** 1 · **Was:** 6 of 12, **now:** 11 · **Route:** A, the table camera, rising to straight above · **Size:** L
 
+**In Blender:** 🔨 on `claude/amazing-cori-uxw5pd`
+
 **Before.** `DominoBoard` in `DominoesPieces.tsx`: candy tiles spring onto a flat grid with a puff of dust, uncoverable squares show a `!`, and a win tips each domino by 16 degrees in a wave and back (`waveIndex`, `TOPPLE_GAP`). The proof is the best part: chessboard colours wash in and every square finds a partner.
 
 **What's flat.** The word "domino" promises one thing, standing them up and knocking them over. The win hints at it: the tiles lean where they lie and spring back.
