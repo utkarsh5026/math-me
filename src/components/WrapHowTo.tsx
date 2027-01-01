@@ -1,40 +1,46 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import { AnimatePresence, animate, motion } from 'motion/react'
+import { useEffect, useMemo, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import HowTo, { type Aim } from './HowTo'
 import { CantBtn } from './PuzzleKit'
-import Mascot from './Mascot'
 import { Icon } from './icons'
-import { BoardView, Goal, LOOP_COLOURS, type Drag, type Mood } from './WrapPieces'
+import { Goal, LOOP_COLOURS, type Mood } from './WrapPieces'
+import WrapStage from './WrapStage'
+import type { Feel } from './buddies/body'
+import { WrapRun } from '../lib/wrapRun'
 import { loops, solve, swapsNeeded, swapsPerSlide } from '../lib/wrap'
 import type { Shot } from '../lib/howto'
 import { WRAP_HOWTO, type WrapDemo, type WrapStep, type WrapTarget } from '../lib/wrapHowto'
 
-/** Wrap's How to play: the steps in src/lib/wrapHowto.ts, drawn with the game's own gumdrops, board and arrows. */
+/** Wrap's How to play: the steps in src/lib/wrapHowto.ts, played in the game's own oasis. */
 export default function WrapHowTo({ onClose }: { onClose: () => void }) {
   return <HowTo<WrapDemo, WrapTarget, WrapStep> title="Wrap" steps={WRAP_HOWTO} board={Board} onClose={onClose} />
 }
 
 function Board(step: WrapStep, { demo }: Shot<WrapDemo, WrapTarget>, aim: Aim<WrapTarget>, still: boolean) {
-  return <Demo step={step} demo={demo} aim={aim} still={still} />
+  return <Demo key={step.caption} step={step} demo={demo} aim={aim} still={still} />
 }
 
 const noop = () => {}
 
-function Demo({ step, demo, aim, still }: { step: WrapStep; demo: WrapDemo; aim: Aim<WrapTarget>; still: boolean }) {
-  const { n } = step
-  const cell = useRef(0)
-  const [drag, setDrag] = useState<Drag | null>(null)
-  // A tap slides the line one place: draw the new tiles shifted back by a cell, then glide them in, the way the game settles a slide.
-  useLayoutEffect(() => {
-    const m = demo.slid
-    if (!m || still || !cell.current) { setDrag(null); return }
-    const c = animate(-m.k * cell.current, 0, { type: 'spring', stiffness: 700, damping: 40, onUpdate: off => setDrag({ axis: m.axis, index: m.index, off }), onComplete: () => setDrag(null) })
-    return () => c.stop()
-  }, [demo.tiles, demo.slid, still])
+const FEEL: Record<WrapDemo['pi'], Feel> = { idle: 'wait', think: 'think', cheer: 'star', aha: 'aha' }
 
-  const all = demo.gums === 'auto' ? null : demo.gums
-  const moods: Record<number, Mood> = all ? Object.fromEntries(demo.tiles.map(t => [t, all])) : {}
-  const par = solve(step.start.tiles, n)?.par ?? null
+/** A run that plays what the script says. The sheet is silent, so nobody listens to it here. */
+function useScript(step: WrapStep, demo: WrapDemo, still: boolean) {
+  const par = solve(step.start.tiles, step.n)?.par ?? null, [run] = useState(() => new WrapRun({ n: step.n, tiles: still ? demo.tiles : step.start.tiles, par }, still))
+  useEffect(() => {
+    if (still) {
+      // One picture has to tell it: caught as somebody pops up at the other end.
+      if (demo.slid && !run.end) run.drag(demo.slid.axis, demo.slid.index, -0.14 * demo.slid.k)
+    } else if (demo.moves === 0 && (run.moves || run.end) && demo.cant === 'idle') run.again()
+    else if (demo.slid && demo.moves === run.moves + 1) run.push(demo.slid.axis, demo.slid.index, demo.slid.k)
+    if (demo.cant === 'right') run.claim()
+  }, [run, demo, still])
+  return { run, par }
+}
+
+function Demo({ step, demo, aim, still }: { step: WrapStep; demo: WrapDemo; aim: Aim<WrapTarget>; still: boolean }) {
+  const { n } = step, { run, par } = useScript(step, demo, still)
+  const moods = useMemo<Record<number, Mood>>(() => (demo.gums === 'auto' ? {} : Object.fromEntries(demo.tiles.map(t => [t, demo.gums as Mood]))), [demo])
   const ls = loops(step.start.tiles), swaps = swapsNeeded(step.start.tiles), per = swapsPerSlide(n)
   const pop = (k: number) => (still ? {} : { initial: { opacity: 0, scale: 0.5 }, animate: { opacity: 1, scale: 1 }, transition: { type: 'spring' as const, stiffness: 500, damping: 18, delay: 0.5 + k * 0.4 } })
 
@@ -55,14 +61,7 @@ function Demo({ step, demo, aim, still }: { step: WrapStep; demo: WrapDemo; aim:
           : <Goal n={n} />}
       </div>
 
-      <div className="relative mx-auto mt-1 w-[250px] max-w-full">
-        <BoardView n={n} tiles={demo.tiles} drag={drag} moods={moods} blink={null}
-          bubbles={demo.say ? [{ id: demo.moves, tile: demo.say.tile, text: demo.say.text }] : []}
-          shake={0} shine={{ k: demo.moves, lines: demo.shine }} loopsShown={demo.cant === 'right' ? loops(demo.tiles) : null} ring={null}
-          disabled={false} reduce={still} cellRef={c => { cell.current = c }} onNub={noop}
-          nubRef={(axis, i, k) => aim(`${axis}${i as 0 | 1 | 2}${k > 0 ? '+' : '-'}`)} />
-        <div className="pointer-events-none absolute -bottom-1 -right-12"><Mascot mood={demo.pi} size={46} /></div>
-      </div>
+      <WrapStage run={run} moods={moods} bubbles={demo.say ? [{ id: demo.moves, tile: demo.say.tile, text: demo.say.text }] : []} feel={FEEL[demo.pi]} arrows={demo.cant === 'right'} aim={k => aim(k as WrapTarget)} className="mx-auto mt-2 h-[min(300px,40svh)] max-w-[300px]" />
 
       {step.cant && (
         <div className="relative mx-auto mt-2 min-h-16 w-full max-w-80">

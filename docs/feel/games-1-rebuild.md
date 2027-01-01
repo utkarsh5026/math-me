@@ -444,6 +444,8 @@ Zip, Bop and Pip are tin toys with a brass key in the head. `RobotToys` (`src/la
 
 Measured at 390 pixels on a 6 by 6 board, the shortest step from one square to the next is 35 px in the playroom, 29 on the moon and 24 in today's room. Every square answers to a tap on its middle in both.
 
+Cost: the playroom is 136 KB of models (89 of them the toys and pieces), the moon 217 KB. A frame of Hard draws about 234,000 triangles in the playroom and 225,000 on the moon, shadows included. Neither has been timed on a phone.
+
 ---
 
 ## Deck Run

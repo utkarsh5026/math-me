@@ -168,3 +168,5 @@ src/lab/blender/village.bin
 # And build.py robotRooms: Robots' two lab worlds. The packed src/lab/blender/robotWorlds.bin is kept.
 src/lab/blender/robots.bin
 src/lab/blender/robotRooms.bin
+# And build.py wrap, which has the jelly works too. The packed src/components/wrapBurrows.bin is kept.
+src/lab/blender/wrap.bin
