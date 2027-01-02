@@ -1,22 +1,18 @@
-import { BOLTS, D, H, KeysShow, MID, W, type Options } from '../../components/keysShow'
+import { ARRIVES, BOLTS, D, H, KeysShow, MID, OPENS, W, type Options } from '../../components/keysShow'
 import { LOOKS } from '../../components/KeysPieces'
 import { PALETTE } from '../../components/ui'
 import { box as plate, text } from '../../components/keysArt'
-import type { Mood as Face } from '../../components/chaserArt'
-import { near, PiBody, WHITE, type Feel, type Pen } from '../../components/buddies/body'
+import { near, PiBody, WHITE, type Pen } from '../../components/buddies/body'
 import { castPainter, loadModels, loadPicture } from '../../components/buddies/painter'
 import type { BuddyShow } from '../../components/buddies/useBuddies'
 import { clamp, ease, lerp } from '../../components/show/clock'
-import { box, copyTo, I, Lens, mix, move, mul, put, rgb, turnX, turnZ, type Finish, type Mat, type Mood, type Painter, type V3 } from '../../components/show/solid3d'
+import { box, copyTo, I, Lens, mix, move, mul, put, rgb, spotOf, turnX, turnZ, type Finish, type Mat, type Mood, type Painter, type V3 } from '../../components/show/solid3d'
 import deepBin from './keysDeep.bin?url'
-import wallBin from './keysWall.bin?url'
+import { KeysPi, type Room } from './keysPi'
 import seaUrl from './keys-sea.webp?url'
-import lidUrl from './keys-lid.webp?url'
-import paperUrl from './keys-paper.webp?url'
-import corkUrl from './keys-cork.webp?url'
 
 /**
- * Keys in two places made in Blender (keys.py). Everything that happens comes
+ * Keys in a station on the sea bed, made in Blender (keys.py). Everything that happens comes
  * from the real show (keysShow.ts): this paints it in 3D, and adds the keys
  * you hold, hung on a panel under the door. A key has its picture on one side
  * and its number on the other, and two teeth: one goes with every use.
@@ -27,9 +23,10 @@ import corkUrl from './keys-cork.webp?url'
 /** Pixels of the show's picture in one unit here; the whole picture's height; and how far up the door's middle is moved. */
 const U = 62.5, CY = 1.7, FLOOR = -122 / U, LEAN = 26, NEXT = 640 / U, R = 100 / U
 export const TALL = 472
+/** The crate Pi stands on for the locks on the right, and how far its lid is over the deck. */
+const CRATE = { x: 2.02, z: 0.72, top: 0.32 }
 /** How wide each digit is when it is 1 tall, from keys.py. */
 const WIDE = [0.594, 0.379, 0.603, 0.593, 0.573, 0.52, 0.545, 0.566, 0.567, 0.545]
-const FEEL: Record<Face, Feel> = { ok: 'wait', happy: 'happy', shock: 'shock', scared: 'oops', dizzy: 'dizzy' } as Record<Face, Feel>
 /** A key on the panel, as the page knows it. `value` is left out while it may not be seen. */
 export interface Hung { value: number | null; uses: number; state: 'idle' | 'picked' | 'good' | 'bad' }
 type Place = { x: number; y: number; z: number; s: number; a: number; roll: number; bend: number }
@@ -42,7 +39,7 @@ export function cells(n: number) {
 export const lockSpots = (n: number) => KeysShow.spots(n).map(s => ({ ...s, top: `${(parseFloat(s.top) * H) / TALL}%`, height: `${(parseFloat(s.height) * H) / TALL}%` }))
 
 export abstract class KeysSolid extends KeysShow implements BuddyShow {
-  readonly pi = new PiBody(); readonly ip = new PiBody()
+  readonly pi: KeysPi; readonly ip = new PiBody()
   hung: readonly Hung[] = []
   private at: Place[] = []
   private teeth: number[] = []
@@ -70,35 +67,63 @@ export abstract class KeysSolid extends KeysShow implements BuddyShow {
    */
   protected get near() { const low = this.stand.y + LEAN * this.sway.y, f = (TALL - 4 - MID.y - low) / (122 - low); return { z: (D * (1 - 1 / f)) / U, wee: 1.314 / f } }
 
-  constructor(o: Options) { super(o); this.fill = o.locks.map(() => 0); this.pi.led = this.ip.led = true; this.pi.room = this.ip.room = 0; this.ip.sly = true }
+  constructor(o: Options) { super(o); this.fill = o.locks.map(() => 0); this.ip.led = true; this.ip.room = 0; this.ip.sly = true; this.pi = new KeysPi(this.crew()); if (this.roomNo === 1) this.pi.arrive() }
+  /** The room as Pi knows it. */
+  private crew(): Room {
+    const at = (x: number, y: number, z: number): V3 => [x, CY + y, this.walk * NEXT + z], show = this // eslint-disable-line @typescript-eslint/no-this-alias
+    return {
+      get calm() { return show.calm }, get go() { return show.walk * NEXT }, floor: CY + FLOOR, get sel() { return show.sel }, get waiting() { return show.held.length === 1 && !show.staging },
+      get idle() { return !show.held.length && !show.staging && !show.ending && !show.bar && show.sel >= 0 }, get study() { return show.sel < 0 && !show.ending && show.hung.some(h => h.value !== null) && show.open.every(o => !o) && show.mood === 'ok' },
+      get wheel() { return show.wheel }, get bar() { return CY + lerp(182 / U, 0, show.bar) }, get swung() { return show.door * 1.7 },
+      lock: l => { const s = show.spot(l); return at((s.x - MID.x) / U, -(s.y - MID.y) / U, 0.2) },
+      clamp: l => { const a = (BOLTS[show.locks.length][l] * Math.PI) / 180; return at(Math.cos(a) * 1.55, -Math.sin(a) * 1.55, 0.1) },
+      hub: () => spotOf(show.hinged(), 0, 0, 0.62), stand: s => (s < 0 ? [show.seen(46, 0, 0.95)[0], CY + FLOOR, 0.95] : [CRATE.x - 0.02, CY + FLOOR + CRATE.top, CRATE.z + 0.02]),
+    }
+  }
+  /** Where the door is, on its hinge. */
+  private hinged(): Mat { const here = move(0, CY, this.walk * NEXT); return mul(mul(mul(here, move(-R, 0, -0.16)), put(I, 0, 0, 0, 0, this.door * 1.7, 0)), move(R, 0, 0.16)) }
   protected get T() { return this.calm ? 1 : this.clock.t }
   protected get roomNo() { return this.o.room ?? 1 }
-  override get resting() { return super.resting && this.pi.since > 1 }
-  get quiet() { return !this.busy && !this.bits.busy }
+  override get resting() { return super.resting && this.pi.still }
+  get quiet() { return !this.busy && !this.bits.busy && this.pi.still }
 
   // ---------- the show, with what 3D adds ----------
   override good(lock: number, worn: readonly number[], left: number, stars = 0) {
     super.good(lock, worn, left, stars)
-    this.clock.act(0.34, 0.2, k => { this.fill[lock] = ease(k) })
+    const c = this.clock, { pi } = this
+    c.act(0.34, 0.2, k => { this.fill[lock] = ease(k) })
+    // Pi goes for the clamp, and it gives as Pi gets there.
+    pi.hold(); c.at(0.28, () => pi.to({ k: 'hit', l: lock })); c.at(0.53, () => pi.feels(['happy', left ? 1.1 : 0.3]))
+    if (left) { c.at(0.62, () => pi.to({ k: 'stand' })); return }
+    // The last one: up onto the wheel, round with it, off as the door swings, and in ahead of you.
+    c.at(OPENS - 0.2, () => pi.to({ k: 'wheel' })); c.at(OPENS + 0.56, () => { pi.to({ k: 'lead' }); pi.feels(['happy', 0.6]) }); c.at(ARRIVES - 0.3, () => { pi.to({ k: 'stand' }); pi.done(stars) })
   }
   override bad(lock: number, sum: number, last = false) {
     super.bad(lock, sum, last)
-    const to = clamp(sum / this.locks[lock], 0.06, 1.82)
+    const to = clamp(sum / this.locks[lock], 0.06, 1.82), { pi } = this, high = sum > this.locks[lock], close = Math.abs(sum - this.locks[lock]) === 1
+    pi.hold()
+    this.clock.at(0.28, () => { if (high) pi.soak(lock); else { pi.dribble(lock); pi.feels(...(close ? [['oops', 1.4]] as const : [['shock', 0.3], ['think', 1.3]] as const)) } })
+    if (high) this.clock.at(0.42, () => pi.hit())
     this.clock.act(0.2, 0.2, k => { this.fill[lock] = to * ease(k) })
     this.clock.act(0.4, 0.3, k => { this.fill[lock] = to + (this.calm ? 0 : Math.sin(k * 30) * 0.05 * (1 - k)) })
     this.clock.act(1.15, 0.35, k => { this.fill[lock] = to * (1 - ease(k)) })
     this.clock.at(0.45, () => { this.tease = 1.5; this.ip.set('tease') })
   }
-  override stuck(trouble: readonly number[]) { super.stuck(trouble); this.clock.at(1.1, () => { this.tease = 2.2; this.ip.set('giggle') }) }
-  protected override settle() { super.settle(); this.fill = this.open.map(Number) }
+  override stuck(trouble: readonly number[]) { super.stuck(trouble); this.clock.at(1.1, () => { this.tease = 2.2; this.ip.set('giggle') })
+    const c = this.clock, { pi } = this
+    c.at(1.07, () => pi.feels(['shock', 0.35])); c.at(1.4, () => pi.to({ k: 'bar' })); c.at(3.9, () => { pi.to({ k: 'stand' }); pi.feels(['fume', 1.6], ['sulk', 2.4], ['sad', 99]) })
+  }
+  override takeBack(lock: number) { const hung = this.pi.post === 'bar'; super.takeBack(lock); this.pi.feels([hung ? 'giggle' : 'happy', 1]) }
+  override bump() { super.bump(); if (this.pi.still) this.pi.feels(['cross', 0.8]) }
+  protected override lose() {
+    super.lose(); const { pi } = this; pi.drop(); pi.feels(['shock', 0.6], ['oops', 99])
+    this.clock.at(0.5 + this.locks.length * 0.09, () => pi.feels(['dizzy', 1.2], ['sad', 99]))
+  }
+  protected override settle() { super.settle(); this.pi.drop(); this.fill = this.open.map(Number) }
 
   override update(dt: number) {
     super.update(dt); this.tease = Math.max(0, this.tease - dt)
-    const party = this.ending && this.walk > 0.2, want: Feel = party ? (this.walk < 1 ? 'party' : 'happy') : FEEL[this.mood] ?? 'wait'
-    const { pi, ip } = this
-    if (pi.feel !== want) pi.set(want)
-    pi.look = this.sel >= 0 ? [clamp(this.look.x * 0.9, -1, 1), 0.5] : [0.3, 0.1]; pi.calm = ip.calm = this.calm; pi.yaw = party ? 0 : 0.35
-    pi.update(dt); ip.update(dt)
+    const { pi, ip } = this; ip.calm = this.calm; pi.update(this.clock.hurry ? dt * 2.6 : dt); ip.update(dt)
     // Keys not in a lock glide home to their own pegs, where they turn over.
     this.hung.forEach((_, i) => { const to = this.place(i), now = this.at[i], held = this.held.some(h => h.i === i); if (!now || held || this.calm) { this.at[i] = to; return } for (const k of ['x', 'y', 'z', 's', 'a', 'roll', 'bend'] as const) now[k] = near(now[k], to[k], k === 'roll' ? 13 : 20, dt) })
     this.hung.forEach((h, i) => { this.teeth[i] = this.calm ? h.uses : near(this.teeth[i] ?? h.uses, h.uses, 9, dt) })
@@ -153,15 +178,13 @@ export abstract class KeysSolid extends KeysShow implements BuddyShow {
   protected solids(P: Pen) {
     const go = this.walk * NEXT, here = move(0, CY, go), walking = this.walk > 0 && this.walk < 1, bob = walking && !this.calm ? Math.abs(Math.sin(this.walk * 16)) * 0.06 : 0
     // What you have walked past is behind you, and would only throw its shadow over the keys.
-    const passed = go > D / U
+    const passed = go > this.near.z
     if (!passed) this.room(P, here, true)
     if (this.door > 0) { const next = move(0, CY, go - NEXT); this.room(P, next, false); this.leaf(P, next, true); if (!passed) this.beyond(P, here); if (go < D / U) P.draw(['kCake', 'kDuck', 'kToad'][(this.o.prize ?? 0) % 3], put(here, 1.62, FLOOR + 0.5 + this.leap / U, -4.3, 0, -0.35 + Math.sin(this.T * 2) * 0.06, 0, 0.85), WHITE) }
-    const L = mul(mul(mul(here, move(-R, 0, -0.16)), put(I, 0, 0, 0, 0, this.door * 1.7, 0)), move(R, 0, 0.16))
-    if (!passed) this.leaf(P, L, false)
-    if (this.bar > 0) this.beam(P, put(here, 0, lerp(182 / U, 0, this.bar), 0.62))
+    if (!passed) this.leaf(P, this.hinged(), false)
+    if (this.bar > 0) this.beam(P, put(here, 0, lerp(182 / U, 0, this.bar), 0.62, 0, 0, this.pi.post === 'bar' && !this.calm ? Math.sin(this.T * 10) * 0.014 : 0))
     if (this.tease > 0) this.cheeky(P, here, clamp(Math.min(this.tease, (this.calm ? 9 : this.ip.since)) * 5, 0, 1))
-    // Pi walks beside you, and the panel comes along.
-    const pz = 0.95, [px] = this.seen(46, 0, pz); this.pi.draw(P, put(I, px, CY + FLOOR + 0.62 + bob + this.hop / U, pz, 0, 0, 0, 0.56))
+    this.pi.draw(P)
     const { z: pz2, wee } = this.near; this.panel(P, put(I, ...this.seen(W / 2, 380 + bob * 40, pz2), 0, 0, 0, wee)); this.hung.forEach((_, i) => this.key(P, i))
   }
   /** Everything the next frame would draw, for a test. */
@@ -229,7 +252,7 @@ export class DeepShow extends KeysSolid {
       else P.draw('ksFish', put(m, x, y, z, 0, (way < 0 ? Math.PI : 0) + Math.sin(T * 7 + i) * 0.18, 0, 0.62), ['#ff8a4a', '#ffd23f', '#ff7fa8'][i], { shadow: false, glow: 0.25 })
     }
     for (let i = 0; i < 6; i++) { const k = (T * 0.22 + i * 0.17) % 1; P.draw('bead', put(m, (i % 2 ? 1 : -1) * (PX + Math.sin(i * 5) * 0.26), PY - 0.5 + k, -0.4, 0, 0, 0, 0.035 + (i % 3) * 0.01), '#eaffff', { glow: 0.7, shadow: false }) }
-    P.draw('ksCrate', put(m, 2.36, FLOOR + 0.04, 0.6, 0, -0.35, 0, 0.58), '#ffffff')
+    P.draw('ksCrate', put(m, CRATE.x, FLOOR + 0.04, CRATE.z, 0, -0.2, 0, 0.58), '#ffffff')
   }
   protected beyond(P: Pen, m: Mat) { P.draw('ksTube', put(m, 0, 0, -3.42), WHITE, { shadow: false }); P.draw('ksDeck', put(m, 0, FLOOR + 0.02, -3.46), WHITE); P.draw('ksCrate', put(m, 1.62, FLOOR + 0.04, -4.3, 0, -0.35), '#ffffff') }
   protected leaf(P: Pen, m: Mat, next: boolean) {
@@ -255,53 +278,5 @@ export class DeepShow extends KeysSolid {
   protected override sign(c: CanvasRenderingContext2D, n: number) { plate(c, 138, 5, 84, 23, 11, '#123f4a'); plate(c, 138, 3, 84, 23, 11, '#ffc62e'); text(c, `Room ${n}`, 180, 15, 14, '#123f4a') }
 }
 
-// ---------- behind the skirting board ----------
-/** Each room's tin, and the fairy lights. */
-const TINS = ['#5b8fe0', '#e8706a', '#4fb596', '#9a7fe0', '#eba43c'], FAIRY: V3[] = [[1, 0.42, 0.42], [1, 0.83, 0.35], [0.45, 0.9, 0.6], [0.5, 0.75, 1]], BULBS = [-1.95, -0.65, 0.65, 1.95]
-
-export class WallShow extends DeepShow {
-  protected override readonly stand = { x: 0, y: 52 }; protected override readonly sway = { x: 0.6, y: 0.3 }
-  /** How lit each bulb is. Every lock that opens lights its share. */
-  private lit(i: number) { const n = this.locks.length, l = Math.floor((i * n) / 4); return clamp(this.pull[l], 0, 1) }
-  protected override light(): Mood {
-    const k = this.dark ? 0.5 : 1, go = this.walk * NEXT
-    return { sun: [0.72 * k, 0.56 * k, 0.38 * k], sky: [0.5 * k + 0.05, 0.43 * k + 0.05, 0.45 * k + 0.1], floor: [0.4 * k, 0.28 * k, 0.24 * k], top: rgb('#3a2436'), low: this.dark ? rgb('#3c2838') : rgb('#7b5548'), light: [-0.9, 0.75, 1.1], lamps: [
-      { at: [0.6, CY - 0.9, 4.4], colour: [0.42, 0.32, 0.22], reach: 5.5 }, { at: [1.2, CY + 1, go - NEXT + 3.5], colour: [0.95 * this.door, 0.7 * this.door, 0.4 * this.door], reach: 5 },
-      ...BULBS.map((x, i) => { const v = 0.1 + this.lit(i) * 1.5; return { at: [x, CY + 1.55, 0.95 + go] as V3, colour: FAIRY[i].map(c => c * v) as unknown as V3, reach: 2.9 } }),
-    ] }
-  }
-  protected override room(P: Pen, m: Mat, here: boolean) {
-    const paper: Finish = { pic: { name: 'keysPaper', size: 2.6, at: [0.1, 0.5] }, shadow: false }
-    P.draw('kmWall', m, WHITE, paper); for (const s of [-1, 1]) P.draw(boxy(0.1, 2.5, 3.5), put(m, s * 3.5, 0.3, 3.5), '#e9cfa0', { ...paper, shine: 0 })
-    P.draw(boxy(3.5, 0.1, 3.5), put(m, 0, 2.95, 3.5), '#6b4636', { shadow: false, shine: 0 })
-    for (let i = 0; i < 2; i++) P.draw('kmFloor', put(m, 0, FLOOR, i * 3.5), WHITE, { shadow: false })
-    P.draw(boxy(3.4, 0.13, 0.05), put(m, 0, FLOOR + 0.13, -0.02), '#b57a4c', { shadow: false, shine: 0.1 }); P.draw('kmTwine', m, WHITE)
-    for (const s of [-1, 1]) P.draw('kmPost', put(m, s * 2.62, FLOOR, 0.5, 0, 0.3), s < 0 ? '#f2b630' : '#46a886')
-    P.draw('kmWire', put(m, 0, 0.1, 0), WHITE); BULBS.forEach((x, i) => { const on = here ? this.lit(i) : 0, sway = this.calm ? 0 : Math.sin(this.T * 1.4 + i * 2) * 0.09, q = put(m, x, 1.79, 0.42, 0, 0, sway); P.draw('kmSocket', q, WHITE); P.draw('kmFairy', q, mix(FAIRY[i].map(c => c * 0.62) as unknown as V3, mix(FAIRY[i], [1, 1, 1], 0.25), on), { glow: 0.1 + on * 0.9, shadow: false }) })
-    P.draw('kmBox', put(m, 2.25, FLOOR, 0.62, 0, -0.25, 0, 0.85), WHITE); P.draw('kmBox', put(m, 2.32, FLOOR + 0.34, 0.6, 0, 0.2, 0, 0.72), '#cfe6ff')
-  }
-  protected override beyond(P: Pen, m: Mat) {
-    for (const s of [-1, 1]) P.draw(boxy(0.1, 2.2, 1.75), put(m, s * 1.95, 0, -1.75), '#b98a66', { shadow: false, shine: 0 })
-    P.draw(boxy(2, 0.1, 1.75), put(m, 0, 2.1, -1.75), '#8d6148', { shadow: false, shine: 0 }); P.draw('kmFloor', put(m, 0, FLOOR, -3.5), WHITE, { shadow: false }); P.draw('kmReel', put(m, 1.62, FLOOR, -4.3), WHITE)
-  }
-  protected override leaf(P: Pen, m: Mat, next: boolean) {
-    const tin = TINS[(this.roomNo - 1 + +next) % TINS.length]
-    P.draw('kmLid', m, '#f0cf86', { shine: 2 }); P.draw('kmTop', m, tin, { pic: { name: 'keysLid', size: 2.64, at: [0.5, 0.5] }, shine: 0.9, shadow: false }); P.draw('kmBack', m, WHITE, { shine: 2 })
-    P.draw('kmButton', put(m, 0, 0, 0.1, 0, 0, next ? 0 : -this.wheel), WHITE)
-    if (next) return
-    this.bolts(m, (l, at, k, still) => { P.draw('kmStub', put(at, 0.1 * (1 - k), 0, 0, 0, 0, 0, 0.84, 0.95, 0.95), ['#e2574c', '#3f9f7c', '#f2b630', '#7b61ff'][l], { glow: k > 0.5 ? 0.15 : 0 }); P.draw('kmStaple', put(still, 0, 0, 0.02, 0, 0, 0, 1, 0.8, 1), WHITE, { shine: 2 }) })
-    this.eachLock(m, (l, at, on, bad, chosen) => {
-      P.draw('kmCap', at, on ? '#58cf9f' : bad ? '#ef5350' : '#d9564a', { shine: 1 }); P.draw('kmLabel', at, on ? '#d9ffe9' : bad ? '#ffd9d2' : '#fff8e6', { shadow: false })
-      if (on) P.draw('kTick', put(at, 0, 0, 0.21, 0, 0, 0, 0.42), '#0b6b4b', { shadow: false }); else this.number(P, this.locks[l], put(at, 0, 0, 0.17), 0.45, '#4a2b28')
-      if (chosen) P.draw('kHalo', put(at, 0, 0, 0.1, 0, 0, 0, 0.98), '#fff3a6', { glow: 1, shadow: false })
-    })
-  }
-  protected override beam(P: Pen, m: Mat) { P.draw('kmRuler', m, WHITE); for (const s of [-1, 1]) P.draw('kmPin', put(m, s * 2.05, 0, 0.04, 0, 0, 0, 1.2), '#e2483d') }
-  protected override panel(P: Pen, m: Mat) { P.draw('kmCork', m, WHITE, { pic: { name: 'keysCork', size: 2.1, at: [0.2, 0.1] } }); P.draw('kmEdge', m, WHITE); this.pegs(P, '#e2574c') }
-  protected override cheeky(P: Pen, m: Mat, k: number) { this.ip.yaw = -0.5; this.ip.draw(P, put(m, 2.35, FLOOR + 1.1 - (1 - k) * 0.9, 0.25, 0, 0, 0, 0.5)) }
-  protected override sign(c: CanvasRenderingContext2D, n: number) { plate(c, 138, 5, 84, 23, 4, '#5a3626'); plate(c, 138, 3, 84, 23, 4, '#f7e7c4'); text(c, `Room ${n}`, 180, 15, 14, '#5a3626') }
-}
-
 // The same functions every time, so useBuddies doesn't start over.
 export const loadDeep = () => Promise.all([loadModels(deepBin, true), loadPicture('keysSea', seaUrl)]).then(() => undefined)
-export const loadWall = () => Promise.all([loadModels(wallBin, true), loadPicture('keysLid', lidUrl), loadPicture('keysPaper', paperUrl), loadPicture('keysCork', corkUrl)]).then(() => undefined)

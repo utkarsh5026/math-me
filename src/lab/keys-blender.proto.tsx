@@ -9,32 +9,30 @@ import { useBuddies } from '../components/buddies/useBuddies'
 import { allShut, fresh, generate, HEARTS, LEVELS, makeSolver, pairsFor, spend, starsFor, studyMs, tryPair, type Level, type Pair, type Vault } from '../lib/keys'
 import { sfx } from '../lib/sound'
 import { useTheme } from '../lib/theme'
-import { cells, DeepShow, loadDeep, loadWall, lockSpots, TALL, WallShow, type Hung, type KeysSolid } from './blender/keysSolid'
+import { cells, DeepShow, loadDeep, lockSpots, TALL, type Hung, type KeysSolid } from './blender/keysSolid'
 
 /**
- * Keys' Blender redesign, to choose from: two worlds and today's look, all on
+ * Keys' Blender redesign, to choose from: the deep sea and today's look, all on
  * the real rules (src/lib/keys.ts) and the real staging (keysShow.ts). It
  * saves nothing. The buttons under the game play each big moment.
  */
-type Look = 'deep' | 'wall' | 'today'
-const LOOKS: { v: Look; label: string }[] = [{ v: 'deep', label: 'Deep sea' }, { v: 'wall', label: 'In the wall' }, { v: 'today', label: 'Today' }]
+type Look = 'deep' | 'today'
+const LOOKS: { v: Look; label: string }[] = [{ v: 'deep', label: 'Deep sea' }, { v: 'today', label: 'Today' }]
 const ABOUT: Record<Look, string> = {
   deep: 'A station on the sea bed. Your two keys push the needle round the dial: it has to stop at the notch. Every door leads a room deeper.',
-  wall: 'Mouse-sized rooms behind the skirting board. Every door is another biscuit tin, and each lock you open lights some of the fairy lights.',
   today: 'The game as it is now.',
 }
 type Phase = 'study' | 'play' | 'stuck' | 'won' | 'lost'
 interface Props { show: React.RefObject<KeysShow | null>; look: Look; vault: Vault; room: number; sel: number; shut: number[]; hung: Hung[]; won: boolean; onLock: (l: number) => void; onKey: (i: number) => void; onDone: () => void }
 
-/** One of the two worlds, with a real button over every lock and key. */
-function World({ show, look, vault, room, sel, shut, hung, won, onLock, onKey, onDone }: Props) {
+/** The station, with a real button over every lock and key. */
+function World({ show, vault, room, sel, shut, hung, won, onLock, onKey, onDone }: Props) {
   const dark = useTheme() === 'dark', calm = !!useReducedMotion(), done = useRef(onDone)
   useEffect(() => { done.current = onDone })
   const now = useRef({ dark, calm }); useEffect(() => { now.current = { dark, calm } })
   const { canvas, show: s, live, failed } = useBuddies<KeysSolid>(() => {
-    const World = look === 'deep' ? DeepShow : WallShow
-    return new World({ locks: vault.locks, room, prize: (room - 1) % 3, ...now.current, make: makeCanvas, tell: (e: Tell) => { play(e); if (e.k === 'done') done.current() } })
-  }, { dark, now: true, also: look === 'deep' ? loadDeep : loadWall })
+    return new DeepShow({ locks: vault.locks, room, prize: (room - 1) % 3, ...now.current, make: makeCanvas, tell: (e: Tell) => { play(e); if (e.k === 'done') done.current() } })
+  }, { dark, now: true, also: loadDeep })
   useEffect(() => { if (!s) return; show.current = s; return () => { if (show.current === s) show.current = null } }, [s, show])
   useEffect(() => { s?.setLook(dark, calm) }, [s, dark, calm])
   useEffect(() => { if (s) s.hung = hung }, [s, hung])
@@ -98,7 +96,7 @@ function Game({ vault, look, room, onNext, onAgain, auto }: { vault: Vault; look
   const tap = useRef({ onKey, onLock, hide }); useEffect(() => { tap.current = { onKey, onLock, hide } })
   useEffect(() => {
     if (!auto) return
-    const wait: number[] = [], later = (ms: number, f: () => void) => { wait.push(window.setTimeout(f, ms)) }, pair = (ms: number, lock: number, p: Pair) => { later(ms, () => tap.current.onLock(lock)); later(ms + 250, () => tap.current.onKey(p[0])); later(ms + 700, () => tap.current.onKey(p[1])) }
+    const wait: number[] = [], later = (ms: number, f: () => void) => { wait.push(window.setTimeout(f, ms)) }, pair = (ms: number, lock: number, p: Pair) => { later(ms, () => tap.current.onLock(lock)); later(ms + 250, () => { tap.current.onKey(p[0]); later(450, () => tap.current.onKey(p[1])) }) }
     later(300, () => tap.current.hide())
     const plan = solver.solve(fresh(keys), allShut(locks))!, wrong = (want: 'high' | 'low'): Pair => { let best: Pair = [0, 1]; for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) if (tryPair(keys, locks[0], [i, j]) === want) best = [i, j]; return best }
     if (auto.name === 'high' || auto.name === 'low') pair(900, 0, wrong(auto.name))
@@ -142,12 +140,12 @@ function trap(v: Vault) {
 const MOMENTS = [['low', 'Too low'], ['high', 'Too high'], ['right', 'A right pair'], ['stuck', 'Stuck'], ['lost', 'Out of hearts'], ['open', 'Open the door']] as const
 
 export default function KeysBlender() {
-  const q = useMemo(() => new URLSearchParams(window.location.search), []), [look, setLook] = useState<Look>((q.get('look') as Look) || 'deep'), [level, setLevel] = useState<Level>((q.get('level') as Level) || 'Normal')
+  const q = useMemo(() => new URLSearchParams(window.location.search), []), [look, setLook] = useState<Look>(q.get('look') === 'today' ? 'today' : 'deep'), [level, setLevel] = useState<Level>((q.get('level') as Level) || 'Normal')
   const [run, setRun] = useState(() => ({ vault: generate((q.get('level') as Level) || 'Normal'), room: Number(q.get('room')) || 1, n: 0 })), [auto, setAuto] = useState<{ name: string; n: number } | null>(null)
   const deal = useCallback((l: Level, room: number, vault = generate(l)) => { setAuto(null); setRun(r => ({ vault, room, n: r.n + 1 })) }, [])
   const moment = (name: string) => {
     let vault = generate(level), lv = level
-    if (name === 'stuck') { if (lv === 'Easy') { lv = 'Normal'; setLevel(lv) } for (let k = 0; k < 200 && !trap(vault); k++) vault = generate(lv) }
+    if (name === 'stuck') { /* Only Hard has dead ends. */ if (lv !== 'Hard') { lv = 'Hard'; setLevel(lv); vault = generate(lv) } for (let k = 0; k < 200 && !trap(vault); k++) vault = generate(lv) }
     setRun(r => ({ ...r, vault, n: r.n + 1 })); setAuto(a => ({ name, n: (a?.n ?? 0) + 1 }))
   }
   return (
@@ -162,7 +160,7 @@ export default function KeysBlender() {
       <div className="flex flex-wrap gap-2">
         {MOMENTS.map(([k, label]) => <Chip key={k} on={false} tone="sky" onClick={() => moment(k)}>{label}</Chip>)}
       </div>
-      {look !== 'today' && <><h2 className="mb-2 mt-5 font-display text-lg font-bold">{look === 'deep' ? 'How deep' : 'Which tin'}</h2>
+      {look !== 'today' && <><h2 className="mb-2 mt-5 font-display text-lg font-bold">How deep</h2>
         <div className="flex flex-wrap gap-2">{[1, 2, 3, 4, 5, 6].map(r => <Chip key={r} on={r === run.room} tone="sun" onClick={() => deal(level, r)}>Room {r}</Chip>)}</div></>}
     </div>
   )

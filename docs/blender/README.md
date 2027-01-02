@@ -151,7 +151,7 @@ Already lifted and liked. The show, its timings and its tests stay; Blender mode
 | 💡 | **Digit span** | 10 | W | A wooden train on a table. How long each digit can be read must not change |
 | 💡 | **Checkout** | 11 | S | Pi's lift as a toy. The dartboard still faces you |
 | 💡 | **Code** | 10 | S | The owls and their tree door. The dials stay put under a finger |
-| 🧪 | **Keys** | 10 | W | Two worlds in the lab (`/lab/keys-blender`), waiting for a pick: a station on the sea bed, and mouse-sized rooms behind the skirting board |
+| 🧪 | **Keys** | 10 | W | A station on the sea bed, picked by the user over mouse-sized rooms behind the skirting board. Pi's acting is being worked out in the lab (`/lab/keys-blender`) before it goes into the game |
 
 ### 3. The board stays flat
 
@@ -231,6 +231,7 @@ Build a shared part inside the first game that needs it, and share it on the sec
 
 ## Log
 
+- 2027-01-02 · **Keys**: the user picked the sea and asked for Pi to act the way it does in Roll first (`src/lab/blender/keysPi.ts`). Learned: give Pi a hand in what happens rather than a face about it. It bashes the clamp as it opens, rides the wheel round, hangs off the bar and gets the jet when a sum is too high (too low only dribbles). In a memory game its eyes need watching too: a test caught it glancing at the next lock before this one had answered. The wall's show is in git at f5a742d, its models still in `keys.py`.
 - 2027-01-02 · **Keys** is in the lab in two worlds, waiting for the user to choose. In both, a key has a tooth for each use it has left; in the sea one, the sum is also a bead that stops short of a notch or runs past it. 140 KB and 137 KB of models. Learned: a camera that leans round one plane keeps that plane still, so flat buttons can lie on a 3D door; a turned shape (`lathe`) closes its ends, so a ring needs a shape of its own (`hoop`); a picture beats modelled speckles for cork (56,000 triangles saved); and a memory game must not colour a key before its answer shows. Nobody has measured its speed on a phone, and its sounds are still today's.
 - 2027-01-01 · #219 · **Roll** is a sewing basket in the app, picked by the user over a lamp house (its models are still in `rolls.py`, its show in 4b9f4e0). 144 KB of models and a 7 KB felt. New: a mirror that is a real second picture from the same painter; and a character's acting in a file of its own (`rollPi.ts`), with tricks turned about its middle and things to hold, such as a ball of wool and knitting. Nobody has measured its speed on a phone.
 - 2027-01-01 · **Roll** is in the lab in two worlds, waiting for the user to choose. Both start from what the player can't see, the number facing away, and give the place a reason to show it. Learned: a show that keeps its timing apart from its painting can be repainted in 3D by one small class; the same painter can draw a second view for a mirror in the same frame; a bar that is see-through still throws its shadow, which makes a window without one; and a ring round a dot is an eye.

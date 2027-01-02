@@ -21,18 +21,19 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **Nobody waits.** The next key may be tapped at once; whatever still plays jumps to its end.
 - **Results** sit under the next door: stars, XP and your pairs. A new level, a badge or the daily chest still gets the full results screen.
 
-**In Blender 🧪.** Two worlds at `/lab/keys-blender`, waiting for a pick. The rules and the timing are today's; only the painting is new (`src/lab/blender/keysSolid.ts`, models from `keys.py`).
+**In Blender 🧪.** The station on the sea bed, picked by the user, at `/lab/keys-blender`. The rules and the timing are today's; only the painting is new (`src/lab/blender/keysSolid.ts`, models from `keys.py`). Pi's acting is in `keysPi.ts`, after Roll's.
 
-| Moment | Now | Deep sea | In the wall |
+| Moment | Now | Deep sea | Pi |
 | --- | --- | --- | --- |
-| The place | A torchlit hall | A station on the sea bed, darker with every room | Rooms behind the skirting board, a new biscuit tin for each door |
-| Hiding the numbers | Tags turn over | Keys on a panel turn face down | The same, on a cork board |
-| How often a key works | Two dots | Two teeth, one gone with each use | The same |
-| The sum | Words on the lock | A bead runs round a pressure dial to a notch: short, past, or there | Words on the lock, as now |
-| A lock opens | Bolt and torch | Clamp slides off, lamp comes on | Pencil stub slides out, fairy lights come on |
-| Stuck | A bar | A striped bar | A ruler |
-| A wrong pair, or stuck | Pi reacts | Ip peeks out and teases | The same |
-| The door | Swings away, walk through | Hatch swings, one room deeper | Tin lid swings, next lid is another colour |
+| The place | A torchlit hall | A station on the sea bed, darker with every room | Somersaults in; goes to the deck or up on the crate, whichever side your lock is on |
+| Hiding the numbers | Tags turn over | Keys on a panel turn face down | Learns them too, eyes along the rows |
+| How often a key works | Two dots | Two teeth, one gone with each use | |
+| A right pair | Bolt and torch | Clamp slides off, lamp comes on | Leaps up, bashes the clamp, flips down by the next lock |
+| Too high | Words | The bead runs past the notch and the lock jets water | Is spun round by it, sees stars, glares at the lock |
+| Too low | Words | The bead stops short and the lock only dribbles | Jumps, then thinks (one out: winces) |
+| Stuck | A bar | A striped bar, Ip giggling at the window | Hangs off the bar trying to shift it, then stamps and sulks |
+| The door | Swings away, walk through | Hatch swings, one room deeper | Rides the wheel round, flips off it, runs in ahead, turns round and dances by your stars |
+| Waiting | Pi looks about | Fish, then jellyfish | Mops, blows bubbles, knocks and listens, waves at the fish, yawns |
 
 **Files.** `keysShow.ts` (the show), `keysArt.ts` (keys, wheel, the door that turns, what's inside), `KeysStage.tsx`, `KeysPieces.tsx` (tags), `Keys.tsx`. The tags turn over and never do anything else: remembering where each one is *is* the game.
 
