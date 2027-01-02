@@ -36,6 +36,8 @@ export interface NewsItem {
 
 /** Newest first. */
 export const NEWS: readonly NewsItem[] = [
+  { id: 'picheats-paw', date: '2027-01-01', kind: 'update', to: '/picheats', title: "Pi cheats: watch Pi's paw",
+    text: "The jars are glass now, and you see the cheat: Pi's paw takes the jar that helps you least. Ask a really good question and it can't pick one it likes." },
   { id: 'roll-basket', date: '2027-01-01', kind: 'update', to: '/roll', title: 'Roll: Pi in the sewing basket',
     text: 'The die is soft felt now, and Pi pushes it about, somersaults over it and has plenty to say. Get it home at par and see who dances on top.' },
   { id: 'beat-pier', date: '2027-01-01', kind: 'update', to: '/beat', title: 'Beat Tables: band on the pier',

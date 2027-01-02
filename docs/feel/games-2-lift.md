@@ -537,7 +537,9 @@ A slip makes it cough and hand the word back. When it's right, the chute deliver
 ---
 
 ## Pi cheats
-**Status:** 💡 · **Wave:** 5 · **Today:** 6 of 12 · **Route:** D · **Size:** S
+**Status:** 🔨 `claude/picheats-paw` · **Wave:** 5 · **Today:** 6 of 12 · **Route:** D · **Size:** S
+
+**Built straight from the user's note, with no lab round.** Glass jars, all as tall as the fullest pile so the fullest *looks* fullest (`Jar` in `PiCheatsPieces.tsx`). Pi's paw (`Paw`) comes in from the right on a long arm and takes its jar; the others tip over and their words roll off (`Roll`). The paw's path is `pawPath` in `picheats.ts`, fed only by `slack`, the end screen's own number (value of the guess minus the best value from there): after a best split it tries every jar and wags at each, one guess off it glances at one neighbour, worse and it goes straight in. A swap is two face-down cards shuffled behind Pi and a halo (`Innocent`). One word left: a glass jar drops over it on the table (`Cover`) and Pi backs off. Over par, Pi whistles (`Whistle`, `piWhistle`) and the log lights the guess that let it slip, in play and on the end screen. A tap on the jars, or on a word, cuts the show short. New sounds: `pawHover`, `jarCover`, `piWhistle`.
 
 **The user on the first version:** the aim should be clear at once, not hard, and Pi getting away most of the time felt bad. The jars that are there now came after that.
 

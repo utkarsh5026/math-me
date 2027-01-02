@@ -158,9 +158,35 @@ export interface Turn { g: number; before: number; f: number; kept: number }
 export function firstSlip(s: Solver, turns: readonly Turn[]): { at: number; better: number[] } | null {
   for (let i = 0; i < turns.length; i++) {
     const t = turns[i]
-    if (s.value(t.before, t.g) > s.cost(t.before)) return { at: i, better: s.best(t.before) }
+    if (slack(s, t) > 0) return { at: i, better: s.best(t.before) }
   }
   return null
+}
+
+/**
+ * How many guesses a guess gave away: the guesses it leaves you needing,
+ * whatever Pi does, over the fewest any guess from the same spot could leave.
+ * 0 is a split as even as it gets. These are the end screen's numbers:
+ * `firstSlip` is the first turn whose slack is above 0.
+ */
+export const slack = (s: Solver, t: Pick<Turn, 'g' | 'before'>) => s.value(t.before, t.g) - s.cost(t.before)
+
+/**
+ * Where Pi's paw goes before it takes its jar, as the jars' answers in order
+ * (`fs` is every jar's answer, left to right, and `kept` the one Pi takes).
+ * It hesitates only by `slack`, the split's real worth: after the best split
+ * it tries every jar and likes none, one guess off it glances at the jar next
+ * to its pick, and worse than that it goes straight for it. Nothing else
+ * about the table changes the path, so the paw tells you how good your
+ * question was and nothing more.
+ */
+export function pawPath(fs: readonly number[], kept: number, slack: number): number[] {
+  if (slack <= 0) return fs.at(-1) === kept ? [...fs] : [...fs, kept]
+  if (slack === 1 && fs.length > 1) {
+    const i = fs.indexOf(kept)
+    return [fs[i > 0 ? i - 1 : i + 1], kept]
+  }
+  return [kept]
 }
 
 /** XP for a caught Pi: the shared puzzle rule with the level's bonus. */

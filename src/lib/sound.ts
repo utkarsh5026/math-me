@@ -1091,6 +1091,12 @@ export const sfx = {
   piOut() { if (!on()) return; tone(540, 0, 0.1, 'sine', 0.06, 330) },
   /** Pi cheats: Pi is cornered, a sliding sawtooth "uh-oh"; the page plays the win after it. */
   piCaught() { if (!on()) return; tone(880, 0, 0.3, 'sawtooth', 0.05, 260) },
+  /** Pi cheats: Pi's paw hovers over a jar, a soft glassy tap that sinks a little when Pi doesn't like it. */
+  pawHover(sour = false) { if (!on()) return; tone(1480, 0, 0.05, 'sine', 0.05, sour ? 1100 : 1520); tone(2960, 0.01, 0.03, 'triangle', 0.02) },
+  /** Pi cheats: the jar comes down over Pi's last word, a glass clink and a low hollow thud. */
+  jarCover() { if (!on()) return; tone(2100, 0, 0.12, 'triangle', 0.05, 1900); tone(170, 0.02, 0.18, 'sine', 0.14, 110) },
+  /** Pi cheats: Pi got away over par and whistles innocently, two notes up and one down (G5 C6 A5). */
+  piWhistle() { if (!on()) return; [[784, 0, 0.16], [1047, 0.2, 0.16], [880, 0.42, 0.3]].forEach(([f, t, d]) => tone(f, t, d, 'sine', 0.08, f * 1.02)) },
   /** Pi cheats: a word lands in its jar, a little sine rise pitched a minor third higher per jar number. */
   jarDrop(f = 0) { if (!on()) return; const k = Math.pow(2, (Math.min(f, 5) * 3) / 12); tone(392 * k, 0, 0.08, 'sine', 0.1, 520 * k) },
   /** Pi cheats: Pi grabs its jar, a low square click and a bright triangle pop. */
