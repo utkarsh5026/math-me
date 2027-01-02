@@ -106,6 +106,9 @@ const loopNote = (i: number, base: number) => base * 2 ** (([0, 2, 4, 7, 9][i % 
 /** Loop's strawberry rubber: a small snap, then a note that starts sharp and settles. */
 const loopPluck = (f: number, at = 0, v = 1, dur = 0.12) => { hiss(at, 0.012, 0.05 * v, 5200, 1800); tone(f * 1.22, at, 0.03, 'triangle', 0.07 * v, f); tone(f, at + 0.012, dur, 'triangle', 0.1 * v, f * 0.985); tone(f * 2, at + 0.012, dur * 0.5, 'sine', 0.03 * v) }
 
+/** Roll: a bag of wool set down. Nearly all breath, with a low note a phone can play. */
+const flump = (v: number, at = 0) => { boom(118, at, 0.2, 0.3 * v, 52); hiss(at, 0.16, 0.2 * v, 620, 120); tone(196, at, 0.08, 'sine', 0.09 * v, 120) }
+
 export const sfx = {
   /** Rising pitch with the combo, so a streak literally sounds like it is building. */
   correct(run = 0) { if (!on()) return; const base = 520 * Math.pow(2, Math.min(run, 12) / 12); tone(base, 0, 0.12, 'triangle'); tone(base * 1.5, 0.06, 0.14, 'triangle', 0.12) },
@@ -422,20 +425,24 @@ export const sfx = {
   tick(matched = 1) { if (!on()) return; tone(660 * Math.pow(2, ((Math.min(Math.max(matched, 1), 3) - 1) * 4) / 12), 0, 0.1, 'triangle', 0.1) },
   /** Roll: the die is tossed up into the box, a sine whistle climbing from D4 to A5. */
   rollToss() { if (!on()) return; tone(300, 0, 0.4, 'sine', 0.06, 900) },
-  /** Roll: it comes down in the box, a deep thud with a puff of dust. */
-  rollThud() { if (!on()) return; boom(130, 0, 0.22, 0.3, 45); hiss(0, 0.12, 0.18, 900, 150) },
-  /** Roll: the sweet puts its weight on the die, a small questioning note. */
-  rollLean() { if (!on()) return; tone(330, 0, 0.09, 'triangle', 0.04, 390) },
+  /** Roll: it comes down in the basket, a deep soft flump and a smaller one. */
+  rollThud() { if (!on()) return; flump(1.15); flump(0.4, 0.2) },
+  /** Roll: Pi puts its weight on the die, a breath of felt. */
+  rollLean() { if (!on()) return; hiss(0, 0.09, 0.05, 700, 1300) },
   /** Roll: a leaning die is let go and drops back flat. */
-  rollDrop() { if (!on()) return; tone(240, 0, 0.07, 'sine', 0.12, 130) },
-  /** Roll: up onto its edge, five dry creaks, each a little higher. */
-  rollTip() { if (!on()) return; for (let i = 0; i < 5; i++) tone(150 + i * 14, i * 0.035, 0.03, 'sawtooth', 0.025) },
-  /** Roll: the die falls onto its next face, a heavy wooden thump with a click on top. */
-  rollLand() { if (!on()) return; boom(105, 0, 0.26, 0.36, 36); hiss(0, 0.13, 0.2, 800, 130); tone(420, 0, 0.04, 'triangle', 0.08) },
-  /** Roll: it tips against a block or the side of the box and falls back: a knock, then a softer one. */
-  rollBlocked() { if (!on()) return; tone(170, 0.08, 0.1, 'sine', 0.2, 90); tone(560, 0.08, 0.05, 'square', 0.04, 380); tone(190, 0.24, 0.08, 'sine', 0.12, 110) },
-  /** Roll: on gold the wrong way up, it rattles on the socket and won't drop in. */
-  rollMisfit() { if (!on()) return; [310, 290, 270].forEach((f, i) => tone(f, i * 0.11, 0.07, 'square', 0.06 - i * 0.01, f - 70)) },
+  rollDrop() { if (!on()) return; flump(0.35) },
+  /** Roll: the die goes up onto its edge, cloth rubbing on cloth, quicker and higher. */
+  rollTip() { if (!on()) return; for (let i = 0; i < 4; i++) hiss(i * 0.045, 0.05, 0.035 + i * 0.008, 900 + i * 180, 500) },
+  /** Roll: the stuffed die falls onto its next side. */
+  rollLand() { if (!on()) return; flump(1) },
+  /** Roll: it tips against a reel or the side of the basket, a flump with a knock of wood in it. */
+  rollBlocked() { if (!on()) return; flump(0.6, 0.08); tone(420, 0.08, 0.05, 'triangle', 0.09, 300); tone(640, 0.15, 0.03, 'triangle', 0.04) },
+  /** Roll: on gold the wrong way up, it won't go in: a dull flump and a note that sinks. */
+  rollMisfit() { if (!on()) return; flump(0.5); tone(260, 0.05, 0.16, 'sine', 0.08, 190) },
+  /** Roll: Pi keeps a ball of wool in the air. */
+  rollKick() { if (!on()) return; tone(360, 0, 0.07, 'sine', 0.05, 560) },
+  /** Roll: two knitting needles. */
+  rollClick() { if (!on()) return; tone(1500, 0, 0.02, 'triangle', 0.022); tone(1180, 0.07, 0.02, 'triangle', 0.018) },
   /** Roll: the leap before it goes home, a glide up two octaves. */
   rollLeap() { if (!on()) return; tone(260, 0, 0.4, 'sine', 0.09, 1040) },
   /** Roll: the die drops into its gold socket: a deep slam, then two notes for one star, three for two and five for three. */

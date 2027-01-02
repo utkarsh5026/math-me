@@ -97,6 +97,7 @@ Items here are 💡: an idea and an approach. Write the full spec (see [`_templa
 
 ## Log
 
+- 2027-01-01 · #219 · Redesigned with Blender: a felt die in a sewing basket, pushed by Pi, who acts and talks. Rules, boards and par unchanged.
 - 2026-12-28 · #160 · New look built: the Friend die on the Mirror tray. Rules, boards and par unchanged. The other dice and trays are kept as roll-5.
 - 2026-12-28 · `claude/roll-alive` · Corrected: Roll has a How to play. New look in the works, see [`docs/feel`](../feel/games-1-rebuild.md#roll).
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.

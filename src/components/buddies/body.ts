@@ -54,6 +54,10 @@ export const ACTS = {
   sad: { mouth: 'pout', wide: 0.06, look: [0, -0.5], lid: [0.24, 0.24], slant: -0.45, brow: [0.04, 0.04], ears: [1, 1], nod: 0.14, up: -0.08, blush: 0.7, hands: [[-0.14, -0.74, 0.34], [0.14, -0.74, 0.34]] },
   dizzy: { eyes: 'swirl', mouth: 'wavy', wide: 0.11, ears: [0.9, 0.1], hands: [[-0.55, -0.62, 0.2], [0.55, -0.62, 0.2]] },
   shy: { mouth: 'smile', wide: 0.06, look: [0.4, -0.4], hood: 1, brow: [0.02, 0.02], slant: -0.25, ears: [0.7, 0.7], nod: 0.08, tilt: 0.08, blush: 2, hands: [[-0.5, -0.02, 0.62], [0.5, -0.02, 0.62]] },
+  /** Both hands flat on something heavy, and a good shove. */
+  push: { mouth: 'wavy', wide: 0.09, lid: [0.12, 0.12], low: 0.2, brow: [-0.03, -0.03], slant: 0.12, ears: [0.5, 0.5], nod: 0.12, blush: 1.8, hands: [[-0.25, -0.46, 0.56], [0.25, -0.46, 0.56]] },
+  /** Busy with something in its lap, and pleased with it. */
+  knit: { mouth: 'blep', wide: 0.07, look: [0, -0.9], lid: [0.3, 0.3], low: 0.1, ears: [0.25, 0.1], nod: 0.16, blush: 1.2, hands: [[-0.2, -0.56, 0.5], [0.2, -0.56, 0.5]] },
   /** Winning, and letting everybody know. */
   gloat: { eyes: 'glad', mouth: 'grin', wide: 0.2, nod: -0.16, ears: [-0.35, -0.35], up: 0.05, brow: [0.04, 0.04], hands: HIPS },
   /** A very small tantrum. */
