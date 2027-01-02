@@ -95,7 +95,7 @@ const rod = (P: Pen, a: V3, b: V3, r: number, c: string) => {
   P.draw(ROD, put(I, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.acos(clamp(d[1] / L, -1, 1)), Math.atan2(d[0], d[2]), 0, r, L / 2, r), c, { shadow: false })
 }
 /** A string you can see against the sky: short dark sticks along a sag between two points. */
-const string = (P: Pen, a: V3, b: V3, sag: number, c = '#4b3580', r = 0.02) => { const n = 14; let was = a; for (let i = 1; i <= n; i++) { const k = i / n, p = mixV(a, b, k), q: V3 = [p[0], p[1] - Math.sin(k * Math.PI) * sag, p[2]]; rod(P, was, q, r, c); was = q } }
+const string = (P: Pen, a: V3, b: V3, sag: number, c = '#cdb6ee', r = 0.011) => { const n = 20; let was = a; for (let i = 1; i <= n; i++) { const k = i / n, p = mixV(a, b, k), q: V3 = [p[0], p[1] - Math.sin(k * Math.PI) * sag, p[2]]; rod(P, was, q, r, c); was = q } }
 const FLY = { shadow: false, glow: 1 } as const
 
 // ---------- 1. Kite ----------
