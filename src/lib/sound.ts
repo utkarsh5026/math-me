@@ -2,6 +2,7 @@ import { ac, awake, boom, hiss, out, tone, wakeOnTouch } from './audio'
 import { getData } from './storage'
 import { pentatonic } from './pattern'
 import { BELL_HZ } from './chime'
+import type { Source } from './beat'
 
 /**
  * Tiny synthesized sound effects (Web Audio), so there are no audio files to load.
@@ -47,8 +48,11 @@ export const startSound = () => wakeOnTouch(on)
 /** Traffic: the cars' notes, C5 D5 E5 F5 G5. */
 const CAR_NOTES = [523, 587, 659, 698, 784]
 
-/** Mines: seconds from a wrong dig to the bomb's pop. The page times its animation to this. */
-export const BOMB_FUSE = 0.45
+/** Mines: the mole's notes, a scale without a sour one in it, from G4 up. */
+const digHz = (n: number) => 392 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36][Math.max(0, Math.min(n, 15))] / 12)
+/** Mines: when a sod was last heard. Closer together than this they would blur into a buzz, so some of them only crack. */
+let dugAt = -1
+const tooSoon = () => { const now = performance.now(); if (now - dugAt < 42) return true; dugAt = now; return false }
 
 /** Boss Battle's hit: a low thump and a short swipe, with a bright ping on a very fast one. */
 function thump(speed: 'plain' | 'fast' | 'fast2') {
@@ -101,6 +105,9 @@ const HEX_VOICE: Record<string, number> = { pip: 620, dash: 520, swipe: 440, twi
 const loopNote = (i: number, base: number) => base * 2 ** (([0, 2, 4, 7, 9][i % 5] + 12 * Math.floor(i / 5)) / 12)
 /** Loop's strawberry rubber: a small snap, then a note that starts sharp and settles. */
 const loopPluck = (f: number, at = 0, v = 1, dur = 0.12) => { hiss(at, 0.012, 0.05 * v, 5200, 1800); tone(f * 1.22, at, 0.03, 'triangle', 0.07 * v, f); tone(f, at + 0.012, dur, 'triangle', 0.1 * v, f * 0.985); tone(f * 2, at + 0.012, dur * 0.5, 'sine', 0.03 * v) }
+
+/** Roll: a bag of wool set down. Nearly all breath, with a low note a phone can play. */
+const flump = (v: number, at = 0) => { boom(118, at, 0.2, 0.3 * v, 52); hiss(at, 0.16, 0.2 * v, 620, 120); tone(196, at, 0.08, 'sine', 0.09 * v, 120) }
 
 export const sfx = {
   /** Rising pitch with the combo, so a streak literally sounds like it is building. */
@@ -335,6 +342,32 @@ export const sfx = {
   balanceEven() { if (!on()) return; tone(440, 0, 0.28, 'triangle', 0.07); tone(392, 0.28, 0.4, 'triangle', 0.06); hiss(0.1, 0.5, 0.04, 1800, 300) },
   /** Balance: flung coins rattle back down, coin `i` of the heap. */
   balanceHeap(i = 0) { if (on()) coinRing((i % 3) * 0.02, 0.7) },
+
+  // Fill-in's heavy type: words are strips of metal letters.
+  /** A strip lifted from the tray: a dull clack and the letters jingling against each other. */
+  typePick() { if (!on()) return; clack(0, 0.8); [2380, 2950, 2640].forEach((f, i) => tone(f, 0.02 + i * 0.022, 0.05, 'triangle', 0.02)) },
+  /** The hanging strip turns to lie down a gap, or back across. */
+  typeTurn() { if (!on()) return; hiss(0, 0.1, 0.025, 1200, 2600); clack(0.08, 0.45) },
+  /**
+   * One metal letter landing in the grid: a dull knock in the wood and a short
+   * tick of metal. Each letter's knock is its own, a little higher or lower, so
+   * a seven-letter word sounds like seven things landing.
+   */
+  typeKnock(k = 0) {
+    if (!on()) return
+    const f = 165 * 2 ** ((((k * 5) % 7) - 3) / 24) * (0.98 + Math.random() * 0.04)
+    boom(f, 0, 0.1, 0.24, f * 0.6); tone(f * 2.9, 0, 0.045, 'triangle', 0.07, f * 2.4); hiss(0, 0.02, 0.07, 6400, 2600)
+  },
+  /** A crossing letter: two words agree on it, so it rings, a little higher for each crossing in the word. */
+  typeRing(n = 0) { if (!on()) return; const f = 1175 * 2 ** ([0, 4, 7, 12][Math.min(n, 3)] / 12); tine(f, 0.01, 0.75, 0.9); tone(f * 2.01, 0.01, 0.4, 'sine', 0.018) },
+  /** Two letters that disagree bump heads: two hard clacks and a thud. */
+  typeClash() { if (!on()) return; clack(0, 1.6); clack(0.035, 1.2); boom(120, 0, 0.12, 0.16, 70) },
+  /** The strip sliding back into the tray: metal scraping along wood. */
+  typeSlide() { if (!on()) return; hiss(0, 0.26, 0.04, 2200, 800); [0, 0.09, 0.17].forEach((t, i) => tone(520 - i * 40, t, 0.03, 'triangle', 0.03)); clack(0.27, 0.6) },
+  /** The ink roller running over the type. */
+  typeInk(dur = 0.9) { if (!on()) return; rush(dur, 700, 420, 0.07); tone(85, 0, dur, 'sine', 0.05, 78) },
+  /** The press comes down once on the paper. */
+  typePress() { if (!on()) return; boom(92, 0, 0.4, 0.32, 44); clack(0, 1.4); hiss(0.04, 0.3, 0.03, 3200, 1100) },
   /** Balance: a cleared coin sighs. The first few only. */
   balanceFree(i = 0) { if (!on() || i > 3) return; tone(720, 0, 0.16, 'sine', 0.03, 480) },
   /** Balance: the fake tiptoes off. */
@@ -392,20 +425,24 @@ export const sfx = {
   tick(matched = 1) { if (!on()) return; tone(660 * Math.pow(2, ((Math.min(Math.max(matched, 1), 3) - 1) * 4) / 12), 0, 0.1, 'triangle', 0.1) },
   /** Roll: the die is tossed up into the box, a sine whistle climbing from D4 to A5. */
   rollToss() { if (!on()) return; tone(300, 0, 0.4, 'sine', 0.06, 900) },
-  /** Roll: it comes down in the box, a deep thud with a puff of dust. */
-  rollThud() { if (!on()) return; boom(130, 0, 0.22, 0.3, 45); hiss(0, 0.12, 0.18, 900, 150) },
-  /** Roll: the sweet puts its weight on the die, a small questioning note. */
-  rollLean() { if (!on()) return; tone(330, 0, 0.09, 'triangle', 0.04, 390) },
+  /** Roll: it comes down in the basket, a deep soft flump and a smaller one. */
+  rollThud() { if (!on()) return; flump(1.15); flump(0.4, 0.2) },
+  /** Roll: Pi puts its weight on the die, a breath of felt. */
+  rollLean() { if (!on()) return; hiss(0, 0.09, 0.05, 700, 1300) },
   /** Roll: a leaning die is let go and drops back flat. */
-  rollDrop() { if (!on()) return; tone(240, 0, 0.07, 'sine', 0.12, 130) },
-  /** Roll: up onto its edge, five dry creaks, each a little higher. */
-  rollTip() { if (!on()) return; for (let i = 0; i < 5; i++) tone(150 + i * 14, i * 0.035, 0.03, 'sawtooth', 0.025) },
-  /** Roll: the die falls onto its next face, a heavy wooden thump with a click on top. */
-  rollLand() { if (!on()) return; boom(105, 0, 0.26, 0.36, 36); hiss(0, 0.13, 0.2, 800, 130); tone(420, 0, 0.04, 'triangle', 0.08) },
-  /** Roll: it tips against a block or the side of the box and falls back: a knock, then a softer one. */
-  rollBlocked() { if (!on()) return; tone(170, 0.08, 0.1, 'sine', 0.2, 90); tone(560, 0.08, 0.05, 'square', 0.04, 380); tone(190, 0.24, 0.08, 'sine', 0.12, 110) },
-  /** Roll: on gold the wrong way up, it rattles on the socket and won't drop in. */
-  rollMisfit() { if (!on()) return; [310, 290, 270].forEach((f, i) => tone(f, i * 0.11, 0.07, 'square', 0.06 - i * 0.01, f - 70)) },
+  rollDrop() { if (!on()) return; flump(0.35) },
+  /** Roll: the die goes up onto its edge, cloth rubbing on cloth, quicker and higher. */
+  rollTip() { if (!on()) return; for (let i = 0; i < 4; i++) hiss(i * 0.045, 0.05, 0.035 + i * 0.008, 900 + i * 180, 500) },
+  /** Roll: the stuffed die falls onto its next side. */
+  rollLand() { if (!on()) return; flump(1) },
+  /** Roll: it tips against a reel or the side of the basket, a flump with a knock of wood in it. */
+  rollBlocked() { if (!on()) return; flump(0.6, 0.08); tone(420, 0.08, 0.05, 'triangle', 0.09, 300); tone(640, 0.15, 0.03, 'triangle', 0.04) },
+  /** Roll: on gold the wrong way up, it won't go in: a dull flump and a note that sinks. */
+  rollMisfit() { if (!on()) return; flump(0.5); tone(260, 0.05, 0.16, 'sine', 0.08, 190) },
+  /** Roll: Pi keeps a ball of wool in the air. */
+  rollKick() { if (!on()) return; tone(360, 0, 0.07, 'sine', 0.05, 560) },
+  /** Roll: two knitting needles. */
+  rollClick() { if (!on()) return; tone(1500, 0, 0.02, 'triangle', 0.022); tone(1180, 0.07, 0.02, 'triangle', 0.018) },
   /** Roll: the leap before it goes home, a glide up two octaves. */
   rollLeap() { if (!on()) return; tone(260, 0, 0.4, 'sine', 0.09, 1040) },
   /** Roll: the die drops into its gold socket: a deep slam, then two notes for one star, three for two and five for three. */
@@ -568,31 +605,38 @@ export const sfx = {
     const all = full ? [440, 554, 659, 880] : [440, 659]
     all.forEach((f, i) => tone(f, i * 0.08, 0.3, 'sine', 0.08, f * 1.06)); if (full) all.forEach(f => tone(f, 0.55, 0.6, 'sine', 0.05))
   },
-  /** Mines: one cell opens, a wrapper crinkle (two quick clicks) and a soft thunk. */
-  minesDig() { if (!on()) return; tone(2400, 0, 0.02, 'square', 0.02); tone(1800, 0.025, 0.02, 'square', 0.02); tone(240, 0.02, 0.08, 'sine', 0.12, 140) },
-  /** Mines: an empty area floods open, a rising ripple with one note per ring (up to 6). */
-  minesRipple(rings = 1) { if (!on()) return; for (let i = 0; i < Math.min(rings, 6); i++) tone(520 * Math.pow(2, (i * 2) / 12), i * 0.035, 0.06, 'triangle', 0.06) },
-  /** Mines: a flag lands, a bright pluck with a little boing. */
-  minesFlag() { if (!on()) return; tone(988, 0, 0.05, 'triangle', 0.08); tone(1480, 0.04, 0.07, 'triangle', 0.06); tone(300, 0.05, 0.12, 'sine', 0.04, 520) },
-  /** Mines: a flag is flung off, a falling whoosh. */
-  minesUnflag() { if (!on()) return; tone(900, 0, 0.12, 'sine', 0.06, 300) },
-  /** Mines: the bomb. A fizzing fuse, then a candy POP with a soft boom at BOMB_FUSE, then sprinkles pattering down. */
-  minesBomb() {
-    if (!on()) return
-    const F = BOMB_FUSE
-    for (let i = 0; i < 9; i++) tone(1600 + (i % 3) * 350, i * 0.05, 0.04, 'sawtooth', 0.012)
-    tone(500, F - 0.05, 0.08, 'sine', 0.06, 900)
-    tone(650, F, 0.06, 'triangle', 0.1, 1700)
-    tone(170, F + 0.02, 0.4, 'sine', 0.22, 45)
-    tone(95, F + 0.03, 0.25, 'square', 0.035, 40)
-    ;[2600, 3100, 2300, 2900, 2500, 3300].forEach((f, i) => tone(f, F + 0.12 + i * 0.045, 0.025, 'sine', 0.025))
+  /** Mines: a sod comes up, soil tearing and a soft thump, and it rings: one note higher for every proved dig in a row (`note`), and for every sod of a zip (`n`). `size` (0 to 1) is how long the streak is. */
+  minesDig(note = 0, n = 0, size = 0) {
+    if (!on() || !awake() || (tooSoon() && n)) return
+    hiss(0, 0.07, 0.11 + size * 0.05, 1500, 320); boom(150, 0, 0.07, 0.09 + size * 0.05, 90)
+    const f = digHz(note + n), v = n ? 0.8 : 1; tone(f, 0, 0.11, 'triangle', 0.1 * v); tone(f * 2, 0, 0.04, 'sine', 0.03 * v)
   },
-  /** Mines: Pi noticed a lucky guess, a questioning "hmm?". */
-  minesHmm() { if (!on()) return; tone(440, 0, 0.12, 'sine', 0.08, 560); tone(560, 0.15, 0.14, 'sine', 0.07, 470) },
-  /** Mines: a number has all its mines flagged, a tiny sparkle. */
+  /** Mines: a lucky guess. A plain pop that rings no note, after the cell is open and the page has said that it was lucky. */
+  minesPop() { if (!on() || !awake() || tooSoon()) return; tone(330, 0, 0.07, 'sine', 0.13, 620) },
+  /** Mines: a flag is stuck into the turf, a thunk and a snap of cloth. */
+  minesFlag() { if (!on()) return; boom(140, 0, 0.08, 0.16, 80); hiss(0, 0.03, 0.08, 1800, 500); tone(740, 0.03, 0.09, 'triangle', 0.04, 700) },
+  /** Mines: a flag is pulled out again. */
+  minesUnflag() { if (!on()) return; tone(520, 0, 0.1, 'sine', 0.06, 880) },
+  /** Mines: a tap that does nothing, a knuckle on wood. */
+  minesNo() { if (!on()) return; tone(190, 0, 0.07, 'triangle', 0.08, 150) },
+  /** Mines: a number has all its bombs marked, a tiny sparkle. */
   minesDone() { if (!on()) return; tone(1568, 0, 0.05, 'triangle', 0.05); tone(2093, 0.05, 0.07, 'triangle', 0.04) },
-  /** Mines: on a win each bomb turns into a candy, a rising plink per bomb `gap` seconds apart. */
-  minesCandy(n = 1, gap = 0.09) { if (!on()) return; for (let i = 0; i < Math.min(n, 14); i++) tone(523 * Math.pow(2, (Math.min(i, 12) * 2) / 12), 0.3 + i * gap, 0.1, 'triangle', 0.08) },
+  /** Mines: a fuse fizzes. What comes after it is minesBoom, once everything has held still for a moment. */
+  minesFuse() { if (!on()) return; for (let i = 0; i < 9; i++) tone(1600 + (i % 3) * 350, i * 0.05, 0.04, 'sawtooth', 0.011) },
+  /** Mines: the bomb goes off, a candy pop with a soft boom under it, and soil pattering down. */
+  minesBoom() { if (!on()) return; tone(650, 0, 0.06, 'triangle', 0.1, 1700); boom(120, 0, 0.38, 0.24, 42); hiss(0, 0.22, 0.2, 2400, 200); for (let i = 0; i < 6; i++) tone(1100 + ((i * 331) % 900), 0.18 + i * 0.055, 0.04, 'triangle', 0.028) },
+  /** Mines: the n-th bomb turns into a sweet, up the same scale the digs climbed. */
+  minesSweet(n = 0) { if (!on()) return; tone(digHz(n % 11) * 2, 0, 0.12, 'triangle', 0.08); hiss(0, 0.05, 0.05, 7000, 3500) },
+  /** Mines: a sweet lands in the basket. */
+  minesDrop() { if (!on()) return; tone(620, 0, 0.05, 'triangle', 0.07, 420) },
+  /** Mines: the garden is clear, and the digging scale comes home. For three stars it goes on up, over a chord, and the mole claps. */
+  minesParty(stars = 2) {
+    if (!on()) return
+    const up = stars === 3 ? [0, 3, 5, 8, 10] : [0, 3, 5]; up.forEach((n, i) => { tone(digHz(n), i * 0.08, 0.28, 'triangle', 0.09) }); tone(196, up.length * 0.08, 0.5, 'triangle', 0.1); tone(392, up.length * 0.08, 0.5, 'triangle', 0.08)
+    if (stars === 3) { for (const f of [493.88, 587.33, 783.99]) tone(f, 0.4, 0.7, 'triangle', 0.06); for (let k = 0; k < 4; k++) hiss(0.62 + k * 0.17, 0.03, 0.1, 2200, 900) }
+  },
+  /** Mines: out of hearts, two low notes settling. */
+  minesLost() { if (!on()) return; tone(392, 0, 0.2, 'triangle', 0.08); tone(293.66, 0.18, 0.34, 'triangle', 0.08) },
   /** Gears and One lie: a tooth or a card pops, a quick wet upward flick and a tiny bright tick, a semitone higher per step. */
   pop(run = 0) { if (!on()) return; const p = Math.pow(2, Math.min(run, 12) / 12); tone(520 * p, 0, 0.07, 'sine', 0.16, 1050 * p); tone(2100 * p, 0.01, 0.025, 'triangle', 0.04) },
   /** Pop: a bubble bursts and somebody is out. A watery flick up onto the next note of a five-note tune, climbing as the streak grows. A golden one adds three little bells. */
@@ -1109,21 +1153,32 @@ export const sfx = {
    * Chime: one bell (C5 E5 G5 A5 C6). A bell, not Pattern's triangle pad: a long sine with two inharmonic partials (×2.76, ×5.4)
    * that die fast, and a tiny strike click. Your own tap rings a touch louder than Pi's or the play-along.
    */
-  chimeBell(i: number, mine = false) {
+  chimeBell(i: number, mine = false, at = 0) {
     if (!on()) return
     const f = BELL_HZ[Math.max(0, Math.min(i, BELL_HZ.length - 1))]
-    tone(f, 0, 0.9, 'sine', mine ? 0.13 : 0.11); tone(f * 2.76, 0, 0.32, 'sine', 0.035); tone(f * 5.4, 0, 0.1, 'sine', 0.018); tone(f * 4, 0, 0.012, 'triangle', 0.03)
+    tone(f, at, 0.9, 'sine', mine ? 0.13 : 0.11); tone(f * 2.76, at, 0.32, 'sine', 0.035); tone(f * 5.4, at, 0.1, 'sine', 0.018); tone(f * 4, at, 0.012, 'triangle', 0.03)
   },
   /** Chime: the metronome, a woodblock tick; higher and louder on the two big beats. */
-  chimeTick(down = false) { if (!on()) return; tone(down ? 1560 : 1150, 0, down ? 0.03 : 0.02, 'square', down ? 0.03 : 0.016) },
+  chimeTick(down = false, at = 0) { if (!on()) return; tone(down ? 1560 : 1150, at, down ? 0.03 : 0.02, 'square', down ? 0.03 : 0.016) },
+  /** Chime, full marks: a small high bell on top of the last lap, C7 on the first big beat and G6 on the second. */
+  chimeTop(second = false, at = 0) { if (!on()) return; const f = second ? 1568 : 2093; tone(f, at, 0.8, 'sine', 0.06); tone(f * 2.76, at, 0.2, 'sine', 0.012) },
   /** Chime: a note locks in, a little sparkle (E7 then A7) on top of the bell. */
   chimeLock() { if (!on()) return; tone(2637, 0.04, 0.08, 'triangle', 0.045); tone(3520, 0.09, 0.07, 'sine', 0.025) },
-  /** Chime: a slip, a muffled clunk like a hand on the bell. */
-  chimeSlip() { if (!on()) return; tone(250, 0, 0.11, 'sine', 0.11, 150); tone(520, 0, 0.025, 'triangle', 0.03) },
+  /** Chime: a slip, a muffled clunk like a hand on the bell. Too early tips up and too late sinks, so the ear can tell them apart as well. */
+  chimeSlip(why: 'early' | 'late' | 'empty' | 'bell' = 'empty') {
+    if (!on()) return
+    if (why === 'early') { tone(230, 0, 0.1, 'sine', 0.11, 330); tone(620, 0, 0.025, 'triangle', 0.03) }
+    else if (why === 'late') { tone(270, 0, 0.17, 'sine', 0.11, 120); tone(430, 0, 0.025, 'triangle', 0.03) }
+    else { tone(250, 0, 0.11, 'sine', 0.11, 150); tone(520, 0, 0.025, 'triangle', 0.03) }
+  },
   /** Chime: a new loop of yours starts, a soft rising whoosh. */
   chimeLap() { if (!on()) return; tone(700, 0, 0.16, 'sine', 0.035, 1300) },
   /** Chime: every note locked, all the bells together and then a quick climb up them. */
   chimeFull(n = 3) { if (!on()) return; for (let i = 0; i < Math.min(n, BELL_HZ.length); i++) { tone(BELL_HZ[i], 0, 1.1, 'sine', 0.07); tone(BELL_HZ[i] * 2, 0.2 + i * 0.06, 0.25, 'triangle', 0.06) } },
+  /** Chime: seven birds leave the roof, one flap after another. */
+  chimeBirds() { if (!on()) return; for (let i = 0; i < 7; i++) hiss(i * 0.06, 0.05, 0.035, 2600 - i * 180, 700) },
+  /** Chime: after the last lap, every bell once more, softly, coming to rest on the lowest (C5). */
+  chimeRest(n = 3) { if (!on()) return; for (let i = Math.min(n, BELL_HZ.length) - 1; i >= 0; i--) tone(BELL_HZ[i], 0.02 * i, 1.3, 'sine', i ? 0.035 : 0.09) },
   /** Chime: out of loops, three damped bells stepping down. */
   chimeOut() { if (!on()) return; [783.99, 659.25, 523.25].forEach((f, i) => tone(f, i * 0.14, 0.3, 'sine', 0.08, f * 0.97)) },
   /** Beat Tables: a right answer plays the next note of the track's tune (MIDI), a xylophone bar: a short sine with a bright partial (×3.9) that dies fast. Perfect adds a tiny sparkle. */
@@ -1476,6 +1531,14 @@ export function tickAt(when: number, down = false) {
   if (!on()) return
   const c = ac()
   tone(down ? 1560 : 1150, Math.max(0, when - c.currentTime), down ? 0.03 : 0.02, 'square', down ? 0.03 : 0.016)
+}
+
+/** How long a sound takes from the audio clock to the speaker, where the browser says. No speaker of its own needs more than 0.3 s. */
+const latency = (c: AudioContext) => Math.min(0.3, Math.max(0, c.outputLatency || c.baseLatency || 0))
+/** What a Beat (src/lib/beat.ts) listens to: the sound coming out of the speaker now, or nothing while there is none, and the page's own clock. */
+export const heard: Source = {
+  audio: () => { try { if (!on()) return null; const c = ac(); return c.state === 'running' ? c.currentTime - latency(c) : null } catch { return null } },
+  page: () => performance.now() / 1000,
 }
 
 export const buzz = (ms: number | number[] = 60) => { try { navigator.vibrate?.(ms) } catch { /* not supported */ } }

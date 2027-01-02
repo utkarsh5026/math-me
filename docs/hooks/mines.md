@@ -1,6 +1,6 @@
 # Mines
 
-> Mode `mines` · Page `src/pages/Mines.tsx` · Logic `src/lib/mines.ts` · How to play `src/lib/minesHowto.ts`
+> Mode `mines` · Page `src/pages/Mines.tsx` · Logic `src/lib/mines.ts`, one game in `src/lib/minesRound.ts` · Board `src/components/MinesStage.tsx` · How to play `src/lib/minesHowto.ts`
 
 ## The fun
 
@@ -77,4 +77,5 @@ Boards in a row with no pops and no lucky guess, shown live as a candy chain on 
 
 ## Log
 
+- 2027-01-01 · #216 · The board is a mole's garden in 3D. A round's moves are in `minesRound.ts` now, so hearts that carry over (mines-1) would start there.
 - 2026-12-17 · `claude/charming-ptolemy-2iauza` · Created.

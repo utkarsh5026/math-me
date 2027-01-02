@@ -4,9 +4,10 @@ import { PALETTE, type Tone } from './ui'
 import { LANES, type Mark } from '../lib/beatTables'
 
 /**
- * Beat Tables' pieces, in the Xylophone look, shared by the page and its How
- * to play: answer bars ride down three lanes onto three candy xylophone keys
- * (pink, mint, sky), the left key tallest like a real xylophone.
+ * Beat Tables' flat pieces, in the Xylophone look, for reduced motion and where
+ * the pier (beatShow.ts) can't be shown: answer bars ride down three lanes onto
+ * three candy xylophone keys (pink, mint, sky), the left key tallest like a
+ * real xylophone. The question card is above either stage.
  */
 
 export const LANE_TONES: Tone[] = ['pink', 'mint', 'sky']
@@ -21,11 +22,11 @@ export interface KeyHit { n: number; kind: Mark }
 /** The word shown over a lane after a tap or a miss. */
 export interface Said { n: number; lane: number; text: string; good: boolean }
 
-export function XyloStage({ rows, keys, said, onTap, height = 400, still = false, reduce = false, aim }: {
+export function XyloStage({ rows, keys, said, onTap, height = 400, reduce = false, aim }: {
   rows: StageRow[]; keys: KeyHit[]; said: Said | null; onTap: (lane: number) => void
-  height?: number; still?: boolean; reduce?: boolean; aim?: (lane: number) => Ref<HTMLSpanElement>
+  height?: number; reduce?: boolean; aim?: (lane: number) => Ref<HTMLSpanElement>
 }) {
-  const quiet = still || reduce
+  const quiet = reduce
   return (
     <div className="relative select-none overflow-hidden rounded-3xl bg-card shadow-[0_5px_0_var(--color-side)]" style={{ height }}>
       {[1, 2].map(l => <div key={l} className="absolute inset-y-0 w-0.5 bg-line" style={{ left: `${(l * 100) / LANES}%` }} />)}
@@ -50,7 +51,7 @@ export function XyloStage({ rows, keys, said, onTap, height = 400, still = false
         )
       }))}
       {Array.from({ length: LANES }, (_, l) => (
-        <button key={l} type="button" aria-label={`Lane ${l + 1}`} onPointerDown={e => { e.preventDefault(); onTap(l) }}
+        <button key={l} type="button" aria-label={`Lane ${l + 1}`} onPointerDown={e => { e.preventDefault(); onTap(l) }} onClick={e => { if (e.detail === 0) onTap(l) }}
           className="absolute bottom-0 z-10 touch-none" style={{ left: `${(l * 100) / LANES}%`, width: `${100 / LANES + 0.01}%`, height: `${(1 - LINE) * 100 + 14}%` }}>
           <motion.span ref={aim?.(l)} key={keys[l].n} className="absolute left-2 right-2 top-[22px] block rounded-xl"
             style={{ height: KEY_H[l], background: `linear-gradient(${face(LANE_TONES[l])}, ${side(LANE_TONES[l])})`, boxShadow: `0 5px 0 ${side(LANE_TONES[l])}` }}

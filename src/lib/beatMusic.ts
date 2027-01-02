@@ -1,13 +1,15 @@
-import { ac, boom, hiss, overtones, tone } from '../../lib/audio'
-import { on } from '../../lib/sound'
-import { PLAYERS } from './beatRun'
+import { ac, boom, hiss, overtones, tone } from './audio'
+import { on } from './sound'
+import { COUNT_IN } from './beatTables'
+import { PLAYERS, type BeatRun } from './beatRun'
 
 /**
  * What the band plays. Each player's part of a beat is a plain list of sounds,
  * so a test can check that it's in tune and on the beat, and only `play` makes
  * any noise. Everything is made from tone, hiss and boom (src/lib/audio.ts):
  * an instrument is which overtones it has and how fast each of them fades.
- * A right answer's own note (sfx.xylo) stays on top of it all.
+ * A right answer's own note (sfx.xylo) stays on top of it all. The instruments
+ * are heard from Beat Tables' page, and nobody plays before they're on stage.
  */
 export type Sound =
   | { k: 'tone'; f: number; at: number; dur: number; type: OscillatorType; vol: number; to?: number }
@@ -75,6 +77,13 @@ export function play(list: readonly Sound[], at = 0) {
   for (const s of list) {
     if (s.k === 'tone') tone(s.f, at + s.at, s.dur, s.type, s.vol, s.to); else if (s.k === 'hiss') hiss(at + s.at, s.dur, s.vol, s.from, s.to); else boom(s.f, at + s.at, s.dur, s.vol, s.to)
   }
+}
+/** Everybody's part of beat `i` of a run, at an exact time on the audio clock. `seen` is how many were there at the last beat, so a new one gets this beat to show off; give back what it returns. */
+export function bandBeat(run: BeatRun, i: number, when: number, seen: number): number {
+  const b = i - COUNT_IN, { here, lost } = run.band
+  if (b < 0 || run.over || run.beats[i] > run.hits[run.hits.length - 1]) return seen
+  play(together(b, (run.beats[i + 1] - run.beats[i]) / 2000, here, lost, here > seen ? here - 1 : -1), until(when))
+  return here
 }
 /** How long from now an exact time on the audio clock is. */
 export const until = (when: number) => Math.max(0, when - ac().currentTime)

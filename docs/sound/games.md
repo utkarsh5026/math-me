@@ -24,7 +24,7 @@ Read [`README.md`](README.md) first. **Every voice here is *proposed***: somethi
 | **Borders** | shared | new game | Its own fork, whoosh, sponge thump, and two notes up or down when an area changes hands. Solved: the areas that stand up play a C chord, one note each. Perfect: every berry adds a note | "Can't be done" only sounds after you claim it | 💡 |
 | **Bridges** | shared | keep | Planks and the islanders' voices. Solved: they sing out as Pi walks past, as now, and end together on a home note | "Can't be done" must not sound easier or harder on some boards | 💡 |
 | **Chaser** | half | keep | Keep everything. Perfect: `chaseEscape` with one more climb | The user's favourite: change nothing else | 💡 |
-| **Chime** | half | lift | The bells are the game. Perfect: the groove once more with a high bell on top | Nothing may play over the groove | 💡 |
+| **Chime** | own | done | Shipped in #180: the bells are the game, booked on the audio clock. An early slip slides up, a late one droops down. Solved: the groove once more, birds leaving, and a last chord on all the bells. Perfect: a high bell on top of that lap's big beats | Nothing may play over the groove | ✅ #180 |
 | **Code** | own | done | Shipped in #173: two hoots for a solve, the whole parliament held in harmony for a perfect, over the common tune. Barrels click and knock, the ring clanks, the door creaks | An owl's hoot must not hint which guess is best | ✅ #173 |
 | **Compass** | shared | keep | Night sky: each buddy one soft bell. A full sky plays them as a chord | Buddies are placed from memory, so no sound before you check | 💡 |
 | **Curtain** | own | done | A little stage: velvet sliding, a drumroll that stops for a beat of silence, applause that grows with the stars, and a whistle as the hat flies. Ip babbles low and buzzy, Pi high and round | The drumroll is the same for right and wrong | ✅ #203, not yet heard by the user |
@@ -40,7 +40,7 @@ Read [`README.md`](README.md) first. **Every voice here is *proposed***: somethi
 | **Liars** | own | done | Shipped in #188: a small bell as a halo lands, a puff for horns, the chime that climbs with the run. Whispers, yawns and sneezes while you think, very quiet and at most one every six seconds. Liars slide down with a falling note, and the room says "ahh". Perfect: a wider chord that rings on | Only sound what's been proved. Who whispers or yawns is dealt without knowing who lies | ✅ #188, not yet heard by the user |
 | **Loop** | own | done | Shipped in #184: strawberry rubber. A pluck for each piece, plucks running up the scale as the pull goes round, and a soft thump with a chord as the scoop lands. Perfect: round twice, and a wider chord that rings on. Sour: it pulls tight, then slides down and wobbles | Never hint at a loose end: the wriggle is silent | ✅ #184, not yet heard by the user |
 | **Make 24** | own | done | Soft dough, a wooden stamp, a thin metal pan. 24 rings a shop bell twice, over a chord that comes home. One sound for every miss, however near | **No "closer" sound** (see rule 3) | ✅ #196, but the user hasn't picked it by ear |
-| **Mines** | shared, plus candy notes | lift | Candy shop: wrappers, a jar filling up. Perfect: the jar's lid pops | A dig must sound the same whether or not it was a guess | 💡 |
+| **Mines** | own | done | A mole under the turf: soil tears, a soft thump, and every proved dig in a row rings a note higher, as does every sod of a zip. A flag thunks in, a fuse fizzes, a hush, a pop. Solved: each bomb turns into a sweet up the same scale, and it comes home. Perfect: it goes on up, over a chord, and the mole claps | No sound before the cell is open. A lucky guess is a plain pop (the user's words), which tells nothing new: the page says it was lucky | ✅ #216, not yet heard by the user |
 | **Nim** | shared, duel | rebuild | Sweets rattling into bowls. Win: the last sweet lands alone, a beat, then Pi's groan | Pi's gulp already tells you it's losing. No more than that | 💡 |
 | **One Lie** | half | keep | Shells and Pi's nerves. Cornered: the card turns, then the nose grows | **Pi must never sound guilty before it's caught** | 💡 |
 | **Pancakes** | own | done | Shipped in #161: butter for a perfect, a plain "yum" for a solve | S2 may help the thuds. No "in the right place" notes (rule 3) | ✅ #161 |
@@ -48,7 +48,7 @@ Read [`README.md`](README.md) first. **Every voice here is *proposed***: somethi
 | **Pattern** | run, own | keep | Keep: the song is the game | | 💡 |
 | **Pour** | own | keep | Water and glass. The note of the air in a jug climbs as it fills. Solved: a finger round the rim of one glass after another; full marks adds the highest and lets it ring | Jugs are unmarked, so the note follows only how full a jug is, which is printed under it. In the Flood run: a drip that climbs with the bucket, a thump when the cellar rises, far thunder for the storm. Unheard by a person so far | ✅ #185 |
 | **Robots** | shared | rebuild | Beeps and little motors. Solved: Zip chirps home. Perfect: all of them answer in harmony | | 💡 |
-| **Roll** | own | done | Leave it. S2 for the thuds | | ✅ #160 |
+| **Roll** | own | done | Stuffed felt: soft thumps with a little cane in them, a pat for the ball of wool, clicking needles, and Pi's voice | Pi never talks about what to roll | ✅ #219, not yet heard by the user |
 | **Rule** | shared | keep | A club door: knock, bouncer, music through the door. Perfect: the door opens and you hear the party | The bouncer's voice must only say yes or no | 💡 |
 | **Slide** | own | done | Shipped in #195: wooden blocks. A dry click and the block's own hollow note, as loud as the knock was hard, so a row of three sounds like three. Home: a low tock with a note that climbs as the board comes together. Solved: the last block drops in. New best: the wave runs again, faster | A block's note is drawn by lot for each shuffle, and home is silent in Maths mode, so no sound gives a value away. Its record is fewest moves, and it has no stars | ✅ #195, not yet heard by the user |
 | **Sum Trail** | shared | lift | Beads on a string, and a combination lock's click when a trail fits | It must not say that a longer trail exists | 💡 |
@@ -64,7 +64,7 @@ Quiet and tidy. Letters need concentration, so the lightest hand in the app.
 |---|---|---|---|---|---|
 | **Cipher** | half | lift | A lock and paper tape. Perfect: the message taps out in full | | 💡 |
 | **Cryptic** | shared | lift | A small machine that prints the answer. Perfect: it adds a bell | | 💡 |
-| **Fill-in** | shared | lift | Metal type: each letter knocks into place. Solved: the press comes down once | Don't mark cards that fit only one gap | 💡 |
+| **Fill-in** | own | done | Metal type: a knock for each letter as it lands, a ring where two words share a letter, two clacks when letters disagree, a scrape back to the tray. Solved: the roller, then the press comes down once | Don't mark cards that fit only one gap: the glow is the same as before | 🔨 built, not yet heard by the user |
 | **Groups** | shared | lift | Four bins that chew and swallow. Perfect: four happy burps, tuned | The chewing must be the same before a yes and a no | 💡 |
 | **Hive** | shared | lift | Garden: petals and bees. Every word found: the garden hums | | 💡 |
 | **Ladder** | own | lift | Leave it: the rungs already ring at par | | 💡 |
@@ -78,7 +78,7 @@ Here the clock, hearts or a rival end the round. The end matters most: **round o
 
 | Game | Endings today | Look | Voice to try | Watch out for | Status |
 |---|---|---|---|---|---|
-| **Beat Tables** | run | rebuild | The xylophone over a band of drums, bass, horn and maracas, each with its own part and a one-beat solo when it comes on. The song ends on a chord with as many players as you earned. New best: the tune's last bar with the whole band | Nothing may play off the beat, and the player's own notes stay the loudest | 🧪 the band is in the lab (`src/lab/blender/beatMusic.ts`), not yet heard by the user |
+| **Beat Tables** | run | rebuild | The xylophone over a band of drums, bass, horn and maracas, each with its own part and a one-beat solo when it comes on. The song ends on a chord with as many players as you earned. New best: the tune's last bar with the whole band | Nothing may play off the beat, and the player's own notes stay the loudest | ✅ #218, `src/lib/beatMusic.ts`. Left: the new best |
 | **Bigger?** | run | rebuild | Big scales: the heavier side thumps, and close ones creak | The creak may only come after the answer | 💡 |
 | **Boss Battle** | run, own | keep | Keep everything | | 💡 |
 | **Checkout** | run | done | Shipped in #162: Pi's lift, with a thock for a dart, a bell when it stops and a breath of crowd at par. Still to try: a last-ten-seconds clock and a new best of its own (S4) | The last ten seconds use Roll's `tick`, which means something else there | ✅ #162 |

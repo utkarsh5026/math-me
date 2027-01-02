@@ -44,8 +44,8 @@ export function GoalStrip({ board, shown, previewing, moves, onRestart }: { boar
 
 export function Pips({ n, className = '' }: { n: number; className?: string }) {
   return (
-    <span className={`grid grid-cols-3 grid-rows-3 p-[16%] ${className}`} aria-hidden>
-      {Array.from({ length: 9 }, (_, i) => <i key={i} className={`m-auto aspect-square w-[70%] rounded-full bg-deep ${PIPS[n].includes(i) ? '' : 'invisible'}`} />)}
+    <span className={`grid grid-cols-[repeat(3,24%)] grid-rows-[repeat(3,24%)] place-content-center ${className}`} aria-hidden>
+      {Array.from({ length: 9 }, (_, i) => <i key={i} className={`m-auto aspect-square w-[80%] rounded-full bg-deep ${PIPS[n].includes(i) ? '' : 'invisible'}`} />)}
     </span>
   )
 }
