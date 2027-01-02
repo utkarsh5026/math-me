@@ -83,3 +83,7 @@ if os.path.exists(os.path.join(HERE, 'beat.bin')):
 if os.path.exists(os.path.join(HERE, 'wrap.bin')):
     # Wrap's script makes a jelly works too, which the app doesn't use.
     wrap = {k: v for k, v in read('wrap').items() if k not in ('wJelly', 'wRoller', 'wTread', 'wRing', 'wFloor', 'wSweets0', 'wSweets1', 'wJar', 'wCork', 'wPot', 'wPaddle', 'wPipe')}; pack(list(wrap), wrap, 'wrapBurrows.bin')
+if os.path.exists(os.path.join(HERE, 'keys.bin')):
+    # Keys' deep sea. The rooms behind the skirting board (km...) lost the pick and stay in keys.py.
+    keys = read('keys')
+    pack([n for n in keys if n[1] != 'm'], keys, 'keysStation.bin')

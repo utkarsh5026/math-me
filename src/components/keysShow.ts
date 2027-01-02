@@ -23,7 +23,7 @@ export const W = 360, H = 300
 /** Seconds from the last pair's tap until the door starts to open, and until you stand in front of the next one. */
 export const OPENS = 0.8, ARRIVES = 2.25
 
-export type Tell = { k: 'in' | 'turn' | 'bend' | 'jam' | 'spit' | 'bar' | 'lift' | 'spin' | 'back' | 'slam' | 'shut' | 'swing' | 'step' | 'bump' | 'done' } | { k: 'bolt'; n: number } | { k: 'light'; full: boolean }
+export type Tell = { k: 'in' | 'turn' | 'bend' | 'jam' | 'spit' | 'bar' | 'lift' | 'spin' | 'back' | 'slam' | 'shut' | 'swing' | 'step' | 'bump' | 'done' } | { /** Only the 3D station has these. */ k: 'gauge' | 'jet' | 'dribble' | 'tease' } | { k: 'bolt'; n: number } | { k: 'light'; full: boolean }
 type P = { x: number; y: number }
 type Hole = P & { /** Which way the key points (0 is to the right). */ a: number }
 interface Held { i: number; lock: number; side: 0 | 1; from: P; fly: number; inn: number; turn: number; bend: number; jig: number; gone: number; spit: boolean }
@@ -41,11 +41,11 @@ export interface Options {
 
 /** Where the locks sit round the wheel, and which way each one's bolt points, by how many there are. */
 const RING: Record<number, readonly (readonly [number, number])[]> = { 2: [[0, -58], [0, 58]], 3: [[-55, -44], [55, -44], [0, 60]], 4: [[-54, -49], [54, -49], [-54, 49], [54, 49]] }
-const BOLTS: Record<number, readonly number[]> = { 2: [-90, 90], 3: [-140, -40, 90], 4: [-140, -40, 140, 40] }
+export const BOLTS: Record<number, readonly number[]> = { 2: [-90, 90], 3: [-140, -40, 90], 4: [-140, -40, 140, 40] }
 /** The door's middle and radius, and how far it is to the next one. */
-const MID = { x: 180, y: 142 }, R = 100, NEXT = 640
+export const MID = { x: 180, y: 142 }, R = 100, NEXT = 640
 /** How far the eye is from the door, and the hall round it: half its width, its ceiling and its floor. */
-const D = 460, HW = 138, TOP = -126, FLOOR = 122
+export const D = 460, HW = 138, TOP = -126, FLOOR = 122
 /** How far the eye can lean, each way. */
 const LEAN = { x: 58, y: 26 }
 const mix = (a: string, b: string, k: number) => { const n = (s: string, i: number) => parseInt(s.slice(i, i + 2), 16); return `rgb(${[1, 3, 5].map(i => Math.round(lerp(n(a, i), n(b, i), k))).join(' ')})` }
@@ -79,46 +79,49 @@ export class KeysShow implements Show {
   tilt: { x: number; y: number } | null = null
   /** Where the eye is, off the middle of the door. */
   readonly lean = { x: 0, y: 0 }
-  private clock = new Clock()
-  private bits = new Bits(Math.random)
-  private drop: number[]
-  private trouble: readonly number[] = []
-  private label: { lock: number; s: string } | null = null
-  private wheel = 0
-  private hop = 0
-  private leap = 0
-  private ending = false
+  protected clock = new Clock()
+  protected bits = new Bits(Math.random)
+  protected drop: number[]
+  protected trouble: readonly number[] = []
+  protected label: { lock: number; s: string } | null = null
+  protected wheel = 0
+  protected hop = 0
+  protected leap = 0
+  protected ending = false
   /** Two keys are being tried, and nobody has moved on yet. */
-  private staging = false
-  private dirty = true
-  private dark: boolean
+  protected staging = false
+  protected dirty = true
+  dark: boolean
   private pic: HTMLCanvasElement | null = null
-  private readonly o: Options
+  protected readonly o: Options
 
   constructor(o: Options) {
     this.o = o; this.locks = o.locks; this.dark = !!o.dark; this.clock.calm = this.bits.calm = !!o.calm
     this.open = o.locks.map(() => false); this.pull = o.locks.map(() => 0); this.drop = o.locks.map(() => +!!o.calm)
     if (!o.calm) o.locks.forEach((_, l) => this.clock.act(0.1 + l * 0.09, 0.3, k => { this.drop[l] = back(k) }))
   }
-  private get calm() { return this.clock.calm }
+  protected get calm() { return this.clock.calm }
   get busy() { return this.clock.busy }
   get resting() { return this.calm && !this.dirty && !this.clock.busy && !this.bits.busy }
   setLook(dark: boolean, calm: boolean) { this.dark = dark; this.clock.calm = this.bits.calm = calm; this.dirty = true }
   /** Start with some locks open already (How to play). */
   sync(shut: readonly number[]) { this.open = this.locks.map((_, l) => !shut.includes(l)); this.settle() }
 
+  /** Back to the start, in front of the same door, with only these locks shut. */
+  restart(shut: readonly number[]) { this.door = this.walk = this.wheel = this.leap = 0; this.ending = false; this.trouble = []; this.bits.clear(); this.sync(shut) }
+
   static spot(n: number, l: number) { const [x, y] = RING[n][l]; return { x: MID.x + x, y: MID.y + y, w: 58, h: 50 } }
   /** Where each lock's button goes over the picture. */
   static spots(n: number) {
     return Array.from({ length: n }, (_, l) => { const s = KeysShow.spot(n, l); return { left: `${((s.x - s.w / 2) / W) * 100}%`, top: `${((s.y - s.h / 2) / H) * 100}%`, width: `${(s.w / W) * 100}%`, height: `${(s.h / H) * 100}%` } })
   }
-  private spot(l: number) { return KeysShow.spot(this.locks.length, l) }
+  protected spot(l: number) { return KeysShow.spot(this.locks.length, l) }
   private hole(l: number, side: 0 | 1): Hole { const s = this.spot(l); return { x: s.x + (side ? 27 : -27), y: s.y, a: side ? Math.PI : 0 } }
-  private say(e: Tell) { this.o.tell?.(e) }
-  private spray(x: number, y: number, n: number, k: 'chip' | 'puff' | 'star' | 'paper', cols: readonly string[], speed: number, r: number, life = 0.6) { this.bits.spray(k, n, x / 34, H / 34, (H - y) / 34, speed, cols, r, life) }
+  protected say(e: Tell) { this.o.tell?.(e) }
+  protected spray(x: number, y: number, n: number, k: 'chip' | 'puff' | 'star' | 'paper', cols: readonly string[], speed: number, r: number, life = 0.6) { this.bits.spray(k, n, x / 34, H / 34, (H - y) / 34, speed, cols, r, life) }
 
   /** Whatever still plays jumps to its end. */
-  private settle() {
+  protected settle() {
     this.clock.clear(); this.staging = false; this.held = []; this.label = null; this.mood = 'ok'; this.dirty = true
     this.pull = this.open.map(Number); this.drop = this.drop.map(() => 1); this.bar = 0
   }
@@ -173,7 +176,7 @@ export class KeysShow implements Show {
     this.clock.act(0, 0.25, k => { this.bar = was * (1 - ease(k)); this.pull[lock] = 1 - ease(k) }); this.clock.at(0.25, () => this.say({ k: 'slam' }))
   }
   /** The wheel spins the other way and everything bolts shut. */
-  private lose() {
+  protected lose() {
     const c = this.clock, from = [...this.pull], w = this.wheel
     this.open = this.open.map(() => false); this.label = null; this.sel = -1; this.mood = 'scared'; this.say({ k: 'back' })
     c.act(0, 0.6, k => { this.wheel = w - ease(k) * 9 })
@@ -184,7 +187,7 @@ export class KeysShow implements Show {
     c.at(0.5 + from.length * 0.09, () => { this.say({ k: 'shut' }); c.jolt(1.1); this.mood = 'dizzy'; this.spray(180, 280, 10, 'puff', ['#ffffffaa'], 2.4, 0.4, 0.7) })
   }
   /** The wheel spins, the door swings away from you, and you walk through to the next. */
-  private opening(stars: number) {
+  protected opening(stars: number) {
     const c = this.clock, w = this.wheel, at = OPENS, full = stars === 3
     this.ending = true
     c.at(at, () => { this.say({ k: 'spin' }); this.sel = -1 }); c.act(at, 0.3, k => { this.wheel = w + k * k * 9 })

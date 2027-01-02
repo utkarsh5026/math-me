@@ -5,9 +5,9 @@ import { useTheme } from '../lib/theme'
 import { PRIZES } from './keysArt'
 import { H, KeysShow, W, type Tell } from './keysShow'
 import { makeCanvas, mayPlay, useShow } from './show/stage'
-import { useTilt } from './show/tilt'
+import TiltBtn from './KeysTilt'
 
-/** Keys on a page: the canvas the show runs on, a real button over each lock, and the sound of every moment. */
+/** Keys on a page without 3D (KeysSea.tsx has the station): the canvas the show runs on, a real button over each lock, and the sound of every moment. */
 
 function play(e: Tell) {
   if (!mayPlay()) return
@@ -42,7 +42,6 @@ export default function KeysStage({ show, locks, shut, sel, room, prize, won, he
 }) {
   const calm = !!useReducedMotion(), dark = useTheme() === 'dark', hold = useRef(held), done = useRef(onDone)
   useEffect(() => { hold.current = held; done.current = onDone })
-  const tilt = useTilt(at => { if (show.current) show.current.tilt = at }, calm)
   const cv = useShow(show, hold), spots = useMemo(() => KeysShow.spots(locks.length), [locks])
   useEffect(() => {
     const s = new KeysShow({ locks, room, prize, calm, dark, make: makeCanvas, tell: e => { play(e); if (e.k === 'done') done.current() } })
@@ -61,10 +60,7 @@ export default function KeysStage({ show, locks, shut, sel, room, prize, won, he
       <canvas ref={cv} role="img" onClick={() => show.current?.skip()} className="block w-full rounded-3xl shadow-[0_6px_0_var(--color-side)]" style={{ aspectRatio: `${W} / ${H}` }}
         aria-label={won ? `The door is open. Inside: ${PRIZES[prize]}.` : `A round door, room ${room}. Still locked: ${shut.map(l => locks[l]).join(', ')}.`} />
       {!won && spots.map((at, l) => <button key={l} type="button" aria-label={`Lock ${locks[l]}${shut.includes(l) ? '' : ', open'}`} aria-pressed={l === sel} onClick={() => onLock(l)} className="absolute rounded-2xl" style={at} />)}
-      {tilt.can && <button type="button" onClick={() => { sfx.tap(); void tilt.toggle() }}
-        className="absolute -bottom-2.5 right-2 min-h-9 rounded-full border-2 border-line bg-card px-3 font-display text-sm font-bold text-ink shadow-[0_3px_0_var(--color-side)]">
-        <span role="status">{tilt.refused ? 'Your phone said no' : tilt.on ? 'Tilt: on' : 'Tilt to look round'}</span>
-      </button>}
+      <TiltBtn show={show} className="absolute -bottom-2.5 right-2" />
     </div>
   )
 }

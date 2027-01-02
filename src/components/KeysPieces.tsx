@@ -37,6 +37,9 @@ export function ShapeIcon({ shape, size, fill }: { shape: Shape; size: number; f
 
 export type KeyState = 'idle' | 'picked' | 'good' | 'bad' | 'worn' | 'trouble'
 
+/** A key for somebody who listens: its number only while it is face up. */
+export const keyLabel = (i: number, value: number | null, uses: number) => `${look(i).shape} key${value === null ? '' : `, ${value}`}, ${uses === 0 ? 'worn out' : uses === 1 ? 'one use left' : 'two uses left'}`
+
 /** A key tag: its number face up, its picture face down, and a pip for each use left. It turns over and nothing else: where each one is has to be remembered, so it never moves. */
 export function KeyTag({ i, value, up, uses, state, onClick, size = 'md', still = false }: {
   i: number; value: number; up: boolean; uses: number; state: KeyState; onClick?: () => void; size?: 'sm' | 'md'; still?: boolean
@@ -76,7 +79,7 @@ export function KeyTag({ i, value, up, uses, state, onClick, size = 'md', still 
       </div>
     </motion.div>
   )
-  const label = `${shape} key${up ? `, ${value}` : ''}, ${uses === 0 ? 'worn out' : uses === 1 ? 'one use left' : 'two uses left'}`
+  const label = keyLabel(i, up ? value : null, uses)
   return onClick
     ? <button type="button" onClick={onClick} aria-disabled={worn} aria-pressed={state === 'picked'} aria-label={label} className="block w-full">{body}</button>
     : <div aria-label={label}>{body}</div>

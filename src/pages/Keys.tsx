@@ -5,8 +5,11 @@ import { Btn, Card, Chip, CountUp, Segmented } from '../components/ui'
 import { Icon } from '../components/icons'
 import { HallSays, Hearts, K, KeyTag, type KeyState } from '../components/KeysPieces'
 import KeysStage from '../components/KeysStage'
+import KeysSea, { playSea, useSea } from '../components/KeysSea'
 import KeysHowTo from '../components/KeysHowTo'
+import TiltBtn from '../components/KeysTilt'
 import { PRIZES } from '../components/keysArt'
+import type { Hung } from '../components/keysStation'
 import { H, W, type KeysShow } from '../components/keysShow'
 import { HowToBtn, useHowTo } from '../components/HowTo'
 import Strategy from '../components/Strategy'
@@ -36,7 +39,9 @@ import { sfx } from '../lib/sound'
  * only show when the player says so.
  *
  * The rules, the solver and the vault maker live in src/lib/keys.ts, the hall
- * in src/components/keysShow.ts. State here changes the moment a key is
+ * in src/components/keysShow.ts, seen as a station on the sea bed in 3D
+ * (KeysSea.tsx) or, where that can't be shown, as a flat hall (KeysStage.tsx).
+ * State here changes the moment a key is
  * tapped, so the next tap never waits for the show.
  */
 
@@ -110,6 +115,8 @@ function Game({ vault, level, room, prize, soFar, held, onNext, onRetry, onHelp,
   /** You stand in front of the next door. */
   const [there, setThere] = useState(false)
   useImmersive(!(there && won?.big))
+  // The sea or the flat hall. Until one of them is up there is nothing to remember yet, so nothing starts.
+  const view = useSea(() => ({ locks, room, prize, tell: e => { playSea(e); if (e.k === 'done') setThere(true) } }), { held }), sea = view.picture !== 'flat', waiting = view.picture === 'wait'
 
   const cols = keys.length > 4 ? 3 : 4
   /** Where a key's tag is, seen from the picture above it. */
@@ -126,16 +133,16 @@ function Game({ vault, level, room, prize, soFar, held, onNext, onRetry, onHelp,
   // The numbers show for a while, then the keys flip face down by themselves. Not while How to play covers them.
   const startedAt = useRef(0)
   const hide = () => {
-    if (startedAt.current) return
+    if (startedAt.current || waiting) return
     startedAt.current = Date.now()
-    sfx.keysFlip(keys.length)
+    if (sea) sfx.seaFlip(keys.length); else sfx.keysFlip(keys.length)
     show.current?.select(0); setPhase('play')
   }
   useEffect(() => {
-    if (phase !== 'study' || held) return
+    if (phase !== 'study' || held || waiting) return
     const t = setTimeout(hide, studyMs(keys.length)); return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, held])
+  }, [phase, held, waiting])
 
   const reveal = (f: Flash) => { clearTimeout(flashing.current); setFlash(f); flashing.current = window.setTimeout(() => setFlash(null), f.ok ? SHOW_RIGHT : SHOW_WRONG) }
 
@@ -155,7 +162,7 @@ function Game({ vault, level, room, prize, soFar, held, onNext, onRetry, onHelp,
     if (uses[i] === 0) { show.current?.bump(); setWornTap(i); return }
     // Going on puts the pair just tried face down again.
     if (flash) { clearTimeout(flashing.current); setFlash(null) }
-    sfx.keysPick()
+    if (sea) sfx.seaPick(); else sfx.keysPick()
     if (picks.includes(i)) { setPicks([]); show.current?.pick([], from); return }
     show.current?.pick([...picks, i], from)
     if (picks.length === 0) { setPicks([i]); return }
@@ -255,6 +262,7 @@ function Game({ vault, level, room, prize, soFar, held, onNext, onRetry, onHelp,
         : uses[i] === 0 ? 'worn'
           : troubleKeys.includes(i) ? 'trouble'
             : picks.includes(i) ? 'picked' : 'idle'
+  const hung = keys.map((v, i): Hung => { const s = keyState(i); return { value: isUp(i) ? v : null, uses: uses[i], state: s === 'trouble' ? 'bad' : s === 'worn' ? 'idle' : s } })
   const bubble: ReactNode = (() => {
     if (phase === 'study') return <>Remember which <b className="text-ink">picture</b> has which number. They flip over soon.</>
     if (phase === 'won') return there ? <>That was {PRIZES[prize]}! And here’s another door.</> : <>{slips === 0 ? 'Every lock, no slips. Clean!' : 'All open!'} In we go.</>
@@ -293,10 +301,11 @@ function Game({ vault, level, room, prize, soFar, held, onNext, onRetry, onHelp,
         <Hearts n={hearts} />
       </div>
 
-      <KeysStage show={show} locks={locks} shut={shut} sel={phase === 'play' ? sel : -1} room={room} prize={prize} won={phase === 'won'} held={held} onLock={tapLock} onDone={() => setThere(true)} />
+      {sea && <KeysSea view={view} show={show} locks={locks} shut={shut} sel={phase === 'play' ? sel : -1} room={room} prize={prize} won={phase === 'won'} there={there} hung={hung} onLock={tapLock} onKey={tapKey} />}
+      {!sea && <KeysStage show={show} locks={locks} shut={shut} sel={phase === 'play' ? sel : -1} room={room} prize={prize} won={phase === 'won'} held={held} onLock={tapLock} onDone={() => setThere(true)} />}
       <div className={`mt-3.5 ${phase === 'study' ? '[@media(max-height:700px)]:hidden' : ''}`}><HallSays>{bubble}</HallSays></div>
 
-      {!there && (
+      {!there && !sea && (
         <div className="mt-3 grid gap-x-3 gap-y-2" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
           {keys.map((v, i) => <KeyTag key={i} i={i} value={v} up={isUp(i)} uses={uses[i]} state={keyState(i)} onClick={() => tapKey(i)} />)}
         </div>
@@ -307,13 +316,13 @@ function Game({ vault, level, room, prize, soFar, held, onNext, onRetry, onHelp,
           <motion.div key={there ? 'there' : phase} initial={reduced ? false : { y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 30 }}>
             {phase === 'study' && <>
               <div className="mb-2 h-2.5 overflow-hidden rounded-full bg-soft">
-                <motion.div key={String(held)} className="h-full rounded-full bg-violet" initial={{ width: '100%' }} animate={{ width: held ? '100%' : '0%' }} transition={{ duration: studyMs(keys.length) / 1000, ease: 'linear' }} />
+                <motion.div key={String(held || waiting)} className="h-full rounded-full bg-violet" initial={{ width: '100%' }} animate={{ width: held || waiting ? '100%' : '0%' }} transition={{ duration: studyMs(keys.length) / 1000, ease: 'linear' }} />
               </div>
               <Btn tone="violet" silent onClick={hide} className="w-full text-xl">I’ve got them</Btn>
             </>}
             {phase === 'play' && (
               <p className="min-h-12 text-center text-xs font-bold text-muted">
-                {hist.length === 0 && !flash ? 'Each key works twice: the dots under it show the uses left.' : ''}
+                {hist.length === 0 && !flash ? (sea ? 'Each key works twice: its teeth are the uses it has left.' : 'Each key works twice: the dots under it show the uses left.') : ''}
               </p>
             )}
             {phase === 'stuck' && slip && hint && (
@@ -355,6 +364,9 @@ function Game({ vault, level, room, prize, soFar, held, onNext, onRetry, onHelp,
           </motion.div>
         </AnimatePresence>
       </div>
+
+      {/* Under the picture: every part of the panel is a key you have to see. */}
+      {sea && !there && <div className="mb-2 mt-3 flex justify-center"><TiltBtn show={show} className="" /></div>}
 
       <Strategy mode="keys">
         <p className="mt-2 font-semibold leading-relaxed text-body">While the numbers show, say each pair out loud: star 3, heart 5. Pictures are easier to hold than a row of numbers.</p>

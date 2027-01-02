@@ -10,7 +10,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Keys
-**Status:** ✅ #174 · **Wave:** 4 · **Today:** 10 of 12 · **Route:** C, a flat canvas with one real camera · **Size:** M
+**Status:** ✅ #174, in Blender ✅ #223 · **Wave:** 4 · **Today:** 11 of 12 · **Route:** C, a flat canvas with one real camera · **Size:** M
 
 **What it is now.** A torchlit hall with a round door at its end, in the *Rooms* look the user picked from three in the lab, with more depth at their ask. The locks sit on the door, each with a bolt and a torch. Open them all and the wheel spins, the door swings away from you, and you walk through, past what was inside, up to the next, still blank door. That door waits: its numbers only show once the player says go.
 
@@ -20,6 +20,20 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **A last use** comes out bent. **An open lock or a worn key** gives a dull knock. **Stuck:** a bar slams across the door, and taking the move back lifts it. **Out of hearts:** the wheel spins backwards and every bolt slams in turn.
 - **Nobody waits.** The next key may be tapped at once; whatever still plays jumps to its end.
 - **Results** sit under the next door: stars, XP and your pairs. A new level, a badge or the daily chest still gets the full results screen.
+
+**In Blender ✅ #223.** A station on the sea bed, picked by the user. The rules and the timing are the flat hall's; the painting is `keysStation.ts` (models from `src/lab/blender/keys.py`), Pi's acting is `keysPi.ts`, after Roll's, and `KeysSea.tsx` puts it on a page with its own sounds. The flat hall is there where 3D can't be shown or comes late.
+
+| Moment | Now | Deep sea | Pi |
+| --- | --- | --- | --- |
+| The place | A torchlit hall | A station on the sea bed, darker with every room | Somersaults in; goes to the deck or up on the crate, whichever side your lock is on |
+| Hiding the numbers | Tags turn over | Keys on a panel turn face down | Learns them too, eyes along the rows |
+| How often a key works | Two dots | Two teeth, one gone with each use | |
+| A right pair | Bolt and torch | Clamp slides off, lamp comes on | Leaps up, bashes the clamp, flips down by the next lock |
+| Too high | Words | The bead runs past the notch and the lock jets water | Is spun round by it, sees stars, glares at the lock |
+| Too low | Words | The bead stops short and the lock only dribbles | Jumps, then thinks (one out: winces) |
+| Stuck | A bar | A striped bar, Ip giggling at the window | Hangs off the bar trying to shift it, then stamps and sulks |
+| The door | Swings away, walk through | Hatch swings, one room deeper | Rides the wheel round, flips off it, runs in ahead, turns round and dances by your stars |
+| Waiting | Pi looks about | Fish, then jellyfish | Mops, blows bubbles, knocks and listens, waves at the fish, yawns |
 
 **Files.** `keysShow.ts` (the show), `keysArt.ts` (keys, wheel, the door that turns, what's inside), `KeysStage.tsx`, `KeysPieces.tsx` (tags), `Keys.tsx`. The tags turn over and never do anything else: remembering where each one is *is* the game.
 

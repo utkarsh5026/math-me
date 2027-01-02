@@ -171,3 +171,5 @@ src/lab/blender/village.bin
 src/lab/blender/rolls.bin
 # And build.py wrap, which has the jelly works too. The packed src/components/wrapBurrows.bin is kept.
 src/lab/blender/wrap.bin
+# And build.py keys, for Keys' lab looks. Its packed files in the same folder are kept.
+src/lab/blender/keys.bin
