@@ -71,6 +71,27 @@ model('kToad', hard(lathe(curve([[0, 0, 0], [0.34, 0, 0], [0.33, 0.2, 0], [0.25,
       *[hard(at(ball((0.12, 0.05, 0.12), 14), x=math.cos(a) * r, y=y, z=math.sin(a) * r, rx=math.sin(a) * t, rz=-math.cos(a) * t), '#fffaf0', 0.4) for a, r, y, t in ((1.2, 0.56, 1.14, 0.8), (2.6, 0.5, 1.2, 0.7), (0.1, 0.5, 1.2, 0.7), (4.2, 0.5, 1.2, 0.7), (1.9, 0.16, 1.34, 0.2))],
       *[hard(at(ball((0.035, 0.055, 0.02), 10), x=s * 0.11, y=0.4, z=0.28), INK, 1) for s in (-1, 1)], hard(tube([[-0.05, 0.3, 0.29], [0, 0.27, 0.3], [0.05, 0.3, 0.29]], 0.013, 6, 6), INK, 0.5))
 
+# A heap of gold, with a gem on top and two that rolled down.
+coin = lathe([[0, -0.022], [0.1, -0.022], [0.115, -0.012], [0.115, 0.012], [0.1, 0.022], [0, 0.022]], 9)
+spill = [(a * 2.4, 0.16 + 0.56 * ((a * 7) % 24) / 24) for a in range(38)]
+gem = lathe([[0, -0.16], [0.13, 0.03], [0.08, 0.1], [0, 0.1]], 6)
+model('kGold', hard(lathe(curve([[0.74, 0, 0], [0.56, 0.16, 0], [0.34, 0.42, 0], [0.12, 0.6, 0], [0, 0.62, 0]], 14)[:, :2], 30), '#f0aa1c', 0.9),
+      *[hard(at(coin, x=math.cos(a) * r, y=0.66 * (1 - r / 0.8) ** 0.8 + 0.03, z=math.sin(a) * r, rx=math.sin(a * 3) * 0.7, rz=-math.cos(a) * 0.55), '#ffcf45' if i % 3 else '#ffe08a', 1) for i, (a, r) in enumerate(spill)],
+      *[hard(at(gem, x=x, y=y, z=z, s=k, rx=0.3, rz=t), c, 1, crisp=20) for x, y, z, k, t, c in ((0, 0.78, 0.04, 1.3, 0.15, '#ff6b9d'), (-0.44, 0.38, 0.38, 0.95, 0.5, '#4cc3f0'), (0.4, 0.4, 0.36, 0.95, -0.4, '#2fce9f'))])
+# A sleepy dragon, curled up, its chin on the deck.
+GREEN, BELLY = '#2fc79a', '#b5f2d8'
+lid = lambda x, y, z: hard(tube([[x - 0.06, y, z - 0.02], [x, y - 0.045, z + 0.015], [x + 0.06, y, z]], 0.014, 6, 6), INK, 0.4)
+model('kDragon', melt([(at(ball((0.62, 0.42, 0.46), 28), x=0.1, y=0.4), GREEN), (at(ball((0.34, 0.29, 0.32), 26), x=-0.46, y=0.33, z=0.16), GREEN), (at(ball((0.2, 0.14, 0.2), 20), x=-0.66, y=0.24, z=0.3), BELLY), (tube([[0.5, 0.25, 0.1], [0.82, 0.14, 0.22], [0.86, 0.16, 0.5], [0.52, 0.12, 0.62]], [0.2, 0.14, 0.1, 0.05], 14, 20), GREEN)], 0.035, 2200, shine=0.5),
+      *[hard(at(lathe([[0.1, 0], [0.07, 0.1], [0, 0.22]], 10), x=-0.3 + i * 0.2, y=0.74 + [-0.05, 0.05, 0.05, -0.04, -0.2][i], rz=0.35 - i * 0.28), '#ffc83d', 0.6) for i in range(5)],
+      *[hard(at(lathe([[0.055, 0], [0.045, 0.1], [0, 0.2]], 10), x=-0.42 + s * 0.14, y=0.56, z=0.14 - s * 0.04, rz=-s * 0.3), '#fff1d0', 0.5) for s in (-1, 1)],
+      lid(-0.6, 0.42, 0.42), lid(-0.37, 0.42, 0.475), *[hard(at(ball((0.018, 0.014, 0.012), 8), x=x, y=0.28, z=z), '#1b7d62', 0.3) for x, z in ((-0.74, 0.47), (-0.64, 0.5))])
+# A gumball machine. Its glass is drawn over it by the show.
+GUMS = ['#ff6b6b', '#ffc83d', '#6fd3ff', '#7be0a4', '#c39bff', '#ff8fb8']
+packed = [(math.sqrt(max(0, 1 - y * y)) * math.cos(i * 2.4), y, math.sqrt(max(0, 1 - y * y)) * math.sin(i * 2.4)) for i in range(64) for y in [1 - 2 * (i + 0.5) / 64] if y < 0.5]
+model('kGum', hard(lathe([[0, 0], [0.42, 0], [0.43, 0.06], [0.34, 0.12], [0.27, 0.42], [0.32, 0.5], [0.3, 0.56], [0, 0.56]], 34), RED, 0.9), hard(at(rbox(0.13, 0.1, 0.04, 0.03, 2, 3), y=0.3, z=0.29), STEEL, 0.9), hard(at(faced([[0, 0.05], [0.055, 0.05], [0.06, 0], [0, 0]], 16), y=0.31, z=0.33), '#fff6e2', 0.8),
+      *[hard(at(ball(0.088, 7), x=x * 0.33, y=0.93 + y * 0.33, z=z * 0.33), GUMS[i % 6], 0.9) for i, (x, y, z) in enumerate(packed)], hard(at(ball((0.3, 0.1, 0.3), 16), y=1.06), '#ffd98a', 0.5),
+      hard(at(lathe([[0.22, 0], [0.24, 0.04], [0.16, 0.12], [0.06, 0.14], [0.07, 0.2], [0, 0.23]], 26), y=1.33), RED, 0.9))
+
 # ====================== deep sea ======================
 YEL, HULL, HULL2 = '#ffb91f', '#f6ead6', '#5aa9a6'
 PORT = 30 / U; PX, PY = 139 / U, 104 / U
@@ -185,7 +206,7 @@ def sea(node, co):
         if got is None: got = line
         else: q = node('Math', _operation='ADD'); q.id_data.links.new(got, q.inputs[0]); q.id_data.links.new(line, q.inputs[1]); got = q.outputs[0]
     return ramp(node, got, [(0.0, (0.52, 0.62, 0.68)), (0.35, (0.72, 0.84, 0.86)), (1.0, (1.0, 1.0, 1.0))])
-picture('keys-sea', sea, 512, 72, '.')
+picture('keys-sea', sea, 512, 72)
 
 
 def draw(name, size, paint_, quality=84):
@@ -202,7 +223,7 @@ def lidprint(x, y):
     for n, rr_, q, o in ((48, 0.79, 0.017, 0), (8, 0.55, 0.045, math.pi / 8 * 0), (8, 0.68, 0.03, math.pi / 8)):
         s = 2 * math.pi / n; b = ((a - o + s / 2) % s) - s / 2; c = over(c, 1 - ss(q - AA, q, np.hypot(r * np.cos(b) - rr_, r * np.sin(b))), '#ffffff')
     return c
-draw('keys-lid', 640, lidprint, 80)
+# draw('keys-lid', 640, lidprint, 80)   # for the rooms behind the skirting board, which lost the pick
 def paper(x, y):
     """Old wallpaper. The painter lays a picture on a wall with up across, so the stripes run along x."""
     c = np.ones(x.shape + (3,)) * rgb('#f7e7c4'); k = (y * 3) % 1; c = over(c, ss(0.0, 0.01, k) * (1 - ss(0.5, 0.51, k)), '#f1d9a6'); c = over(c, 1 - ss(0.012, 0.024, np.abs(k - 0.56)), '#d98f6b'); c = over(c, 1 - ss(0.012, 0.024, np.abs(k - 0.94)), '#d98f6b')
@@ -210,11 +231,11 @@ def paper(x, y):
     c = over(c, 1 - ss(0.034, 0.04, r / (0.75 + 0.25 * np.abs(np.cos(a * 2.5)))), '#e77f67'); c = over(c, 1 - ss(0.01, 0.014, r), '#fff3d0')
     for s in (-1, 1): c = over(c, 1 - ss(0.95, 1.1, np.hypot((u / 2.5 + 0.075) / 0.032, (v / 3 - s * 0.022) / 0.014)), '#7ea37a')
     return c
-draw('keys-paper', 512, paper, 78)
+# draw('keys-paper', 512, paper, 78)   # for the rooms behind the skirting board, which lost the pick
 def cork(x, y):
     rng = np.random.default_rng(4); c = np.ones(x.shape + (3,)) * rgb('#dcaa70')
     for n, big, col in ((260, 0.05, '#c98f55'), (240, 0.032, '#e9c08a'), (150, 0.026, '#9a6537')):
         for px, py, q, e, a in zip(rng.uniform(-1, 1, n), rng.uniform(-1, 1, n), rng.uniform(0.35, 1, n) * big, rng.uniform(0.5, 1, n), rng.uniform(0, 3, n)):
             u, v = x - px, y - py; c = over(c, 1 - ss(0.75, 1.1, np.hypot((u * math.cos(a) + v * math.sin(a)) / q, (v * math.cos(a) - u * math.sin(a)) / q / e)), col)
     return c
-draw('keys-cork', 384, cork, 70)
+# draw('keys-cork', 384, cork, 70)   # for the rooms behind the skirting board, which lost the pick

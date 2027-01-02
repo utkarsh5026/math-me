@@ -1,13 +1,13 @@
-import { clamp, ease, lerp } from '../../components/show/clock'
-import { move, mul, put, turnX, turnY, turnZ, type Mat, type V3 } from '../../components/show/solid3d'
-import { between } from '../../components/buddies/painter'
-import { PiBody, WHITE, type Feel, type Pen } from '../../components/buddies/body'
+import { clamp, ease, lerp } from './show/clock'
+import { move, mul, put, turnX, turnY, turnZ, type Mat, type V3 } from './show/solid3d'
+import { between } from './buddies/painter'
+import { PiBody, WHITE, type Feel, type Pen } from './buddies/body'
 
 /**
  * Pi, the other half of the crew in the deep sea station. It does things to
  * the room and the room does things to it: it bashes a clamp open, rides the
  * wheel, hangs off the bar, and gets a jet of water in the face. The show
- * (keysSolid.ts) says when; this says how. Nothing here holds up a move:
+ * (keysStation.ts) says when; this says how. Nothing here holds up a move:
  * `drop` leaves whatever it is in the middle of.
  *
  * It never looks at a key, and until the lock has answered it does the same

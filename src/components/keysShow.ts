@@ -23,7 +23,7 @@ export const W = 360, H = 300
 /** Seconds from the last pair's tap until the door starts to open, and until you stand in front of the next one. */
 export const OPENS = 0.8, ARRIVES = 2.25
 
-export type Tell = { k: 'in' | 'turn' | 'bend' | 'jam' | 'spit' | 'bar' | 'lift' | 'spin' | 'back' | 'slam' | 'shut' | 'swing' | 'step' | 'bump' | 'done' } | { k: 'bolt'; n: number } | { k: 'light'; full: boolean }
+export type Tell = { k: 'in' | 'turn' | 'bend' | 'jam' | 'spit' | 'bar' | 'lift' | 'spin' | 'back' | 'slam' | 'shut' | 'swing' | 'step' | 'bump' | 'done' } | { /** Only the 3D station has these. */ k: 'gauge' | 'jet' | 'dribble' | 'tease' } | { k: 'bolt'; n: number } | { k: 'light'; full: boolean }
 type P = { x: number; y: number }
 type Hole = P & { /** Which way the key points (0 is to the right). */ a: number }
 interface Held { i: number; lock: number; side: 0 | 1; from: P; fly: number; inn: number; turn: number; bend: number; jig: number; gone: number; spit: boolean }
@@ -107,6 +107,9 @@ export class KeysShow implements Show {
   /** Start with some locks open already (How to play). */
   sync(shut: readonly number[]) { this.open = this.locks.map((_, l) => !shut.includes(l)); this.settle() }
 
+  /** Back to the start, in front of the same door, with only these locks shut. */
+  restart(shut: readonly number[]) { this.door = this.walk = this.wheel = this.leap = 0; this.ending = false; this.trouble = []; this.bits.clear(); this.sync(shut) }
+
   static spot(n: number, l: number) { const [x, y] = RING[n][l]; return { x: MID.x + x, y: MID.y + y, w: 58, h: 50 } }
   /** Where each lock's button goes over the picture. */
   static spots(n: number) {
@@ -114,7 +117,7 @@ export class KeysShow implements Show {
   }
   protected spot(l: number) { return KeysShow.spot(this.locks.length, l) }
   private hole(l: number, side: 0 | 1): Hole { const s = this.spot(l); return { x: s.x + (side ? 27 : -27), y: s.y, a: side ? Math.PI : 0 } }
-  private say(e: Tell) { this.o.tell?.(e) }
+  protected say(e: Tell) { this.o.tell?.(e) }
   protected spray(x: number, y: number, n: number, k: 'chip' | 'puff' | 'star' | 'paper', cols: readonly string[], speed: number, r: number, life = 0.6) { this.bits.spray(k, n, x / 34, H / 34, (H - y) / 34, speed, cols, r, life) }
 
   /** Whatever still plays jumps to its end. */

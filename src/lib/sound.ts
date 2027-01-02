@@ -21,6 +21,11 @@ function clack(at = 0, k = 1) { tone(430, at, 0.045, 'triangle', 0.09 * k, 250);
 /** Keys: heavy wood against wood. */
 function oak(at: number, v: number) { tone(330, at, 0.09, 'triangle', v, 120); tone(130, at, 0.2, 'sine', v * 1.4, 48); hiss(at, 0.09, v * 0.8, 1600, 200) }
 
+/** Keys in the station: a steel hull, struck. A dull body a phone can play, and a crooked ring that dies away. */
+function hull(f: number, at: number, v: number, dur = 0.3) { tone(f, at, 0.09, 'triangle', v, f * 0.6); tone(f * 2.76, at, dur, 'sine', v * 0.3); tone(f * 5.4, at, dur * 0.3, 'sine', v * 0.1); hiss(at, 0.05, v * 0.6, 1800, 300) }
+/** Keys in the station: a ship's bell for each clamp, C5 up. */
+const SHIP_BELL = [523, 659, 784, 1047]
+
 /** Balance: a coin's ring. The same for every coin. */
 const coinRing = (at = 0, v = 1) => { tone(1900, at, 0.09, 'triangle', 0.05 * v); tone(2860, at, 0.16, 'sine', 0.028 * v) }
 
@@ -1021,6 +1026,36 @@ export const sfx = {
   keysStep() { if (!on()) return; oak(0, 0.05) },
   /** Keys: an open lock or a worn-out key: nothing turns. */
   keysBump() { if (!on()) return; tone(300, 0, 0.08, 'triangle', 0.08, 200) },
+  /** Keys in the station: brass keys turn over on their pegs, a little jingle that falls. */
+  seaFlip(n = 4) { if (!on()) return; for (let i = 0; i < Math.min(n, 7); i++) { tone(1900 - i * 130, i * 0.045, 0.05, 'triangle', 0.045); tone((1900 - i * 130) * 1.51, i * 0.045, 0.07, 'sine', 0.018) } },
+  seaPick() { if (!on()) return; tone(1420, 0, 0.05, 'triangle', 0.05); tone(2140, 0.025, 0.12, 'sine', 0.03) },
+  /** Keys in the station: both keys go in and the pressure climbs. Exactly the same for a right pair and a wrong one. */
+  seaGauge() { if (!on()) return; tone(820, 0, 0.03, 'triangle', 0.08, 500); tone(280, 0.01, 0.12, 'sine', 0.09, 560); hiss(0, 0.1, 0.05, 900, 2600) },
+  /** Keys in the station: a clamp springs off the hatch, with the ship's bell, higher for each one open (`n` from 1). */
+  seaClamp(n = 1) { if (!on()) return; hull(310, 0, 0.16); boom(150, 0, 0.14, 0.2, 60); const f = SHIP_BELL[Math.min(n, 4) - 1]; tone(f, 0.02, 0.5, 'sine', 0.11); tone(f * 2.4, 0.02, 0.16, 'sine', 0.025) },
+  /** Keys in the station: a key's last tooth drops on the deck, ting, ting. */
+  seaTooth() { if (!on()) return; tone(2500, 0, 0.08, 'sine', 0.045); tone(2760, 0.11, 0.05, 'sine', 0.025) },
+  /** Keys in the station: the lock refuses, a groan in the pipes. Then it is too high, a jet that lands on Pi, or too low, a few drips. */
+  seaJam() { if (!on()) return; tone(330, 0, 0.3, 'triangle', 0.1, 205); tone(347, 0, 0.3, 'triangle', 0.06, 196); hull(250, 0.05, 0.06, 0.1) },
+  seaJet() { if (!on()) return; hiss(0, 0.55, 0.13, 3800, 1300); hiss(0.14, 0.3, 0.1, 1500, 300); tone(520, 0.14, 0.12, 'sine', 0.1, 190) },
+  seaDribble() { if (!on()) return; [[0.1, 620], [0.23, 760], [0.39, 560], [0.6, 680]].forEach(([at, f], i) => tone(f, at, 0.07, 'sine', 0.09 - i * 0.015, f * 1.7)) },
+  seaSpit() { if (!on()) return; tone(760, 0, 0.13, 'triangle', 0.06, 340); tone(1900, 0.04, 0.1, 'sine', 0.025) },
+  /** Keys in the station: a girder drops across the hatch, and is lifted off again. */
+  seaBar() { if (!on()) return; hull(230, 0, 0.24, 0.6); boom(120, 0, 0.3, 0.34, 46); hull(290, 0.13, 0.09, 0.3) },
+  seaLift() { if (!on()) return; hiss(0, 0.24, 0.07, 500, 2200); tone(300, 0, 0.22, 'triangle', 0.05, 520) },
+  /** Keys in the station: Pi rides the wheel, a ratchet that runs up; `back` runs it down. */
+  seaSpin(back = false) { if (!on()) return; for (let i = 0; i < 9; i++) tone(back ? 1080 - i * 70 : 560 + i * 70, back ? 0.5 * (i / 9) ** 1.6 : 0.3 * Math.sqrt(i / 9), 0.03, 'triangle', 0.06) },
+  seaSlam() { if (!on()) return; hull(280, 0, 0.12, 0.16) },
+  /** Keys in the station: out of hearts. The hatch seals, and two notes sink. */
+  seaShut() { if (!on()) return; hull(210, 0, 0.24, 0.5); boom(110, 0, 0.3, 0.3, 42); tone(392, 0.16, 0.3, 'sine', 0.1, 370); tone(294, 0.42, 0.55, 'sine', 0.1, 262) },
+  /** Keys in the station: the seal lets go with a long breath, and the hatch swings. */
+  seaSwing() { if (!on()) return; hiss(0, 0.5, 0.12, 3200, 500); tone(240, 0.06, 0.4, 'triangle', 0.05, 330) },
+  /** Keys in the station: the next room, a chord of sonar pings, each with its echo. Full marks goes on up to the top. */
+  seaLight(full = false) { if (!on()) return; const ping = (f: number, at: number, v: number, d: number) => { tone(f, at, d, 'sine', v); tone(f, at + 0.22, d * 0.8, 'sine', v * 0.3) }; [523, 659, 784, 1047].forEach((f, i) => ping(f, i * 0.07, 0.1, i === 3 ? 0.7 : 0.25)); if (full) [1319, 1568, 2093].forEach((f, i) => ping(f, 0.38 + i * 0.1, 0.075, i === 2 ? 0.8 : 0.18)) },
+  seaStep() { if (!on()) return; tone(360, 0, 0.05, 'triangle', 0.045, 240); hiss(0, 0.03, 0.03, 1400, 500) },
+  seaBump() { if (!on()) return; tone(290, 0, 0.09, 'triangle', 0.09, 200) },
+  /** Keys in the station: Ip giggles at the window, muffled by the glass. */
+  seaTease() { if (!on()) return; [0, 0.09, 0.18, 0.29].forEach((t, i) => tone(520 - i * 35, t, 0.06, 'sine', 0.045, 640 - i * 45)) },
   /** Fold: the flaps crease up, a papery tick per flap falling 1400 to 800 Hz, 35 ms apart and a little lower each time. */
   foldCrease(flaps = 5) { if (!on()) return; for (let i = 0; i < Math.min(flaps, 6); i++) tone(1400 - i * 90, i * 0.035, 0.05, 'triangle', 0.05, 800 - i * 40) },
   /** Fold: a flap clacks shut against the box, a woody tick, higher for each flap of the five. */

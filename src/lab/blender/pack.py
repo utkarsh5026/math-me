@@ -86,4 +86,4 @@ if os.path.exists(os.path.join(HERE, 'wrap.bin')):
 if os.path.exists(os.path.join(HERE, 'keys.bin')):
     # Keys' deep sea. The rooms behind the skirting board (km...) lost the pick and stay in keys.py.
     keys = read('keys')
-    pack([n for n in keys if n[1] != 'm'], keys, '../lab/blender/keysDeep.bin')
+    pack([n for n in keys if n[1] != 'm'], keys, 'keysStation.bin')

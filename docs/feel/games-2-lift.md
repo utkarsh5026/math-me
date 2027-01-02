@@ -10,7 +10,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Keys
-**Status:** ✅ #174, Blender version 🧪 · **Wave:** 4 · **Today:** 10 of 12 · **Route:** C, a flat canvas with one real camera · **Size:** M
+**Status:** ✅ #174, in Blender ✅ #223 · **Wave:** 4 · **Today:** 11 of 12 · **Route:** C, a flat canvas with one real camera · **Size:** M
 
 **What it is now.** A torchlit hall with a round door at its end, in the *Rooms* look the user picked from three in the lab, with more depth at their ask. The locks sit on the door, each with a bolt and a torch. Open them all and the wheel spins, the door swings away from you, and you walk through, past what was inside, up to the next, still blank door. That door waits: its numbers only show once the player says go.
 
@@ -21,7 +21,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **Nobody waits.** The next key may be tapped at once; whatever still plays jumps to its end.
 - **Results** sit under the next door: stars, XP and your pairs. A new level, a badge or the daily chest still gets the full results screen.
 
-**In Blender 🧪.** The station on the sea bed, picked by the user, at `/lab/keys-blender`. The rules and the timing are today's; only the painting is new (`src/lab/blender/keysSolid.ts`, models from `keys.py`). Pi's acting is in `keysPi.ts`, after Roll's.
+**In Blender ✅ #223.** A station on the sea bed, picked by the user. The rules and the timing are the flat hall's; the painting is `keysStation.ts` (models from `src/lab/blender/keys.py`), Pi's acting is `keysPi.ts`, after Roll's, and `KeysSea.tsx` puts it on a page with its own sounds. The flat hall is there where 3D can't be shown or comes late.
 
 | Moment | Now | Deep sea | Pi |
 | --- | --- | --- | --- |
