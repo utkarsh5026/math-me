@@ -151,7 +151,7 @@ Already lifted and liked. The show, its timings and its tests stay; Blender mode
 | 💡 | **Digit span** | 10 | W | A wooden train on a table. How long each digit can be read must not change |
 | 💡 | **Checkout** | 11 | S | Pi's lift as a toy. The dartboard still faces you |
 | 💡 | **Code** | 10 | S | The owls and their tree door. The dials stay put under a finger |
-| 🔨 | **Keys** | 10 | W | Heavy brass keys, and doors that swing open on the next room |
+| 🧪 | **Keys** | 10 | W | Two worlds in the lab (`/lab/keys-blender`), waiting for a pick: a station on the sea bed, and mouse-sized rooms behind the skirting board |
 
 ### 3. The board stays flat
 
@@ -231,6 +231,7 @@ Build a shared part inside the first game that needs it, and share it on the sec
 
 ## Log
 
+- 2027-01-02 · **Keys** is in the lab in two worlds, waiting for the user to choose. In both, a key has a tooth for each use it has left; in the sea one, the sum is also a bead that stops short of a notch or runs past it. 140 KB and 137 KB of models. Learned: a camera that leans round one plane keeps that plane still, so flat buttons can lie on a 3D door; a turned shape (`lathe`) closes its ends, so a ring needs a shape of its own (`hoop`); a picture beats modelled speckles for cork (56,000 triangles saved); and a memory game must not colour a key before its answer shows. Nobody has measured its speed on a phone, and its sounds are still today's.
 - 2027-01-01 · #219 · **Roll** is a sewing basket in the app, picked by the user over a lamp house (its models are still in `rolls.py`, its show in 4b9f4e0). 144 KB of models and a 7 KB felt. New: a mirror that is a real second picture from the same painter; and a character's acting in a file of its own (`rollPi.ts`), with tricks turned about its middle and things to hold, such as a ball of wool and knitting. Nobody has measured its speed on a phone.
 - 2027-01-01 · **Roll** is in the lab in two worlds, waiting for the user to choose. Both start from what the player can't see, the number facing away, and give the place a reason to show it. Learned: a show that keeps its timing apart from its painting can be repainted in 3D by one small class; the same painter can draw a second view for a mirror in the same frame; a bar that is see-through still throws its shadow, which makes a window without one; and a ring round a dot is an eye.
 - 2027-01-01 · #218 · **Beat Tables** is a pier at sunset in the app, picked by the user after one lab look that replaced three earlier ones. 246 KB of models and a 24 KB sky. New: a run that knows nothing of the picture (`beatRun.ts`), so the pier, the flat lanes and How to play all show the same one. Learned: a rhythm game must not change its picture in the middle, so the song waits up to 2.5 s for the 3D and otherwise stays flat to the end; every game's models share one list of names, and the pier's `shell`, `pool` and `bulb` would have clashed with Nim's, Pancakes' and Curtain's (a test now compares every file, and `pack.py` renames); and thirty wheels at once is where the triangles go, so small things that come in crowds need models made of very little (241,000 down to under 200,000). Nobody has measured its speed on a phone.

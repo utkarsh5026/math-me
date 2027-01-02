@@ -9,7 +9,7 @@ import { useTilt } from './show/tilt'
 
 /** Keys on a page: the canvas the show runs on, a real button over each lock, and the sound of every moment. */
 
-function play(e: Tell) {
+export function play(e: Tell) {
   if (!mayPlay()) return
   switch (e.k) {
     case 'in': sfx.keysIn(); break

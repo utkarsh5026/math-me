@@ -10,7 +10,7 @@ These games have a board that works. Most need one clear thing, not a new stage,
 ---
 
 ## Keys
-**Status:** ✅ #174 · **Wave:** 4 · **Today:** 10 of 12 · **Route:** C, a flat canvas with one real camera · **Size:** M
+**Status:** ✅ #174, Blender version 🧪 · **Wave:** 4 · **Today:** 10 of 12 · **Route:** C, a flat canvas with one real camera · **Size:** M
 
 **What it is now.** A torchlit hall with a round door at its end, in the *Rooms* look the user picked from three in the lab, with more depth at their ask. The locks sit on the door, each with a bolt and a torch. Open them all and the wheel spins, the door swings away from you, and you walk through, past what was inside, up to the next, still blank door. That door waits: its numbers only show once the player says go.
 
@@ -20,6 +20,19 @@ These games have a board that works. Most need one clear thing, not a new stage,
 - **A last use** comes out bent. **An open lock or a worn key** gives a dull knock. **Stuck:** a bar slams across the door, and taking the move back lifts it. **Out of hearts:** the wheel spins backwards and every bolt slams in turn.
 - **Nobody waits.** The next key may be tapped at once; whatever still plays jumps to its end.
 - **Results** sit under the next door: stars, XP and your pairs. A new level, a badge or the daily chest still gets the full results screen.
+
+**In Blender 🧪.** Two worlds at `/lab/keys-blender`, waiting for a pick. The rules and the timing are today's; only the painting is new (`src/lab/blender/keysSolid.ts`, models from `keys.py`).
+
+| Moment | Now | Deep sea | In the wall |
+| --- | --- | --- | --- |
+| The place | A torchlit hall | A station on the sea bed, darker with every room | Rooms behind the skirting board, a new biscuit tin for each door |
+| Hiding the numbers | Tags turn over | Keys on a panel turn face down | The same, on a cork board |
+| How often a key works | Two dots | Two teeth, one gone with each use | The same |
+| The sum | Words on the lock | A bead runs round a pressure dial to a notch: short, past, or there | Words on the lock, as now |
+| A lock opens | Bolt and torch | Clamp slides off, lamp comes on | Pencil stub slides out, fairy lights come on |
+| Stuck | A bar | A striped bar | A ruler |
+| A wrong pair, or stuck | Pi reacts | Ip peeks out and teases | The same |
+| The door | Swings away, walk through | Hatch swings, one room deeper | Tin lid swings, next lid is another colour |
 
 **Files.** `keysShow.ts` (the show), `keysArt.ts` (keys, wheel, the door that turns, what's inside), `KeysStage.tsx`, `KeysPieces.tsx` (tags), `Keys.tsx`. The tags turn over and never do anything else: remembering where each one is *is* the game.
 
