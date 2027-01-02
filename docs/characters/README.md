@@ -99,18 +99,18 @@ After changing a model: `build.py` (needs Blender's Python), then `pack.py` (nee
 
 **The other games.** They still show the drawn Pi (`Mascot.tsx`), so today the app has two Pis. Take them a few at a time, the ones where Pi talks first: Balance, One Lie, Pi Cheats and Boss Battle. The results screen and Cut are done.
 
-**More idle scenes, for a branch of their own.** Try them at `/lab/scenes`; each is a list of cues in `scenes.ts`. Ideas:
+**More idle scenes, for a branch of their own.** All ten below are playable drafts at `/lab/scenes` (`?play=kite` and so on opens one), written in `src/lab/idleScenes.ts` and kept out of Home until the user picks. A picked one moves into `SCENES` in `scenes.ts`, and its models move from the lab's `src/lab/blender/scenes.bin` (made by `scenes.py`) into `buddies.bin`. `HomeShow` plays any scene's own hands, props, things to look at, speech bubbles and flat overlays (`act`, `draw`, `eye`, `bare`, `says`, `sketch` on a `Scene`). Thrown things fly on real arcs and bounce and roll to a stop (`toss`, `bounce`, `drop`), and landings squash. Birthday is for a streak of 7, 30 or 100, not the rotation. The stories:
 
-1. **Kite.** Pi flies the π on a string; Ip lets go of it.
-2. **Rain.** Pi puts up a leaf; Ip jumps in the puddle, and both end up soaked.
-3. **Hide and seek.** Pi counts with its eyes shut. Ip hides behind a tree that is much too thin.
-4. **Snowballs.** Ip builds a big pile. Pi throws one, and wins.
-5. **Paper plane.** It goes round the sky twice and lands on Ip's head.
-6. **Fireflies** (night). Pi catches them gently, one, two, three, and lets them go in a π.
-7. **Telescope** (night). Pi looks at the moon; Ip's eye looks back.
-8. **Balance.** Ip stacks apples from the tree on Pi's head without waking it.
-9. **Truce.** They share a biscuit. Ip takes the bigger half, then swaps.
-10. **Birthday.** On a streak of 7, 30 or 100, Ip carries in the cake and pretends it wasn't its idea.
+1. **Kite.** Pi flies a kite and hands Ip the string. Ip lets go, the golden π fetches it back, and Ip flies off with it.
+2. **Rain.** A drop lands on Pi, who pops open a pink umbrella. Ip runs in soaked, shares it, then jumps in the puddle and splashes Pi. Pi drops the umbrella, jumps in too, and a rainbow comes out.
+3. **Hide and seek.** Pi turns its back and counts. Ip crouches behind a flowering bush, π hidden, ears peeking out, and giggles. Pi finds it.
+4. **Snowballs.** Ip hits Pi with a sneaky snowball, then builds six. Pi rolls one giant ball, hides behind it, and rolls it over Ip. Ip bursts out: rematch tomorrow.
+5. **Paper plane.** Pi throws it. It loops round the sky twice and lands on Ip's head. "It's a hat now."
+6. **Fireflies** (night). Pi catches three, Ip grabs and misses, and Pi lets them go so they trail into a π for Ip.
+7. **Telescope** (night). Pi looks at the moon through the telescope; Ip's eye looks back. Then they look together.
+8. **Balance.** Pi naps. Ip stacks four apples on Pi's head. Pi wakes, they tumble and roll, and Pi eats the one that lands in its hand.
+9. **Truce.** Ip snaps a biscuit and gives Pi the tiny half, then swaps. Crunch. "Truce is over!"
+10. **Birthday.** Ip brings a cake with seven candles and says it wasn't its idea. Pi blows them out, confetti, and they share it.
 
 ## Two ways into a game
 
@@ -226,6 +226,8 @@ Reduced motion: no bobbing or breathing, but faces still change, because they te
 
 ## Log
 
+- 2027-01-01 · `/lab/scenes`: the ten ideas in [Next](#next) as playable drafts beside Home's seven, none of them on Home yet. Each passes the old scenes' checks, and a new one: both of them stay in the picture, on a phone and on a wide card, while they are on.
+- 2027-01-02 · `/lab/scenes`, second pass: clearer stories with speech bubbles, new Blender models for every prop (kite, umbrella, bush, snowballs, plane, firefly, telescope, apples, biscuit, cake and candles in `src/lab/blender/scenes.bin`), and arcs, bounces and squash for anything thrown or dropped.
 - 2026-12-31 · **Cut** is played against Ip now, alive on the building site itself (`SiteShow`, over the board on a see-through canvas: `clear` in a `Mood`). Two new models, `hardhat` and `saw`. It stands on the dirt in front, so it never covers a beam while you think. Pi keeps the coaching. How to play uses the still faces.
 - 2026-12-31 · **The third star has its own finale**, asked for by the user so that full marks feel much better than two. It shivers before Pi goes for it, flies to the middle twice its size in wheeling gold rays, then slams home: a thud, a ring of sparks, all three stars hop in a wave and gold stars rain over the page. It still ends inside four seconds, and reduced motion shows the stars in place as before.
 - 2026-12-31 · #193 · **C8: Nim is played at Ip's table**, picked by the user from a playable lab prototype and then built. A cloth, plates, bowls and macarons made in Blender (`table.py`, 18 KB to download), macarons that tumble by real physics, and Ip hopping over to what it wants. The first version stretched Ip's arm across the table and the user found it weird: **an arm never gets longer; walk the character there first** (`grab` on `PiBody`, up to `ARM`). `useBuddies` can now fetch a game's own code and models with them (`also`).

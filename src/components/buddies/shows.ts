@@ -5,7 +5,7 @@ import type { WinShowKind } from '../../lib/ending'
 import { castPainter } from './painter'
 import type { BuddyShow } from './useBuddies'
 import { SITE } from './site'
-import { flutterAt, follow, HILL, props, SCENES, SPOT, type Scene, type SceneName } from './scenes'
+import { flutterAt, follow, HILL, props, SCENES, SPOT, type Scene } from './scenes'
 
 /** Can this browser draw them at all? Building the painter answers that. */
 export const canDraw = () => castPainter() !== null
@@ -98,6 +98,17 @@ export class SiteShow extends PiShow {
   }
 }
 
+/** Words in a round bubble with a tail down to whoever says them, kept inside the picture. Ip's is lilac, Pi's white. */
+function bubble(c: CanvasRenderingContext2D, words: string, x: number, y: number, w: number, h: number, ip: boolean, k: number) {
+  if (k <= 0) return
+  const f = Math.round(clamp(h * 0.06, 13, 22)); c.save(); c.font = `700 ${f}px Fredoka, sans-serif`
+  const pw = c.measureText(words).width + f * 1.2, ph = f * 1.75, bx = clamp(x - pw / 2, 4, w - pw - 4), by = clamp(y - ph - f * 0.7, 4, h - ph - 4), tip = clamp(x, bx + ph * 0.5, bx + pw - ph * 0.5)
+  c.translate(tip, by + ph); c.scale(0.6 + k * 0.4, 0.6 + k * 0.4); c.translate(-tip, -(by + ph)); c.globalAlpha = k
+  c.beginPath(); c.roundRect(bx, by, pw, ph, ph / 2); c.moveTo(tip - f * 0.38, by + ph - 1); c.lineTo(clamp(x, tip - f, tip + f), by + ph + f * 0.6); c.lineTo(tip + f * 0.38, by + ph - 1)
+  c.fillStyle = ip ? '#f3e6ff' : '#ffffff'; c.strokeStyle = ip ? '#9b6fd0' : '#c9b8f0'; c.lineWidth = 2; c.lineJoin = 'round'; c.stroke(); c.fill()
+  c.fillStyle = ip ? '#5a2f86' : '#3f3580'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(words, bx + pw / 2, by + ph / 2 + f * 0.06); c.restore()
+}
+
 /** The sky as the sun goes down: day, a peach evening, then a warm night. */
 const blend = (a: readonly number[], b: readonly number[], k: number) => a.map((x, i) => lerp(x, b[i], k)) as unknown as V3
 const EVENING: Mood = { sun: [0.72, 0.42, 0.26], sky: [0.6, 0.5, 0.56], floor: [0.62, 0.44, 0.44], top: rgb('#f7a6a0'), low: rgb('#ffd9a0'), light: [0.9, 0.55, 0.7] }
@@ -116,8 +127,8 @@ export class HomeShow extends PiShow {
   get zoom() { return this.close }
   /** 0 by day, 1 by night, in between while it changes. */
   private night = -1
-  private t = 0; private until = 0; private scene: Scene | null = null; private at0 = 0; private rest = 5; private left: SceneName[] = []; private puff = 9; private puffAt: V3 = [0, 0, 0]
-  private queued: SceneName | null = null
+  private t = 0; private until = 0; private scene: Scene | null = null; private at0 = 0; private rest = 5; private left: string[] = []; private puff = 9; private puffAt: V3 = [0, 0, 0]
+  private queued: string | Scene | null = null
   /** Tells the page that something is going on, so it can move its words out of the way. */
   onBusy?: (busy: false | 'scene' | 'sky') => void
   /** The sun or the moon has arrived. */
@@ -132,15 +143,15 @@ export class HomeShow extends PiShow {
   private stand() { follow(this.pi, [[0, SPOT[0], SPOT[1], undefined, 0.18]], 1, 1); this.pi.led = false }
   private get changing() { return this.night >= 0 && this.night !== (this.dark ? 1 : 0) }
   /** Ip vanishes in a puff when something more important happens. */
-  private stop(rest = 6) { if (this.scene) { if (this.shown) { this.puff = 0; this.puffAt = this.twin.at } this.scene = null; this.onBusy?.(false) } this.pi.bare = false; this.rest = this.t + rest; this.stand() }
+  private stop(rest = 6) { if (this.scene) { if (this.shown) { this.puff = 0; this.puffAt = this.twin.at } this.scene = null; this.onBusy?.(false) } this.pi.bare = this.twin.bare = false; this.pi.grab = this.twin.grab = null; this.pi.talking = this.twin.talking = false; this.rest = this.t + rest; this.stand() }
   private get shown() { return !!this.scene && Math.abs(this.twin.at[0]) < this.half + 0.6 && this.twin.at[1] > -2.2 }
   /** Pi feels something for a moment, then goes back to waiting for you. */
   say(f: Feel, secs = 3) { if (!this.changing) this.queued = null; this.stop(secs + 4); this.pi.set(f); this.until = this.t + secs }
-  /** Plays one now, or as soon as the sky has finished changing. */
-  play(name: SceneName) { if (this.night >= 0 && this.changing) { this.queued = name; return } this.stop(); this.until = 0; this.scene = SCENES.find(s => s.name === name)!; this.at0 = this.t; this.twin.set('plot'); this.twin.home = [9, 0, 0]; this.onBusy?.('scene') }
+  /** Plays one now, or as soon as the sky has finished changing: one of Home's by name, or any scene (the lab tries new ones this way). */
+  play(name: string | Scene) { if (this.night >= 0 && this.changing) { this.queued = name; return } this.stop(); this.until = 0; this.scene = typeof name === 'string' ? SCENES.find(s => s.name === name)! : name; this.at0 = this.t; this.twin.set('plot'); this.twin.home = [9, 0, 0]; this.onBusy?.('scene') }
   /** The next scene that suits the time of day. All of them come round before one is seen again. */
   private next() {
-    const fits = (n: SceneName) => { const w = SCENES.find(s => s.name === n)!.when; return !w || w === (this.dark ? 'night' : 'day') }
+    const fits = (n: string) => { const w = SCENES.find(s => s.name === n)!.when; return !w || w === (this.dark ? 'night' : 'day') }
     if (!this.left.some(fits)) this.left = SCENES.map(s => s.name).sort(() => Math.random() - 0.5)
     const n = this.left.find(fits)!; this.left = this.left.filter(x => x !== n); this.play(n)
   }
@@ -166,14 +177,35 @@ export class HomeShow extends PiShow {
       const t = this.t - this.at0, w = Math.max(-1, was - this.at0 || -1)
       follow(pi, s.pi, t, w, undefined, this.half); follow(twin, s.ip, t, w, s.up?.(t), this.half)
       if (s.name === 'steal') pi.bare = t > 2.7 && t < 7.3
-      const seen = this.shown, sky = s.watch?.(t), bug = s.name === 'butterfly' ? flutterAt(t) : null, see = (b: PiBody, o: V3): readonly [number, number] => { const [x, y, z] = b.at; return [clamp(Math.atan2(o[0] - x, Math.max(0.3, o[2] - z + 1.2)) - b.yaw * 0.6, -1, 1), clamp((o[1] - y) * 0.9, -1, 1)] }
+      if (s.bare) pi.bare = s.bare(t)
+      s.act?.(t, pi, twin)
+      if (s.says) { const on = this.lines(); pi.talking = on.some(l => l.who === 'pi'); twin.talking = on.some(l => l.who === 'ip') }
+      const seen = this.shown, sky = s.watch?.(t), bug = s.name === 'butterfly' ? flutterAt(t) : s.eye?.(t) ?? null, see = (b: PiBody, o: V3): readonly [number, number] => { const [x, y, z] = b.at; return [clamp(Math.atan2(o[0] - x, Math.max(0.3, o[2] - z + 1.2)) - b.yaw * 0.6, -1, 1), clamp((o[1] - y) * 0.9, -1, 1)] }
       pi.look = sky ?? (bug ? see(pi, bug) : seen ? see(pi, twin.at) : [0, 0]); twin.look = sky ?? (bug ? see(twin, bug) : see(twin, pi.at))
-      if (t > s.secs) { this.scene = null; this.rest = this.t + 4.5; this.stand(); pi.bare = false; if (pi.feel !== 'wait') pi.set('wait'); this.onBusy?.(false) }
+      if (t > s.secs) { this.scene = null; this.rest = this.t + 4.5; this.stand(); pi.bare = twin.bare = false; pi.grab = twin.grab = null; pi.talking = twin.talking = false; if (pi.feel !== 'wait') pi.set('wait'); this.onBusy?.(false) }
     } else {
       if (!calm && !this.changing && !this.until && this.t > this.rest) { if (this.queued) { const n = this.queued; this.queued = null; this.play(n) } else this.next() }
       const o = this.orb(to ? 1 - this.night < 0.5 : this.night > 0.5); pi.look = this.changing ? [clamp(o[0] * 0.3 + 0.4, -1, 1), clamp(o[1] * 0.35, -0.4, 0.9)] : this.at ?? [0.25, 0.1]
     }
     pi.update(dt); twin.update(dt)
+  }
+  /** What they say in the scene just now: the newest line of each of them, and how far its bubble has popped open, 0 to 1. */
+  lines(): { who: 'pi' | 'ip'; words: string; k: number }[] {
+    const s = this.scene; if (!s?.says) return []
+    const t = this.t - this.at0, out: { who: 'pi' | 'ip'; words: string; k: number }[] = []
+    for (const who of ['pi', 'ip'] as const) {
+      let i = -1; s.says.forEach((q, j) => { if (q[1] === who && q[0] <= t) i = j })
+      if (i < 0) continue
+      const q = s.says[i]; if (t < q[0] + (q[3] ?? 1.8)) out.push({ who, words: q[2], k: clamp((t - q[0]) / 0.18, 0, 1) })
+    }
+    return out
+  }
+  override draw(c: CanvasRenderingContext2D, w: number, h: number) {
+    super.draw(c, w, h)
+    const s = this.scene; if (!s || this.pi.calm) return
+    const see = (p: V3) => this.lens.see(p)
+    s.sketch?.(c, this.t - this.at0, w, h, see)
+    for (const l of this.lines()) { const b = l.who === 'pi' ? this.pi : this.twin, p = see([b.at[0], b.at[1] + 0.8, b.at[2]]); bubble(c, l.words, p.x * w, p.y * h, w, h, l.who === 'ip', ease(l.k)) }
   }
   /** Where the sun (or the moon) is: over the top from left to right, one down as the other comes up. */
   private orb(moon: boolean): V3 { const k = Math.max(0, this.night), a = moon ? lerp(3.8, 2.18, ease(k)) : lerp(2.22, -0.65, ease(k)), c = Math.cos(a); return [c * (c > 0 ? 3.5 : 6), Math.sin(a) * 3.6 - (moon ? 1.05 : 0.72 + 0.33 * k), -6.6] }
@@ -200,7 +232,7 @@ export class HomeShow extends PiShow {
     for (let i = 0; i < 3; i++) P.draw('cloud', put(I, ((i * 3.1 + T * 0.06 + 3) % 9) - 4.5, 2 + (i % 2) * 0.5, -7.1, 0, 0, 0, 0.55), tint('#ffffff', '#c9b2d8'), { shadow: false })
     // Fireflies.
     if (n > 0.6) for (let i = 0; i < 6; i++) P.draw('orb', put(I, Math.sin(T * 0.3 + i * 2.1) * 2.3, -0.75 + Math.sin(T * 0.7 + i) * 0.35, 0.9 + Math.cos(T * 0.4 + i) * 0.5, 0, 0, 0, 0.028 * (n - 0.6) * 2.5 * (0.5 + Math.abs(Math.sin(T * 1.6 + i)) * 0.7)), '#fff3a0', { glow: 1, shadow: false })
-    this.pi.draw(P, I); if (this.scene) { this.twin.draw(P, I); props(P, this.scene, this.t - this.at0, this.pi, this.twin) }
+    this.pi.draw(P, I); if (this.scene) { this.twin.draw(P, I); props(P, this.scene, this.t - this.at0, this.pi, this.twin); this.scene.draw?.(P, this.t - this.at0, this.pi, this.twin) }
     if (this.puff < 0.6 && !calm) for (let i = 0; i < 9; i++) { const a = i * 0.7, k = this.puff / 0.6; P.draw('orb', put(I, this.puffAt[0] + Math.cos(a) * k * 0.8, this.puffAt[1] - 0.2 + Math.sin(a) * k * 0.7, this.puffAt[2] + 0.3, 0, 0, 0, 0.3 * (1 - k) * (1 + (i % 3) * 0.3)), i % 2 ? '#f3d4f0' : '#d9bdf0', { shadow: false, glow: 0.3 }) }
   }
 }
