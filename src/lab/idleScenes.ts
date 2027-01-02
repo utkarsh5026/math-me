@@ -42,6 +42,8 @@ const reach = (side: 1 | -1, at: V3): V3 => { const root: V3 = [side * 0.19, -0.
 const hold = (b: PiBody, at: V3 | null, side: 1 | -1 = 1) => { b.grab = at ? { side, at, k: 0.28 } : null }
 /** Where the hand that holds something is just now, or in front of it if nothing is held. */
 const handOf = (b: PiBody): V3 => (b.grab ? world(b, reach(b.grab.side, b.grab.at)) : world(b, [0, -0.45, 0.45]))
+/** Where something held in that hand sits: out past the fingers, the way the body faces, so a thing `r` wide never sinks into the tummy. */
+const heldBy = (b: PiBody, r: number, dy = 0): V3 => { const h = handOf(b); return [h[0] + Math.sin(b.yaw) * r, h[1] + dy, h[2] + Math.cos(b.yaw) * r] }
 /** Moves a body up (or down) from where its cues put it, for a jump or a crouch. */
 const lift = (b: PiBody, dy: number) => { b.home = [b.home[0], b.home[1] + dy, b.home[2]] }
 /** A hop: up and down once between two moments. */
@@ -251,7 +253,7 @@ const snow: Scene = {
     const ball = (p: V3, r = 0.11, spin = 0) => P.draw('sc-snowball', put(I, p[0], p[1], p[2], spin, spin * 0.7, 0, r / 1.1), WHITE, { shine: 0.3 })
     // The sneak attack, and the cap of snow it leaves on Pi.
     const head = add(pi.at, [0, 0.58, 0])
-    if (inside(t, 2, 2.6)) ball(handOf(ip)); if (inside(t, 2.6, 3.1)) ball(toss(handOf(ip), head, t - 2.6, 0.5), 0.11, t * 12)
+    if (inside(t, 2, 2.6)) ball(heldBy(ip, 0.1)); if (inside(t, 2.6, 3.1)) ball(toss(heldBy(ip, 0.1), head, t - 2.6, 0.5), 0.11, t * 12)
     splat(P, head, 3.1, t)
     const cap = pop(clamp((t - 3.1) / 0.2, 0, 1)) * (1 - k01(t, 14.6, 0.2)); if (cap > 0) P.draw('sc-snowcap', put(I, head[0], head[1] + 0.02, head[2], 0, 0, 0.15, 0.28 * cap, 0.28 * cap * squash(t - 3.1), 0.28 * cap), WHITE, { shine: 0.3 })
     splat(P, head, 14.7, t)
@@ -266,7 +268,7 @@ const snow: Scene = {
     })
     // Three throws at Pi, all on the big snowball.
     const big = bigAt(Math.min(t, 10.4), pi), pushed = t < 10.4 ? big : bigAt(t, pi), target = add(pushed.at, [pushed.r * 0.85, pushed.r * 0.2, 0.08])
-    for (const s of SHOTS) { if (inside(t, s - 0.35, s)) ball(handOf(ip)); if (inside(t, s, s + 0.45)) ball(toss(handOf(ip), target, t - s, 0.45), 0.11, t * 12); splat(P, target, s + 0.45, t) }
+    for (const s of SHOTS) { if (inside(t, s - 0.35, s)) ball(heldBy(ip, 0.1)); if (inside(t, s, s + 0.45)) ball(toss(heldBy(ip, 0.1), target, t - s, 0.45), 0.11, t * 12); splat(P, target, s + 0.45, t) }
     // Pi's big one: rolled, pushed, and then the whole lot lands on Ip, up to its chin.
     if (t > 4.8 && t < HIT + 0.3) { const k = k01(t, HIT, 0.3), p = mixV(pushed.at, mound, k), r = pushed.r; P.draw('sc-snowball', put(I, p[0], p[1], p[2], 0, 0, -p[0] / Math.max(0.1, r), r / 1.1), WHITE, { shine: 0.3 }) }
     const heap = pop(clamp((t - HIT - 0.2) / 0.3, 0, 1)) * (1 - k01(t, 13.2, 0.25))
@@ -417,12 +419,12 @@ const telescope: Scene = {
 const NAP: V3 = [-0.75, 0, Z], PUT = [6.2, 7.2, 8.2, 9.2]
 const SPILL: readonly V3[] = [[-1.55, 0, 0.8], [-0.15, 0, 0.95], [0.1, 0, 0.45]]
 const appleAt = (i: number, t: number, pi: PiBody, ip: PiBody): V3 => {
-  const fall = 10.35, arms = add(handOf(ip), [(i % 2 ? 0.09 : -0.09), i * 0.09, 0]), wob = Math.sin(t * 3 + i) * 0.012 * i * i, onHead = add(pi.at, [wob, 0.62 + i * 0.29, 0])
+  const fall = 10.35, arms = add(heldBy(ip, 0.15), [(i % 2 ? 0.09 : -0.09), i * 0.09, 0]), wob = Math.sin(t * 3 + i) * 0.012 * i * i, onHead = add(pi.at, [wob, 0.62 + i * 0.29, 0])
   if (t < PUT[i]) return arms
   if (t < PUT[i] + 0.5) return arc(arms, onHead, (t - PUT[i]) / 0.5, 0.25)
   if (t < fall) return onHead
   // Pi wakes, and down they come: the top one into Pi's hand, the rest on the grass.
-  if (i === 3) return t < fall + 0.6 ? arc(onHead, handOf(pi), (t - fall) / 0.6, 0.35) : handOf(pi)
+  if (i === 3) return t < fall + 0.6 ? arc(onHead, heldBy(pi, 0.12), (t - fall) / 0.6, 0.35) : heldBy(pi, 0.12)
   // Knocked off as Pi jumps awake: each one flies its own way and bounces to a stop on the grass.
   const off = add(pi.at, [0, 0.62 + i * 0.29, 0]), to = SPILL[i]
   return bounce(off, [(to[0] - off[0]) * 1.1, 1.4 + i * 0.3, (to[2] - off[2]) * 1.1], t - fall, 0.15)
@@ -456,12 +458,19 @@ const balance: Scene = {
 const truce: Scene = {
   name: 'truce', label: 'Truce', secs: 14,
   pi: [[0, X, Z, 'wait', REST], [1.2, X, Z, 'cross', 0.9], [2.8, X, Z, 'shock', 0.8], [3.4, X, Z, 'think', 0.8], [4.3, X, Z, 'sad', 0.6], [5.2, X, Z, 'sulk', 0.5], [8.1, X, Z, 'love', 0.8], [9, X, Z, 'happy', 0.6], [12.2, X, Z, 'wait', REST], [13.6, X, Z]],
-  ip: [[0, OFF, 0.4, 'shy'], [0.5, OFF, 0.4], [2, 0.3, 0.45, 'shy', -0.9], [2.6, 0.3, 0.45, 'plot', -0.5], [3.4, 0.3, 0.45, 'cheeky', -0.9], [4.6, 0.3, 0.45, 'tease', -0.6], [5.8, 0.3, 0.45, 'think', -0.9], [6.8, 0.3, 0.45, 'shy', -0.9], [8.6, 0.3, 0.45, 'happy', -0.7], [11.6, 0.3, 0.45, 'cheeky', 0.6], [11.9, 0.3, 0.45], [13.2, OFF, 0.4]],
+  ip: [[0, OFF, 0.4, 'shy'], [0.5, OFF, 0.4], [2, 0.55, 0.45, 'shy', -0.9], [2.6, 0.55, 0.45, 'plot', -0.5], [3.4, 0.55, 0.45, 'cheeky', -0.9], [4.6, 0.55, 0.45, 'tease', -0.6], [5.8, 0.55, 0.45, 'think', -0.9], [6.8, 0.55, 0.45, 'shy', -0.9], [8.6, 0.55, 0.45, 'happy', -0.7], [11.6, 0.55, 0.45, 'cheeky', 0.6], [11.9, 0.55, 0.45], [13.2, OFF, 0.4]],
   says: [[1.2, 'pi', 'What do YOU want?', 1], [2.1, 'ip', 'Truce?'], [2.7, 'ip', 'Snap!', 0.6], [3.5, 'ip', 'Here you go.'], [4.5, 'pi', 'That’s tiny…'], [4.9, 'ip', 'Hee hee!', 0.9], [6, 'ip', 'Hmm…', 0.8], [6.9, 'ip', 'Okay, okay.'], [8.2, 'pi', 'Thanks, Ip!'], [9.4, 'ip', 'Crunch!', 0.8], [9.8, 'pi', 'Yum!'], [11.6, 'ip', 'Truce is over!']],
-  act(t, pi, ip) { hold(ip, t < 11.6 ? [0.18, -0.25, 0.42] : null); hold(pi, inside(t, 3.3, 11.6) ? [0.2, -0.25, 0.42] : null) },
+  // Hands stay out in front. Whoever gives reaches across, and whoever takes reaches back, so the piece passes in the open between them.
+  act(t, pi, ip) {
+    const give = inside(t, 3.2, 4.1) || inside(t, 7, 8.1)
+    // And up to the mouth for the bites.
+    const mouth: V3 = [0.1, 0, 0.5]
+    hold(ip, t < 11.6 ? (give ? [0.12, -0.18, 0.62] : t > 9.1 ? mouth : [0.16, -0.24, 0.5]) : null)
+    hold(pi, inside(t, 3.2, 11.6) ? (give ? [0.12, -0.18, 0.62] : t > 9.3 ? mouth : [0.18, -0.24, 0.5]) : null)
+  },
   draw(P, t, pi, ip) {
     if (t > 11.6) return
-    const a = handOf(ip), b = handOf(pi), split = k01(t, 2.7, 0.3), swap = k01(t, 7.2, 0.8), S = 1.6
+    const S = 1.1, a = heldBy(ip, 0.34 * S), b = heldBy(pi, 0.34 * S), split = k01(t, 2.7, 0.3), swap = k01(t, 7.2, 0.8)
     // Who has which: Ip keeps the big half at first, then thinks better of it.
     const smallTo = t < 3.4 ? a : t < 4 ? arc(a, b, (t - 3.4) / 0.6, 0.15) : mixV(b, a, swap), bigTo = t < 7.2 ? a : arc(a, b, swap, 0.25)
     const bites = (at: number) => 1 - Math.min(5, Math.floor(clamp((t - at) / 0.5, 0, 5.99))) / 5
@@ -482,7 +491,7 @@ const truce: Scene = {
 // Ip never sets the cake down: it carries it in, holds it up for Pi to blow out the candles, and holds it while they share it.
 const CANDLES = 7, R = 0.38, FED = 12.8
 let cakeSeen: V3 = [-0.3, 1, 0.8]
-const cakeAt = (ip: PiBody): V3 => add(handOf(ip), [0, -0.3, 0.05])
+const cakeAt = (ip: PiBody): V3 => heldBy(ip, 0.2, -0.3)
 const birthday: Scene = {
   name: 'birthday', label: 'Birthday', secs: 15,
   pi: [[0, X, Z, 'wait', REST], [1.6, X, Z, 'shock', 0.8], [2.6, X, Z, 'star', 0.6], [4.4, X, Z, 'love', 0.8], [5.6, X, Z, 'aha', 0.5], [6.2, X, Z, 'think', 0.5], [7.4, X, Z, 'party', 0.3], [9, X, Z, 'love', 0.9], [10.4, X, Z, 'cheeky', 0.8], [10.8, X, Z, 'happy', 0.6], [11.2, -1.05, 0.45, 'happy', 0.6], [12.6, -1.05, 0.45, 'wait', 0.4], [13.6, X, Z, 'wait', REST], [14.4, X, Z]],
