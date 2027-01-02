@@ -141,6 +141,14 @@ const kite: Scene = {
 
 const cloudAt = (t: number): V3 => [lerp(-4.4, -0.45, k01(t, 0, 2)) + lerp(0, 4.8, k01(t, 12.2, 2.4)), 1.35, -0.3]
 const PUDDLE: V3 = [0.2, ground(0.2, 0.62) + 0.01, 0.62], RAINBOW: V3 = [0.3, -0.9, -3.6]
+// A flat rainbow, like a drawing: six smooth bands, each made of short pieces of ring that meet edge to edge.
+const ARCS = 40, BAND = 0.16
+const BOW = ['#ff7e7e', '#ffb36b', '#ffe36e', '#8fdc95', '#7fb9ff', '#b899ff'].map((col, j) => {
+  const R = 2.9 - j * BAND, h = Math.PI / ARCS / 2 + 0.004, r0 = R - BAND / 2 - 0.004, r1 = R + BAND / 2 + 0.004
+  // One piece, drawn round its own middle at (R, 0) and turned into place.
+  const seg = cut(`lab-bow-${j}`, [[r0 * Math.cos(-h) - R, r0 * Math.sin(-h)], [r1 * Math.cos(-h) - R, r1 * Math.sin(-h)], [r1 * Math.cos(h) - R, r1 * Math.sin(h)], [r0 * Math.cos(h) - R, r0 * Math.sin(h)]], 0.01)
+  return [col, seg, R] as const
+})
 const overhead = (b: PiBody): V3 => add(b.at, [0.08, 0.95, 0.05])
 /** Drips running off whoever is wet. */
 const drips = (P: Pen, b: PiBody, t: number, seed: number) => { for (let i = 0; i < 6; i++) { const q = (t * 1.3 + rnd(i, seed)) % 1, [x, y, z] = b.at, dx = (rnd(i, seed + 1) - 0.5) * 0.8; P.draw('egg', put(I, x + dx, lerp(y - 0.2 - Math.abs(dx) * 0.3, y - 1.05, q), z + 0.35, 0, 0, 0, 0.022, 0.045, 0.022), '#8ccaf5', { shadow: false, glow: 0.2 }) } }
@@ -182,8 +190,8 @@ const rain: Scene = {
     if (inside(t, 4, 7) || inside(t, 9.2, 13.6)) drips(P, ip, t, 8)
     if (inside(t, 9.3, 13.6)) drips(P, pi, t, 7)
     // And a rainbow, once the cloud has gone.
-    const bow = k01(t, 12.4, 1) * (1 - k01(t, 15.5, 1))
-    if (bow > 0) ['#ff9a9a', '#ffc27a', '#fff08a', '#9be3a6', '#9cc9ff', '#c7a6ff'].forEach((col, j) => { const R = 2.9 - j * 0.14; for (let i = 0; i <= 26; i++) { const a = Math.PI * (i / 26); if (i / 26 > bow) break; P.draw('orb', put(I, RAINBOW[0] + Math.cos(a) * R, RAINBOW[1] + Math.sin(a) * R, RAINBOW[2], 0, 0, a, 0.1, 0.075, 0.05), col, { shadow: false, glow: 0.5 }) } })
+    const sweep = k01(t, 12.4, 1.2), fade = 1 - k01(t, 15.5, 1)
+    if (sweep > 0 && fade > 0) BOW.forEach(([col, seg, R]) => { for (let i = 0; i < ARCS; i++) { const a = Math.PI * ((i + 0.5) / ARCS); if ((i + 0.5) / ARCS > sweep) break; P.draw(seg, put(I, RAINBOW[0] + Math.cos(a) * R, RAINBOW[1] + Math.sin(a) * R, RAINBOW[2], 0, 0, a, 1), col, { shadow: false, glow: 1, alpha: 0.85 * fade }) } })
   },
 }
 
@@ -471,22 +479,24 @@ const truce: Scene = {
 }
 
 // ---------- 10. Birthday ----------
-
-const CAKE: V3 = [-0.35, ground(-0.35, 0.7), 0.7], CANDLES = 7, R = 0.38
-const cakeAt = (t: number, ip: PiBody): V3 => { const held = add(handOf(ip), [0, -0.3, 0.05]); return t < 3.4 ? held : t < 3.9 ? arc(held, CAKE, (t - 3.4) / 0.5, 0.1) : CAKE }
+// Ip never sets the cake down: it carries it in, holds it up for Pi to blow out the candles, and holds it while they share it.
+const CANDLES = 7, R = 0.38, FED = 12.8
+let cakeSeen: V3 = [-0.3, 1, 0.8]
+const cakeAt = (ip: PiBody): V3 => add(handOf(ip), [0, -0.3, 0.05])
 const birthday: Scene = {
   name: 'birthday', label: 'Birthday', secs: 15,
   pi: [[0, X, Z, 'wait', REST], [1.6, X, Z, 'shock', 0.8], [2.6, X, Z, 'star', 0.6], [4.4, X, Z, 'love', 0.8], [5.6, X, Z, 'aha', 0.5], [6.2, X, Z, 'think', 0.5], [7.4, X, Z, 'party', 0.3], [9, X, Z, 'love', 0.9], [10.4, X, Z, 'cheeky', 0.8], [10.8, X, Z, 'happy', 0.6], [11.2, -1.05, 0.45, 'happy', 0.6], [12.6, -1.05, 0.45, 'wait', 0.4], [13.6, X, Z, 'wait', REST], [14.4, X, Z]],
-  ip: [[0, OFF, 0.45, 'shy'], [0.6, OFF, 0.45], [3, 0.5, 0.45, 'shy', -0.7], [3.9, 0.5, 0.45, 'cross', 0.7], [7.8, 0.5, 0.45, 'giggle', -0.3], [8.8, 0.5, 0.45, 'shy', -0.8], [9.8, 0.5, 0.45, 'cross', 0.8], [10.6, 0.5, 0.45, 'happy', -0.6], [11.2, 0.55, 0.55, 'happy', -0.8], [12.4, 0.55, 0.55, 'cheeky', 0.6], [12.7, 0.55, 0.55], [14, OFF, 0.45]],
+  ip: [[0, OFF, 0.45, 'shy'], [0.6, OFF, 0.45], [3, 0.5, 0.45, 'shy', -0.7], [3.9, 0.5, 0.45, 'cross', 0.6], [5, 0.5, 0.45, 'shy', -0.6], [5.6, 0.3, 0.5, 'shy', -0.9], [7.8, 0.3, 0.5, 'giggle', -0.6], [8.8, 0.3, 0.5, 'shy', -0.8], [9.8, 0.3, 0.5, 'cross', -0.3], [10.6, 0.3, 0.5, 'happy', -0.7], [11.2, 0.35, 0.55, 'happy', -0.8], [12.4, 0.35, 0.55, 'happy', -0.6], [13, 0.35, 0.55, 'cheeky', 0.6], [14, OFF, 0.45]],
   says: [[1.7, 'pi', 'A cake?!'], [3.1, 'ip', 'Hmph. Here.', 0.9], [4, 'ip', 'It wasn’t my idea!'], [4.8, 'pi', 'Seven days in a row!', 1], [5.8, 'pi', 'Make a wish…', 0.7], [6.5, 'pi', 'Fwoo!', 0.8], [7.5, 'pi', 'Yay!'], [7.9, 'ip', '…yay.'], [9, 'pi', 'Thank you, Ip!'], [9.9, 'ip', 'Don’t mention it!'], [11.4, 'pi', 'Yum!'], [11.6, 'ip', 'Yum!']],
-  eye: t => (inside(t, 1.4, 3.9) ? [0.5, 0, 0.9] : inside(t, 5.6, 7.2) ? add(CAKE, [0, 0.45, 0]) : null),
-  act(t, _pi, ip) { hold(ip, t < 3.5 ? [0.08, -0.42, 0.45] : null) },
+  eye: t => (inside(t, 1.4, 7.2) ? add(cakeSeen, [0, 0.4, 0]) : null),
+  // Carried low on the way in, then held up high, like a present, once Pi is to blow.
+  act(t, _pi, ip) { hold(ip, t < FED ? (t < 4.8 ? [0.08, -0.42, 0.45] : [0.05, -0.22, 0.55]) : null) },
   draw(P, t, _pi, ip) {
     // Eaten in four bites, from 11.4 on.
     const left = 1 - Math.min(4, Math.floor(clamp((t - 11.4) / 0.35, 0, 4.99))) / 4
     if (left <= 0) return
-    const c = cakeAt(t, ip), s = left
-    const land = squash(t - 3.9)
+    const c = cakeAt(ip), s = left, land = 1
+    cakeSeen = c
     P.draw('sc-cake', put(I, c[0], c[1], c[2], 0, 0.3, 0, s / land ** 0.5, s * land, s / land ** 0.5), WHITE, { shine: 0.25 })
     const top = c[1] + 0.39 * s * land
     for (let i = 0; i < CANDLES; i++) {
